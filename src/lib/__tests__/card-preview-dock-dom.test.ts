@@ -16,24 +16,12 @@ function mount(html: string): HTMLElement {
     return document.querySelector<HTMLElement>("[data-hovered]")!;
 }
 
-describe("dockAnchorOf (issue #9500)", () => {
-    it("a permanent the board marks for the left dock", () => {
+describe("dockAnchorOf (issue #10463)", () => {
+    it("is the element's live rect, whatever surface it sits on", () => {
         const el = mount(
             '<div data-arrow-anchor-permanent="pw" data-preview-dock-side="left"><div data-hovered></div></div>'
         );
-        expect(dockAnchorOf(el)).toEqual({ kind: "preferred-left" });
-    });
-
-    it("any other battlefield permanent", () => {
-        const el = mount(
-            '<div data-arrow-anchor-permanent="bear"><div data-hovered></div></div>'
-        );
-        expect(dockAnchorOf(el)).toEqual({ kind: "battlefield" });
-    });
-
-    it("off the battlefield: its rect", () => {
-        const el = mount("<div data-hovered></div>");
-        expect(dockAnchorOf(el).kind).toBe("elsewhere");
+        expect(dockAnchorOf(el)).toEqual({ rect: el.getBoundingClientRect() });
     });
 });
 

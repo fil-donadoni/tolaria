@@ -98,8 +98,8 @@ export default function CardPreview({
     const tokenPrints = useTokenPrints();
     const [showAnchored, setShowAnchored] = useState(false);
     const [showHoverDock, setShowHoverDock] = useState(false);
-    // Decided once at dwell-open (issues #8955, #9500).
-    const [dockSide, setDockSide] = useState<DockSide>("right");
+    // Decided once at dwell-open (issues #8955, #9500, #10463).
+    const [dockSide, setDockSide] = useState<DockSide>("left");
     // The hovered card's lit relationship (issue #9500), mirrored into a ref
     // so the dwell timer reads it at open time: the dock keeps the far end
     // of the arrow (an attacked planeswalker) uncovered too.

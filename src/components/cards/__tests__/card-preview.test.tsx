@@ -124,7 +124,7 @@ describe("CardPreview — Arena click model (#332)", () => {
         cleanup();
     });
 
-    describe("hover dock side (issue #8955)", () => {
+    describe("hover dock side (issues #8955, #10463)", () => {
         const dockSide = () =>
             dock()?.getAttribute("data-card-preview-dock-side");
         function hoverCardAt(left: number) {
@@ -148,13 +148,13 @@ describe("CardPreview — Arena click model (#332)", () => {
             spy.mockRestore();
         }
 
-        it("card in the right band → dock opens on the left", () => {
+        it("card clear of the left band → dock opens on the left", () => {
             hoverCardAt(1300);
             expect(dockSide()).toBe("left");
         });
 
-        it("card elsewhere → dock stays on the right", () => {
-            hoverCardAt(400);
+        it("card under the left dock → dock flips to the right", () => {
+            hoverCardAt(100);
             expect(dockSide()).toBe("right");
         });
     });
@@ -237,7 +237,7 @@ describe("CardPreview — Arena click model (#332)", () => {
         const d = dock() as HTMLElement;
         expect(d).toBeTruthy();
         expect(d.className).toContain("fixed");
-        expect(d.className).toContain("right-2");
+        expect(d.className).toContain("left-2");
 
         hoverLeave(root);
         // Still up during the grace window, then closes.

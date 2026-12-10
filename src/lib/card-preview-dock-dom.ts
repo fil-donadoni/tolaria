@@ -1,17 +1,11 @@
-// DOM reads for the hover preview dock side (issues #8955, #9500) — kept
+// DOM reads for the hover preview dock side (issues #8955, #9500, #10463) — kept
 // out of `card-preview-placement.ts`, whose decision stays pure.
 import type { DockAnchor } from "~/lib/card-preview-placement";
 
-/** Classify the hovered card's element for {@link chooseDockSide}: the
- *  board's `data-preview-dock-side` request wins, a battlefield permanent
- *  (`data-arrow-anchor-permanent` ancestor) is `battlefield`, anything else
- *  is `elsewhere` with its rect. */
+/** The hovered card's element as a {@link chooseDockSide} anchor: its live
+ *  rect (issue #10463 — no static board tagging). */
 export function dockAnchorOf(el: Element): DockAnchor {
-    if (el.closest('[data-preview-dock-side="left"]'))
-        return { kind: "preferred-left" };
-    if (el.closest("[data-arrow-anchor-permanent]"))
-        return { kind: "battlefield" };
-    return { kind: "elsewhere", rect: el.getBoundingClientRect() };
+    return { rect: el.getBoundingClientRect() };
 }
 
 /** The on-screen rects of the board nodes a hover highlight lit (issue

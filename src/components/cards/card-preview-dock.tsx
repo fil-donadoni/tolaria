@@ -50,7 +50,7 @@ type CardPreviewDockProps = CardPreviewBodyProps & {
 export default function CardPreviewDock({
     onPointerEnter,
     onPointerLeave,
-    side = "right",
+    side = "left",
     ...props
 }: CardPreviewDockProps) {
     // A copy permanent shows two faces (Current + Original) — double the width.
