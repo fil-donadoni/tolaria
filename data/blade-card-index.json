@@ -1909,6 +1909,13 @@
             "needsSetup": false
         }
     ],
+    "Worst Fears": [
+        {
+            "label": "turn control: casts Worst Fears when the opponent's next turn holds plays",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
     "Wrenn and Six": [
         {
             "label": "loyalty: Wrenn and Six returns the Strip Mine",

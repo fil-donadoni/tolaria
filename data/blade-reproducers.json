@@ -7642,6 +7642,32 @@
         }
     },
     "trample overflow: never double-blocks a trampler with two chumps whose overflow is lethal (issue #5785)": null,
+    "turn control: casts Worst Fears when the opponent's next turn holds plays": null,
+    "turn control: holds Worst Fears when the opponent's next turn holds nothing to take": {
+        "cards": [
+            {
+                "name": "Worst Fears",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 8
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 5
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 6,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take": {
         "cards": [
             {
