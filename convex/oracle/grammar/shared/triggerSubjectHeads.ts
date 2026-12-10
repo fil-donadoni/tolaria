@@ -15,6 +15,12 @@
  *  - `creatureNoun` — the verb happens only to creatures (CR 508.3a
  *    attacking, CR 510.1 combat damage, the engine's creature-only
  *    `CREATURE_DIED`), so the noun must name one.
+ *  - `host` — the head for the source's HOST ("equipped creature attacks",
+ *    CR 301.5a / CR 303.4b), present only where the engine head has a `host`
+ *    scope.
+ *  - `orSelf` — the head for "<self> or another <subject>" (CR 201.5 +
+ *    CR 109.2), present only where the lowering checks the printed source
+ *    against the subject (`lower.ts`, `selfOrAnotherRefusal`).
  *
  * This frame is tried AFTER every exact row of `triggerHead.ts`, so a phrase
  * a row already reads keeps the descriptor it has always compiled to; the
@@ -24,6 +30,8 @@
 import type { TriggerHeadIR } from "./triggerHead";
 import {
     namesCreature,
+    readHostSubject,
+    readSelfOrAnotherSubject,
     readTriggerSubject,
     type SubjectFilterIR,
     type SubjectFilterKey,
@@ -36,6 +44,8 @@ interface SubjectVerb {
     readonly scopes: ReadonlySet<SubjectScope>;
     readonly creatureNoun: boolean;
     readonly build: (subject: TriggerSubjectIR) => TriggerHeadIR;
+    readonly host?: () => TriggerHeadIR;
+    readonly orSelf?: (subject: TriggerSubjectIR) => TriggerHeadIR;
 }
 
 const ALL_SCOPES: ReadonlySet<SubjectScope> = new Set([
@@ -68,6 +78,30 @@ function isEmpty(filter: SubjectFilterIR): boolean {
     return Object.keys(filter).length === 0;
 }
 
+/** CR 603.6a — the entering permanent, its whole filter on the head. */
+function entersHead(
+    subject: TriggerSubjectIR
+): Extract<TriggerHeadIR, { readonly kind: "enters" }> {
+    return {
+        kind: "enters",
+        scope: subject.scope,
+        creaturesOnly: subject.filter.types?.includes("Creature") ?? false,
+        filter: subject.filter,
+    };
+}
+
+/** CR 700.4 — the dying creature, the creature type the event's own. */
+function diesHead(
+    subject: TriggerSubjectIR
+): Extract<TriggerHeadIR, { readonly kind: "dies" }> {
+    const filter = withoutCreatureType(subject.filter);
+    return {
+        kind: "dies",
+        scope: subject.scope,
+        ...(isEmpty(filter) ? {} : { filter }),
+    };
+}
+
 /**
  * The verbs, keyed by their printed words. Every key is one an engine head
  * kind already exists for; a verb whose head takes no subject other than the
@@ -94,13 +128,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: false,
-            build: (subject) => ({
-                kind: "enters",
-                scope: subject.scope,
-                creaturesOnly:
-                    subject.filter.types?.includes("Creature") ?? false,
-                filter: subject.filter,
-            }),
+            build: (subject) => entersHead(subject),
+            orSelf: (subject) => ({ ...entersHead(subject), orSelf: true }),
         },
     ],
     // CR 700.4 + CR 603.6c — "dies": the engine's event is `CREATURE_DIED`,
@@ -117,14 +146,11 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: true,
-            build: (subject) => {
-                const filter = withoutCreatureType(subject.filter);
-                return {
-                    kind: "dies",
-                    scope: subject.scope,
-                    ...(isEmpty(filter) ? {} : { filter }),
-                };
-            },
+            build: (subject) => diesHead(subject),
+            // CR 700.4 + CR 603.10a — the host put into a graveyard, seen
+            // through the departure's last-known attachments.
+            host: () => ({ kind: "dies", scope: "host" }),
+            orSelf: (subject) => ({ ...diesHead(subject), orSelf: true }),
         },
     ],
     // CR 603.6c + CR 603.10a — any exit from the battlefield, read off the
@@ -170,6 +196,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 scope: subject.scope,
                 ...(isEmpty(subject.filter) ? {} : { filter: subject.filter }),
             }),
+            // CR 303.4b — the host becoming tapped, however it was tapped.
+            host: () => ({ kind: "becomes-tapped", scope: "host" }),
         },
     ],
     // CR 508.3a — per attacking creature. The engine head takes a scope and
@@ -181,6 +209,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             scopes: ALL_SCOPES,
             creatureNoun: true,
             build: (subject) => ({ kind: "attacks", scope: subject.scope }),
+            // CR 301.5a / CR 303.4b — the host declared as an attacker.
+            host: () => ({ kind: "attacks", scope: "host" }),
         },
     ],
     // CR 510.1 + CR 510.2 — combat damage to a player, one firing per
@@ -202,6 +232,14 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                     ...(isEmpty(sourceFilter) ? {} : { sourceFilter }),
                 };
             },
+            // CR 510.1 + CR 303.4b — the host dealing combat damage to a
+            // player.
+            host: () => ({
+                kind: "damage-dealt",
+                source: "host",
+                recipient: "player",
+                combat: true,
+            }),
         },
     ],
     // CR 603.2 + CR 115.1 — a creature of yours named as a target. The
@@ -213,6 +251,28 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             scopes: new Set<SubjectScope>(["yours"]),
             creatureNoun: true,
             build: () => ({ kind: "becomes-target", scope: "yours" }),
+            // CR 603.2 + CR 303.4b — the host named as a target.
+            host: () => ({ kind: "becomes-target", scope: "host" }),
+        },
+    ],
+    // CR 603.6c + CR 700.4 — "leaves the battlefield without dying": a
+    // creature's exit to any zone but a graveyard. The engine head filters on
+    // the creature type alone.
+    [
+        "leaves the battlefield without dying",
+        {
+            fields: new Set<SubjectFilterKey>(["types"]),
+            scopes: ALL_SCOPES,
+            creatureNoun: true,
+            build: (subject) => ({
+                kind: "leaves-without-dying",
+                scope: subject.scope,
+            }),
+            orSelf: (subject) => ({
+                kind: "leaves-without-dying",
+                scope: subject.scope,
+                orSelf: true,
+            }),
         },
     ],
 ]);
@@ -241,19 +301,50 @@ function verbTakes(verb: SubjectVerb, subject: TriggerSubjectIR): boolean {
     return !verb.creatureNoun || namesCreature(subject.filter);
 }
 
-/**
- * "when[ever] <subject> <verb>" as a head, or `null` when the subject is
- * outside the shared grammar or the verb's head cannot carry it.
- */
-export function matchSubjectHead(span: string): TriggerHeadIR | null {
+/** The opener-less span split into its subject phrase and its verb. */
+function splitSpan(
+    span: string
+): { readonly subject: string; readonly verb: SubjectVerb } | null {
     const opener = OPENER.exec(span);
     if (opener === null) return null;
     const split = splitVerb(span.slice(opener[0].length));
     if (split === null) return null;
-    const verb = SUBJECT_VERBS.get(split.verb)!;
+    return { subject: split.subject, verb: SUBJECT_VERBS.get(split.verb)! };
+}
+
+/**
+ * CR 201.5 + CR 109.2 — "when[ever] <self> or another <subject> <verb>", or
+ * `null` when the phrase is not that subject or the verb has no head for it.
+ */
+export function matchSelfOrAnotherHead(span: string): TriggerHeadIR | null {
+    const split = splitSpan(span);
+    if (split === null) return null;
+    const { verb } = split;
+    const subject = readSelfOrAnotherSubject(split.subject);
+    if (subject === null || verb.orSelf === undefined) return null;
+    return verbTakes(verb, subject) ? verb.orSelf(subject) : null;
+}
+
+/**
+ * "when[ever] <subject> <verb>" as a head, or `null` when the subject is
+ * outside the shared grammar or the verb's head cannot carry it. The subject
+ * is read ONCE, as one of three classes — an object with a filter, the
+ * source's host, or "<self> or another <object>" — and offered to the verb.
+ */
+export function matchSubjectHead(span: string): TriggerHeadIR | null {
+    const split = splitSpan(span);
+    if (split === null) return null;
+    const { verb } = split;
+    const host = readHostSubject(split.subject);
+    if (host !== null)
+        return verb.host !== undefined &&
+            (!verb.creatureNoun || host.noun === "Creature")
+            ? verb.host()
+            : null;
     const subject = readTriggerSubject(split.subject);
-    if (subject === null || !verbTakes(verb, subject)) return null;
-    return verb.build(subject);
+    if (subject !== null)
+        return verbTakes(verb, subject) ? verb.build(subject) : null;
+    return matchSelfOrAnotherHead(span);
 }
 
 /** The verbs the shared subject is offered to (tests sweep it). */

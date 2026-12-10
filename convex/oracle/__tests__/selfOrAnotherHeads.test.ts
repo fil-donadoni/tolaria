@@ -277,10 +277,10 @@ describe("self-or-another trigger heads — refused neighbours (fail-closed)", (
         "Whenever this creature or another creature you control with flying dies",
         // No filter field compares a permanent's toughness with its power.
         "Whenever this creature or another creature you control with toughness greater than its power enters",
-        // A card type, a plural, a type list and "dies": no fixture here.
-        "Whenever this creature or another artifact you control enters",
-        "Whenever this creature or another Elf or Warrior you control enters",
-        "Whenever this creature or another creature you control dies",
+        // The leaves-without-dying head filters on the creature type alone,
+        // so a subtype narrowing there stays unread. (A card type, an "or"
+        // list of subtypes and "dies" are the shared trigger subject's now:
+        // `triggerSubjectHostAndSelf.test.ts`.)
         "Whenever this creature or another Ally you control leaves the battlefield without dying",
         // Not a self subject on the left of "or".
         "Whenever a creature or another creature you control enters",
