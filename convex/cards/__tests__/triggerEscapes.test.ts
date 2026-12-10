@@ -11,16 +11,15 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import {
-    getAllCards,
-    getAllCatalogueCards,
-    getAllRawCards,
-} from "../catalogue";
+import { getAllCatalogueCards, getAllRawCards } from "../catalogue";
+import { expandCompiledTriggers } from "../compiledTriggers";
 import { collectSetFiles } from "../../../scripts/lib/divergence-markers";
 import {
+    auditKeywordEscapes,
     auditTriggerEscapes,
     classifyPerimeter,
     countRuntimeEscapes,
+    scanKeywordEscapeSites,
     scanTriggerEscapeSites,
     type RuntimeTriggerEscapes,
 } from "../../../scripts/lib/trigger-escape-markers";
@@ -31,6 +30,7 @@ import {
 } from "./triggerEscapes.census";
 
 const SETS_DIR = path.resolve(__dirname, "../sets");
+const ABILITIES_DIR = path.resolve(__dirname, "../abilities");
 
 function catalogueSites() {
     return collectSetFiles(SETS_DIR).flatMap((file) =>
@@ -40,10 +40,25 @@ function catalogueSites() {
     );
 }
 
+/** The escapes each card file declares: counted on the expansion of the
+ *  card's OWN descriptors (`expandCompiledTriggers`), so a keyword
+ *  expander's escape is never charged to every card printing the keyword. */
 function catalogueRuntime(): RuntimeTriggerEscapes[] {
-    return getAllCards()
-        .map((card) => ({ card: card.name, ...countRuntimeEscapes(card) }))
+    return getAllRawCards()
+        .map((card) => ({
+            card: card.name,
+            ...countRuntimeEscapes(expandCompiledTriggers(card)),
+        }))
         .filter((r) => r.narrow + r.headless > 0);
+}
+
+/** The escape sites the keyword expanders declare, one per call. */
+function keywordSites() {
+    return collectSetFiles(ABILITIES_DIR).flatMap((file) =>
+        scanKeywordEscapeSites(readFileSync(file, "utf8").split("\n")).map(
+            (site) => ({ ...site, file: path.relative(ABILITIES_DIR, file) })
+        )
+    );
 }
 
 /** Every perimeter trigger of the expanded catalogue — hand-written cards
@@ -103,11 +118,24 @@ describe("trigger escape census (ADR 0182 §5)", () => {
         ).toEqual([]);
     });
 
+    it("every escape a keyword expander declares carries a marker naming an open Grammar Gap issue", () => {
+        expect(
+            auditKeywordEscapes(
+                keywordSites(),
+                new Set(TRIGGER_ESCAPE_OPEN_ISSUES)
+            ),
+            "A `keywordHeadlessTrigger(...)` call carries `// compiler-gap: <fragment> " +
+                "(#issue)` on the comment run directly above it, naming an open issue " +
+                "listed in `triggerEscapes.census.ts` (ADR 0182 §5)."
+        ).toEqual([]);
+    });
+
     it("the escape count is the one the census records", () => {
-        const total = catalogueRuntime().reduce(
-            (sum, r) => sum + r.narrow + r.headless,
-            0
-        );
+        const total =
+            catalogueRuntime().reduce(
+                (sum, r) => sum + r.narrow + r.headless,
+                0
+            ) + keywordSites().length;
         expect(
             total,
             "the catalogue's escape count moved: change `TRIGGER_ESCAPE_COUNT` in " +

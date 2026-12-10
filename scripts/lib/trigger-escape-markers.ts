@@ -288,3 +288,65 @@ export function classifyPerimeter(
         return { ...t, class: cls };
     });
 }
+
+// ── Escapes a keyword expander declares (ADR 0182 §4, §7) ──────────────────
+//
+// A keyword trigger no head is an honest superset of yet is built through
+// `keywordHeadlessTrigger(...)`, and that CALL is the escape site: one site
+// however many cards print the keyword. Its marker sits on the `//` comment
+// run directly above the call line, exactly as a card's does above its
+// property.
+
+/** A line that calls the keyword escape helper (not its import or its
+ *  declaration). */
+const KEYWORD_ESCAPE_CALL = /(?<!function\s)\bkeywordHeadlessTrigger\(/;
+
+/** Every `keywordHeadlessTrigger(` call in an expander file's `lines`, with
+ *  the marker above it if any. */
+export function scanKeywordEscapeSites(
+    lines: readonly string[]
+): Omit<TriggerEscapeSite, "card">[] {
+    const sites: Omit<TriggerEscapeSite, "card">[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
+        if (!KEYWORD_ESCAPE_CALL.test(line)) continue;
+        let start = i;
+        while (start > 0 && /^\s*\/\//.test(lines[start - 1]!)) start--;
+        let claim: string | undefined;
+        for (let j = start; j < i; j++) {
+            if (COMPILER_GAP_CLAIM.test(lines[j]!)) claim = lines[j]!.trim();
+        }
+        const m = claim === undefined ? null : COMPILER_GAP.exec(claim);
+        sites.push({
+            kind: "matches",
+            line: i + 1,
+            ...(claim !== undefined ? { text: claim } : {}),
+            ...(m !== null ? { fragment: m[1], issue: Number(m[2]) } : {}),
+        });
+    }
+    return sites;
+}
+
+/** Every offender among the expander escape sites: a missing or malformed
+ *  marker, or one naming an issue that is not open (`openIssues`). */
+export function auditKeywordEscapes(
+    sites: readonly (Omit<TriggerEscapeSite, "card"> & {
+        readonly file: string;
+    })[],
+    openIssues: ReadonlySet<number>
+): string[] {
+    const offenders: string[] = [];
+    for (const site of sites) {
+        const where = `${site.file}:${site.line}`;
+        if (site.issue === undefined)
+            offenders.push(
+                `${where}: keyword escape with no marker${site.text !== undefined ? ` (malformed: ${site.text})` : ""}`
+            );
+        else if (!openIssues.has(site.issue))
+            offenders.push(
+                `${where}: marker names #${site.issue}, which is not an open Grammar Gap issue of the census`
+            );
+    }
+    return offenders;
+}
