@@ -25,7 +25,7 @@
 // isolate in its own step.
 
 import type { MayPayCost, PermanentView, TriggeredAbility } from "../types";
-import { phaseTrigger } from "./triggers/phaseTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 export interface EchoArgs {
     /** Stable id within the source card's `triggeredAbilities` array. */
@@ -52,11 +52,10 @@ export function echoTrigger(args: EchoArgs): TriggeredAbility {
     const oracle =
         args.oracleText ??
         `${args.keywordLine ?? `Echo ${args.costLabel}`} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)`;
-    const trigger = phaseTrigger({
+    const trigger = expandKeywordTrigger({
         id: args.id ?? "echo",
         oracleText: oracle,
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         // CR 702.30a — fire only while the echo cost is still owed. Checked at
         // trigger time AND re-checked at resolution (CR 603.4): the flag stays
         // set through any may-pay suspension and clears only after the pay

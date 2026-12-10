@@ -11,20 +11,26 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { getAllCards } from "../catalogue";
+import { getAllCatalogueCards, getAllRawCards } from "../catalogue";
+import { expandCompiledTriggers } from "../compiledTriggers";
 import { collectSetFiles } from "../../../scripts/lib/divergence-markers";
 import {
+    auditKeywordEscapes,
     auditTriggerEscapes,
+    classifyPerimeter,
     countRuntimeEscapes,
+    scanKeywordEscapeSites,
     scanTriggerEscapeSites,
     type RuntimeTriggerEscapes,
 } from "../../../scripts/lib/trigger-escape-markers";
 import {
     TRIGGER_ESCAPE_COUNT,
     TRIGGER_ESCAPE_OPEN_ISSUES,
+    UNMIGRATED_TRIGGER_COUNT,
 } from "./triggerEscapes.census";
 
 const SETS_DIR = path.resolve(__dirname, "../sets");
+const ABILITIES_DIR = path.resolve(__dirname, "../abilities");
 
 function catalogueSites() {
     return collectSetFiles(SETS_DIR).flatMap((file) =>
@@ -34,10 +40,38 @@ function catalogueSites() {
     );
 }
 
+/** The escapes each card file declares: counted on the expansion of the
+ *  card's OWN descriptors (`expandCompiledTriggers`), so a keyword
+ *  expander's escape is never charged to every card printing the keyword. */
 function catalogueRuntime(): RuntimeTriggerEscapes[] {
-    return getAllCards()
-        .map((card) => ({ card: card.name, ...countRuntimeEscapes(card) }))
+    return getAllRawCards()
+        .map((card) => ({
+            card: card.name,
+            ...countRuntimeEscapes(expandCompiledTriggers(card)),
+        }))
         .filter((r) => r.narrow + r.headless > 0);
+}
+
+/** The escape sites the keyword expanders declare, one per call. */
+function keywordSites() {
+    return collectSetFiles(ABILITIES_DIR).flatMap((file) =>
+        scanKeywordEscapeSites(readFileSync(file, "utf8").split("\n")).map(
+            (site) => ({ ...site, file: path.relative(ABILITIES_DIR, file) })
+        )
+    );
+}
+
+/** Every perimeter trigger of the expanded catalogue — hand-written cards
+ *  against the raw definition their file declares, compiled rows against
+ *  nothing (their file is JSON). */
+function cataloguePerimeter() {
+    const raw = new Map(getAllRawCards().map((c) => [c.id, c] as const));
+    return getAllCatalogueCards().flatMap((card) =>
+        classifyPerimeter(raw.get(card.id), card).map((t) => ({
+            ...t,
+            card: card.name,
+        }))
+    );
 }
 
 /** A card file's lines, for the scanner fixtures below. */
@@ -84,11 +118,24 @@ describe("trigger escape census (ADR 0182 §5)", () => {
         ).toEqual([]);
     });
 
+    it("every escape a keyword expander declares carries a marker naming an open Grammar Gap issue", () => {
+        expect(
+            auditKeywordEscapes(
+                keywordSites(),
+                new Set(TRIGGER_ESCAPE_OPEN_ISSUES)
+            ),
+            "A `keywordHeadlessTrigger(...)` call carries `// compiler-gap: <fragment> " +
+                "(#issue)` on the comment run directly above it, naming an open issue " +
+                "listed in `triggerEscapes.census.ts` (ADR 0182 §5)."
+        ).toEqual([]);
+    });
+
     it("the escape count is the one the census records", () => {
-        const total = catalogueRuntime().reduce(
-            (sum, r) => sum + r.narrow + r.headless,
-            0
-        );
+        const total =
+            catalogueRuntime().reduce(
+                (sum, r) => sum + r.narrow + r.headless,
+                0
+            ) + keywordSites().length;
         expect(
             total,
             "the catalogue's escape count moved: change `TRIGGER_ESCAPE_COUNT` in " +
@@ -139,5 +186,52 @@ describe("trigger escape census (ADR 0182 §5)", () => {
                 { narrow: 0, headless: 1 }
             )
         ).toEqual([]);
+    });
+});
+
+describe("the trigger perimeter (ADR 0182 §7)", () => {
+    it("every trigger a card carries exposes a head, or is counted", () => {
+        const unheaded = cataloguePerimeter()
+            .filter((t) => t.class === "unheaded")
+            .map((t) => `${t.card}: ${t.slot} trigger "${t.id}"`);
+        expect(
+            [...new Set(unheaded)],
+            "Triggers the expansion built with no Trigger Head. A keyword expander, a grant " +
+                "template, a Class section, a station striation or a back face builds its " +
+                "triggers through `resolveCompiledTrigger` (ADR 0182 §2), never a factory " +
+                "call or a hand-built `matches`; one that cannot use a head is a declared " +
+                "escape with its marker and issue (§4–§5)."
+        ).toEqual([]);
+    });
+
+    it("the triggers card files still author never exceed the census ceiling", () => {
+        const authored = cataloguePerimeter().filter(
+            (t) => t.class === "authored"
+        ).length;
+        expect(
+            authored,
+            "card files author more raw `TriggeredAbility` values than " +
+                "`UNMIGRATED_TRIGGER_COUNT` in `triggerEscapes.census.ts` allows: a new " +
+                "trigger is a Trigger Descriptor (ADR 0182 §1), never a factory call or a " +
+                "hand-written `matches`."
+        ).toBeLessThanOrEqual(UNMIGRATED_TRIGGER_COUNT);
+    });
+
+    it("reds a trigger the expansion built with no head", () => {
+        const own = { id: "own", matches: () => true };
+        const built = { id: "built", matches: () => true };
+        const headed = { id: "headed", head: { kind: "cycled" } };
+        const raw = { triggeredAbilities: [own] };
+        const expanded = {
+            triggeredAbilities: [own, built],
+            backFace: { triggeredAbilities: [headed] },
+        };
+        expect(
+            classifyPerimeter(raw, expanded).map((t) => [t.slot, t.id, t.class])
+        ).toEqual([
+            ["own", "own", "authored"],
+            ["own", "built", "unheaded"],
+            ["back", "headed", "head"],
+        ]);
     });
 });

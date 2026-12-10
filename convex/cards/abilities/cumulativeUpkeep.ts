@@ -22,7 +22,7 @@
 
 import type { ManaCost, MayPayCost, MayPayLegs } from "../types";
 import type { SpellContext, TriggeredAbility } from "../types";
-import { phaseTrigger } from "./triggers/phaseTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** The printed (one-age-counter) cumulative-upkeep cost. A bare `ManaCost`
  *  (the common pure-mana case — "Cumulative upkeep {1}{U}") or the union for
@@ -170,11 +170,10 @@ export function cumulativeUpkeepTrigger(
     const oracle =
         args.oracleText ??
         `${args.keywordLine ?? `Cumulative upkeep ${args.costLabel}`} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)`;
-    const trigger = phaseTrigger({
+    const trigger = expandKeywordTrigger({
         id: args.id ?? "cumulative-upkeep",
         oracleText: oracle,
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         // AI-only shadow (issue #4141, never executed) — the cumulative-upkeep
         // decision priced like Echo's (`echo.ts`): pay, or lose the permanent.
         // Priced at the printed one-age-counter cost: the per-counter scaling

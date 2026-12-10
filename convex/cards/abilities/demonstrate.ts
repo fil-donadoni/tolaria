@@ -27,7 +27,7 @@
 // it in quarantine as `ungrantable-keyword`.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { spellCastTrigger } from "./triggers/spellCastTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const DEMONSTRATE_KEYWORD = "demonstrate";
 
@@ -42,10 +42,10 @@ export const DEMONSTRATE_ORACLE_TEXT =
 
 /** CR 702.144a — the synthesized cast trigger for one instance of demonstrate. */
 export function demonstrateTrigger(): TriggeredAbility {
-    return spellCastTrigger({
+    return expandKeywordTrigger({
         id: DEMONSTRATE_TRIGGER_ID,
         oracleText: DEMONSTRATE_ORACLE_TEXT,
-        scope: "self",
+        head: { kind: "spell-cast", scope: "self" },
         effects: [
             {
                 op: "mayPay",

@@ -19,7 +19,7 @@
 // (CR 608.2b) reaches no such point.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { attacksTrigger } from "./triggers/attacksTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const MENTOR_KEYWORD = "mentor";
 const MENTOR_TRIGGER_ID = "mentor";
@@ -30,10 +30,10 @@ const MENTOR_ORACLE_TEXT =
 /** CR 702.134a — the synthesized attack trigger for one instance of mentor. */
 export function mentorTrigger(): TriggeredAbility {
     return {
-        ...attacksTrigger({
+        ...expandKeywordTrigger({
             id: MENTOR_TRIGGER_ID,
             oracleText: MENTOR_ORACLE_TEXT,
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             targetRequirement: {
                 type: "Creature",
                 count: 1,

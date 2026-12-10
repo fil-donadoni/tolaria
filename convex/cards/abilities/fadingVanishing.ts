@@ -27,7 +27,10 @@ import type {
     PermanentView,
     TriggeredAbility,
 } from "../types";
-import { phaseTrigger } from "./triggers/phaseTrigger";
+import {
+    expandKeywordTrigger,
+    keywordHeadlessTrigger,
+} from "../compiledTriggers";
 
 /** Counter type each keyword enters with (CR 702.32a / 702.63a). */
 const FADE_COUNTER = "fade";
@@ -61,12 +64,11 @@ export function parseFadingVanishing(
 /** Fading's single upkeep trigger (CR 702.32a): remove a fade counter, or — if
  *  none remain to remove — sacrifice the permanent. */
 function fadingUpkeepTrigger(): TriggeredAbility {
-    return phaseTrigger({
+    return expandKeywordTrigger({
         id: "fading",
         oracleText:
             "At the beginning of your upkeep, remove a fade counter from this permanent. If you can't, sacrifice it.",
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         // AI shadow (issue #4142, never executed): shed a fade counter, or
         // sacrifice the permanent when none is left to remove.
         aiEffects: [
@@ -110,12 +112,11 @@ function fadingUpkeepTrigger(): TriggeredAbility {
  *  `COUNTER_REMOVED` this emits drives the separate sacrifice trigger below
  *  when it empties the permanent. */
 function vanishingUpkeepTrigger(): TriggeredAbility {
-    return phaseTrigger({
+    return expandKeywordTrigger({
         id: "vanishing-upkeep",
         oracleText:
             "At the beginning of your upkeep, remove a time counter from this permanent. (CR 702.63c)",
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         resolve: (ctx) => {
             ctx.removeCounter(
                 { type: "permanent", id: ctx.sourceInstanceId },
@@ -130,7 +131,8 @@ function vanishingUpkeepTrigger(): TriggeredAbility {
  *  removed from this permanent, sacrifice it." Fires on any removal that takes
  *  the `time` count to zero — upkeep or otherwise — not only the upkeep step. */
 function vanishingSacrificeTrigger(): TriggeredAbility {
-    return {
+    // compiler-gap: when the last time counter is removed from this permanent (#12291)
+    return keywordHeadlessTrigger({
         id: "vanishing-last-counter",
         oracleText:
             "When the last time counter is removed from this permanent, sacrifice it. (CR 702.63a)",
@@ -145,7 +147,7 @@ function vanishingSacrificeTrigger(): TriggeredAbility {
         resolve: (ctx) => {
             ctx.sacrifice(ctx.sourceInstanceId);
         },
-    };
+    });
 }
 
 /** Expands a card carrying `fading N` / `vanishing N` into a definition that

@@ -32,6 +32,7 @@ import type {
     TriggeredAbility,
 } from "../types";
 import { counterAddedTrigger } from "./triggers/counterAddedTrigger";
+import { keywordHeadlessTrigger } from "../compiledTriggers";
 
 /** CR 714.3 — the counter type a Saga tracks its progress with. */
 export const LORE_COUNTER = "lore";
@@ -58,17 +59,20 @@ export function buildChapterTrigger(
     entry: ChapterAbilityDefinition
 ): TriggeredAbility {
     const chapters = entry.chapters.slice().sort((a, b) => a - b);
-    const ability = counterAddedTrigger({
-        id: chapterAbilityId(chapters),
-        oracleText: entry.oracleText,
-        // CR 714.2b — "onto THIS Saga". A lore counter landing on another
-        // permanent never fires it.
-        scope: "self",
-        counterType: LORE_COUNTER,
-        condition: (event) =>
-            chapters.some((n) => crosses(event.total, event.added, n)),
-        effects: entry.effects,
-    });
+    // compiler-gap: a lore counter is put on this Saga (#12244)
+    const ability = keywordHeadlessTrigger(
+        counterAddedTrigger({
+            id: chapterAbilityId(chapters),
+            oracleText: entry.oracleText,
+            // CR 714.2b — "onto THIS Saga". A lore counter landing on another
+            // permanent never fires it.
+            scope: "self",
+            counterType: LORE_COUNTER,
+            condition: (event) =>
+                chapters.some((n) => crosses(event.total, event.added, n)),
+            effects: entry.effects,
+        })
+    );
     // CR 603.3d — a chapter ability's target is announced as it goes on the
     // stack, exactly as any triggered ability's is.
     if (entry.targetRequirement !== undefined)
