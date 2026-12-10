@@ -1,9 +1,6 @@
 // @vitest-environment happy-dom
-// Issue #9500 — how the hover dock classifies the hovered element: the
-// board's `data-preview-dock-side="left"` request wins, any other
-// battlefield permanent is `battlefield` (its rect never moves the dock), and
-// anything else is `elsewhere` (the #8955 rect rule). Lit nodes skip the
-// hovered card itself.
+// Issues #9500, #10463 — the hovered element is classified by its live rect;
+// lit nodes skip the hovered card itself.
 import { describe, it, expect, afterEach } from "vitest";
 import { dockAnchorOf, litNodeRects } from "../card-preview-dock-dom";
 

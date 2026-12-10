@@ -85,7 +85,7 @@ export default function CardPreview({
     children,
 }: CardPreviewProps) {
     // Desktop preview (phase 2): HOVER-INTENT is the discoverable trigger —
-    // dwell 250ms on a card and the board's right-column dock opens, leaving
+    // dwell 250ms on a card and the board's hover dock opens, leaving
     // closes it after a small grace. The RIGHT button is the power path: a
     // quick right-click PINS an anchored preview beside the card (board +
     // lobby alike). Mobile long-press overlay (`showOverlay`) is a separate,
