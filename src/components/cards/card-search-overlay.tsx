@@ -43,9 +43,11 @@ export default function CardSearchOverlay({
             title="Search cards"
             description="Search every card by name, type or rules text"
         >
-            {/* cmdk's own filtering is off: the preview IS the deck builder's
+            {/* vimBindings off: cmdk binds Ctrl+K to "previous item" and
+                prevents its default, which would swallow the hotkey that
+                closes this overlay off macOS. cmdk's own filtering is off: the preview IS the deck builder's
                 matcher, and a second filter pass would be a second matcher. */}
-            <Command shouldFilter={false} loop>
+            <Command shouldFilter={false} vimBindings={false} loop>
                 <div className="relative">
                     <CardSearchInput value={query} onChange={setQuery} />
                     {query.length > 0 && (

@@ -116,6 +116,11 @@ const press = (init: KeyboardEventInit = {}) =>
     fireEvent.keyDown(window, { key: "k", ctrlKey: true, ...init });
 const overlayInput = () =>
     document.querySelector<HTMLInputElement>('[data-slot="command-input"]');
+// The overlay is fetched on first open: wait for its input.
+const openOverlay = async () => {
+    press();
+    await waitFor(() => expect(overlayInput()).not.toBeNull());
+};
 const rowNames = () =>
     [...document.querySelectorAll('[data-slot="command-item"]')].map(
         (el) => el.textContent
@@ -148,12 +153,18 @@ describe("Mod + K opens the overlay", () => {
         );
     });
 
-    it("pressing it again closes it", () => {
+    it("pressing it again closes it", async () => {
         render(<CardSearchProvider>x</CardSearchProvider>);
+        await openOverlay();
         press();
-        expect(overlayInput()).not.toBeNull();
-        press();
-        expect(overlayInput()).toBeNull();
+        await waitFor(() => expect(overlayInput()).toBeNull());
+    });
+
+    it("closes from inside the input too: cmdk's Ctrl+K vim key must not eat it", async () => {
+        render(<CardSearchProvider>x</CardSearchProvider>);
+        await openOverlay();
+        fireEvent.keyDown(overlayInput()!, { key: "k", ctrlKey: true });
+        await waitFor(() => expect(overlayInput()).toBeNull());
     });
 
     it("does nothing while another dialog is open", () => {
@@ -201,19 +212,22 @@ describe("Mod + K opens the overlay", () => {
 });
 
 describe("one overlay, three triggers", () => {
-    it("the header icon opens it, and a second trigger never stacks another", () => {
+    it("the header icon opens it, and a second trigger never stacks another", async () => {
         render(
             <CardSearchProvider>
                 <AppHeaderSearchButton />
             </CardSearchProvider>
         );
         fireEvent.click(screen.getByRole("button", { name: "Search cards" }));
+        await waitFor(() => expect(overlayInput()).not.toBeNull());
         expect(document.querySelectorAll("[role=dialog]")).toHaveLength(1);
         press();
-        expect(document.querySelectorAll("[role=dialog]")).toHaveLength(0);
+        await waitFor(() =>
+            expect(document.querySelectorAll("[role=dialog]")).toHaveLength(0)
+        );
     });
 
-    it("the bottom nav shows Search as its fourth item, a button that is never current", () => {
+    it("the bottom nav shows Search as its fourth item, a button that is never current", async () => {
         render(
             <CardSearchProvider>
                 <AppBottomNav />
@@ -233,16 +247,16 @@ describe("one overlay, three triggers", () => {
             BOTTOM_NAV_ITEM_CLASS
         );
         fireEvent.click(search);
-        expect(overlayInput()).not.toBeNull();
+        await waitFor(() => expect(overlayInput()).not.toBeNull());
         expect(document.querySelectorAll("[role=dialog]")).toHaveLength(1);
     });
 });
 
 describe("the card index", () => {
-    it("is not read until the overlay first opens", () => {
+    it("is not read until the overlay first opens", async () => {
         render(<CardSearchProvider>x</CardSearchProvider>);
         expect(h.indexReads).toBe(0);
-        press();
+        await openOverlay();
         expect(h.indexReads).toBeGreaterThan(0);
     });
 });
@@ -251,45 +265,49 @@ describe("submit", () => {
     const type = (text: string) =>
         fireEvent.change(overlayInput()!, { target: { value: text } });
 
-    it("shows the hint under the minimum length and does not navigate", () => {
+    it("shows the hint under the minimum length and does not navigate", async () => {
         render(<CardSearchProvider>x</CardSearchProvider>);
-        press();
+        await openOverlay();
         type("bo");
         expect(screen.getByText(/at least 3 characters/i)).toBeTruthy();
         fireEvent.keyDown(overlayInput()!, { key: "Enter" });
         expect(h.navigate).not.toHaveBeenCalled();
     });
 
-    it("shows the shared empty state when nothing matches", () => {
+    it("shows the shared empty state when nothing matches", async () => {
         render(<CardSearchProvider>x</CardSearchProvider>);
-        press();
+        await openOverlay();
         type("zzzzzz");
         expect(
             document.querySelector('[data-slot="empty-state"]')
         ).not.toBeNull();
     });
 
-    it("Enter opens the builder in create mode with q in the URL", () => {
+    it("Enter opens the builder in create mode with q in the URL", async () => {
         render(<CardSearchProvider>x</CardSearchProvider>);
-        press();
+        await openOverlay();
         type("lightning");
         fireEvent.keyDown(overlayInput()!, { key: "Enter" });
-        expect(h.navigate).toHaveBeenCalledWith({
-            to: "/decks/create",
-            search: { q: "lightning" },
-        });
+        await waitFor(() =>
+            expect(h.navigate).toHaveBeenCalledWith({
+                to: "/decks/create",
+                search: { q: "lightning" },
+            })
+        );
         expect(overlayInput()).toBeNull();
     });
 
-    it("choosing a row navigates with the card's exact name, quoted", () => {
+    it("choosing a row navigates with the card's exact name, quoted", async () => {
         render(<CardSearchProvider>x</CardSearchProvider>);
-        press();
+        await openOverlay();
         type("lightning");
         fireEvent.click(screen.getByText("Lightning Helix"));
-        expect(h.navigate).toHaveBeenCalledWith({
-            to: "/decks/create",
-            search: { q: '"Lightning Helix"' },
-        });
+        await waitFor(() =>
+            expect(h.navigate).toHaveBeenCalledWith({
+                to: "/decks/create",
+                search: { q: '"Lightning Helix"' },
+            })
+        );
     });
 });
 
@@ -298,14 +316,14 @@ describe("the preview is the deck builder's matcher", () => {
     // builder's results — accent folding, quoted phrase, rules text.
     const queries = ["ifh-biff", '"lightning bolt"', "deals 3", "urza's tower"];
     for (const q of queries) {
-        it(`${q}`, () => {
+        it(`${q}`, async () => {
             const built = renderHook(() =>
                 useCardSearch(decodeFilters({ q }))
             ).result.current.entries.map((e) => e.name);
             expect(built.length).toBeGreaterThan(0);
 
             render(<CardSearchProvider>x</CardSearchProvider>);
-            press();
+            await openOverlay();
             fireEvent.change(overlayInput()!, { target: { value: q } });
             const shown = rowNames()
                 .filter((t) => t && !/deck builder/i.test(t))

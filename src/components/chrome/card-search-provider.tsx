@@ -3,6 +3,8 @@
 // (issue #12184). Mounted once in `AppShell`, so the game-route exclusion is
 // expressed in one place.
 import {
+    lazy,
+    Suspense,
     useCallback,
     useEffect,
     useMemo,
@@ -10,11 +12,16 @@ import {
     type ReactNode,
 } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import CardSearchOverlay from "~/components/cards/card-search-overlay";
 import { acceptsModShortcut } from "~/lib/keyboard-shortcuts";
 import { focusCardSearchField } from "~/lib/cardSearchField";
-import { cardSearchTarget, isCardSearchRoute } from "~/lib/cardSearchRoute";
+import { isCardSearchRoute } from "~/lib/cardSearchRoute";
 import { CardSearchContext } from "./card-search-context";
+
+// Fetched on first open, never bundled into the shell: the overlay reaches the
+// deck builder's search hook and with it the full catalogue (`check:bundle`).
+const CardSearchOverlay = lazy(
+    () => import("~/components/cards/card-search-overlay")
+);
 
 export default function CardSearchProvider({
     children,
@@ -27,6 +34,8 @@ export default function CardSearchProvider({
     const navigate = useNavigate();
     const enabled = isCardSearchRoute(pathname);
     const [open, setOpen] = useState(false);
+    const [everOpened, setEverOpened] = useState(false);
+    if (open && !everOpened) setEverOpened(true);
 
     // Leaving for the game closes it: the overlay is not a game surface.
     const visible = open && enabled;
@@ -56,8 +65,9 @@ export default function CardSearchProvider({
     }, [enabled, visible, request]);
 
     const search = useCallback(
-        (query: string) => {
+        async (query: string) => {
             setOpen(false);
+            const { cardSearchTarget } = await import("~/lib/cardSearchTarget");
             // The builder's route types only `?format=`; the filter keys ride
             // the same search object the builder itself writes.
             void navigate({
@@ -73,12 +83,14 @@ export default function CardSearchProvider({
     return (
         <CardSearchContext.Provider value={controls}>
             {children}
-            {enabled && (
-                <CardSearchOverlay
-                    open={visible}
-                    onOpenChange={setOpen}
-                    onSearch={search}
-                />
+            {enabled && everOpened && (
+                <Suspense fallback={null}>
+                    <CardSearchOverlay
+                        open={visible}
+                        onOpenChange={setOpen}
+                        onSearch={search}
+                    />
+                </Suspense>
             )}
         </CardSearchContext.Provider>
     );
