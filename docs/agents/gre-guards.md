@@ -71,6 +71,26 @@ triage umbrella #2785, 11 as self-declared out-of-scope (explicit
 existing same-topic ref that sat just outside the tightened window. No
 confession comment was deleted or watered down to make the guard pass.
 
+## Trigger Descriptor escapes (`convex/cards/__tests__/triggerEscapes.test.ts`, ADR 0182 §5)
+
+A Trigger Descriptor may hold a closure in two declared places: a narrowing
+predicate (`narrow`) on a truthful head, and a headless descriptor's
+`matches`. Each carries Guard C's marker, `// compiler-gap: <fragment>
+(#issue)`, on the `//` comment run directly above the property. Guard C skips
+such a marker: it vouches for the closure, not for the card. No baseline.
+
+The census joins two halves. The source scan
+(`scripts/lib/trigger-escape-markers.ts`) finds each escape property and its
+marker. The expanded catalogue (`headNarrow` / `headless` on a
+`TriggeredAbility`) says which escapes really exist: the source alone cannot
+tell a headless `matches` from a raw one. The guard reds on an escape with no
+marker, and on a marker naming an issue missing from
+`TRIGGER_ESCAPE_OPEN_ISSUES`. It also reds when the total differs from
+`TRIGGER_ESCAPE_COUNT` (`triggerEscapes.census.ts`), so a raise is a diff.
+The lane is offline, so the open-issue list is the record it reads: the change
+that closes a Grammar Gap issue removes its row along with the escapes it
+retires.
+
 ## No card name in an engine identifier (`convex/cards/__tests__/engineIdentifierNames.test.ts`, #1918)
 
 Derivation for the norm `.claude/rules/gre-development.md` § Naming states in
