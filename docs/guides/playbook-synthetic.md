@@ -103,6 +103,51 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   the stack is not lowerable). A kind with no supply stays a hole for this
   route: the `must` tier is what covers it.
 
+## An opening-hand round
+
+An opening-hand round asks the model about mulligans for one named deck
+(issue #12023, PRD issue #12020). No game is played. The hands are dealt from
+the deck's list, and the model rules each one with that deck's own
+[Deck Primer](#g-deck-primer). The Primer's keep rules are part of its text.
+
+```bash
+RUN=~/playbook-runs/amulet-hands-1
+bun run playbook:synthetic plan --run $RUN --deck <deck id> \
+    --primer ../tolaria-playbook/primers/decks/<deck>.md --hands 20 --hand-sizes 7,6,5
+# render, judge, lower, report as above (judge needs no --guidance)
+```
+
+- **The deal.** Every hand is seven cards, as the London mulligan deals them
+  (CR 103.5). Hand size 7 asks keep or mulligan. A smaller size asks which
+  cards go to the bottom after `7 − size` mulligans: the candidates are every
+  distinct set of cards to bottom. Each size is dealt `--hands` times on the
+  play and `--hands` times on the draw, and no hand repeats in a window. The
+  deal is seeded (`--seed`): one seed gives one round.
+- **The candidates are words.** The model reads `Keep`, `Mulligan` or
+  `Bottom Forest, Forest`, never a move key. The board starts with a line
+  saying play or draw, how many mulligans were taken, and what has to be
+  decided.
+- **The Primer goes through the guidance map.** `plan` writes
+  `guidance-map.json` into the run directory, in the format of
+  `verdicts:judge --guidance-map`: each position maps to the Primer file.
+  `judge` reads it, and refuses a text that is not `status: approved`. The
+  deck Primer takes the place of the plan's Primer. Any approved Guideline of
+  the `mulligan` class is still read when `--guidance` is given. A class-round
+  `plan` deletes the map.
+- **The split and the Bot.** A dealt hand gets an id made of the deck, the
+  seed and the deal number. That id is put on one side of the split like a
+  game id, and a hand on the exam side is skipped: the next deal replaces it.
+  Nobody played the hand, so the Bot's move recorded for it is the move the
+  present rule makes (`botPickIndex`). The report compares the model's answer
+  against that move.
+- **A hole round.** The store has no entry of the mulligan kinds yet, so
+  `plan` writes `hole-kinds.json` with `mulligan` and `mulligan-bottom`, and
+  `lower` admits answers by kind (ADR 0187 Amendment IV). Entries record
+  `synthetic.gameSource: "dealt"`. The owner's sample is split over both
+  kinds.
+- **The dry plan.** `plan` prints the positions per hand size and side, and
+  the estimated spend. It never calls the model.
+
 ## Revising a guidance text from the owner's rulings
 
 How a ruled sample turns into a better [guidance text](#g-guidance-text),
@@ -182,7 +227,8 @@ after the fix.
   rebuilt board shows the builder's default library. Every captured Verdict
   shares this.
 - **Real games.** Positions from real games on Tolaria arrive once issue
-  #11342 captures them; until then every position is Bot-against-Bot.
+  #11342 captures them; until then every position from a game is
+  Bot-against-Bot.
 - **Guidance read together.** A position reads the approved Guideline of every
   class its candidates span, plus its plan's Primer. Each text was measured
   alone (issues #11343, #11344); read together they are not measured.
@@ -193,6 +239,12 @@ after the fix.
 
 A language model's answer to one position, as a Verdict holds it; a Playbook
 entry of the `synthetic` source kind (`GLOSSARY.md`).
+
+### <a id="g-deck-primer"></a>Deck Primer
+
+An Archetype Primer for one named deck rather than a plan (`GLOSSARY.md`),
+kept in the private repository under `primers/decks/`. An opening-hand round
+reads it for every hand it deals.
 
 ### <a id="g-guidance-text"></a>Guidance text
 

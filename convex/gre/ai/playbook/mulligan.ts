@@ -25,7 +25,6 @@
 // Reaches the engine (the position is built): never imported by the page.
 
 import { tryGetDefinition } from "../../../cards/registry";
-import type { ScenarioCard, ScenarioSpec } from "../../../debugScenarioSpec";
 import { cloneGameState } from "../../clone";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { CardInstanceState, GameState } from "../../state";
@@ -34,50 +33,25 @@ import { seatPlayerId } from "../blade/matcher";
 import { generatedVector } from "../generatedVector/generate";
 import { sortedNamedEntries } from "../generatedVector/vector";
 import { buildVerdictState, scenarioOfVerdict } from "../verdicts/position";
-import type { Verdict, VerdictCandidate } from "../verdicts/types";
+import type { Verdict } from "../verdicts/types";
 import { playbookRequestOf } from "./contract";
 import {
-    describeMulliganCandidate,
     mulliganCandidateKey,
     mulliganCandidateOfKey,
     mulliganCandidates,
+    mulliganPosition,
     type MulliganCandidate,
     type MulliganSpot,
 } from "./mulliganCandidates";
 import type { PlaybookQuestionAsked } from "./question";
 import type { PlaybookPosition, PlaybookVectors } from "./types";
 
-/** The spot as a Playbook position, by name and seat. */
-export function mulliganPosition(spot: MulliganSpot): PlaybookPosition {
-    const cards: ScenarioCard[] = spot.hand.map((name) => ({
-        name,
-        owner: "me",
-        zone: "hand",
-    }));
-    const spec: ScenarioSpec = {
-        cards,
-        landCount: 0,
-        libraryCount: Math.max(0, spot.deck.length - spot.hand.length),
-        activePlayer: spot.onThePlay ? "me" : "opp",
-    };
-    return {
-        spec,
-        seat: "me",
-        ...(spot.deck.length > 0
-            ? { deckKnowledge: [{ seat: "me", cards: spot.deck.slice() }] }
-            : {}),
-    };
-}
-
-/** The spot's candidates as an entry records them. */
-export function mulliganVerdictCandidates(
-    spot: MulliganSpot
-): VerdictCandidate[] {
-    return mulliganCandidates(spot).map((candidate) => ({
-        key: mulliganCandidateKey(candidate),
-        description: describeMulliganCandidate(candidate),
-    }));
-}
+// The position and its candidates are written by the leaf, so a script can
+// deal one without the engine (`playbook:synthetic plan --deck`, issue #12023).
+export {
+    mulliganPosition,
+    mulliganVerdictCandidates,
+} from "./mulliganCandidates";
 
 /** The spot a position and its candidate keys write, or `null` when they
  *  are not a mulligan question: every key a mulligan candidate, of one

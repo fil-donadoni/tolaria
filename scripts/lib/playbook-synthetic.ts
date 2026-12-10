@@ -39,6 +39,7 @@ import {
     judgePromptOf,
     sha256,
     systemPromptFor,
+    type GuidanceMap,
     type GuidanceText,
 } from "./verdict-judge";
 import {
@@ -385,19 +386,40 @@ export function approvedGuidance(
 
 /** What one position's model reads: the approved Guideline of every class
  *  its candidates span (the class of the answer is not known before it is
- *  given), then the approved Primer of the deciding deck's plan. */
+ *  given), then the Primer — the text the run's guidance map names for the
+ *  position (an opening-hand round: the deck's own Deck Primer, issue
+ *  #12023), else the approved Primer of the deciding deck's plan. */
 export function textsFor(
     row: SampledRow,
-    guidance: ApprovedGuidance
+    guidance: ApprovedGuidance,
+    map?: GuidanceMap
 ): GuidanceText[] {
     const out: GuidanceText[] = [];
     for (const cls of [...row.judge.offeredClasses].sort()) {
         const g = guidance.guidelines.get(cls);
         if (g) out.push(g);
     }
-    const p = guidance.primers.get(row.position.plan);
+    const p =
+        map?.byVerdict.get(row.position.positionId) ??
+        guidance.primers.get(row.position.plan);
     if (p) out.push(p);
     return out;
+}
+
+/** Throws unless `map` names a text for every row — a hand of an
+ *  opening-hand round that read no Deck Primer would be judged blind. */
+export function assertMapCovers(
+    rows: readonly SampledRow[],
+    map: GuidanceMap
+): void {
+    const missing = rows.filter(
+        (r) => !map.byVerdict.has(r.position.positionId)
+    );
+    if (missing.length > 0) {
+        throw new Error(
+            `the guidance map ${map.name} names no text for ${missing.length} position(s) (first: ${missing[0].position.positionId})`
+        );
+    }
 }
 
 // ── Cost ─────────────────────────────────────────────────────────────────────
@@ -454,6 +476,8 @@ export async function judgeRows(
         effort: string;
         promptVersion: string;
         guidance: ApprovedGuidance;
+        /** Per position, the text it reads in place of its plan's Primer. */
+        guidanceMap?: GuidanceMap;
         concurrency: number;
         onAnswer?: (row: JudgedRow, done: number, total: number) => void;
     }
@@ -461,7 +485,7 @@ export async function judgeRows(
     assertNoExamSide(rows);
     let done = 0;
     const jobs = rows.map((row) => async (): Promise<JudgedRow> => {
-        const texts = textsFor(row, options.guidance);
+        const texts = textsFor(row, options.guidance, options.guidanceMap);
         const shownPosition: JudgePosition = {
             verdictId: row.position.positionId,
             decisionClass: row.position.stratumClass,
