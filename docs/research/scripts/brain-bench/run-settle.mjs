@@ -3,7 +3,7 @@
 //
 //   node docs/research/scripts/brain-bench/run-settle.mjs build <out.js>
 //   node docs/research/scripts/brain-bench/run-settle.mjs run <bundle.js> <out.jsonl> \
-//        --field 403 [--time-ms 8300] [--cap 1320] [--arm full|aware] \
+//        --field 403 [--time-ms 8300] [--cap 1320] [--arm full|aware|shipped] \
 //        [--bank-ms 0] [--fraction 1] [--slice i/k] [--match <regex>]
 //
 // `--field` is the iterations a field device completes in `--time-ms` (the
