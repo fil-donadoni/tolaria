@@ -120,6 +120,16 @@
         "reason": "Purity invariant: every card's effects[] must survive a JSON round-trip unchanged."
     },
     {
+        "file": "convex/cards/__tests__/keywordReminders.test.ts",
+        "test": "Keyword reminders (issue #11689) > every implemented keyword has a reminder sentence",
+        "reason": "Census: every implemented keyword row of MECHANICS_REGISTRY has a KEYWORD_REMINDERS entry (partition of two independent tables)."
+    },
+    {
+        "file": "convex/cards/__tests__/keywordReminders.test.ts",
+        "test": "Keyword reminders (issue #11689) > no sentence repeats the registry's developer notes",
+        "reason": "Partition check: no reminder sentence is contained in its registry row's note or binding."
+    },
+    {
         "file": "convex/cards/__tests__/mechanicsRegistry.test.ts",
         "test": "Effect Script Op census (ADR 0045/0046, PRD #826) > backlog Op names are disjoint from the live registry and internally unique",
         "reason": "Disjointness/uniqueness invariant between backlog and live Op registry."
