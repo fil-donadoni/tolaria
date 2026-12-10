@@ -208,3 +208,59 @@ export const boomerangBasics = defineCard(() => ({
         },
     ],
 }));
+
+// Accumulate Wisdom — {1}{U} Instant — Lesson, TLA. "Look at the top three
+// cards of your library. Put one of those cards into your hand and the rest on
+// the bottom of your library in any order. Put each of those cards into your
+// hand instead if there are three or more Lesson cards in your graveyard."
+//
+// CR 401.4 look + CR 608.2c: the condition is read as the spell resolves (the
+// spell itself is still on the stack, CR 608.2n, so it never counts toward its
+// own threshold). `if` selects between the two `lookDistribute` shapes over the
+// SAME three-card window: take 1 and bottom the rest in a chosen order, or take
+// all three (nothing is left to bottom).
+// hand-tail: Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard. (#11560)
+export const accumulateWisdom = defineCard(() => ({
+    id: "a6335319-6c92-40d4-ab2d-c06c79049c30",
+    name: "Accumulate Wisdom",
+    rarity: "uncommon",
+    oracleText:
+        "Look at the top three cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard.",
+    manaCost: { U: 1, X: 1 },
+    types: ["Instant"],
+    subtypes: ["Lesson"],
+    effects: [
+        {
+            op: "if",
+            predicate: {
+                left: {
+                    count: {
+                        zone: "graveyard",
+                        controller: "controller",
+                        filter: { subtype: "Lesson" },
+                    },
+                },
+                op: "ge",
+                right: 3,
+            },
+            then: [
+                {
+                    op: "lookDistribute",
+                    keepTo: "hand",
+                    player: "controller",
+                    look: 3,
+                    take: 3,
+                },
+            ],
+            else: [
+                {
+                    op: "lookDistribute",
+                    keepTo: "hand",
+                    player: "controller",
+                    look: 3,
+                    take: 1,
+                },
+            ],
+        },
+    ],
+}));
