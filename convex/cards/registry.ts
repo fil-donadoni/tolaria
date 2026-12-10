@@ -53,6 +53,7 @@ import { expandMentor } from "./abilities/mentor";
 import { expandUnleash } from "./abilities/unleash";
 import { expandModular } from "./abilities/modular";
 import { expandSunburst } from "./abilities/sunburst";
+import { expandRavenous } from "./abilities/ravenous";
 import { expandEquipmentAttachTokens } from "./abilities/equipment";
 import { expandRiot } from "./abilities/riot";
 import { expandExtort } from "./abilities/extort";
@@ -815,16 +816,21 @@ export const expandDefinition = (base: CardDefinition): CardDefinition => {
     // Living weapon is CR 702.92a.
     // For Mirrodin! is CR 702.163a.
     // Job select is CR 702.182a.
-    const withKeywords = expandEquipmentAttachTokens(
-        expandSunburst(
-            expandModular(
-                expandSuspend(
-                    expandDemonstrate(
-                        expandUndaunted(
-                            expandIngest(
-                                expandExtort(
-                                    expandMentor(
-                                        expandRiot(expandUnleash(expanded))
+    // Ravenous (CR 702.156) expands from its bare string into its "X" entry
+    // counters and its intervening-if draw trigger, reading only
+    // `staticAbilities`.
+    const withKeywords = expandRavenous(
+        expandEquipmentAttachTokens(
+            expandSunburst(
+                expandModular(
+                    expandSuspend(
+                        expandDemonstrate(
+                            expandUndaunted(
+                                expandIngest(
+                                    expandExtort(
+                                        expandMentor(
+                                            expandRiot(expandUnleash(expanded))
+                                        )
                                     )
                                 )
                             )
