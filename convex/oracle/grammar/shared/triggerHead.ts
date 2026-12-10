@@ -36,6 +36,8 @@ import { isSelfPhrase } from "./cost";
 import { readSubtypeList } from "./subtypeList";
 import { ARTIFACT_SUBTYPES, CREATURE_SUBTYPES } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
+import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
+import { matchSubjectHead } from "./triggerSubjectHeads";
 
 export const TRIGGER_HEAD = "trigger head";
 
@@ -122,9 +124,17 @@ export type TriggerHeadIR =
            *  `PermanentFilter.tapped: false`, read off the event's
            *  `enteredTapped` snapshot. */
           readonly untapped?: true;
+          /** CR 603.6a — the shared trigger subject's narrowings
+           *  (`triggerSubject.ts`), lowered whole to the entered filter. */
+          readonly filter?: SubjectFilterIR;
       }
-    /** CR 603.6 — "when [this / a creature] dies". */
-    | { readonly kind: "dies"; readonly scope: TriggerSubjectScope }
+    /** CR 603.6 — "when [this / a creature] dies". `filter` is the shared
+     *  trigger subject's narrowing, the creature type already the event's. */
+    | {
+          readonly kind: "dies";
+          readonly scope: TriggerSubjectScope;
+          readonly filter?: SubjectFilterIR;
+      }
     /**
      * CR 603.6c + CR 700.4 — "whenever this creature or another creature you
      * control leaves the battlefield without dying": a creature of yours
@@ -152,7 +162,13 @@ export type TriggerHeadIR =
      * #11428, The Ozolith): a CREATURE of the controller's, to any zone.
      * "Another creature … leaves" is a different scope, unread.
      */
-    | { readonly kind: "leaves"; readonly scope: "self" | "yours" }
+    | {
+          readonly kind: "leaves";
+          readonly scope: "self" | SubjectScope;
+          /** CR 603.10a — the shared trigger subject's narrowing, read off
+           *  the departing permanent's last-known types. */
+          readonly filter?: SubjectFilterIR;
+      }
     /**
      * CR 603.2 + CR 603.6a + CR 603.6c — "when this <permanent> enters or
      * leaves the battlefield": ONE Oracle line over the source's own entry
@@ -218,7 +234,9 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "left-to-graveyard";
-          readonly scope: "self" | "any";
+          readonly scope: "self" | SubjectScope;
+          /** CR 603.10a — the shared trigger subject's narrowing. */
+          readonly filter?: SubjectFilterIR;
           readonly permanentType?: "Land";
           /** CR 205.3 — "a Food is put into a graveyard": the permanent's
            *  subtype, read from its last-known information (CR 603.10a). */
@@ -339,6 +357,10 @@ export type TriggerHeadIR =
           readonly recipient: "any" | "opponent" | "creature" | "player";
           /** CR 510.2 — "deals COMBAT damage": the narrowing the words add. */
           readonly combat?: true;
+          /** CR 603.10 — under `creature-yours`, the shared trigger
+           *  subject's narrowing of the creature dealing it ("a Goblin you
+           *  control"), beyond the creature type. */
+          readonly sourceFilter?: SubjectFilterIR;
       }
     /**
      * CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt
@@ -374,7 +396,12 @@ export type TriggerHeadIR =
      * mana ability, an effect). `host` (CR 303.4b) — "whenever enchanted
      * creature becomes tapped": the Aura's host, however it was tapped.
      */
-    | { readonly kind: "becomes-tapped"; readonly scope: "self" | "host" }
+    | {
+          readonly kind: "becomes-tapped";
+          readonly scope: "self" | "host" | SubjectScope;
+          /** The shared trigger subject's narrowing (types, subtypes). */
+          readonly filter?: SubjectFilterIR;
+      }
     /**
      * CR 603.2 + CR 115.1 — "whenever this creature becomes the target of a
      * spell or ability": the source named as a target by any spell or ability,
@@ -706,7 +733,7 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     // battlefield to ANY zone (issue #11428, The Ozolith).
     [
         "whenever a creature you control leaves the battlefield",
-        { kind: "leaves", scope: "yours" },
+        { kind: "leaves", scope: "yours", filter: { types: ["Creature"] } },
     ],
     ["whenever a creature dies", { kind: "dies", scope: "any" }],
     ["whenever another creature dies", { kind: "dies", scope: "any-other" }],
@@ -1389,8 +1416,14 @@ export function headPronounReferent(
             return head.scope === "self" ? "source" : null;
         // CR 701.26a — the tapped permanent: the source itself, or the
         // Aura's host (CR 303.4b).
+        // A subject-scoped head names a permanent the event picks, which
+        // "it" never does.
         case "becomes-tapped":
-            return head.scope === "host" ? "host" : "source";
+            return head.scope === "host"
+                ? "host"
+                : head.scope === "self"
+                  ? "source"
+                  : null;
         // CR 603.2 — the targeted permanent: the source itself, or the
         // Aura's host (CR 303.4b).
         // `yours` names a creature the event picks, which "it" never does.
@@ -1702,6 +1735,11 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
                     manaValueAtLeast: Number(castFloor[1]),
                 },
             });
+        // ADR 0182 — "when[ever] <subject> <verb>": the shared trigger
+        // subject offered to every verb whose head can carry it, after every
+        // exact row above so their descriptors never move.
+        const subject = matchSubjectHead(span);
+        if (subject !== null) return ok(subject);
         return fail("not a trigger head this grammar knows", span);
     }),
     // CR 603.1 — a triggered ability opens with "when", "whenever" or "at".
