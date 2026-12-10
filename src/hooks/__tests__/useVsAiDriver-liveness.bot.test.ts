@@ -773,7 +773,7 @@ describe("bot liveness invariant (issue #2284)", () => {
         // which would make a REAL freeze take 15s+ to surface — worse for the
         // player, not safer), but still ample headroom. Asserted against the
         // real constant so tightening one without the other fails here.
-        // Issue #11994 — the floor is the longest search, the time bank's
+        // The floor is the longest search, the time bank's
         // loan included: a banked think up to the ceiling is never a stall.
         const { searchCeilingMs } = await import("@convex/gre/difficulty");
         const hardest = Math.max(

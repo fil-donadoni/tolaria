@@ -276,19 +276,22 @@ describe("the time bank — the fixed-iteration path is untouched (issue #11994)
         expect(settleBank(rich, untimed, 0, 10).bank).toBe(rich);
     });
 
-    it("an untimed search with a loan answers exactly as without one", () => {
+    it("an untimed search with a loan answers exactly as without one, and never reads the clock for it", () => {
         const plain = searchWithTrace(
             twoIdenticalLands(),
             "p1",
             { iterations: 200 },
             SEED
         );
+        let reads = 0;
         const lent = searchWithTrace(
             twoIdenticalLands(),
             "p1",
-            { iterations: 200, loanMs: 5000 },
+            { iterations: 200, loanMs: 50, now: () => ++reads },
             SEED
         );
+        // Once at the start, once for `elapsedMs`: no cap, no deadline.
+        expect(reads).toBe(2);
         expect(lent.move).toEqual(plain.move);
         expect(lent.trace!.stoppedBy).toBe(plain.trace!.stoppedBy);
         expect(lent.trace!.iterationsCompleted).toBe(
