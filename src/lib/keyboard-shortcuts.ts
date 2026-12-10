@@ -44,6 +44,35 @@ export function isDialogOpen(doc: Document = document): boolean {
     return doc.querySelector("[role=dialog]") !== null;
 }
 
+/** The dialogs that can own the keyboard: on screen (not inert, hidden or
+ *  `aria-hidden`) and not an explicitly non-modal surface. */
+function liveDialogs(doc: Document): Element[] {
+    return [...doc.querySelectorAll("[role=dialog]")].filter(
+        (d) =>
+            d.getAttribute("aria-modal") !== "false" &&
+            d.closest("[inert], [hidden], [aria-hidden=true]") === null
+    );
+}
+
+/**
+ * Does `el` belong to the topmost open modal surface (issue #10456)? The
+ * answer is the element's OWN dialog ancestor, compared with the last live
+ * dialog in DOM order — a bare "last `[role=dialog]`" query lets a hidden or
+ * non-modal portal that mounts later steal the arrows. A dialog nested inside
+ * the owner (a popup within it) is still the owner's surface. No dialog
+ * ancestor at all means the element sits under every dialog: never.
+ */
+export function isInTopmostDialog(
+    el: Element | null,
+    doc: Document = document
+): boolean {
+    const owner = el?.closest("[role=dialog]");
+    if (!owner) return false;
+    const dialogs = liveDialogs(doc);
+    const top = dialogs[dialogs.length - 1];
+    return top === undefined || top === owner || owner.contains(top);
+}
+
 /**
  * Should a window-level shortcut act on this event?
  *
