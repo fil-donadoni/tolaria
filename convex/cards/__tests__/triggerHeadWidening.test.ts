@@ -583,7 +583,7 @@ const CASES: readonly Case[] = [
         ],
     },
     {
-        name: "cards-exiled: cards you own exiled from your graveyard (CR 406.3)",
+        name: "cards-exiled: cards you own exiled from your graveyard (CR 406.2)",
         head: { kind: "cards-exiled", scope: "you", fromZones: ["graveyard"] },
         answers: [
             [[exiled("p1", "graveyard")], 1],
@@ -592,7 +592,7 @@ const CASES: readonly Case[] = [
         ],
     },
     {
-        name: "cards-put-into-library: an opponent's library (CR 401.1)",
+        name: "cards-put-into-library: an opponent's library (CR 401.4)",
         head: { kind: "cards-put-into-library", scope: "opponents" },
         answers: [
             [[intoLibrary("p2")], 1],
@@ -806,4 +806,22 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
             })
         ).toThrow();
     });
+});
+
+describe("Trigger Head widening — a script is the body of the newly scriptable factories (ADR 0045)", () => {
+    const SCRIPT = [{ op: "draw", player: "controller", count: 1 }] as const;
+    it.each([
+        [
+            "card-discarded (CR 701.9)",
+            { kind: "card-discarded", scope: "your" },
+        ],
+        ["life-lost (CR 119.3)", { kind: "life-lost", scope: "opponents" }],
+    ] as const)(
+        "%s: the expanded ability carries the script",
+        (_name, head) => {
+            const ability = expandOne({ head, effects: [...SCRIPT] });
+            expect(ability.effects).toEqual(SCRIPT);
+            expect(ability.resolve).toBeUndefined();
+        }
+    );
 });

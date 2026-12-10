@@ -394,7 +394,7 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     untapped: () => true,
     // CR 111.1 — the source watches tokens enter.
     "tokens-created": () => true,
-    // CR 406.3 / 401.1 / 404.1 — the source watches OTHER cards change zones.
+    // CR 400.7 — the source watches OTHER cards change zones.
     "cards-exiled": () => true,
     "cards-put-into-library": () => true,
     "card-left-graveyard": () => true,

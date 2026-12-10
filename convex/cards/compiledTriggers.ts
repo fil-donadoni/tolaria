@@ -738,14 +738,14 @@ export type TriggerHead =
           readonly scope: TokenCreatedScope;
           readonly filter?: PermanentFilter;
       }
-    /** CR 406.3 — "whenever one or more cards [you own] are put into exile
+    /** CR 406.2 — "whenever one or more cards [you own] are put into exile
      *  from <zones>" (`cardsExiledTrigger`). */
     | {
           readonly kind: "cards-exiled";
           readonly scope: CardsExiledScope;
           readonly fromZones: readonly CardsExiledFromZone[];
       }
-    /** CR 401.1 — "whenever one or more cards are put into [your / an
+    /** CR 401.4 — "whenever one or more cards are put into [your / an
      *  opponent's / a] library" (`cardsPutIntoLibraryTrigger`). */
     | {
           readonly kind: "cards-put-into-library";
