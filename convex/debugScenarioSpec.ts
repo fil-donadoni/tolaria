@@ -792,6 +792,16 @@ export const scenarioStackItemValidator = v.object({
      *  trigger the two differ whenever an opponent's permanent watches YOUR
      *  board (CR 603.2 — the ability's controller is its source's). */
     sourceSeat: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+    /** `kind: "trigger"` only — a SOURCE that is a spell on the stack rather
+     *  than a permanent: a cast trigger that functions only while its spell is
+     *  on the stack (CR 702.85a cascade, any "when you cast this
+     *  spell"), named by its index in `stack`. The index points LOWER than the
+     *  entry's own (CR 405.1 — the trigger is put on the stack above its
+     *  spell), and the entry then carries neither `sourceSeat` nor
+     *  `sourceNth`. `name` is the spell's presented name. */
+    source: v.optional(
+        v.object({ zone: v.literal("stack"), index: v.number() })
+    ),
     /** REQUIRED for `kind: "ability"` and for `kind: "trigger"`, and rejected
      *  for a `spell` — the ability's id on the source's definition
      *  (`StackItem.abilityId` / `StackItem.triggeredAbilityId`). */
@@ -1604,6 +1614,7 @@ export type ScenarioStackItem = {
     keyword?: ScenarioKeywordTrigger;
     subject?: ScenarioObjectRef;
     sourceSeat?: "me" | "opp";
+    source?: { zone: "stack"; index: number };
     abilityId?: string;
     event?: ScenarioTriggerEvent;
     targets?: ScenarioStackTarget[];
@@ -2684,7 +2695,10 @@ function normalizeTriggerEvent(raw: unknown): ScenarioTriggerEvent | undefined {
 /** CR 405.1 (issue #3513) — one declared stack object, read off a raw stored
  *  row. `undefined` drops the whole array, for the reason the call site
  *  states. */
-function normalizeStackItem(raw: unknown): ScenarioStackItem | undefined {
+function normalizeStackItem(
+    raw: unknown,
+    index: number
+): ScenarioStackItem | undefined {
     if (!isRecord(raw)) return undefined;
     const kind =
         raw.kind === "spell" ||
@@ -2735,9 +2749,33 @@ function normalizeStackItem(raw: unknown): ScenarioStackItem | undefined {
         resolution = normalizeResolutionCheckpoint(raw.resolution);
         if (resolution === undefined) return undefined;
     }
+    // CR 702.85a / 405.1 — a trigger sourced from a spell on the stack names
+    // it by an index BELOW its own; the builder throws on any other, and on
+    // a permanent pin beside it, so the row is dropped here instead.
+    let source: { zone: "stack"; index: number } | undefined;
+    if (raw.source !== undefined) {
+        const sourceIndex = isRecord(raw.source)
+            ? pickNumber(raw.source.index)
+            : undefined;
+        if (
+            kind !== "trigger" ||
+            !isRecord(raw.source) ||
+            raw.source.zone !== "stack" ||
+            sourceIndex === undefined ||
+            !Number.isInteger(sourceIndex) ||
+            sourceIndex < 0 ||
+            sourceIndex >= index ||
+            raw.sourceSeat !== undefined ||
+            raw.sourceNth !== undefined
+        ) {
+            return undefined;
+        }
+        source = { zone: "stack", index: sourceIndex };
+    }
     const item: ScenarioStackItem = { kind, name, controller };
     set(item, "abilityId", abilityId);
     set(item, "event", event);
+    set(item, "source", source);
     set(item, "sourceSeat", pickSeat(raw.sourceSeat));
     set(item, "sourceNth", pickNumber(raw.sourceNth));
     set(item, "targets", targets);
@@ -3330,7 +3368,9 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     // `{ kind: "stack" }` reference is an INDEX into it — dropping one entry
     // would renumber the rest and silently re-point every reference above it.
     if (Array.isArray(raw.stack)) {
-        const entries = raw.stack.map((entry) => normalizeStackItem(entry));
+        const entries = raw.stack.map((entry, index) =>
+            normalizeStackItem(entry, index)
+        );
         if (
             entries.length > 0 &&
             entries.every((entry) => entry !== undefined)

@@ -10369,6 +10369,42 @@ function pushCastCopyTrigger(
     state.stack.push(triggerItem);
 }
 
+/** CR 702.85a — the stack item of a spell's OWN cast trigger, whose source is
+ *  the spell itself on the stack (cascade, Emrakul's extra turn): a
+ *  spread of `castSpell` with a fresh `id` and `triggerSourceId` pinned to the
+ *  spell. Pure — the caller allocates `id` — so the scenario Lowering can
+ *  rebuild the item, and compare a live one against it, through the engine's
+ *  own construction rather than a copy of it. */
+export function buildSelfCastTriggerItem(
+    castSpell: StackItem,
+    triggeredAbilityId: string,
+    event: GameEvent,
+    id: string
+): StackItem {
+    return {
+        ...castSpell,
+        id,
+        zone: "stack",
+        castById: castSpell.castById,
+        triggeredAbilityId,
+        triggerSourceId: castSpell.id,
+        triggerEvent: event,
+        // CR 603.3d — a trigger chooses its own targets when it is put on
+        // the stack; it never inherits the watched spell's.
+        targets: undefined,
+        // CR 702.96a (issue #3215) — nor the watched spell's overload
+        // marker, which would otherwise swap this trigger's own
+        // `ctx.targets` for the spell's "each" sweep.
+        overloaded: undefined,
+        // CR 601.2a — nor its provenance: a trigger is not cast.
+        castFromZone: undefined,
+        // CR 113.7a / 608.2h — the ability exists independently of the
+        // spell: "copy this spell" still copies, from this last known
+        // information, a spell countered in response.
+        castCopySnapshot: structuredClone(castSpell),
+    };
+}
+
 /** CR 603.6e (issue #2319) — collects the just-announced spell's OWN "when you
  *  cast this spell" triggered abilities. The source of such a trigger is the
  *  spell sitting on the stack, so `collectTriggers`' battlefield/graveyard
@@ -10402,28 +10438,14 @@ function collectSelfCastTriggers(
         if (ability.functionsFromStack !== true) continue;
         if (!triggerHandlesEventType(ability, event.type)) continue;
         if (!ability.matches(event, castSpell, state)) continue;
-        state.stack.push({
-            ...castSpell,
-            id: allocInstanceId(state),
-            zone: "stack",
-            castById: castSpell.castById,
-            triggeredAbilityId: ability.id,
-            triggerSourceId: castSpell.id,
-            triggerEvent: event,
-            // CR 603.3d — a trigger chooses its own targets when it is put on
-            // the stack; it never inherits the watched spell's.
-            targets: undefined,
-            // CR 702.96a (issue #3215) — nor the watched spell's overload
-            // marker, which would otherwise swap this trigger's own
-            // `ctx.targets` for the spell's "each" sweep.
-            overloaded: undefined,
-            // CR 601.2a — nor its provenance: a trigger is not cast.
-            castFromZone: undefined,
-            // CR 113.7a / 608.2h — the ability exists independently of the
-            // spell: "copy this spell" still copies, from this last known
-            // information, a spell countered in response.
-            castCopySnapshot: structuredClone(castSpell),
-        });
+        state.stack.push(
+            buildSelfCastTriggerItem(
+                castSpell,
+                ability.id,
+                event,
+                allocInstanceId(state)
+            )
+        );
         pushed = true;
     }
     // CR 603.3d — "the controller of a triggered ability chooses the targets as

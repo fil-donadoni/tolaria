@@ -33,7 +33,10 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { tryAutoCommitPendingCast } from "../../game";
 import { resolveTopOfStack } from "../state";
-import { SCENARIO_CAST_MODE_FLAGS } from "../../debugScenarioSpec";
+import {
+    normalizeScenarioSpec,
+    SCENARIO_CAST_MODE_FLAGS,
+} from "../../debugScenarioSpec";
 
 const prodigalSorcerer = getDefinition("e4dc1103-7bf1-47f6-9006-d3ed9ccd7a6a");
 import type { BladeSetupStep } from "../ai/blade/types";
@@ -447,6 +450,14 @@ describe("a stack the spec cannot carry is REFUSED whole (issue #3513)", () => {
         live.stack[0].triggerEvent = {
             type: "SPELL_CAST",
         } as StackItem["triggerEvent"];
+        // The source has left for EXILE (CR 603.10a), and the note says so.
+        const me = live.players[0];
+        const bears = me.battlefield.findIndex(
+            (c) => (c.card as { id?: string }).id === grizzlyBears().id
+        );
+        const [exiled] = me.battlefield.splice(bears, 1);
+        me.exile.push({ ...exiled, zone: "exile" });
+        live.stack[0].triggerSourceId = exiled.id;
 
         const {
             spec: lowered,
@@ -459,7 +470,9 @@ describe("a stack the spec cannot carry is REFUSED whole (issue #3513)", () => {
         const fields = dropped
             .filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
             .join(" ");
-        expect(fields).toContain("its source is not on the battlefield");
+        expect(fields).toContain(
+            "its source is in exile, not on the battlefield or the stack"
+        );
         // The two keys that used to be residue now RIDE the entry.
         expect(fields).not.toContain('"triggerEvent"');
         expect(fields).not.toContain('"triggeredAbilityId"');
@@ -1294,5 +1307,130 @@ describe("a spell's cost-payment record (CR 607.2q / 118.8, issue #10906)", () =
                 })
             ).toThrow(/only a spell is cast/);
         }
+    });
+});
+
+describe("a cast trigger sourced from its spell on the stack (CR 702.85a, issue #12012)", () => {
+    // CR 702.85a — cascade is a cast trigger that functions only while its
+    // spell is on the stack: the item's source is the SPELL below it, never a
+    // permanent, so the entry names it by stack index.
+    const CASCADE: ScenarioSpec = {
+        cards: [
+            { name: "Violent Outburst", owner: "opp", zone: "hand" },
+            { name: "Mountain", owner: "opp", count: 2 },
+            { name: "Forest", owner: "opp" },
+            { name: "Mountain", owner: "me" },
+            { name: lightningBolt().name, owner: "me", zone: "hand" },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 5,
+        activePlayer: "opp",
+        landCount: 0,
+        libraryCount: 20,
+    };
+    const CAST: BladeSetupStep[] = [
+        { kind: "cast", card: "Violent Outburst", by: "opp" },
+    ];
+
+    it("lowers the cascade trigger by stack index and rebuilds it pinned to the rebuilt spell", () => {
+        const { live, rebuilt, lowered, dropped } = roundTrip(CASCADE, CAST, 0);
+
+        expect(live.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            undefined,
+            "cascade",
+        ]);
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        expect(lowered.stack?.[1]).toMatchObject({
+            kind: "trigger",
+            name: "Violent Outburst",
+            controller: "opp",
+            abilityId: "cascade",
+            source: { zone: "stack", index: 0 },
+        });
+        expect(lowered.stack?.[1].sourceSeat).toBeUndefined();
+        // The rebuilt item is the engine's own self-cast item over the
+        // REBUILT spell: source pin and last-known copy both name it.
+        expect(rebuilt.stack).toHaveLength(2);
+        expect(rebuilt.stack[1].triggerSourceId).toBe(rebuilt.stack[0].id);
+        expect(rebuilt.stack[1].castCopySnapshot?.id).toBe(rebuilt.stack[0].id);
+        // And it lowers back to the same declaration.
+        const again = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(again.spec.stack).toEqual(lowered.stack);
+    });
+
+    it("refuses a cast trigger whose source is not BELOW it", () => {
+        const live = buildBladeState({
+            label: "cascade fixture",
+            spec: CASCADE,
+            setup: CAST,
+            bot: "me",
+            budget: { iterations: 1 },
+            tier: "must",
+            expect: { moves: [] },
+        });
+        live.stack.reverse();
+        const { spec, stackBlockers } = specFromState(live, {
+            mySeatId: live.players[0].id,
+        });
+        expect(spec.stack).toBeUndefined();
+        expect(stackBlockers).toContainEqual({
+            item: "opp Violent Outburst trigger:cascade",
+            field: "trigger-source-not-below",
+        });
+    });
+
+    it("refuses a trigger that has drifted from its spell, per field", () => {
+        const live = buildBladeState({
+            label: "cascade fixture",
+            spec: CASCADE,
+            setup: CAST,
+            bot: "me",
+            budget: { iterations: 1 },
+            tier: "must",
+            expect: { moves: [] },
+        });
+        live.stack[1].castCopySnapshot = undefined;
+        const { spec, stackBlockers } = specFromState(live, {
+            mySeatId: live.players[0].id,
+        });
+        expect(spec.stack).toBeUndefined();
+        expect(stackBlockers).toEqual([
+            {
+                item: "opp Violent Outburst trigger:cascade",
+                field: "snapshot:castCopySnapshot",
+            },
+        ]);
+    });
+
+    it("the builder and the normalizer refuse a source index that is not below the entry", () => {
+        const trigger = {
+            kind: "trigger" as const,
+            name: "Violent Outburst",
+            controller: "opp" as const,
+            abilityId: "cascade",
+            event: { type: "SPELL_CAST" },
+            source: { zone: "stack" as const, index: 0 },
+        };
+        expect(() =>
+            buildStateFromScenario(buildBladeBaseState(), {
+                ...BOARD,
+                stack: [trigger],
+            })
+        ).toThrow(/points LOWER than its own index/);
+        expect(
+            normalizeScenarioSpec({ ...BOARD, stack: [trigger] }).stack
+        ).toBeUndefined();
+        const spell = {
+            kind: "spell" as const,
+            name: "Violent Outburst",
+            controller: "opp" as const,
+        };
+        expect(
+            normalizeScenarioSpec({ ...BOARD, stack: [spell, trigger] }).stack
+        ).toEqual([spell, trigger]);
     });
 });
