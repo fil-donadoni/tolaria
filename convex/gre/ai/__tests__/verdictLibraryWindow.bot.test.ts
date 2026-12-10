@@ -10,6 +10,7 @@
 // library's top run.
 
 import { describe, expect, it } from "vitest";
+import { withoutUncapturedState } from "../../__tests__/withoutUncapturedState.helper";
 import { buildBladeState } from "../blade/runner";
 import { buildVerdictPosition, candidateMoves } from "../verdicts/candidates";
 import { lowerDecision } from "../verdicts/lowering";
@@ -52,6 +53,7 @@ function labels(state: GameState, playerId: string): string[] {
 function roundTrip(state: GameState, botId: string) {
     const head = state.pendingChoices![0];
     const window = head.candidateIds!;
+    withoutUncapturedState(state);
     const [first] = candidateMoves(state, botId);
     const outcome = lowerDecision(state, botId, describeMove(first, state));
     if (!outcome.ok) {

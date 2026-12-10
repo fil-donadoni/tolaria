@@ -124,6 +124,16 @@ function tokenCopyOf(
 /** The characteristics a permanent PRESENTS, and the transform markers that
  *  make the flip reversible (CR 712.8a). Sorted: rebuild order is not live
  *  order, and instance ids differ by construction. */
+/** A created token's `createdBy` is `inexpressible` (ADR 0189,
+ *  `gre/loweringDispositions.ts`): the rebuild reassigns the creator's
+ *  instance id, so the position refuses `state-not-captured` on it alone.
+ *  These tests pin the token's IDENTITY, a different cause, so the link is
+ *  removed before lowering. */
+function withoutCreatorLink(state: GameState): void {
+    const cards = state.players[0].battlefield;
+    for (let i = 0; i < cards.length; i++) delete cards[i].createdBy;
+}
+
 function presented(state: GameState): string[] {
     return state.players[0].battlefield
         .map((c) =>
@@ -220,6 +230,7 @@ describe("Lowering — a presented identity that is a synthesized token definiti
                 fable: mine(live, FABLE)[0],
                 clones: mine(live, "Clone"),
             });
+            withoutCreatorLink(live);
 
             const outcome = lowerDecision(
                 live,
@@ -229,14 +240,7 @@ describe("Lowering — a presented identity that is a synthesized token definiti
 
             expect(outcome.ok ? "ok" : outcome.error).toBe("ok");
             if (!outcome.ok) return;
-            // A created token's `createdBy` provenance is reported for every
-            // token whatever its identity — a field disposition (issue
-            // #11510), not a naming loss — so it is the one note excused.
-            expect(
-                outcome.lowered.dropped.filter(
-                    (note) => !note.endsWith("not captured (createdBy)")
-                )
-            ).toEqual([]);
+            expect(outcome.lowered.dropped).toEqual([]);
             // The verdict save path's name check (`convex/verdicts.ts`)
             // accepts what the Lowering wrote — a token key as `copyOf`.
             expect(savePathUnresolved(outcome.lowered.spec)).toEqual([]);
@@ -332,6 +336,7 @@ describe("Lowering — a token created as a copy of a printed card (CR 707.2 / 1
                 (c) => c.isToken
             )!;
             expect(liveToken.staticAbilities).toEqual(keywords);
+            withoutCreatorLink(live);
 
             const outcome = lowerDecision(
                 live,
@@ -341,11 +346,7 @@ describe("Lowering — a token created as a copy of a printed card (CR 707.2 / 1
 
             expect(outcome.ok ? "ok" : outcome.error).toBe("ok");
             if (!outcome.ok) return;
-            expect(
-                outcome.lowered.dropped.filter(
-                    (note) => !note.endsWith("not captured (createdBy)")
-                )
-            ).toEqual([]);
+            expect(outcome.lowered.dropped).toEqual([]);
             expect(savePathUnresolved(outcome.lowered.spec)).toEqual([]);
             const rebuilt = buildStateFromScenario(
                 makeState(),

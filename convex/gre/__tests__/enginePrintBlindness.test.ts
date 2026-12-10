@@ -146,10 +146,10 @@ const PRINT_READER_ALLOWLIST: readonly AllowlistEntry[] = [
         reason: "the `CARD_FIELD_LIFECYCLE` codec row that compacts and expands the instance field.",
     },
     {
-        file: "scenarioBuilder.ts",
-        count: 1,
+        file: "loweringDispositions.ts",
+        count: 2,
         role: "cosmetic-key exclusion",
-        reason: "names the field in `CARD_STATE_ALLOWLIST` so a lowered position does not report a token's source printing as dropped rules state — a rebuilt token re-derives it from the catalogue's producer.",
+        reason: "declares both fields `inert` in `CARD_STATE_DISPOSITIONS` (ADR 0189) so a lowered position neither reports nor refuses on a card's printing — a rebuilt token re-derives its source print from the catalogue's producer.",
     },
     {
         file: "ai/botReachTarget.ts",

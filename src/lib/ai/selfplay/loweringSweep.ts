@@ -17,13 +17,12 @@
 //    rather than its interpolated text, counted by the decisions it touched. A
 //    dropped entry is lossiness, not necessarily a refusal: a decision can be
 //    judgeable and still have lost the mana pool;
-//  * RESIDUE — the non-allowlisted KEYS of the three state types, derived from
-//    `scenarioBuilder`'s own allowlists rather than a hand-copied list, so a
-//    field added to `GameState` tomorrow appears here without editing this
-//    file. That is also this half's second use: a **drift alarm**, since a new
-//    field added without a decision about the spec silently becomes a new
-//    refusal cause, and here it becomes a line of output the first time it
-//    fires.
+//  * RESIDUE — the KEYS of the three state types the spec does not carry,
+//    read from the Lowering Disposition tables (`gre/loweringDispositions.ts`,
+//    ADR 0189) rather than a hand-copied list: every `inexpressible` field a
+//    decision carries, plus any key no table names (a projected state's
+//    unknown extra). A field added tomorrow cannot reach this file without a
+//    disposition, and each one it counts is a `state-not-captured` cause.
 //
 // Determinism is the contract: fixed seeds, fixed `iterations`, never
 // wall-clock. The same seeds print the same table, byte for byte.
@@ -32,12 +31,16 @@
 // (`loweringSweep.bot.test.ts`, the `bun run selfplay` pattern), so `test:bot`
 // collects it and skips it.
 
+import { specFromState } from "@convex/gre/scenarioBuilder";
 import {
     CARD_STATE_ALLOWLIST,
     GAME_STATE_ALLOWLIST,
+    GAME_STATE_DISPOSITIONS,
     PLAYER_STATE_ALLOWLIST,
-    specFromState,
-} from "@convex/gre/scenarioBuilder";
+    PLAYER_STATE_DISPOSITIONS,
+    judgedAnywayKeys,
+    uncapturedKeys,
+} from "@convex/gre/loweringDispositions";
 import {
     lowerDecision,
     offStackObjectBlockers,
@@ -236,17 +239,22 @@ export function droppedMessageClass(message: string): string {
     return out.replace(/\d+/g, "N").replace(/\s+/g, " ").trim();
 }
 
-/** Keys present on `value` that no allowlist accounts for — the same
+/** Keys present on `value` the disposition tables do not capture — the same
  *  complement `reportCardResidue` / `reportPlayerStateResidue` /
- *  `reportGameStateResidue` report, re-derived from the allowlists themselves
- *  so this file holds no copy of them. */
-function residueKeys(value: object, allowlist: ReadonlySet<string>): string[] {
-    return Object.keys(value).filter(
-        (key) =>
-            !allowlist.has(key) &&
-            (value as Record<string, unknown>)[key] !== undefined
-    );
+ *  `reportGameStateResidue` report and `lowerDecision` refuses on, through the
+ *  same `uncapturedKeys`, so this file holds no copy of them. */
+function residueKeys(
+    value: object,
+    captured: ReadonlySet<string>,
+    judgedAnyway?: ReadonlySet<string>
+): string[] {
+    return uncapturedKeys(value, captured, undefined, judgedAnyway);
 }
+
+/** The inexpressible keys every position carries and is judged on anyway (the
+ *  library) — counted by their own `dropped` class, never as residue. */
+const PLAYER_JUDGED_ANYWAY = judgedAnywayKeys(PLAYER_STATE_DISPOSITIONS);
+const GAME_JUDGED_ANYWAY = judgedAnywayKeys(GAME_STATE_DISPOSITIONS);
 
 /** Observe ONE decision: is it judgeable, what did the lowering drop, and what
  *  state does no allowlist cover. Pure. */
@@ -352,7 +360,11 @@ export function observeDecision(
     const card = new Set<string>();
     const player = new Set<string>();
     for (const seat of state.players) {
-        for (const key of residueKeys(seat, PLAYER_STATE_ALLOWLIST)) {
+        for (const key of residueKeys(
+            seat,
+            PLAYER_STATE_ALLOWLIST,
+            PLAYER_JUDGED_ANYWAY
+        )) {
             player.add(key);
         }
         for (const zone of LOWERED_ZONES) {
@@ -380,7 +392,7 @@ export function observeDecision(
         residue: {
             card: [...card],
             player: [...player],
-            game: residueKeys(state, GAME_STATE_ALLOWLIST),
+            game: residueKeys(state, GAME_STATE_ALLOWLIST, GAME_JUDGED_ANYWAY),
         },
         stack: state.stack.length === 0 ? null : [...stack],
         stackPayload: [...stackPayload],
