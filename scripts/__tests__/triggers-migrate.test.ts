@@ -212,7 +212,7 @@ describe("the rewrite", () => {
             "        {",
             '            id: "fx",',
             '            oracleText: "fx",',
-            "            // CR 603.6a — kept above the head.",
+            "            // The rationale, kept above the head.",
             '            event: "PERMANENT_ENTERED",',
             "            etbAbility: true,",
             "            matches: (event, self) =>",
@@ -233,7 +233,7 @@ describe("the rewrite", () => {
         };
         const out = rewriteSetSource(source, [{ site, proven: [proven] }]);
         expect(out).toMatch(
-            /\/\/ CR 603\.6a — kept above the head\.\nhead: \{"kind":"entered","scope":"self"\}/
+            /\/\/ The rationale, kept above the head\.\nhead: \{"kind":"entered","scope":"self"\}/
         );
         expect(out).not.toContain("matches");
     });
