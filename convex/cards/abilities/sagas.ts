@@ -59,7 +59,7 @@ export function buildChapterTrigger(
     entry: ChapterAbilityDefinition
 ): TriggeredAbility {
     const chapters = entry.chapters.slice().sort((a, b) => a - b);
-    // compiler-gap: a lore counter is put on this Saga (#12244)
+    // compiler-gap: a lore counter is put on this Saga (#12316)
     const ability = keywordHeadlessTrigger(
         counterAddedTrigger({
             id: chapterAbilityId(chapters),

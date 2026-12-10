@@ -56,10 +56,6 @@ import type { cycledTrigger } from "./abilities/cycling";
 import type { classLevelGainedTrigger } from "./abilities/classLevels";
 import type { TriggerDescriptor, TriggerHead } from "./compiledTriggers";
 
-/** The issue that owes a head kind to the factories that have none yet, and
- *  the arguments a kind does not carry yet (ADR 0182 §3, second widening). */
-export const HEAD_VOCABULARY_REMAINDER_ISSUE = 12244;
-
 /** Where one factory argument lives in a Trigger Descriptor. */
 export type ArgPlace =
     /** A field of the head (`TriggerHead`) — named by its field. */
@@ -91,8 +87,6 @@ export interface KeywordExpanderRow {
 
 export type TriggerFactoryRow = FactoryRow<unknown> | KeywordExpanderRow;
 
-const PENDING = `no place yet — issue #${HEAD_VOCABULARY_REMAINDER_ISSUE}`;
-
 const ID = { descriptor: "id" } as const;
 const ORACLE = { descriptor: "oracleText" } as const;
 const EFFECTS = { descriptor: "effects" } as const;
@@ -108,8 +102,20 @@ const AI_EFFECTS = {
     exception:
         "the Bot's stand-in for a `resolve` body; a descriptor's `effects` value themselves",
 } as const;
-const MODES_ENTERED_ONLY = {
-    exception: `CR 700.2b — the descriptor's \`modes\` reach entered heads only; ${PENDING}`,
+/** CR 700.2b — the descriptor's `modes`, on the heads whose factory takes
+ *  them (entered, attacks, tapped). */
+const MODES = { descriptor: "modes" } as const;
+/** The descriptor's `condition`, on a factory that never re-checks one as
+ *  it resolves: the expansion refuses it rather than drop the CR 603.4
+ *  re-check. */
+const NO_RECHECK = {
+    exception:
+        "CR 603.4 — the factory re-checks no condition as the ability resolves, so the expansion refuses a descriptor condition instead of halving it",
+} as const;
+/** The paired-combatant kill: the factory builds TWO abilities. */
+const COMBAT_PAIR = {
+    exception:
+        "CR 603.7 — the factory builds a trigger AND the card's delayed end-of-combat destroy, keyed by the card's id, with closures over the other combatant and the destroyed creature; a descriptor expands to one triggered ability and holds no function, so the pair stays a hand-written card's call",
 } as const;
 
 function row<A>(
@@ -139,16 +145,15 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
 > = {
     "triggers/abilityActivatedTrigger.ts": row<AbilityActivatedTriggerArgs>(
         "abilityActivatedTrigger",
-        ["loyalty-ability-activated"],
+        ["ability-activated", "loyalty-ability-activated"],
         {
             id: ID,
             oracleText: ORACLE,
-            scope: {
-                derived:
-                    "yours — CR 606.3, a loyalty ability's activator controls it",
-            },
-            filter: { exception: PENDING },
-            loyaltyAbility: { derived: "true, the kind" },
+            // CR 606.3 — loyalty-ability-activated fixes scope `yours` and
+            // loyaltyAbility `true`: a loyalty ability's activator controls it.
+            scope: { head: "scope" },
+            filter: { head: "filter" },
+            loyaltyAbility: { head: "loyaltyAbility" },
             condition: CONDITION,
             interveningIf: CONDITION,
             effects: EFFECTS,
@@ -189,7 +194,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             targetRequirement: TARGET,
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
             effects: EFFECTS,
-            modes: MODES_ENTERED_ONLY,
+            modes: MODES,
             resolve: RESOLVE,
             aiEffects: AI_EFFECTS,
         }
@@ -221,24 +226,24 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     ),
     "triggers/cardLeftGraveyardTrigger.ts": row<CardLeftGraveyardTriggerArgs>(
         "cardLeftGraveyardTrigger",
-        [],
+        ["card-left-graveyard"],
         {
             id: ID,
             oracleText: ORACLE,
-            graveyard: { exception: PENDING },
-            cardTypes: { exception: PENDING },
-            condition: CONDITION,
+            graveyard: { head: "graveyard" },
+            cardTypes: { head: "cardTypes" },
+            condition: NO_RECHECK,
             effects: EFFECTS,
         }
     ),
     "triggers/cardsExiledTrigger.ts": row<CardsExiledTriggerArgs>(
         "cardsExiledTrigger",
-        [],
+        ["cards-exiled"],
         {
             id: ID,
             oracleText: ORACLE,
-            scope: { exception: PENDING },
-            fromZones: { exception: PENDING },
+            scope: { head: "scope" },
+            fromZones: { head: "fromZones" },
             condition: CONDITION,
             interveningIf: CONDITION,
             resolve: RESOLVE,
@@ -246,37 +251,40 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         }
     ),
     "triggers/cardsPutIntoLibraryTrigger.ts":
-        row<CardsPutIntoLibraryTriggerArgs>("cardsPutIntoLibraryTrigger", [], {
-            id: ID,
-            oracleText: ORACLE,
-            scope: { exception: PENDING },
-            effects: EFFECTS,
-        }),
+        row<CardsPutIntoLibraryTriggerArgs>(
+            "cardsPutIntoLibraryTrigger",
+            ["cards-put-into-library"],
+            {
+                id: ID,
+                oracleText: ORACLE,
+                scope: { head: "scope" },
+                effects: EFFECTS,
+            }
+        ),
     "triggers/combatPairKillTrigger.ts": row<CombatPairKillArgs>(
         "combatPairKill",
         [],
         {
-            triggerId: ID,
-            delayedTriggerId: { exception: PENDING },
-            cardId: { exception: PENDING },
-            oracleText: ORACLE,
-            delayedOracleText: { exception: PENDING },
-            combatant: { exception: PENDING },
-            opponentFilter: { exception: PENDING },
-            onDestroyed: { exception: PENDING },
+            triggerId: COMBAT_PAIR,
+            delayedTriggerId: COMBAT_PAIR,
+            cardId: COMBAT_PAIR,
+            oracleText: COMBAT_PAIR,
+            delayedOracleText: COMBAT_PAIR,
+            combatant: COMBAT_PAIR,
+            opponentFilter: COMBAT_PAIR,
+            onDestroyed: COMBAT_PAIR,
         }
     ),
     "triggers/counterAddedTrigger.ts": row<CounterAddedTriggerArgs>(
         "counterAddedTrigger",
-        ["counters-put"],
+        ["counter-added", "counters-put"],
         {
             id: ID,
             oracleText: ORACLE,
             scope: { head: "scope" },
             counterType: { head: "counterType" },
-            filter: {
-                exception: `CR 109.2 — fixed to a creature by the counters-put kind; ${PENDING}`,
-            },
+            // CR 109.2 — counters-put fixes a creature filter.
+            filter: { head: "filter" },
             condition: {
                 head: "placedBy, ANDed with the descriptor's condition",
             },
@@ -294,7 +302,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             source: { head: "source" },
             sourceFilter: { head: "sourceFilter" },
             target: {
-                exception: `\`recipient\` names the any / opponent / player / creature shapes; a permanent filter or player-or-planeswalker has ${PENDING}`,
+                head: "recipient + recipientFilter (damage-dealt); a player under combat-damage-to-player",
             },
             isCombat: { head: "combat" },
             oncePerEventBatch: { head: "oncePerEventBatch" },
@@ -339,26 +347,31 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     }),
     "triggers/discardTrigger.ts": row<DiscardTriggerArgs>(
         "discardTrigger",
-        [],
+        ["card-discarded"],
         {
             id: ID,
             oracleText: ORACLE,
-            scope: { exception: PENDING },
+            scope: { head: "scope" },
             condition: CONDITION,
             interveningIf: CONDITION,
             resolve: RESOLVE,
-            oncePerEventBatch: { exception: PENDING },
+            effects: EFFECTS,
+            oncePerEventBatch: { head: "oncePerEventBatch" },
         }
     ),
-    "triggers/drawTrigger.ts": row<DrawTriggerArgs>("drawTrigger", [], {
-        id: ID,
-        oracleText: ORACLE,
-        scope: { exception: PENDING },
-        condition: CONDITION,
-        interveningIf: CONDITION,
-        resolve: RESOLVE,
-        effects: EFFECTS,
-    }),
+    "triggers/drawTrigger.ts": row<DrawTriggerArgs>(
+        "drawTrigger",
+        ["card-drawn"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            scope: { head: "scope" },
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            resolve: RESOLVE,
+            effects: EFFECTS,
+        }
+    ),
     "triggers/enteredTrigger.ts": row<EnteredTriggerArgs>(
         "enteredTrigger",
         ["entered"],
@@ -370,7 +383,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             filter: { head: "filter" },
             targetRequirement: TARGET,
             additionalTargetRequirements: {
-                exception: `CR 603.3d — a descriptor announces one target requirement; ${PENDING}`,
+                descriptor: "additionalTargetRequirements",
             },
             condition: CONDITION,
             conditionOnSelf: {
@@ -516,14 +529,15 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     ),
     "triggers/lifeLostTrigger.ts": row<LifeLostTriggerArgs>(
         "lifeLostTrigger",
-        [],
+        ["life-lost"],
         {
             id: ID,
             oracleText: ORACLE,
-            scope: { exception: PENDING },
+            scope: { head: "scope" },
             condition: CONDITION,
             interveningIf: CONDITION,
             resolve: RESOLVE,
+            effects: EFFECTS,
         }
     ),
     "triggers/phaseTrigger.ts": row<PhaseTriggerArgs>(
@@ -579,13 +593,13 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     ),
     "triggers/stateTrigger.ts": row<StateTriggerArgs>(
         "stateTrigger",
-        ["power-reached"],
+        ["power-reached", "state"],
         {
             id: ID,
             oracleText: ORACLE,
-            condition: {
-                exception: `CR 603.8 — the power-reached kind's atLeast is one state; any other state has ${PENDING}`,
-            },
+            // CR 603.8 — the state: power-reached's `atLeast`, or the
+            // descriptor's condition under a state head.
+            condition: CONDITION,
             resolve: RESOLVE,
             effects: EFFECTS,
         }
@@ -610,19 +624,19 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             condition: CONDITION,
             interveningIf: CONDITION,
             effects: EFFECTS,
-            modes: MODES_ENTERED_ONLY,
+            modes: MODES,
             resolve: RESOLVE,
             aiEffects: AI_EFFECTS,
         }
     ),
     "triggers/tokenCreatedTrigger.ts": row<TokenCreatedTriggerArgs>(
         "tokenCreatedTrigger",
-        [],
+        ["tokens-created"],
         {
             id: ID,
             oracleText: ORACLE,
-            scope: { exception: PENDING },
-            filter: { exception: PENDING },
+            scope: { head: "scope" },
+            filter: { head: "filter" },
             condition: CONDITION,
             interveningIf: CONDITION,
             resolve: RESOLVE,
@@ -639,16 +653,20 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         ["turned-face-up"],
         COMMON_EFFECTS_ONLY
     ),
-    "triggers/untapTrigger.ts": row<UntappedTriggerArgs>("untapTrigger", [], {
-        id: ID,
-        oracleText: ORACLE,
-        scope: { exception: PENDING },
-        filter: { exception: PENDING },
-        condition: CONDITION,
-        interveningIf: CONDITION,
-        effects: EFFECTS,
-        resolve: RESOLVE,
-    }),
+    "triggers/untapTrigger.ts": row<UntappedTriggerArgs>(
+        "untapTrigger",
+        ["untapped"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            scope: { head: "scope" },
+            filter: { head: "filter" },
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            effects: EFFECTS,
+            resolve: RESOLVE,
+        }
+    ),
     "cycling.ts": row<Parameters<typeof cycledTrigger>[0]>(
         "cycledTrigger",
         ["cycled"],

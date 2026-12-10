@@ -9,15 +9,22 @@
 import { describe, expect, it } from "vitest";
 import { collectTriggers } from "../../gre/triggers";
 import type { CardInstanceState, GameState } from "../../gre/state";
-import { expandCompiledTriggers, type TriggerHead } from "../compiledTriggers";
+import {
+    expandCompiledTriggers,
+    type TriggerCondition,
+    type TriggerDescriptor,
+    type TriggerHead,
+} from "../compiledTriggers";
 import { getDefinition, withTemporaryDefinition } from "../index";
 import type {
+    AbilityMode,
     CardDefinition,
     CardType,
     DamageDealtEvent,
     GameEvent,
     PermanentLeftEvent,
     PermanentTappedEvent,
+    TargetRequirement,
 } from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 
@@ -29,6 +36,7 @@ const SOURCE = "src";
 
 interface Extra {
     readonly maxTriggersPerTurn?: number;
+    readonly condition?: TriggerCondition;
 }
 
 /** A Bears carrying ONE descriptor, expanded through the seam. */
@@ -147,6 +155,102 @@ const died = (id: string): GameEvent => ({
     creaturePower: 2,
     creatureToughness: 2,
 });
+
+const drawn = (playerId: string): GameEvent => ({
+    type: "CARD_DRAWN",
+    playerId,
+    count: 1,
+    isTurnBasedDrawStepDraw: false,
+});
+
+const discarded = (playerId: string, cardInstanceId: string): GameEvent => ({
+    type: "CARD_DISCARDED",
+    playerId,
+    cardInstanceId,
+});
+
+const lifeLost = (playerId: string): GameEvent => ({
+    type: "LIFE_LOST",
+    playerId,
+    amount: 1,
+    fromDamage: false,
+});
+
+const untapped = (
+    permanentId: string,
+    controllerId: string,
+    types: CardType[]
+): GameEvent => ({
+    type: "PERMANENT_UNTAPPED",
+    permanentId,
+    controllerId,
+    permanentTypes: types,
+    permanentSubtypes: [],
+});
+
+const tokens = (controllerId: string, types: CardType[]): GameEvent => ({
+    type: "TOKENS_CREATED",
+    controllerId,
+    count: 1,
+    types,
+    subtypes: [],
+});
+
+const exiled = (
+    ownerId: string,
+    fromZone: "library" | "graveyard" | "hand"
+): GameEvent => ({
+    type: "CARDS_EXILED",
+    cards: [{ cardInstanceId: `x-${ownerId}`, fromZone, ownerId }],
+});
+
+const intoLibrary = (ownerId: string): GameEvent => ({
+    type: "CARDS_PUT_INTO_LIBRARY",
+    cards: [{ cardInstanceId: `l-${ownerId}`, fromZone: "hand", ownerId }],
+});
+
+const leftGraveyard = (ownerId: string, types: CardType[]): GameEvent => ({
+    type: "CARD_LEFT_GRAVEYARD",
+    ownerId,
+    cardInstanceId: `g-${ownerId}`,
+    toZone: "exile",
+    types,
+});
+
+const activated = (
+    permanentId: string,
+    controllerId: string,
+    types: CardType[],
+    loyaltyAbility = false
+): GameEvent => ({
+    type: "ABILITY_ACTIVATED",
+    permanentId,
+    controllerId,
+    permanentTypes: types,
+    permanentSubtypes: [],
+    abilityId: "a",
+    loyaltyAbility,
+});
+
+const counterAdded = (
+    instanceId: string,
+    controllerId: string,
+    counterType: string,
+    types: CardType[],
+    placedBy?: string
+): GameEvent => ({
+    type: "COUNTER_ADDED",
+    instanceId,
+    controllerId,
+    counterType,
+    added: 1,
+    total: 1,
+    types,
+    subtypes: [],
+    ...(placedBy !== undefined ? { placedBy } : {}),
+});
+
+const STATE_CHECK: GameEvent = { type: "STATE_CHECK" };
 
 const entered = (id: string): GameEvent => ({
     type: "PERMANENT_ENTERED",
@@ -423,6 +527,179 @@ const CASES: readonly Case[] = [
             ],
         ],
     },
+    {
+        name: "card-drawn: an opponent draws, once per card (CR 121.1)",
+        head: { kind: "card-drawn", scope: "opponents" },
+        answers: [
+            [[drawn("p2"), drawn("p2")], 2],
+            [[drawn("p1")], 0],
+        ],
+    },
+    {
+        name: "card-discarded: you discard, once per card (CR 701.9)",
+        head: { kind: "card-discarded", scope: "your" },
+        answers: [
+            [[discarded("p1", "a"), discarded("p1", "b")], 2],
+            [[discarded("p2", "a")], 0],
+        ],
+    },
+    {
+        name: "card-discarded: one or more cards is one firing per batch (CR 603.2c)",
+        head: {
+            kind: "card-discarded",
+            scope: "your",
+            oncePerEventBatch: true,
+        },
+        answers: [[[discarded("p1", "a"), discarded("p1", "b")], 1]],
+    },
+    {
+        name: "life-lost: an opponent loses life (CR 119.3)",
+        head: { kind: "life-lost", scope: "opponents" },
+        answers: [
+            [[lifeLost("p2")], 1],
+            [[lifeLost("p1")], 0],
+        ],
+    },
+    {
+        name: "untapped: a land you control untaps (CR 701.26b)",
+        head: { kind: "untapped", scope: "yours", filter: { types: "Land" } },
+        answers: [
+            [[untapped("my-land", "p1", ["Land"])], 1],
+            [[untapped("opp-land", "p2", ["Land"])], 0],
+            [[untapped("my-bear", "p1", ["Creature"])], 0],
+        ],
+    },
+    {
+        name: "tokens-created: an opponent creates a creature token (CR 111.1)",
+        head: {
+            kind: "tokens-created",
+            scope: "opponents",
+            filter: { types: "Creature" },
+        },
+        answers: [
+            [[tokens("p2", ["Creature"])], 1],
+            [[tokens("p2", ["Artifact"])], 0],
+            [[tokens("p1", ["Creature"])], 0],
+        ],
+    },
+    {
+        name: "cards-exiled: cards you own exiled from your graveyard (CR 406.2)",
+        head: { kind: "cards-exiled", scope: "you", fromZones: ["graveyard"] },
+        answers: [
+            [[exiled("p1", "graveyard")], 1],
+            [[exiled("p1", "library")], 0],
+            [[exiled("p2", "graveyard")], 0],
+        ],
+    },
+    {
+        name: "cards-put-into-library: an opponent's library (CR 401.4)",
+        head: { kind: "cards-put-into-library", scope: "opponents" },
+        answers: [
+            [[intoLibrary("p2")], 1],
+            [[intoLibrary("p1")], 0],
+        ],
+    },
+    {
+        name: "card-left-graveyard: a creature card leaves your graveyard (CR 404.1)",
+        head: {
+            kind: "card-left-graveyard",
+            graveyard: "yours",
+            cardTypes: ["Creature"],
+        },
+        answers: [
+            [[leftGraveyard("p1", ["Creature"])], 1],
+            [[leftGraveyard("p1", ["Land"])], 0],
+            [[leftGraveyard("p2", ["Creature"])], 0],
+        ],
+    },
+    {
+        name: "ability-activated: an artifact an opponent controls (CR 602.2)",
+        head: {
+            kind: "ability-activated",
+            scope: "opponents",
+            filter: { types: "Artifact" },
+        },
+        answers: [
+            [[activated("opp-rock", "p2", ["Artifact"])], 1],
+            [[activated("opp-bear", "p2", ["Creature"])], 0],
+            [[activated("my-rock", "p1", ["Artifact"])], 0],
+        ],
+    },
+    {
+        name: "ability-activated: loyalty abilities only (CR 606.2)",
+        head: { kind: "ability-activated", scope: "any", loyaltyAbility: true },
+        answers: [
+            [[activated("pw", "p2", ["Planeswalker"], true)], 1],
+            [[activated("pw", "p2", ["Planeswalker"], false)], 0],
+        ],
+    },
+    {
+        name: "counter-added: any counter on an opponent's creature, whoever puts it (CR 122.1)",
+        head: {
+            kind: "counter-added",
+            scope: "opponents",
+            filter: { types: "Creature" },
+        },
+        answers: [
+            [[counterAdded("opp-bear", "p2", "-1/-1", ["Creature"])], 1],
+            [[counterAdded("opp-bear", "p2", "+1/+1", ["Creature"], "p1")], 1],
+            [[counterAdded("opp-land", "p2", "+1/+1", ["Land"])], 0],
+            [[counterAdded("my-bear", "p1", "+1/+1", ["Creature"])], 0],
+        ],
+    },
+    {
+        name: "counter-added: a counter type you put (CR 122.6)",
+        head: {
+            kind: "counter-added",
+            scope: "any",
+            counterType: "+1/+1",
+            placedBy: "you",
+        },
+        answers: [
+            [[counterAdded("opp-bear", "p2", "+1/+1", ["Creature"], "p1")], 1],
+            [[counterAdded("opp-bear", "p2", "+1/+1", ["Creature"], "p2")], 0],
+            [[counterAdded("opp-bear", "p2", "-1/-1", ["Creature"], "p1")], 0],
+        ],
+    },
+    {
+        name: "state: the descriptor's condition is the state (CR 603.8)",
+        head: { kind: "state" },
+        extra: { condition: { kind: "has-counters", object: "self" } },
+        source: { counters: { ice: 1 } },
+        answers: [[[STATE_CHECK], 1]],
+    },
+    {
+        name: "state: out of the state it does not trigger (CR 603.8)",
+        head: { kind: "state" },
+        extra: { condition: { kind: "has-counters", object: "self" } },
+        answers: [[[STATE_CHECK], 0]],
+    },
+    {
+        name: "damage-dealt: to a player or planeswalker (CR 120.3)",
+        head: {
+            kind: "damage-dealt",
+            source: "opponents",
+            recipient: "player-or-planeswalker",
+        },
+        answers: [
+            [[damage("p2", { type: "player", id: "p1" })], 1],
+            [[damage("p2", { type: "permanent", id: "my-bear" })], 0],
+        ],
+    },
+    {
+        name: "damage-dealt: to a permanent matching a filter (CR 120.3)",
+        head: {
+            kind: "damage-dealt",
+            source: "opponents",
+            recipient: "permanent",
+            recipientFilter: { controllerRelation: "you" },
+        },
+        answers: [
+            [[damage("p2", { type: "permanent", id: "my-bear" })], 1],
+            [[damage("p2", { type: "permanent", id: "opp-bear" })], 0],
+            [[damage("p2", { type: "player", id: "p1" })], 0],
+        ],
+    },
 ];
 
 describe("Trigger Head widening — every head carries its factory's arguments (ADR 0182 §3)", () => {
@@ -432,4 +709,119 @@ describe("Trigger Head widening — every head carries its factory's arguments (
         );
         expect(got).toEqual(answers.map(([, n]) => n));
     });
+});
+
+const TARGET_CREATURE: TargetRequirement = { type: "Creature", count: 1 };
+const TARGET_PLAYER: TargetRequirement = { type: "player", count: 1 };
+
+const MODE: AbilityMode = {
+    id: "m1",
+    label: "Draw a card.",
+    oracleText: "Draw a card.",
+    effects: [{ op: "draw", player: "controller", count: 1 }],
+};
+
+/** The ability the seam expands ONE descriptor into. */
+function expandOne(descriptor: Omit<TriggerDescriptor, "id" | "oracleText">) {
+    const def = expandCompiledTriggers({
+        ...getDefinition(BEARS_ID),
+        id: WATCHER_ID,
+        name: "Head Watcher",
+        triggerDescriptors: [
+            { id: ABILITY_ID, oracleText: "test head", ...descriptor },
+        ],
+    } as CardDefinition);
+    return def.triggeredAbilities![0];
+}
+
+describe("Trigger Head widening — what the expanded ability announces (CR 603.3d / 700.2b)", () => {
+    it("entered: further target requirements beside the first (CR 603.3d)", () => {
+        const ability = expandOne({
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: TARGET_CREATURE,
+            additionalTargetRequirements: [TARGET_PLAYER],
+            effects: [],
+        });
+        expect(ability.additionalTargetRequirements).toEqual([TARGET_PLAYER]);
+    });
+
+    it.each([
+        ["attacks", { kind: "attacks", scope: "self" }],
+        ["tapped", { kind: "tapped", scope: "self" }],
+    ] as const)(
+        "%s: a modal trigger carries its modes (CR 700.2b)",
+        (_name, head) => {
+            const ability = expandOne({ head, modes: [MODE], effects: [] });
+            expect(ability.modes).toEqual([MODE]);
+            expect(ability.effects).toBeUndefined();
+        }
+    );
+
+    it.each([
+        [
+            "modes on a head whose factory takes none",
+            { head: { kind: "died", scope: "self" }, modes: [MODE] },
+        ],
+        [
+            "further targets on a non-entered head",
+            {
+                head: { kind: "attacks", scope: "self" },
+                additionalTargetRequirements: [TARGET_PLAYER],
+            },
+        ],
+        [
+            "a target on a head whose factory announces none",
+            {
+                head: { kind: "card-drawn", scope: "your" },
+                targetRequirement: TARGET_CREATURE,
+            },
+        ],
+        [
+            "a condition a factory never re-checks (CR 603.4)",
+            {
+                head: { kind: "cards-put-into-library", scope: "you" },
+                condition: { kind: "you-are-monarch" },
+            },
+        ],
+        ["a state head with no state (CR 603.8)", { head: { kind: "state" } }],
+        [
+            "a recipient filter on a non-permanent recipient",
+            {
+                head: {
+                    kind: "damage-dealt",
+                    source: "self",
+                    recipient: "player",
+                    recipientFilter: { types: "Creature" },
+                },
+            },
+        ],
+    ] as const)("refuses %s", (_name, descriptor) => {
+        expect(() =>
+            expandOne({
+                effects: [],
+                ...(descriptor as Omit<
+                    TriggerDescriptor,
+                    "id" | "oracleText" | "effects"
+                >),
+            })
+        ).toThrow();
+    });
+});
+
+describe("Trigger Head widening — a script is the body of the newly scriptable factories (ADR 0045)", () => {
+    const SCRIPT = [{ op: "draw", player: "controller", count: 1 }] as const;
+    it.each([
+        [
+            "card-discarded (CR 701.9)",
+            { kind: "card-discarded", scope: "your" },
+        ],
+        ["life-lost (CR 119.3)", { kind: "life-lost", scope: "opponents" }],
+    ] as const)(
+        "%s: the expanded ability carries the script",
+        (_name, head) => {
+            const ability = expandOne({ head, effects: [...SCRIPT] });
+            expect(ability.effects).toEqual(SCRIPT);
+            expect(ability.resolve).toBeUndefined();
+        }
+    );
 });

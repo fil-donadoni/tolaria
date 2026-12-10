@@ -18,6 +18,7 @@
 // you lost, ..." effects (Oath of Lim-Dûl) can loop over it.
 
 import type {
+    EffectOp,
     GameEvent,
     LifeLostEvent,
     PermanentView,
@@ -50,13 +51,19 @@ export interface LifeLostTriggerArgs {
         state?: TriggerStateView
     ) => boolean;
     /** Resolution effect. Receives the typed event, the id of the player who
-     *  lost life (resolved from scope), and the amount lost. */
-    resolve: (
+     *  lost life (resolved from scope), and the amount lost. Mutually
+     *  exclusive with `effects`. */
+    resolve?: (
         ctx: SpellContext,
         event: LifeLostEvent,
         losingPlayerId: string,
         amount: number
     ) => void;
+    /** Effect Script (ADR 0045) — the declarative body. `"controller"` is
+     *  the source's controller; `LIFE_LOST` has no event-field row
+     *  (`eventFields.ts`), so a script cannot name the losing player or the
+     *  amount. Mutually exclusive with `resolve`. */
+    effects?: EffectOp[];
 }
 
 /** True iff `loserId` satisfies `scope` relative to the source's controller. */
@@ -99,10 +106,14 @@ export function lifeLostTrigger(args: LifeLostTriggerArgs): TriggeredAbility {
             }
             return true;
         },
-        resolve: (ctx, event) => {
-            if (event.type !== "LIFE_LOST") return;
-            args.resolve(ctx, event, event.playerId, event.amount);
-        },
+        ...(args.effects
+            ? { effects: args.effects }
+            : {
+                  resolve: (ctx: SpellContext, event: GameEvent) => {
+                      if (event.type !== "LIFE_LOST") return;
+                      args.resolve!(ctx, event, event.playerId, event.amount);
+                  },
+              }),
     };
 
     if (args.interveningIf) {

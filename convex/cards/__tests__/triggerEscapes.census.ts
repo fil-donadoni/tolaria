@@ -25,8 +25,9 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     9787,
     // "attacks alone" for a creature you control: Exalted.
     9779,
-    // A counter-added head beyond "you put": Saga chapters, "evolves".
-    12244,
+    // The counter-added head's chapter threshold and placing ability: Saga
+    // chapters, "evolves".
+    12316,
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
 ];
