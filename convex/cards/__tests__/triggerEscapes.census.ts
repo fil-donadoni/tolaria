@@ -32,10 +32,13 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
 ];
 
 /**
- * How many triggers card files still author as a raw `TriggeredAbility` — a
- * factory call or a hand-written `matches` — instead of a Trigger Descriptor
- * (ADR 0182 §1). The per-set migration lowers it to zero, and then the
- * authored `triggeredAbilities` key leaves the Card Definition (§8). A raise
- * is a new raw trigger, which is a descriptor instead.
+ * The CEILING on how many triggers card files still author as a raw
+ * `TriggeredAbility` — a factory call or a hand-written `matches` — instead
+ * of a Trigger Descriptor (ADR 0182 §1). The per-set migration lowers the
+ * count to zero, and then the authored `triggeredAbilities` key leaves the
+ * Card Definition (§8). A ceiling, not a pin: the migration's PRs run per set
+ * and in parallel, and none of them should have to edit this line; a raise
+ * past it is a new raw trigger, which is a descriptor instead. Lower it
+ * whenever the count has fallen.
  */
-export const UNMIGRATED_TRIGGER_COUNT = 738;
+export const UNMIGRATED_TRIGGER_COUNT = 735;

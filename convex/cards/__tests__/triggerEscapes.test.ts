@@ -204,16 +204,17 @@ describe("the trigger perimeter (ADR 0182 §7)", () => {
         ).toEqual([]);
     });
 
-    it("the triggers card files still author are the count the census records", () => {
+    it("the triggers card files still author never exceed the census ceiling", () => {
         const authored = cataloguePerimeter().filter(
             (t) => t.class === "authored"
         ).length;
         expect(
             authored,
-            "the count of raw `TriggeredAbility` values card files author moved: change " +
-                "`UNMIGRATED_TRIGGER_COUNT` in `triggerEscapes.census.ts` in the same diff " +
-                "(the migration lowers it; a new raw trigger is a descriptor instead)."
-        ).toBe(UNMIGRATED_TRIGGER_COUNT);
+            "card files author more raw `TriggeredAbility` values than " +
+                "`UNMIGRATED_TRIGGER_COUNT` in `triggerEscapes.census.ts` allows: a new " +
+                "trigger is a Trigger Descriptor (ADR 0182 §1), never a factory call or a " +
+                "hand-written `matches`."
+        ).toBeLessThanOrEqual(UNMIGRATED_TRIGGER_COUNT);
     });
 
     it("reds a trigger the expansion built with no head", () => {

@@ -97,8 +97,9 @@ The perimeter half (ADR 0182 §7, issue #9776) walks every trigger of the
 expanded catalogue — own, triggered grant templates, Class sections, station
 striations, back face, and the ones a keyword expander builds into them. Each
 exposes a head, is a declared escape, or is the very object its card file
-authored (a raw `TriggeredAbility`, awaiting the per-set migration; counted
-against `UNMIGRATED_TRIGGER_COUNT`, which only falls). A trigger the expansion
+authored (a raw `TriggeredAbility`, awaiting the per-set migration; held
+under the ceiling `UNMIGRATED_TRIGGER_COUNT`, so a migration PR never edits
+it and a new raw trigger reds). A trigger the expansion
 built with no head reds: a keyword builds through `expandKeywordTrigger`
 (`compiledTriggers.ts`), the head dispatch a card's descriptor goes through.
 
