@@ -600,17 +600,19 @@ function drawsForHolder(def: CardDefinition): boolean {
 /**
  * CR 701.9a — does the SPELL script make a chosen player discard (a `discard`,
  * `discardAtRandom` or `discard-hand` choice whose player is an announced
- * target)? A discard is worth the cards it takes, and the generated opponent
- * holds lands: two discards of lands do not pay for the card, so the Bot
- * rightly passes over it. The pose gives the opponent a hand of spells to
- * take. Only a target-aimed discard makes the claim: the holder's own discard
- * (a cost, a wheel) is not one the pose should sweeten.
+ * target, or the `"opponent"` selector of "each opponent discards")? A discard
+ * is worth the cards it takes, and the generated opponent holds lands: two
+ * discards of lands do not pay for the card, so the Bot rightly passes over
+ * it. The pose gives the opponent a hand of spells to take. Only a discard
+ * aimed away from the holder makes the claim: the holder's own discard (a
+ * cost, a wheel) is not one the pose should sweeten.
  */
 function discardsFromTarget(def: CardDefinition): boolean {
     const aimedAtTarget = (player: unknown): boolean =>
-        player !== null &&
-        typeof player === "object" &&
-        typeof (player as { target?: unknown }).target === "number";
+        player === "opponent" ||
+        (player !== null &&
+            typeof player === "object" &&
+            typeof (player as { target?: unknown }).target === "number");
     const visit = (node: unknown): boolean => {
         if (Array.isArray(node)) return node.some(visit);
         if (node === null || typeof node !== "object") return false;
