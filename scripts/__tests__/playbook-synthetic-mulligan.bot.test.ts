@@ -1,0 +1,257 @@
+// `bun run playbook:synthetic plan --deck` — a round of opening hands
+// (issue #12023): hands dealt from one named deck, written as mulligan
+// positions with their candidates in words, deterministic for a seed, never
+// on the exam side, each reading the deck's own Deck Primer.
+//
+// CR 103.1 — the starting player takes the first turn (on the play).
+// CR 103.5 — the London mulligan: a new seven, then one card on the bottom
+// per mulligan taken.
+
+import { describe, expect, it } from "vitest";
+import { getCardByName } from "../../convex/cards";
+import {
+    mulliganCandidateKey,
+    mulliganCandidateOfKey,
+    mulliganCandidates,
+} from "../../convex/gre/ai/playbook/mulliganCandidates";
+import { playbookSideOfGame } from "../../convex/gre/ai/playbook/split";
+import {
+    MULLIGAN_ROUND_KINDS,
+    OPENING_HAND_SIZE,
+    mulliganGuidanceMap,
+    planMulliganRound,
+    presentRulePickIndex,
+    isLandByDefinition,
+} from "../lib/playbook-synthetic-mulligan";
+import {
+    assertMapCovers,
+    textsFor,
+    type SampledRow,
+} from "../lib/playbook-synthetic";
+import type { SeatedDeck } from "../lib/playbook-synthetic-decks";
+import { parsePlaybookSyntheticArgs } from "../lib/playbook-synthetic-args";
+import type { GuidanceMap } from "../lib/verdict-judge";
+
+const card = (name: string, n: number) =>
+    Array.from({ length: n }, () => ({
+        cardId: getCardByName(name).id,
+        cardName: name,
+    }));
+
+const DECK: SeatedDeck = {
+    id: "mono-green-stompy",
+    name: "Mono-Green Stompy",
+    pool: "classic",
+    format: "freeform",
+    plan: "aggro",
+    cards: [
+        ...card("Forest", 16),
+        ...card("Grizzly Bears", 12),
+        ...card("Llanowar Elves", 12),
+    ],
+};
+
+const OPTIONS = { hands: 6, handSizes: [7, 6, 5], seed: 12023 };
+
+describe("an opening-hand round (issue #12023)", () => {
+    it("deals every hand size on the play and on the draw, deterministic for a seed", () => {
+        const a = planMulliganRound(DECK, OPTIONS);
+        const b = planMulliganRound(DECK, OPTIONS);
+        expect(a).toEqual(b);
+        expect(a.windows).toEqual(
+            [7, 6, 5].flatMap((handSize) => [
+                { handSize, onThePlay: true, dealt: 6 },
+                { handSize, onThePlay: false, dealt: 6 },
+            ])
+        );
+        expect(a.positions).toHaveLength(36);
+        const other = planMulliganRound(DECK, { ...OPTIONS, seed: 1 });
+        expect(other.positions.map((p) => p.spec)).not.toEqual(
+            a.positions.map((p) => p.spec)
+        );
+        const ids = a.positions.map((p) => p.positionId);
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("writes each hand as a mulligan position: seven cards of the deck, the deck granted, play or draw", () => {
+        const { positions } = planMulliganRound(DECK, OPTIONS);
+        for (const p of positions) {
+            expect(p.gameSource).toBe("dealt");
+            expect(p.deck).toBe("mono-green-stompy");
+            expect(p.plan).toBe("aggro");
+            expect(playbookSideOfGame(p.gameId)).toBe("playbook");
+            expect(p.spec.cards).toHaveLength(OPENING_HAND_SIZE);
+            expect(p.spec.cards.every((c) => c.zone === "hand")).toBe(true);
+            expect(p.deckKnowledge).toEqual([
+                { seat: "me", cards: DECK.cards.map((c) => c.cardName).sort() },
+            ]);
+        }
+        expect(new Set(positions.map((p) => p.spec.activePlayer))).toEqual(
+            new Set(["me", "opp"])
+        );
+    });
+
+    it("offers keep and mulligan at seven, the bottomings below, every label in words", () => {
+        const { positions } = planMulliganRound(DECK, OPTIONS);
+        for (const p of positions) {
+            const candidates = p.candidates.map((c) =>
+                mulliganCandidateOfKey(c.key)
+            );
+            expect(candidates.every((c) => c !== null)).toBe(true);
+            for (const c of p.candidates) {
+                expect(c.description).toMatch(/^(Keep|Mulligan|Bottom [A-Z])/);
+                expect(c.description).not.toMatch(/[{}"]/);
+            }
+        }
+        const sizes = positions.map((p) =>
+            p.candidates[0].description.startsWith("Bottom")
+                ? OPENING_HAND_SIZE -
+                  (
+                      mulliganCandidateOfKey(p.candidates[0].key) as {
+                          cards: string[];
+                      }
+                  ).cards.length
+                : OPENING_HAND_SIZE
+        );
+        expect(sizes.filter((s) => s === 7)).toHaveLength(12);
+        expect(sizes.filter((s) => s === 6)).toHaveLength(12);
+        expect(sizes.filter((s) => s === 5)).toHaveLength(12);
+        const seven = positions.find((p) => sizes[positions.indexOf(p)] === 7);
+        expect(seven?.candidates.map((c) => c.description)).toEqual([
+            "Keep",
+            "Mulligan",
+        ]);
+    });
+
+    it("records the present rule's move as the Bot's", () => {
+        const isLand = isLandByDefinition(DECK);
+        const noLand = {
+            hand: [
+                ...Array.from({ length: 4 }, () => "Grizzly Bears"),
+                ...Array.from({ length: 3 }, () => "Llanowar Elves"),
+            ],
+            deck: [],
+            onThePlay: true,
+        };
+        expect(
+            presentRulePickIndex({ ...noLand, bottomCount: 0 }, isLand)
+        ).toBe(1);
+        const mixed = {
+            hand: [
+                "Forest",
+                "Forest",
+                "Forest",
+                "Forest",
+                "Forest",
+                "Grizzly Bears",
+                "Llanowar Elves",
+            ],
+            deck: [],
+            onThePlay: false,
+        };
+        expect(presentRulePickIndex({ ...mixed, bottomCount: 0 }, isLand)).toBe(
+            0
+        );
+        // Seven cards to five: the rule sheds the excess lands.
+        const spot = { ...mixed, bottomCount: 2 };
+        const keys = mulliganCandidates(spot).map(mulliganCandidateKey);
+        expect(keys[presentRulePickIndex(spot, isLand)]).toBe(
+            mulliganCandidateKey({
+                kind: "mulligan-bottom",
+                cards: ["Forest", "Forest"],
+            })
+        );
+        const { positions } = planMulliganRound(DECK, OPTIONS);
+        for (const p of positions) {
+            expect(p.botPickIndex).toBeGreaterThanOrEqual(0);
+            expect(p.botPickIndex).toBeLessThan(p.candidates.length);
+        }
+    });
+
+    it("refuses a deck too small to deal, and a hand size off the table", () => {
+        expect(() =>
+            planMulliganRound({ ...DECK, cards: card("Forest", 6) }, OPTIONS)
+        ).toThrow(/an opening hand is 7/);
+        expect(() =>
+            planMulliganRound(DECK, { ...OPTIONS, handSizes: [8] })
+        ).toThrow(/hand size 8/);
+    });
+
+    it("every hand reads the deck's own Primer through the guidance map", () => {
+        const { positions } = planMulliganRound(DECK, OPTIONS);
+        const map = mulliganGuidanceMap(
+            positions,
+            "/pb/primers/decks/stompy.md"
+        );
+        expect(Object.keys(map)).toHaveLength(positions.length);
+        const primer = { name: "stompy", text: "KEEP RULES" };
+        const guidanceMap: GuidanceMap = {
+            name: "guidance-map",
+            byVerdict: new Map(Object.keys(map).map((id) => [id, primer])),
+        };
+        const rows: SampledRow[] = positions.map((position) => ({
+            position,
+            judge: { board: "", candidates: [], offeredClasses: ["mulligan"] },
+        }));
+        const guidance = {
+            guidelines: new Map(),
+            primers: new Map([
+                ["aggro", { name: "primers/aggro", text: "PLAN" }],
+            ]),
+        };
+        expect(textsFor(rows[0], guidance, guidanceMap)).toEqual([primer]);
+        expect(() => assertMapCovers(rows, guidanceMap)).not.toThrow();
+        expect(() =>
+            assertMapCovers(rows, { ...guidanceMap, byVerdict: new Map() })
+        ).toThrow(/names no text/);
+        expect(MULLIGAN_ROUND_KINDS).toEqual(["mulligan", "mulligan-bottom"]);
+    });
+
+    it("plan --deck needs its Primer, and is not a hole round of other kinds", () => {
+        expect(
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--deck",
+                "amulet-titan",
+                "--primer",
+                "p.md",
+                "--hands",
+                "10",
+                "--hand-sizes",
+                "6,7",
+            ])
+        ).toMatchObject({
+            deck: "amulet-titan",
+            primer: "p.md",
+            hands: 10,
+            handSizes: [7, 6],
+        });
+        expect(() =>
+            parsePlaybookSyntheticArgs(["plan", "--run", "/x", "--deck", "a"])
+        ).toThrow(/--primer/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--deck",
+                "a",
+                "--primer",
+                "p",
+                "--kind",
+                "may-pay",
+            ])
+        ).toThrow(/two rounds/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--hand-sizes",
+                "8",
+            ])
+        ).toThrow(/hand sizes 1 to 7/);
+    });
+});
