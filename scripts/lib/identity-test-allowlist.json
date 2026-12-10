@@ -270,6 +270,11 @@
         "reason": "Consistency invariant: splice ability's subtype matches the card's own type line."
     },
     {
+        "file": "convex/cards/__tests__/triggerFactoryTable.test.ts",
+        "test": "trigger factory table (ADR 0182 §3) > routes every head kind to a factory",
+        "reason": "Census: every TriggerHead kind (a type-checked Record over the union) is routed by some factory row of the table — relates two independently maintained artefacts, not a literal."
+    },
+    {
         "file": "convex/gre/__tests__/castCostPicksInSearch.bot.test.ts",
         "test": "cast-side payment parks travel on the move (issue #2135) > the K table records K=1 for every cast-side park (the single authority)",
         "reason": "Uniformity invariant: every cast-side park K-value in the table equals 1."
