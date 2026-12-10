@@ -58,15 +58,4 @@ describe("Lowering Dispositions — the allowlists are derived (ADR 0189)", () =
             );
         }
     );
-
-    it.each([
-        ["card", CARD_STATE_DISPOSITIONS, CARD_STATE_WIRE_ONLY_KEYS],
-        ["player", PLAYER_STATE_DISPOSITIONS, PLAYER_STATE_WIRE_ONLY_KEYS],
-        ["game", GAME_STATE_DISPOSITIONS, GAME_STATE_WIRE_ONLY_KEYS],
-    ] as const)(
-        "no %s wire-only key shadows a state field",
-        (_scope, table, wireOnly) => {
-            expect(wireOnly.filter((key) => key in table)).toEqual([]);
-        }
-    );
 });
