@@ -45,7 +45,7 @@
 // durations like the rest. The owner consented on 2026-11-22 to telemetry
 // keys of this kind being added without asking per key; the boundary above
 // is unchanged. `settled.unusedMs` sums the time cap each early-stopped
-// search left unused (issue #11993): what the clock-aware early stop gave
+// search left unused: what the clock-aware early stop gave
 // back over the game. Each consult also records a span of its own
 // (`./bot-consult-span`), under the same boundary.
 //
