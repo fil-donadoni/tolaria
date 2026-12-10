@@ -1293,6 +1293,136 @@ describe("a trigger the spec cannot declare is refused by field (issue #3516)", 
         if (outcome.ok) return;
         expect(outcome.kind).toBe("stack-not-lowerable");
         expect(outcome.error).toContain("trigger-source-not-on-battlefield");
+        // CR 603.10a — the note names where the source went, so a departed
+        // source no longer shares a wording with a cast trigger's.
+        const { dropped } = specFromState(state, { mySeatId: botId });
+        expect(dropped.join(" ")).toContain(
+            "its source is in a graveyard, not on the battlefield or the stack"
+        );
+    });
+});
+
+describe("a cascade trigger sourced from its spell is judgeable (CR 702.85a, issue #12012)", () => {
+    /** The opponent casts Violent Outburst; its cascade trigger sits above it,
+     *  sourced from the SPELL. The Bot, holding a Bolt, decides whether to
+     *  respond. */
+    function cascadePosition(): { state: GameState; botId: string } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    { name: "Violent Outburst", owner: "opp", zone: "hand" },
+                    { name: "Mountain", owner: "opp", count: 2 },
+                    { name: "Forest", owner: "opp" },
+                    { name: "Mountain", owner: "me" },
+                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "opp",
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [{ kind: "cast", card: "Violent Outburst", by: "opp" }]
+        );
+        return { state, botId: state.players[0].id };
+    }
+
+    it("lowers instead of refusing stack-not-lowerable, and the rebuilt candidate list equals the live one", () => {
+        const { state, botId } = cascadePosition();
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            undefined,
+            "cascade",
+        ]);
+        expectJudgeable(state, botId);
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(outcome.lowered.spec.stack?.[1].source).toEqual({
+            zone: "stack",
+            index: 0,
+        });
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        expect(rebuilt.stack[1].triggerSourceId).toBe(rebuilt.stack[0].id);
+        const rebuiltBot = rebuilt.players[0].id;
+        expect(
+            candidateMoves(rebuilt, rebuiltBot).map((m) =>
+                describeMove(m, rebuilt)
+            )
+        ).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
+    });
+
+    it("resolves the rebuilt cascade trigger at its stack source's mana value, as in play", () => {
+        // A Bolt BELOW the cascading spell, so a trigger reading any other
+        // stack object's mana value (1, not 3) walks a different library.
+        const library = [
+            { name: "Shardless Agent", owner: "opp" as const, position: 1 },
+            { name: "Grizzly Bears", owner: "opp" as const, position: 2 },
+        ].map((c) => ({ ...c, zone: "library" as const }));
+        const state = engineBuilt(
+            {
+                cards: [
+                    { name: "Violent Outburst", owner: "opp", zone: "hand" },
+                    { name: "Mountain", owner: "opp", count: 2 },
+                    { name: "Forest", owner: "opp" },
+                    { name: "Mountain", owner: "me" },
+                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                    ...library,
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "me",
+                landCount: 0,
+            },
+            [
+                {
+                    kind: "cast",
+                    card: "Lightning Bolt",
+                    by: "me",
+                    target: "opp",
+                },
+                { kind: "cast", card: "Violent Outburst", by: "opp" },
+            ]
+        );
+        const botId = state.players[0].id;
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            undefined,
+            undefined,
+            "cascade",
+        ]);
+        const { spec, stackBlockers } = specFromState(state, {
+            mySeatId: botId,
+        });
+        expect(stackBlockers).toEqual([]);
+        expect(spec.stack?.[2].source).toEqual({ zone: "stack", index: 1 });
+        // The library is hidden, so the spec counts it as filler; the rebuild
+        // places the live game's own top cards instead.
+        const placed: ScenarioSpec = {
+            ...spec,
+            cards: [...spec.cards, ...library],
+        };
+        delete placed.libraryCount;
+        const rebuilt = buildVerdictPosition(placed);
+
+        const outcomeOf = (position: GameState) => {
+            const after = structuredClone(position);
+            resolveTopOfStack(after);
+            return {
+                exile: after.players[1].exile.map(
+                    (c) => (c.card as { id?: string }).id
+                ),
+                offers: (after.pendingChoices ?? []).map((c) => c.kind),
+            };
+        };
+        // CR 702.85a — Violent Outburst's mana value is 3: the walk passes the
+        // 3-drop and stops on the 2-drop, which is offered as a free cast.
+        const live = outcomeOf(state);
+        expect(live.exile).toEqual([
+            getCardByName("Shardless Agent").id,
+            getCardByName("Grizzly Bears").id,
+        ]);
+        expect(live.offers).toHaveLength(1);
+        expect(outcomeOf(rebuilt)).toEqual(live);
     });
 });
 
