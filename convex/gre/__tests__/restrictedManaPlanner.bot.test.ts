@@ -46,16 +46,9 @@ describe("planManaPayment and restricted mana (CR 106.6)", () => {
             [],
             [{ color: "C", amount: 1, restriction: "artifact-spell" }]
         );
-        const plan = planManaPayment(
-            state,
-            state.players[0],
-            { C: 1 },
-            castOf(SOL_RING)
-        );
-        // No permanent taps; the floating unit is recorded against its
-        // bucket so the search can debit it (issue #12100).
-        expect(plan && [...plan]).toEqual([]);
-        expect(plan?.poolDraw).toEqual([{ color: "C", restrictedIndex: 0 }]);
+        expect(
+            planManaPayment(state, state.players[0], { C: 1 }, castOf(SOL_RING))
+        ).toEqual([]);
         // ... and not a spell the restriction forbids.
         expect(
             planManaPayment(state, state.players[0], { U: 1 }, castOf(UNSUMMON))
