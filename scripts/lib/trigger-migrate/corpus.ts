@@ -1,0 +1,903 @@
+/**
+ * The event corpus of the trigger migration's equivalence run (ADR 0182 §6).
+ *
+ * A CASE is one (world, event): a source permanent seen as the trigger scan
+ * sees it (`self`), a state view, and one engine event. Six worlds vary the
+ * source — whose it is, whose turn it is, an Aura on a permanent of either
+ * player, tapped with a counter, another object as the source — and per event
+ * type a grid varies the event's own fields: the PRIMARY axes in full
+ * product, each SECONDARY axis on top of every primary combination.
+ *
+ * Object ids are coherent with their world: an event naming permanent `Y`
+ * names `Y`'s controller in its controller field, as the engine does. The
+ * pool holds the source `S`, another creature of the source's controller
+ * `Y`, an opponent's creature `O`, the Aura host `H`, a land on each side
+ * `L` / `K`, and `Z`, an object no longer on the battlefield.
+ *
+ * Which fields the corpus varies is not declared, it is MEASURED
+ * (`variedPaths`): a path varies when it holds two distinct values across the
+ * cases of one event type. The read-set check refuses a closure that reads
+ * any other path.
+ */
+
+import type { GameEvent, GameEventType } from "../../../convex/cards/types";
+import { collectPaths } from "./readSet";
+
+export interface CorpusCase {
+    readonly world: string;
+    readonly event: GameEvent;
+    readonly self: Record<string, unknown>;
+    readonly state: Record<string, unknown>;
+}
+
+type Obj = Record<string, unknown>;
+type Axis = readonly Obj[];
+
+interface World {
+    readonly name: string;
+    readonly self: Obj;
+    readonly state: Obj;
+    /** Controller of each pooled object id. */
+    readonly ctrl: Readonly<Record<string, string>>;
+    readonly you: string;
+    readonly opp: string;
+}
+
+const POOL = ["S", "Y", "O", "H", "L", "K", "Z"] as const;
+
+const PERMANENT_TYPES: Axis = [
+    { types: ["Creature"] },
+    { types: ["Land"] },
+    { types: ["Artifact"] },
+    { types: ["Enchantment"] },
+    { types: ["Artifact", "Creature"] },
+    { types: ["Planeswalker"] },
+];
+
+const SPELL_TYPES: readonly string[][] = [
+    ["Creature"],
+    ["Instant"],
+    ["Sorcery"],
+    ["Artifact"],
+    ["Enchantment"],
+    ["Land"],
+    ["Planeswalker"],
+    ["Artifact", "Creature"],
+];
+
+const SUBTYPES: readonly string[][] = [[], ["Goblin"], ["Forest"], ["Aura"]];
+const COLORS: readonly string[][] = [[], ["W"], ["B"], ["R"], ["U", "G"]];
+
+const PHASES = [
+    "UNTAP",
+    "UPKEEP",
+    "DRAW",
+    "PRECOMBAT_MAIN",
+    "BEGINNING_OF_COMBAT",
+    "DECLARE_ATTACKERS",
+    "DECLARE_BLOCKERS",
+    "FIRST_STRIKE_DAMAGE",
+    "COMBAT_DAMAGE",
+    "END_OF_COMBAT",
+    "POSTCOMBAT_MAIN",
+    "END_STEP",
+    "CLEANUP",
+] as const;
+
+function permanent(id: string, controllerId: string, extra: Obj = {}): Obj {
+    return {
+        id,
+        controllerId,
+        ownerId: controllerId,
+        types: id === "L" || id === "K" ? ["Land"] : ["Creature"],
+        subtypes: id === "L" || id === "K" ? ["Forest"] : ["Goblin"],
+        staticAbilities: [],
+        counters: {},
+        power: 2,
+        toughness: 2,
+        isTapped: false,
+        ...extra,
+    };
+}
+
+function makeWorld(
+    name: string,
+    you: string,
+    activePlayerId: string,
+    self: Obj
+): World {
+    const opp = you === "A" ? "B" : "A";
+    const ctrl: Record<string, string> = {
+        S: you,
+        Y: you,
+        O: opp,
+        H: you,
+        L: you,
+        K: opp,
+        Z: opp,
+    };
+    const selfId = self.id as string;
+    // The source's own controller is the world's "you".
+    ctrl[selfId] = you;
+    const onField = POOL.filter((id) => id !== "Z").map((id) =>
+        id === selfId
+            ? { ...permanent(id, you), ...self }
+            : permanent(id, ctrl[id])
+    );
+    const players = ["A", "B"].map((pid) => ({
+        id: pid,
+        life: pid === you ? 20 : 7,
+        hand: { length: pid === you ? 3 : 0 },
+        graveyard: [],
+        battlefield: onField.filter((p) => p.controllerId === pid),
+    }));
+    return {
+        name,
+        self: { ...permanent(selfId, you), cardId: "card-S", ...self },
+        state: { players, activePlayerId, turnNumber: 4 },
+        ctrl,
+        you,
+        opp,
+    };
+}
+
+/** The six worlds every event is generated in. */
+export const WORLDS: readonly World[] = [
+    makeWorld("base", "A", "A", { id: "S" }),
+    makeWorld("opponent-turn", "A", "B", { id: "S" }),
+    makeWorld("mirror", "B", "B", { id: "S" }),
+    makeWorld("aura-on-own", "A", "A", {
+        id: "S",
+        types: ["Enchantment"],
+        subtypes: ["Aura"],
+        attachedTo: "H",
+    }),
+    makeWorld("aura-on-opponent", "A", "B", {
+        id: "S",
+        types: ["Enchantment"],
+        subtypes: ["Aura"],
+        attachedTo: "O",
+    }),
+    makeWorld("tapped-other-source", "A", "A", {
+        id: "Y",
+        cardId: "card-Y",
+        isTapped: true,
+        counters: { "+1/+1": 1 },
+        power: 3,
+        toughness: 3,
+    }),
+];
+
+/** Every pooled object, its id and its controller under `fields`' names. */
+function objects(
+    w: World,
+    fields: { id: string; ctrl?: string; owner?: string },
+    ids: readonly string[] = POOL
+): Axis {
+    return ids.map((id) => ({
+        [fields.id]: id,
+        ...(fields.ctrl !== undefined ? { [fields.ctrl]: w.ctrl[id] } : {}),
+        ...(fields.owner !== undefined ? { [fields.owner]: w.ctrl[id] } : {}),
+    }));
+}
+
+function players(w: World, field: string): Axis {
+    return [{ [field]: w.you }, { [field]: w.opp }];
+}
+
+function values(field: string, list: readonly unknown[]): Axis {
+    return list.map((v) => ({ [field]: v }));
+}
+
+function product(axes: readonly Axis[]): Obj[] {
+    let out: Obj[] = [{}];
+    for (const axis of axes) {
+        const next: Obj[] = [];
+        for (const left of out)
+            for (const right of axis) next.push({ ...left, ...right });
+        out = next;
+    }
+    return out;
+}
+
+/** The primary axes in full product; each secondary value on top of every
+ *  primary combination. */
+function grid(
+    type: GameEventType,
+    base: Obj,
+    primary: readonly Axis[],
+    secondary: readonly Axis[] = []
+): GameEvent[] {
+    const out: Obj[] = [];
+    for (const combo of product(primary)) {
+        out.push({ type, ...base, ...combo });
+        for (const axis of secondary)
+            for (const value of axis)
+                out.push({ type, ...base, ...combo, ...value });
+    }
+    return out as unknown as GameEvent[];
+}
+
+function targetAxis(w: World, idField: string, ctrlField?: string): Axis {
+    const perms = ["S", "Y", "O", "H"].map((id) => ({
+        [idField]: { type: "permanent", id },
+        ...(ctrlField !== undefined ? { [ctrlField]: w.ctrl[id] } : {}),
+    }));
+    const people = [w.you, w.opp].map((pid) => ({
+        [idField]: { type: "player", id: pid },
+        ...(ctrlField !== undefined ? { [ctrlField]: pid } : {}),
+    }));
+    return [...perms, ...people];
+}
+
+const typesOf = (field: string): Axis =>
+    PERMANENT_TYPES.map((t) => ({ [field]: t.types }));
+
+/** Per event type, the events of one world. */
+const GENERATORS: Readonly<
+    Partial<Record<GameEventType, (w: World) => GameEvent[]>>
+> = {
+    PERMANENT_ENTERED: (w) =>
+        grid(
+            "PERMANENT_ENTERED",
+            { subtypes: [] },
+            [
+                objects(w, { id: "instanceId", ctrl: "controllerId" }),
+                typesOf("types"),
+            ],
+            [
+                values("subtypes", SUBTYPES),
+                values("wasCast", [true, false]),
+                values("wasPlayed", [true, false]),
+                values("enteredFromGraveyard", [true]),
+                values("enteredTapped", [true]),
+                values("power", [1, 5]),
+                values("toughness", [1, 5]),
+                values("manaValue", [0, 3, 6]),
+                values("isToken", [true]),
+                values("cardId", ["card-S", "card-Y"]),
+                values("departedAs", [
+                    { isCreature: true, power: 3, toughness: 3 },
+                ]),
+            ]
+        ),
+    PHASE_BEGIN: (w) =>
+        grid("PHASE_BEGIN", {}, [
+            values("phase", PHASES),
+            players(w, "activePlayerId"),
+        ]),
+    SPELL_CAST: (w) =>
+        grid(
+            "SPELL_CAST",
+            { spellSubtypes: [], spellColors: [] },
+            [
+                players(w, "casterId"),
+                [
+                    { spellInstanceId: w.self.id, spellCardId: w.self.cardId },
+                    { spellInstanceId: "SP", spellCardId: "card-SP" },
+                ],
+                values("spellTypes", SPELL_TYPES),
+            ],
+            [
+                values("spellSubtypes", SUBTYPES),
+                values("spellColors", COLORS),
+                values("priorSpellCount", [0, 1, 2]),
+                values("casterSpellCountThisTurn", [1, 2, 3]),
+                values("casterSpellTypeCountsThisTurn", [
+                    { Instant: 1 },
+                    { Creature: 2 },
+                ]),
+                values("spellCastFromZone", ["hand", "graveyard", "exile"]),
+                values("manaSpentToCast", [0, 4]),
+                values("spellManaValue", [1, 5]),
+            ]
+        ),
+    SPELL_COPIED: (w) =>
+        grid(
+            "SPELL_COPIED",
+            {
+                spellSubtypes: [],
+                spellColors: [],
+                originalSpellInstanceId: "SP",
+            },
+            [
+                players(w, "copierId"),
+                [
+                    { spellInstanceId: w.self.id, spellCardId: w.self.cardId },
+                    { spellInstanceId: "SP2", spellCardId: "card-SP" },
+                ],
+                values("spellTypes", SPELL_TYPES.slice(0, 3)),
+                values("fromCastCopyTrigger", [true, false]),
+            ],
+            [values("spellColors", COLORS), values("spellSubtypes", SUBTYPES)]
+        ),
+    SPELL_KICKED: (w) =>
+        grid(
+            "SPELL_KICKED",
+            { spellSubtypes: [], spellColors: [], spellTypes: ["Creature"] },
+            [
+                players(w, "casterId"),
+                [
+                    { spellInstanceId: w.self.id, spellCardId: w.self.cardId },
+                    { spellInstanceId: "SP", spellCardId: "card-SP" },
+                ],
+                values("kickerId", ["kicker", "multikicker", "other"]),
+            ]
+        ),
+    ATTACKERS_DECLARED: (w) => {
+        const sets = [
+            ["S"],
+            ["Y"],
+            ["S", "Y"],
+            ["H"],
+            ["Y", "H"],
+            ["O"],
+            ["O", "K"],
+        ];
+        return sets.map(
+            (ids) =>
+                ({
+                    type: "ATTACKERS_DECLARED",
+                    attackingPlayerId: w.ctrl[ids[0]],
+                    attackerIds: ids,
+                }) as unknown as GameEvent
+        );
+    },
+    DAMAGE_DEALT: (w) =>
+        grid(
+            "DAMAGE_DEALT",
+            { amount: 2 },
+            [
+                objects(
+                    w,
+                    { id: "sourceInstanceId", ctrl: "sourceControllerId" },
+                    ["S", "Y", "O", "H"]
+                ),
+                targetAxis(w, "target"),
+                values("isCombat", [true, false]),
+            ],
+            [
+                values("amount", [1, 4]),
+                values("sourceColors", COLORS),
+                values("sourceTypes", [
+                    ["Creature"],
+                    ["Instant"],
+                    ["Artifact"],
+                ]),
+                values("sourceSubtypes", SUBTYPES),
+                values("sourceStaticAbilities", [["flying"], []]),
+                values("encodedCardIds", [["card-S"]]),
+            ]
+        ),
+    BLOCKERS_CONFIRMED: (w) =>
+        grid(
+            "BLOCKERS_CONFIRMED",
+            {
+                attackerTypes: ["Creature"],
+                attackerSubtypes: [],
+                blockerTypes: ["Creature"],
+                blockerSubtypes: [],
+            },
+            [
+                objects(w, { id: "attackerId", ctrl: "attackerControllerId" }, [
+                    "S",
+                    "Y",
+                    "O",
+                    "H",
+                ]),
+                objects(w, { id: "blockerId", ctrl: "blockerControllerId" }, [
+                    "S",
+                    "Y",
+                    "O",
+                    "H",
+                ]),
+            ],
+            [
+                values("attackerTypes", [["Artifact", "Creature"]]),
+                values("blockerTypes", [["Artifact", "Creature"]]),
+                values("attackerSubtypes", SUBTYPES),
+                values("blockerSubtypes", SUBTYPES),
+                values("attackerToughness", [1, 5]),
+                values("blockerToughness", [1, 5]),
+                values("attackerColors", COLORS),
+                values("blockerColors", COLORS),
+            ]
+        ),
+    ATTACKER_UNBLOCKED: (w) =>
+        grid(
+            "ATTACKER_UNBLOCKED",
+            { attackerSubtypes: [] },
+            [
+                objects(w, { id: "attackerId", ctrl: "attackerControllerId" }, [
+                    "S",
+                    "Y",
+                    "O",
+                    "H",
+                ]),
+                values("attackerTypes", [
+                    ["Creature"],
+                    ["Artifact", "Creature"],
+                ]),
+            ],
+            [values("attackerSubtypes", SUBTYPES)]
+        ),
+    BLOCKER_DECLARED: (w) =>
+        grid(
+            "BLOCKER_DECLARED",
+            { blockerSubtypes: [] },
+            [
+                objects(w, { id: "blockerId", ctrl: "blockerControllerId" }, [
+                    "S",
+                    "Y",
+                    "O",
+                    "H",
+                ]),
+                values("blockerTypes", [
+                    ["Creature"],
+                    ["Artifact", "Creature"],
+                ]),
+            ],
+            [values("blockerSubtypes", SUBTYPES)]
+        ),
+    PERMANENT_LEFT: (w) =>
+        grid(
+            "PERMANENT_LEFT",
+            { subtypes: [], wasAura: false },
+            [
+                objects(w, {
+                    id: "instanceId",
+                    ctrl: "controllerId",
+                    owner: "ownerId",
+                }),
+                values("toZone", ["graveyard", "exile", "hand", "library"]),
+                values("cause", [undefined, "sacrifice", "destroy"]),
+                typesOf("types"),
+            ],
+            [
+                values("subtypes", SUBTYPES),
+                values("wasAura", [true]),
+                values("countersBeforeLeave", [{ "+1/+1": 2 }]),
+                values("attachedToBeforeLeave", ["S", "H", "O"]),
+                values("attachmentsBeforeLeave", [["S"], ["Y"]]),
+                values("linkedExileBeforeLeave", [["c1"]]),
+                values("lethalDamage", [true]),
+                players(w, "causerControllerId"),
+                values("cardId", ["card-S", "card-Y"]),
+                values("ownerId", [w.you, w.opp]),
+            ]
+        ),
+    CREATURE_DIED: (w) =>
+        grid(
+            "CREATURE_DIED",
+            {
+                creatureSubtypes: [],
+                damagedBySources: [],
+                creaturePower: 2,
+                creatureToughness: 2,
+            },
+            [
+                objects(w, {
+                    id: "creatureInstanceId",
+                    ctrl: "creatureControllerId",
+                    owner: "creatureOwnerId",
+                }),
+                values("creatureTypes", [
+                    ["Creature"],
+                    ["Artifact", "Creature"],
+                    ["Creature", "Enchantment"],
+                ]),
+            ],
+            [
+                values("creatureSubtypes", SUBTYPES),
+                values("damagedBySources", [["S"], ["O"], ["Y"]]),
+                values("creaturePower", [0, 5]),
+                values("creatureToughness", [1, 5]),
+                values("combatPartnerIds", [["S"], ["O"]]),
+                values("attachmentsBeforeLeave", [["S"], ["Y"]]),
+                values("countersBeforeLeave", [{ "+1/+1": 1 }, { "-1/-1": 1 }]),
+                values("creatureOwnerId", [w.you, w.opp]),
+            ]
+        ),
+    PERMANENT_TAPPED: (w) =>
+        grid(
+            "PERMANENT_TAPPED",
+            { permanentSubtypes: [] },
+            [
+                objects(w, { id: "permanentId", ctrl: "controllerId" }),
+                typesOf("permanentTypes"),
+                values("forMana", [true, false]),
+            ],
+            [
+                values("permanentSubtypes", SUBTYPES),
+                values("manaProduced", [{ G: 1 }, { R: 2 }]),
+                values("manaTriggersResolved", [true]),
+            ]
+        ),
+    PERMANENT_UNTAPPED: (w) =>
+        grid(
+            "PERMANENT_UNTAPPED",
+            { permanentSubtypes: [] },
+            [
+                objects(w, { id: "permanentId", ctrl: "controllerId" }),
+                typesOf("permanentTypes"),
+            ],
+            [values("permanentSubtypes", SUBTYPES)]
+        ),
+    PERMANENT_EXERTED: (w) =>
+        grid(
+            "PERMANENT_EXERTED",
+            { permanentSubtypes: [], permanentTypes: ["Creature"] },
+            [
+                objects(w, { id: "permanentId", ctrl: "controllerId" }),
+                values("asAttacks", [true, false]),
+            ],
+            [values("permanentSubtypes", SUBTYPES)]
+        ),
+    ABILITY_ACTIVATED: (w) =>
+        grid(
+            "ABILITY_ACTIVATED",
+            { permanentSubtypes: [], abilityId: "a1" },
+            [
+                objects(w, { id: "permanentId", ctrl: "controllerId" }),
+                typesOf("permanentTypes"),
+                values("loyaltyAbility", [true, false]),
+            ],
+            [values("abilityId", ["a2"]), values("permanentSubtypes", SUBTYPES)]
+        ),
+    STATE_CHECK: () => [{ type: "STATE_CHECK" } as GameEvent],
+    CARD_DRAWN: (w) =>
+        grid(
+            "CARD_DRAWN",
+            {},
+            [
+                players(w, "playerId"),
+                values("count", [1, 2]),
+                values("isTurnBasedDrawStepDraw", [true, false]),
+            ],
+            [values("drawIndexThisTurn", [1, 2, 3])]
+        ),
+    CARD_DISCARDED: (w) =>
+        grid(
+            "CARD_DISCARDED",
+            {},
+            [
+                players(w, "playerId"),
+                values("cardInstanceId", [w.self.id, "c1"]),
+            ],
+            [
+                values("cardId", ["card-S", "card-c1"]),
+                values("cause", ["cycling"]),
+            ]
+        ),
+    CARD_MILLED: (w) =>
+        grid(
+            "CARD_MILLED",
+            {},
+            [
+                players(w, "ownerId"),
+                values("cardInstanceId", [w.self.id, "c1"]),
+            ],
+            [
+                values("types", [["Creature"], ["Land"], ["Instant"]]),
+                values("cardId", ["card-S"]),
+            ]
+        ),
+    CARD_PUT_INTO_GRAVEYARD: (w) =>
+        grid(
+            "CARD_PUT_INTO_GRAVEYARD",
+            {},
+            [
+                players(w, "ownerId"),
+                values("cardInstanceId", [w.self.id, "c1"]),
+                values("fromZone", [
+                    "battlefield",
+                    "hand",
+                    "library",
+                    "stack",
+                    "exile",
+                ]),
+            ],
+            [
+                values("types", [["Creature"], ["Land"], ["Instant"]]),
+                values("cardId", ["card-S"]),
+            ]
+        ),
+    CARD_LEFT_GRAVEYARD: (w) =>
+        grid(
+            "CARD_LEFT_GRAVEYARD",
+            {},
+            [
+                players(w, "ownerId"),
+                values("toZone", [
+                    "exile",
+                    "hand",
+                    "library",
+                    "stack",
+                    "battlefield",
+                ]),
+                values("types", [["Creature"], ["Land"], ["Instant"]]),
+            ],
+            [
+                values("cardInstanceId", [w.self.id, "c1"]),
+                values("isToken", [true]),
+                values("battlefieldCohort", [["c1", "c2"]]),
+                values("cardId", ["card-S"]),
+            ]
+        ),
+    LIFE_LOST: (w) =>
+        grid("LIFE_LOST", {}, [
+            players(w, "playerId"),
+            values("amount", [1, 3]),
+            values("fromDamage", [true, false]),
+        ]),
+    LIFE_GAINED: (w) =>
+        grid("LIFE_GAINED", {}, [
+            players(w, "playerId"),
+            values("amount", [1, 3]),
+        ]),
+    COUNTER_REMOVED: (w) =>
+        grid(
+            "COUNTER_REMOVED",
+            {},
+            [
+                objects(w, { id: "instanceId", ctrl: "controllerId" }),
+                values("counterType", ["+1/+1", "time", "loyalty"]),
+            ],
+            [values("removed", [1, 2]), values("remaining", [0, 2])]
+        ),
+    COUNTER_ADDED: (w) =>
+        grid(
+            "COUNTER_ADDED",
+            { added: 1, total: 1, types: ["Creature"], subtypes: [] },
+            [
+                objects(w, { id: "instanceId", ctrl: "controllerId" }),
+                values("counterType", ["+1/+1", "-1/-1", "time", "loyalty"]),
+                values("placedBy", [undefined, w.you, w.opp]),
+            ],
+            [
+                values("added", [2]),
+                values("total", [3]),
+                values("types", [["Land"], ["Artifact", "Creature"]]),
+                values("subtypes", SUBTYPES),
+                values("byTriggeredAbilityId", ["t1"]),
+            ]
+        ),
+    PERMANENT_BECAME_MONSTROUS: (w) =>
+        grid(
+            "PERMANENT_BECAME_MONSTROUS",
+            { count: 2, subtypes: [] },
+            [
+                objects(w, { id: "instanceId", ctrl: "controllerId" }),
+                values("types", [["Creature"], ["Artifact", "Creature"]]),
+            ],
+            [values("count", [1, 3]), values("subtypes", SUBTYPES)]
+        ),
+    BECAME_TARGET: (w) =>
+        grid(
+            "BECAME_TARGET",
+            { sourceInstanceId: "SRC" },
+            [
+                targetAxis(w, "target", "targetControllerId"),
+                players(w, "sourceControllerId"),
+                values("sourceKind", [
+                    "spell",
+                    "activated-ability",
+                    "triggered-ability",
+                ]),
+            ],
+            [values("sourceInstanceId", [w.self.id, "O"])]
+        ),
+    TOKENS_CREATED: (w) =>
+        grid(
+            "TOKENS_CREATED",
+            { count: 1, subtypes: [] },
+            [players(w, "controllerId"), typesOf("types")],
+            [values("count", [2]), values("subtypes", SUBTYPES)]
+        ),
+    CARDS_EXILED: (w) =>
+        grid("CARDS_EXILED", {}, [
+            [
+                {
+                    cards: [
+                        {
+                            cardInstanceId: w.self.id,
+                            fromZone: "graveyard",
+                            ownerId: w.you,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "graveyard",
+                            ownerId: w.opp,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "library",
+                            ownerId: w.you,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "hand",
+                            ownerId: w.opp,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "battlefield",
+                            ownerId: w.you,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "stack",
+                            ownerId: w.opp,
+                            cardId: "card-c1",
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "graveyard",
+                            ownerId: w.you,
+                        },
+                        {
+                            cardInstanceId: "c2",
+                            fromZone: "graveyard",
+                            ownerId: w.opp,
+                        },
+                    ],
+                },
+            ],
+        ]),
+    CARDS_PUT_INTO_LIBRARY: (w) =>
+        grid("CARDS_PUT_INTO_LIBRARY", {}, [
+            [
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "graveyard",
+                            ownerId: w.you,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "hand",
+                            ownerId: w.opp,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "battlefield",
+                            ownerId: w.you,
+                            cardId: "card-c1",
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "exile",
+                            ownerId: w.opp,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "stack",
+                            ownerId: w.you,
+                        },
+                    ],
+                },
+                {
+                    cards: [
+                        {
+                            cardInstanceId: "c1",
+                            fromZone: "graveyard",
+                            ownerId: w.you,
+                        },
+                        {
+                            cardInstanceId: "c2",
+                            fromZone: "hand",
+                            ownerId: w.opp,
+                        },
+                    ],
+                },
+            ],
+        ]),
+    LIBRARY_SEARCHED: (w) =>
+        grid("LIBRARY_SEARCHED", {}, [
+            players(w, "playerId"),
+            players(w, "libraryOwnerId"),
+        ]),
+};
+
+/** The event types the corpus generates. */
+export const CORPUS_EVENT_TYPES = Object.keys(GENERATORS) as GameEventType[];
+
+export type Corpus = ReadonlyMap<GameEventType, readonly CorpusCase[]>;
+
+let built: Map<GameEventType, CorpusCase[]> | undefined;
+
+/** The corpus, by event type. Built once. */
+export function buildCorpus(): Corpus {
+    if (built !== undefined) return built;
+    const out = new Map<GameEventType, CorpusCase[]>();
+    for (const type of CORPUS_EVENT_TYPES) {
+        const cases: CorpusCase[] = [];
+        for (const world of WORLDS)
+            for (const event of GENERATORS[type]!(world))
+                cases.push({
+                    world: world.name,
+                    event,
+                    self: world.self,
+                    state: world.state,
+                });
+        out.set(type, cases);
+    }
+    built = out;
+    return out;
+}
+
+const variedCache = new Map<GameEventType, ReadonlySet<string>>();
+
+/**
+ * The paths the corpus varies for one event type: those holding at least two
+ * distinct values across its cases, `undefined` counting as a value where a
+ * case lacks the path.
+ */
+export function variedPaths(type: GameEventType): ReadonlySet<string> {
+    const cached = variedCache.get(type);
+    if (cached !== undefined) return cached;
+    const cases = buildCorpus().get(type) ?? [];
+    const valuesAt = new Map<string, Set<string>>();
+    const presentIn = new Map<string, number>();
+    for (const c of cases) {
+        const one = new Map<string, Set<string>>();
+        collectPaths(c.event, "event", one);
+        collectPaths(c.self, "self", one);
+        collectPaths(c.state, "state", one);
+        for (const [path, vals] of one) {
+            presentIn.set(path, (presentIn.get(path) ?? 0) + 1);
+            let set = valuesAt.get(path);
+            if (set === undefined) valuesAt.set(path, (set = new Set()));
+            for (const v of vals) set.add(v);
+        }
+    }
+    const varied = new Set<string>();
+    for (const [path, vals] of valuesAt) {
+        const size =
+            vals.size + ((presentIn.get(path) ?? 0) < cases.length ? 1 : 0);
+        if (size >= 2) varied.add(path);
+    }
+    variedCache.set(type, varied);
+    return varied;
+}

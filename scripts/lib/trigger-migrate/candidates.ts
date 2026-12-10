@@ -1,0 +1,429 @@
+/**
+ * Candidate Trigger Descriptors for one hand-written trigger (ADR 0182 §6).
+ *
+ *  - A FACTORY CALL is rewritten syntactically: `TRIGGER_FACTORY_TABLE` names
+ *    where each argument lives — a head field, a descriptor field, derived by
+ *    the expander (dropped: the proof decides), or an exception with no place
+ *    (refused, and the exception is the residue's vocabulary item). One
+ *    candidate per head kind the factory serves.
+ *  - A RAW CLOSURE is inferred: every head of the inference vocabulary whose
+ *    expansion listens to the same events and answers the same on the corpus
+ *    is a candidate (seed: the head-inference prototype kept with
+ *    `docs/research/capability-derivation-feasibility.md`).
+ *
+ * A candidate is only a candidate: `proveCandidate` expands it through the
+ * real seam (`resolveCompiledTrigger`) and runs the equivalence comparison.
+ */
+
+import {
+    resolveCompiledTrigger,
+    type AuthoredTriggerDescriptor,
+    type TriggerHead,
+} from "../../../convex/cards/compiledTriggers";
+import {
+    TRIGGER_FACTORY_TABLE,
+    type ArgPlace,
+    type FactoryRow,
+} from "../../../convex/cards/triggerFactoryTable";
+import type { TriggeredAbility } from "../../../convex/cards/types";
+import { buildCorpus } from "./corpus";
+import {
+    compareAbilities,
+    eventsOf,
+    type EquivalenceResult,
+} from "./equivalence";
+import { answer } from "./readSet";
+
+/** The descriptor fields an authored descriptor may carry beside its head. */
+export const DESCRIPTOR_FIELDS: ReadonlySet<string> = new Set([
+    "id",
+    "oracleText",
+    "maxTriggersPerTurn",
+    "oncePerTurnAction",
+    "zone",
+    "targetRequirement",
+    "resolvesIfTargetsIllegal",
+    "effects",
+    "modes",
+    "additionalCostTwin",
+    "resolve",
+]);
+
+/** Fields a head derives (or a reader restates): dropped from a raw closure's
+ *  literal, the proof checking the derived value equals the authored one. */
+export const DERIVED_RAW_FIELDS: ReadonlySet<string> = new Set([
+    "event",
+    "matches",
+    "etbAbility",
+    "gate",
+    "phaseScope",
+    "phaseStep",
+    "sourceTapCondition",
+]);
+
+/** How one candidate is written back: a head field's source, or JSON. */
+export interface Candidate {
+    readonly head: TriggerHead;
+    /** Factory path: head field → the call argument whose text it takes. */
+    readonly headArgs?: Readonly<Record<string, string>>;
+    /** Factory path: descriptor field → the call argument whose text it takes. */
+    readonly descriptorArgs?: Readonly<Record<string, string>>;
+    readonly descriptor: AuthoredTriggerDescriptor;
+}
+
+/** A refusal: the vocabulary item it waits for, and the detail. */
+export interface Refusal {
+    readonly item: string;
+    readonly detail: string;
+}
+
+export type CandidateSet =
+    | { readonly ok: true; readonly candidates: readonly Candidate[] }
+    | { readonly ok: false; readonly refusal: Refusal };
+
+function rowOf(factory: string): FactoryRow<unknown> | undefined {
+    for (const row of Object.values(TRIGGER_FACTORY_TABLE))
+        if (row.factory === factory && "kinds" in row)
+            return row as FactoryRow<unknown>;
+    return undefined;
+}
+
+const IDENT = /^[A-Za-z]+$/;
+
+/** The body fields every descriptor takes from the old ability as-is. */
+function bodyOf(old: TriggeredAbility): Record<string, unknown> {
+    const out: Record<string, unknown> = {
+        id: old.id,
+        oracleText: old.oracleText,
+    };
+    if (old.resolve !== undefined) out.resolve = old.resolve;
+    else out.effects = old.effects ?? [];
+    return out;
+}
+
+/** Factory path: the candidates for `factory(args)` where `argNames` are the
+ *  call's argument keys, values read off the built ability. */
+export function factoryCandidates(
+    factory: string,
+    argNames: readonly string[],
+    old: TriggeredAbility
+): CandidateSet {
+    const row = rowOf(factory);
+    if (row === undefined)
+        return refuse(`factory ${factory}`, "no row in TRIGGER_FACTORY_TABLE");
+    if (row.kinds.length === 0)
+        return refuse(`factory ${factory}`, "no head kind serves this factory");
+    const args = row.args as Readonly<Record<string, ArgPlace>>;
+    const given = (old.factoryHead ?? {}) as Record<string, unknown>;
+    const headFields: Record<string, unknown> = {};
+    const headArgs: Record<string, string> = {};
+    const descriptorArgs: Record<string, string> = {};
+    const extra: Record<string, unknown> = {};
+    for (const name of argNames) {
+        if (name === "id" || name === "oracleText" || name === "effects")
+            continue;
+        // A factory wraps its `resolve` (narrowing the event, passing extra
+        // arguments); a descriptor's `resolve` is called bare. Copying the
+        // body across would change what it receives.
+        if (name === "resolve")
+            return refuse(
+                `${factory}.resolve`,
+                "the factory wraps its resolve body; a descriptor's resolve is called bare"
+            );
+        const place = args[name];
+        if (place === undefined)
+            return refuse(
+                `${factory}.${name}`,
+                "argument not in the factory table"
+            );
+        if ("exception" in place)
+            return refuse(`${factory}.${name}`, place.exception);
+        if ("derived" in place) continue;
+        if ("descriptor" in place) {
+            const key = place.descriptor as string;
+            if (key === "condition")
+                return refuse(
+                    `${factory}.${name}`,
+                    "a closure condition: the TriggerCondition vocabulary cannot say it"
+                );
+            const value =
+                name in given
+                    ? given[name]
+                    : (old as unknown as Record<string, unknown>)[key];
+            extra[key] = value;
+            descriptorArgs[key] = name;
+            continue;
+        }
+        if (!IDENT.test(place.head))
+            return refuse(
+                `${factory}.${name}`,
+                `composite head place: ${place.head}`
+            );
+        const value = given[name];
+        if (typeof value === "function")
+            return refuse(
+                `${factory}.${name}`,
+                "a function argument has no head place"
+            );
+        headFields[place.head] = value;
+        headArgs[place.head] = name;
+    }
+    const candidates: Candidate[] = [];
+    for (const kind of row.kinds) {
+        const head = { kind, ...headFields } as TriggerHead;
+        candidates.push({
+            head,
+            headArgs,
+            descriptorArgs,
+            descriptor: {
+                ...bodyOf(old),
+                ...extra,
+                head,
+            } as AuthoredTriggerDescriptor,
+        });
+    }
+    return { ok: true, candidates };
+}
+
+function refuse(item: string, detail: string): CandidateSet {
+    return { ok: false, refusal: { item, detail } };
+}
+
+// --- Inference vocabulary ----------------------------------------------------
+
+const PERMANENT_SCOPES = [
+    "self",
+    "yours",
+    "opponents",
+    "any",
+    "another-yours",
+    "any-other",
+    "host",
+] as const;
+const LEFT_SCOPES = PERMANENT_SCOPES.filter((s) => s !== "host");
+const FILTERS = [
+    undefined,
+    { types: ["Creature"] },
+    { types: ["Land"] },
+    { types: ["Artifact"] },
+    { types: ["Enchantment"] },
+    { types: ["Planeswalker"] },
+];
+const PHASES = [
+    "UPKEEP",
+    "DRAW",
+    "PRECOMBAT_MAIN",
+    "BEGINNING_OF_COMBAT",
+    "DECLARE_ATTACKERS",
+    "DECLARE_BLOCKERS",
+    "COMBAT_DAMAGE",
+    "END_OF_COMBAT",
+    "POSTCOMBAT_MAIN",
+    "END_STEP",
+];
+
+function withFilter<T extends object>(head: T, filter: unknown): T {
+    return filter === undefined ? head : { ...head, filter };
+}
+
+/** Every head the inference tries, most specific shapes first. */
+export function inferenceVocabulary(): TriggerHead[] {
+    const out: object[] = [];
+    for (const scope of PERMANENT_SCOPES)
+        for (const filter of FILTERS) {
+            out.push(withFilter({ kind: "entered", scope }, filter));
+            out.push(withFilter({ kind: "tapped", scope }, filter));
+        }
+    for (const scope of PERMANENT_SCOPES) {
+        out.push({ kind: "died", scope });
+        out.push({ kind: "attacks", scope });
+        out.push({ kind: "attacks-or-blocks", scope });
+    }
+    for (const scope of LEFT_SCOPES)
+        for (const filter of FILTERS) {
+            out.push(withFilter({ kind: "left", scope }, filter));
+            out.push(withFilter({ kind: "sacrificed", scope }, filter));
+            out.push(withFilter({ kind: "left-to-graveyard", scope }, filter));
+            for (const toZone of [
+                ["graveyard"],
+                ["exile"],
+                ["hand"],
+                ["library"],
+            ])
+                out.push(withFilter({ kind: "left", scope, toZone }, filter));
+        }
+    for (const kind of [
+        "enters-or-leaves",
+        "enters-or-sacrificed",
+        "blocks",
+        "enters-or-attacks",
+        "enters-or-upkeep",
+        "combat-damage-to-player",
+        "attacks-unblocked",
+        "becomes-blocked",
+        "turned-face-up",
+        "transforms",
+        "cycled",
+        "library-to-graveyard",
+    ])
+        out.push({ kind });
+    for (const scope of ["host", "any"])
+        out.push({ kind: "tapped-for-mana", scope });
+    for (const scope of [undefined, "host", "yours"])
+        for (const by of [undefined, "you", "opponent"])
+            out.push({
+                kind: "became-target",
+                ...(scope ? { scope } : {}),
+                ...(by ? { by } : {}),
+            });
+    for (const scope of ["you", "opponent", "any", "self"])
+        for (const filter of [
+            undefined,
+            { types: ["Creature"] },
+            { types: ["Instant", "Sorcery"] },
+            { types: ["Artifact"] },
+            { types: ["Enchantment"] },
+            { excludeTypes: ["Creature"] },
+        ])
+            out.push(withFilter({ kind: "spell-cast", scope }, filter));
+    for (const phase of PHASES)
+        for (const scope of ["your", "each", "opponents"])
+            out.push({ kind: "phase", phase, scope });
+    for (const source of ["self", "yours", "opponents", "any", "host"])
+        for (const recipient of ["any", "opponent", "creature", "player"])
+            for (const combat of [undefined, true])
+                out.push({
+                    kind: "damage-dealt",
+                    source,
+                    recipient,
+                    ...(combat ? { combat } : {}),
+                });
+    for (const scope of ["self", "host", "any"])
+        for (const combat of [undefined, true])
+            out.push({
+                kind: "damage-taken",
+                scope,
+                ...(combat ? { combat } : {}),
+            });
+    out.push({ kind: "life-gained", scope: "you" });
+    for (const graveyard of ["any", "yours", "opponents"])
+        for (const excludeSelf of [undefined, true])
+            out.push({
+                kind: "graveyard-entry",
+                graveyard,
+                ...(excludeSelf ? { excludeSelf } : {}),
+            });
+    return out as TriggerHead[];
+}
+
+interface Probe {
+    readonly head: TriggerHead;
+    readonly events: string;
+    readonly signature: string;
+}
+
+let probes: Probe[] | undefined;
+
+function signature(
+    ability: Pick<TriggeredAbility, "matches">,
+    events: readonly string[]
+): string {
+    const corpus = buildCorpus();
+    let s = "";
+    for (const t of events)
+        for (const c of corpus.get(t as never) ?? [])
+            s += answer(ability.matches as never, c.event, c.self, c.state);
+    return s;
+}
+
+/** Every vocabulary head expanded once, with its event set and its answer
+ *  signature on the corpus. */
+function allProbes(): Probe[] {
+    if (probes !== undefined) return probes;
+    probes = [];
+    for (const head of inferenceVocabulary()) {
+        let ability: TriggeredAbility;
+        try {
+            ability = resolveCompiledTrigger({
+                id: "probe",
+                oracleText: "probe",
+                head,
+                effects: [],
+            });
+        } catch {
+            continue;
+        }
+        const events = eventsOf(ability);
+        probes.push({
+            head,
+            events: events.join(),
+            signature: signature(ability, events),
+        });
+    }
+    return probes;
+}
+
+/** Raw-closure path: the vocabulary heads answering as `old.matches` does. */
+export function inferredCandidates(old: TriggeredAbility): CandidateSet {
+    const events = eventsOf(old);
+    const key = events.join();
+    const sameEvents = allProbes().filter((p) => p.events === key);
+    if (sameEvents.length === 0)
+        return refuse(
+            `head for ${events.join("+")}`,
+            "no head kind listens to this event set"
+        );
+    const sig = signature(old, events);
+    const hits = sameEvents.filter((p) => p.signature === sig);
+    if (hits.length === 0)
+        return refuse(
+            `head for ${events.join("+")}`,
+            "no vocabulary head answers as the closure does"
+        );
+    return {
+        ok: true,
+        candidates: hits.map((p) => ({
+            head: p.head,
+            descriptor: {
+                ...bodyOf(old),
+                ...carried(old),
+                head: p.head,
+            } as AuthoredTriggerDescriptor,
+        })),
+    };
+}
+
+/** The descriptor fields a raw literal carries over verbatim. */
+function carried(old: TriggeredAbility): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    const rec = old as unknown as Record<string, unknown>;
+    for (const key of DESCRIPTOR_FIELDS)
+        if (
+            key !== "id" &&
+            key !== "oracleText" &&
+            key !== "effects" &&
+            key !== "resolve" &&
+            rec[key] !== undefined
+        )
+            out[key] = rec[key];
+    return out;
+}
+
+/** The proof of one candidate: expand it through the seam, compare. */
+export function proveCandidate(
+    old: TriggeredAbility,
+    candidate: Candidate
+): EquivalenceResult {
+    let next: TriggeredAbility;
+    try {
+        next = resolveCompiledTrigger(candidate.descriptor);
+    } catch (e) {
+        return {
+            equivalent: false,
+            casesCompared: 0,
+            disagreements: [{ field: "expand", detail: (e as Error).message }],
+            unvariedReads: [],
+        };
+    }
+    return compareAbilities(old, next);
+}
