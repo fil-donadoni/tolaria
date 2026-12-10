@@ -872,6 +872,15 @@ export const scenarioStackItemValidator = v.object({
      *  alternative cost (`StackItem.additionalSacrificeSnapshot`), carried as
      *  data. See `scenarioCostSnapshotValidator`. */
     additionalSacrificeSnapshot: v.optional(scenarioCostSnapshotValidator),
+    /** `kind: "spell"` only — CR 702.34a / 702.133a / 614.1a, the
+     *  stack-departure records (`SCENARIO_SPELL_DEPARTURE_FLAGS`): a spell
+     *  cast with flashback or jump-start is exiled whenever it would leave
+     *  the stack, and a card already cast once from its graveyard keeps the
+     *  record of it. Absent means the spell leaves the stack the ordinary
+     *  way; only `true` is ever lowered. */
+    exileAnyTimeLeavesStack: v.optional(v.boolean()),
+    exileOnResolve: v.optional(v.boolean()),
+    castSpellInGraveyard: v.optional(v.boolean()),
     /** `kind: "spell"` only — CR 702.33, how many times each Kicker cost was
      *  paid, keyed by `KickerCost.id` (`StackItem.kickerPayments`), and its
      *  sibling record for the paid additional costs that do not make the
@@ -1676,7 +1685,9 @@ export type ScenarioStackItem = {
     modeTargetCounts?: number[];
     sourceNth?: number;
     resolution?: ScenarioResolutionCheckpoint;
-} & { [K in ScenarioCastModeFlag]?: boolean };
+} & { [K in ScenarioCastModeFlag]?: boolean } & {
+    [K in ScenarioSpellDepartureFlag]?: boolean;
+};
 
 /** CR 607.2q — one card exiled to pay a spell's cost. See
  *  `scenarioExiledCardRefValidator`. */
@@ -1741,6 +1752,35 @@ export const SCENARIO_CAST_MODE_FLAGS: readonly ScenarioCastModeFlag[] = (
     (marker): marker is ScenarioCastModeFlag =>
         CAST_MODE_MARKER_LOWERING[marker] === "flag"
 );
+
+/**
+ * The bare-boolean stack-departure records a SPELL item carries, which are
+ * not cast modes (`CastModeMarkers`) but are read as the spell leaves the
+ * stack. A `spell` entry declares each under the same name, the lowering
+ * carries it, the rebuild stamps it back; like a cast mode, only `true` is
+ * ever lowered.
+ *
+ *  - `exileAnyTimeLeavesStack` — CR 702.34a / 702.133a / 702.180a: a spell
+ *    cast with flashback, jump-start or harmonize is exiled instead of going
+ *    anywhere else whenever it would leave the stack (countered, fizzled,
+ *    bounced).
+ *  - `exileOnResolve` — the resolution branch of the same rule, and the
+ *    CR 614.1a "if that spell would be put into your graveyard, exile it
+ *    instead" rider a graveyard grant stamps at cast commit.
+ *  - `castSpellInGraveyard` — the card reached a graveyard from the stack
+ *    before (it was cast, resolved and is now cast again from there). The
+ *    flag rides the card off the graveyard and is cleared or re-stamped as it
+ *    next leaves the stack; the evaluator's curve term reads it.
+ */
+export const SCENARIO_SPELL_DEPARTURE_FLAGS = [
+    "exileAnyTimeLeavesStack",
+    "exileOnResolve",
+    "castSpellInGraveyard",
+] as const;
+
+/** A stack-departure record a `spell` stack entry can declare. */
+export type ScenarioSpellDepartureFlag =
+    (typeof SCENARIO_SPELL_DEPARTURE_FLAGS)[number];
 
 export type ScenarioSpec = {
     cards: ScenarioCard[];
@@ -2870,6 +2910,10 @@ function normalizeStackItem(
     const castModeFlags = SCENARIO_CAST_MODE_FLAGS.filter(
         (flag) => raw[flag] === true
     );
+    // CR 702.34a / 702.133a — the stack-departure records, cast-only too.
+    const departureFlags = SCENARIO_SPELL_DEPARTURE_FLAGS.filter(
+        (flag) => raw[flag] === true
+    );
     // CR 607.2q / 118.8 — the cost-payment record, also cast-only. Present
     // and malformed drops the row: a spell rebuilt without the cards it
     // exiled counts a different number of them at resolution.
@@ -2890,6 +2934,7 @@ function normalizeStackItem(
         kind !== "spell" &&
         (castFromZone !== undefined ||
             castModeFlags.length > 0 ||
+            departureFlags.length > 0 ||
             castExiled !== undefined ||
             costSnapshot !== undefined ||
             kickerPayments !== undefined ||
@@ -2927,6 +2972,7 @@ function normalizeStackItem(
     set(item, "modeTargetCounts", modeTargetCounts);
     set(item, "castFromZone", castFromZone);
     for (const flag of castModeFlags) item[flag] = true;
+    for (const flag of departureFlags) item[flag] = true;
     if (castExiled !== undefined && castExiled.length > 0) {
         item.castExiled = castExiled;
     }

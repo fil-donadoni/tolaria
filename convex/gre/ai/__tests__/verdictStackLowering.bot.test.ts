@@ -469,6 +469,196 @@ describe("a kicked spell's payment records lower (CR 702.33, issue #12196)", () 
     });
 });
 
+describe("a spell cast from the graveyard with flashback lowers (CR 702.34a, issue #12197)", () => {
+    /** Apply `seat`'s pass through the engine's own move chokepoint. */
+    function pass(state: GameState, playerId: string): void {
+        applyMoveInSearch(state, playerId, { kind: "pass" });
+    }
+
+    /** The opponent casts Think Twice from hand, lets it resolve, then casts
+     *  it again from the graveyard with flashback; the Bot, holding a
+     *  Counterspell, decides whether to respond. Every flag on the item is the engine's:
+     *  the flashback cast's two "exile it instead" records and the card's
+     *  record of the earlier resolution (`castSpellInGraveyard`). */
+    function flashbackThinkTwice(): { state: GameState; botId: string } {
+        const state = buildVerdictPosition({
+            cards: [
+                { name: "Think Twice", owner: "opp", zone: "hand" },
+                { name: "Island", owner: "opp", count: 5 },
+                { name: "Island", owner: "me", count: 2 },
+                { name: "Counterspell", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "opp",
+            landCount: 0,
+            libraryCount: 20,
+        });
+        const [bot, opp] = state.players;
+        const card = opp.hand.find((c) => c.card.id === thinkTwiceId());
+        const fromHand = candidateMoves(state, opp.id).find(
+            (move) =>
+                move.kind === "cast-spell" && move.cardInstanceId === card!.id
+        );
+        expect(fromHand).toBeDefined();
+        applyMoveInSearch(state, opp.id, fromHand!);
+        pass(state, opp.id);
+        pass(state, bot.id);
+        expect(state.stack).toHaveLength(0);
+        const inGraveyard = state.players[1].graveyard.find(
+            (c) => c.card.id === thinkTwiceId()
+        );
+        expect(inGraveyard?.castSpellInGraveyard).toBe(true);
+        const flashback = candidateMoves(state, opp.id).find(
+            (move) =>
+                move.kind === "cast-spell" &&
+                move.cardInstanceId === inGraveyard!.id
+        );
+        expect(flashback).toBeDefined();
+        applyMoveInSearch(state, opp.id, flashback!);
+        expect(state.stack).toHaveLength(1);
+        const [item] = state.stack;
+        expect(item.castFromZone).toBe("graveyard");
+        expect(item.exileOnResolve).toBe(true);
+        expect(item.exileAnyTimeLeavesStack).toBe(true);
+        expect(item.castSpellInGraveyard).toBe(true);
+        return { state, botId: bot.id };
+    }
+
+    function thinkTwiceId(): string {
+        return getCardByName("Think Twice").id;
+    }
+
+    it("lowers instead of refusing stack-not-lowerable, and fingerprints the records", () => {
+        const { state, botId } = flashbackThinkTwice();
+        expect(stackFingerprint(state, seatsOf(state, botId))).toEqual([
+            "opp Think Twice spell targets[] x=- from=graveyard leaves=exileAnyTimeLeavesStack+exileOnResolve+castSpellInGraveyard",
+        ]);
+        expectJudgeable(state, botId);
+    });
+
+    it("refuses a rebuild that LOST any one of the records", () => {
+        const { state, botId } = flashbackThinkTwice();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const liveSeats = seatsOf(state, botId);
+        for (const key of [
+            "castFromZone",
+            "exileAnyTimeLeavesStack",
+            "exileOnResolve",
+            "castSpellInGraveyard",
+        ] as const) {
+            const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+            const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+            expect(
+                stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats),
+                key
+            ).toBe(null);
+            delete (rebuilt.stack[0] as StackItem)[key];
+            expect(
+                stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats),
+                key
+            ).toContain("stack index 0");
+        }
+    });
+
+    it("countered on the rebuilt board, the spell is exiled as in play", () => {
+        const { state, botId } = flashbackThinkTwice();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        // CR 702.34a — "exile it instead of putting it anywhere else any
+        // time it would leave the stack": countered, it never reaches the
+        // graveyard. The Bot's own Counterspell, offered by the enumerator,
+        // does the countering on each board.
+        for (const [board, bot] of [
+            [state, botId],
+            [rebuilt, rebuilt.players[0].id],
+        ] as const) {
+            const target = board.stack[0];
+            const counter = candidateMoves(board, bot).find(
+                (move) =>
+                    move.kind === "cast-spell" &&
+                    move.targets.some((t) => t.id === target.id)
+            );
+            expect(counter).toBeDefined();
+            applyMoveInSearch(board, bot, counter!);
+            resolveTopOfStack(board);
+            expect(board.stack).toHaveLength(0);
+            const thinkTwice = board.players
+                .flatMap((p) => [...p.exile, ...p.graveyard])
+                .filter((c) => c.card.id === thinkTwiceId());
+            expect(thinkTwice.map((c) => c.zone)).toEqual(["exile"]);
+        }
+    });
+});
+
+describe("a name-a-card choice under a flashback spell lowers (CR 702.34a / 608.2, issue #12197)", () => {
+    /** The Bot casts Cabal Therapy from its graveyard with flashback,
+     *  sacrificing a creature, targeting the opponent; both pass, and the
+     *  resolution asks the Bot to name a card — the `name-card` decision the
+     *  issue counted, raised under the flashback spell's own checkpoint. */
+    function therapyNaming(): { state: GameState; botId: string } {
+        const state = buildVerdictPosition({
+            cards: [
+                { name: "Cabal Therapy", owner: "me", zone: "graveyard" },
+                { name: "Grizzly Bears", owner: "me" },
+                { name: "Swamp", owner: "me" },
+                { name: "Island", owner: "opp" },
+                { name: "Counterspell", owner: "opp", zone: "hand" },
+                { name: "Lightning Bolt", owner: "opp", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "me",
+            landCount: 0,
+            libraryCount: 20,
+        });
+        const [bot, opp] = state.players;
+        const therapy = bot.graveyard.find(
+            (c) => c.card.id === getCardByName("Cabal Therapy").id
+        );
+        const flashback = candidateMoves(state, bot.id).find(
+            (move) =>
+                move.kind === "cast-spell" &&
+                move.cardInstanceId === therapy!.id &&
+                move.targets.some((t) => t.id === opp.id)
+        );
+        expect(flashback).toBeDefined();
+        applyMoveInSearch(state, bot.id, flashback!);
+        expect(state.stack[0]?.exileAnyTimeLeavesStack).toBe(true);
+        // The opponent has no castable response, so the engine's own
+        // auto-pass hands the round back and the spell starts resolving.
+        applyMoveInSearch(state, bot.id, { kind: "pass" });
+        expect(state.stack).toHaveLength(1);
+        expect(state.pendingChoices?.map((c) => c.kind)).toEqual(["name-card"]);
+        return { state, botId: bot.id };
+    }
+
+    it("judges the naming: the rebuilt flashback spell is suspended at the same step and asks the same choice", () => {
+        const { state, botId } = therapyNaming();
+        expect(stackFingerprint(state, seatsOf(state, botId))[0]).toContain(
+            "from=graveyard leaves=exileAnyTimeLeavesStack+exileOnResolve"
+        );
+        const outcome = lower(state, botId);
+        if (!outcome.ok) {
+            throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
+        }
+        // Not a name LOCK: the naming branches, so it is a position.
+        expect(outcome.lowered.candidates.length).toBeGreaterThan(1);
+        expect(
+            new Set(candidateMoves(state, botId).map((m) => m.kind))
+        ).toEqual(new Set(["name-card"]));
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        expect(
+            stackFingerprint(rebuilt, seatsOf(rebuilt, rebuilt.players[0].id))
+        ).toEqual(stackFingerprint(state, seatsOf(state, botId)));
+        expect(rebuilt.pendingChoices?.map((c) => c.kind)).toEqual([
+            "name-card",
+        ]);
+    });
+});
+
 describe("a kicked permanent's trigger announcing its target lowers (CR 702.33 / 603.4, issue #12196)", () => {
     /** The kicked Battlemage resolves; its "if it was kicked with its {R}
      *  kicker" trigger goes on the stack carrying the permanent's kicker

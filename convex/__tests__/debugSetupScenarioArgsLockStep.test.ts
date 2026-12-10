@@ -28,6 +28,7 @@ import { debugSetupScenario } from "../game";
 import {
     normalizeScenarioSpec,
     SCENARIO_CAST_MODE_FLAGS,
+    SCENARIO_SPELL_DEPARTURE_FLAGS,
     scenarioSpecValidator,
     scenarioStackItemValidator,
     type ScenarioSpec,
@@ -195,6 +196,13 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     ...Object.fromEntries(
                         SCENARIO_CAST_MODE_FLAGS.map((flag) => [flag, true])
                     ),
+                    // CR 702.34a / 702.133a — the stack-departure records.
+                    ...Object.fromEntries(
+                        SCENARIO_SPELL_DEPARTURE_FLAGS.map((flag) => [
+                            flag,
+                            true,
+                        ])
+                    ),
                     // CR 607.2q / 118.8 (issue #10906) — the cost-payment
                     // record, every field of the snapshot set.
                     castExiled: [
@@ -256,6 +264,20 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             }
         ).value;
         for (const flag of SCENARIO_CAST_MODE_FLAGS) {
+            expect(stackItemFields, flag).toHaveProperty(flag);
+        }
+    });
+
+    // CR 702.34a / 702.133a — the stack-departure records are a list the
+    // normalizer, the lowering and the rebuild iterate, beside a validator
+    // written out by hand.
+    it("declares every stack-departure record on the stack item validator", () => {
+        const stackItemFields = (
+            validatorJsonOf(scenarioStackItemValidator) as {
+                value: Record<string, FieldJson>;
+            }
+        ).value;
+        for (const flag of SCENARIO_SPELL_DEPARTURE_FLAGS) {
             expect(stackItemFields, flag).toHaveProperty(flag);
         }
     });
