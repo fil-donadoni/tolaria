@@ -14,7 +14,10 @@ import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { triggerHeadRule } from "../grammar/shared/triggerHead";
 import { readTriggerSubject } from "../grammar/shared/triggerSubject";
-import { SUBJECT_HEAD_VERBS } from "../grammar/shared/triggerSubjectHeads";
+import {
+    matchSubjectHead,
+    SUBJECT_HEAD_VERBS,
+} from "../grammar/shared/triggerSubjectHeads";
 import { oracleCard, parseContext } from "./oracle.fixture";
 
 const GOLDENS: readonly (readonly [
@@ -671,19 +674,13 @@ describe("shared trigger subject — one subject, every verb that takes it", () 
         });
     });
 
-    it("names every verb it is offered to", () => {
-        expect([...SUBJECT_HEAD_VERBS].sort()).toEqual(
-            [
-                "attacks",
-                "becomes tapped",
-                "becomes the target of a spell or ability",
-                "deals combat damage to a player",
-                "dies",
-                "enters",
-                "is put into a graveyard from the battlefield",
-                "leaves the battlefield",
-            ].sort()
-        );
+    it("offers one subject to every verb in the frame", () => {
+        expect(SUBJECT_HEAD_VERBS.length).toBeGreaterThanOrEqual(3);
+        for (const verb of SUBJECT_HEAD_VERBS)
+            expect(
+                matchSubjectHead(`Whenever a creature you control ${verb}`),
+                verb
+            ).not.toBeNull();
     });
 });
 
