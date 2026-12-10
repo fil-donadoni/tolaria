@@ -6275,10 +6275,20 @@ function lowerSentenceBody(
                 },
             ]);
         case "pay-mana-then": {
-            // CR 118.12 + CR 608.2c — the fixed payment is a `mayPay` mana
-            // cost: declining, or being unable to pay, leaves the REQUIRED
-            // bind false and the gated effect undone.
-            const inner = gatedSentence(sentence.effect, walk, site);
+            // CR 118.12 + CR 608.2c — the fixed payment is a `mayPay` cost
+            // (mana, or energy — CR 107.14): declining, or being unable to
+            // pay, leaves the REQUIRED bind false and the gated effect undone.
+            // CR 603.12 — after "When you do" the gated effect is a reflexive
+            // ability the payment triggers, announcing its own targets.
+            const inner =
+                sentence.reflexive === undefined
+                    ? gatedSentence(sentence.effect, walk, site)
+                    : lowerReflexive(
+                          sentence.reflexive,
+                          sentence.effect,
+                          walk,
+                          site
+                      );
             if (!inner.ok) return inner;
             const bind = walk.nextBind("paid");
             return lowered([
@@ -6286,7 +6296,7 @@ function lowerSentenceBody(
                     op: "mayPay",
                     // CR 603.2 — "you" on a triggered ability is its controller.
                     player: "controller",
-                    cost: sentence.mana,
+                    cost: sentence.cost,
                     prompt: capitalise(
                         sentence.clause.split(SELF_MARKER).join(site.selfName)
                     ),

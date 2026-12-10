@@ -30,7 +30,7 @@ import type {
     Color,
     EffectCardFilter,
     EffectManaPool,
-    ManaCost,
+    MayPayCost,
     TargetRequirement,
 } from "../../../cards/types";
 import type { KeywordIR } from "../ir";
@@ -840,15 +840,20 @@ export type EffectSentenceIR =
           readonly effect: EffectSentenceIR;
       }
     /** CR 118.12 + CR 608.2c — "You may pay {R}. If you do, <effect>": a FIXED
-     *  mana payment offered to the controller, gating `effect` on having paid.
+     *  payment offered to the controller, gating `effect` on having paid —
+     *  mana pips, or energy symbols (CR 107.14: "you may pay {E}{E}{E}").
      *  The fixed-cost twin of `pay-variable-then` (no nomination, no X). A
-     *  WRAPPER over an already-read sentence; `clause` is the first sentence
-     *  AS PRINTED (the prompt the player is asked). */
+     *  WRAPPER over an already-read sentence; `clause` is the two sentences
+     *  AS PRINTED (the prompt the player is asked). `reflexive` is set when
+     *  the payoff is "When you do, <effect>" (CR 603.12): the text of the
+     *  reflexive ability the payment triggers. The kind keeps its name from
+     *  before the energy leg: the kind census only shrinks (issue #6557). */
     | {
           readonly kind: "pay-mana-then";
           readonly clause: string;
-          readonly mana: ManaCost;
+          readonly cost: MayPayCost;
           readonly effect: EffectSentenceIR;
+          readonly reflexive?: string;
       }
     | {
           readonly kind: "pump";
@@ -2734,13 +2739,13 @@ export type SentenceIR =
      * without the other is refused.
      */
     | { readonly role: "pay-variable-mana"; readonly text: string }
-    /** CR 118.12 — the first sentence of a fixed mana payment ("You may pay
-     *  {R}"); the `if-you-do` after it is the second. Folded into a
-     *  `pay-mana-then` by `assembleSentences`. */
+    /** CR 118.12 — the first sentence of a fixed payment ("You may pay
+     *  {R}", "You may pay {E}{E}"); the `if-you-do` or `when-you-do` after it
+     *  is the second. Folded into a `pay-mana-then` by `assembleSentences`. */
     | {
-          readonly role: "pay-mana";
+          readonly role: "pay-fixed";
           readonly text: string;
-          readonly mana: ManaCost;
+          readonly cost: MayPayCost;
       }
     | {
           readonly role: "if-you-do";
@@ -3267,8 +3272,9 @@ export function assembleSentences(
     // CR 107.3f — a variable payment waits for the "If you do" it feeds.
     let payVariable: Extract<SentenceIR, { role: "pay-variable-mana" }> | null =
         null;
-    // CR 118.12 — a fixed payment waits for the "If you do" it feeds.
-    let payMana: Extract<SentenceIR, { role: "pay-mana" }> | null = null;
+    // CR 118.12 — a fixed payment waits for the "If you do" / "When you do"
+    // it feeds.
+    let payFixed: Extract<SentenceIR, { role: "pay-fixed" }> | null = null;
     // CR 702.34a — a flashback grant waits for the sentence that prices it.
     let flashbackGrant: Extract<
         SentenceIR,
@@ -3712,19 +3718,29 @@ export function assembleSentences(
                 ok: false,
                 reason: '"from it" / "that card" follows no revealed hand',
             };
-        if (payMana !== null) {
-            if (sentence.role !== "if-you-do")
+        if (payFixed !== null) {
+            if (
+                sentence.role !== "if-you-do" &&
+                sentence.role !== "when-you-do"
+            )
                 return {
                     ok: false,
-                    reason: '"You may pay {cost}" is not followed by "If you do, …"',
+                    reason: '"You may pay {cost}" is not followed by "If you do, …" or "When you do, …"',
                 };
             effects.push({
                 kind: "pay-mana-then",
-                clause: `${payMana.text}. ${sentence.text}`,
-                mana: payMana.mana,
+                clause: `${payFixed.text}. ${sentence.text}`,
+                cost: payFixed.cost,
                 effect: sentence.effect,
+                // CR 603.12 — "When you do" is a reflexive ability the
+                // payment triggers; a sentence after it belongs to that
+                // ability, so it is refused like any reflexive follower.
+                ...(sentence.role === "when-you-do"
+                    ? { reflexive: sentence.text }
+                    : {}),
             });
-            payMana = null;
+            if (sentence.role === "when-you-do") afterReflexive = true;
+            payFixed = null;
             continue;
         }
         if (payVariable !== null) {
@@ -4132,7 +4148,7 @@ export function assembleSentences(
             payVariable = sentence;
             continue;
         }
-        if (sentence.role === "pay-mana") {
+        if (sentence.role === "pay-fixed") {
             if (
                 restrictions.length > 0 ||
                 window !== null ||
@@ -4144,7 +4160,7 @@ export function assembleSentences(
                     ok: false,
                     reason: "a mana payment follows an unfinished sentence run",
                 };
-            payMana = sentence;
+            payFixed = sentence;
             continue;
         }
         if (awaitingColorChoice) {
@@ -5170,7 +5186,7 @@ export function assembleSentences(
             ok: false,
             reason: '"You may pay {X}" is the last sentence and feeds no effect',
         };
-    if (payMana !== null)
+    if (payFixed !== null)
         return {
             ok: false,
             reason: '"You may pay {cost}" is the last sentence and feeds no effect',
@@ -5878,16 +5894,8 @@ export function optionalSentenceRule(
                 role: "pay-variable-mana" as const,
                 text: capitalise(probe),
             });
-        const fixedPay = probe.match(PAY_FIXED_MANA);
-        if (fixedPay !== null) {
-            const read = readManaCost(fixedPay[1]!);
-            if (!read.ok) return fail(read.reason, read.fragment);
-            return ok({
-                role: "pay-mana" as const,
-                text: capitalise(probe),
-                mana: read.cost,
-            });
-        }
+        const fixedPay = readFixedPayment(probe, capitalise(probe));
+        if (fixedPay !== null) return fixedPay;
         if (!probe.startsWith(MAY_PREFIX)) return inner.run(span, ctx);
         // CR 608.2c — a pick "from among them" carries its own "You may":
         // it is folded onto the window or mill before it, and the marker
@@ -6718,6 +6726,34 @@ const PAY_VARIABLE_MANA = "you may pay {X}";
  *  ("pay 2 life") is another payment this rule does not read. */
 const PAY_FIXED_MANA =
     /^you may pay ((?:\{(?:[WUBRGC0-9]+|[WUBRG]\/[WUBRG])\})+)$/;
+/** CR 107.14 + CR 118.12 — a FIXED energy payment: "you may pay" then energy
+ *  symbols only, whole ("you may pay {E}{E}{E}"); paying each {E} removes one
+ *  energy counter from the payer (CR 107.14). A leg mixing mana and energy is a
+ *  payment no printed trigger clause makes, and is refused. */
+const PAY_FIXED_ENERGY = /^you may pay ((?:\{E\})+)$/;
+
+/**
+ * CR 118.12 — the first sentence of a fixed payment, mana or energy, read from
+ * its lowercase `probe`; `text` is the spelling the prompt carries. Null when
+ * the sentence is no fixed payment.
+ */
+function readFixedPayment(
+    probe: string,
+    text: string
+): RuleResult<SentenceIR> | null {
+    const energy = probe.match(PAY_FIXED_ENERGY);
+    if (energy !== null)
+        return ok({
+            role: "pay-fixed" as const,
+            text,
+            cost: { energy: energy[1]!.length / "{E}".length },
+        });
+    const mana = probe.match(PAY_FIXED_MANA);
+    if (mana === null) return null;
+    const read = readManaCost(mana[1]!);
+    if (!read.ok) return fail(read.reason, read.fragment);
+    return ok({ role: "pay-fixed" as const, text, cost: read.cost });
+}
 /** CR 508.1c — the player-scoped attack restriction with its evasion
  *  carve-out, whole. */
 const PLAYER_ATTACK_PROTECTION =
@@ -8205,16 +8241,8 @@ export const sentenceRule: Rule<SentenceIR> = subGrammar(
         // CR 118.12 — a fixed mana payment in its two sentences; the
         // capitalised spelling a full stop introduces (the trigger site
         // prints it lowercase, `optionalSentenceRule`).
-        const fixedPay = uncapitalise(span).match(PAY_FIXED_MANA);
-        if (fixedPay !== null) {
-            const read = readManaCost(fixedPay[1]!);
-            if (!read.ok) return fail(read.reason, read.fragment);
-            return ok({
-                role: "pay-mana" as const,
-                text: span,
-                mana: read.cost,
-            });
-        }
+        const fixedPay = readFixedPayment(uncapitalise(span), span);
+        if (fixedPay !== null) return fixedPay;
         // CR 608.2c + CR 701.9a — an optional hand cost in its two sentences;
         // the capitalised spelling a full stop introduces, which a spell and
         // a loyalty ability print (they have no `optionalSentenceRule`).
