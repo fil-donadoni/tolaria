@@ -45113,6 +45113,7 @@
         {"id":"107.3a","line":"/** CR 107.3a / 702.33a (issue #2141) — the candidate X values for a cast","sites":1,"status":"confirmed","ruleHash":"b464699bc7c5003b"},
         {"id":"702.11c","line":"* - `hexproof` (CR 702.11c) — a source an opponent controls.","sites":1,"status":"confirmed","ruleHash":"a025898e99882fc3"},
         {"id":"400.11b","line":"// CR 400.11b — see `outsideGamePickCandidates`.","sites":1,"status":"confirmed","ruleHash":"3d82924690c0d9ad"},
+        {"id":"608.2h","line":"it('\"it\" behind a subject-scoped becomes tapped names no object (CR 608.2h)', () => {","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"106.6","line":"// … and not for one carrying none (CR 106.6 — exact match, ADR 0022).","sites":1,"status":"baseline"},
         {"id":"603","line":"// CR 603 — repeat the punisher resolution once per point of","sites":1,"status":"baseline"},
         {"id":"603.12","line":"/** Resolves ONE `reflexiveTrigger` capture (CR 603.12). Differs from","sites":1,"status":"baseline"},
