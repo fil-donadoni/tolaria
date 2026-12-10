@@ -7300,6 +7300,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bard, Heir of Girion",
+        "scryfallId": "a5bf2146-0843-4e1b-ad07-29e3dc0e842f",
+        "oracleId": "b0e88bd6-50a3-48d7-a15f-ec51f6bced0d",
+        "firstSet": "hoc",
+        "firstPrintId": "a5bf2146-0843-4e1b-ad07-29e3dc0e842f",
+        "firstPrintSet": "hoc",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Bargain",
         "scryfallId": "de7f3064-a378-4ca4-99f5-b46518ddc43d",
         "oracleId": "a0dd88f6-6e36-40ce-bac2-a0db2b0117b6",
@@ -8085,6 +8095,16 @@
         "firstPrintId": "2b34e76b-86b3-464e-93e7-c3f2074028fb",
         "firstPrintSet": "mrd",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Battlesong Berserker",
+        "scryfallId": "a1f8b199-5d62-485f-b1c3-b30aa550595b",
+        "oracleId": "396cc8ce-9efa-4fc7-90a6-b439b2b021db",
+        "firstSet": "fdn",
+        "firstPrintId": "a1f8b199-5d62-485f-b1c3-b30aa550595b",
+        "firstPrintSet": "fdn",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -11260,6 +11280,16 @@
         "source": "compiled"
     },
     {
+        "name": "Boggart Prankster",
+        "scryfallId": "eb228ea6-9235-4093-aea7-708e743b1b44",
+        "oracleId": "1bcac664-835a-4474-8ca4-263801bde08e",
+        "firstSet": "ecl",
+        "firstPrintId": "eb228ea6-9235-4093-aea7-708e743b1b44",
+        "firstPrintSet": "ecl",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Boggart Ram-Gang",
         "scryfallId": "63e25b70-fa21-4663-aabd-34b7e0b75c34",
         "oracleId": "30d2437a-87c9-4f88-8fb8-b686d6522677",
@@ -11782,6 +11812,16 @@
         "firstSet": "iko",
         "firstPrintId": "0e790851-f0f7-4f1a-80e6-94be649499b6",
         "firstPrintSet": "iko",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Boosted Sloop",
+        "scryfallId": "3563cb48-9dcb-4b92-af3a-4793adf03125",
+        "oracleId": "cec10abd-2a2d-4d89-9ecc-ea50c2ac1538",
+        "firstSet": "dft",
+        "firstPrintId": "3563cb48-9dcb-4b92-af3a-4793adf03125",
+        "firstPrintSet": "dft",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -23136,6 +23176,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dawnsire, Sunstar Dreadnought",
+        "scryfallId": "6133355c-3dcf-466a-b771-fe6c44d4fa4d",
+        "oracleId": "afc9436b-8cad-4916-929d-ff33a37b42d5",
+        "firstSet": "eoe",
+        "firstPrintId": "6133355c-3dcf-466a-b771-fe6c44d4fa4d",
+        "firstPrintSet": "eoe",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Dawnstrider",
         "scryfallId": "2d193a35-8950-4a77-ace3-c4d4085727f4",
         "oracleId": "d2783a37-b6de-4184-b094-e1a23f185a94",
@@ -33810,6 +33860,16 @@
         "source": "compiled"
     },
     {
+        "name": "Far Fortune, End Boss",
+        "scryfallId": "f523e96d-9df1-4854-accb-9876aef787e5",
+        "oracleId": "8b9734c1-7185-40f6-8582-9f87109e3a09",
+        "firstSet": "dft",
+        "firstPrintId": "f523e96d-9df1-4854-accb-9876aef787e5",
+        "firstPrintSet": "dft",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Farbog Boneflinger",
         "scryfallId": "98d45316-b44a-4cf6-8cbe-b02fe6545141",
         "oracleId": "46027ca0-9d06-42b3-8012-124861c6b558",
@@ -43946,6 +44006,16 @@
         "firstPrintSet": "leg"
     },
     {
+        "name": "Great Fierce Bee",
+        "scryfallId": "9d9ef88f-d208-4788-9553-cd672b3be1fe",
+        "oracleId": "37f82ad8-4f0b-4b17-abcc-03f43d4fdf1c",
+        "firstSet": "hob",
+        "firstPrintId": "9d9ef88f-d208-4788-9553-cd672b3be1fe",
+        "firstPrintSet": "hob",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Great Forest Druid",
         "scryfallId": "8793a19e-6743-4031-86d9-2ff55f384549",
         "oracleId": "5cb6ebf7-6a75-4464-9e39-e171fcb52de3",
@@ -46244,6 +46314,16 @@
         "firstSet": "avr",
         "firstPrintId": "7d97f8b8-bdb0-4d4b-b077-9affe2f9cd91",
         "firstPrintSet": "avr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Haunted Hellride",
+        "scryfallId": "e2ce0d37-d5d7-49dd-885e-9998bb8abede",
+        "oracleId": "47944bf1-b954-4143-b479-45c10071e35a",
+        "firstSet": "dft",
+        "firstPrintId": "e2ce0d37-d5d7-49dd-885e-9998bb8abede",
+        "firstPrintSet": "dft",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -58333,6 +58413,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lionheart Glimmer",
+        "scryfallId": "483e1c6f-331c-45f1-bf5d-9b9742aa8903",
+        "oracleId": "bd63bfda-e20a-4476-8a61-cdb51355a227",
+        "firstSet": "dsk",
+        "firstPrintId": "483e1c6f-331c-45f1-bf5d-9b9742aa8903",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Lionheart Maverick",
         "scryfallId": "704ba6ce-5d28-417b-8574-d3c097e6e39f",
         "oracleId": "5058b9f1-9941-495d-9eed-554ae2f6d500",
@@ -65985,6 +66075,16 @@
         "source": "compiled"
     },
     {
+        "name": "Most Valuable Slayer",
+        "scryfallId": "c2b7b635-4c72-4129-bf95-1eef05cce3d3",
+        "oracleId": "f5bece93-afb3-4fa4-83a8-d7eaac032522",
+        "firstSet": "dsk",
+        "firstPrintId": "c2b7b635-4c72-4129-bf95-1eef05cce3d3",
+        "firstPrintSet": "dsk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Most Wanted",
         "scryfallId": "573c0f68-9ed8-4657-b709-b7f3804aaa68",
         "oracleId": "140d38cc-0ae6-4e9b-a60f-a51d2947e07b",
@@ -70390,6 +70490,16 @@
         "firstPrintId": "b96e3f29-bb0d-49d0-9649-19c3c9b9f40d",
         "firstPrintSet": "unf",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Ongoing Investigation",
+        "scryfallId": "19b8f962-8d4e-4dd8-a157-c0a55f9e152a",
+        "oracleId": "68227832-2916-49b9-92bb-c09b8a0c13f5",
+        "firstSet": "soi",
+        "firstPrintId": "19b8f962-8d4e-4dd8-a157-c0a55f9e152a",
+        "firstPrintSet": "soi",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -76091,6 +76201,16 @@
         "source": "compiled"
     },
     {
+        "name": "Professional Face-Breaker",
+        "scryfallId": "42acbf52-b137-44f0-a815-2817fe8d2da2",
+        "oracleId": "04152e7a-969c-4858-841b-0a569a9fc1bf",
+        "firstSet": "snc",
+        "firstPrintId": "42acbf52-b137-44f0-a815-2817fe8d2da2",
+        "firstPrintSet": "snc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Professor Hulk",
         "scryfallId": "1b03fa4e-b3a1-4c23-8341-e9ce89aa872f",
         "oracleId": "b8a627a1-d6d7-45d1-aeea-ff7b834cbb29",
@@ -79246,6 +79366,16 @@
         "firstPrintId": "819e2046-9b78-4fd0-92f8-798bfac51195",
         "firstPrintSet": "inv",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Razorkin Hordecaller",
+        "scryfallId": "f7fb0f11-d1d0-4941-a1a7-a2db88f30394",
+        "oracleId": "3fc4bdf1-7da3-4f9f-806f-f82cd18ea65f",
+        "firstSet": "dsk",
+        "firstPrintId": "f7fb0f11-d1d0-4941-a1a7-a2db88f30394",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -95503,6 +95633,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spider-Man 2099, Miguel O'Hara",
+        "scryfallId": "eca05fe2-f203-4e7c-ae90-41f1f2ae94cb",
+        "oracleId": "c0280d66-699f-4139-828b-a0f79ae2d20d",
+        "firstSet": "spe",
+        "firstPrintId": "eca05fe2-f203-4e7c-ae90-41f1f2ae94cb",
+        "firstPrintSet": "spe",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Spider-Man, Hometown Hero",
         "scryfallId": "76c448c7-58e3-480d-bbbb-7aa336fe7c9c",
         "oracleId": "ef40224a-5b49-48b0-ad29-c6ce391548f5",
@@ -98620,6 +98760,16 @@
         "firstPrintId": "8de24cba-545a-438b-9516-1c19a50ca78c",
         "firstPrintSet": "rna",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Storm the Vault // Vault of Catlacan",
+        "scryfallId": "c16ba84e-a0cc-4c6c-9b80-713247b8fef9",
+        "oracleId": "72205fac-a94a-45cc-94c6-40ece2fdce0e",
+        "firstSet": "rix",
+        "firstPrintId": "c16ba84e-a0cc-4c6c-9b80-713247b8fef9",
+        "firstPrintSet": "rix",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -110969,6 +111119,16 @@
         "source": "compiled"
     },
     {
+        "name": "Valley Questcaller",
+        "scryfallId": "ba629ca8-a368-4282-8a61-9bf6a5c217f0",
+        "oracleId": "81c509b2-3164-47e9-94b3-bdba0487d2f1",
+        "firstSet": "blb",
+        "firstPrintId": "ba629ca8-a368-4282-8a61-9bf6a5c217f0",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Valley Rally",
         "scryfallId": "b6178258-1ad6-4122-a56f-6eb7d0611e84",
         "oracleId": "5b919920-b1b6-499b-a7fe-c630778a7831",
@@ -111766,6 +111926,16 @@
         "firstPrintId": "854c99fd-71ba-40b7-98cf-b783f01a77b4",
         "firstPrintSet": "khm",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Vengeful Townsfolk",
+        "scryfallId": "2df404af-571a-4867-83f5-bb4163b433ff",
+        "oracleId": "c649d5ae-2f38-4737-8123-8069a2ba0bde",
+        "firstSet": "otj",
+        "firstPrintId": "2df404af-571a-4867-83f5-bb4163b433ff",
+        "firstPrintSet": "otj",
+        "rarity": "common",
         "source": "compiled"
     },
     {

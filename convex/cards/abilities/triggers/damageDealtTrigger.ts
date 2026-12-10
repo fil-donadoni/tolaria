@@ -79,6 +79,11 @@ export interface DamageDealtTriggerArgs {
     /** Only match combat damage (CR 510) when `true`, only non-combat when
      *  `false`. Omitted = no constraint. */
     isCombat?: boolean;
+    /** CR 603.2c — "whenever ONE OR MORE creatures you control deal combat
+     *  damage to a player": every matching event of one batch (combat damage
+     *  is dealt simultaneously, CR 510.2) collapses into ONE trigger. Same
+     *  opt-in as `EnteredTriggerArgs.oncePerEventBatch`. */
+    oncePerEventBatch?: boolean;
     /** Extra CR 603.4 check-time gate. Applied AFTER scope/filter checks. */
     condition?: (
         event: DamageDealtEvent,
@@ -207,6 +212,7 @@ export function damageDealtTrigger(
         oracleText,
         event: "DAMAGE_DEALT",
         ...(targetRequirement ? { targetRequirement } : {}),
+        ...(args.oncePerEventBatch === true ? { oncePerEventBatch: true } : {}),
         matches,
         ...(aiEffects ? { aiEffects } : {}),
         ...(effects
