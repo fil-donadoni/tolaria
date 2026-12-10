@@ -384,6 +384,27 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     // CR 113.6k — "when you cast this spell": the source is the spell on the
     // stack, never a permanent, when the ability resolves.
     "spell-cast": (head) => !("scope" in head && head.scope === "self"),
+    // CR 121.1 / 701.9 / 119.3 — the source watches a player draw, discard
+    // or lose life; nothing in the event moves it.
+    "card-drawn": () => true,
+    "card-discarded": () => true,
+    "life-lost": () => true,
+    // CR 701.26b — the source untapped, or watched a permanent untap, where
+    // it stands.
+    untapped: () => true,
+    // CR 111.1 — the source watches tokens enter.
+    "tokens-created": () => true,
+    // CR 400.7 — the source watches OTHER cards change zones.
+    "cards-exiled": () => true,
+    "cards-put-into-library": () => true,
+    "card-left-graveyard": () => true,
+    // CR 602.2 — an activated ability's source stays where it stands.
+    "ability-activated": () => true,
+    // CR 122.6 — a counter is put on a permanent that stays on the
+    // battlefield.
+    "counter-added": () => true,
+    // CR 603.8 — the source is on the battlefield in the state that triggers.
+    state: () => true,
 };
 
 /** The zones a permanent's departure may move it to, in the order the probe
