@@ -21,6 +21,11 @@
  *  - `orSelf` — the head for "<self> or another <subject>" (CR 201.5 +
  *    CR 109.2), present only where the lowering checks the printed source
  *    against the subject (`lower.ts`, `selfOrAnotherRefusal`).
+ *  - `oneOrMore` — the plural verb words and the head for "one or more
+ *    <subject> <verb>" (CR 603.2c), present only where the engine fires the
+ *    head ONCE for an event however many objects qualify: the factory takes
+ *    `oncePerEventBatch` (enters, dies, combat damage), or the event is
+ *    already one per batch (the attack declaration, CR 508.1m).
  *
  * This frame is tried AFTER every exact row of `triggerHead.ts`, so a phrase
  * a row already reads keeps the descriptor it has always compiled to; the
@@ -31,6 +36,7 @@ import type { TriggerHeadIR } from "./triggerHead";
 import {
     namesCreature,
     readHostSubject,
+    readOneOrMoreSubject,
     readSelfOrAnotherSubject,
     readTriggerSubject,
     type SubjectFilterIR,
@@ -46,6 +52,11 @@ interface SubjectVerb {
     readonly build: (subject: TriggerSubjectIR) => TriggerHeadIR;
     readonly host?: () => TriggerHeadIR;
     readonly orSelf?: (subject: TriggerSubjectIR) => TriggerHeadIR;
+    readonly oneOrMore?: {
+        /** The verb as a plural subject prints it ("enter", "die"). */
+        readonly words: string;
+        readonly build: (subject: TriggerSubjectIR) => TriggerHeadIR;
+    };
 }
 
 const ALL_SCOPES: ReadonlySet<SubjectScope> = new Set([
@@ -102,6 +113,21 @@ function diesHead(
     };
 }
 
+/** CR 510.1 + CR 603.10 — a creature of yours dealing combat damage to a
+ *  player, the creature type the head's own. */
+function combatDamageHead(
+    subject: TriggerSubjectIR
+): Extract<TriggerHeadIR, { readonly kind: "damage-dealt" }> {
+    const sourceFilter = withoutCreatureType(subject.filter);
+    return {
+        kind: "damage-dealt",
+        source: "creature-yours",
+        recipient: "player",
+        combat: true,
+        ...(isEmpty(sourceFilter) ? {} : { sourceFilter }),
+    };
+}
+
 /**
  * The verbs, keyed by their printed words. Every key is one an engine head
  * kind already exists for; a verb whose head takes no subject other than the
@@ -130,6 +156,15 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             creatureNoun: false,
             build: (subject) => entersHead(subject),
             orSelf: (subject) => ({ ...entersHead(subject), orSelf: true }),
+            // CR 603.6a + CR 603.2c — one event putting several permanents
+            // onto the battlefield (`enteredTrigger`'s `oncePerEventBatch`).
+            oneOrMore: {
+                words: "enter",
+                build: (subject) => ({
+                    ...entersHead(subject),
+                    oneOrMore: true,
+                }),
+            },
         },
     ],
     // CR 700.4 + CR 603.6c — "dies": the engine's event is `CREATURE_DIED`,
@@ -151,6 +186,12 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             // through the departure's last-known attachments.
             host: () => ({ kind: "dies", scope: "host" }),
             orSelf: (subject) => ({ ...diesHead(subject), orSelf: true }),
+            // CR 700.4 + CR 603.2c — creatures dying at once, a wrath or a
+            // combat damage step (`diedTrigger`'s `oncePerEventBatch`).
+            oneOrMore: {
+                words: "die",
+                build: (subject) => ({ ...diesHead(subject), oneOrMore: true }),
+            },
         },
     ],
     // CR 603.6c + CR 603.10a — any exit from the battlefield, read off the
@@ -211,6 +252,16 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             build: (subject) => ({ kind: "attacks", scope: subject.scope }),
             // CR 301.5a / CR 303.4b — the host declared as an attacker.
             host: () => ({ kind: "attacks", scope: "host" }),
+            // CR 508.1m + CR 603.2c — the declaration is ONE event carrying
+            // every attacker, so the head fires once when any matches.
+            oneOrMore: {
+                words: "attack",
+                build: (subject) => ({
+                    kind: "attacks",
+                    scope: subject.scope,
+                    oneOrMore: true,
+                }),
+            },
         },
     ],
     // CR 510.1 + CR 510.2 — combat damage to a player, one firing per
@@ -222,16 +273,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             fields: new Set<SubjectFilterKey>(["types", "subtypes", "colors"]),
             scopes: new Set<SubjectScope>(["yours"]),
             creatureNoun: true,
-            build: (subject) => {
-                const sourceFilter = withoutCreatureType(subject.filter);
-                return {
-                    kind: "damage-dealt",
-                    source: "creature-yours",
-                    recipient: "player",
-                    combat: true,
-                    ...(isEmpty(sourceFilter) ? {} : { sourceFilter }),
-                };
-            },
+            build: (subject) => combatDamageHead(subject),
             // CR 510.1 + CR 303.4b — the host dealing combat damage to a
             // player.
             host: () => ({
@@ -240,6 +282,16 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 recipient: "player",
                 combat: true,
             }),
+            // CR 510.2 + CR 603.2c — combat damage is dealt simultaneously,
+            // one event per creature in one batch (`damageDealtTrigger`'s
+            // `oncePerEventBatch`).
+            oneOrMore: {
+                words: "deal combat damage to a player",
+                build: (subject) => ({
+                    ...combatDamageHead(subject),
+                    oneOrMore: true,
+                }),
+            },
         },
     ],
     // CR 603.2 + CR 115.1 — a creature of yours named as a target. The
@@ -279,6 +331,15 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
 
 const VERBS_BY_LENGTH = [...SUBJECT_VERBS.keys()].sort(
     (a, b) => b.length - a.length
+);
+
+/** The verbs a "one or more" subject is offered to, by their plural words. */
+const PLURAL_VERBS: ReadonlyMap<string, SubjectVerb> = new Map(
+    [...SUBJECT_VERBS.values()].flatMap((verb) =>
+        verb.oneOrMore !== undefined
+            ? [[verb.oneOrMore.words, verb] as const]
+            : []
+    )
 );
 
 const OPENER = /^(when|whenever) /i;
@@ -326,12 +387,32 @@ export function matchSelfOrAnotherHead(span: string): TriggerHeadIR | null {
 }
 
 /**
+ * CR 603.2c — "whenever one or more <subject> <plural verb>", or `null` when
+ * the phrase is not that subject or the verb has no batched head.
+ */
+export function matchOneOrMoreHead(span: string): TriggerHeadIR | null {
+    const opener = OPENER.exec(span);
+    if (opener === null) return null;
+    const body = span.slice(opener[0].length);
+    for (const [words, verb] of PLURAL_VERBS) {
+        if (!body.endsWith(` ${words}`)) continue;
+        const subject = readOneOrMoreSubject(body.slice(0, -words.length - 1));
+        if (subject === null) return null;
+        return verbTakes(verb, subject) ? verb.oneOrMore!.build(subject) : null;
+    }
+    return null;
+}
+
+/**
  * "when[ever] <subject> <verb>" as a head, or `null` when the subject is
  * outside the shared grammar or the verb's head cannot carry it. The subject
- * is read ONCE, as one of three classes — an object with a filter, the
- * source's host, or "<self> or another <object>" — and offered to the verb.
+ * is read ONCE, as one of four classes — an object with a filter, the
+ * source's host, "<self> or another <object>", or "one or more <objects>" —
+ * and offered to the verb.
  */
 export function matchSubjectHead(span: string): TriggerHeadIR | null {
+    const plural = matchOneOrMoreHead(span);
+    if (plural !== null) return plural;
     const split = splitSpan(span);
     if (split === null) return null;
     const { verb } = split;
@@ -349,3 +430,8 @@ export function matchSubjectHead(span: string): TriggerHeadIR | null {
 
 /** The verbs the shared subject is offered to (tests sweep it). */
 export const SUBJECT_HEAD_VERBS: readonly string[] = [...SUBJECT_VERBS.keys()];
+
+/** The plural verbs a "one or more" subject is offered to (tests sweep it). */
+export const ONE_OR_MORE_HEAD_VERBS: readonly string[] = [
+    ...PLURAL_VERBS.keys(),
+];

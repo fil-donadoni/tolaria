@@ -437,13 +437,13 @@ describe("combat / token / sacrifice trigger heads — refused neighbours", () =
         // shared trigger subject now (triggerSubjectHeads.test.ts).
         // A token kind the attack row does not read.
         "Whenever this creature attacks while you control a creature token, draw a card.",
-        // A recipient and a plural subject the combat row does not read.
+        // A recipient the combat row does not read. The plural subjects
+        // ("one or more creatures you control deal combat damage", "one or
+        // more tokens enter") are read by the shared trigger subject now
+        // (oneOrMoreHeads.test.ts).
         "Whenever a creature you control deals combat damage to a player or planeswalker, draw a card.",
-        "Whenever one or more creatures you control deal combat damage to a player, draw a card.",
         // "That many" names no amount behind a batch of entering tokens.
         "Whenever one or more tokens you control enter, put that many +1/+1 counters on this creature.",
-        // Any controller's tokens.
-        "Whenever one or more tokens enter, draw a card.",
         // A sacrificed permanent the row does not name.
         "Whenever you sacrifice another permanent, draw a card.",
         // A cast narrowing the mana-value row does not spell.

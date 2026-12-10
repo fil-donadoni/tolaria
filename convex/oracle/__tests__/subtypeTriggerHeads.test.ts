@@ -298,12 +298,9 @@ describe("subtype-narrowed trigger heads — the head alone (CR 603.2, CR 603.6c
 const BODY = ", put a +1/+1 counter on this creature.";
 
 const REFUSED: readonly (readonly [string, string])[] = [
-    // CR 603.2c — "one or more … enter" is one trigger per event, which the
-    // compiled entered head does not count; "Mice" is no regular plural.
-    [
-        "a batched enters over a plural list (Valley Questcaller)",
-        "Whenever one or more other Rabbits, Bats, Birds, and/or Mice you control enter",
-    ],
+    // CR 603.2c — the batched enters over a plural list (Valley Questcaller)
+    // and the batched combat-damage head (Kastral, the Windcrested) are read
+    // by the shared trigger subject now (oneOrMoreHeads.test.ts).
     // CR 508.3a — the compiled attacks head carries no attacker filter.
     [
         "a subtype-narrowed attacker (Zoraline, Cosmos Caller)",
@@ -312,11 +309,6 @@ const REFUSED: readonly (readonly [string, string])[] = [
     [
         "a batched attack declaration narrowed by subtype (Hired Claw)",
         "Whenever you attack with one or more Lizards",
-    ],
-    // CR 603.2c — no batched combat-damage head exists.
-    [
-        "a batched combat-damage head (Kastral, the Windcrested)",
-        "Whenever one or more Birds you control deal combat damage to a player",
     ],
     // CR 603.2c — the sacrifice head fires per permanent sacrificed.
     [
