@@ -15,7 +15,11 @@ import {
     classWeights,
     byDeckInTurn,
     decidedByDeck,
+    decksAskingKind,
     decksOfGameId,
+    formatKindCensus,
+    kindCensus,
+    planKindTopUp,
     holeKindOfPosition,
     holeKindWeights,
     holeOwnerSample,
@@ -802,6 +806,32 @@ describe("a vertical round (issue #12192)", () => {
                 "5",
             ])
         ).toThrow(/--top-up/);
+        // A kind round tops up the decks that asked the kind: not a vertical
+        // round's games. A vertical PLAN may still aim at kinds.
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--kind",
+                "name-card",
+            ])
+        ).toThrow(/--focus and --kind/);
+        expect(
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--primer",
+                "p.md",
+                "--kind",
+                "name-card",
+            ])
+        ).toMatchObject({ focus: "amulet", kinds: ["name-card"] });
         expect(() =>
             parsePlaybookSyntheticArgs([
                 "sample",
@@ -833,5 +863,122 @@ describe("a vertical round (issue #12192)", () => {
                 "4",
             ])
         ).toThrow(/sample only/);
+    });
+});
+
+describe("supply per move kind (issue #12173)", () => {
+    const d = (id: string, pool = "p"): SeatedDeck => ({
+        id,
+        name: id,
+        pool,
+        format: "freeform",
+        plan: "aggro",
+        cards: [],
+    });
+    const games = [
+        {
+            gameId: "bvb:p:a:b:1:100",
+            decided: true,
+            byKind: {
+                "submit-target": {
+                    decisions: 3,
+                    positions: 0,
+                    skipped: { "stack-not-lowerable": 3 },
+                    blockers: { triggerEvent: 3 },
+                },
+                pass: { decisions: 5, positions: 4, skipped: { "no-move": 1 } },
+            },
+        },
+        {
+            gameId: "bvb:p:c:a:2:100",
+            decided: false,
+            byKind: {
+                pass: { decisions: 2, positions: 2, skipped: {} },
+                "name-card": { decisions: 1, positions: 1, skipped: {} },
+            },
+        },
+        // Written before the census, or killed at the time limit.
+        { gameId: "bvb:p:b:c:3:100", decided: false },
+    ];
+
+    it("sums decisions and refusals per kind, keeping only decided games' positions", () => {
+        const census = kindCensus(games);
+        expect(census.get("pass")).toEqual({
+            games: 2,
+            decisions: 7,
+            positions: 4,
+            skipped: { "no-move": 1 },
+            blockers: {},
+        });
+        expect(census.get("submit-target")).toMatchObject({
+            decisions: 3,
+            positions: 0,
+            skipped: { "stack-not-lowerable": 3 },
+            blockers: { triggerEvent: 3 },
+        });
+        // The name-card position came from an undecided game: not supply.
+        expect(census.get("name-card")?.positions).toBe(0);
+    });
+
+    it("prints the aimed kinds first, a kind no game asked included", () => {
+        const lines = formatKindCensus(games, [
+            "replacement-order",
+            "submit-target",
+        ]);
+        expect(lines[0]).toMatch(/over 2 games \(1 written without a census\)/);
+        expect(lines[2]).toMatch(/^ {2}replacement-order .* no game asked it$/);
+        expect(lines[3]).toMatch(
+            /^ {2}submit-target .*stack-not-lowerable 3 \[stack blocked by: triggerEvent 3\]$/
+        );
+        expect(lines.slice(4).map((l) => l.trim().split(/\s+/)[0])).toEqual([
+            "name-card",
+            "pass",
+        ]);
+    });
+
+    it("names the decks of every game that asked a kind, decided or not", () => {
+        expect([...decksAskingKind(games, "name-card")].sort()).toEqual([
+            "a",
+            "c",
+        ]);
+        expect(decksAskingKind(games, "replacement-order").size).toBe(0);
+    });
+
+    it("plays the asking decks against each other first, on the Playbook side", () => {
+        const decks = [d("a"), d("b"), d("c"), d("x", "q"), d("y", "q")];
+        const options = {
+            perDeck: 2,
+            seed: 3,
+            iterations: 100,
+            takenIds: new Set<string>(),
+        };
+        const planned = planKindTopUp(decks, new Set(["a", "c"]), options);
+        expect(planned).toHaveLength(2);
+        for (const g of planned) {
+            expect([g.deckA.id, g.deckB.id].sort()).toEqual(["a", "c"]);
+            expect(playbookSideOfGame(syntheticGameIdOf(g))).toBe("playbook");
+        }
+        expect(planKindTopUp(decks, new Set(["a", "c"]), options)).toEqual(
+            planned
+        );
+        expect(planKindTopUp(decks, new Set(), options)).toEqual([]);
+    });
+
+    it("reads --kind, --kind-supply and --kind-games on sample", () => {
+        expect(
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/x",
+                "--kind",
+                "name-card,replacement-order",
+                "--kind-supply",
+                "30",
+            ])
+        ).toMatchObject({
+            kinds: ["name-card", "replacement-order"],
+            kindSupply: 30,
+            kindGames: 4,
+        });
     });
 });
