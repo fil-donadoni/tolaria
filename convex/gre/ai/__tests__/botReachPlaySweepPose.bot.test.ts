@@ -176,6 +176,7 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sweep positions and the plays tha
         });
         for (const name of [
             "Pyroclasm",
+            "Simoon",
             "Tremor",
             "Rain of Embers",
             "Dry Spell",

@@ -70,7 +70,11 @@ import type {
 } from "../../cards/types";
 import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
-import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
+import {
+    sweepPermanentFilter,
+    targetSlotRequirements,
+    UNREADABLE_SWEEP_FILTER,
+} from "./latentBoard";
 import { castShape } from "./botReachForm";
 import { etbAbilities, expandedTriggeredAbilities } from "./botReachTriggers";
 import {
@@ -366,9 +370,36 @@ function pumps(
 }
 
 /**
+ * CR 115.1 — does a battlefield `forEach`'s `controller` reach the
+ * OPPONENT's creatures? An omitted controller selects every player's
+ * battlefield; `"opponent"` selects the opponent's; a `{ target: n }` selects
+ * the battlefield of the player announced in slot `n`, which the holder aims
+ * at the opponent unless the slot's requirement confines it to the holder
+ * (`controller: "you"`). "Each creature target opponent controls" is the
+ * same sweep as "each creature", minus the holder's own side. Any other
+ * reference (`"controller"`, a target's controller or owner) makes no claim.
+ */
+function reachesOpponentSide(
+    def: CardDefinition,
+    select: BattlefieldForEach["select"]
+): boolean {
+    const controller = select.controller;
+    if (controller === undefined || controller === "opponent") return true;
+    if (typeof controller !== "object" || !("target" in controller))
+        return false;
+    const slot = targetSlotRequirements(def)[controller.target];
+    return (
+        slot !== undefined &&
+        [slot.type].flat().some((t) => t === "player" || t === "any") &&
+        slot.controller !== "you"
+    );
+}
+
+/**
  * CR 613.4c / 704.5f — does the SPELL script shrink the toughness of EVERY
- * player's creatures (a `forEach` over their battlefields, no `controller`,
- * whose body pumps toughness down)? A creature at toughness 0 or less dies to
+ * player's creatures, or the opponent's (a `forEach` over their battlefields
+ * whose `controller` {@link reachesOpponentSide}, whose body pumps toughness
+ * down)? A creature at toughness 0 or less dies to
  * a state-based action, so this is a sweep the way a destroy is: Infest,
  * Rollick of Abandon and a `-1/-1` to everything all cost the holder the card
  * and kill whatever the shrink reaches.
@@ -382,16 +413,17 @@ function pumps(
 function shrinksEveryCreature(def: CardDefinition): boolean {
     return battlefieldForEaches(def).some(
         ({ select, effects }) =>
-            select.controller === undefined &&
+            reachesOpponentSide(def, select) &&
             selectsCreatures(select) &&
             pumps(effects, "toughness", "down")
     );
 }
 
 /**
- * CR 120.3e / 704.5g — does the SPELL script (or a self-sacrifice ability) deal damage to EVERY player's
- * creatures (a `forEach` over their battlefields, no `controller`, whose body
- * has a `dealDamage` aimed at the iteration object)? Damage marked on a
+ * CR 120.3e / 704.5g — does the SPELL script (or a self-sacrifice ability)
+ * deal damage to EVERY player's creatures, or the opponent's (a `forEach`
+ * over their battlefields whose `controller` {@link reachesOpponentSide},
+ * whose body has a `dealDamage` aimed at the iteration object)? Damage marked on a
  * creature at least its toughness destroys it, so this is a sweep the way a
  * toughness shrink is: Tremor, Rain of Embers, Dry Spell and Fire Tempest cost
  * the holder the card and kill whatever the damage reaches. The amount is not
@@ -467,7 +499,7 @@ function damagesEveryCreatureIn(
         return true;
     return battlefieldForEaches(def, withSpell, roots).some(
         ({ select, effects }) =>
-            select.controller === undefined &&
+            reachesOpponentSide(def, select) &&
             selectsCreatures(select) &&
             select.filter?.hasAbility === undefined &&
             damagesEach(effects)
