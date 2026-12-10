@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 552;
+export const UNGUARDED_SMOKE_SITES_CEILING = 546;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -154,7 +154,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Earthlink (a83cb1c4-7c5b-4a5e-b15e-138d644f5cdb) ability "earthlink-upkeep"',
     "Echo of Eons (ff590af2-2d6c-4f16-a9b8-1a6dab6e9ad5)",
     "Eladamri's Call (dcb79f39-5ef3-4ad6-9a43-04beb27d8480)",
-    'Elder Spawn (99cc045e-01a8-4f14-a86d-0a67ec35d6b7) ability "elder-spawn-upkeep"',
     "Eldritch Evolution (efcb00e5-2caa-45c8-ad19-05d45c683d16)",
     'Elite Spellbinder (9d3a7998-ccac-45ad-a4e9-3a2cb057f63b) ability "elite-spellbinder-etb"',
     'Elspeth, Storm Slayer (73a065e3-b530-4e62-ab3c-4f6f908184ec) ability "elspeth-storm-slayer-zero"',
@@ -188,7 +187,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Faithful Mending (50752ca9-ea85-4c4b-9bf5-4f8759a7dcec)",
     "Faithless Looting (a1b0da17-d595-441d-811c-a2d28d2bb232)",
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
-    "Falling Timber (6e54c84d-ccc9-4c52-b02c-e0392e8fe447)",
     'Fanatic of Rhonas (1f9fb33a-3b39-4aff-93b8-aedafe0ea694) ability "eternalize"',
     'Farmstead (3455b006-9ea5-4aef-8ad2-d0701eb0cacf) ability "farmstead-upkeep"',
     'Fear of Missing Out (9d48aaff-46ab-411b-9456-171d4709f951) ability "fear-of-missing-out-etb"',
@@ -214,7 +212,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Gaea's Balance (f1ffc5f8-ff1c-4733-b046-8679fa16371b)",
     "Gaea's Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888)",
     'Gaea\'s Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888) ability "gaeas-blessing-mill-shuffle"',
-    "Galvanic Blast (f5881bbc-8600-464d-9dcd-5a7780918d1d)",
     "Galvanic Relay (06373318-e548-4664-b227-17e3b6fd0a88)",
     'Gangrenous Zombies (08be4d83-99be-4360-90f1-104dee1c3c2f) ability "gangrenous-zombies-blast"',
     'Garruk Wildspeaker (ca6f13a2-9243-4ce9-9f71-bed74355b781) ability "garruk-wildspeaker-minus4"',
@@ -331,7 +328,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Mindspring Merfolk (b6250b8b-1943-445f-ada9-30b41eb6d29b) ability "mindspring-merfolk-ability"',
     'Minsc & Boo, Timeless Heroes (928036c9-11b8-493e-b9f2-8fbd3487cd19) ability "minsc-and-boo-minus2"',
     'Mishra, Claimed by Gix (a469d7ec-42de-45de-9d8f-469bb979de58) ability "mishra-claimed-by-gix-attack"',
-    'Mold Demon (649a33aa-7eac-4161-ae1a-fcbc758abccf) ability "mold-demon-etb"',
     'Moonshadow (2573e694-eaa0-42ca-b470-2ab507cbcec1) ability "moonshadow-remove-counter"',
     'Myr Battlesphere (b0ae94ed-7314-470b-baba-f2f58bbc894a) ability "myr-battlesphere-attack-tap-myr"',
     "Mystical Tutor (5d98101f-e32a-4a4a-a649-faa920d111ee)",
@@ -353,7 +349,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Orcish Bowmasters (7c024bae-5631-4e20-ac69-df392ac9e109) ability "orcish-bowmasters-volley"',
     'Orcish Librarian (8ed908d6-6d06-4ccb-9577-37ef2d01c1a5) ability "orcish-librarian-dig"',
     "Ordered Migration (04d83a07-6054-45f1-bdf9-07f2006238d2)",
-    "Orim's Touch (559f551e-7891-4c6d-8798-a25c0255fa3b)",
     'Otharri, Suns\' Glory (80c72839-0fa6-4b5f-83b7-6553ebf09bef) ability "otharri-suns-glory-attack"',
     'Ouroboroid (209c591a-4ab2-4e89-9523-a7b766cf4e51) ability "ouroboroid-counters"',
     "Oust (07313dd3-d0dc-40ca-98a3-fa4d39e5bcae)",
@@ -377,7 +372,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Planeswalker\'s Favor (b3387540-93bf-451e-8e7a-fc78caab42b0) ability "planeswalkers-favor-reveal"',
     'Planeswalker\'s Mirth (0205d094-c846-4aa0-ade8-2a52c57b11da) ability "planeswalkers-mirth-reveal"',
     'Planeswalker\'s Scorn (8ed08376-836f-4313-83d0-481895ead9da) ability "planeswalkers-scorn-reveal"',
-    "Pollen Remedy (9797c813-0cda-44ad-ae41-330e9bde9cb9)",
     'Powder Keg (4d9715c2-9036-4ae2-a5b4-1b190d50c963) ability "powder-keg-detonate"',
     'Power Armor (ed1981dd-c0f3-4e9d-a1f1-8bea823326ef) ability "power-armor-pump"',
     'Power Leak (ccc982b6-35b2-4e33-ace2-86cb79123e4f) ability "power-leak-upkeep"',

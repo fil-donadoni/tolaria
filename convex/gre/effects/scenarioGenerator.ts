@@ -8787,7 +8787,19 @@ function sourceContributesTo(
     // count reads (`predictAmount` adds it on the caster's seat only).
     if (spec.controller !== "controller" && !isEachRef(spec.controller))
         return false;
-    const filter = spec.filter;
+    return kindMatchesCountFilter(source, spec.filter);
+}
+
+/** Whether a card of this kind (its types and subtypes) is counted by a count
+ *  set's `filter`; `"undecidable"` for a filter clause the kind does not
+ *  model (a supertype, a colour, a mana value, a `{ ref }` subtype). */
+function kindMatchesCountFilter(
+    kind: {
+        readonly types: readonly string[];
+        readonly subtypes?: readonly string[];
+    },
+    filter: EffectCountSpec["filter"]
+): boolean | "undecidable" {
     if (filter === undefined) return true;
     const { type, subtype, ...rest } = filter;
     if (Object.keys(rest).length > 0) return "undecidable";
@@ -8806,10 +8818,10 @@ function sourceContributesTo(
     // issue #677 — `type` / `subtype` may be an OR-array, so ONE matching
     // member is a match.
     const types = type === undefined ? [] : [type].flat();
-    if (types.length > 0 && !types.some((t) => source.types.includes(t)))
+    if (types.length > 0 && !types.some((t) => kind.types.includes(t)))
         return false;
     const subtypes = subtype === undefined ? [] : [subtype].flat();
-    const own = source.subtypes ?? [];
+    const own = kind.subtypes ?? [];
     if (subtypes.length > 0 && !subtypes.some((s) => own.includes(s)))
         return false;
     return true;
@@ -10920,7 +10932,10 @@ function planWith(
     slotZone: AnnouncedSlotZone | undefined,
     announcedTypes?: readonly string[],
     announcedSpell?: TargetRequirement,
-    announcedController?: TargetRequirement["controller"]
+    announcedController?: TargetRequirement["controller"],
+    /** Count operands an `if` predicate reads, whose sets this branch world
+     *  seeds beside whatever the script's own Ops ask for. */
+    seededCounts: readonly EffectValue[] = []
 ): Plan {
     if (authored.length === 0) {
         return skipPlan([
@@ -10948,6 +10963,8 @@ function planWith(
         const op = effects[i];
         analyseOpFully(op, req);
     }
+    for (let i = 0; i < seededCounts.length; i++)
+        analyseValue(seededCounts[i]!, req);
     analyseSweepCompanions(effects, req);
 
     const built = buildScenario(req);
@@ -11200,8 +11217,14 @@ function nestedOps(effects: readonly EffectOp[], host?: SmokeHost): EffectOp[] {
 // ORIGINAL script, so the interpreter's own `if` takes the branch and the
 // flattened Ops' declared outcomes are asserted. Only predicates whose truth
 // the generator can read off the scenario are handled (a comparison over
-// literals / kicker payments / X / source counters, and
+// literals / kicker payments / X / source counters / a sizable zone count, and
 // `targetIsAnother`); any other `if` stays the legacy `runtime-branch` skip.
+//
+// A zone count operand (CR 608.2h: "if you control three or more artifacts",
+// read as the spell resolves) is planned in two worlds: its count set seeded
+// (COUNT_SET_SIZE matching cards) and left empty. Its truth is read by
+// counting the final scenario's own zone, so a branch runs only in a world
+// whose seeded cards really decide it the way the plan asserts.
 
 type IfOp = Extract<EffectOp, { op: "if" }>;
 
@@ -11223,8 +11246,64 @@ function isBranchOperand(value: EffectValue): boolean {
         "kickerCount" in value ||
         "additionalCostPaid" in value ||
         "X" in value ||
-        "counters" in value
+        "counters" in value ||
+        ("count" in value && isSizableCount(value.count))
     );
+}
+
+/** A count the branch planner can size by counting the scenario's own zone:
+ *  one named seat's battlefield or graveyard, filtered by type and subtype
+ *  only (CR 109.5 — "you" / an opponent). A cross-player, card-type or
+ *  hidden-zone count stays the legacy skip. */
+function isSizableCount(spec: EffectCountSpec): boolean {
+    if (!holdsOnlyKeys(spec, ["zone", "controller", "filter", "times"]))
+        return false;
+    if (spec.zone !== "battlefield" && spec.zone !== "graveyard") return false;
+    if (spec.controller !== "controller" && spec.controller !== "opponent")
+        return false;
+    // An empty kind decides every clause the reader models (type, literal
+    // subtype); only an unmodelled one is undecidable.
+    return kindMatchesCountFilter({ types: [] }, spec.filter) !== "undecidable";
+}
+
+/** The size of a sizable count in the scenario as built: the matching cards
+ *  the seat's zone really holds, times the spec's multiplier. Counted off the
+ *  state rather than predicted, so a world that does not seed the set reads
+ *  what is there. */
+function scenarioCount(
+    spec: EffectCountSpec,
+    scenario: Scenario
+): number | null {
+    if (!isSizableCount(spec)) return null;
+    const seat = spec.controller === "controller" ? CASTER_ID : OPPONENT_ID;
+    const cards =
+        spec.zone === "battlefield"
+            ? scenario.state.players
+                  .flatMap((p) => p.battlefield)
+                  .filter((c) => c.controllerId === seat)
+            : findPlayer(scenario.state, seat).graveyard;
+    let size = 0;
+    for (let i = 0; i < cards.length; i++) {
+        const hit = kindMatchesCountFilter(cards[i]!, spec.filter);
+        if (hit === "undecidable") return null;
+        if (hit) size++;
+    }
+    return size * (spec.times ?? 1);
+}
+
+/** The count operands the predicates read — what a seeded world banks. */
+function countOperandsRead(ifs: readonly IfOp[]): EffectValue[] {
+    const found: EffectValue[] = [];
+    for (let i = 0; i < ifs.length; i++) {
+        const p = ifs[i]!.predicate;
+        if (!("left" in p && "right" in p)) continue;
+        const vList = [p.left, p.right];
+        for (let j = 0; j < vList.length; j++) {
+            const v = vList[j]!;
+            if (typeof v !== "number" && "count" in v) found.push(v);
+        }
+    }
+    return found;
 }
 
 function isBranchPredicate(
@@ -11276,17 +11355,31 @@ function kickerIdsRead(ifs: readonly IfOp[]): string[] {
     return [...ids];
 }
 
+/** One world a branching script is cast in: the kicker payments it announces
+ *  and the count operands whose sets it seeds (none: every set left empty). */
+interface BranchWorld {
+    readonly payments: Record<string, number>;
+    readonly seededCounts: readonly EffectValue[];
+}
+
 /** Unkicked, each Kicker alone, then all paid — the worlds a kicker-reading
- *  script can be cast in. */
-function branchWorlds(ids: readonly string[]): Record<string, number>[] {
-    const worlds: Record<string, number>[] = [{}];
+ *  script can be cast in; each twice when a predicate reads a count, once
+ *  with its set seeded and once with it empty. */
+function branchWorlds(
+    ids: readonly string[],
+    counts: readonly EffectValue[]
+): BranchWorld[] {
+    const payments: Record<string, number>[] = [{}];
     for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
-        worlds.push({ [id]: 1 });
+        payments.push({ [id]: 1 });
     }
     if (ids.length > 1)
-        worlds.push(Object.fromEntries(ids.map((id) => [id, 1])));
-    return worlds;
+        payments.push(Object.fromEntries(ids.map((id) => [id, 1])));
+    const seedings = counts.length > 0 ? [counts, []] : [[]];
+    return payments.flatMap((paid) =>
+        seedings.map((seededCounts) => ({ payments: paid, seededCounts }))
+    );
 }
 
 function branchOperand(
@@ -11299,6 +11392,7 @@ function branchOperand(
             return Object.values(world).reduce((a, b) => a + b, 0);
         if ("additionalCostPaid" in value)
             return world[value.additionalCostPaid] ?? 0;
+        if ("count" in value) return scenarioCount(value.count, scenario);
     }
     return predictAmount(value, scenario);
 }
@@ -11440,34 +11534,55 @@ export function planSmokeBranches(
     const answered = answeredMayPayBindings(effects);
     if (!ifs.every((op) => isBranchPredicate(op.predicate, answered)))
         return legacy();
+    // A count is read off the scenario as built, so only an `if` nothing runs
+    // before may read one: an earlier Op could move cards in or out of the
+    // counted zone (CR 608.2c).
+    if (
+        ifs.some(
+            (op) => countOperandsRead([op]).length > 0 && op !== effects[0]
+        )
+    )
+        return legacy();
 
     // The seeds every predicate operand needs, so a first scenario can read
     // them: a count set / source counters / announced X exist before any
-    // branch is chosen.
-    const operandReq = emptyRequirements(host);
-    for (let j = 0; j < ifs.length; j++) {
-        const op = ifs[j];
-        const p = op.predicate;
-        if (!("left" in p && "right" in p)) continue;
-        const vList = [p.left, p.right];
-        for (let k = 0; k < vList.length; k++) {
-            const v = vList[k];
-            if (typeof v === "number") continue;
-            if ("kickerCount" in v || "additionalCostPaid" in v) continue;
-            analyseValue(v, operandReq);
+    // branch is chosen. A world that leaves its count sets empty guesses off
+    // a scenario that leaves them empty too.
+    const operandScenarioOf = (seedCounts: boolean): Scenario | null => {
+        const operandReq = emptyRequirements(host);
+        for (let j = 0; j < ifs.length; j++) {
+            const op = ifs[j];
+            const p = op.predicate;
+            if (!("left" in p && "right" in p)) continue;
+            const vList = [p.left, p.right];
+            for (let k = 0; k < vList.length; k++) {
+                const v = vList[k];
+                if (typeof v === "number") continue;
+                if ("kickerCount" in v || "additionalCostPaid" in v) continue;
+                if ("count" in v && !seedCounts) continue;
+                analyseValue(v, operandReq);
+            }
         }
-    }
-    const operandScenario = buildScenario(operandReq);
-    if ("skip" in operandScenario) return legacy();
+        const built = buildScenario(operandReq);
+        return "skip" in built ? null : built;
+    };
+    const seededOperands = operandScenarioOf(true);
+    const emptyOperands = operandScenarioOf(false);
+    if (seededOperands === null || emptyOperands === null) return legacy();
 
     const run = new Map<string, Plan & { kind: "run" }>();
-    const skips = new Map<string, SmokeSkip>();
+    const skips = new Map<string, SmokeSkip[]>();
     const realised = new Map<IfOp, Set<boolean>>();
     const seenIfs = new Set<IfOp>();
 
-    const worldList = branchWorlds(kickerIdsRead(ifs));
+    const counts = countOperandsRead(ifs);
+    const worldList = branchWorlds(kickerIdsRead(ifs), counts);
     for (let j = 0; j < worldList.length; j++) {
-        const world = worldList[j];
+        const { payments: world, seededCounts } = worldList[j]!;
+        const operandScenario =
+            seededCounts.length > 0 || counts.length === 0
+                ? seededOperands
+                : emptyOperands;
         let decisions = new Map<IfOp, boolean>(
             ifs.map((op) => [
                 op,
@@ -11488,10 +11603,12 @@ export function planSmokeBranches(
             if (flat.length === 0) {
                 // The taken branches hold no Op: nothing is declared to
                 // assert, so this outcome is reported, never counted covered.
-                skips.set(key, {
-                    code: "no-assertable-outcome",
-                    reason: `branch [${key}] — the taken branch holds no Op, so there is no outcome to assert`,
-                });
+                skips.set(key, [
+                    {
+                        code: "no-assertable-outcome",
+                        reason: `branch [${key}] — the taken branch holds no Op, so there is no outcome to assert`,
+                    },
+                ]);
                 break;
             }
             const plan = planWith(
@@ -11501,14 +11618,21 @@ export function planSmokeBranches(
                 slotZone,
                 announcedTypes,
                 announcedSpell,
-                announcedController
+                announcedController,
+                seededCounts
             );
             if (plan.kind === "skip") {
+                // Every reason the branch plan skipped, each still naming its
+                // Op: the sweep finds an op-covered skip's guard through it,
+                // and a card-dependent one stays visible behind the first.
                 if (!skips.has(key))
-                    skips.set(key, {
-                        code: plan.skips[0]!.code,
-                        reason: `branch [${key}] — ${plan.reason}`,
-                    });
+                    skips.set(
+                        key,
+                        plan.skips.map((skip) => ({
+                            ...skip,
+                            reason: `branch [${key}] — ${skip.reason}`,
+                        }))
+                    );
                 break;
             }
             // The decisions were guessed off the operand scenario; the final
@@ -11527,17 +11651,26 @@ export function planSmokeBranches(
                 else next.set(op, holds);
             }
             if (unreadable) {
-                skips.set(key, {
-                    code: "runtime-branch",
-                    reason: `branch [${key}] — a predicate's truth is not readable off the canned scenario`,
-                });
+                skips.set(key, [
+                    {
+                        code: "runtime-branch",
+                        reason: `branch [${key}] — a predicate's truth is not readable off the canned scenario`,
+                    },
+                ]);
                 break;
             }
             if (reached.every((op) => next.get(op) === decisions.get(op))) {
                 if (!run.has(key)) {
-                    const worldLabel = Object.keys(world).length
+                    const kickLabel = Object.keys(world).length
                         ? ` kicked ${Object.keys(world).join("+")}`
                         : "";
+                    const countLabel =
+                        counts.length === 0
+                            ? ""
+                            : seededCounts.length > 0
+                              ? " count set seeded"
+                              : " count set empty";
+                    const worldLabel = kickLabel + countLabel;
                     run.set(key, {
                         ...plan,
                         branch: `[${key}]${worldLabel}`,
@@ -11553,14 +11686,16 @@ export function planSmokeBranches(
             }
             decisions = next;
             if (i === MAX_BRANCH_ITERATIONS - 1)
-                skips.set(key, {
-                    code: "runtime-branch",
-                    reason: `branch [${key}] — the predicates did not settle against the final scenario`,
-                });
+                skips.set(key, [
+                    {
+                        code: "runtime-branch",
+                        reason: `branch [${key}] — the predicates did not settle against the final scenario`,
+                    },
+                ]);
         }
     }
 
-    const skipped: SmokeSkip[] = [...skips.values()];
+    const skipped: SmokeSkip[] = [...skips.values()].flat();
     // An outcome already named by a skipped branch plan is not named twice.
     const explained = new Set(
         [...skips.keys()].flatMap((key) => key.split(","))
