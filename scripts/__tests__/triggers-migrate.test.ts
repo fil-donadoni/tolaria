@@ -3,6 +3,7 @@
 // corpus AND every field either closure read is one the corpus varies.
 
 import { describe, expect, it } from "vitest";
+import { diedTrigger } from "../../convex/cards/abilities/triggers/diedTrigger";
 import { enteredTrigger } from "../../convex/cards/abilities/triggers/enteredTrigger";
 import { getAllCards } from "../../convex/cards/catalogue";
 import type {
@@ -87,6 +88,23 @@ describe("the equivalence run (ADR 0182 §6)", () => {
         const result = proveCandidate(old, candidate("another-yours"));
         expect(result.equivalent).toBe(false);
         expect(result.disagreements.map((d) => d.field)).toContain("matches");
+    });
+});
+
+describe("the Bot's reading of the head", () => {
+    it("refuses a head that changes what the Bot reads, though the engine answers agree", () => {
+        // A factory-built "when this dies" carries no head, so the Bot does
+        // not ground its script in the graveyard; the descriptor's head would.
+        const old = diedTrigger({ ...BODY, scope: "self" });
+        const head = { kind: "died", scope: "self" } as const;
+        const result = proveCandidate(old, {
+            head,
+            descriptor: { ...BODY, head },
+        });
+        expect(result.disagreements.map((d) => d.field)).toEqual([
+            "bot reading",
+        ]);
+        expect(result.equivalent).toBe(false);
     });
 });
 
