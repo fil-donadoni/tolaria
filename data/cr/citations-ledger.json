@@ -5172,6 +5172,7 @@
         {"id":"107.3b","line":"// CR 118.9-analog / 107.3b / 601.2b (issue #2398) — tell the client when","sites":1,"status":"baseline"},
         {"id":"716.2a","line":"// ONLY the one CR 716.2a admits (the bar for level+1), and must stop","sites":1,"status":"baseline"},
         {"id":"603.4","line":"it(\"does not loop: back as an enchantment it cannot die as a creature (CR 700.4 / 603.4)\", () => {","sites":1,"status":"baseline"},
+        {"id":"207.2a","line":"// #11670, story 42–44). Reminder text in the CR 207.2a sense: a short","sites":1,"status":"confirmed","ruleHash":"0ecb80c2bf98267c"},
         {"id":"610.3a","line":"// CR 610.3a / 610.3b — the specified event has already happened, so the","sites":1,"status":"confirmed","ruleHash":"c8e2eb69437ce3e9"},
         {"id":"117.3b","line":"* (CR 117.3b) — so only what is ALREADY there can catch a passing bot","sites":1,"status":"confirmed","ruleHash":"a21fd5f28fc19103"},
         {"id":"701.17a","line":"// it was exiled, not milled (CR 701.17a), and the `if` correctly reads false.","sites":1,"status":"baseline"},
