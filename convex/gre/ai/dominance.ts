@@ -99,10 +99,9 @@
 //     the caller's state. A re-entrancy latch stops a probe from probing.
 //
 // ── Documented narrowings ─────────────────────────────────────────────────
-// The probe pays costs coarsely (tap plan marks sources tapped — the SAME
-// function `applyMoveInSearch`/`applyMoveForSearch` use, `applyTapPlanInSearch`
-// — but under `pool: "keep"`, so the floating mana the plan drew is NOT
-// debited here as it is in the tree; this is precisely what makes a pool
+// The probe pays costs coarsely (tap plan marks sources tapped, no pool
+// accounting — the SAME function `applyMoveInSearch`/`applyMoveForSearch` use,
+// `applyTapPlanInSearch`; this is precisely what makes a pool
 // DIFFERENCE attributable to the resolution), and
 // does not emit ABILITY_ACTIVATED (`recordActivation` is private to `game.ts`).
 // It DOES emit SPELL_CAST and flush the resulting cast triggers, so a
@@ -1506,7 +1505,7 @@ export function applyProbeCast(
         castDef,
         move.chosenX
     );
-    applyTapPlanInSearch(probe, pid, move.tapPlan, "keep");
+    applyTapPlanInSearch(probe, pid, move.tapPlan);
     const spellCard = removeFromZone(
         probe,
         player,
@@ -1570,7 +1569,7 @@ function applyProbeActivation(
     if (!located) return false;
     const ability = abilityOf(located, move.abilityId);
     if (!ability) return false;
-    applyTapPlanInSearch(probe, pid, move.tapPlan, "keep");
+    applyTapPlanInSearch(probe, pid, move.tapPlan);
     if (ability.cost.tap) located.isTapped = true;
     // CR 601.2h / 701.21 (issue #3424) — pay the self-sacrifice leg through the
     // engine's own choke point, so the departure fires every event, queues every
@@ -1870,10 +1869,8 @@ export const IGNORED_INSTANCE_KEYS = [
 
 /** The mover's own cast bookkeeping. Deliberately NOT here: `manaPool` and
  *  `restrictedMana`. The probe pays mana costs by MARKING SOURCES TAPPED and
- *  never credits or debits the pool (`applyTapPlanInSearch` under
- *  `pool: "keep"` — the tree debits the plan's `poolDraw`, the probe does
- *  not), so on the probe side the pool moves for exactly one reason — the
- *  RESOLUTION produced mana. Ignoring
+ *  never credits or debits the pool (`applyTapPlanInSearch`), so on the probe side the
+ *  pool moves for exactly one reason — the RESOLUTION produced mana. Ignoring
  *  it made every ritual (Dark Ritual, Cabal Ritual: `effects: [{ op: "addMana"
  *  }]`) "provably" a no-op and pruned the bot's whole ramp package. Comparing
  *  it is both cheaper and stricter than scanning a script for `addMana`: any

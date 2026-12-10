@@ -425,27 +425,6 @@ describe("rituals are never dominated — the pool is a delta (issue #1905)", ()
         });
     }
 
-    it("a POOL-funded cast is read the same way: the no-op pruned, the ritual kept (issue #12100)", () => {
-        // The tree debits the floating mana a plan draws (`poolDraw`); the
-        // probe must not, or a pool-funded genuine no-op reads as "the pool
-        // moved" and is never pruned. Nothing to tap here, so every payment is
-        // the pool leg: Damnation's {2}{B}{B} and the ritual's {B}.
-        const state = build({
-            cards: [
-                { name: "Dark Ritual", owner: "me", zone: "hand" },
-                { name: "Damnation", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            manaPool: { me: { B: 4 } },
-        });
-        expect(castsOf(state, "Damnation", false).length).toBeGreaterThan(0);
-        expect(castsOf(state, "Damnation", true)).toHaveLength(0);
-        expect(castsOf(state, "Dark Ritual", true).length).toBeGreaterThan(0);
-    });
-
     it("Cabal Ritual is kept on BOTH sides of its threshold branch", () => {
         // The `if` predicate picks {B}{B}{B}{B}{B} at seven cards in the
         // graveyard and {B}{B}{B} below it — both are mana, both are deltas.

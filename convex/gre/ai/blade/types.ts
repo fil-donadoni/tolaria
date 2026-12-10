@@ -287,9 +287,9 @@ export type BladeSetupStep =
      *  Decree of Justice's cycled "you may pay {X}", had no expressible blade
      *  position at all. The hand branch runs the SAME `activateAbilityOnState`
      *  the battlefield branch does, never the `enumerateMoves` +
-     *  `applyMoveInSearch` seam `target` uses: that seam pays a mana cost
-     *  through the search's coarse model (the move's `tapPlan` and its
-     *  `poolDraw`), never the real payment the live commit makes.
+     *  `applyMoveInSearch` seam `target` uses: that seam pays a mana cost by
+     *  applying the move's `tapPlan`, and pool mana is never a tap, so a
+     *  pool-funded activation would reach the stack with its cost unpaid.
      *  Throws when the seat's hand holds no (or more than one) card of that
      *  name, when the ability does not function from the hand, and — as on the
      *  battlefield — when the activation stops at a payment decision instead
