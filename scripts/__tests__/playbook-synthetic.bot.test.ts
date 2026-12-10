@@ -22,6 +22,7 @@ import {
     stratifiedOwnerSample,
     judgeRows,
     ownerSample,
+    planFocusedGames,
     planGames,
     planTopUp,
     selectPositions,
@@ -696,5 +697,119 @@ describe("a hole round (ADR 0187 Amendment IV, issue #12086)", () => {
                 "Pass!",
             ])
         ).toThrow(/not a move kind/);
+    });
+});
+
+describe("a vertical round (issue #12192)", () => {
+    const d = (id: string, pool: string): SeatedDeck => ({
+        id,
+        name: id,
+        pool,
+        format: "freeform",
+        plan: "ramp",
+        cards: [],
+    });
+    const decks = [
+        d("amulet", "modern"),
+        d("zoo", "modern"),
+        d("prowess", "modern"),
+        d("other", "cube"),
+    ];
+
+    it("seats the focus deck in every game, against its whole pool and the mirror, never another pool", () => {
+        const games = planFocusedGames(decks[0], decks, {
+            games: 6,
+            seed: 5,
+            iterations: 100,
+        });
+        expect(games).toHaveLength(6);
+        const opponents = games.map((g) =>
+            g.deckA.id === "amulet" ? g.deckB.id : g.deckA.id
+        );
+        for (const g of games) {
+            expect([g.deckA.id, g.deckB.id]).toContain("amulet");
+            expect(g.pool).toBe("modern");
+        }
+        // Two passes over the field: every opponent, the mirror included,
+        // twice; the cube deck never.
+        expect([...opponents].sort()).toEqual([
+            "amulet",
+            "amulet",
+            "prowess",
+            "prowess",
+            "zoo",
+            "zoo",
+        ]);
+        expect(new Set(games.map((g) => g.seed)).size).toBe(6);
+    });
+
+    it("plans more games as an extension of fewer, so a larger run resumes the smaller", () => {
+        const few = planFocusedGames(decks[0], decks, {
+            games: 4,
+            seed: 5,
+            iterations: 100,
+        });
+        const more = planFocusedGames(decks[0], decks, {
+            games: 10,
+            seed: 5,
+            iterations: 100,
+        });
+        expect(more.slice(0, 4)).toEqual(few);
+    });
+
+    it("parses --focus and --target-positions, and refuses the combinations that mean another round", () => {
+        expect(
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--target-positions",
+                "400",
+            ])
+        ).toMatchObject({ focus: "amulet", targetPositions: 400 });
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+            ])
+        ).toThrow(/needs --primer/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--deck",
+                "amulet",
+                "--primer",
+                "p.md",
+            ])
+        ).toThrow(/two rounds/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--top-up",
+                "5",
+            ])
+        ).toThrow(/--top-up/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/x",
+                "--target-positions",
+                "400",
+            ])
+        ).toThrow(/--focus/);
     });
 });

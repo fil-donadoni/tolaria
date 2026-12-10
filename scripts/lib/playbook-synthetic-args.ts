@@ -43,8 +43,16 @@ export type PlaybookSyntheticArgs = {
     /** plan: an opening-hand round (issue #12023) — the deck its hands are
      *  dealt from, by id. Unset: positions come from the sampled games. */
     deck?: string;
-    /** plan: the deck's own Deck Primer, the text every hand of the round
-     *  reads (written into the run's guidance map). */
+    /** sample/plan: a vertical round (issue #12192) — the deck, by id, seated
+     *  in every game against its whole pool, mirror included; `plan` keeps only
+     *  the positions that deck decides. Unset: every pair of decks. */
+    focus?: string;
+    /** sample: with `--focus`, keep extending the games by `--games` until the
+     *  focus deck has decided this many positions (0 = one batch). */
+    targetPositions: number;
+    /** plan: the deck's own Deck Primer, the text every position of the round
+     *  reads (written into the run's guidance map) — an opening-hand round's
+     *  hands, or a vertical round's positions. */
     primer?: string;
     /** plan: distinct hands dealt per hand size, on the play and on the draw. */
     hands: number;
@@ -68,10 +76,12 @@ export const SYNTHETIC_ITERATIONS = 100;
 export const SYNTHETIC_SEED = 11346;
 
 export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report> --run <dir outside the checkout>
-  sample  [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
+  sample  [--focus <deck id> [--target-positions N]]   a vertical round: that deck against its whole pool, mirror included
+          [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
           [--kind <move kind>[,…]]   a hole round: aim at those move kinds, not the admitted classes
+          [--focus <deck id> --primer <Deck Primer file>]   a vertical round: only that deck's positions, read with its Deck Primer
   plan    --deck <deck id> --primer <Deck Primer file> [--hands 20] [--hand-sizes 7,6,5] [--seed ${SYNTHETIC_SEED}]
           an opening-hand round: hands dealt from the deck, judged with its Deck Primer
   render
@@ -105,6 +115,7 @@ export function parsePlaybookSyntheticArgs(
         perGameCap: 2,
         kinds: [],
         hands: 20,
+        targetPositions: 0,
         handSizes: [7, 6, 5],
         model: "claude-opus-5-5",
         effort: "high",
@@ -140,6 +151,7 @@ export function parsePlaybookSyntheticArgs(
         "--concurrency": "concurrency",
         "--sample": "sample",
         "--hands": "hands",
+        "--target-positions": "targetPositions",
     };
     for (let i = 0; i < rest.length; i++) {
         const flag = rest[i];
@@ -165,6 +177,8 @@ export function parsePlaybookSyntheticArgs(
             args.kinds = [...new Set([...args.kinds, ...kinds])];
         } else if (flag === "--deck") {
             args.deck = value(i++, flag);
+        } else if (flag === "--focus") {
+            args.focus = value(i++, flag);
         } else if (flag === "--primer") {
             args.primer = value(i++, flag);
         } else if (flag === "--hand-sizes") {
@@ -199,9 +213,37 @@ export function parsePlaybookSyntheticArgs(
             "--deck needs --primer: every hand of the round reads the deck's own Deck Primer"
         );
     }
-    if (args.primer !== undefined && args.deck === undefined) {
+    if (args.focus !== undefined && args.deck !== undefined) {
         throw new Error(
-            "--primer is read only by an opening-hand round (--deck)"
+            "--focus and --deck are two rounds: --deck deals opening hands, --focus keeps one deck's positions from played games"
+        );
+    }
+    if (args.focus !== undefined && args.topUp > 0) {
+        throw new Error(
+            "--focus and --top-up: a vertical round extends its own games (--target-positions), never tops up the other decks"
+        );
+    }
+    if (args.targetPositions > 0 && args.focus === undefined) {
+        throw new Error(
+            "--target-positions counts the --focus deck's positions"
+        );
+    }
+    if (
+        args.command === "plan" &&
+        args.focus !== undefined &&
+        args.primer === undefined
+    ) {
+        throw new Error(
+            "plan --focus needs --primer: every position of the round reads the deck's own Deck Primer"
+        );
+    }
+    if (
+        args.primer !== undefined &&
+        args.deck === undefined &&
+        args.focus === undefined
+    ) {
+        throw new Error(
+            "--primer is read only by an opening-hand round (--deck) or a vertical round (--focus)"
         );
     }
     return { ...args, run: args.run };

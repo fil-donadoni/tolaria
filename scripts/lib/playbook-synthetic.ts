@@ -603,6 +603,39 @@ export function planGames(
     return out;
 }
 
+/** A vertical round's games (issue #12192): `focus` seated in every game,
+ *  against every deck of its own pool in turn — itself included, the mirror —
+ *  each pass over the field shuffled (seeded), seats ordered by a coin of the
+ *  same stream; past the last opponent the field starts over with fresh
+ *  seeds. The list for `games` is a prefix of the list for any larger
+ *  `games`, so a run asked for more games resumes the one it extends. */
+export function planFocusedGames(
+    focus: SeatedDeck,
+    decks: readonly SeatedDeck[],
+    options: { games: number; seed: number; iterations: number }
+): PlannedGame[] {
+    const field = decks
+        .filter((d) => d.pool === focus.pool)
+        .sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (!field.some((d) => d.id === focus.id)) field.push(focus);
+    const next = seededStream(options.seed);
+    const out: PlannedGame[] = [];
+    let round: SeatedDeck[] = [];
+    while (out.length < options.games) {
+        if (round.length === 0) round = shuffled(field, next);
+        const opponent = round.shift() as SeatedDeck;
+        const flip = next() < 0.5;
+        out.push({
+            pool: focus.pool,
+            deckA: flip ? opponent : focus,
+            deckB: flip ? focus : opponent,
+            seed: options.seed + out.length,
+            iterations: options.iterations,
+        });
+    }
+    return out;
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 /** What the lower phase writes beside the entries. */
