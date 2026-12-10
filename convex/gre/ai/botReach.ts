@@ -72,6 +72,7 @@ import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
 import { castShape } from "./botReachForm";
+import { etbAbilities, expandedTriggeredAbilities } from "./botReachTriggers";
 import {
     projectBotReachTrace,
     usesCard,
@@ -137,13 +138,11 @@ function needsStackTarget(def: CardDefinition): boolean {
         types: def.types,
         staticAbilities: def.staticAbilities ?? [],
     })
-        ? [
-              ...(def.triggeredAbilities ?? []),
-              // The compiler's descriptors: the caller hands this module the
-              // definition BEFORE `expandDefinition` rebuilds them into
-              // `triggeredAbilities`.
-              ...(def.triggerDescriptors ?? []),
-          ].flatMap((a) => (a.targetRequirement ? [a.targetRequirement] : []))
+        ? // Off the EXPANDED definition: the caller may hand this module
+          // either form, and a raw one keeps its triggers as descriptors.
+          expandedTriggeredAbilities(def).flatMap((a) =>
+              a.targetRequirement ? [a.targetRequirement] : []
+          )
         : [];
     return cardReqs
         .concat(triggerReqs)
@@ -246,12 +245,12 @@ function filteredSweepSurplus(def: CardDefinition): string[] {
  * cast resolves into the battlefield and the trigger fires at once, so a
  * removing sweep hosted there (Desolation Angel's kicked "destroy all lands")
  * is as much part of the card's play as a spell script's: the removing-sweep
- * detectors read these as extra roots.
+ * detectors read these as extra roots. Read off the expanded abilities' heads
+ * ({@link etbAbilities}), so a hand-written card's own enters trigger counts
+ * like a compiled one's.
  */
 function selfEnterEffects(def: CardDefinition): unknown[] {
-    return (def.triggerDescriptors ?? [])
-        .filter((t) => t.head.kind === "entered" && t.head.scope === "self")
-        .map((t) => t.effects);
+    return etbAbilities(def).map((t) => t.effects);
 }
 
 /** A `forEach` over the battlefield, as the sweep detectors read it. */
@@ -1594,9 +1593,9 @@ function rootMoveFate(
  * (CR 603.6a, `TriggeredAbility.etbAbility`) find NO legal target in the
  * position, asked of the card as the source that will be on the battlefield
  * (CR 603.3d: the trigger announces its targets as it goes on the stack)? False
- * for a card with no targeted ETB Ability. Reads the REGISTERED definition —
- * the sweep registers `def` before playing it, and only the registered copy
- * has its compiled trigger descriptors expanded and classified.
+ * for a card with no targeted ETB Ability. Reads the REGISTERED definition
+ * when there is one — the sweep registers `def` before playing it — and its
+ * ETB Abilities by the head each expanded ability keeps ({@link etbAbilities}).
  */
 export function etbFindsNoTarget(
     def: CardDefinition,
@@ -1605,8 +1604,7 @@ export function etbFindsNoTarget(
     instanceId: string
 ): boolean {
     const live = tryGetDefinition(def.id) ?? def;
-    const requirements = (live.triggeredAbilities ?? [])
-        .filter((t) => t.etbAbility === true)
+    const requirements = etbAbilities(live)
         .flatMap((t) =>
             [t.targetRequirement].concat(
                 t.additionalTargetRequirements ?? [],
