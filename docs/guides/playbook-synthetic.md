@@ -227,7 +227,8 @@ after the fix.
   rebuilt board shows the builder's default library. Every captured Verdict
   shares this.
 - **Real games.** Positions from real games on Tolaria arrive once issue
-  #11342 captures them; until then every position is Bot-against-Bot.
+  #11342 captures them; until then every position from a game is
+  Bot-against-Bot.
 - **Guidance read together.** A position reads the approved Guideline of every
   class its candidates span, plus its plan's Primer. Each text was measured
   alone (issues #11343, #11344); read together they are not measured.
