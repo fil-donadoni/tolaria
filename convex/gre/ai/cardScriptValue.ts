@@ -65,6 +65,7 @@ import {
 import { activationCostPrice } from "./activationCostPrice";
 import type { CardInstanceState } from "../state";
 import type { OpValue, ValueTag } from "./featureBasis";
+import { firesOnOwnDeparture, isEtbAbility } from "./triggerHead";
 
 /** A real `effects[]` script wins outright; otherwise fall back to the
  *  `aiEffects` valuation-only shadow script (issue #1431) — both are walked
@@ -687,6 +688,10 @@ function abilityScriptOpValue(
         activateFromGraveyard?: boolean;
         activateFromHand?: boolean;
         etbAbility?: boolean;
+        /** ADR 0182 — the Trigger Head an expanded triggered ability keeps
+         *  (`isEtbAbility`, `firesOnOwnDeparture`); absent on an activated
+         *  ability and on a trigger no descriptor built. */
+        head?: TriggeredAbility["head"];
         targetRequirement?: TargetRequirement;
         cost?: Partial<ActivatedAbility["cost"]>;
         /** CR 605.1a / 605.1b — a mana ability, on either shape: an activated
@@ -719,7 +724,7 @@ function abilityScriptOpValue(
         // realized worth. Only an explicit `true` counts as spent: an
         // unclassified trigger stays realized (fail-closed, the census in
         // `etbAbilityCensus.bot.test.ts` keeps the catalogue classified).
-        if ((ability.etbAbility === true) !== (selection === "etb")) continue;
+        if (isEtbAbility(ability) !== (selection === "etb")) continue;
         // Issue #5145 — an ability whose cost sacrifices or exiles its OWN source is
         // consumed by use: the permanent and the effect it buys are one asset,
         // so reading the ability as STANDING worth would charge the permanent's
@@ -758,12 +763,19 @@ function abilityScriptOpValue(
         // Whiteout's sign (scored as a self-bounce cost instead of regrowth).
         // CR 113.6b — an EXILE-zoned trigger's `$source` is an exiled card,
         // never a battlefield permanent, for the same reason.
+        // CR 603.6c + CR 603.10a — a trigger whose HEAD is its own source
+        // leaving the battlefield ("when this creature dies") resolves with
+        // that source already gone: "return it to its owner's hand" is the
+        // card coming back, never the self-bounce cost a battlefield `$source`
+        // reads as. The head tells it apart from a controller-scoped one
+        // ("whenever a creature you control dies"), whose source still stands.
         // Every other ability (the overwhelming majority of both shapes)
         // keeps the outer `ctx` unchanged.
         const sourceCtx =
             ability.zone === "graveyard" ||
             ability.zone === "exile" ||
-            ability.activateFromGraveyard === true
+            ability.activateFromGraveyard === true ||
+            (ability.head !== undefined && firesOnOwnDeparture(ability.head))
                 ? withGraveyardSource(ctx)
                 : ctx;
         const abilityCtx =
@@ -1020,7 +1032,7 @@ export function dslEtbAbilityInFlightValue(
     const ability = (def.triggeredAbilities ?? []).find(
         (a) => a.id === abilityId
     );
-    if (ability?.etbAbility !== true) return 0;
+    if (ability === undefined || !isEtbAbility(ability)) return 0;
     const script = effectiveScript(ability);
     const etbCtx = etbGrounding(ctx, ability);
     const raw = script
@@ -1061,7 +1073,7 @@ export function etbSelfSacrificeWeight(
     const abilityList = def.triggeredAbilities ?? [];
     for (let i = 0; i < abilityList.length; i++) {
         const ability = abilityList[i];
-        if (ability.etbAbility !== true) continue;
+        if (!isEtbAbility(ability)) continue;
         const script = effectiveScript(ability);
         if (!script || !sacrificesSource(script, route)) continue;
         // "Sacrifice it unless you pay …" (a `mayPay` in the same script,
@@ -1864,7 +1876,7 @@ function computeCompleteScript(def: CardDefinition): boolean {
             site: t as ScriptSite,
             cost: undefined,
             activateFromHand: undefined,
-            etbAbility: t.etbAbility,
+            etbAbility: isEtbAbility(t),
             mana: t.manaAbility === true,
         })),
     ];

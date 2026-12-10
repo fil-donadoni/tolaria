@@ -38,6 +38,7 @@ import type { ScenarioCard, ScenarioSpec } from "../../debugScenarioSpec";
 import { LAND_SUBTYPE_MANA, manaValue } from "../constants";
 import { targetSlotBeneficence } from "./beneficence";
 import { childOpArrays } from "./effectOpChildren";
+import { etbAbilities } from "./botReachTriggers";
 
 /** The plain creature every generated position seeds (both sides), and the
  *  first choice for a requirement it already satisfies. */
@@ -846,16 +847,15 @@ function withDamageCeiling(pose: TargetPose, ceiling: boolean): TargetPose {
  * definition: the card's own, with the ability's script, target requirement
  * and modes standing where the spell's would, so every spell rule below
  * (the Bot's own beneficence sign, an untap, a narrowing requirement) reads
- * the ability unchanged. Both forms are read: the compiler's descriptors (the
- * caller hands this module the definition BEFORE `expandDefinition` rebuilds
- * them) and a hand-written `TriggeredAbility`.
+ * the ability unchanged. Read off the expanded abilities by the head each
+ * keeps ({@link etbAbilities}): the caller may hand this module either form,
+ * and a hand-written card's own enters trigger counts like a compiled one's.
  */
 export function etbAbilityScripts(def: CardDefinition): CardDefinition[] {
     const scripts: CardDefinition[] = [];
-    const tList = def.triggeredAbilities ?? [];
+    const tList = etbAbilities(def);
     for (let i = 0; i < tList.length; i++) {
         const t = tList[i];
-        if (t.etbAbility !== true) continue;
         if (!t.targetRequirement && !(t.modes ?? []).length) continue;
         scripts.push({
             ...def,
@@ -864,19 +864,6 @@ export function etbAbilityScripts(def: CardDefinition): CardDefinition[] {
             targetRequirement: t.targetRequirement,
             additionalTargetRequirements: t.additionalTargetRequirements,
             modes: t.modes,
-        });
-    }
-    const tList2 = def.triggerDescriptors ?? [];
-    for (let i = 0; i < tList2.length; i++) {
-        const t = tList2[i];
-        if (t.head.kind !== "entered" || t.head.scope !== "self") continue;
-        if (!t.targetRequirement) continue;
-        scripts.push({
-            ...def,
-            subtypes: [],
-            effects: t.effects.slice(),
-            targetRequirement: t.targetRequirement,
-            modes: undefined,
         });
     }
     return scripts;
@@ -922,17 +909,8 @@ function etbLookedForSubtypes(def: CardDefinition): string[] {
             found.push(subtype);
         Object.values(record).forEach(visit);
     };
-    const tList = def.triggeredAbilities ?? [];
-    for (let i = 0; i < tList.length; i++) {
-        const t = tList[i];
-        if (t.etbAbility === true) visit(t.effects);
-    }
-    const tList2 = def.triggerDescriptors ?? [];
-    for (let i = 0; i < tList2.length; i++) {
-        const t = tList2[i];
-        if (t.head.kind === "entered" && t.head.scope === "self")
-            visit(t.effects);
-    }
+    const tList = etbAbilities(def);
+    for (let i = 0; i < tList.length; i++) visit(tList[i].effects);
     return found;
 }
 
