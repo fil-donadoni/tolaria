@@ -181,6 +181,33 @@ describe("the expansion seam (ADR 0054, issue #2698)", () => {
         // compiler defect on every trigger card.
         expect(getDefinition(WARDEN_ID).triggerDescriptors).toBeUndefined();
     });
+
+    // ADR 0182 §2 — `matches` is derived from the head, so the expanded
+    // ability keeps the head (and the condition) as data for every reader
+    // that is not the engine.
+    it("keeps the head and the condition the ability was derived from", () => {
+        const plain = getDefinition(WARDEN_ID).triggeredAbilities![0]!;
+        expect(plain.head).toEqual({
+            kind: "entered",
+            scope: "any-other",
+            filter: { types: ["Creature"] },
+        });
+        expect(plain.headCondition).toBeUndefined();
+        const gated = getDefinition(CONDITIONAL_ID).triggeredAbilities![0]!;
+        expect(gated.headCondition).toEqual({
+            kind: "controls",
+            filter: { subtypes: ["Goblin"] },
+            atLeast: 1,
+        });
+    });
+
+    it("keeps the head on a hand-written card that authors a descriptor (Eternal Witness)", () => {
+        const witness = getDefinition("c7e10ca7-1e5d-4224-82cf-798a4d436d72");
+        expect(witness.triggerDescriptors).toBeUndefined();
+        const ability = witness.triggeredAbilities![0]!;
+        expect(ability.head).toEqual({ kind: "entered", scope: "self" });
+        expect(typeof ability.matches).toBe("function");
+    });
 });
 
 describe("a compiled ETB trigger fires and resolves (CR 603.6a)", () => {
@@ -198,12 +225,12 @@ describe("a compiled ETB trigger fires and resolves (CR 603.6a)", () => {
 
     it("does not fire on the source's OWN entry (scope another/any-other)", () => {
         // `any-other` is the whole difference between Essence Warden and a
-        // card that gains life off itself, and NOTHING else in the codebase
-        // covers it: the gold harness renders `matches` as the `"[closure]"`
-        // sentinel, so a compiled trigger and its hand-written twin compare
-        // equal whatever their scope. The warden is a creature and passes its
-        // OWN filter, so this event is a genuine candidate that only the scope
-        // rejects.
+        // card that gains life off itself. The gold harness compares the kept
+        // head only when the hand-written side authors one (ADR 0182); a
+        // factory-built twin still renders `matches` as the `"[closure]"`
+        // sentinel, whatever its scope. The warden is a creature and passes
+        // its OWN filter, so this event is a genuine candidate that only the
+        // scope rejects.
         const state = boardWith([WARDEN_ID]);
         const warden = state.players[0]!.battlefield[0]!;
         emitPermanentEntered(state, {

@@ -882,10 +882,27 @@ function controlsMore(
     return counts.has(playerId) && larger(playerId);
 }
 
-/** One descriptor → the real ability, through the hand-written factories. */
+/**
+ * One descriptor → the real ability, through the trigger factories (ADR 0182
+ * §2). The ability KEEPS the head — and the condition, when there is one — it
+ * was derived from: `matches` is built from them, so they are the data a
+ * non-engine reader reads in place of the closure. The engine never reads
+ * either.
+ */
 export function resolveCompiledTrigger(
     descriptor: TriggerDescriptor
 ): TriggeredAbility {
+    const ability = expandDescriptor(descriptor);
+    return {
+        ...ability,
+        head: descriptor.head,
+        ...(descriptor.condition !== undefined
+            ? { headCondition: descriptor.condition }
+            : {}),
+    };
+}
+
+function expandDescriptor(descriptor: TriggerDescriptor): TriggeredAbility {
     const headAbility = resolveTriggerHead(descriptor);
     if (
         descriptor.oncePerTurnAction !== undefined &&

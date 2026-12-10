@@ -13,12 +13,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getAllCards } from "../../cards/catalogue";
+import { expandDefinition } from "../../cards/registry";
 import { compileCard } from "../compile";
 import {
     behaviouralProjection,
     goldBucket,
     goldOracleCard,
     printManaCost,
+    roundTripCard,
     runGoldHarness,
 } from "../gold";
 import type { CardDefinition } from "../../cards/types";
@@ -246,6 +248,45 @@ describe("the comparison cannot be fooled by a closure", () => {
             types: ["Instant"],
         });
         expect(compiled).not.toEqual(handWritten);
+    });
+});
+
+// ADR 0182 §2 — a hand-written card that authors a Trigger Descriptor is
+// compared by its head, not by the `matches` closure derived from it: two
+// closures render as the same sentinel whatever scope they test.
+describe("the comparison reads a trigger's head", () => {
+    const ORACLE = "When this creature enters, you gain 1 life.";
+    const witnessLike = (scope: "self" | "any-other"): CardDefinition => ({
+        id: "test-9773-head-scope",
+        name: "Test Head Scope",
+        rarity: "common",
+        oracleText: ORACLE,
+        manaCost: { G: 1 },
+        types: ["Creature"],
+        power: 1,
+        toughness: 1,
+        triggerDescriptors: [
+            {
+                id: "test-9773-head-scope-trigger",
+                oracleText: ORACLE,
+                head: { kind: "entered", scope },
+                effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ],
+    });
+
+    it("a descriptor equal to the compiled twin is `equal`", () => {
+        const verdict = roundTripCard(
+            expandDefinition(witnessLike("self"))
+        ).verdict;
+        expect(verdict.kind).toBe("equal");
+    });
+
+    it("a descriptor differing from the twin ONLY in scope is a mismatch", () => {
+        const verdict = roundTripCard(
+            expandDefinition(witnessLike("any-other"))
+        ).verdict;
+        expect(verdict.kind).toBe("mismatch");
     });
 });
 
