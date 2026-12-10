@@ -549,3 +549,182 @@ describe("zone-card picks the canned run cannot size keep their skips (issue #11
         ]);
     });
 });
+
+describe('an any-filter search — "a basic land card or Planet card" (CR 701.23a)', () => {
+    /** "Search your library for a basic land card or Planet card, put it onto
+     *  the battlefield tapped, then shuffle." */
+    const basicOrPlanet: EffectOp[] = [
+        ...pickThenMove(
+            "library",
+            {
+                filter: {
+                    any: [
+                        { type: "Land", supertype: "Basic" },
+                        { subtype: "Planet" },
+                    ],
+                },
+                count: { min: 0, max: 1 },
+            },
+            { to: "battlefield", tapped: true }
+        ),
+        SHUFFLE,
+    ];
+
+    it("seeds a decoy no clause admits, then one card per clause, answering the last", () => {
+        const plan = runPlan(basicOrPlanet);
+        const seeded = plan.scenario.zonePicks?.["$picked"];
+        const answer = plan.scenario.choiceAnswers?.["$picked"];
+        expect(answer?.candidateIds).toHaveLength(2);
+        expect(answer?.picks).toEqual(answer?.candidateIds.slice(1));
+        expect(seeded?.leftoverIds).toEqual(answer?.candidateIds.slice(0, 1));
+        const library = playerOf(plan, CASTER_ID).library;
+        expect(library.map((c) => c.id)).toEqual([
+            seeded!.decoyId,
+            ...answer!.candidateIds,
+        ]);
+        const [decoy, basic, planet] = library.map((c) =>
+            getDefinition(String(c.card.id))
+        );
+        expect(decoy?.supertypes ?? []).not.toContain("Basic");
+        expect(decoy?.subtypes).not.toContain("Planet");
+        expect(basic?.types).toContain("Land");
+        expect(basic?.supertypes).toEqual(["Basic"]);
+        expect(planet?.subtypes).toContain("Planet");
+    });
+
+    it("the engine offers a card of every clause, never the decoy", () => {
+        const plan = runPlan(basicOrPlanet);
+        pushSpell(plan, basicOrPlanet, "gen-zone-any-candidates");
+        resolveTopOfStack(plan.scenario.state);
+        const head = plan.scenario.state.pendingChoices?.[0];
+        expect(head?.candidateIds?.slice().sort()).toEqual(
+            plan.scenario.choiceAnswers!["$picked"]!.candidateIds.slice().sort()
+        );
+    });
+
+    it("the picked card enters tapped and the rest stay, through the real submit path", () => {
+        const plan = runPlan(basicOrPlanet);
+        pushSpell(plan, basicOrPlanet, "gen-zone-any-run");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it.each<[string, unknown[]]>([
+        ["a clause admitting every card", [{ type: "Land" }, {}]],
+        [
+            "clauses that together admit every card type",
+            [{ type: "Land" }, { excludeType: "Land" }],
+        ],
+        ["a clause the seeded card cannot be built for", [{ name: "Island" }]],
+        ["no clause", []],
+    ])("%s keeps the choice's skip", (_name, any) => {
+        const plan = planSmokeTest(
+            pickThenMove("library", { filter: { any } })
+        );
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.op?.op)).toContain("choice");
+    });
+});
+
+describe('sacrifice any number of lands, then search for "up to that many" (CR 701.21a, CR 701.23a)', () => {
+    /** "Sacrifice any number of lands. Search your library for up to that
+     *  many land cards, put them onto the battlefield tapped, then shuffle." */
+    const sacrificeThenSearch: EffectOp[] = [
+        {
+            op: "choice",
+            kind: "choose-permanents",
+            player: "controller",
+            zone: "battlefield",
+            filter: { type: "Land" },
+            count: { min: 0, max: Number.MAX_SAFE_INTEGER },
+            prompt: "Sacrifice any number of lands.",
+            bind: "$sacrificed",
+        } as EffectOp,
+        { op: "sacrifice", permanents: { ref: "$sacrificed" } } as EffectOp,
+        ...pickThenMove(
+            "library",
+            {
+                filter: { type: "Land" },
+                count: {
+                    min: 0,
+                    max: { setSize: { of: { ref: "$sacrificed" } } },
+                },
+                bind: "$found",
+            },
+            { cards: { ref: "$found" }, to: "battlefield", tapped: true }
+        ),
+        SHUFFLE,
+    ];
+
+    it("seeds N + 1 lands on the battlefield and answers N; the search answers its whole ceiling of N", () => {
+        const plan = runPlan(sacrificeThenSearch);
+        const sacrificed = plan.scenario.choiceAnswers?.["$sacrificed"];
+        const found = plan.scenario.choiceAnswers?.["$found"];
+        const n = sacrificed!.picks.length;
+        expect(n).toBeGreaterThan(1);
+        expect(sacrificed?.candidateIds).toHaveLength(n + 1);
+        const board = playerOf(plan, CASTER_ID).battlefield;
+        expect(
+            sacrificed!.candidateIds.every((id) =>
+                board.find((c) => c.id === id)?.types.includes("Land")
+            )
+        ).toBe(true);
+        expect(found?.picks).toHaveLength(n);
+        expect(found?.candidateIds).toHaveLength(n + 1);
+        expect(plan.scenario.zonePicks?.["$found"]?.decoyId).toBeDefined();
+        expect(plan.assertions.map((a) => a.label.split(" ")[0])).toEqual([
+            "sacrifice",
+            "moveZone",
+            "libraryLook",
+        ]);
+    });
+
+    it("the chosen lands are sacrificed and exactly that many enter tapped, through the real submit path", () => {
+        const plan = runPlan(sacrificeThenSearch);
+        expect(failedAssertions(plan)).not.toEqual([]);
+        pushSpell(plan, sacrificeThenSearch, "gen-zone-sacrifice-search");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("sacrificing the land left over, not the chosen ones, fails the sacrifice's assertion", () => {
+        const plan = runPlan(sacrificeThenSearch);
+        const answer = plan.scenario.choiceAnswers!["$sacrificed"]!;
+        pushSpell(plan, sacrificeThenSearch, "gen-zone-sacrifice-other");
+        resolveTopOfStack(plan.scenario.state);
+        const head = plan.scenario.state.pendingChoices![0]!;
+        applyPendingChoiceSubmit(plan.scenario.state, {
+            playerId: head.playerId,
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: answer.candidateIds.slice(0, 1),
+        });
+        expect(failedAssertions(plan)).toContainEqual(
+            expect.stringMatching(/^sacrifice moves \d chosen permanent/)
+        );
+    });
+
+    it.each<[string, EffectOp[]]>([
+        [
+            "a ceiling read off a pick nothing sacrifices",
+            sacrificeThenSearch.filter((op) => op.op !== "sacrifice"),
+        ],
+        [
+            "a sacrifice that also binds",
+            sacrificeThenSearch.map((op) =>
+                op.op === "sacrifice"
+                    ? ({ ...op, bind: "$sac" } as EffectOp)
+                    : op
+            ),
+        ],
+    ])("%s keeps both choices' skips", (_name, effects) => {
+        const plan = planSmokeTest(effects);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.filter((s) => s.op?.op === "choice")).toHaveLength(2);
+    });
+});

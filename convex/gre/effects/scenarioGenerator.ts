@@ -3868,11 +3868,13 @@ export interface SeededChoiceAnswer {
 function analyseChoice(op: ChoiceOp, req: Requirements): void {
     if (op.kind === "pick-source") req.pickSourceBindings.add(op.bind);
     if (analyseZonePick(op, req)) return;
-    if (isPermanentPick(op, req)) {
+    const permanentCount = permanentPickCount(op, req);
+    if (permanentCount !== null) {
         analysePlayer(op.player, req, false);
         req.choicePermanents.set(op.bind, {
             choice: op,
-            count: op.count as number,
+            count: permanentCount,
+            type: permanentPickType(op.filter)!,
             skipAt: req.skips.length,
         });
         return;
@@ -3989,16 +3991,62 @@ function settleChoiceDiscards(req: Requirements): void {
  *  `Requirements.choicePermanents` by its binding. */
 interface ChoicePermanentPick {
     readonly choice: ChoiceOp;
+    /** How many permanents the canned answer picks. */
     readonly count: number;
+    /** The card type the seeded candidates carry: the filter's, else the
+     *  filler's own (a creature). */
+    readonly type: PermanentPickType;
     /** Where the choice's skip would sit in `Requirements.skips`. */
     readonly skipAt: number;
-    /** The `forEach` acting on the picks, its body's outcome, and its skip
-     *  position. */
+    /** The Op acting on the picks — a `forEach` over the binding or a
+     *  `sacrifice` of it — the zone it leaves them in, the skip it raises if
+     *  the pick fails to settle, and that skip's position. */
     actedBy?: {
-        readonly op: ForEachOp;
+        readonly op: ForEachOp | SacrificeOp;
         readonly outcome: PickOutcome;
+        readonly skip: ScenarioSkipRow;
         readonly skipAt: number;
     };
+}
+
+/** The card types a seeded permanent pick's candidates can be built as: the
+ *  permanent types (`PERMANENT_TYPES`) a bare card of that type survives on
+ *  the battlefield as — no loyalty or defense for a state-based action to read
+ *  (CR 704.5i, CR 704.5v). */
+const PERMANENT_PICK_TYPES = [
+    "Creature",
+    "Artifact",
+    "Enchantment",
+    "Land",
+] as const;
+
+type PermanentPickType = (typeof PERMANENT_PICK_TYPES)[number];
+
+/** The card type a permanent pick's filter admits candidates of: an
+ *  unfiltered pick's is the filler's (a creature), a `{ type }` filter naming
+ *  one permanent type its own. Undefined for any other filter. */
+function permanentPickType(
+    filter: ChoiceOp["filter"]
+): PermanentPickType | undefined {
+    if (filter === undefined) return "Creature";
+    if (!holdsOnlyKeys(filter, ["type"])) return undefined;
+    const type = (filter as { type?: unknown }).type;
+    return PERMANENT_PICK_TYPES.find((candidate) => candidate === type);
+}
+
+/** How many permanents the canned answer picks out of a pick's count, or
+ *  null: an exact count that many, a literal `{ min, max }` range ("any
+ *  number of lands") up to `ZONE_PICK_CAP` — never fewer than its `min`,
+ *  never none. */
+function literalPickCount(count: EffectChoiceCount): number | null {
+    if (typeof count === "number")
+        return Number.isInteger(count) && count >= 1 ? count : null;
+    if (!isChoiceCountRange(count)) return null;
+    const range = count as EffectChoiceCountRange;
+    if (typeof range.min !== "number" || typeof range.max !== "number")
+        return null;
+    const answer = Math.min(range.max, ZONE_PICK_CAP);
+    return answer >= 1 && answer >= range.min ? answer : null;
 }
 
 /** What a pick's `forEach` body does to each picked permanent, read back off
@@ -4007,30 +4055,32 @@ interface ChoicePermanentPick {
 type PickOutcome = "exile" | "graveyard" | "hand";
 
 /**
- * "Target opponent exiles a creature they control" (CR 608.2d — the affected
- * player chooses while the effect applies): a `choice(kind:
- * "choose-permanents")` over the chooser's own battlefield (no
- * `allControllers`) for a literal count, unfiltered or filtered to creatures
- * — the filler is one — whose picks one `forEach` over the binding then
- * exiles, destroys or returns to hand. The canned run answers it as it
- * answers a discard pick: the chooser's battlefield is seeded with `count + 1`
- * fillers, the last `count` are submitted, and the `forEach` assertion reads
- * that exactly those left and the one left over stayed.
+ * "Target opponent exiles a creature they control", "sacrifice any number of
+ * lands" (CR 608.2d — the affected player chooses while the effect applies):
+ * a `choice(kind: "choose-permanents")` over the chooser's own battlefield (no
+ * `allControllers`) for a literal count or range (`literalPickCount`),
+ * unfiltered or filtered to one permanent type (`permanentPickType`), whose
+ * picks one `forEach` over the binding then exiles, destroys or returns to
+ * hand, or one `sacrifice` of the binding puts into their owner's graveyard
+ * (CR 701.21a).
+ *
+ * The canned run answers it as it answers a discard pick: the
+ * chooser's battlefield is seeded with `count + 1` permanents of that type,
+ * the last `count` are submitted, and the action's assertion reads that
+ * exactly those left and the one left over stayed. Returns the answer's
+ * count, or null.
  *
  * Every other `choose-permanents` keeps the Op's skip, and a pick no
- * modelled `forEach` acts on raises it at settlement
+ * modelled action acts on raises it at settlement
  * (`settleChoicePermanents`).
  */
-function isPermanentPick(op: ChoiceOp, req: Requirements): boolean {
-    return (
+function permanentPickCount(op: ChoiceOp, req: Requirements): number | null {
+    const count = literalPickCount(op.count);
+    const modelled =
         op.kind === "choose-permanents" &&
         op.zone === "battlefield" &&
-        typeof op.count === "number" &&
-        Number.isInteger(op.count) &&
-        op.count >= 1 &&
-        (op.filter === undefined ||
-            (holdsOnlyKeys(op.filter, ["type"]) &&
-                op.filter.type === "Creature")) &&
+        count !== null &&
+        permanentPickType(op.filter) !== undefined &&
         holdsOnlyKeys(op, [
             "kind",
             "player",
@@ -4043,8 +4093,8 @@ function isPermanentPick(op: ChoiceOp, req: Requirements): boolean {
         !isEachRef(op.player) &&
         resolveScenarioPlayer(op.player, req) !== "ref" &&
         req.choicePermanents.size === 0 &&
-        ![...req.choiceDiscards.values()].some((pick) => pick.modelled)
-    );
+        ![...req.choiceDiscards.values()].some((pick) => pick.modelled);
+    return modelled ? count : null;
 }
 
 /** The outcome of a pick's `forEach` body, or null for a body the canned run
@@ -4084,7 +4134,34 @@ function analysePickAction(op: ForEachOp, req: Requirements): boolean {
     if (pick === undefined || pick.actedBy !== undefined) return false;
     const outcome = pickBodyOutcome(op);
     if (outcome === null) return false;
-    pick.actedBy = { op, outcome, skipAt: req.skips.length };
+    pick.actedBy = {
+        op,
+        outcome,
+        skip: FOR_EACH_UNMODELLED,
+        skipAt: req.skips.length,
+    };
+    return true;
+}
+
+/** CR 701.21a — a `sacrifice` of a recorded permanent pick's binding
+ *  ("sacrifice any number of lands"): each picked permanent goes from the
+ *  battlefield to its owner's graveyard. True when it took the Op; false
+ *  leaves it to the `sacrifice` case's own walk. */
+function analysePickSacrifice(op: SacrificeOp, req: Requirements): boolean {
+    if (
+        op.permanents === undefined ||
+        !("ref" in op.permanents) ||
+        !holdsOnlyKeys(op, ["permanents"])
+    )
+        return false;
+    const pick = req.choicePermanents.get(op.permanents.ref);
+    if (pick === undefined || pick.actedBy !== undefined) return false;
+    pick.actedBy = {
+        op,
+        outcome: "graveyard",
+        skip: { code: "choice-binding", reason: SACRIFICE_SKIP_REASON },
+        skipAt: req.skips.length,
+    };
     return true;
 }
 
@@ -4119,7 +4196,7 @@ function settleChoicePermanents(req: Requirements): void {
         if (pick.actedBy === undefined) return;
         const at = pick.actedBy.skipAt;
         raised[at] = (raised[at] ?? []).concat([
-            { ...FOR_EACH_UNMODELLED, op: pick.actedBy.op },
+            { ...pick.actedBy.skip, op: pick.actedBy.op },
         ]);
     });
     // Later positions first, so an earlier insertion point stays valid.
@@ -4153,12 +4230,14 @@ type ZonePickZone = (typeof ZONE_PICK_KINDS)[keyof typeof ZONE_PICK_KINDS];
 const ZONE_PICK_CAP = 2;
 
 /** The filter clauses a seeded card can be built to pass and a decoy to fail:
- *  literal card types, subtypes, a supertype, and excluded card types. */
+ *  literal card types, subtypes, a supertype, and excluded card types — or an
+ *  `any` list of such clauses, a card passing when one of them admits it. */
 interface ZonePickFilter {
     readonly type?: string | readonly string[];
     readonly subtype?: string | readonly string[];
     readonly supertype?: string;
     readonly excludeType?: string | readonly string[];
+    readonly any?: readonly ZonePickFilter[];
 }
 
 /** The characteristics a seeded zone-pick card is hydrated from. */
@@ -4179,6 +4258,8 @@ interface ChoiceZonePick {
     readonly playerId: string;
     /** How many cards the canned answer picks. */
     readonly answerCount: number;
+    /** The permanent pick whose size caps this one (`setSize`). */
+    readonly sizedBy?: string;
     readonly filter: ZonePickFilter;
     /** Where the choice's skip would sit in `Requirements.skips`. */
     readonly skipAt: number;
@@ -4233,12 +4314,37 @@ function zonePickFillerType(filter: ZonePickFilter): string | undefined {
 }
 
 /** The pick's filter when a seeded card can pass it and a decoy fail it —
- *  literal types, subtypes, a supertype, excluded types — or null. No filter
- *  is the empty filter: every card in the zone is a candidate. */
+ *  literal types, subtypes, a supertype, excluded types; or an `any` list of
+ *  such clauses ("a basic land card or Planet card") none of which admits
+ *  every card, with a decoy every clause refuses (`anyFilterDecoySpec`) — or
+ *  null. No filter is the empty filter: every card in the zone is a
+ *  candidate. */
 function zonePickFilter(
     filter: EffectCardFilter | undefined
 ): ZonePickFilter | null {
     if (filter === undefined) return {};
+    if ("any" in filter) {
+        if (!holdsOnlyKeys(filter, ["any"]) || !Array.isArray(filter.any))
+            return null;
+        const clauses = filter.any.map(literalZonePickFilter);
+        if (
+            clauses.length === 0 ||
+            clauses.some(
+                (clause) => clause === null || Object.keys(clause).length === 0
+            )
+        )
+            return null;
+        const any = clauses as ZonePickFilter[];
+        return anyFilterDecoySpec(any) === undefined ? null : { any };
+    }
+    return literalZonePickFilter(filter);
+}
+
+/** One literal clause set of a zone pick's filter (`zonePickFilter`), or
+ *  null. */
+function literalZonePickFilter(
+    filter: EffectCardFilter
+): ZonePickFilter | null {
     if (!holdsOnlyKeys(filter, ["type", "subtype", "supertype", "excludeType"]))
         return null;
     const fields = filter as Record<string, unknown>;
@@ -4258,36 +4364,69 @@ function zonePickFilter(
 interface ZonePickSize {
     readonly answerCount: number;
     readonly eventAmount?: EventSubject;
+    /** The permanent pick whose size the ceiling reads (`setSize`). */
+    readonly sizedBy?: string;
 }
 
 /** How many cards the canned answer picks, or null: an exact count picks that
  *  many, a literal `{ min, max }` range up to `ZONE_PICK_CAP` (never fewer than
- *  its `min`, never none). A ceiling computed from the firing event's amount
- *  ("search for up to that many land cards", CR 120.3) at a host whose event
- *  the scenario builds is sized by that seeded amount, and the answer takes the
- *  whole ceiling — a ceiling resolved any lower refuses the submit. Every other
- *  computed count sizes nothing. */
+ *  its `min`, never none). A computed ceiling the scenario sizes is answered
+ *  whole — a ceiling resolved any lower refuses the submit: the firing event's
+ *  amount ("search for up to that many land cards", CR 120.3) at a host whose
+ *  event the scenario builds, or the size of a recorded permanent pick
+ *  (`setSize`, "sacrifice any number of lands, then search for up to that
+ *  many") — the count its canned answer picks. Every other computed count
+ *  sizes nothing. */
 function zonePickSize(
     count: EffectChoiceCount,
     req: Requirements
 ): ZonePickSize | null {
-    if (typeof count === "number")
-        return Number.isInteger(count) && count >= 1
-            ? { answerCount: count }
-            : null;
+    const literal = literalPickCount(count);
+    if (literal !== null) return { answerCount: literal };
     if (!isChoiceCountRange(count)) return null;
     const range = count as EffectChoiceCountRange;
-    if (typeof range.min !== "number") return null;
-    if (typeof range.max !== "number") {
-        const ceiling = range.max;
-        const eventAmount =
-            "ref" in ceiling ? eventAmountFor(req, ceiling.ref) : undefined;
-        if (eventAmount === undefined || range.min > SMOKE_EVENT_AMOUNT)
-            return null;
-        return { answerCount: SMOKE_EVENT_AMOUNT, eventAmount };
+    if (typeof range.min !== "number" || typeof range.max === "number")
+        return null;
+    const ceiling = range.max;
+    const sizedBy = permanentPickSized(ceiling, req);
+    if (sizedBy !== undefined) {
+        const answerCount = req.choicePermanents.get(sizedBy)!.count;
+        return range.min > answerCount ? null : { answerCount, sizedBy };
     }
-    const answer = Math.min(range.max, ZONE_PICK_CAP);
-    return answer >= 1 && answer >= range.min ? { answerCount: answer } : null;
+    const eventAmount =
+        "ref" in ceiling ? eventAmountFor(req, ceiling.ref) : undefined;
+    if (eventAmount === undefined || range.min > SMOKE_EVENT_AMOUNT)
+        return null;
+    return { answerCount: SMOKE_EVENT_AMOUNT, eventAmount };
+}
+
+/** The binding of the recorded permanent pick a `setSize` ceiling reads
+ *  (CR 608.2c — the later instruction reads the earlier one's result), or
+ *  undefined for any other ceiling. */
+function permanentPickSized(
+    ceiling: unknown,
+    req: Requirements
+): string | undefined {
+    if (
+        typeof ceiling !== "object" ||
+        ceiling === null ||
+        !holdsOnlyKeys(ceiling, ["setSize"])
+    )
+        return undefined;
+    const size = (ceiling as { setSize?: unknown }).setSize;
+    if (
+        typeof size !== "object" ||
+        size === null ||
+        !holdsOnlyKeys(size, ["of"])
+    )
+        return undefined;
+    const of = (size as { of?: unknown }).of;
+    if (typeof of !== "object" || of === null || !holdsOnlyKeys(of, ["ref"]))
+        return undefined;
+    const ref = (of as { ref?: unknown }).ref;
+    return typeof ref === "string" && req.choicePermanents.has(ref)
+        ? ref
+        : undefined;
 }
 
 /**
@@ -4340,6 +4479,7 @@ function analyseZonePick(op: ChoiceOp, req: Requirements): boolean {
         zone,
         playerId: assertionPlayerId(op.player),
         answerCount: size.answerCount,
+        ...(size.sizedBy === undefined ? {} : { sizedBy: size.sizedBy }),
         filter,
         skipAt: req.skips.length,
         reads: 0,
@@ -4448,9 +4588,17 @@ function countZonePickReads(op: EffectOp, req: Requirements): void {
  *  takes cards from or puts them in, so the seeded zones are no longer what
  *  the choice sees or the moved cards no longer the only change: a draw, a
  *  discard, a redirected graveyard, a count set, a sweep, another answered or
- *  forced pick, an exiled graveyard, a sacrificed source, a graveyard-card
+ *  forced pick — save the permanent pick whose size caps this one, which
+ *  takes its picks off the battlefield before the search and leaves the
+ *  library alone — an exiled graveyard, a sacrificed source, a graveyard-card
  *  target slot. */
-function zonePickTouchedElsewhere(req: Requirements): boolean {
+function zonePickTouchedElsewhere(
+    req: Requirements,
+    pick: ChoiceZonePick
+): boolean {
+    const otherPermanentPick = [...req.choicePermanents.keys()].some(
+        (bind) => bind !== pick.sizedBy || pick.zone !== "library"
+    );
     return (
         req.drawingPlayers.size > 0 ||
         req.discardingPlayers.size > 0 ||
@@ -4460,23 +4608,31 @@ function zonePickTouchedElsewhere(req: Requirements): boolean {
         req.sweeps.length > 0 ||
         req.randomPicks.size > 0 ||
         req.choiceDiscards.size > 0 ||
-        req.choicePermanents.size > 0 ||
+        otherPermanentPick ||
         req.exiledGraveyards.size > 0 ||
         req.sourceSacrificeAdmitted ||
         [...req.targetSlots.values()].includes("graveyard-card")
     );
 }
 
-/** Settles the script's zone picks once every Op is read: a pick no modelled
- *  `moveZone` moves, one another Op also reads, or one whose zones another
- *  part of the script touches, raises the choice's skip (and its mover's and
- *  shuffle's) at the position it would have had. */
+/** Settles the script's zone picks once every Op is read — after the
+ *  permanent picks (`settleChoicePermanents`): a pick no modelled `moveZone`
+ *  moves, one another Op also reads, one whose zones another part of the
+ *  script touches, or one capped by a permanent pick that failed to settle,
+ *  raises the choice's skip (and its mover's and shuffle's) at the position
+ *  it would have had. */
 function settleZonePicks(req: Requirements): void {
     if (req.zonePicks.size === 0) return;
     const raised: SmokeSkip[][] = [];
-    const touched = zonePickTouchedElsewhere(req);
     req.zonePicks.forEach((pick, bind) => {
-        if (pick.movedBy !== undefined && pick.reads === 1 && !touched) return;
+        if (
+            pick.movedBy !== undefined &&
+            pick.reads === 1 &&
+            (pick.sizedBy === undefined ||
+                req.choicePermanents.has(pick.sizedBy)) &&
+            !zonePickTouchedElsewhere(req, pick)
+        )
+            return;
         req.zonePicks.delete(bind);
         raised[pick.skipAt] = (raised[pick.skipAt] ?? []).concat([
             { ...CHOICE_SKIP, op: pick.choice },
@@ -4516,7 +4672,16 @@ function zonePickCardId(spec: ZonePickCardSpec): string {
     return id;
 }
 
-/** The characteristics of a card the pick's filter admits. */
+/** The characteristics of the cards the pick's filter admits: one per clause
+ *  of an `any` filter, in clause order, else the one card a literal filter
+ *  admits. */
+function zonePickMatchSpecs(filter: ZonePickFilter): ZonePickCardSpec[] {
+    return filter.any === undefined
+        ? [zonePickMatchSpec(filter)]
+        : filter.any.map(zonePickMatchSpec);
+}
+
+/** The characteristics of a card a literal filter admits. */
 function zonePickMatchSpec(filter: ZonePickFilter): ZonePickCardSpec {
     const subtype = asList<string>(filter.subtype)[0] ?? FILLER_SUBTYPE;
     return {
@@ -4535,6 +4700,7 @@ function zonePickMatchSpec(filter: ZonePickFilter): ZonePickCardSpec {
 function zonePickDecoySpec(
     filter: ZonePickFilter
 ): ZonePickCardSpec | undefined {
+    if (filter.any !== undefined) return anyFilterDecoySpec(filter.any);
     const match = zonePickMatchSpec(filter);
     if (filter.type !== undefined) {
         const named = new Set(asList<string>(filter.type));
@@ -4555,10 +4721,32 @@ function zonePickDecoySpec(
     return undefined;
 }
 
+/** The characteristics of a card every clause of an `any` filter refuses —
+ *  a card of one permanent type, with no supertype and a subtype no clause
+ *  names, so it fails every clause naming a subtype or a supertype, and the
+ *  type is one no other clause names and none excludes — or undefined when no
+ *  type is refused by every clause. */
+function anyFilterDecoySpec(
+    clauses: readonly ZonePickFilter[]
+): ZonePickCardSpec | undefined {
+    const refuses = (clause: ZonePickFilter, type: string): boolean =>
+        clause.subtype !== undefined ||
+        clause.supertype !== undefined ||
+        (clause.type !== undefined &&
+            !asList<string>(clause.type).includes(type)) ||
+        (clause.excludeType !== undefined &&
+            asList<string>(clause.excludeType).includes(type));
+    const type = ["Land", "Artifact", "Enchantment", "Creature"].find(
+        (candidate) => clauses.every((clause) => refuses(clause, candidate))
+    );
+    return type === undefined ? undefined : { type, subtype: "Gen-Decoy" };
+}
+
 /** Seeds each settled zone pick's zone and records its canned answer: the
- *  decoy first (a library's top), then `answerCount + 1` matching cards, the
- *  last `answerCount` of them the answer — so a mover that took the zone's
- *  first card, or the top of the library, mispredicts. */
+ *  decoy first (a library's top), then `answerCount + 1` matching cards — at
+ *  least one per clause of an `any` filter, cycling through them in clause
+ *  order — the last `answerCount` of them the answer, so a mover that took
+ *  the zone's first card, or the top of the library, mispredicts. */
 function seedZonePicks(
     req: Requirements,
     zoneOf: (playerId: string, zone: ZonePickZone) => CardInstanceState[],
@@ -4578,12 +4766,16 @@ function seedZonePicks(
                       ownerId: pick.playerId,
                       zone: pick.zone,
                   });
-        const matching = spawnMatching(
-            zonePickCardId(zonePickMatchSpec(pick.filter)),
-            pick.playerId,
-            pick.zone,
-            pick.answerCount + 1,
-            prefix
+        const specs = zonePickMatchSpecs(pick.filter);
+        const matching = Array.from(
+            { length: Math.max(pick.answerCount + 1, specs.length) },
+            (_, i) =>
+                makeInstance(zonePickCardId(specs[i % specs.length]!), {
+                    id: `${prefix}-${pick.playerId}-${i}`,
+                    controllerId: pick.playerId,
+                    ownerId: pick.playerId,
+                    zone: pick.zone,
+                })
         );
         const zone = zoneOf(pick.playerId, pick.zone);
         if (decoy !== undefined) zone.push(decoy);
@@ -4592,13 +4784,13 @@ function seedZonePicks(
         choiceAnswers[pick.choice.bind] = {
             playerId: pick.playerId,
             candidateIds: ids,
-            picks: ids.slice(1),
+            picks: ids.slice(-pick.answerCount),
         };
         seeded[bind] = {
             playerId: pick.playerId,
             zone: pick.zone,
-            picks: ids.slice(1),
-            leftoverIds: ids.slice(0, 1),
+            picks: ids.slice(-pick.answerCount),
+            leftoverIds: ids.slice(0, ids.length - pick.answerCount),
             ...(decoy === undefined ? {} : { decoyId: decoy.id }),
             to: pick.movedBy!.to,
             shuffled: pick.shuffledBy !== undefined,
@@ -5332,9 +5524,10 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // ability's own source from the battlefield to its owner's
             // graveyard. Modelled only where the seeded source is still a
             // permanent the caster controls and nothing else in the script
-            // reads it (`sourceSacrificeAdmitted`); every other shape (a
-            // `choice` Op's picks, an announced target, a snapshot binding) is
-            // the card's own test.
+            // reads it (`sourceSacrificeAdmitted`) — or the picks of a
+            // recorded permanent pick (`analysePickSacrifice`); every other
+            // shape (another `choice` Op's picks, an announced target, a
+            // snapshot binding) is the card's own test.
             if (
                 req.sourceSacrificeAdmitted &&
                 op.permanents === undefined &&
@@ -5345,6 +5538,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                 recordSubject(req, op.target);
                 return;
             }
+            if (analysePickSacrifice(op, req)) return;
             skipBecause(req, "choice-binding", SACRIFICE_SKIP_REASON);
             return;
         case "choice":
@@ -6485,12 +6679,15 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         );
     }
 
-    // A pick's chooser holds `count + 1` fillers; the canned answer is the
-    // last `count` of them (`isPermanentPick`), so an engine that ignored the
-    // answer and took the first permanent mispredicts.
+    // A pick's chooser holds `count + 1` permanents of the pick's type; the
+    // canned answer is the last `count` of them (`permanentPickCount`), so an
+    // engine that ignored the answer and took the first permanent mispredicts.
     req.choicePermanents.forEach((pick, bind) => {
         const pid = assertionPlayerId(pick.choice.player);
-        const board = spawnFiller(
+        const board = spawnMatching(
+            pick.type === "Creature"
+                ? FILLER_CARD_ID
+                : zonePickCardId({ type: pick.type, subtype: FILLER_SUBTYPE }),
             pid,
             "battlefield",
             pick.count + 1,
@@ -8304,11 +8501,34 @@ function pickActionAssertion(
     const answer = scenario.choiceAnswers?.[op.select.ref];
     const outcome = pickBodyOutcome(op);
     if (answer === undefined || outcome === null) return null;
+    return pickOutcomeAssertion("forEach", answer, outcome);
+}
+
+/** CR 701.21a — a `sacrifice` of an answered permanent pick's binding: every
+ *  chosen permanent is in its owner's graveyard and the one left unanswered
+ *  stayed on the battlefield. Null for a `sacrifice` of anything else. */
+function pickSacrificeAssertion(
+    op: SacrificeOp,
+    scenario: Scenario
+): Assertion | null {
+    if (op.permanents === undefined || !("ref" in op.permanents)) return null;
+    const answer = scenario.choiceAnswers?.[op.permanents.ref];
+    if (answer === undefined) return null;
+    return pickOutcomeAssertion("sacrifice", answer, "graveyard");
+}
+
+/** The answered picks are in `outcome`'s zone of their chooser, and every
+ *  candidate left unanswered is still on the chooser's battlefield. */
+function pickOutcomeAssertion(
+    opName: string,
+    answer: SeededChoiceAnswer,
+    outcome: PickOutcome
+): Assertion {
     const pid = answer.playerId;
     const picked = new Set(answer.picks);
     const kept = answer.candidateIds.filter((id) => !picked.has(id));
     return {
-        label: `forEach moves ${answer.picks.length} chosen permanent(s) of player ${pid} to ${outcome}, ${kept.length} stay`,
+        label: `${opName} moves ${answer.picks.length} chosen permanent(s) of player ${pid} to ${outcome}, ${kept.length} stay`,
         check: (post) => {
             const postP = findPlayer(post, pid);
             const moved = answer.picks.filter((id) =>
@@ -9334,11 +9554,13 @@ const OP_ASSERTORS: AssertorTable = {
         };
     },
     // CR 701.21a — sacrificing moves the permanent from the battlefield
-    // directly to its owner's graveyard. Only the ability's own source is
-    // modelled (`analyseOp`); any other shape is skipped upstream.
+    // directly to its owner's graveyard. Only the ability's own source and a
+    // recorded permanent pick's picks are modelled (`analyseOp`); any other
+    // shape is skipped upstream.
     sacrifice(rawOp, scenario) {
         const op = rawOp as Extract<EffectOp, { op: "sacrifice" }>;
-        if (op.target === undefined) return null;
+        if (op.target === undefined)
+            return pickSacrificeAssertion(op, scenario);
         const permId = subjectPermanentId(scenario, op.target);
         if (permId === undefined) return null;
         return {

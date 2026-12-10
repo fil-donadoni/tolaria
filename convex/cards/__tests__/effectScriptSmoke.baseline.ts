@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 554;
+export const UNGUARDED_SMOKE_SITES_CEILING = 552;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -312,7 +312,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Loafing Giant (fab5f738-04d0-44c9-88ec-28469b668040) ability "loafing-giant-mill"',
     "Lobotomy (ee7ba92d-d327-4b1c-be40-708c5abb27df)",
     'Lórien Revealed (0ce44270-a684-4489-9077-521456e6dfaa) ability "cycling"',
-    'Magda, Brazen Outlaw (079e6263-e54c-4899-a336-5315909b9322) ability "magda-treasure-tutor"',
     'Malcolm, Alluring Scoundrel (19d6834d-afa3-4747-a62d-0654f4d9729f) ability "malcolm-chorus"',
     'Mana Vault (19499cb7-eccb-4e69-af32-6002d447a160) ability "mana-vault-upkeep"',
     'Mana Vortex (f857a00a-82e0-4227-86ee-1f9c7ca232ae) ability "mana-vortex-upkeep-sac"',
@@ -416,7 +415,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Sandstorm Salvager (13b0f27c-a359-4702-833a-82fec161eeec) ability "sandstorm-salvager-token-buff"',
     'Sanguine Evangelist (269ddd84-fdc4-4c94-b183-32ecec56967c) ability "battle-cry"',
     'Satya, Aetherflux Genius (3b964bbe-54cc-425c-9cc6-c877f82af7ba) ability "satya-aetherflux-genius-attack"',
-    "Scapeshift (84829605-50eb-455d-a236-ebfa11e883c5)",
     'Screaming Nemesis (ce35e6fb-ff54-44c4-a216-7ddd37f46882) ability "screaming-nemesis-redirect"',
     "Sea Kings' Blessing (11d1f02d-533e-4b77-a72a-ff5f91ae0626)",
     "Searing Rays (4f66ff2d-f2d2-4a6b-bf26-b510de60c0b6)",
