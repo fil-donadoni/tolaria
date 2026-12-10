@@ -617,7 +617,6 @@ export function planFocusedGames(
     const field = decks
         .filter((d) => d.pool === focus.pool)
         .sort((a, b) => (a.id < b.id ? -1 : 1));
-    if (!field.some((d) => d.id === focus.id)) field.push(focus);
     const next = seededStream(options.seed);
     const out: PlannedGame[] = [];
     let round: SeatedDeck[] = [];
