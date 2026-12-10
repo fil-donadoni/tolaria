@@ -1029,6 +1029,57 @@ export function resolveCompiledTrigger(
     return withResolveBody(withNarrowing(kept, narrow), resolve);
 }
 
+/**
+ * ADR 0182 §2, §7 — what a KEYWORD's trigger hands its factory beside the
+ * head: the keyword's body in the factory's own shape. It is engine code, as
+ * a protocol card's `resolve` is (ADR 0045), and the factory scopes it
+ * exactly as it scopes a hand-written call's (`phaseTrigger` hands `resolve`
+ * the player whose step it is). Never a firing test: that is the head, or a
+ * declared escape (§4).
+ */
+export interface KeywordTriggerBody {
+    readonly resolve?: (
+        ctx: SpellContext,
+        event: never,
+        scopedPlayerId: string
+    ) => void;
+    readonly resolveSteps?: ((
+        ctx: SpellContext,
+        scopedPlayerId: string
+    ) => void)[];
+    /** The Bot's shadow script for an imperative body (PRD #1423). */
+    readonly aiEffects?: EffectOp[];
+}
+
+/** A keyword's trigger: a descriptor whose body may be the keyword's own. */
+export type KeywordTriggerDescriptor = Omit<TriggerDescriptor, "effects"> & {
+    readonly effects?: readonly EffectOp[];
+    readonly body?: KeywordTriggerBody;
+};
+
+/**
+ * ADR 0182 §7 — the trigger a keyword builds (an expander under
+ * `cards/abilities/`, or a keyword factory a card file calls) goes through
+ * the SAME head dispatch a card's own descriptor does, so the expanded
+ * ability keeps its head like every other.
+ */
+export function expandKeywordTrigger(
+    descriptor: KeywordTriggerDescriptor
+): TriggeredAbility {
+    const { body, ...json } = descriptor;
+    const ability = expandDescriptor(
+        { ...json, effects: json.effects ?? [] } as TriggerDescriptor,
+        body
+    );
+    return {
+        ...ability,
+        head: descriptor.head,
+        ...(descriptor.condition !== undefined
+            ? { headCondition: descriptor.condition }
+            : {}),
+    };
+}
+
 /** CR 603.2 — the narrowing predicate is part of the trigger event: tested in
  *  `matches`, once, as the event occurs — never in `interveningIf`. */
 function withNarrowing(
@@ -1102,8 +1153,11 @@ function expandHeadless(
     return ability;
 }
 
-function expandDescriptor(descriptor: TriggerDescriptor): TriggeredAbility {
-    const headAbility = resolveTriggerHead(descriptor);
+function expandDescriptor(
+    descriptor: TriggerDescriptor,
+    body?: KeywordTriggerBody
+): TriggeredAbility {
+    const headAbility = resolveTriggerHead(descriptor, body);
     if (
         descriptor.oncePerTurnAction !== undefined &&
         descriptor.zone !== undefined
@@ -1155,9 +1209,17 @@ function conditionGating(condition: TriggerCondition | undefined): {
         : { condition: gate, interveningIf: gate };
 }
 
-function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
+function resolveTriggerHead(
+    descriptor: TriggerDescriptor,
+    body?: KeywordTriggerBody
+): TriggeredAbility {
     const head = descriptor.head;
-    const effects = descriptor.effects as EffectOp[];
+    // A keyword's own body in the factory's shape stands in for the script.
+    const imperative =
+        body?.resolve !== undefined || body?.resolveSteps !== undefined;
+    const effects = imperative
+        ? (undefined as unknown as EffectOp[])
+        : (descriptor.effects as EffectOp[]);
     const targeting =
         descriptor.targetRequirement !== undefined
             ? { targetRequirement: descriptor.targetRequirement }
@@ -1204,6 +1266,9 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
         effects,
         ...targeting,
         ...gating,
+        // Each factory types its own `resolve` event; the body was written
+        // against the factory its head names.
+        ...(body as object | undefined),
     };
     switch (head.kind) {
         case "entered":

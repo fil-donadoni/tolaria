@@ -14,7 +14,7 @@
 
 import type { CardDefinition, EffectOp, TriggeredAbility } from "../types";
 import { expandStaticKeywordGrants } from "./staticKeywordGrant";
-import { spellCastTrigger } from "./triggers/spellCastTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const EXTORT_KEYWORD = "extort";
 const EXTORT_TRIGGER_ID = "extort";
@@ -47,10 +47,10 @@ const EXTORT_EFFECTS: EffectOp[] = [
 ];
 
 function extortTrigger(id: string): TriggeredAbility {
-    return spellCastTrigger({
+    return expandKeywordTrigger({
         id,
         oracleText: EXTORT_ORACLE_TEXT,
-        scope: "you",
+        head: { kind: "spell-cast", scope: "you" },
         effects: EXTORT_EFFECTS,
     });
 }

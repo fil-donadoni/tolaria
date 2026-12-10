@@ -22,7 +22,7 @@
 // random-order bottom lives on that Op's `EFFECT_OP_REGISTRY` row.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { spellCastTrigger } from "./triggers/spellCastTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const CASCADE_KEYWORD = "cascade";
 
@@ -47,12 +47,12 @@ const CASCADE_ORACLE_TEXT =
 /** CR 702.85a — the synthesized "when you cast this spell" trigger for one
  *  instance of cascade. */
 export function cascadeTrigger(instance = 0): TriggeredAbility {
-    return spellCastTrigger({
+    return expandKeywordTrigger({
         id: cascadeTriggerId(instance),
         oracleText: CASCADE_ORACLE_TEXT,
         // "this spell" — the trigger watches its OWN cast and nothing else,
         // which is also what earns it `functionsFromStack` (see the header).
-        scope: "self",
+        head: { kind: "spell-cast", scope: "self" },
         effects: [{ op: "cascade", player: "controller" }],
     });
 }

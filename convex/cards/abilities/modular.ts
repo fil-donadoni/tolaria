@@ -38,7 +38,7 @@
 // keeps such a grant quarantined rather than half-shipped.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { leftTrigger } from "./triggers/leftTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** The parametrised keyword string, e.g. `"modular 1"` (N is printed as a
  *  numeral). "Modular—Sunburst" (CR 702.44c) is a different string and does
@@ -60,12 +60,11 @@ const COUNTERS_ON_SOURCE = {
 /** CR 702.43a — the triggered half. Declining does nothing, and so does
  *  accepting with no counter to move: with none, nobody is asked. */
 export const MODULAR_TRIGGER: TriggeredAbility = {
-    ...leftTrigger({
+    ...expandKeywordTrigger({
         id: MODULAR_TRIGGER_ID,
         oracleText:
             "Modular (When this permanent is put into a graveyard from the battlefield, you may put a +1/+1 counter on target artifact creature for each +1/+1 counter on this permanent.)",
-        scope: "self",
-        toZone: "graveyard",
+        head: { kind: "left", scope: "self", toZone: ["graveyard"] },
         // CR 205.2b — "artifact creature": both types, which `type` alone
         // (a union) cannot say.
         targetRequirement: {

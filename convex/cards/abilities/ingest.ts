@@ -24,7 +24,7 @@
 // it in quarantine as `ungrantable-keyword`.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { damageDealtTrigger } from "./triggers/damageDealtTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const INGEST_KEYWORD = "ingest";
 
@@ -41,12 +41,10 @@ export const INGEST_ORACLE_TEXT =
 /** CR 702.115a — the synthesized combat-damage trigger for one instance of
  *  ingest. */
 export function ingestTrigger(): TriggeredAbility {
-    return damageDealtTrigger({
+    return expandKeywordTrigger({
         id: INGEST_TRIGGER_ID,
         oracleText: INGEST_ORACLE_TEXT,
-        source: "self",
-        target: { kind: "player", player: { relation: "any" } },
-        isCombat: true,
+        head: { kind: "combat-damage-to-player" },
         effects: [
             {
                 op: "exileTopOfLibrary",

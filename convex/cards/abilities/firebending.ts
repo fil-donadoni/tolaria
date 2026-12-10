@@ -44,7 +44,7 @@
 // so the Op carries no `player` field at all.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { attacksTrigger } from "./triggers/attacksTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"firebending 4"` (CR 702.189a
  *  — N is always spelled as a numeral in the Oracle keyword line). */
@@ -80,10 +80,10 @@ export function firebendingOracleText(n: number): string {
  *  same kind is fungible) and is what the pool's own per-colour count map
  *  models anyway. */
 export function firebendingTrigger(n: number): TriggeredAbility {
-    return attacksTrigger({
+    return expandKeywordTrigger({
         id: firebendingTriggerId(n),
         oracleText: firebendingOracleText(n),
-        scope: "self",
+        head: { kind: "attacks", scope: "self" },
         effects: [
             {
                 op: "addMana",
