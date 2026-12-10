@@ -56,6 +56,25 @@ export type SearchTapPlanEntry = {
     tapOtherIds?: string[];
 };
 
+/** One unit of mana ALREADY FLOATING that a plan spends (CR 106.4): no
+ *  permanent is tapped for it, so it has no {@link SearchTapPlanEntry}.
+ *  `color` is the unit's own colour, never the colour a CR 609.4b
+ *  substitution let it pay as. `restrictedIndex` names the
+ *  `PlayerState.restrictedMana` unit it came from (CR 106.6); absent, it came
+ *  from the fungible `manaPool`. */
+export type PoolDrawUnit = { color: string; restrictedIndex?: number };
+
+/** A Move's tap plan as the search pays it: the taps, plus the floating mana
+ *  the plan drew (`poolDraw`). The pool leg rides on the array as an optional
+ *  property rather than as entries, because every live consumer of a tap plan
+ *  (the executor's `runTapPlan`, the move key, the describer) reads entries
+ *  as permanents to tap; the pool is the server's to spend at commit. Set by
+ *  `planManaPayment` only when the plan drew any, so an ordinary plan
+ *  allocates nothing. */
+export type SearchTapPlan = readonly SearchTapPlanEntry[] & {
+    readonly poolDraw?: readonly PoolDrawUnit[];
+};
+
 /** The mana ability a tap plan entry activates when paying it SACRIFICES the
  *  source (CR 605.1a — Black Lotus, Lotus Petal, a Treasure), else null. The
  *  ONE reading of "this entry sacrifices", shared by the coarse payment below
@@ -81,7 +100,8 @@ export function searchTapSacrificingAbility(
 
 /** Tap the planned mana sources in place. Coarse model: a source listed in the
  *  tap plan is marked tapped so the resulting position reflects the spent mana;
- *  the pool is neither credited nor debited.
+ *  the mana a TAP makes is never credited, and the floating mana the plan drew
+ *  (`tapPlan.poolDraw`) is debited — under `pool: "keep"` it is not.
  *
  *  Issue #2420 — an `abilityId`-carrying entry ACTIVATES the source's own
  *  non-tap mana ability (Urza's `tapOtherFilter`, Farrelite Priest's pure
@@ -89,28 +109,31 @@ export function searchTapSacrificingAbility(
  *  never tapped by this payment (CR 602.1); only the permanent(s) named in
  *  `tapOtherIds`, if any, are.
  *
- *  KNOWN COARSENESS (PR #3549 review finding 7) — sources are TAPPED but
- *  `manaPool` / `restrictedMana` are never debited, so mana ALREADY FLOATING
- *  when the tree was entered is free inside it: a plan may draw on it once per
- *  simulated cast without it ever running out. A pool source is a zero-tap
- *  `PlanSource` (`cardInstanceId` undefined, `gre/moves.ts`), so it leaves no
- *  entry for this function to charge against even in principle — closing it
- *  means changing the plan's shape, not this loop. The error is the bot
- *  OVER-estimating what it can cast in-tree, an optimistic line rather than an
- *  illegal move — every real move still goes through `assertLegalAction`
- *  server-side (ADR 0074). Recorded in
- *  `docs/findings/3549-search-does-not-debit-floating-mana.md`.
+ *  CR 106.4 / 601.2h (issue #12100) — floating mana pays AT MOST ONCE per
+ *  branch. A pool unit is a zero-tap source in the planner, so it leaves no
+ *  entry; the plan records it in `poolDraw` instead and it is debited here,
+ *  exactly as a tapped source stays tapped. Without it mana floating when the
+ *  tree was entered was free inside it, and a pool-funded activation with a
+ *  positive valuer (Sensei's Divining Top's look) outranked `pass` at every
+ *  decision, however often the branch had already spent it.
  *
- *  The dominance probe relies on the same property from the other side: since
- *  the pool is untouched by cost payment, a pool DIFFERENCE between probe and
- *  baseline is mana the RESOLUTION made (`ai/dominance.ts`, `isNoOpDelta`). */
+ *  `pool: "keep"` leaves the pool alone, for two callers. One whose own
+ *  resolver spends the pool next (a may-pay accept, a numeric nomination —
+ *  `applyMayPaySubmit` / `applyNumberChoiceSubmit` pay from it, so debiting
+ *  the draw here would charge it twice). And the dominance probe, where a pool
+ *  DIFFERENCE between probe and baseline must mean mana the RESOLUTION made
+ *  (`ai/dominance.ts`, `isNoOpDelta`). */
 export function applyTapPlanInSearch(
     state: GameState,
     playerId: string,
-    tapPlan: readonly SearchTapPlanEntry[]
+    tapPlan: SearchTapPlan,
+    pool: "debit" | "keep" = "debit"
 ): void {
     const player = state.players.find((p) => p.id === playerId);
     if (!player) return;
+    if (pool === "debit" && tapPlan.poolDraw) {
+        debitPoolDraw(player, tapPlan.poolDraw);
+    }
     // CR 605.1a / 118.3 (Breach probe) — a mana ability paid by SACRIFICING
     // its source (Black Lotus, Basal Thrull, the Mirage sac-lands, Lion's Eye
     // Diamond) puts the permanent in the GRAVEYARD; `tapSourceIntoPayment`
@@ -219,6 +242,37 @@ export function applyTapPlanInSearch(
     }
 }
 
+/** Spend the floating units a plan drew (CR 106.4), each from the bucket it
+ *  came from. A stale plan — one applied to a world whose pool no longer holds
+ *  the unit — debits what is there and nothing below zero: the plan is
+ *  derived from the state it is applied to, so that is defence, not a model.
+ *  A `restrictedMana` unit spent to zero is dropped, as the real payment
+ *  leaves no empty bucket behind. */
+function debitPoolDraw(
+    player: GameState["players"][number],
+    poolDraw: readonly PoolDrawUnit[]
+): void {
+    const pool = player.manaPool as Record<string, number>;
+    let restrictedSpent = false;
+    for (let i = 0; i < poolDraw.length; i++) {
+        const unit = poolDraw[i];
+        if (unit.restrictedIndex === undefined) {
+            if ((pool[unit.color] ?? 0) > 0) pool[unit.color] -= 1;
+            continue;
+        }
+        const bucket = player.restrictedMana?.[unit.restrictedIndex];
+        if (bucket && bucket.color === unit.color && bucket.amount > 0) {
+            bucket.amount -= 1;
+            restrictedSpent = true;
+        }
+    }
+    if (restrictedSpent && player.restrictedMana) {
+        player.restrictedMana = player.restrictedMana.filter(
+            (bucket) => bucket.amount > 0
+        );
+    }
+}
+
 /** The order a GENERIC mana leg drains the scratch pool in
  *  {@link searchCastManaSpent}: colourless first, then the colours in reverse
  *  WUBRG — deterministic, and never the reason a colour goes missing. */
@@ -228,11 +282,12 @@ const GENERIC_LEG_DRAIN_ORDER = [...MANA_COLORS].reverse();
  *  spends, for the `StackItem.notedManaSpent` a `noteManaSpent` card reads
  *  back (Converge's `colorsSpentToCast`, Sunburst's counters, an "if {R}{R}
  *  was spent" condition). The real path takes a pool delta around
- *  `payCastManaCost`; this model never drains the pool, so the record is
- *  rebuilt from the Move's tap plan instead.
+ *  `payCastManaCost`; this model never drains the pool coin-exact, so the
+ *  record is rebuilt from the Move's tap plan instead.
  *
  *  MUST be called BEFORE `applyTapPlanInSearch`: a sacrificed source has left
- *  the battlefield after it, and a depletion land's option list has changed.
+ *  the battlefield after it, a depletion land's option list has changed, and
+ *  the pool the shortfall below is drawn from has been debited.
  *
  *  Each entry is walked in plan order through a scratch pool, as the server
  *  walks the taps: the activation's own mana leg (Arena of Glory's `{R}`,
@@ -381,10 +436,11 @@ export function searchRestrictedXManaOwedStamp(
 export function applyMayPayTapPlanInSearch(
     state: GameState,
     playerId: string,
-    tapPlan: readonly SearchTapPlanEntry[] | undefined
+    tapPlan: SearchTapPlan | undefined
 ): void {
     if (!tapPlan || tapPlan.length === 0) return;
-    applyTapPlanInSearch(state, playerId, tapPlan);
+    // `keep`: `applyMayPaySubmit` spends the pool itself.
+    applyTapPlanInSearch(state, playerId, tapPlan, "keep");
     const head = state.pendingChoices?.[0];
     const player = state.players.find((p) => p.id === playerId);
     if (!head?.cost || !player) return;
