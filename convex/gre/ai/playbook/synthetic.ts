@@ -28,16 +28,36 @@
 // libraries are counts, and both decklists are granted, as the Brain's
 // search is granted them in play (`DIFFICULTY_KNOWS_OPPONENT`).
 //
+// AN OPENING HAND (issue #12023). A dealt hand of a named deck is a mulligan
+// question (`./mulligan`): no game, no Move to resolve. It is rendered here
+// (`syntheticJudgePositionOf`): the seat's board as any position's, headed by
+// the window — play or draw, the mulligans taken, what is decided — and its
+// candidates in words (Keep, Mulligan, Bottom …), one per candidate.
+//
 // PROVENANCE. Every entry carries `synthetic`: model, effort, prompt version
 // and the texts read (name + content hash), with the model's reasoning and
 // Factors. The service stores a field it does not know with the rest of the
 // entry (`docs/guides/playbook-repo.md` § The service's question).
 
+import { seatPlayerId } from "../blade/matcher";
 import { verdictDecisionClass } from "../verdicts/coverage";
 import { verdictIdOf } from "../verdicts/identity";
+import { renderJudgeBoard } from "../verdicts/judgeBoard";
+import type {
+    JudgePosition,
+    JudgePositionError,
+} from "../verdicts/judgePosition";
+import { judgePositionOf } from "../verdicts/judgePositions";
+import { buildVerdictState } from "../verdicts/position";
 import type { Verdict } from "../verdicts/types";
 import { moveKindOfKey } from "./contract";
 import { playbookEntryOf, type PlaybookRefusal } from "./entry";
+import { isMulliganQuestion, mulliganSpotOf } from "./mulligan";
+import {
+    describeMulliganCandidate,
+    mulliganCandidates,
+    type MulliganSpot,
+} from "./mulliganCandidates";
 import { playbookSideOfGame } from "./split";
 import type {
     SyntheticAnswer,
@@ -108,6 +128,75 @@ export function syntheticVerdictOf(
         source: "authored",
         origin: { gameId: position.gameId, seq: position.seq },
     };
+}
+
+/** The line heading an opening hand's board: play or draw (CR 103.1), the
+ *  mulligans taken and what is decided now (CR 103.5, the London mulligan).
+ *  At the declaration the hand is a first seven: the position records no
+ *  mulligan taken there. */
+export function mulliganWindowLine(spot: MulliganSpot): string {
+    const side = spot.onThePlay
+        ? "You are on the play (you take the first turn)."
+        : "You are on the draw (the opponent takes the first turn).";
+    if (spot.bottomCount <= 0) {
+        return `Before the game: your opening hand of ${spot.hand.length} cards. ${side} You have taken no mulligan. Keep this hand, or mulligan: shuffle it into your library, draw seven new cards, and put one of them on the bottom of your library.`;
+    }
+    const cards = spot.bottomCount === 1 ? "card" : "cards";
+    return `Before the game: you have taken ${spot.bottomCount} mulligan${spot.bottomCount === 1 ? "" : "s"} and kept this hand of ${spot.hand.length} cards. ${side} Put ${spot.bottomCount} ${cards} from your hand on the bottom of your library; you play with the other ${spot.hand.length - spot.bottomCount}.`;
+}
+
+/** An opening hand rendered for the model: the board headed by the window,
+ *  one candidate per mulligan candidate, labelled in words. */
+function mulliganJudgePositionOf(
+    verdict: Verdict,
+    spot: MulliganSpot
+): JudgePosition {
+    const state = buildVerdictState(verdict);
+    const seatId = seatPlayerId(state, verdict.seat);
+    const deckKnowledge = (verdict.deckKnowledge ?? []).map((k) => ({
+        playerId: seatPlayerId(state, k.seat),
+        cards: k.cards,
+    }));
+    const lines = renderJudgeBoard(state, seatId, deckKnowledge).split("\n");
+    // The first line names a turn and a step: no turn has begun yet.
+    lines[0] = mulliganWindowLine(spot);
+    const right =
+        verdict.answer.kind === "right" ? verdict.answer.rightIndexes : [];
+    return {
+        verdictId: verdict.id,
+        decisionClass: verdictDecisionClass(verdict) ?? "unclassified",
+        indifferent: false,
+        board: lines.join("\n"),
+        candidates: mulliganCandidates(spot).map((candidate, i) => ({
+            label: describeMulliganCandidate(candidate),
+            verdictIndexes: [i],
+            agrees: right.includes(i),
+        })),
+    };
+}
+
+/** `verdict` rendered for the model: an opening hand by its own window
+ *  (issue #12023), any other position as the Judge instrument renders it. */
+export function syntheticJudgePositionOf(
+    verdict: Verdict
+): JudgePosition | JudgePositionError {
+    const keys = verdict.candidates.map((c) => c.key);
+    if (!isMulliganQuestion(keys)) return judgePositionOf(verdict);
+    const spot = mulliganSpotOf(verdict, keys);
+    if (!spot) {
+        return {
+            verdictId: verdict.id,
+            error: "mulligan candidates that are not this hand's",
+        };
+    }
+    try {
+        return mulliganJudgePositionOf(verdict, spot);
+    } catch (error) {
+        return {
+            verdictId: verdict.id,
+            error: error instanceof Error ? error.message : String(error),
+        };
+    }
 }
 
 /** The hole kind every right move of `verdict` is of, or `undefined` when

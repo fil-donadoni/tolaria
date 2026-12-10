@@ -40,6 +40,17 @@ export type PlaybookSyntheticArgs = {
     /** plan: a hole round (ADR 0187 Amendment IV) — the move kinds it aims
      *  at, instead of the admitted classes. Empty: a class round. */
     kinds: string[];
+    /** plan: an opening-hand round (issue #12023) — the deck its hands are
+     *  dealt from, by id. Unset: positions come from the sampled games. */
+    deck?: string;
+    /** plan: the deck's own Deck Primer, the text every hand of the round
+     *  reads (written into the run's guidance map). */
+    primer?: string;
+    /** plan: distinct hands dealt per hand size, on the play and on the draw. */
+    hands: number;
+    /** plan: the hand sizes dealt — 7 is the keep-or-mulligan declaration, a
+     *  smaller size the bottoming after `7 − size` mulligans. */
+    handSizes: number[];
     /** judge: the Playbook checkout holding `guidelines/` and `primers/`. */
     guidance?: string;
     model: string;
@@ -61,8 +72,10 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
           [--kind <move kind>[,…]]   a hole round: aim at those move kinds, not the admitted classes
+  plan    --deck <deck id> --primer <Deck Primer file> [--hands 20] [--hand-sizes 7,6,5] [--seed ${SYNTHETIC_SEED}]
+          an opening-hand round: hands dealt from the deck, judged with its Deck Primer
   render
-  judge   --guidance <tolaria-playbook checkout> [--model claude-opus-5-5] [--effort high] [--concurrency 4]
+  judge   --guidance <tolaria-playbook checkout> (optional for an opening-hand round) [--model claude-opus-5-5] [--effort high] [--concurrency 4]
   lower
   report  [--sample 30] [--seed ${SYNTHETIC_SEED}]`;
 
@@ -91,6 +104,8 @@ export function parsePlaybookSyntheticArgs(
         total: 1400,
         perGameCap: 2,
         kinds: [],
+        hands: 20,
+        handSizes: [7, 6, 5],
         model: "claude-opus-5-5",
         effort: "high",
         concurrency: 4,
@@ -124,6 +139,7 @@ export function parsePlaybookSyntheticArgs(
         "--per-game-cap": "perGameCap",
         "--concurrency": "concurrency",
         "--sample": "sample",
+        "--hands": "hands",
     };
     for (let i = 0; i < rest.length; i++) {
         const flag = rest[i];
@@ -147,6 +163,19 @@ export function parsePlaybookSyntheticArgs(
                 }
             }
             args.kinds = [...new Set([...args.kinds, ...kinds])];
+        } else if (flag === "--deck") {
+            args.deck = value(i++, flag);
+        } else if (flag === "--primer") {
+            args.primer = value(i++, flag);
+        } else if (flag === "--hand-sizes") {
+            const raw = value(i++, flag);
+            const sizes = raw.split(",").map((n) => Number(n.trim()));
+            if (sizes.some((n) => !Number.isInteger(n) || n < 1 || n > 7)) {
+                throw new Error(
+                    `--hand-sizes: ${raw} is not a list of hand sizes 1 to 7`
+                );
+            }
+            args.handSizes = [...new Set(sizes)].sort((a, b) => b - a);
         } else if (flag === "--model") {
             args.model = value(i++, flag);
         } else if (flag === "--effort") {
@@ -159,6 +188,21 @@ export function parsePlaybookSyntheticArgs(
     }
     if (!args.run) {
         throw new Error(`--run is required\n${PLAYBOOK_SYNTHETIC_USAGE}`);
+    }
+    if (args.deck !== undefined && args.kinds.length > 0) {
+        throw new Error(
+            "--deck and --kind are two rounds: an opening-hand round aims at the mulligan kinds itself"
+        );
+    }
+    if (args.deck !== undefined && args.primer === undefined) {
+        throw new Error(
+            "--deck needs --primer: every hand of the round reads the deck's own Deck Primer"
+        );
+    }
+    if (args.primer !== undefined && args.deck === undefined) {
+        throw new Error(
+            "--primer is read only by an opening-hand round (--deck)"
+        );
     }
     return { ...args, run: args.run };
 }

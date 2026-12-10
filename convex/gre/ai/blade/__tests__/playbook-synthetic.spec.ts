@@ -7,8 +7,9 @@
 //
 //   render  PLAYBOOK_SYNTH_SELECTION=<selection.jsonl> PLAYBOOK_SYNTH_OUT=<rendered.jsonl>
 //           rebuilds each chosen position and renders it for the model
-//           (`judgePositionOf`): the board, the candidates as shown, and the
-//           Decision Classes they span. A position that no longer rebuilds
+//           (`syntheticJudgePositionOf`: an opening hand by its own window,
+//           issue #12023; any other position as `judgePositionOf`): the
+//           board, the candidates as shown, and the Decision Classes they span. A position that no longer rebuilds
 //           is written to the errors line, never judged.
 //   lower   PLAYBOOK_SYNTH_JUDGED=<judged.jsonl> PLAYBOOK_SYNTH_OUT=<entries.jsonl>
 //           PLAYBOOK_SYNTH_SUMMARY=<summary.json> PLAYBOOK_SYNTH_ADMITTED=<a,b>
@@ -27,13 +28,13 @@ import { playbookJsonLines } from "../../playbook/contract";
 import type { PlaybookRefusal } from "../../playbook/entry";
 import {
     syntheticEntryOf,
+    syntheticJudgePositionOf,
     syntheticVerdictOf,
     type SyntheticAnswer,
     type SyntheticPlaybookEntry,
     type SyntheticPosition,
 } from "../../playbook/synthetic";
 import { decisionClassOfKey } from "../../verdicts/coverage";
-import { judgePositionOf } from "../../verdicts/judgePositions";
 
 const ENV: Record<string, string | undefined> =
     (globalThis as { process?: { env?: Record<string, string | undefined> } })
@@ -62,7 +63,7 @@ describe.runIf(PHASE === "render" && Boolean(OUT))(
             const lines: string[] = [];
             const errors: { positionId: string; error: string }[] = [];
             for (const { position } of rows) {
-                const shown = judgePositionOf(
+                const shown = syntheticJudgePositionOf(
                     syntheticVerdictOf(
                         position,
                         { verdictIndexes: [position.botPickIndex] },

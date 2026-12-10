@@ -35,6 +35,8 @@
 // output is a file the disagreement review reads.
 
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { basename, dirname, extname, resolve } from "node:path";
 import {
     JUDGE_BASELINE_ARM,
     type JudgePosition,
@@ -170,6 +172,36 @@ export function parseGuidanceMapFile(json: unknown): Record<string, string> {
         }
     }
     return Object.fromEntries(entries) as Record<string, string>;
+}
+
+/** A guidance file as the model reads it: named by its base name, its
+ *  header block left out (`guidanceBody`). */
+export function readGuidance(path: string): GuidanceText {
+    return {
+        name: basename(path, extname(path)),
+        text: guidanceBody(readFileSync(path, "utf8")),
+    };
+}
+
+/** A `--guidance-map` file (`verdicts:judge`, and the guidance map of an
+ *  opening-hand round of `playbook:synthetic`): the arm is named by the map's base name; each
+ *  text is read once, however many positions read it. */
+export function readGuidanceMap(path: string): GuidanceMap {
+    const entries = parseGuidanceMapFile(
+        JSON.parse(readFileSync(path, "utf8"))
+    );
+    const texts = new Map<string, GuidanceText>();
+    const byVerdict = new Map<string, GuidanceText>();
+    for (const [id, rel] of Object.entries(entries)) {
+        const file = resolve(dirname(path), rel);
+        let text = texts.get(file);
+        if (!text) {
+            text = readGuidance(file);
+            texts.set(file, text);
+        }
+        byVerdict.set(id, text);
+    }
+    return { name: basename(path, extname(path)), byVerdict };
 }
 
 /** The distinct texts a map names, once each. */

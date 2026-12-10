@@ -6,14 +6,18 @@
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
 import type { VerdictCandidate } from "../verdicts/types";
 
-/** Where the games a position comes from were played. Real games on Tolaria
- *  are a source kind of their own once they are captured (issue #11342). */
-export type SyntheticGameSource = "bot-vs-bot";
+/** Where a position comes from: a Bot-against-Bot game, or an opening hand
+ *  dealt from a named deck's list with no game played (`dealt`, issue
+ *  #12023). Real games on Tolaria are a source kind of their own once they
+ *  are captured (issue #11342). */
+export type SyntheticGameSource = "bot-vs-bot" | "dealt";
 
 /** One position sampled from a decided game, lowered for the deciding seat
  *  (always `me`), before any judgement. */
 export type SyntheticPosition = {
-    /** `<gameId>#<seq>` — unique within a run. */
+    /** `<gameId>#<seq>` — unique within a run. A dealt hand's `gameId`
+     *  names its deck, seed and deal, and sits on the Playbook side of the
+     *  split like any game's. */
     positionId: string;
     gameId: string;
     /** The decision's index in its game, counted over both seats. */
@@ -26,11 +30,13 @@ export type SyntheticPosition = {
      *  written for). */
     deck: string;
     plan: string;
+    /** The other seat's deck; empty for a dealt hand, which has none. */
     opponentDeck: string;
     /** The class of the move the Bot played — the sampling stratum, read
      *  before any judgement. */
     stratumClass: string;
-    /** The Bot's own move, as an index into `candidates`. */
+    /** The Bot's own move, as an index into `candidates` — for a dealt
+     *  hand, the move the present rule makes on it. */
     botPickIndex: number;
     spec: ScenarioSpec;
     deckKnowledge: { seat: "me" | "opp"; cards: string[] }[];

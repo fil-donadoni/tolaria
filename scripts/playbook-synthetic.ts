@@ -12,7 +12,10 @@
 //   sample   plays the games (one `playbook-synthetic-worker.ts` process per
 //            worker)
 //   plan     chooses the positions to judge; prints the volume per class and
-//            plan and its list-price equivalent — what the owner approves
+//            plan and its list-price equivalent — what the owner approves.
+//            `plan --deck <id> --primer <file>` deals opening hands from one
+//            deck instead (issue #12023), every hand reading the deck's own
+//            Deck Primer through the run's guidance map
 //   render   rebuilds the chosen positions and renders them for the model
 //            (the engine half, in the blade vitest config)
 //   judge    asks the model, once per position (the usage: through the
@@ -30,7 +33,7 @@ import {
     statSync,
     writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { PRESET_DECKS } from "../convex/deckPresets";
 import { JUDGE_PROMPT_VERSION } from "../convex/gre/ai/verdicts/judgePosition";
 import { isInsideCheckout } from "./lib/playbook-export";
@@ -38,6 +41,8 @@ import {
     ADMISSION_READING,
     admittedClasses,
     approvedGuidance,
+    assertMapCovers,
+    parseGuidanceFile,
     classWeights,
     estimateSpendUsd,
     formatSyntheticReport,
@@ -70,6 +75,12 @@ import {
     sourcedDecks,
 } from "./seed-preset-deck";
 import { claudeCliModel } from "./lib/verdict-judge-model";
+import { readGuidanceMap } from "./lib/verdict-judge";
+import {
+    MULLIGAN_ROUND_KINDS,
+    mulliganGuidanceMap,
+    planMulliganRound,
+} from "./lib/playbook-synthetic-mulligan";
 import { syntheticGameIdOf } from "../src/lib/ai/selfplay/syntheticPositions";
 import { playbookSideOfGame } from "../convex/gre/ai/playbook/split";
 import { CLASS_OF_MOVE_KIND } from "../convex/gre/ai/verdicts/coverage";
@@ -236,6 +247,10 @@ function nextGameIndex(dir: string): number {
 /** The file `plan --kind` writes: the hole round's move kinds. */
 const HOLE_KINDS_FILE = "hole-kinds.json";
 
+/** The file an opening-hand round's plan writes (issue #12023): per position,
+ *  the Deck Primer it reads — `verdicts:judge --guidance-map`'s format. */
+const GUIDANCE_MAP_FILE = "guidance-map.json";
+
 /** The move kinds a hole round's plan aimed at; empty for a class round. */
 function readHoleKinds(run: string): string[] {
     const path = join(run, HOLE_KINDS_FILE);
@@ -257,6 +272,84 @@ function readSample(run: string): {
         }
     }
     return { games, rows };
+}
+
+/** The run's guidance map, every text it names checked `status: approved`
+ *  first: a Synthetic Verdict reads only approved texts (ADR 0187). */
+function readApprovedGuidanceMap(path: string) {
+    const files = new Set(
+        Object.values(
+            JSON.parse(readFileSync(path, "utf8")) as Record<string, string>
+        ).map((rel) => resolve(dirname(path), rel))
+    );
+    for (const file of files) {
+        const { header } = parseGuidanceFile(readFileSync(file, "utf8"));
+        if (header.status !== "approved") {
+            throw new Error(
+                `${file} is not approved (status: ${header.status ?? "none"}): a Synthetic Verdict reads only approved texts`
+            );
+        }
+    }
+    return readGuidanceMap(path);
+}
+
+/** `plan --deck`: an opening-hand round (issue #12023). Deals the hands,
+ *  writes them as the selection, the Deck Primer as the guidance map, and the
+ *  mulligan kinds as the round's hole kinds (`lower` admits by them); prints
+ *  the count and the estimate. Never calls the model. */
+function planOpeningHands(
+    root: string,
+    run: string,
+    args: ReturnType<typeof parsePlaybookSyntheticArgs>
+): void {
+    const { decks } = population(root);
+    const deck = decks.find((d) => d.id === args.deck);
+    if (!deck) {
+        throw new Error(
+            `--deck ${args.deck} is not a deck of the population (one of ${decks
+                .map((d) => d.id)
+                .sort()
+                .join(", ")})`
+        );
+    }
+    const primer = resolve(args.primer as string);
+    if (!existsSync(primer))
+        throw new Error(`--primer ${primer}: no such file`);
+    const round = planMulliganRound(deck, {
+        hands: args.hands,
+        handSizes: args.handSizes,
+        seed: args.seed,
+    });
+    writeFileSync(
+        join(run, "selection.jsonl"),
+        round.positions
+            .map((position) => JSON.stringify({ position }))
+            .join("\n") + "\n"
+    );
+    writeFileSync(
+        join(run, GUIDANCE_MAP_FILE),
+        JSON.stringify(mulliganGuidanceMap(round.positions, primer), null, 2) +
+            "\n"
+    );
+    writeFileSync(
+        join(run, HOLE_KINDS_FILE),
+        JSON.stringify({ kinds: [...MULLIGAN_ROUND_KINDS] }, null, 2) + "\n"
+    );
+    const lines = [
+        `playbook:synthetic plan — opening hands of ${deck.id} (${deck.pool}, plan ${deck.plan}), seed ${args.seed}; Deck Primer ${primer}`,
+        `  admitted by kind: ${MULLIGAN_ROUND_KINDS.join(", ")} (ADR 0187 Amendment IV)`,
+        "",
+        "  hand size  side      positions",
+        ...round.windows.map(
+            (w) =>
+                `  ${String(w.handSize).padStart(9)}  ${(w.onThePlay ? "play" : "draw").padEnd(8)}  ${String(w.dealt).padStart(9)}${w.dealt < args.hands ? `  (of ${args.hands} asked: the deck deals no more distinct hands)` : ""}`
+        ),
+        "",
+        `  ${round.positions.length} positions; ${round.examSkipped} deals on the exam side skipped`,
+        `  usage: ~$${estimateSpendUsd(round.positions.length).toFixed(2)} list-price equivalent (one answer per position; through the claude CLI it draws on the subscription, it is not billed)`,
+    ];
+    writeFileSync(join(run, "plan.txt"), lines.join("\n") + "\n");
+    console.log(lines.join("\n"));
 }
 
 async function main(): Promise<void> {
@@ -419,7 +512,13 @@ async function main(): Promise<void> {
         return;
     }
 
+    if (args.command === "plan" && args.deck !== undefined) {
+        planOpeningHands(root, run, args);
+        return;
+    }
     if (args.command === "plan") {
+        const guidanceMapFile = join(run, GUIDANCE_MAP_FILE);
+        if (existsSync(guidanceMapFile)) rmSync(guidanceMapFile);
         const { rows } = readSample(run);
         const unknown = args.kinds.filter((k) => !(k in CLASS_OF_MOVE_KIND));
         if (unknown.length > 0) {
@@ -517,12 +616,17 @@ async function main(): Promise<void> {
     }
 
     if (args.command === "judge") {
-        if (!args.guidance)
+        const mapFile = join(run, GUIDANCE_MAP_FILE);
+        const guidanceMap = existsSync(mapFile)
+            ? readApprovedGuidanceMap(mapFile)
+            : undefined;
+        if (!args.guidance && !guidanceMap)
             throw new Error("judge needs --guidance <Playbook checkout>");
         const rows = readJsonLines<SampledRow>(join(run, "rendered.jsonl"));
+        if (guidanceMap) assertMapCovers(rows, guidanceMap);
         const files: { path: string; text: string }[] = [];
-        for (const dir of ["guidelines", "primers"]) {
-            const abs = join(args.guidance, dir);
+        for (const dir of args.guidance ? ["guidelines", "primers"] : []) {
+            const abs = join(args.guidance as string, dir);
             if (!existsSync(abs)) continue;
             for (const f of readdirSync(abs).filter(
                 (f) => f.endsWith(".md") && f !== "README.md"
@@ -535,7 +639,7 @@ async function main(): Promise<void> {
         }
         const guidance = approvedGuidance(files);
         console.log(
-            `playbook:synthetic judge — ${rows.length} positions, ${args.model} effort ${args.effort}; Guidelines: ${[...guidance.guidelines.keys()].join(", ") || "none"}; Primers: ${[...guidance.primers.keys()].join(", ") || "none"}`
+            `playbook:synthetic judge — ${rows.length} positions, ${args.model} effort ${args.effort}; Guidelines: ${[...guidance.guidelines.keys()].join(", ") || "none"}; Primers: ${[...guidance.primers.keys()].join(", ") || "none"}${guidanceMap ? `; every position's Primer from the guidance map: ${[...new Set([...guidanceMap.byVerdict.values()].map((t) => t.name))].join(", ")}` : ""}`
         );
         // Answers already paid for are kept: a re-run asks only the rest.
         const partial = join(run, "judged.partial.jsonl");
@@ -556,6 +660,7 @@ async function main(): Promise<void> {
             effort: args.effort,
             promptVersion: JUDGE_PROMPT_VERSION,
             guidance,
+            ...(guidanceMap ? { guidanceMap } : {}),
             concurrency: args.concurrency,
             onAnswer: (r, done, total) => {
                 appendFileSync(partial, JSON.stringify(r) + "\n");
