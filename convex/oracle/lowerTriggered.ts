@@ -453,9 +453,7 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         // CR 603.6a + CR 110.2 — "its controller" / "that land's controller"
         // behind "whenever a land enters" is the entering land's controller
         // (`PERMANENT_ENTERED.controllerId`), not the source's.
-        ...(head.kind === "enters" &&
-        (head.permanentType === "Land" ||
-            head.filter?.types?.includes("Land") === true)
+        ...(head.kind === "enters" && head.permanentType === "Land"
             ? { landController: { ref: "$event.controllerId" } }
             : {}),
         // CR 106.12 + CR 602.2 — "whenever a player taps a land for mana"

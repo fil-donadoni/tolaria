@@ -685,6 +685,23 @@ describe("shared trigger subject — one subject, every verb that takes it", () 
 });
 
 describe("shared trigger subject — refused neighbours (ADR 0105 § 2)", () => {
+    it('"it" behind a subject-scoped becomes tapped names no object (CR 608.2h)', () => {
+        // The tapped permanent is one the event picks, never the source: the
+        // pronoun stays unread rather than pointing at the source.
+        expect(
+            compileCard(
+                oracleCard({
+                    name: "Test Enchantment",
+                    typeLine: "Enchantment",
+                    power: undefined,
+                    toughness: undefined,
+                    oracleText:
+                        "Whenever a creature an opponent controls becomes tapped, put a +1/+1 counter on it.",
+                })
+            ).state
+        ).toBe("unparsed");
+    });
+
     it.each([
         // The entered event snapshots no colour: a colour filter would never match.
         ["a colour behind enters", "Whenever a green creature enters"],
