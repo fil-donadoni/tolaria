@@ -3823,6 +3823,61 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "The pool empties at the end of the step, so the {3} is free. Pins that the activation stays a move while the pool can pay it all, with no costPicks tap in the plan the search priced.",
     },
     {
+        // CR 106.4 / 601.2h (issue #12100) — floating mana pays ONCE per
+        // branch. One {C} floats, no permanent can tap for mana, and `setup`
+        // walks the first pool-funded look through the search's own applier
+        // (`applyMoveInSearch`) and its resolution. The pool that paid it is
+        // spent, so the look is no longer payable at the decision under test;
+        // a search that never debits a plan's floating leg kept the {C} in its
+        // world, offered the look again and took it on every seed — the
+        // endless spin of the user report, where the server paid each look
+        // with a real land the search never saw leave.
+        label: "floating mana pays once: no second pool-funded activation on a pool the first one spent",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Sensei's Divining Top",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 21,
+            landCount: 0,
+            libraryCount: 3,
+            manaPool: { me: { C: 1 } },
+        },
+        setup: [
+            {
+                kind: "move",
+                seat: "me",
+                move: {
+                    kind: "activate-ability",
+                    card: "Sensei's Divining Top",
+                    ability: "senseis-divining-top-scry",
+                },
+            },
+            { kind: "move", seat: "opp", move: { kind: "pass" } },
+            // The look's reorder-only answer: the kept order.
+            { kind: "choose", cards: ["Plains", "Plains", "Plains"] },
+        ],
+        bot: "me",
+        seeds: [1, 2, 3, 4, 5],
+        budget: { iterations: 400 },
+        tier: "must",
+        expect: {
+            forbidden: [
+                {
+                    kind: "activate-ability",
+                    card: "Sensei's Divining Top",
+                    ability: "senseis-divining-top-scry",
+                },
+            ],
+        },
+        note: "Issue #12100 — red on the base on 5/5 seeds (the second look, `material-tiebreak`), green with the plan's `poolDraw` debited (pass, 5/5). The floating unit is the plan's only payment, so an un-debited pool is the whole difference: the position after `setup` is the one the live server reaches, where the look costs mana the seat no longer has.",
+    },
+    {
         // CHARTER SCENARIO — the MODAL CHOICE (issue #1490, PRD #1423, charter
         // gate #1434). The root decision under test is the MODE of a modal
         // spell (CR 700.2): the bot holds Blue Elemental Blast — "Choose one —

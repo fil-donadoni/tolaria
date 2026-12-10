@@ -806,8 +806,8 @@ export function rewardFromValue(v: number, weights: EvalWeights): number {
  *  And it under-states a MULTI-MANA source: a plan that taps Sol Ring for a
  *  nomination of 1 credits 1, while the live pool keeps the second {C}
  *  floating. Same direction and same cause as the coarse model's own
- *  omission (`docs/findings/3569-search-applytapplan-never-debits-the-floating-pool.md`)
- *  — the leaf sees FEWER resources than the seat has, never more. */
+ *  omission (a tap's yield is never credited) — the leaf sees FEWER resources
+ *  than the seat has, never more. */
 function floatPlannedNominationMana(
     state: GameState,
     playerId: string,

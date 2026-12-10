@@ -282,11 +282,12 @@ const GENERIC_LEG_DRAIN_ORDER = [...MANA_COLORS].reverse();
  *  spends, for the `StackItem.notedManaSpent` a `noteManaSpent` card reads
  *  back (Converge's `colorsSpentToCast`, Sunburst's counters, an "if {R}{R}
  *  was spent" condition). The real path takes a pool delta around
- *  `payCastManaCost`; this model never drains the pool, so the record is
- *  rebuilt from the Move's tap plan instead.
+ *  `payCastManaCost`; this model never drains the pool coin-exact, so the
+ *  record is rebuilt from the Move's tap plan instead.
  *
  *  MUST be called BEFORE `applyTapPlanInSearch`: a sacrificed source has left
- *  the battlefield after it, and a depletion land's option list has changed.
+ *  the battlefield after it, a depletion land's option list has changed, and
+ *  the pool the shortfall below is drawn from has been debited.
  *
  *  Each entry is walked in plan order through a scratch pool, as the server
  *  walks the taps: the activation's own mana leg (Arena of Glory's `{R}`,
