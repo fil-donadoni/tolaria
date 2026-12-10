@@ -569,8 +569,6 @@ describe('an any-filter search — "a basic land card or Planet card" (CR 701.23
         ),
         SHUFFLE,
     ];
-    const definitionOf = (card: { card: { id: unknown } }) =>
-        getDefinition(String(card.card.id));
 
     it("seeds a decoy no clause admits, then one card per clause, answering the last", () => {
         const plan = runPlan(basicOrPlanet);
@@ -584,7 +582,9 @@ describe('an any-filter search — "a basic land card or Planet card" (CR 701.23
             seeded!.decoyId,
             ...answer!.candidateIds,
         ]);
-        const [decoy, basic, planet] = library.map(definitionOf);
+        const [decoy, basic, planet] = library.map((c) =>
+            getDefinition(String(c.card.id))
+        );
         expect(decoy?.supertypes ?? []).not.toContain("Basic");
         expect(decoy?.subtypes).not.toContain("Planet");
         expect(basic?.types).toContain("Land");
