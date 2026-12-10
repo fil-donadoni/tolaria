@@ -801,6 +801,11 @@
         },
         {
             "kind": "bot",
+            "key": "position-unmodelled › Enchantment target:Land",
+            "issue": 12290
+        },
+        {
+            "kind": "bot",
             "key": "position-unmodelled › Instant target:Artifact|Enchantment",
             "issue": 4873
         },
@@ -3611,6 +3616,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › It",
+            "issue": 8496
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Pay {…}",
             "issue": 6208
         },
@@ -3847,11 +3857,6 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › it",
-            "issue": 8496
-        },
-        {
-            "kind": "grammar",
-            "key": "triggered › effect clause › It",
             "issue": 8496
         },
         {
