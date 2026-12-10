@@ -181,6 +181,33 @@ describe("the expansion seam (ADR 0054, issue #2698)", () => {
         // compiler defect on every trigger card.
         expect(getDefinition(WARDEN_ID).triggerDescriptors).toBeUndefined();
     });
+
+    // ADR 0182 §2 — `matches` is derived from the head, so the expanded
+    // ability keeps the head (and the condition) as data for every reader
+    // that is not the engine.
+    it("keeps the head and the condition the ability was derived from", () => {
+        const plain = getDefinition(WARDEN_ID).triggeredAbilities![0]!;
+        expect(plain.head).toEqual({
+            kind: "entered",
+            scope: "any-other",
+            filter: { types: ["Creature"] },
+        });
+        expect(plain.headCondition).toBeUndefined();
+        const gated = getDefinition(CONDITIONAL_ID).triggeredAbilities![0]!;
+        expect(gated.headCondition).toEqual({
+            kind: "controls",
+            filter: { subtypes: ["Goblin"] },
+            atLeast: 1,
+        });
+    });
+
+    it("keeps the head on a hand-written card that authors a descriptor (Eternal Witness)", () => {
+        const witness = getDefinition("c7e10ca7-1e5d-4224-82cf-798a4d436d72");
+        expect(witness.triggerDescriptors).toBeUndefined();
+        const ability = witness.triggeredAbilities![0]!;
+        expect(ability.head).toEqual({ kind: "entered", scope: "self" });
+        expect(typeof ability.matches).toBe("function");
+    });
 });
 
 describe("a compiled ETB trigger fires and resolves (CR 603.6a)", () => {

@@ -13,12 +13,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getAllCards } from "../../cards/catalogue";
+import { expandDefinition } from "../../cards/registry";
 import { compileCard } from "../compile";
 import {
     behaviouralProjection,
     goldBucket,
     goldOracleCard,
     printManaCost,
+    roundTripCard,
     runGoldHarness,
 } from "../gold";
 import type { CardDefinition } from "../../cards/types";
@@ -61,6 +63,13 @@ const KNOWN_DIVERGENCES: readonly string[] = [
     // refactor invariant forbids. docs/findings/4569-delayed-draw-protocol-cards.md
     "Clairvoyance (other)",
     "Portent (other)",
+    // Eternal Witness (issue #12231): "you may return TARGET card from your
+    // graveyard". The compiler reads the target (CR 603.3d) and a `mayPay`
+    // for "you may"; the card picks with an untargeted resolution `choice`.
+    // The card is wrong. Its raw `matches` closure kept it `incomparable`
+    // until it authored a Trigger Descriptor and the harness compared heads
+    // (ADR 0182): the heads are equal, the body is the divergence.
+    "Eternal Witness (triggered)",
     // Ashnod's Altar left this list in issue #3047: it is now the CR 605.1a
     // mana ability the compiler emits (`useStack: false` + `manaProduced`).
     // Northern Paladin, Active Volcano, Flash Flood and Desert Twister left
@@ -246,6 +255,45 @@ describe("the comparison cannot be fooled by a closure", () => {
             types: ["Instant"],
         });
         expect(compiled).not.toEqual(handWritten);
+    });
+});
+
+// ADR 0182 §2 — a hand-written card that authors a Trigger Descriptor is
+// compared by its head, not by the `matches` closure derived from it: two
+// closures render as the same sentinel whatever scope they test.
+describe("the comparison reads a trigger's head", () => {
+    const ORACLE = "When this creature enters, you gain 1 life.";
+    const witnessLike = (scope: "self" | "any-other"): CardDefinition => ({
+        id: "test-9773-head-scope",
+        name: "Test Head Scope",
+        rarity: "common",
+        oracleText: ORACLE,
+        manaCost: { G: 1 },
+        types: ["Creature"],
+        power: 1,
+        toughness: 1,
+        triggerDescriptors: [
+            {
+                id: "test-9773-head-scope-trigger",
+                oracleText: ORACLE,
+                head: { kind: "entered", scope },
+                effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ],
+    });
+
+    it("a descriptor equal to the compiled twin is `equal`", () => {
+        const verdict = roundTripCard(
+            expandDefinition(witnessLike("self"))
+        ).verdict;
+        expect(verdict.kind).toBe("equal");
+    });
+
+    it("a descriptor differing from the twin ONLY in scope is a mismatch", () => {
+        const verdict = roundTripCard(
+            expandDefinition(witnessLike("any-other"))
+        ).verdict;
+        expect(verdict.kind).toBe("mismatch");
     });
 });
 

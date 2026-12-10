@@ -1002,7 +1002,13 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
  * `convex/oracle/__tests__/gold.test.ts` pins `withoutOracleText` at zero, and
  * that assertion is the durable guard, not the backfill.
  */
-export const CARD_DEFECT_ROWS: readonly string[] = [];
+export const CARD_DEFECT_ROWS: readonly string[] = [
+    // "you may return target card": the card picks with a resolution-time
+    // `choice` and no target (CR 603.3d), the compiler reads the target —
+    // hidden behind its raw `matches` closure until the card authored a
+    // Trigger Descriptor (ADR 0182). Fixed by issue #12231.
+    "Eternal Witness",
+];
 
 /**
  * The compiler produced a definition, the two disagree, and which encoding is
