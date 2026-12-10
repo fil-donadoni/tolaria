@@ -179,10 +179,7 @@ describe("an opening-hand round (issue #12023)", () => {
 
     it("every hand reads the deck's own Primer through the guidance map", () => {
         const { positions } = planMulliganRound(DECK, OPTIONS);
-        const map = mulliganGuidanceMap(
-            positions,
-            "/pb/primers/decks/stompy.md"
-        );
+        const map = mulliganGuidanceMap(positions, "/pb/primers/decks/stompy");
         expect(Object.keys(map)).toHaveLength(positions.length);
         const primer = { name: "stompy", text: "KEEP RULES" };
         const guidanceMap: GuidanceMap = {
@@ -216,7 +213,7 @@ describe("an opening-hand round (issue #12023)", () => {
                 "--deck",
                 "amulet-titan",
                 "--primer",
-                "p.md",
+                "primer-file",
                 "--hands",
                 "10",
                 "--hand-sizes",
@@ -224,7 +221,7 @@ describe("an opening-hand round (issue #12023)", () => {
             ])
         ).toMatchObject({
             deck: "amulet-titan",
-            primer: "p.md",
+            primer: "primer-file",
             hands: 10,
             handSizes: [7, 6],
         });
