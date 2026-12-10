@@ -21,6 +21,13 @@
  * "legendary", "modified", "equipped", "face-down", "with flying", "of the
  * chosen type" — so a narrowing nobody reads is never dropped (ADR 0105 § 2).
  *
+ * Two more subject classes sit beside the phrase above, each read whole:
+ *
+ *  - the HOST — "enchanted creature", "equipped creature", "enchanted land":
+ *    the permanent the source is attached to (`readHostSubject`);
+ *  - "THIS OR ANOTHER" — "this creature or another Ally you control": the
+ *    source and the phrase above, as one subject (`readSelfOrAnotherSubject`).
+ *
  * Which of these a head can MATCH is not this module's call: each verb names
  * the filter fields its event snapshots (`triggerSubjectHeads.ts`).
  */
@@ -32,7 +39,7 @@ import {
     ENCHANTMENT_SUBTYPES,
     isPermanentSubtype,
 } from "./subtypes";
-import { COLOR_WORDS } from "./targetFilter";
+import { COLOR_WORDS, isSelfPhrase } from "./targetFilter";
 
 /**
  * CR 109.2 + CR 109.5 — whose permanent the subject is, relative to the
@@ -226,4 +233,65 @@ export function namesCreature(filter: SubjectFilterIR): boolean {
         filter.subtypes !== undefined &&
         filter.subtypes.every((s) => CREATURE_SUBTYPES.has(s))
     );
+}
+
+/** The noun after "enchanted" / "equipped": a card type, or "permanent". */
+export type HostNoun = SubjectCardType | "permanent";
+
+/**
+ * CR 301.5a + CR 303.4b — "equipped creature", "enchanted land": the object
+ * the source is attached to. The noun narrows nothing: attachment already
+ * guarantees it (an Aura's enchant ability, CR 303.4a; an Equipment equips
+ * only a creature, CR 301.5), so it is kept only to check the verb against.
+ */
+export interface HostSubjectIR {
+    readonly noun: HostNoun;
+}
+
+const HOST = /^(enchanted|equipped) (creature|land|artifact|permanent)$/;
+
+/** The host phrase read whole, or `null`. */
+export function readHostSubject(phrase: string): HostSubjectIR | null {
+    const m = HOST.exec(phrase);
+    if (m === null) return null;
+    const noun: HostNoun =
+        m[2] === "permanent" ? "permanent" : CARD_TYPE_NOUNS.get(m[2]!)!;
+    // CR 301.5 — an Equipment can't legally be attached to anything that
+    // isn't a creature: "equipped land" names nothing.
+    if (m[1] === "equipped" && noun !== "Creature") return null;
+    return { noun };
+}
+
+/** The subject phrase "<self> or another <subject>". */
+const SELF_OR_ANOTHER = /^(.+?) or (another .+)$/;
+
+/**
+ * CR 201.5 + CR 109.2 — "this creature or another Ally you control": the
+ * source and every OTHER permanent the phrase names. Read as the phrase
+ * without "another" ("an Ally you control"), which is the same set exactly
+ * when the source is itself one of them — a fact of the card's printed type
+ * line the lowering checks (`lower.ts`, `selfOrAnotherRefusal`), never this
+ * grammar. Only the type line may narrow the phrase: a token flag, a colour
+ * or a power bound would narrow the OTHER half alone ("this creature or
+ * another creature with power 4 or greater"), which no single filter says,
+ * so the phrase is refused.
+ */
+export function readSelfOrAnotherSubject(
+    phrase: string
+): TriggerSubjectIR | null {
+    const m = SELF_OR_ANOTHER.exec(phrase);
+    if (m === null || !isSelfPhrase(m[1]!)) return null;
+    const other = readTriggerSubject(m[2]!);
+    if (other === null) return null;
+    const scope: SubjectScope | null =
+        other.scope === "another-yours"
+            ? "yours"
+            : other.scope === "any-other"
+              ? "any"
+              : null;
+    if (scope === null) return null;
+    const typeLineOnly = Object.keys(other.filter).every(
+        (k) => k === "types" || k === "subtypes"
+    );
+    return typeLineOnly ? { scope, filter: other.filter } : null;
 }

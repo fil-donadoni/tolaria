@@ -82,6 +82,7 @@ import {
     leftTrigger,
     type LeftScope,
     type LeftZone,
+    wasAttachedToLeaver,
     wasSacrificed,
 } from "./abilities/triggers/leftTrigger";
 import { entersOrLeavesTrigger } from "./abilities/triggers/entersOrLeavesTrigger";
@@ -1229,7 +1230,37 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
                     : {}),
             });
-        case "died":
+        case "died": {
+            if (head.scope === "host") {
+                // CR 700.4 + CR 603.10a — the host put into a graveyard. The
+                // state-based action that follows (CR 704.5m for an Aura,
+                // CR 704.5n for an Equipment) detaches the source before the
+                // trigger is collected, so `self.attachedTo` names nothing by
+                // then: the departure's last-known attachments decide it, as
+                // for Skullclamp's hand-written head (`wasAttachedToLeaver`).
+                const inherited = (
+                    gating as {
+                        condition?: (
+                            event: GameEvent,
+                            self: PermanentView,
+                            state?: TriggerStateView
+                        ) => boolean;
+                    }
+                ).condition;
+                return leftTrigger({
+                    ...common,
+                    condition: (event, self, state) =>
+                        wasAttachedToLeaver(event, self) &&
+                        (inherited === undefined ||
+                            inherited(event, self, state)),
+                    scope: "any-other",
+                    toZone: "graveyard",
+                    filter: {
+                        ...head.filter,
+                        types: ["Creature"],
+                    },
+                });
+            }
             return diedTrigger({
                 ...common,
                 scope: head.scope,
@@ -1238,6 +1269,7 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
                     ? { oncePerEventBatch: true }
                     : {}),
             });
+        }
         case "left":
             return leftTrigger({
                 ...common,
