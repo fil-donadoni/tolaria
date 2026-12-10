@@ -1,9 +1,9 @@
-// The Brain consult's timeout, derived from the search cap (issue #10115).
+// The Brain consult's timeout, derived from the longest search (issue #10115).
 //
 // Pure — no Worker, no channel — so `useVsAiDriver` derives `BOT_WATCHDOG_MS`
 // from it without loading `brain-client`, which its tests stub whole.
 
-import { HARDEST_SEARCH_TIME_MS } from "@convex/gre/difficulty";
+import { LONGEST_SEARCH_TIME_MS } from "@convex/gre/difficulty";
 
 /** How far past its wall-clock cap a search may legitimately run (issues
  *  #10115, #10408). The search reads the clock between iterations AND, since
@@ -35,12 +35,13 @@ export const BRAIN_CONSULT_TRANSPORT_MARGIN_MS = 500;
  *  timeout turns "never replies" into the ordinary `move: null` outcome the
  *  escalation ladder already handles.
  *
- *  DERIVED, never a literal: the hardest preset's cap
- *  ({@link HARDEST_SEARCH_TIME_MS}) plus {@link BRAIN_CONSULT_OVERRUN_MARGIN_MS}
- *  plus {@link BRAIN_CONSULT_TRANSPORT_MARGIN_MS}. Raising a cap in
- *  `convex/gre/difficulty.ts` carries this timeout — and `BOT_WATCHDOG_MS`,
- *  derived from it — along, so a longer think can never turn into a failed
- *  consult. It stays BELOW `BOT_WATCHDOG_MS`, so a wedged consult settles in
+ *  DERIVED, never a literal: the longest search any preset may run
+ *  ({@link LONGEST_SEARCH_TIME_MS}, its cap plus the most the time bank may
+ *  lend it, issue #11994) plus {@link BRAIN_CONSULT_OVERRUN_MARGIN_MS} plus
+ *  {@link BRAIN_CONSULT_TRANSPORT_MARGIN_MS}: 16 600 + 1500 + 500 = 18 600 ms
+ *  at `expert`. Raising a cap or the ceiling in `convex/gre/difficulty.ts`
+ *  carries this timeout — and `BOT_WATCHDOG_MS`, derived from it — along, so
+ *  a longer or banked think can never turn into a failed consult. It stays BELOW `BOT_WATCHDOG_MS`, so a wedged consult settles in
  *  time for the watchdog's first deadline to escalate rather than to find a
  *  still-in-flight dispatch. `brain-client-timeout.bot.test.ts` asserts the
  *  chain against the real constants.
@@ -52,6 +53,6 @@ export const BRAIN_CONSULT_TRANSPORT_MARGIN_MS = 500;
  *  Without them the first consult on a cold cache would be a ~1.4 MB download
  *  inside the search's own budget. */
 export const BRAIN_CONSULT_TIMEOUT_MS =
-    HARDEST_SEARCH_TIME_MS +
+    LONGEST_SEARCH_TIME_MS +
     BRAIN_CONSULT_OVERRUN_MARGIN_MS +
     BRAIN_CONSULT_TRANSPORT_MARGIN_MS;

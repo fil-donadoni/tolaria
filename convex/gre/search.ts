@@ -334,6 +334,16 @@ export type SearchBudget = {
      *  and that answer is the clock's, not the budget's — the caller decides
      *  what it is worth (the server's game-end judge discards it). */
     backstopMs?: number;
+    /** The time bank's loan (issue #11994): how much longer than `timeMs` a
+     *  search may run once it reaches `timeMs` still contested. Read only
+     *  with `timeMs`. Up to `timeMs` nothing changes — the early stop counts
+     *  the iterations `timeMs` allows, so a search that would settle before
+     *  its cap settles exactly as without a loan and draws nothing. Past it
+     *  the cap is `timeMs + loanMs`, the early stop counts against that, and
+     *  the search ends when its pick settles or the loan is spent. Who lends
+     *  it, and what a game's decisions may borrow, is
+     *  `convex/gre/searchBank.ts`'s. Absent or 0: no loan, today's search. */
+    loanMs?: number;
 };
 
 /** The single shipped difficulty preset for this slice (CR-agnostic tuning).
@@ -10367,7 +10377,15 @@ function runSearchWithTrace(
     // Issue #10408 — the earlier of the two clock caps, absolute on `now`'s
     // scale, read by every rollout. An untimed search builds none, so a
     // fixed-iterations search (the blade suite) replays bit-identically.
-    const capMs = Math.min(timeMs ?? Infinity, budget.backstopMs ?? Infinity);
+    // Issue #11994 — the bank's loan, past `timeMs`. A search reaching its
+    // cap still contested draws on it at once, so the rollout in flight at
+    // `timeMs` is not cut there: the rollout deadline is the loan's end.
+    const loanMs =
+        timeMs !== undefined && (budget.loanMs ?? 0) > 0 ? budget.loanMs! : 0;
+    const capMs = Math.min(
+        timeMs === undefined ? Infinity : timeMs + loanMs,
+        budget.backstopMs ?? Infinity
+    );
     const deadline: RolloutDeadline | undefined =
         capMs === Infinity ? undefined : { now, at: start + capMs, cut: false };
     while (kept + i < maxIter) {
@@ -10394,14 +10412,18 @@ function runSearchWithTrace(
         // declares must not count a thousand still to come. The clock is read
         // once, here, for both the cap and the estimate. An untimed search
         // never reaches the clock, so it replays bit-identically.
+        // Past `timeMs` a search with a loan (issue #11994) is contested by
+        // construction — a settled one stopped before — and runs on to
+        // `timeMs + loanMs`, its early stop counting against that.
         let remaining = maxIter - kept - i;
         if (timeMs !== undefined) {
             const elapsed = now() - start;
-            if (elapsed >= timeMs) {
+            const cap = elapsed < timeMs ? timeMs : timeMs + loanMs;
+            if (elapsed >= cap) {
                 stoppedBy = "time";
                 break;
             }
-            remaining = clockAwareRemaining(remaining, i, elapsed, timeMs);
+            remaining = clockAwareRemaining(remaining, i, elapsed, cap);
         }
         if (
             budget.backstopMs !== undefined &&

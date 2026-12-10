@@ -101,6 +101,22 @@ closes before its cap. Built (issue #2685): `rootDecisionSettled` and
 `clockAwareRemaining` in `convex/gre/search.ts`, reported in the
 [DecisionTrace](#decisiontrace) as `stoppedBy: "settled"`.
 
+<a id="time-bank"></a>**Time bank** — the time a decision leaves unused under
+its preset's cap is credited to the game (one bank per game and Bot seat,
+empty at the start and after a reload), and a later search still contested at
+its cap draws on it and goes on — until its pick settles, the credit is spent,
+or it reaches the preset's ceiling, twice its cap (16.6 s at `expert`, owner's
+ruling, issue #11994). A search that settles before its cap draws nothing, so
+the credit accumulates across simple decisions; the bank never goes below
+zero, so a game's searches never spend more than their caps alone allow. The
+consult timeout, the driver's watchdog and the server's Bot deadline are
+derived from the ceiling (`LONGEST_SEARCH_TIME_MS`), so a banked search ends
+as a move, never as a timeout. An untimed budget is never lent to: the blade
+and every test replay as before. Code: `convex/gre/searchBank.ts` (the
+arithmetic), `SearchBudget.loanMs` (the search's draw),
+`src/lib/ai/search-bank.ts` (the page's banks); the game's report carries
+`bank.earnedMs`, `bank.spentMs` and `bank.extended`.
+
 ## The search
 
 <a id="mcts"></a>**MCTS (Monte Carlo Tree Search)** — a way to pick a move

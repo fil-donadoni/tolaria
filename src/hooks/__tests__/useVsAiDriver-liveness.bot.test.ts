@@ -246,13 +246,15 @@ let releaseConsult: ((result: unknown) => void) | undefined;
  *  milliseconds per iteration; `null` is "no reading". */
 let calibrationReading: { msPerUnit: number; units: number } | null = null;
 let calibrationsAsked = 0;
+/** The search budget each consult was posted with (issue #11994). */
+const consultBudgets: unknown[] = [];
 vi.mock("~/lib/ai/brain-client", () => ({
     calibrateBrain: () => {
         calibrationsAsked += 1;
         return Promise.resolve(calibrationReading);
     },
-    consultBrain: () =>
-        deferConsult
+    consultBrain: (...args: unknown[]) =>
+        (consultBudgets.push(args[2]), deferConsult)
             ? new Promise((resolve) => {
                   releaseConsult = resolve;
               })
@@ -353,6 +355,9 @@ const { botConsultSpanSink } = await import("~/lib/ai/bot-consult-span");
 // The real mount point, so the rung-5 tests exercise the actual UI seam
 // (`VsAiDriver` → `reportStall` → `BotStuckNotice`) rather than a stand-in.
 const VsAiDriver = (await import("~/components/board/vs-ai-driver")).default;
+// Issue #11994 — the page's time banks, and the presets they lend against.
+const { bankCreditMs, resetSearchBanks } = await import("~/lib/ai/search-bank");
+const { DIFFICULTY_BUDGETS } = await import("@convex/gre/difficulty");
 
 // ── Boards, one per Expected Input kind ─────────────────────────────────────
 
@@ -768,9 +773,13 @@ describe("bot liveness invariant (issue #2284)", () => {
         // which would make a REAL freeze take 15s+ to surface — worse for the
         // player, not safer), but still ample headroom. Asserted against the
         // real constant so tightening one without the other fails here.
-        const { DIFFICULTY_BUDGETS } = await import("@convex/gre/difficulty");
+        // The floor is the longest search, the time bank's
+        // loan included: a banked think up to the ceiling is never a stall.
+        const { searchCeilingMs } = await import("@convex/gre/difficulty");
         const hardest = Math.max(
-            ...Object.values(DIFFICULTY_BUDGETS).map((b) => b.timeMs ?? 0)
+            ...Object.values(DIFFICULTY_BUDGETS).map(
+                (b) => searchCeilingMs(b) ?? 0
+            )
         );
         expect(BOT_WATCHDOG_MS).toBeGreaterThan(hardest);
         expect(BOT_WATCHDOG_MS - hardest).toBeGreaterThanOrEqual(2000);
@@ -813,13 +822,26 @@ describe("bot liveness invariant (issue #2284)", () => {
         // deadline a full interval of slack, so a live driver always acts
         // first. A longer cap grows the watchdog and this sum with it; the
         // deadline must then grow too, and this is where it is told.
-        const { BOT_SERVER_DEADLINE_MS } = await import("@convex/botDeadline");
+        const {
+            BOT_SERVER_DEADLINE_MS,
+            BOT_CLIENT_INTERVAL_MARGIN_MS,
+            BOT_SERVER_DEADLINE_INTERVALS,
+        } = await import("@convex/botDeadline");
         expect(BOT_LADDER_HANDOFF_MS).toBe(
             (BOT_ESCALATION_RUNGS + 1) * BOT_WATCHDOG_MS
         );
         expect(BOT_LADDER_HANDOFF_MS + BOT_WATCHDOG_MS).toBeLessThanOrEqual(
             BOT_SERVER_DEADLINE_MS
         );
+        // Issue #11994 — the server derives its deadline from the longest
+        // search with its own copy of the client's margins: the copy must
+        // cover them, and its interval count the ladder's walk plus slack.
+        const { LONGEST_SEARCH_TIME_MS } =
+            await import("@convex/gre/difficulty");
+        expect(LONGEST_SEARCH_TIME_MS + BOT_CLIENT_INTERVAL_MARGIN_MS).toBe(
+            BOT_WATCHDOG_MS
+        );
+        expect(BOT_SERVER_DEADLINE_INTERVALS).toBe(BOT_ESCALATION_RUNGS + 2);
     });
     it("escalates IMMEDIATELY on a 'nothing owed' decision, not after the full interval", async () => {
         // "Nothing owed" while the Expected Input names the bot is a defect,
@@ -1502,6 +1524,62 @@ describe("the game's Bot search report (issue #9526)", () => {
         // Leaving the game-over screen does not report the game again.
         unmount();
         expect(log).toHaveBeenCalledTimes(1);
+    });
+
+    // Issue #11994 — the game's time bank: the cap a decision left unused
+    // is lent to the next consult, drawn past its cap, and reported.
+    it("lends a later consult the cap an earlier one left unused, and reports what the bank did", async () => {
+        resetSearchBanks();
+        consultBudgets.length = 0;
+        const cap = DIFFICULTY_BUDGETS.expert.timeMs!;
+        searchWindow(1);
+        brainResult = {
+            move: { kind: "play-land", cardInstanceId: "land1" },
+            trace: {
+                iterationsRequested: 1320,
+                iterationsCompleted: 300,
+                elapsedMs: 2000,
+                stoppedBy: "settled",
+            },
+            outcome: "move",
+            via: "worker",
+        };
+        const { rerender } = renderHook(() => useVsAiDriver(GAME, BOT));
+        await advance(500);
+        expect(bankCreditMs(GAME, BOT)).toBe(cap - 2000);
+
+        const board = searchWindow(2);
+        brainResult = {
+            move: { kind: "play-land", cardInstanceId: "land1" },
+            trace: {
+                iterationsRequested: 1320,
+                iterationsCompleted: 900,
+                elapsedMs: 2 * cap - 2000,
+                stoppedBy: "time",
+            },
+            outcome: "move",
+            via: "worker",
+        };
+        rerender();
+        await advance(500);
+        expect(consultBudgets).toHaveLength(2);
+        expect(consultBudgets[0]).toEqual(DIFFICULTY_BUDGETS.expert);
+        expect(consultBudgets[1]).toEqual({
+            ...DIFFICULTY_BUDGETS.expert,
+            loanMs: cap - 2000,
+        });
+        expect(bankCreditMs(GAME, BOT)).toBe(0);
+
+        endGame(board, 3);
+        rerender();
+        await advance(50);
+        expect(log).toHaveBeenCalledTimes(1);
+        expect(log.mock.calls[0]![0]).toMatchObject({
+            "bank.earnedMs": cap - 2000,
+            "bank.spentMs": cap - 2000,
+            "bank.extended": 1,
+            "searchMs.max": 2 * cap - 2000,
+        });
     });
 
     // Issue #10451 — the report carries what the machine made of the fixed

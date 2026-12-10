@@ -46,7 +46,10 @@
 // keys of this kind being added without asking per key; the boundary above
 // is unchanged. `settled.unusedMs` sums the time cap each early-stopped
 // search left unused: what the clock-aware early stop gave
-// back over the game. Each consult also records a span of its own
+// back over the game. `bank.earnedMs`, `bank.spentMs` and `bank.extended`
+// say what the time bank did with it: the credit earned under the caps, the
+// credit contested searches spent past them, and how many did; the longest
+// search of the game is `searchMs.max`. Each consult also records a span of its own
 // (`./bot-consult-span`), under the same boundary.
 //
 // WHAT THE MACHINE WAS WORTH. Every reading above moves with the board the
@@ -139,6 +142,16 @@ export type ConsultSample = {
      *  how far past it the search ran says how much of the consult timeout's
      *  margin a slow iteration used. */
     budgetMs?: number;
+    /** What the consult did to the game's time bank (issue #11994): what it
+     *  was lent past `budgetMs`, the credit it earned under it, the credit it
+     *  spent past it, and whether it ran past its cap on the loan. Absent
+     *  for a budget with no cap, which the bank never touches. */
+    bank?: {
+        loanMs: number;
+        earnedMs: number;
+        spentMs: number;
+        extended: boolean;
+    };
     /** `telemetryNow()` when the consult was posted (issue #10321): with
      *  `consultMs` it dates the consult, so the recorder can read the idle
      *  time before the next one. */
@@ -193,6 +206,9 @@ export const REPORT_KEYS = [
     "stopped.time",
     "stopped.settled",
     "settled.unusedMs",
+    "bank.earnedMs",
+    "bank.spentMs",
+    "bank.extended",
     "searchMs.p50",
     "searchMs.p90",
     "searchMs.max",
@@ -552,6 +568,24 @@ export function summarizeBotSearch(
         raw["settled.unusedMs"] = round(unused.reduce((a, b) => a + b, 0));
     }
 
+    // Issue #11994 — what the time bank did over the game: the credit the
+    // decisions earned under their cap, the credit contested searches spent
+    // past it, and how many ran past their cap on a loan. The game's longest
+    // search is `searchMs.max`. Left out when no consult had a capped budget.
+    const banked = samples.flatMap((s) => {
+        const b = s.bank;
+        return b && finite(b.earnedMs) && finite(b.spentMs) ? [b] : [];
+    });
+    if (banked.length > 0) {
+        raw["bank.earnedMs"] = round(
+            banked.reduce((sum, b) => sum + Math.max(0, b.earnedMs), 0)
+        );
+        raw["bank.spentMs"] = round(
+            banked.reduce((sum, b) => sum + Math.max(0, b.spentMs), 0)
+        );
+        raw["bank.extended"] = banked.filter((b) => b.extended).length;
+    }
+
     const searchMs = searches.map((s) => s.elapsedMs);
     raw["searchMs.p50"] = round(percentile(searchMs, 50)!);
     raw["searchMs.p90"] = round(percentile(searchMs, 90)!);
@@ -804,11 +838,15 @@ export function calibrationLog(
             // throttled, and nobody is waiting on the game.
             if (visibility.hidden()) return;
             const search = sample.search;
+            // A search the time bank lent to (issue #11994) was granted its
+            // cap plus the loan: its overrun is past both.
             if (
                 search?.stoppedBy === "time" &&
                 !(
                     finite(sample.budgetMs) &&
-                    search.elapsedMs - sample.budgetMs <=
+                    search.elapsedMs -
+                        sample.budgetMs -
+                        (sample.bank?.loanMs ?? 0) <=
                         CALIBRATION_SKIP_OVERRUN_MS
                 )
             ) {
