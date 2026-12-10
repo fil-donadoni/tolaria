@@ -1994,7 +1994,12 @@ function resolveTriggerHead(
                 id: common.id,
                 oracleText: common.oracleText,
                 condition: (self, state) =>
-                    conditionHolds(stateCondition, STATE_CHECK, self, state),
+                    conditionHolds(
+                        stateCondition,
+                        { type: "STATE_CHECK" },
+                        self,
+                        state
+                    ),
                 ...(body?.resolve !== undefined
                     ? { resolve: body.resolve as (ctx: SpellContext) => void }
                     : { effects: common.effects }),
@@ -2034,42 +2039,43 @@ function damageTakenTarget(head: DamageTakenHead): DamageTakenTargetSpec {
     }
 }
 
-/** CR 603.8 — the probe a state trigger's condition is read against. */
-const STATE_CHECK: GameEvent = { type: "STATE_CHECK" };
-
 /**
  * The heads whose factory takes no target requirement, and the heads whose
  * factory takes no CR 603.4 condition (no resolution-time re-check, or no
  * condition at all): a field one of them was given would be dropped without
- * a word, so the expansion refuses it instead.
+ * a word, so the expansion refuses it instead. Functions, not module
+ * constants: keyword modules expand their triggers while this module is
+ * still loading (a circular import), before any `const` here is initialised.
  */
-const UNTARGETED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set([
-    "card-drawn",
-    "card-discarded",
-    "life-lost",
-    "untapped",
-    "tokens-created",
-    "cards-exiled",
-    "cards-put-into-library",
-    "card-left-graveyard",
-    "counter-added",
-    "state",
-]);
-const UNCONDITIONED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set([
-    "cards-put-into-library",
-    "card-left-graveyard",
-]);
+function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
+    switch (kind) {
+        case "card-drawn":
+        case "card-discarded":
+        case "life-lost":
+        case "untapped":
+        case "tokens-created":
+        case "cards-exiled":
+        case "cards-put-into-library":
+        case "card-left-graveyard":
+        case "counter-added":
+        case "state":
+            return true;
+        default:
+            return false;
+    }
+}
+
+function isUnconditionedHead(kind: TriggerHead["kind"]): boolean {
+    return kind === "cards-put-into-library" || kind === "card-left-graveyard";
+}
 
 function refuseUnplacedFields(descriptor: TriggerDescriptor): void {
     const kind = descriptor.head.kind;
-    if (
-        descriptor.targetRequirement !== undefined &&
-        UNTARGETED_HEADS.has(kind)
-    )
+    if (descriptor.targetRequirement !== undefined && isUntargetedHead(kind))
         throw new Error(
             `compiled trigger ${descriptor.id}: a ${kind} head's factory announces no target (CR 603.3d)`
         );
-    if (descriptor.condition !== undefined && UNCONDITIONED_HEADS.has(kind))
+    if (descriptor.condition !== undefined && isUnconditionedHead(kind))
         throw new Error(
             `compiled trigger ${descriptor.id}: a ${kind} head's factory re-checks no condition as it resolves (CR 603.4)`
         );
