@@ -162,9 +162,27 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
                       .join(", ")}]`
                 : "";
         const lki = costSnapshotLabel(item.additionalSacrificeSnapshot);
+        // CR 702.33d / 601.2h / 700.2a — the cast and announcement records the
+        // resolution reads: "if it was kicked", the mana spent, the chosen
+        // modes (whose bodies replace the object's own). An ability or a
+        // trigger spreads its source's kicker facts, so they are rendered on
+        // every kind. Each appended only when present.
+        const record = [
+            item.wasKicked ? " kicked" : "",
+            countRecordLabel("kicker", item.kickerPayments),
+            countRecordLabel("unkicked", item.unkickedCostPayments),
+            countRecordLabel("mana", item.notedManaSpent),
+            countRecordLabel("manaOnCast", item.notedManaSpentOnCast),
+            item.chosenModeIds !== undefined
+                ? ` modes[${item.chosenModeIds.join("+")}]`
+                : "",
+            item.modeTargetCounts !== undefined
+                ? ` spans[${item.modeTargetCounts.join(",")}]`
+                : "",
+        ].join("");
         return `${seat} ${nameOf(item)} ${kind} targets[${targets}] x=${
             item.chosenX ?? "-"
-        }${step}${mode}${exiled}${lki}`;
+        }${step}${mode}${exiled}${lki}${record}`;
     });
 }
 
@@ -258,6 +276,20 @@ function objectLabel(
     }
     const index = state.stack.findIndex((s) => s.id === instanceId);
     return index === -1 ? "(gone)" : `stack#${index}`;
+}
+
+/** CR 702.33d / 601.2h — a per-key count record, keys sorted so two equal
+ *  records render alike; empty when there is none. An EMPTY record renders,
+ *  as `{}`: it is a stored value, not the field's absence. */
+function countRecordLabel(
+    label: string,
+    record: Record<string, number> | undefined
+): string {
+    if (record === undefined) return "";
+    return ` ${label}{${Object.keys(record)
+        .sort()
+        .map((k) => `${k}=${record[k]}`)
+        .join(" ")}}`;
 }
 
 /** CR 608.2h — a cost victim's last-known characteristics, keys sorted so

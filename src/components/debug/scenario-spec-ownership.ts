@@ -144,6 +144,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // Captured (`specFromState`) or hand-written in a blade entry, and carried
     // through untouched by any edit of the row.
     stack: "preserved",
+    // CR 603.3d — a trigger on the declared stack announcing its targets: a
+    // fact ABOUT that stack, preserved with it and dropped with it
+    // (`dropStaleStack`).
+    triggerTargetAnnouncement: "preserved",
     companion: "form-owned",
     // CR 723.1 (issue #8446) — an active Turn Control, `preserved` like
     // `combat`: it has to COHERE with the turn holder (a control is active
@@ -797,7 +801,12 @@ function dropStaleStack(spec: ScenarioSpec): void {
             return true;
         });
     });
-    if (!resolves) delete spec.stack;
+    if (!resolves) {
+        delete spec.stack;
+        // CR 603.3d — the announcement is raised on the stack; the builder
+        // throws on one with no trigger behind it.
+        delete spec.triggerTargetAnnouncement;
+    }
 }
 
 /**

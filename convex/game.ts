@@ -15807,6 +15807,15 @@ export const debugSetupScenario = mutation({
                  *  have started the turn tapped, or the reverse. Battlefield
                  *  only; default absent (= did not start the turn untapped). */
                 startedTurnUntapped: v.optional(v.boolean()),
+                // CR 702.33d / 601.2h — the permanent's cast facts.
+                wasKicked: v.optional(v.boolean()),
+                kickerPayments: v.optional(v.record(v.string(), v.number())),
+                unkickedCostPayments: v.optional(
+                    v.record(v.string(), v.number())
+                ),
+                notedManaSpentOnCast: v.optional(
+                    v.record(v.string(), v.number())
+                ),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in
@@ -16139,6 +16148,8 @@ export const debugSetupScenario = mutation({
          *  window. What the handler still refuses is a built position nobody
          *  can act in (`assertLiveGameCanContinue`). */
         stack: v.optional(v.array(scenarioStackItemValidator)),
+        // CR 603.3d — a trigger on the declared stack announcing its targets.
+        triggerTargetAnnouncement: v.optional(v.boolean()),
         companion: v.optional(
             v.object({
                 name: v.string(),

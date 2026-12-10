@@ -214,8 +214,16 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                         types: ["Instant"],
                         supertypes: ["Snow"],
                     },
+                    // CR 702.33d / 601.2h / 700.2a (issue #12196) — the Kicker
+                    // payment records, the mana spent and the chosen modes.
+                    kickerPayments: { kicker: 1 },
+                    unkickedCostPayments: { offspring: 1 },
+                    notedManaSpent: { R: 1 },
+                    chosenModeIds: ["mode-a", "mode-b"],
+                    modeTargetCounts: [1, 0],
                 },
             ],
+            triggerTargetAnnouncement: true,
             companion: { name: "Lurrus of the Dream-Den", owner: "me" },
             outsideGame: [{ name: "Lightning Bolt", owner: "me" }],
         };
