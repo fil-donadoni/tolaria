@@ -39044,6 +39044,14 @@
         "source": "compiled"
     },
     {
+        "name": "Genesis Device",
+        "scryfallId": "6a5b94ba-ac1f-478e-981f-7dfc31ad02f9",
+        "oracleId": "bb86849c-fdec-4ca5-a8c0-ed682d921759",
+        "firstSet": "trk",
+        "firstPrintId": "6a5b94ba-ac1f-478e-981f-7dfc31ad02f9",
+        "firstPrintSet": "trk"
+    },
+    {
         "name": "Genghis Frog",
         "scryfallId": "7df26085-eedb-4bdd-a60a-aabfbe9c3157",
         "oracleId": "1d6d0348-46ad-46ed-ae7b-d7510f0ebe70",
