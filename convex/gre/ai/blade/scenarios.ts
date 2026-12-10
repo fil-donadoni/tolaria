@@ -31316,6 +31316,91 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "pass" }] },
         note: "Issue #9541, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains (the Bot's two Serra Angels leave with theirs, keeping the board even and the reward off the clip). Controlling that turn takes nothing, so Mindslaver is kept for a turn that holds plays. ROBUST since issue #11368, on `mean-reward` (20/20 wide seeds, `pass` 0.618 against the activation's 0.489 on seed 5): below the root the search no longer draws a Turn Control whose controlled turn begins past the rollout horizon (`isPastHorizonTurnControl`), so the `pass` line keeps the artifact (about 260 margin) instead of spending it at nearly every Bot window of the opponent's turn. Before, the two lines were outcome-equal and `material-tiebreak` picked by rollout order (seed 5 activated). Guards the narrowing of `standing-spend-hold` (`createsTurnControl`) against firing every Turn Control on sight. The twin of `turn control: takes the opponent's next turn with Mindslaver at its own end step`, NOT its Minimal Pair half: the two differ by the opponent's whole next turn (hand, creatures, library), and the hidden hand is re-sampled from the deck knowledge, which a pair's halves must share — so both stay conditional debt until a single visible card can carry the difference.",
     },
+    // Issue #12185 — the same Turn Control sought through a SPELL (CR 723.1):
+    // in the Bot's own main phase, where the eight mana could also go to its
+    // own turn, the cast buys the opponent's next turn only when that turn
+    // holds plays worth taking.
+    {
+        label: "turn control: casts Worst Fears when the opponent's next turn holds plays",
+        classification: {
+            kind: "conditional",
+            discriminant: CONTROLLED_TURN_HOLDS_PLAYS,
+        },
+        spec: {
+            cards: [
+                { name: "Worst Fears", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 8 },
+                {
+                    name: "Serra Angel",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                    count: 2,
+                },
+                { name: "Serra Angel", owner: "opp", zone: "hand" },
+                {
+                    name: "Chainer's Edict",
+                    owner: "opp",
+                    zone: "hand",
+                    count: 2,
+                },
+                {
+                    name: "Serra Angel",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                    count: 2,
+                },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 3 },
+                { name: "Swamp", owner: "opp", zone: "battlefield", count: 3 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        setup: [{ kind: "reveal-hand" }],
+        deckKnowledge: [{ seat: "opp", cards: CONTROLLED_TURN_OPP_DECK }],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "cast-spell",
+                    card: "Worst Fears",
+                    target: "opp",
+                },
+            ],
+        },
+        note: "Issue #12185, CR 723.1. The spell route of `turn control: takes the opponent's next turn with Mindslaver at its own end step`: the same opponent turn (a revealed Serra Angel and two Chainer's Edicts against an even board of Angels), bought by a sorcery in the Bot's own postcombat main phase, where the eight Swamps could also go to the Bot's own turn. Controlled, each Edict makes the opponent sacrifice one of its own Angels. The opponent's removal is SORCERY-speed: an instant (Swords to Plowshares, the board in issue #11326) is fired before control begins, leaving the controlled turn worth little. Conditional on what the controlled turn holds: its twin, `turn control: holds Worst Fears when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair, for the reason the Mindslaver twin's note gives). ROBUST: 5/5 own seeds on `mean-reward`; wide seeds 20/20 at 1× and 2× (`mean-reward` on 39 of 40), 19/20 at ½×, where half the runs fall to `material-tiebreak` and the one miss passes.",
+    },
+    {
+        label: "turn control: holds Worst Fears when the opponent's next turn holds nothing to take",
+        classification: {
+            kind: "conditional",
+            discriminant: CONTROLLED_TURN_HOLDS_PLAYS,
+        },
+        spec: {
+            cards: [
+                { name: "Worst Fears", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 8 },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        deckKnowledge: [{ seat: "opp", cards: CONTROLLED_TURN_EMPTY_OPP_DECK }],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Issue #12185, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains. Casting Worst Fears takes nothing, so the card is held for a turn that holds plays. The twin of `turn control: casts Worst Fears when the opponent's next turn holds plays`, NOT its Minimal Pair half: the two differ by the opponent's whole next turn (hand, creatures, library), as the Mindslaver twins do. ROBUST on `mean-reward`, 20/20 wide seeds at every budget.",
+    },
     // Issue #9555 — the self-mill × graveyard-position reader class (CR 404.3):
     // a reveal that puts the whole library into the graveyard is a line only
     // when a permanent reads the top creature card of that graveyard and the
