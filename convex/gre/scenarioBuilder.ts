@@ -467,6 +467,10 @@ function placeScenarioTokens(
         // whose tap can already be committed, and any token can be a Rasputin's
         // "started the turn untapped" subject.
         applyTapState(token, entry);
+        // CR 702.33 / 601.2h — a token that was a copy of a kicked permanent
+        // spell keeps the spell's cast facts like any permanent; `lowerCard`
+        // lowers them on either path.
+        applyCastRecord(token, entry);
         const tokenActivations = resolveScenarioActivations(entry.activations);
         if (tokenActivations) token.activationsThisTurn = tokenActivations;
         applyLoyaltyActivations(token, entry);
@@ -3074,8 +3078,8 @@ function raiseDeclaredTriggerTargetAnnouncement(
             "buildStateFromScenario: a trigger target announcement is declared, but no triggered ability on the rebuilt stack owes a target choice (CR 603.3d)."
         );
     }
-    // Priority is left as the spec declares it: the lowering read it off the
-    // live suspension, where it was already parked.
+    // The sweep parks priority on the chooser and resets the pass count,
+    // exactly as it did live, where the lowering read both off.
 }
 
 /** CR 603.3d / 601.2c — the half of a target selection a spec can declare: a
