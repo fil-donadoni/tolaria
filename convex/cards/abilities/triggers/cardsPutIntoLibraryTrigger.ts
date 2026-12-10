@@ -17,7 +17,7 @@ import type {
     PermanentView,
     TriggeredAbility,
 } from "../../types";
-import { withTriggerGate } from "./shared";
+import { withFactoryHead, withTriggerGate } from "./shared";
 
 /** Whose library the cards entered, relative to the trigger source's
  *  controller (CR 109.2). Read off each card's `ownerId` — CR 400.3 puts a card
@@ -70,14 +70,17 @@ export function cardsPutIntoLibraryTrigger(
     const matches = (event: GameEvent, self: PermanentView): boolean =>
         event.type === "CARDS_PUT_INTO_LIBRARY" &&
         batchQualifies(args.scope, event, self.controllerId);
-    return withTriggerGate(
-        {
-            id: args.id,
-            oracleText: args.oracleText,
-            event: "CARDS_PUT_INTO_LIBRARY",
-            matches,
-            effects: args.effects,
-        },
-        {}
+    return withFactoryHead(
+        withTriggerGate(
+            {
+                id: args.id,
+                oracleText: args.oracleText,
+                event: "CARDS_PUT_INTO_LIBRARY",
+                matches,
+                effects: args.effects,
+            },
+            {}
+        ),
+        args
     );
 }

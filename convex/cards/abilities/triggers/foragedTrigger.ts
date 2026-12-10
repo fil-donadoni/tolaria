@@ -13,6 +13,7 @@ import type {
     PermanentView,
     TriggeredAbility,
 } from "../../types";
+import { withFactoryHead } from "./shared";
 
 export interface ForagedTriggerArgs {
     /** Stable id within the source card's `triggeredAbilities` array. */
@@ -27,12 +28,16 @@ export interface ForagedTriggerArgs {
 /** Builds a `TriggeredAbility` listening for `FORAGED` (CR 701.61a): only
  *  "you" is printed. */
 export function foragedTrigger(args: ForagedTriggerArgs): TriggeredAbility {
-    return {
-        id: args.id,
-        oracleText: args.oracleText,
-        event: "FORAGED",
-        matches: (event: GameEvent, self: PermanentView): boolean =>
-            event.type === "FORAGED" && event.playerId === self.controllerId,
-        effects: args.effects,
-    };
+    return withFactoryHead(
+        {
+            id: args.id,
+            oracleText: args.oracleText,
+            event: "FORAGED",
+            matches: (event: GameEvent, self: PermanentView): boolean =>
+                event.type === "FORAGED" &&
+                event.playerId === self.controllerId,
+            effects: args.effects,
+        },
+        args
+    );
 }
