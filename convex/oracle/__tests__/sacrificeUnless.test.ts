@@ -174,7 +174,7 @@ describe("sacrifice it unless you … (CR 118.12a)", () => {
                         count: 1,
                     },
                 },
-                "Return a permanent you control to its owner's hand, or sacrifice Treva's Ruins?"
+                "Return a non-Lair land you control to its owner's hand, or sacrifice Treva's Ruins?"
             ),
         });
     });
