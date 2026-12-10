@@ -49,7 +49,10 @@ import {
 } from "./verdict-judge-model";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
 import { reviewPositionBlock } from "../../convex/playbookReviewFile";
-import { syntheticGameIdOf } from "../../src/lib/ai/selfplay/syntheticPositions";
+import {
+    syntheticGameIdOf,
+    type SyntheticKindTally,
+} from "../../src/lib/ai/selfplay/syntheticPositions";
 
 // ── Admission and weighting ──────────────────────────────────────────────────
 
@@ -1044,4 +1047,139 @@ export function planTopUp(
         }
     }
     return out;
+}
+
+// ── Supply per move kind (issue #12173) ─────────────────────────────────────
+
+/** A written game as the kind census reads it. A game written before the
+ *  census existed (or killed at its time limit) carries no `byKind`. */
+export type KindCensusGame = {
+    gameId: string;
+    decided: boolean;
+    byKind?: Record<string, SyntheticKindTally>;
+};
+
+/** One move kind over a whole sample. */
+export type KindCensusRow = {
+    /** Games that asked the kind at least once. */
+    games: number;
+    decisions: number;
+    /** Positions KEPT: those of decided games, the supply `plan` draws on. */
+    positions: number;
+    skipped: Record<string, number>;
+    blockers: Record<string, number>;
+};
+
+function addInto(into: Record<string, number>, from: Record<string, number>) {
+    for (const [k, n] of Object.entries(from)) into[k] = (into[k] ?? 0) + n;
+}
+
+/** Every move kind the sample's games asked, summed over the games. */
+export function kindCensus(
+    games: readonly KindCensusGame[]
+): Map<string, KindCensusRow> {
+    const out = new Map<string, KindCensusRow>();
+    for (const g of games) {
+        for (const [kind, t] of Object.entries(g.byKind ?? {})) {
+            const row = out.get(kind) ?? {
+                games: 0,
+                decisions: 0,
+                positions: 0,
+                skipped: {},
+                blockers: {},
+            };
+            row.games++;
+            row.decisions += t.decisions;
+            if (g.decided) row.positions += t.positions;
+            addInto(row.skipped, t.skipped as Record<string, number>);
+            addInto(row.blockers, t.blockers ?? {});
+            out.set(kind, row);
+        }
+    }
+    return out;
+}
+
+const byCountDesc = (r: Record<string, number>): string =>
+    Object.entries(r)
+        .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+        .map(([k, n]) => `${k} ${n}`)
+        .join(", ") || "—";
+
+/** The census as the sample prints it: one line per kind (the `kinds` asked
+ *  for first, a kind no game asked included), its refusals by kind and, for
+ *  `stack-not-lowerable`, by blocking field. `games` = games with a census:
+ *  one written before it existed counts in `without`. */
+export function formatKindCensus(
+    games: readonly KindCensusGame[],
+    kinds: readonly string[] = []
+): string[] {
+    const census = kindCensus(games);
+    const without = games.filter((g) => !g.byKind).length;
+    const order = [
+        ...kinds,
+        ...[...census.keys()].filter((k) => !kinds.includes(k)).sort(),
+    ];
+    const lines = [
+        `decisions per move kind (the kind the Bot played), over ${games.length - without} games${without > 0 ? ` (${without} written without a census)` : ""}:`,
+        `  ${"kind".padEnd(22)} ${"games".padStart(5)} ${"decisions".padStart(9)} ${"kept".padStart(6)}   refused`,
+    ];
+    for (const kind of order) {
+        const row = census.get(kind);
+        if (!row) {
+            lines.push(
+                `  ${kind.padEnd(22)} ${"0".padStart(5)} ${"0".padStart(9)} ${"0".padStart(6)}   no game asked it`
+            );
+            continue;
+        }
+        const blockers =
+            Object.keys(row.blockers).length > 0
+                ? ` [stack blocked by: ${byCountDesc(row.blockers)}]`
+                : "";
+        lines.push(
+            `  ${kind.padEnd(22)} ${String(row.games).padStart(5)} ${String(row.decisions).padStart(9)} ${String(row.positions).padStart(6)}   ${byCountDesc(row.skipped)}${blockers}`
+        );
+    }
+    return lines;
+}
+
+/** The deck ids of the games that asked `kind` at least once, decided or
+ *  not: the decks a `sample --kind` round plays more of. */
+export function decksAskingKind(
+    games: readonly KindCensusGame[],
+    kind: string
+): Set<string> {
+    const out = new Set<string>();
+    for (const g of games) {
+        if ((g.byKind?.[kind]?.decisions ?? 0) === 0) continue;
+        for (const id of decksOfGameId(g.gameId) ?? []) out.add(id);
+    }
+    return out;
+}
+
+/**
+ * A `sample --kind` round: `perDeck` more games for every deck in `askers`,
+ * paired with each other first (`planTopUp`'s most-short pool-mate), so a
+ * game between two decks that ask a kind is the commonest. Fresh Playbook-
+ * side seeds, deterministic in `seed`.
+ */
+export function planKindTopUp(
+    decks: readonly SeatedDeck[],
+    askers: ReadonlySet<string>,
+    options: {
+        perDeck: number;
+        seed: number;
+        iterations: number;
+        takenIds: ReadonlySet<string>;
+    }
+): PlannedGame[] {
+    const owed = new Map(
+        decks.map((d) => [d.id, askers.has(d.id) ? 0 : options.perDeck])
+    );
+    return planTopUp(decks, owed, {
+        minDecided: options.perDeck,
+        decidedRate: 1,
+        seed: options.seed,
+        iterations: options.iterations,
+        takenIds: options.takenIds,
+    });
 }

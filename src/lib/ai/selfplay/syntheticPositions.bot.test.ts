@@ -9,7 +9,10 @@ import { PRESET_DECKS } from "@convex/deckPresets";
 import { playbookSideOfGame } from "@convex/gre/ai/playbook/split";
 import { deckToPlayerInput } from "./decks";
 import {
+    countDecision,
+    emptySyntheticTallies,
     maskOpponentHands,
+    NO_MOVE_KIND,
     playSyntheticGame,
     syntheticGameIdOf,
     type SyntheticDeck,
@@ -84,5 +87,35 @@ describe("Synthetic Verdict positions (issue #11346)", () => {
                 (c) => (c.card as { id: string }).id !== PLACEHOLDER_CARD_ID
             )
         ).toBe(true);
+    });
+});
+
+describe("decisions per move kind (issue #12173)", () => {
+    it("counts each decision once, under its kind, as a position or one skip", () => {
+        const t = emptySyntheticTallies();
+        countDecision(t, "submit-target", "stack-not-lowerable", [
+            { field: "wasKicked" },
+            { field: "kickerPayments" },
+        ]);
+        countDecision(t, "submit-target", "single-candidate");
+        countDecision(t, "pass", "position");
+        countDecision(t, "pass", "position");
+        countDecision(t, NO_MOVE_KIND, "no-move");
+        expect(t.byKind).toEqual({
+            "submit-target": {
+                decisions: 2,
+                positions: 0,
+                skipped: { "stack-not-lowerable": 1, "single-candidate": 1 },
+                blockers: { wasKicked: 1, kickerPayments: 1 },
+            },
+            pass: { decisions: 2, positions: 2, skipped: {} },
+            none: { decisions: 1, positions: 0, skipped: { "no-move": 1 } },
+        });
+        // The game's own skips are the per-kind skips summed.
+        expect(t.skipped).toEqual({
+            "stack-not-lowerable": 1,
+            "single-candidate": 1,
+            "no-move": 1,
+        });
     });
 });
