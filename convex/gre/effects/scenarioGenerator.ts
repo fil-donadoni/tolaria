@@ -11525,25 +11525,32 @@ export function planSmokeBranches(
 
     // The seeds every predicate operand needs, so a first scenario can read
     // them: a count set / source counters / announced X exist before any
-    // branch is chosen.
-    const operandReq = emptyRequirements(host);
-    for (let j = 0; j < ifs.length; j++) {
-        const op = ifs[j];
-        const p = op.predicate;
-        if (!("left" in p && "right" in p)) continue;
-        const vList = [p.left, p.right];
-        for (let k = 0; k < vList.length; k++) {
-            const v = vList[k];
-            if (typeof v === "number") continue;
-            if ("kickerCount" in v || "additionalCostPaid" in v) continue;
-            analyseValue(v, operandReq);
+    // branch is chosen. A world that leaves its count sets empty guesses off
+    // a scenario that leaves them empty too.
+    const operandScenarioOf = (seedCounts: boolean): Scenario | null => {
+        const operandReq = emptyRequirements(host);
+        for (let j = 0; j < ifs.length; j++) {
+            const op = ifs[j];
+            const p = op.predicate;
+            if (!("left" in p && "right" in p)) continue;
+            const vList = [p.left, p.right];
+            for (let k = 0; k < vList.length; k++) {
+                const v = vList[k];
+                if (typeof v === "number") continue;
+                if ("kickerCount" in v || "additionalCostPaid" in v) continue;
+                if ("count" in v && !seedCounts) continue;
+                analyseValue(v, operandReq);
+            }
         }
-    }
-    const operandScenario = buildScenario(operandReq);
-    if ("skip" in operandScenario) return legacy();
+        const built = buildScenario(operandReq);
+        return "skip" in built ? null : built;
+    };
+    const seededOperands = operandScenarioOf(true);
+    const emptyOperands = operandScenarioOf(false);
+    if (seededOperands === null || emptyOperands === null) return legacy();
 
     const run = new Map<string, Plan & { kind: "run" }>();
-    const skips = new Map<string, SmokeSkip>();
+    const skips = new Map<string, SmokeSkip[]>();
     const realised = new Map<IfOp, Set<boolean>>();
     const seenIfs = new Set<IfOp>();
 
@@ -11551,6 +11558,10 @@ export function planSmokeBranches(
     const worldList = branchWorlds(kickerIdsRead(ifs), counts);
     for (let j = 0; j < worldList.length; j++) {
         const { payments: world, seededCounts } = worldList[j]!;
+        const operandScenario =
+            seededCounts.length > 0 || counts.length === 0
+                ? seededOperands
+                : emptyOperands;
         let decisions = new Map<IfOp, boolean>(
             ifs.map((op) => [
                 op,
@@ -11571,10 +11582,12 @@ export function planSmokeBranches(
             if (flat.length === 0) {
                 // The taken branches hold no Op: nothing is declared to
                 // assert, so this outcome is reported, never counted covered.
-                skips.set(key, {
-                    code: "no-assertable-outcome",
-                    reason: `branch [${key}] — the taken branch holds no Op, so there is no outcome to assert`,
-                });
+                skips.set(key, [
+                    {
+                        code: "no-assertable-outcome",
+                        reason: `branch [${key}] — the taken branch holds no Op, so there is no outcome to assert`,
+                    },
+                ]);
                 break;
             }
             const plan = planWith(
@@ -11588,11 +11601,17 @@ export function planSmokeBranches(
                 seededCounts
             );
             if (plan.kind === "skip") {
+                // Every reason the branch plan skipped, each still naming its
+                // Op: the sweep finds an op-covered skip's guard through it,
+                // and a card-dependent one stays visible behind the first.
                 if (!skips.has(key))
-                    skips.set(key, {
-                        code: plan.skips[0]!.code,
-                        reason: `branch [${key}] — ${plan.reason}`,
-                    });
+                    skips.set(
+                        key,
+                        plan.skips.map((skip) => ({
+                            ...skip,
+                            reason: `branch [${key}] — ${skip.reason}`,
+                        }))
+                    );
                 break;
             }
             // The decisions were guessed off the operand scenario; the final
@@ -11611,10 +11630,12 @@ export function planSmokeBranches(
                 else next.set(op, holds);
             }
             if (unreadable) {
-                skips.set(key, {
-                    code: "runtime-branch",
-                    reason: `branch [${key}] — a predicate's truth is not readable off the canned scenario`,
-                });
+                skips.set(key, [
+                    {
+                        code: "runtime-branch",
+                        reason: `branch [${key}] — a predicate's truth is not readable off the canned scenario`,
+                    },
+                ]);
                 break;
             }
             if (reached.every((op) => next.get(op) === decisions.get(op))) {
@@ -11644,14 +11665,16 @@ export function planSmokeBranches(
             }
             decisions = next;
             if (i === MAX_BRANCH_ITERATIONS - 1)
-                skips.set(key, {
-                    code: "runtime-branch",
-                    reason: `branch [${key}] — the predicates did not settle against the final scenario`,
-                });
+                skips.set(key, [
+                    {
+                        code: "runtime-branch",
+                        reason: `branch [${key}] — the predicates did not settle against the final scenario`,
+                    },
+                ]);
         }
     }
 
-    const skipped: SmokeSkip[] = [...skips.values()];
+    const skipped: SmokeSkip[] = [...skips.values()].flat();
     // An outcome already named by a skipped branch plan is not named twice.
     const explained = new Set(
         [...skips.keys()].flatMap((key) => key.split(","))

@@ -1893,6 +1893,43 @@ describe("a zone-count if predicate (CR 608.2h)", () => {
         ]);
     });
 
+    it("a branch that skips in each world keeps the skip's Op, so the sweep finds its guard", () => {
+        const lookThree = (take: number): EffectOp => ({
+            op: "lookDistribute",
+            keepTo: "hand",
+            player: "controller",
+            look: 3,
+            take,
+        });
+        const { plans } = planSmokeBranches([
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { subtype: "Lesson" },
+                        },
+                    },
+                    op: "ge",
+                    right: 3,
+                },
+                then: [lookThree(3)],
+                else: [lookThree(1)],
+            },
+        ]);
+        expect(plans).toHaveLength(1);
+        const plan = plans[0]!;
+        if (plan.kind !== "skip") throw new Error("expected a skip plan");
+        expect(
+            plan.skips.map((k) => [k.code, k.op?.op, k.reason.slice(0, 14)])
+        ).toEqual([
+            ["suspends-for-input", "lookDistribute", "branch [0:true"],
+            ["suspends-for-input", "lookDistribute", "branch [0:fals"],
+        ]);
+    });
+
     it("names the branch no world can produce: a threshold above the seeded set", () => {
         const { plans, skipped } = planSmokeBranches([
             {
