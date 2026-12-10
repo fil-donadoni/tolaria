@@ -46,14 +46,16 @@ import type {
     CounterAddedEvent,
     EffectOp,
     GameEvent,
+    GameEventType,
     PermanentLeftEvent,
     PermanentView,
+    SpellContext,
     TargetRequirement,
     TriggeredAbility,
     TriggerStateView,
 } from "./types";
 import type { CardDefinition } from "./types";
-import { countDomain } from "./types";
+import { countDomain, UNDECIDABLE_TRIGGER_GATE } from "./types";
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
 import { hasMaxSpeed } from "../gre/speed";
@@ -724,6 +726,72 @@ export interface TriggerDescriptor {
     readonly additionalCostTwin?: AdditionalCostTwin;
 }
 
+/** ADR 0182 §4 — a firing test a declared escape holds: the shape of
+ *  `TriggeredAbility.matches`. */
+export type TriggerEventPredicate = (
+    event: GameEvent,
+    self: PermanentView,
+    state?: TriggerStateView
+) => boolean;
+
+/** ADR 0182 §4 / ADR 0045 — an imperative resolution body, for a protocol
+ *  card only. */
+export type TriggerResolveBody = (ctx: SpellContext, event: GameEvent) => void;
+
+/** A descriptor's body: an Effect Script, or the declared `resolve` escape. */
+type TriggerDescriptorBody =
+    | { readonly effects: readonly EffectOp[]; readonly resolve?: undefined }
+    | { readonly resolve: TriggerResolveBody; readonly effects?: undefined };
+
+/**
+ * ADR 0182 §4 — a descriptor with a head, as a card file may author it: the
+ * JSON form plus the two escapes a head admits.
+ *
+ * `narrow` is a NARROWING PREDICATE, for a firing test the head vocabulary
+ * cannot say. The head stays truthful — the tightest kind, scope and filter
+ * that are a superset of the events the ability fires on — and `narrow` is
+ * ANDed into the derived `matches`, so it is tested once, when the event
+ * occurs (CR 603.2). It is NOT `condition`: that is the intervening "if",
+ * re-checked as the ability resolves (CR 603.4). The two slots never stand in
+ * for each other. A `narrow` carries Guard C's marker naming the open Grammar
+ * Gap issue for the missing vocabulary item, on the comment run directly
+ * above it (`triggerEscapes.test.ts`).
+ */
+export type HeadedTriggerDescriptor = Omit<TriggerDescriptor, "effects"> &
+    TriggerDescriptorBody & {
+        readonly narrow?: TriggerEventPredicate;
+    };
+
+/**
+ * ADR 0182 §4 — a HEADLESS descriptor: allowed only where no head is an
+ * honest superset of the events the ability fires on. The author's own
+ * `matches` decides firing, over the engine events in `event`; it carries the
+ * same marker as a narrowing predicate. Takes only the fields every head
+ * shares — the ones bound to a head kind (`zone`, `modes`, …) have nothing
+ * here to be bound to. `etbAbility` is the restated field a head would derive
+ * (CR 603.6a): headless, the author states it.
+ */
+export type HeadlessTriggerDescriptor = Pick<
+    TriggerDescriptor,
+    | "id"
+    | "oracleText"
+    | "condition"
+    | "targetRequirement"
+    | "oncePerTurnAction"
+> &
+    TriggerDescriptorBody & {
+        readonly head?: undefined;
+        readonly event: GameEventType | GameEventType[];
+        readonly matches: TriggerEventPredicate;
+        readonly etbAbility?: boolean;
+    };
+
+/** ADR 0182 §1 — every form a card's `triggerDescriptors` may hold. The
+ *  compiler emits the JSON {@link TriggerDescriptor} only. */
+export type AuthoredTriggerDescriptor =
+    | HeadedTriggerDescriptor
+    | HeadlessTriggerDescriptor;
+
 /**
  * CR 119.3 + CR 603.4 — whether `condition.player` gained / lost life this
  * turn, off the per-turn tallies the engine keeps at its life choke points.
@@ -931,18 +999,106 @@ function controlsMore(
  * was derived from: `matches` is built from them, so they are the data a
  * non-engine reader reads in place of the closure. The engine never reads
  * either.
+ *
+ * ADR 0182 §4 — the declared escapes ride the same seam: a narrowing
+ * predicate is ANDed into the derived `matches` and kept as `headNarrow`; a
+ * `resolve` body replaces the script; a headless descriptor keeps its own
+ * `matches` and is stamped `headless`.
  */
 export function resolveCompiledTrigger(
-    descriptor: TriggerDescriptor
+    descriptor: AuthoredTriggerDescriptor
 ): TriggeredAbility {
-    const ability = expandDescriptor(descriptor);
-    return {
+    if (descriptor.head === undefined) return expandHeadless(descriptor);
+    const { narrow, resolve, ...json } = descriptor;
+    if (resolve !== undefined && descriptor.modes !== undefined)
+        throw new Error(
+            `trigger ${descriptor.id}: a resolve body cannot sit beside modes, whose chosen mode carries the body (CR 700.2b)`
+        );
+    const ability = expandDescriptor({
+        ...json,
+        effects: json.effects ?? [],
+    } as TriggerDescriptor);
+    const kept: TriggeredAbility = {
         ...ability,
         head: descriptor.head,
         ...(descriptor.condition !== undefined
             ? { headCondition: descriptor.condition }
             : {}),
     };
+    return withResolveBody(withNarrowing(kept, narrow), resolve);
+}
+
+/** CR 603.2 — the narrowing predicate is part of the trigger event: tested in
+ *  `matches`, once, as the event occurs — never in `interveningIf`. */
+function withNarrowing(
+    ability: TriggeredAbility,
+    narrow: TriggerEventPredicate | undefined
+): TriggeredAbility {
+    if (narrow === undefined) return ability;
+    const derived = ability.matches;
+    return {
+        ...ability,
+        matches: (event, self, state) =>
+            derived(event, self, state) && narrow(event, self, state),
+        headNarrow: narrow,
+    };
+}
+
+/** ADR 0045 — a protocol card's imperative body stands in for the script. */
+function withResolveBody(
+    ability: TriggeredAbility,
+    resolve: TriggerResolveBody | undefined
+): TriggeredAbility {
+    if (resolve === undefined) return ability;
+    const bodied: TriggeredAbility = { ...ability, resolve };
+    delete bodied.effects;
+    return bodied;
+}
+
+/** ADR 0182 §4 — a headless descriptor: the author's `matches` decides firing,
+ *  with the descriptor's condition gated exactly as a headed one's is. */
+function expandHeadless(
+    descriptor: HeadlessTriggerDescriptor
+): TriggeredAbility {
+    const condition = descriptor.condition;
+    if (condition !== undefined && selfDecidedGate(condition) !== undefined)
+        throw new Error(
+            `trigger ${descriptor.id}: a ${condition.kind} condition is read off a head, and a headless descriptor has none`
+        );
+    const gating = conditionGating(condition);
+    const own = descriptor.matches;
+    const check = gating.condition;
+    const ability: TriggeredAbility = {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        event: descriptor.event,
+        // CR 603.4 — the check-time half of the condition is read as the
+        // event occurs, beside the author's own firing test.
+        matches:
+            check === undefined
+                ? own
+                : (event, self, state) =>
+                      own(event, self, state) && check(event, self, state),
+        ...(gating.interveningIf !== undefined
+            ? { interveningIf: gating.interveningIf }
+            : {}),
+        ...(check !== undefined ? { gate: UNDECIDABLE_TRIGGER_GATE } : {}),
+        ...(descriptor.targetRequirement !== undefined
+            ? { targetRequirement: descriptor.targetRequirement }
+            : {}),
+        ...(descriptor.etbAbility !== undefined
+            ? { etbAbility: descriptor.etbAbility }
+            : {}),
+        ...(descriptor.oncePerTurnAction !== undefined
+            ? { oncePerTurnAction: descriptor.oncePerTurnAction }
+            : {}),
+        ...(condition !== undefined ? { headCondition: condition } : {}),
+        headless: true,
+        ...(descriptor.resolve !== undefined
+            ? { resolve: descriptor.resolve }
+            : { effects: descriptor.effects as EffectOp[] }),
+    };
+    return ability;
 }
 
 function expandDescriptor(descriptor: TriggerDescriptor): TriggeredAbility {
@@ -972,6 +1128,32 @@ function expandDescriptor(descriptor: TriggerDescriptor): TriggeredAbility {
     return withAdditionalCostTwin(ability, twin);
 }
 
+/**
+ * CR 603.4 — a descriptor's condition as the check-time `condition` and the
+ * resolution-time `interveningIf`. The SAME predicate is passed as both, which
+ * is what an intervening-if clause means: checked when the ability would
+ * trigger and re-checked as it resolves. A predicate over the whole
+ * `GameEvent` union is assignable to each factory's event-narrowed slot
+ * (contravariance), and a `basic-land-types` condition reads "that player"
+ * off it, so one closure serves every head without a per-factory copy that
+ * could drift.
+ */
+function conditionGating(condition: TriggerCondition | undefined): {
+    condition?: TriggerEventPredicate;
+    interveningIf?: TriggerEventPredicate;
+} {
+    if (condition === undefined) return {};
+    const gate: TriggerEventPredicate = (event, self, state) =>
+        conditionHolds(condition, event, self, state);
+    // CR 610.3 — a printed-nowhere gate is checked once, at the departure: it
+    // is no CR 603.4 clause to re-check. CR 702.178a — max speed decides
+    // whether the object HAS the ability, which is no CR 603.4 clause either.
+    return condition.kind === "holds-exile-bundle" ||
+        condition.kind === "you-have-max-speed"
+        ? { condition: gate }
+        : { condition: gate, interveningIf: gate };
+}
+
 function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
     const head = descriptor.head;
     const effects = descriptor.effects as EffectOp[];
@@ -979,14 +1161,8 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
         descriptor.targetRequirement !== undefined
             ? { targetRequirement: descriptor.targetRequirement }
             : {};
-    // CR 603.4 — the SAME predicate is passed as both the check-time
-    // `condition` and the resolution-time `interveningIf`, which is what an
-    // intervening-if clause means: checked when the ability would trigger and
-    // re-checked as it resolves. A predicate over the whole `GameEvent` union
-    // is assignable to each factory's event-narrowed slot (contravariance),
-    // and a `basic-land-types` condition reads "that player" off it, so one
-    // closure
-    // serves every head without a per-factory copy that could drift.
+    // CR 603.4 — the condition gates through `conditionGating`, unless a
+    // self-decided gate carries it.
     // CR 702.33f / CR 400.7d — a cast-time fact (a kicker paid, the timing
     // used) is decided from the permanent alone, so it rides the factory's
     // `conditionOnSelf` (a DECIDED gate the bot's value model can evaluate)
@@ -1000,24 +1176,7 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
             `compiled trigger ${descriptor.id}: a ${descriptor.condition!.kind} condition has no source to read behind a ${head.kind} head`
         );
     const gating =
-        descriptor.condition === undefined || onSelf !== undefined
-            ? {}
-            : (() => {
-                  const condition = descriptor.condition;
-                  const gate = (
-                      event: GameEvent,
-                      self: PermanentView,
-                      state?: TriggerStateView
-                  ): boolean => conditionHolds(condition, event, self, state);
-                  // CR 610.3 — a printed-nowhere gate is checked once, at
-                  // the departure: it is no CR 603.4 clause to re-check. CR
-                  // 702.178a — max speed decides whether the object HAS the
-                  // ability, which is no CR 603.4 clause either.
-                  return condition.kind === "holds-exile-bundle" ||
-                      condition.kind === "you-have-max-speed"
-                      ? { condition: gate }
-                      : { condition: gate, interveningIf: gate };
-              })();
+        onSelf !== undefined ? {} : conditionGating(descriptor.condition);
     if (
         descriptor.maxTriggersPerTurn !== undefined &&
         head.kind !== "phase" &&
