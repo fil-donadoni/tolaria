@@ -56600,6 +56600,16 @@
         "source": "compiled"
     },
     {
+        "name": "Labyrinth Adversary",
+        "scryfallId": "ddc770fd-d513-420b-94f8-f2d28d8ed8d1",
+        "oracleId": "00a9bdd0-8a39-4489-bd42-2ac92e550781",
+        "firstSet": "acr",
+        "firstPrintId": "ddc770fd-d513-420b-94f8-f2d28d8ed8d1",
+        "firstPrintSet": "acr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Lace with Moonglove",
         "scryfallId": "32f209d6-c194-4208-864d-f8a44b88997f",
         "oracleId": "07beecfd-1720-42a1-93f8-f06604c3c228",
@@ -81575,6 +81585,16 @@
         "firstSet": "pcy",
         "firstPrintId": "d71bebea-1634-4d9a-b3ad-2e01ecacad7e",
         "firstPrintSet": "pcy",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Riddle Gate Gargoyle",
+        "scryfallId": "4e72a934-12e0-4e56-af67-566c2d5b01c1",
+        "oracleId": "c5830515-9316-4b08-a990-3026ee15ffea",
+        "firstSet": "mh3",
+        "firstPrintId": "4e72a934-12e0-4e56-af67-566c2d5b01c1",
+        "firstPrintSet": "mh3",
         "rarity": "common",
         "source": "compiled"
     },
