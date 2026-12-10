@@ -3,9 +3,8 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 import { createMapTokenOp } from "../../abilities/tokens/mapToken";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Sentinel of the Nameless City — {2}{G} Creature — Merfolk Warrior Scout 3/4
 // (LCI, issue #2376, parent PRD #1525). "Vigilance. Whenever this creature
@@ -36,7 +35,7 @@ export const sentinelOfTheNamelessCity = defineCard(() => ({
     power: 3,
     toughness: 4,
     staticAbilities: ["vigilance"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sentinel-of-the-nameless-city-map",
             oracleText:
@@ -45,13 +44,8 @@ export const sentinelOfTheNamelessCity = defineCard(() => ({
             // ability with an array `event` (the Sin, Spira's Punishment shape,
             // `fin/multicolor.cards.ts`); two abilities would render twice on the
             // stack off a single printed line.
-            event: ["PERMANENT_ENTERED", "ATTACKERS_DECLARED"],
-            etbAbility: false, // issue #4758
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                (event.type === "PERMANENT_ENTERED" &&
-                    event.instanceId === self.id) ||
-                (event.type === "ATTACKERS_DECLARED" &&
-                    event.attackerIds.includes(self.id)),
+            // issue #4758
+            head: { kind: "enters-or-attacks" },
             effects: [createMapTokenOp()],
         },
     ],
@@ -81,12 +75,12 @@ export const spelunking = defineCard(() => ({
         "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.\nLands you control enter untapped.",
     manaCost: { X: 2, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "spelunking-enters",
             oracleText:
                 "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 { op: "draw", player: "controller", count: 1 },
                 {
@@ -116,7 +110,7 @@ export const spelunking = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 4 }],
                 },
             ],
-        }),
+        },
     ],
     compiledStaticEffects: [
         {
@@ -155,12 +149,12 @@ export const ghaltaStampedeTyrant = defineCard(() => ({
     power: 12,
     toughness: 12,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ghalta-stampede-tyrant-enters",
             oracleText:
                 "When Ghalta enters, put any number of creature cards from your hand onto the battlefield.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -180,6 +174,6 @@ export const ghaltaStampedeTyrant = defineCard(() => ({
                     to: "battlefield",
                 },
             ],
-        }),
+        },
     ],
 }));
