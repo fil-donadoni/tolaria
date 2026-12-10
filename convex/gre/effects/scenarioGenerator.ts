@@ -4062,7 +4062,9 @@ type PickOutcome = "exile" | "graveyard" | "hand";
  * unfiltered or filtered to one permanent type (`permanentPickType`), whose
  * picks one `forEach` over the binding then exiles, destroys or returns to
  * hand, or one `sacrifice` of the binding puts into their owner's graveyard
- * (CR 701.21a). The canned run answers it as it answers a discard pick: the
+ * (CR 701.21a).
+ *
+ * The canned run answers it as it answers a discard pick: the
  * chooser's battlefield is seeded with `count + 1` permanents of that type,
  * the last `count` are submitted, and the action's assertion reads that
  * exactly those left and the one left over stayed. Returns the answer's
