@@ -6,8 +6,9 @@
  * Two parts, both required:
  *
  *  1. **Answers.** On every corpus case of every event the ability listens
- *     to, the firing test (`matches`) and both halves of an intervening "if"
- *     (`condition`, `interveningIf`) give the same answer — or both throw.
+ *     to, the firing test (`matches`, which carries the check-time half of an
+ *     intervening "if") and its resolution-time half (`interveningIf`) give
+ *     the same answer — or both throw.
  *  2. **Read set.** Every path either closure read is one the corpus varies
  *     (`variedPaths`). A closure that read a field the corpus holds constant
  *     is REFUSED, whatever its answers: they never saw that field change.
@@ -57,7 +58,7 @@ export const IGNORED_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /** The closures compared by their answers on the corpus. */
-const ANSWERED_FIELDS = ["matches", "condition", "interveningIf"] as const;
+const ANSWERED_FIELDS = ["matches", "interveningIf"] as const;
 
 export interface Disagreement {
     readonly field: string;
@@ -114,8 +115,8 @@ export function compareAbilities(
             detail: `no corpus for ${missingTypes.join("+")}`,
         });
     for (const field of ANSWERED_FIELDS) {
-        const a = old[field] as unknown;
-        const b = next[field] as unknown;
+        const a: unknown = old[field];
+        const b: unknown = next[field];
         if (a === undefined && b === undefined) continue;
         if (typeof a !== "function" || typeof b !== "function") {
             disagreements.push({
