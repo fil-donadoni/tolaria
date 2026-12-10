@@ -54,3 +54,109 @@ export const ussVoyagerLoneWanderer = defineCard(() => ({
         },
     ],
 }));
+
+// Genesis Device — {2}{G} Legendary Artifact (TRK, issue #11575,
+// modern-metagame).
+//   - ETB: "search your library for a basic land card or Planet card, put it
+//     onto the battlefield tapped, then shuffle" — a `search-library` choice
+//     whose filter is an `any` OR-list (basic land, or the Planet subtype,
+//     CR 205.3i), `min: 0` because a search never compels the find
+//     (CR 701.23b); `moveZone` puts the pick onto the battlefield tapped and
+//     the library is shuffled (CR 701.24a) even when nothing was found.
+//   - "{3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of
+//     lands you control, then search your library for up to that many land
+//     cards, put them onto the battlefield tapped, then shuffle. Activate
+//     only as a sorcery." — Scapeshift's body (`mor/green.cards.ts`) behind a
+//     cost; the sacrifice of the device is a cost (CR 118.1, 602.2b), the
+//     lands are a resolution-time effect (CR 701.21a), "that many" is
+//     `setSize` of the sacrificed picks.
+// hand-tail: When {self} enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle. (#11575)
+export const genesisDevice = defineCard(() => ({
+    id: "6a5b94ba-ac1f-478e-981f-7dfc31ad02f9", // TRK 200
+    name: "Genesis Device",
+    rarity: "rare",
+    oracleText:
+        "When Genesis Device enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.\n{3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. Activate only as a sorcery.",
+    manaCost: { X: 2, G: 1 },
+    supertypes: ["Legendary"],
+    types: ["Artifact"],
+    triggeredAbilities: [
+        enteredTrigger({
+            id: "genesis-device-etb-search",
+            oracleText:
+                "When Genesis Device enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.",
+            scope: "self",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: {
+                        any: [
+                            { type: "Land", supertype: "Basic" },
+                            { subtype: "Planet" },
+                        ],
+                    },
+                    count: { min: 0, max: 1 },
+                    prompt: "Search your library for a basic land card or Planet card.",
+                    bind: "$found",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                    tapped: true,
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+            ],
+        }),
+    ],
+    activatedAbilities: [
+        {
+            id: "genesis-device-sacrifice-lands",
+            oracleText:
+                "{3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. Activate only as a sorcery.",
+            cost: { mana: { X: 3, G: 2 }, tap: true, sacrifice: true },
+            useStack: true,
+            sorcerySpeedOnly: true,
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Land" },
+                    count: { min: 0, max: Number.MAX_SAFE_INTEGER },
+                    prompt: "Sacrifice any number of lands you control.",
+                    bind: "$sacrificed",
+                },
+                { op: "sacrifice", permanents: { ref: "$sacrificed" } },
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: { type: "Land" },
+                    count: {
+                        min: 0,
+                        max: { setSize: { of: { ref: "$sacrificed" } } },
+                    },
+                    prompt: "Search your library for up to that many land cards.",
+                    bind: "$found",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                    tapped: true,
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+            ],
+        },
+    ],
+}));
