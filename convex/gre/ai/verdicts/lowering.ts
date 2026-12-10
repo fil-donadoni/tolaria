@@ -622,7 +622,13 @@ export function describeCuts(
 
 function rebuildsWithoutStack(spec: ScenarioSpec): boolean {
     try {
-        buildVerdictPosition({ ...spec, stack: undefined });
+        // CR 603.3d — the announcement is raised on the stack, so it goes
+        // with it.
+        buildVerdictPosition({
+            ...spec,
+            stack: undefined,
+            triggerTargetAnnouncement: undefined,
+        });
         return true;
     } catch {
         return false;

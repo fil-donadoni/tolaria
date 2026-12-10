@@ -150,6 +150,7 @@ import {
     lowerResolutionCheckpoint,
     rebuildCollectedChoices,
 } from "./resolutionCheckpoint";
+import { raiseTriggerTargetSelection } from "./rules";
 import {
     type CardInstanceState,
     type Duration,
@@ -243,6 +244,24 @@ function applyTapState(card: CardInstanceState, entry: ScenarioCard): void {
     if (entry.manaCommitted) card.manaCommitted = true;
     if (entry.tapTriggerCommitted) card.tapTriggerCommitted = true;
     if (entry.startedTurnUntapped) card.startedTurnUntapped = true;
+}
+
+/** CR 702.33d / 603.4 / 601.2h — the cast facts a permanent kept from the
+ *  spell it was, stamped as `finalizeSpellResolution` stamps them: the kicked
+ *  flag, the two additional-cost payment records and the mana spent to cast
+ *  it. The rebuild places a permanent instead of resolving it, so nothing else
+ *  writes them, and every ability or trigger the permanent puts on the stack
+ *  spreads them (CR 608.2h). Each record is copied, so a later edit of the
+ *  rebuilt state never writes back into the spec. */
+function applyCastRecord(card: CardInstanceState, entry: ScenarioCard): void {
+    if (entry.wasKicked) card.wasKicked = true;
+    if (entry.kickerPayments) card.kickerPayments = { ...entry.kickerPayments };
+    if (entry.unkickedCostPayments) {
+        card.unkickedCostPayments = { ...entry.unkickedCostPayments };
+    }
+    if (entry.notedManaSpentOnCast) {
+        card.notedManaSpentOnCast = { ...entry.notedManaSpentOnCast };
+    }
 }
 
 /** CR 602.5 (issue #3448) — the per-turn activation tallies a scenario entry
@@ -448,6 +467,10 @@ function placeScenarioTokens(
         // whose tap can already be committed, and any token can be a Rasputin's
         // "started the turn untapped" subject.
         applyTapState(token, entry);
+        // CR 702.33 / 601.2h — a token that was a copy of a kicked permanent
+        // spell keeps the spell's cast facts like any permanent; `lowerCard`
+        // lowers them on either path.
+        applyCastRecord(token, entry);
         const tokenActivations = resolveScenarioActivations(entry.activations);
         if (tokenActivations) token.activationsThisTurn = tokenActivations;
         applyLoyaltyActivations(token, entry);
@@ -1242,6 +1265,8 @@ export function buildStateFromScenario(
                 }
                 // CR 106.4 / 603.3 / 502.1 (issue #3451) — the tap-state trio.
                 applyTapState(instance as CardInstanceState, entry);
+                // CR 702.33d / 601.2h — the cast facts kept from its spell.
+                applyCastRecord(instance as CardInstanceState, entry);
                 // CR 208.2 / 611.1 (issue #3459) — queue the animate CALL; it
                 // is EXECUTED after the static-effect pass below, through the
                 // engine's own primitive.
@@ -2019,6 +2044,7 @@ export function buildStateFromScenario(
     // checkpoint resumes the top object's resolution, which re-raises the
     // Pending Choice the position is suspended on.
     resumeDeclaredResolution(state, spec);
+    raiseDeclaredTriggerTargetAnnouncement(state, spec);
 
     // A turn-1 position is where its game begins: entry 0 of the life series
     // is its placed life totals. Any later turn has no entries to stand on, so
@@ -2684,12 +2710,30 @@ function seedDeclaredStack(
             (entry.castFromZone !== undefined ||
                 entry.castExiled !== undefined ||
                 entry.additionalSacrificeSnapshot !== undefined ||
+                entry.kickerPayments !== undefined ||
+                entry.unkickedCostPayments !== undefined ||
                 SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined))
         ) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag or a cost-payment record) — only a spell is cast.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a cost-payment record or a Kicker payment record) — only a spell is cast.`
             );
         }
+        // CR 700.2a / 601.2h — an engine-owned keyword trigger has no modes and
+        // paid no cost; its builder would drop either silently.
+        if (
+            entry.kind === "keywordTrigger" &&
+            (entry.chosenModeIds !== undefined ||
+                entry.modeTargetCounts !== undefined ||
+                entry.notedManaSpent !== undefined)
+        ) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a "keywordTrigger" declaring chosen modes or mana spent — its builder carries neither.`
+            );
+        }
+        // CR 700.2a / 601.2h — announced as the object went on the stack, so
+        // written AFTER each builder below, over whatever it spread or
+        // stripped.
+        const announced = announcedRecord(entry);
         const targets: TargetSelection[] | undefined = entry.targets?.map(
             (target) => resolveTarget(target, index)
         );
@@ -2722,6 +2766,7 @@ function seedDeclaredStack(
                 ...(entry.castOffSorceryTiming
                     ? { castOffSorceryTiming: true }
                     : {}),
+                ...announced,
             });
             return;
         }
@@ -2757,6 +2802,7 @@ function seedDeclaredStack(
                     ...(entry.castOffSorceryTiming
                         ? { castOffSorceryTiming: true }
                         : {}),
+                    ...announced,
                 });
                 return;
             }
@@ -2795,6 +2841,7 @@ function seedDeclaredStack(
                 ...(entry.castOffSorceryTiming
                     ? { castOffSorceryTiming: true }
                     : {}),
+                ...announced,
             });
             return;
         }
@@ -2925,6 +2972,15 @@ function seedDeclaredStack(
                       ),
                   }
                 : {}),
+            // CR 702.33 — the Kicker payment records, as the cast commit's
+            // partition wrote them (`additionalCostPaymentSnapshot`).
+            ...(entry.kickerPayments
+                ? { kickerPayments: { ...entry.kickerPayments } }
+                : {}),
+            ...(entry.unkickedCostPayments
+                ? { unkickedCostPayments: { ...entry.unkickedCostPayments } }
+                : {}),
+            ...announced,
         };
         // CR 113.6c (issue #3278) — a card that declares off-battlefield
         // characteristics IS them everywhere except the battlefield, the stack
@@ -2996,6 +3052,67 @@ function resumeDeclaredResolution(state: GameState, spec: ScenarioSpec): void {
         );
     }
     state.priorityPlayerId = raised[0].playerId;
+}
+
+/** CR 603.3d / 601.2c — a declared trigger target announcement, raised on the
+ *  finished board through the engine's own sweep, so the prompt (its filters,
+ *  its count, a forced pick seeded into a later group) is re-derived from the
+ *  rebuilt item exactly as it was derived live. A declaration the sweep does
+ *  not answer with a trigger's announcement is a spec that describes no
+ *  reachable position, and throws. */
+function raiseDeclaredTriggerTargetAnnouncement(
+    state: GameState,
+    spec: ScenarioSpec
+): void {
+    if (!spec.triggerTargetAnnouncement) return;
+    if (spec.stack?.[spec.stack.length - 1]?.resolution) {
+        throw new Error(
+            "buildStateFromScenario: a trigger target announcement is declared beside a resolution checkpoint — an object cannot be resolving while a trigger is still being announced (CR 603.3d, CR 608.2)."
+        );
+    }
+    if (
+        !raiseTriggerTargetSelection(state) ||
+        state.pendingTarget?.kind !== "trigger"
+    ) {
+        throw new Error(
+            "buildStateFromScenario: a trigger target announcement is declared, but no triggered ability on the rebuilt stack owes a target choice (CR 603.3d)."
+        );
+    }
+    // The sweep parks priority on the chooser and resets the pass count,
+    // exactly as it did live, where the lowering read both off.
+}
+
+/** CR 603.3d / 601.2c — the half of a target selection a spec can declare: a
+ *  TRIGGER announcing its targets on the lowered stack, with no pick made yet.
+ *  The rebuild re-raises it from the item (`raiseDeclaredTriggerTargetAnnouncement`),
+ *  so nothing of the prompt itself is lowered. Any other selection — a spell's
+ *  or an ability's (its object is not on the stack yet, CR 601.2c), a copy's
+ *  retarget, one partway through its picks — stays a dropped note: the rebuild
+ *  then has no selection pending, which `lowerDecision` refuses by candidate
+ *  list. */
+function lowerTriggerTargetAnnouncement(
+    state: GameState,
+    spec: ScenarioSpec,
+    dropped: string[]
+): void {
+    const pending = state.pendingTarget;
+    if (!pending) return;
+    const announcing =
+        pending.kind === "trigger" &&
+        spec.stack !== undefined &&
+        state.stack.some(
+            (item) =>
+                item.id === pending.cardInstanceId && item.targets === undefined
+        ) &&
+        (pending.priorSelected?.length ?? 0) === 0 &&
+        pending.selected.length === 0;
+    if (announcing) {
+        spec.triggerTargetAnnouncement = true;
+        return;
+    }
+    dropped.push(
+        `pendingTarget: a target selection is mid-flight — not lowered`
+    );
 }
 
 /** CR 611.2a — the expiry one lowered entry rebuilds with. An absent
@@ -3627,6 +3744,15 @@ export const CARD_STATE_ALLOWLIST = new Set<string>([
     "manaCommitted",
     "tapTriggerCommitted",
     "startedTurnUntapped",
+    // CR 702.33d / 603.4 / 601.2h — the cast facts a permanent kept from its
+    // spell, lowered by `lowerCard` into the `ScenarioCard` keys of the same
+    // name and re-stamped by `applyCastRecord`. Battlefield facts: off it the
+    // engine keeps them as last-known history nothing reads, and clears them
+    // before any re-entry (`resetBattlefieldTransientState`, CR 400.7).
+    "wasKicked",
+    "kickerPayments",
+    "unkickedCostPayments",
+    "notedManaSpentOnCast",
     // CR 106.4 / 605.1a / 605.4 / 122.6 / 701.43b (issue #3451) — the tap's
     // UNDO BOOKKEEPING. Six records, one class: each is written when a source
     // is tapped for mana and consumed by exactly one thing, the reversal of
@@ -4007,6 +4133,20 @@ function lowerCard(
         // an unlowered Rasputin Dreamweaver rebuilds with its upkeep
         // intervening-if reading FALSE on a board where it was true.
         if (card.startedTurnUntapped) entry.startedTurnUntapped = true;
+        // CR 702.33d / 603.4 / 601.2h — the cast facts kept from its spell.
+        // Without them a kicked creature's "if it was kicked" trigger
+        // rebuilds reading FALSE, and the trigger item it put on the stack,
+        // a spread of it, cannot be declared at all.
+        if (card.wasKicked) entry.wasKicked = true;
+        if (card.kickerPayments) {
+            entry.kickerPayments = { ...card.kickerPayments };
+        }
+        if (card.unkickedCostPayments) {
+            entry.unkickedCostPayments = { ...card.unkickedCostPayments };
+        }
+        if (card.notedManaSpentOnCast) {
+            entry.notedManaSpentOnCast = { ...card.notedManaSpentOnCast };
+        }
 
         if (card.faceDown) {
             if (card.isToken) {
@@ -4753,14 +4893,17 @@ export const STACK_DROPPED_PREFIX = "stack:";
  *     `targets`, `chosenX` → `x`, `abilityId`) plus `castOffSorceryTiming`,
  *     which is lowered for the reason its own spec field documents. A spell's
  *     `castFromZone`, its flag-shaped cast-mode markers
- *     (`SCENARIO_CAST_MODE_FLAGS`) and its cost-payment record
- *     (`castExiledCardIds`, `additionalSacrificeSnapshot`) are lowered too,
- *     spell-only (`STACK_SPELL_ALLOWLIST`).
+ *     (`SCENARIO_CAST_MODE_FLAGS`), its cost-payment record
+ *     (`castExiledCardIds`, `additionalSacrificeSnapshot`) and its Kicker
+ *     payment records (`kickerPayments`, `unkickedCostPayments`) are lowered
+ *     too, spell-only (`STACK_SPELL_ALLOWLIST`). The chosen modes
+ *     (`chosenModeIds`, `modeTargetCounts`) and the mana spent
+ *     (`notedManaSpent`) are lowered for every kind that carries them.
  *
  * NOT here, deliberately, and each one a refusal: `triggeredAbilityId` /
  * `triggerSourceId` / `triggerEvent` (a trigger is a later slice — and since
  * `placeTriggersOnStack` always writes `triggerEvent`, this line refuses one
- * with no special case for it), `isCopy`, `kickerPayments`, `chosenModeId`,
+ * with no special case for it), `isCopy`, `chosenModeId`,
  * `targetAmounts`, `illegalTargetSlots`, `castCopySnapshot`, `delayedEffects`,
  * `sourceLki`, and every other announcement field.
  *
@@ -4822,6 +4965,13 @@ const STACK_ITEM_ALLOWLIST = new Set<string>([
     "chosenX",
     "abilityId",
     "castOffSorceryTiming",
+    // CR 700.2a / 700.2b — the modes chosen as the object was put on the
+    // stack, and each mode instance's span of `targets`.
+    "chosenModeIds",
+    "modeTargetCounts",
+    // CR 601.2h / 602.2b — the mana spent to pay a spell's or an
+    // activated ability's cost.
+    "notedManaSpent",
     // CR 702.40a — the cast-time copy of `GameState.spellsCastThisTurn` the
     // preview shows next to Storm. Display only: no engine reader, and the live
     // tally it copies is what the spec carries (`stormCount`), so a rebuilt
@@ -4903,6 +5053,26 @@ function castModeFlagsOf(
     return flags;
 }
 
+/** CR 700.2a / 601.2h — the announcement facts every declared kind but a
+ *  keyword trigger may carry: the chosen modes with their target spans, and
+ *  the mana spent to pay the cost. Copied, so the rebuilt item never shares an
+ *  array or a record with the spec. */
+function announcedRecord(
+    entry: ScenarioStackItem
+): Pick<StackItem, "chosenModeIds" | "modeTargetCounts" | "notedManaSpent"> {
+    return {
+        ...(entry.chosenModeIds
+            ? { chosenModeIds: [...entry.chosenModeIds] }
+            : {}),
+        ...(entry.modeTargetCounts
+            ? { modeTargetCounts: [...entry.modeTargetCounts] }
+            : {}),
+        ...(entry.notedManaSpent
+            ? { notedManaSpent: { ...entry.notedManaSpent } }
+            : {}),
+    };
+}
+
 /** CR 601.2a / 601.2b — the keys only a SPELL item may carry and the `spell`
  *  entry lowers: its Cast Provenance (`castFromZone`, hand omitted) and the
  *  flag-shaped cast-mode markers its cast commit stamped (issue #10405 —
@@ -4915,6 +5085,10 @@ const STACK_SPELL_ALLOWLIST = new Set<string>([
     // `lowerCastExiled` / `lowerCostSnapshot`.
     "castExiledCardIds",
     "additionalSacrificeSnapshot",
+    // CR 702.33 / 702.33d — the Kicker payment records, lowered verbatim.
+    // An ability or a trigger carries its SOURCE's instead, a clone key.
+    "kickerPayments",
+    "unkickedCostPayments",
 ]);
 
 /**
@@ -5882,6 +6056,25 @@ function lowerStack(
                 : {}),
             ...(costSnapshot !== undefined
                 ? { additionalSacrificeSnapshot: costSnapshot }
+                : {}),
+            // CR 702.33 — a spell's Kicker payment records. An ability or a
+            // trigger carries its source's, declared on the source's entry.
+            ...(!isClone && !keyword && item.kickerPayments
+                ? { kickerPayments: { ...item.kickerPayments } }
+                : {}),
+            ...(!isClone && !keyword && item.unkickedCostPayments
+                ? { unkickedCostPayments: { ...item.unkickedCostPayments } }
+                : {}),
+            // CR 601.2h / 700.2a — the mana spent and the chosen modes, read at
+            // resolution.
+            ...(!keyword && item.notedManaSpent
+                ? { notedManaSpent: { ...item.notedManaSpent } }
+                : {}),
+            ...(!keyword && item.chosenModeIds
+                ? { chosenModeIds: [...item.chosenModeIds] }
+                : {}),
+            ...(!keyword && item.modeTargetCounts
+                ? { modeTargetCounts: [...item.modeTargetCounts] }
                 : {}),
         });
     });
@@ -7191,11 +7384,7 @@ export function specFromState(
             `pendingCompanionPay: a companion summon is mid-flight — not lowered`
         );
     }
-    if (state.pendingTarget) {
-        dropped.push(
-            `pendingTarget: a target selection is mid-flight — not lowered`
-        );
-    }
+    lowerTriggerTargetAnnouncement(state, spec, dropped);
     // `pendingChoices` (CR 608.2, issue #5525) is `lowerStack`'s: lowered as
     // the top object's resolution checkpoint, or a `pendingChoices` blocker.
     if (state.pendingTriggerBatch && state.pendingTriggerBatch.length > 0) {

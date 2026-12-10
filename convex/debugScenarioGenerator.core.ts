@@ -482,6 +482,9 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // stacks the engine can hold and no game could reach. It is CAPTURED from
     // a live position (`specFromState`) or hand-written in a blade entry.
     stack: "a declared stack must cohere with the board and the announcements that produced it — captured, never generated",
+    // CR 603.3d — a fact about the declared stack, captured with it.
+    triggerTargetAnnouncement:
+        "a target announcement belongs to a captured stack's trigger — captured with that stack, never generated",
 } as const satisfies Partial<Record<keyof ScenarioSpec, string>>;
 
 /** Signature of the injected LLM call: given a system prompt and the user's

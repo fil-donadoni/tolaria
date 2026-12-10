@@ -98,9 +98,11 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   for the Judge gate here, so the round's entries are used for a reading
   only after the owner has ruled on the sample.
 - **Supply.** A kind enters a round only where the sampled games ask it.
-  Bot-against-Bot games rarely ask `name-card` or `replacement-order`, and a
-  `submit-target` raised by a trigger is refused at lowering (the trigger on
-  the stack is not lowerable). A kind with no supply stays a hole for this
+  Bot-against-Bot games rarely ask `name-card` or `replacement-order`. A
+  trigger's `submit-target` lowers: the spec declares the pending announcement
+  (`triggerTargetAnnouncement`) and the trigger's kicker, mana and mode facts.
+  It is still refused when another fact on the stack has no spec field (an
+  evoked spell, issue #12014). A kind with no supply stays a hole for this
   route: the `must` tier is what covers it.
 
 ## An opening-hand round

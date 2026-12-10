@@ -409,6 +409,264 @@ describe("an evoked Solitude's cost-payment record lowers (CR 607.2q / 608.2h, i
     });
 });
 
+describe("a kicked spell's payment records lower (CR 702.33, issue #12196)", () => {
+    /** The Bot casts Thornscape Battlemage kicked with its {R} kicker through
+     *  the real cast pipeline; the opponent, holding a Bolt, decides whether
+     *  to respond. The cast commit writes the spell's `kickerPayments`. */
+    function kickedBattlemageOnTheStack(): { state: GameState; botId: string } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    {
+                        name: "Thornscape Battlemage",
+                        owner: "me",
+                        zone: "hand",
+                    },
+                    { name: "Forest", owner: "me" },
+                    { name: "Mountain", owner: "me", count: 3 },
+                    { name: "Mountain", owner: "opp" },
+                    { name: "Lightning Bolt", owner: "opp", zone: "hand" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [
+                {
+                    kind: "cast",
+                    card: "Thornscape Battlemage",
+                    by: "me",
+                    kickers: ["kicker-r"],
+                },
+            ]
+        );
+        expect(state.stack[0].kickerPayments).toEqual({ "kicker-r": 1 });
+        return { state, botId: state.players[1].id };
+    }
+
+    it("lowers instead of refusing stack-not-lowerable, and fingerprints the record", () => {
+        const { state, botId } = kickedBattlemageOnTheStack();
+        const [line] = stackFingerprint(state, seatsOf(state, botId));
+        expect(line).toContain("kicker{kicker-r=1}");
+        expectJudgeable(state, botId);
+    });
+
+    it("refuses a rebuild that LOST the record", () => {
+        const { state, botId } = kickedBattlemageOnTheStack();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const liveSeats = seatsOf(state, botId);
+        const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+        expect(
+            stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+        ).toBe(null);
+        delete (rebuilt.stack[0] as StackItem).kickerPayments;
+        expect(
+            stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+        ).toContain("stack index 0");
+    });
+});
+
+describe("a kicked permanent's trigger announcing its target lowers (CR 702.33 / 603.4, issue #12196)", () => {
+    /** The kicked Battlemage resolves; its "if it was kicked with its {R}
+     *  kicker" trigger goes on the stack carrying the permanent's kicker
+     *  facts (a spread of it), and the Bot owes the target announcement —
+     *  the `submit-target` decision the issue counted. */
+    function kickedBattlemageTrigger(): { state: GameState; botId: string } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    {
+                        name: "Thornscape Battlemage",
+                        owner: "me",
+                        zone: "hand",
+                    },
+                    { name: "Forest", owner: "me" },
+                    { name: "Mountain", owner: "me", count: 3 },
+                    { name: "Grizzly Bears", owner: "opp" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [
+                {
+                    kind: "cast",
+                    card: "Thornscape Battlemage",
+                    by: "me",
+                    kickers: ["kicker-r"],
+                },
+                { kind: "pass", seat: "opp" },
+            ]
+        );
+        return { state, botId: state.players[0].id };
+    }
+
+    it("the position is a target announcement with the trigger on the stack", () => {
+        const { state, botId } = kickedBattlemageTrigger();
+        const battlemage = state.players[0].battlefield.find(
+            (c) => c.card.id === getCardByName("Thornscape Battlemage").id
+        )!;
+        expect(battlemage.wasKicked).toBe(true);
+        expect(battlemage.kickerPayments).toEqual({ "kicker-r": 1 });
+        expect(state.stack).toHaveLength(1);
+        expect(state.stack[0].wasKicked).toBe(true);
+        const kinds = candidateMoves(state, botId).map((m) => m.kind);
+        expect(kinds.length).toBeGreaterThan(1);
+        expect(new Set(kinds)).toEqual(new Set(["submit-target"]));
+    });
+
+    it("lowers the permanent's kicker facts, and the trigger round-trips", () => {
+        const { state, botId } = kickedBattlemageTrigger();
+        const [line] = stackFingerprint(state, seatsOf(state, botId));
+        expect(line).toContain(" kicked kicker{kicker-r=1}");
+        expectJudgeable(state, botId);
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const entry = outcome.lowered.spec.cards.find(
+            (c) => c.name === "Thornscape Battlemage"
+        );
+        expect(entry?.wasKicked).toBe(true);
+        expect(entry?.kickerPayments).toEqual({ "kicker-r": 1 });
+    });
+
+    it("declares the announcement, and the rebuild raises the same prompt (CR 603.3d)", () => {
+        const { state, botId } = kickedBattlemageTrigger();
+        expect(state.pendingTarget?.kind).toBe("trigger");
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(outcome.lowered.spec.triggerTargetAnnouncement).toBe(true);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        expect(rebuilt.pendingTarget?.kind).toBe("trigger");
+        expect(rebuilt.pendingTarget?.cardInstanceId).toBe(rebuilt.stack[0].id);
+        expect(rebuilt.pendingTarget?.targetType).toBe(
+            state.pendingTarget?.targetType
+        );
+        expect(
+            candidateMoves(rebuilt, rebuilt.players[0].id).map((m) => m.kind)
+        ).toEqual(candidateMoves(state, botId).map((m) => m.kind));
+    });
+
+    it("refuses a rebuild whose trigger LOST the kicked flag", () => {
+        const { state, botId } = kickedBattlemageTrigger();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const liveSeats = seatsOf(state, botId);
+        const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+        delete (rebuilt.stack[0] as StackItem).wasKicked;
+        expect(
+            stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+        ).toContain("stack index 0");
+    });
+});
+
+describe("a modal spell's chosen modes lower (CR 700.2a, issue #12196)", () => {
+    /** The opponent casts Boros Charm choosing its damage mode; the Bot,
+     *  holding a Bolt, decides whether to respond. */
+    function borosCharmOnTheStack(): { state: GameState; botId: string } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    { name: "Boros Charm", owner: "opp", zone: "hand" },
+                    { name: "Mountain", owner: "opp" },
+                    { name: "Plains", owner: "opp" },
+                    { name: "Mountain", owner: "me" },
+                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "opp",
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [{ kind: "cast", card: "Boros Charm", by: "opp", target: "me" }]
+        );
+        expect(state.stack[0].chosenModeIds?.length).toBe(1);
+        return { state, botId: state.players[0].id };
+    }
+
+    it("lowers instead of refusing stack-not-lowerable, and fingerprints the modes", () => {
+        const { state, botId } = borosCharmOnTheStack();
+        const [line] = stackFingerprint(state, seatsOf(state, botId));
+        expect(line).toContain(
+            ` modes[${state.stack[0].chosenModeIds!.join("+")}]`
+        );
+        expectJudgeable(state, botId);
+    });
+
+    it("refuses a rebuild that LOST the modes", () => {
+        const { state, botId } = borosCharmOnTheStack();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const liveSeats = seatsOf(state, botId);
+        const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+        delete (rebuilt.stack[0] as StackItem).chosenModeIds;
+        expect(
+            stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+        ).toContain("stack index 0");
+    });
+});
+
+describe("a spell's cast-time mana record lowers (CR 601.2h, issue #12196)", () => {
+    /** The opponent casts Prismatic Ending (converge reads the colours of
+     *  mana spent) at the Bot's Llanowar Elves; the Bot, holding a Bolt,
+     *  decides whether to respond. */
+    function prismaticEndingOnTheStack(): { state: GameState; botId: string } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    { name: "Prismatic Ending", owner: "opp", zone: "hand" },
+                    { name: "Plains", owner: "opp", count: 2 },
+                    { name: "Llanowar Elves", owner: "me" },
+                    { name: "Mountain", owner: "me" },
+                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "opp",
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [
+                {
+                    kind: "cast",
+                    card: "Prismatic Ending",
+                    by: "opp",
+                    target: "Llanowar Elves",
+                    x: 1,
+                },
+            ]
+        );
+        expect(state.stack[0].notedManaSpent).toBeDefined();
+        return { state, botId: state.players[0].id };
+    }
+
+    it("lowers instead of refusing stack-not-lowerable, and fingerprints the record", () => {
+        const { state, botId } = prismaticEndingOnTheStack();
+        const [line] = stackFingerprint(state, seatsOf(state, botId));
+        expect(line).toContain(" mana{");
+        expectJudgeable(state, botId);
+    });
+
+    it("refuses a rebuild that LOST the record", () => {
+        const { state, botId } = prismaticEndingOnTheStack();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const liveSeats = seatsOf(state, botId);
+        const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+        delete (rebuilt.stack[0] as StackItem).notedManaSpent;
+        expect(
+            stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+        ).toContain("stack index 0");
+    });
+});
+
 describe("a stack the spec cannot declare is refused by item and field (issue #3514)", () => {
     it("names a trigger's field — `opp Powder Keg spell: triggerEvent`", () => {
         const { state, botId } = powderKegPosition();

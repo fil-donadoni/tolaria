@@ -210,6 +210,9 @@ const STORED: Required<ScenarioSpec> = {
             castOffSorceryTiming: true,
         },
     ],
+    // CR 603.3d (issue #12196) — a fact about the declared stack, carried and
+    // dropped with it.
+    triggerTargetAnnouncement: true,
     companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },
     // CR 400.11a — a seat's cards outside the game (the Wish pool).
     outsideGame: [{ name: "Lightning Bolt", owner: "me" }],
@@ -282,7 +285,9 @@ describe("scenario spec field ownership", () => {
             if (
                 key === "combat" ||
                 key === "continuousEffects" ||
-                key === "stack"
+                key === "stack" ||
+                // CR 603.3d — raised on the stack, so dropped with it.
+                key === "triggerTargetAnnouncement"
             ) {
                 expect(cleared[key]).toBeUndefined();
                 continue;
@@ -337,6 +342,9 @@ describe("scenario spec field ownership", () => {
             STORED
         );
         expect(renamed.stack).toBeUndefined();
+        // CR 603.3d (issue #12196) — the announcement goes with its stack: the
+        // builder throws on one with no trigger behind it.
+        expect(renamed.triggerTargetAnnouncement).toBeUndefined();
 
         // By SEAT too, not just by presence: `seedDeclaredStack` looks the
         // ability's source up on ONE battlefield.
@@ -509,14 +517,16 @@ describe("editing a scenario through the real form", () => {
     // `combat`, `continuousEffects` and `stack` are excluded for the reason
     // their own tests below state: they are the spec fields that REFERENCE the
     // card list, and this edit renames the card they name — so keeping any of
-    // them would save a row that cannot load.
+    // them would save a row that cannot load. `triggerTargetAnnouncement` goes
+    // with the stack it is raised on.
     it.each(
         SPEC_KEYS.filter(
             (key) =>
                 key !== "cards" &&
                 key !== "combat" &&
                 key !== "continuousEffects" &&
-                key !== "stack"
+                key !== "stack" &&
+                key !== "triggerTargetAnnouncement"
         )
     )("keeps `%s` across an edit", (key) => {
         expect(editAndSave()[key]).toEqual(STORED[key]);

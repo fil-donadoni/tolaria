@@ -293,6 +293,16 @@ export const scenarioCardValidator = v.object({
     // of the step and untapped since is untapped with the flag FALSE, and one
     // untapped then tapped since is tapped with it TRUE. Battlefield only.
     startedTurnUntapped: v.optional(v.boolean()),
+    // CR 702.33d / 603.4 — the cast facts a permanent keeps from the spell it
+    // was: kicked or not, the per-Kicker and the non-kicker additional-cost
+    // payment records (CR 702.33d), and the mana spent to cast it (CR 601.2h).
+    // Each is snapshotted from the stack item as the spell resolves, read by
+    // an "if it was kicked" intervening-if, and spread onto every ability and
+    // trigger the permanent puts on the stack. Battlefield only.
+    wasKicked: v.optional(v.boolean()),
+    kickerPayments: v.optional(v.record(v.string(), v.number())),
+    unkickedCostPayments: v.optional(v.record(v.string(), v.number())),
+    notedManaSpentOnCast: v.optional(v.record(v.string(), v.number())),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -862,6 +872,28 @@ export const scenarioStackItemValidator = v.object({
      *  alternative cost (`StackItem.additionalSacrificeSnapshot`), carried as
      *  data. See `scenarioCostSnapshotValidator`. */
     additionalSacrificeSnapshot: v.optional(scenarioCostSnapshotValidator),
+    /** `kind: "spell"` only — CR 702.33, how many times each Kicker cost was
+     *  paid, keyed by `KickerCost.id` (`StackItem.kickerPayments`), and its
+     *  sibling record for the paid additional costs that do not make the
+     *  spell kicked (CR 702.33d, `unkickedCostPayments`). Read at resolution
+     *  ("if this spell was kicked") and inherited by the permanent it
+     *  becomes. An ability or a trigger is not cast: its item carries its
+     *  source's records, which the source's own `cards` entry declares. */
+    kickerPayments: v.optional(v.record(v.string(), v.number())),
+    unkickedCostPayments: v.optional(v.record(v.string(), v.number())),
+    /** CR 601.2h / 602.2b — the type and amount of mana spent to pay
+     *  a spell's or an activated ability's cost (`StackItem.notedManaSpent`),
+     *  read at resolution ("note the type of mana spent") and kept by the
+     *  permanent a spell becomes. A cast trigger carries its spell's, as the
+     *  spread of it (CR 702.85a). */
+    notedManaSpent: v.optional(v.record(v.string(), v.number())),
+    /** CR 700.2a / 700.2b — the modes chosen as the spell, ability or trigger
+     *  was put on the stack, one id per mode instance in execution order
+     *  (`StackItem.chosenModeIds`), and the targets each instance owns
+     *  (`modeTargetCounts`, written when more than one instance was chosen).
+     *  Each instance's body runs at resolution in place of the object's own. */
+    chosenModeIds: v.optional(v.array(v.string())),
+    modeTargetCounts: v.optional(v.array(v.number())),
     /** `nth` for the ability's SOURCE permanent, read exactly as a target's is:
      *  the 0-based position among same-named permanents on `sourceSeat`'s
      *  battlefield. Omitted means 0. */
@@ -1340,6 +1372,13 @@ export const scenarioSpecValidator = v.object({
     // refuse only a BUILT board nobody can act in
     // (`assertLiveGameCanContinue`).
     stack: v.optional(v.array(scenarioStackItemValidator)),
+    // CR 603.3d / 601.2c — a triggered ability on the declared stack is still
+    // ANNOUNCING its targets: its controller owes the choice, and nobody has
+    // priority until it is made. The rebuild raises the announcement through
+    // the engine's own sweep (`raiseTriggerTargetSelection`), which re-derives
+    // the prompt from the item and the board; only an announcement with no
+    // pick made yet is declared. Absent means no target choice is owed.
+    triggerTargetAnnouncement: v.optional(v.boolean()),
     // CR 702.139c / ADR 0064 (issue #1392) — directly declare a companion
     // into a slot, bypassing the sideboard/maindeck auto-declare a
     // scenario's synthetic board never runs through. Mirrors
@@ -1425,6 +1464,13 @@ export type ScenarioCard = {
      *  controller's untap step began? Read by "if ~ started the turn untapped"
      *  upkeep triggers. Battlefield only; not derivable from `tapped`. */
     startedTurnUntapped?: boolean;
+    /** CR 702.33d / 603.4 — the cast facts the permanent kept from its spell
+     *  (`CardInstanceState` fields of the same names). Battlefield only; see
+     *  the validator's own note. */
+    wasKicked?: boolean;
+    kickerPayments?: Record<string, number>;
+    unkickedCostPayments?: Record<string, number>;
+    notedManaSpentOnCast?: Record<string, number>;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -1623,6 +1669,11 @@ export type ScenarioStackItem = {
     castFromZone?: "exile" | "graveyard" | "library" | "outsideGame";
     castExiled?: ScenarioExiledCardRef[];
     additionalSacrificeSnapshot?: ScenarioCostSnapshot;
+    kickerPayments?: Record<string, number>;
+    unkickedCostPayments?: Record<string, number>;
+    notedManaSpent?: Record<string, number>;
+    chosenModeIds?: string[];
+    modeTargetCounts?: number[];
     sourceNth?: number;
     resolution?: ScenarioResolutionCheckpoint;
 } & { [K in ScenarioCastModeFlag]?: boolean };
@@ -1897,6 +1948,9 @@ export type ScenarioSpec = {
      *  the loaders refuse only a built board nobody can act in
      *  (`assertLiveGameCanContinue`). */
     stack?: ScenarioStackItem[];
+    /** CR 603.3d / 601.2c — a trigger on the declared stack is announcing its
+     *  targets. See the validator's own note. */
+    triggerTargetAnnouncement?: boolean;
     companion?: { name: string; owner?: "me" | "opp"; used?: boolean };
     /** CR 400.11a — cards each seat owns outside the game (`owner` defaults
      *  to `"me"`), seeded into `PlayerState.outsideGame`. Omitted = none. */
@@ -2203,6 +2257,21 @@ function pickManaRecord(value: unknown): Record<string, number> | undefined {
         if (n !== undefined) pool[color] = n;
     }
     return Object.keys(pool).length > 0 ? pool : undefined;
+}
+
+/** CR 702.33d / 601.2h — a stored per-key count record (a Kicker payment
+ *  record, a mana-spent record), or `undefined` when it is not a record. Every
+ *  key is kept, unlike {@link pickManaRecord}: the record is a fact about what
+ *  was paid, never mana to seed, and an EMPTY one is kept too — "nothing was
+ *  spent" is a value the engine stores. A non-number entry is dropped. */
+function pickCountRecord(value: unknown): Record<string, number> | undefined {
+    if (!isRecord(value)) return undefined;
+    const record: Record<string, number> = {};
+    for (const [key, amount] of Object.entries(value)) {
+        const n = pickNumber(amount);
+        if (n !== undefined) record[key] = n;
+    }
+    return record;
 }
 
 /** CR 106.6 (issue #3460) — one seat's restricted-mana units, read fail-CLOSED:
@@ -2512,6 +2581,19 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "manaCommitted", pickBoolean(raw.manaCommitted));
     set(card, "tapTriggerCommitted", pickBoolean(raw.tapTriggerCommitted));
     set(card, "startedTurnUntapped", pickBoolean(raw.startedTurnUntapped));
+    // CR 702.33d / 601.2h — the permanent's cast facts.
+    set(card, "wasKicked", pickBoolean(raw.wasKicked));
+    set(card, "kickerPayments", pickCountRecord(raw.kickerPayments));
+    set(
+        card,
+        "unkickedCostPayments",
+        pickCountRecord(raw.unkickedCostPayments)
+    );
+    set(
+        card,
+        "notedManaSpentOnCast",
+        pickCountRecord(raw.notedManaSpentOnCast)
+    );
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -2801,15 +2883,48 @@ function normalizeStackItem(
         costSnapshot = normalizeCostSnapshot(raw.additionalSacrificeSnapshot);
         if (costSnapshot === undefined) return undefined;
     }
+    // CR 702.33 — the Kicker payment records, cast-only as well.
+    const kickerPayments = pickCountRecord(raw.kickerPayments);
+    const unkickedCostPayments = pickCountRecord(raw.unkickedCostPayments);
     if (
         kind !== "spell" &&
         (castFromZone !== undefined ||
             castModeFlags.length > 0 ||
             castExiled !== undefined ||
-            costSnapshot !== undefined)
+            costSnapshot !== undefined ||
+            kickerPayments !== undefined ||
+            unkickedCostPayments !== undefined)
     ) {
         return undefined;
     }
+    // CR 700.2a — chosen modes: a list of ids, and a span per instance. Present
+    // and malformed drops the row: a modal object rebuilt without its modes
+    // resolves the object's own body instead.
+    let chosenModeIds: string[] | undefined;
+    if (raw.chosenModeIds !== undefined) {
+        if (
+            !Array.isArray(raw.chosenModeIds) ||
+            !raw.chosenModeIds.every((id) => typeof id === "string")
+        ) {
+            return undefined;
+        }
+        chosenModeIds = [...(raw.chosenModeIds as string[])];
+    }
+    let modeTargetCounts: number[] | undefined;
+    if (raw.modeTargetCounts !== undefined) {
+        if (
+            !Array.isArray(raw.modeTargetCounts) ||
+            !raw.modeTargetCounts.every((n) => pickNumber(n) !== undefined)
+        ) {
+            return undefined;
+        }
+        modeTargetCounts = [...(raw.modeTargetCounts as number[])];
+    }
+    set(item, "kickerPayments", kickerPayments);
+    set(item, "unkickedCostPayments", unkickedCostPayments);
+    set(item, "notedManaSpent", pickCountRecord(raw.notedManaSpent));
+    set(item, "chosenModeIds", chosenModeIds);
+    set(item, "modeTargetCounts", modeTargetCounts);
     set(item, "castFromZone", castFromZone);
     for (const flag of castModeFlags) item[flag] = true;
     if (castExiled !== undefined && castExiled.length > 0) {
@@ -3377,6 +3492,11 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         ) {
             spec.stack = entries as ScenarioStackItem[];
         }
+    }
+    // CR 603.3d — meaningless without a stack to announce on, so dropped with
+    // it: the rebuild would throw on a flag with no trigger behind it.
+    if (spec.stack !== undefined && raw.triggerTargetAnnouncement === true) {
+        spec.triggerTargetAnnouncement = true;
     }
     if (isRecord(raw.companion)) {
         const name = pickString(raw.companion.name);
