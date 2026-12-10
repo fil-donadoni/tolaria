@@ -11,7 +11,11 @@ ADR 0185 (2026-11-22): § 7's budget counts root visits, and a kept tree
 carries across the Bot's consults, so a live decision depends on the game's
 history of consults, not only on its position, seed and clock; its
 Amendment I (2026-11-23, issue #10472) adds pondering, so a live decision
-also depends on how long the human took.
+also depends on how long the human took. Amended (2026-12-10, issue
+#11993): under a time cap, § 7's early stop counts as still to come the
+smaller of the iteration budget's remainder and what the clock allows at the
+search's measured rate, so a settled decision closes before its cap; an
+untimed search counts the budget alone, as before.
 
 ## Context
 
@@ -93,6 +97,9 @@ Concretely:
 7. **Difficulty = search budget.** `search(state, budget)` is parametric from
    day one; difficulty presets scale iterations/time. One engine, one knob.
    (ADR 0185: the iterations are ROOT VISITS, a kept subtree's included.)
+   Under a time cap the early stop reads the clock's iterations too
+   (`clockAwareRemaining`, issue #11993): a search the clock will end at a
+   few hundred iterations stops once its pick cannot change within those.
 
 ## Consequences
 

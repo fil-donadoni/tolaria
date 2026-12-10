@@ -442,6 +442,57 @@ describe("summarizeBotSearch", () => {
         expect(report).not.toHaveProperty("msPerIteration.first");
     });
 
+    // Issue #11993 — the time cap each early-stopped search left unused.
+    it("sums the cap each settled search left unused, and only theirs", () => {
+        const report = summarizeBotSearch(
+            "game1",
+            [
+                searched({
+                    stoppedBy: "settled",
+                    elapsedMs: 6000,
+                    budgetMs: 8300,
+                }),
+                searched({
+                    stoppedBy: "settled",
+                    elapsedMs: 300,
+                    budgetMs: 8300,
+                }),
+                // Not early stops: the clock and the iteration budget.
+                searched({
+                    stoppedBy: "time",
+                    elapsedMs: 8350,
+                    budgetMs: 8300,
+                }),
+                searched({
+                    stoppedBy: "iterations",
+                    elapsedMs: 2000,
+                    budgetMs: 8300,
+                }),
+                // A settled search with no cap has nothing to leave.
+                searched({ stoppedBy: "settled", elapsedMs: 100 }),
+            ],
+            DEVICE
+        );
+        // 2300 + 8000
+        expect(report["settled.unusedMs"]).toBe(10_300);
+    });
+
+    it("leaves the unused cap out when no settled search had one", () => {
+        const report = summarizeBotSearch(
+            "game1",
+            [
+                searched({ stoppedBy: "settled", elapsedMs: 100 }),
+                searched({
+                    stoppedBy: "time",
+                    elapsedMs: 8350,
+                    budgetMs: 8300,
+                }),
+            ],
+            DEVICE
+        );
+        expect(report).not.toHaveProperty("settled.unusedMs");
+    });
+
     it("says `mixed` when the game's consults ran at more than one preset", () => {
         const report = summarizeBotSearch(
             "game1",
@@ -467,6 +518,7 @@ describe("summarizeBotSearch", () => {
                     stoppedBy,
                     via: "inline",
                     idleMs: 4000,
+                    budgetMs: 8300,
                     ponder: { iterations: 300, kept: 40, ms: 9000 },
                 })
             )
