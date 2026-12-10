@@ -5271,6 +5271,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Guide of Souls",
+            "issue": 12319
+        },
+        {
+            "kind": "hand-tail",
             "key": "Guided Passage",
             "issue": 4333
         },
