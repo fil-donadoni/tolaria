@@ -382,6 +382,103 @@ export function choicePicksOnlyMoved(
     return !readsBindingElsewhere(script, choiceOp.bind, choiceOp.op);
 }
 
+/** Whether anything in `value` names `bind`, other than the `may-pay` Op's own
+ *  `bind` / `id` and the predicate of the one `if` that reads its answer. */
+function readsAnswerElsewhere(
+    value: unknown,
+    bind: string,
+    mayOp: EffectOp,
+    guard: EffectOp
+): boolean {
+    if (typeof value === "string") return namesBinding(value, bind);
+    if (Array.isArray(value)) {
+        return value.some((v) => readsAnswerElsewhere(v, bind, mayOp, guard));
+    }
+    if (!value || typeof value !== "object") return false;
+    const skip =
+        value === (mayOp as unknown)
+            ? ["bind", "id"]
+            : value === (guard as unknown)
+              ? ["predicate"]
+              : [];
+    return Object.entries(value as Record<string, unknown>).some(
+        ([k, v]) =>
+            !skip.includes(k) && readsAnswerElsewhere(v, bind, mayOp, guard)
+    );
+}
+
+/** Whether the cost-less `may-pay` `choice` guards ONLY a search of its
+ *  controller's own library — "you may search your library for a Goblin card,
+ *  reveal that card, put it into your hand, then shuffle": the script reads
+ *  the answer in ONE `if`, with no unpaid arm, and nowhere else; that `if`'s
+ *  paid arm holds one `search-library` choice over the controller's own
+ *  library (CR 701.23a) and nothing but what the sentence does with the find
+ *  — reveal it (CR 701.20a), move it, shuffle (CR 701.24a). Declining is the empty
+ *  search ("fail to find", CR 701.23b) minus the shuffle, so whatever makes
+ *  the empty answer dominated makes the decline dominated too; the shuffle is
+ *  the caller's to weigh. The choice must be the stack item controller's own.
+ *  Fails closed like the rest of this module. Pure. */
+export function mayPayGuardsOnlyALibrarySearch(
+    state: GameState,
+    choice: PendingChoice
+): boolean {
+    if (choice.kind !== "may-pay" || choice.cost) return false;
+    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    if (!item || item.controllerId !== choice.playerId) return false;
+    const script = resolvingEffectScript(item);
+    if (!script) return false;
+    const bind = unscopedBindingName(choice.choiceId);
+    const ops = flattenOps(script, []);
+    const mayOps = ops.filter((o) => o.op === "mayPay" && o.bind === bind);
+    const guards = ops.filter((o) => {
+        if (o.op !== "if") return false;
+        const predicate = o.predicate as Record<string, unknown>;
+        return (
+            predicate.binding === bind && Object.keys(predicate).length === 1
+        );
+    });
+    if (mayOps.length !== 1 || guards.length !== 1) return false;
+    const guard = guards[0] as EffectOp & {
+        then: readonly EffectOp[];
+        else?: readonly EffectOp[];
+    };
+    if ((guard.else ?? []).length > 0) return false;
+    if (readsAnswerElsewhere(script, bind, mayOps[0], guard)) return false;
+    const searches = guard.then.filter((o) => o.op === "choice");
+    if (searches.length !== 1) return false;
+    const search = searches[0] as EffectOp & {
+        kind?: string;
+        zone?: string;
+        player?: string;
+        zoneOwnerId?: unknown;
+        bind: string;
+    };
+    if (
+        search.kind !== "search-library" ||
+        search.zone !== "library" ||
+        search.player !== "controller" ||
+        search.zoneOwnerId !== undefined
+    ) {
+        return false;
+    }
+    return guard.then.every((o) => {
+        if (o === search) return true;
+        const shape = o as {
+            cards?: { ref?: unknown };
+            action?: unknown;
+            player?: unknown;
+        };
+        if (o.op === "reveal" || o.op === "moveZone") {
+            return shape.cards?.ref === search.bind;
+        }
+        return (
+            o.op === "libraryLook" &&
+            shape.action === "shuffle" &&
+            shape.player === "controller"
+        );
+    });
+}
+
 /** The ops of a `then` / `else` branch that end the game against the script's
  *  controller (CR 104.3e). */
 const losesForController = (ops: readonly EffectOp[] | undefined): boolean =>

@@ -91,7 +91,13 @@ import {
     isLandDropOpen,
     LAND_LIGHT_LANDS_IN_PLAY,
 } from "./asEntersDiscard";
-import { isLegalNamedCard } from "../pendingChoiceSubmit";
+import { applyMayPaySubmit, isLegalNamedCard } from "../pendingChoiceSubmit";
+import { cloneGameState } from "../clone";
+import { knownLibraryIndices } from "../libraryKnownRuns";
+import {
+    computeLibraryTopLookedAtPlayers,
+    computeLibraryTopRevealedPlayers,
+} from "../libraryReveal";
 import { nameSoughtInHandOf, type NameSeekingBoard } from "./handSoughtName";
 import {
     nameLockScopeForHead,
@@ -139,6 +145,7 @@ import {
     choicePicksADiscard,
     choicePicksOnlyMoved,
     declineLosesGame,
+    mayPayGuardsOnlyALibrarySearch,
     searchFindDestination,
 } from "./searchDestination";
 import { DEFAULT_EVAL_WEIGHTS } from "./evalWeights";
@@ -461,10 +468,64 @@ const mayPayAnswers: ChoiceCandidateGenerator = (state, choice) => {
  *  engine still accepts it, and a human is still offered it. */
 const mayPayCandidates: ChoiceCandidateGenerator = (state, choice) => {
     const out = mayPayAnswers(state, choice);
-    return out.length > 1 && declineLosesGame(state, choice)
+    return out.length > 1 &&
+        (declineLosesGame(state, choice) ||
+            declineForgoesADominatedFind(state, choice))
         ? out.filter((c) => c.key !== "may-pay:no")
         : out;
 };
+
+/** Whether declining the cost-less `may-pay` `choice` forgoes nothing but a
+ *  library search whose empty answer is dominated (CR 701.23b,
+ *  {@link failToFindIsDominated}) — "you may search your library for a Goblin
+ *  card, reveal it, put it into your hand, then shuffle".
+ *
+ *  The decline is that empty answer by another route: the may-pay guards only
+ *  the search ({@link mayPayGuardsOnlyALibrarySearch}), so declining differs
+ *  from finding nothing by the shuffle alone (CR 701.24a). The shuffle costs
+ *  the decliner only an order they know, so a library holding any position the
+ *  decliner knows keeps the decline. Otherwise the accept is applied through
+ *  the real resolver on a copy, and the search it raises is asked the same
+ *  question the `search-library` node asks itself. Left in, the decline splits
+ *  the visits of a pure gain, and the root reads the two as tied within
+ *  `outcomeEps`, settled on the subtree margin's noise.
+ *
+ *  Search-side only, like `declineLosesGame`: the decline stays legal. */
+function declineForgoesADominatedFind(
+    state: GameState,
+    choice: PendingChoice
+): boolean {
+    const head = state.pendingChoices?.[0];
+    if (
+        head?.choiceId !== choice.choiceId ||
+        head.stackItemId !== choice.stackItemId
+    ) {
+        return false;
+    }
+    if (!mayPayGuardsOnlyALibrarySearch(state, choice)) return false;
+    const decliner = getPlayer(state, choice.playerId);
+    const topKnown =
+        computeLibraryTopRevealedPlayers(state).has(decliner.id) ||
+        computeLibraryTopLookedAtPlayers(state).has(decliner.id);
+    if (knownLibraryIndices(decliner.library, decliner.id, topKnown).length) {
+        return false;
+    }
+    const probe = cloneGameState(state);
+    try {
+        applyMayPaySubmit(probe, { playerId: choice.playerId, accept: true });
+    } catch {
+        return false;
+    }
+    const raised = probe.pendingChoices?.[0];
+    if (
+        raised?.kind !== "search-library" ||
+        raised.stackItemId !== choice.stackItemId ||
+        raised.playerId !== choice.playerId
+    ) {
+        return false;
+    }
+    return searchFailToFindIsDominated(probe, raised);
+}
 
 /** `number-pick` (CR 107.1c / 107.3f, issues #1701 / #1421): a NUMERIC
  *  nomination — "pay any amount of mana", "you may pay {X}", "choose a
@@ -1116,15 +1177,10 @@ const outsideGamePickCandidates: ChoiceCandidateGenerator = (state, choice) => {
  *  choice (`count: 1`) has no legal empty answer and gets none. */
 const searchLibraryCandidates: ChoiceCandidateGenerator = (state, choice) => {
     const searcherId = choice.playerId;
-    const zoneOwner = getPlayer(state, choice.zoneOwnerId ?? searcherId);
-
-    // The eligible pool, recomputed against the CURRENT world (the allow-list
-    // was precomputed when the choice was raised; a determinization may have
-    // moved one of those cards out of the library — see `determinize`).
-    const allow = choice.candidateIds ? new Set(choice.candidateIds) : null;
-    const pool = allow
-        ? zoneOwner.library.filter((c) => allow.has(c.id))
-        : zoneOwner.library;
+    const { zoneOwner, pool, destination, ranked } = rankSearchPool(
+        state,
+        choice
+    );
 
     const submit = (cards: CardInstanceState[]): Move => ({
         kind: "resolution-choice",
@@ -1158,55 +1214,6 @@ const searchLibraryCandidates: ChoiceCandidateGenerator = (state, choice) => {
     // — and the throw would escape the search. Emit no pick at all instead (the
     // "fail to find" branch above already stands when CR 701.23b admits it).
     if (take < getPendingChoiceMin(choice.count)) return out;
-
-    // Rank by worth, breaking ties on stable identity so the ordering — and
-    // therefore the emitted candidate set — is world-order independent.
-    //
-    // The worth is DESTINATION-AWARE (issue #3041), and it has to be here and
-    // not only in the prior: this ranking is also the top-K ADMISSION gate, so
-    // a destination-blind worth can prune every graveyard-relevant find out of
-    // the answer set of a graveyard-bound search, and a candidate that was
-    // never emitted is one no amount of reward can choose. Derived once per
-    // node — it is a read over the SOURCE's script, identical for every card in
-    // the pool.
-    const destination = searchFindDestination(state, choice);
-    // Node-invariant, so it is derived ONCE for the whole pool rather than per
-    // card: the recursion half of the graveyard reach gate is a PLAYER-level
-    // predicate that scans a hand and a battlefield, and paying it per pool
-    // card made a graveyard-bound node 3.6x the cost of a hand-bound one
-    // (measured in review of PR #3077). Skipped entirely for every other
-    // destination — the pricing never asks.
-    const pricing = {
-        destination,
-        handNeed: true,
-        ...(destination === "graveyard"
-            ? // CR 400.7 — the find lands in its OWNER's graveyard, which for
-              // every shipped search is the searcher's own.
-              {
-                  recursionAccess: graveyardRecursionAccessFor(
-                      state,
-                      zoneOwner.id
-                  ),
-              }
-            : {}),
-    };
-    const ranked = pool
-        .map((card) => ({
-            card,
-            identity: stableCardIdentity(card),
-            worth: libraryTargetWorth(
-                state,
-                searcherId,
-                card,
-                undefined,
-                pricing
-            ),
-        }))
-        .sort(
-            (a, b) =>
-                b.worth - a.worth ||
-                (a.identity < b.identity ? -1 : a.identity > b.identity ? 1 : 0)
-        );
 
     const categories = choice.categories;
     // CR 701.23a (issue #6475) — a pairwise-DISTINCT search ("with different
@@ -1281,6 +1288,93 @@ const searchLibraryCandidates: ChoiceCandidateGenerator = (state, choice) => {
     }
     return out;
 };
+
+/** The eligible pool of a live `search-library` choice, ranked by worth at the
+ *  find's destination — the one ranking the candidate set and the dominance
+ *  read below both take. */
+function rankSearchPool(state: GameState, choice: PendingChoice) {
+    const searcherId = choice.playerId;
+    const zoneOwner = getPlayer(state, choice.zoneOwnerId ?? searcherId);
+
+    // The eligible pool, recomputed against the CURRENT world (the allow-list
+    // was precomputed when the choice was raised; a determinization may have
+    // moved one of those cards out of the library — see `determinize`).
+    const allow = choice.candidateIds ? new Set(choice.candidateIds) : null;
+    const pool = allow
+        ? zoneOwner.library.filter((c) => allow.has(c.id))
+        : zoneOwner.library;
+
+    // Rank by worth, breaking ties on stable identity so the ordering — and
+    // therefore the emitted candidate set — is world-order independent.
+    //
+    // The worth is DESTINATION-AWARE (issue #3041), and it has to be here and
+    // not only in the prior: this ranking is also the top-K ADMISSION gate, so
+    // a destination-blind worth can prune every graveyard-relevant find out of
+    // the answer set of a graveyard-bound search, and a candidate that was
+    // never emitted is one no amount of reward can choose. Derived once per
+    // node — it is a read over the SOURCE's script, identical for every card in
+    // the pool.
+    const destination = searchFindDestination(state, choice);
+    // Node-invariant, so it is derived ONCE for the whole pool rather than per
+    // card: the recursion half of the graveyard reach gate is a PLAYER-level
+    // predicate that scans a hand and a battlefield, and paying it per pool
+    // card made a graveyard-bound node 3.6x the cost of a hand-bound one
+    // (measured in review of PR #3077). Skipped entirely for every other
+    // destination — the pricing never asks.
+    const pricing = {
+        destination,
+        handNeed: true,
+        ...(destination === "graveyard"
+            ? // CR 400.7 — the find lands in its OWNER's graveyard, which for
+              // every shipped search is the searcher's own.
+              {
+                  recursionAccess: graveyardRecursionAccessFor(
+                      state,
+                      zoneOwner.id
+                  ),
+              }
+            : {}),
+    };
+    const ranked = pool
+        .map((card) => ({
+            card,
+            identity: stableCardIdentity(card),
+            worth: libraryTargetWorth(
+                state,
+                searcherId,
+                card,
+                undefined,
+                pricing
+            ),
+        }))
+        .sort(
+            (a, b) =>
+                b.worth - a.worth ||
+                (a.identity < b.identity ? -1 : a.identity > b.identity ? 1 : 0)
+        );
+    return { zoneOwner, pool, destination, ranked };
+}
+
+/** Whether the empty answer to the live `search-library` `choice` is
+ *  dominated by its best find ({@link failToFindIsDominated}), read whatever
+ *  the choice's count admits. */
+function searchFailToFindIsDominated(
+    state: GameState,
+    choice: PendingChoice
+): boolean {
+    const { zoneOwner, pool, destination, ranked } = rankSearchPool(
+        state,
+        choice
+    );
+    const take = Math.min(getPendingChoiceMax(choice.count), pool.length);
+    if (take <= 0) return false;
+    return failToFindIsDominated(state, choice, {
+        destination,
+        zoneOwnerIsSearcher: zoneOwner.id === choice.playerId,
+        libraryAfterFind: zoneOwner.library.length - take,
+        bestFindWorth: ranked[0]?.worth ?? 0,
+    });
+}
 
 /** CR 701.23b — is "fail to find" DOMINATED by the best find (issue #6761)?
  *
