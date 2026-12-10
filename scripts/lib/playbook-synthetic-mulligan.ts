@@ -1,6 +1,6 @@
 // `bun run playbook:synthetic plan --deck <id>` — a round of opening hands
-// (issue #12023, parent PRD issue #12020): hands dealt from ONE named deck's
-// list, each written as a mulligan position (issue #12022) with its
+// (issue #12023): hands dealt from ONE named deck's
+// list, each written as a mulligan position (`mulliganPosition`) with its
 // candidates, for the model to rule with that deck's Deck Primer.
 //
 // THE DEAL. A hand is always seven cards (CR 103.5, the London mulligan: a

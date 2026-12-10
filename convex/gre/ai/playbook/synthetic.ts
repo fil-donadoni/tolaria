@@ -28,7 +28,7 @@
 // libraries are counts, and both decklists are granted, as the Brain's
 // search is granted them in play (`DIFFICULTY_KNOWS_OPPONENT`).
 //
-// AN OPENING HAND (issue #12023). A dealt hand of a named deck is a mulligan
+// AN OPENING HAND. A dealt hand of a named deck is a mulligan
 // question (`./mulligan`): no game, no Move to resolve. It is rendered here
 // (`syntheticJudgePositionOf`): the seat's board as any position's, headed by
 // the window — play or draw, the mulligans taken, what is decided — and its
