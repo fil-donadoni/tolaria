@@ -60,7 +60,13 @@ export type UnlessPaymentIR =
           readonly minTotalPower: number;
       }
     /** CR 400.7 — "return a land you control to its owner's hand". */
-    | { readonly kind: "return"; readonly filter: PermanentFilter }
+    | {
+          readonly kind: "return";
+          readonly filter: PermanentFilter;
+          /** The printed object, "a non-Lair land you control" — the prompt
+           *  names it. */
+          readonly object: string;
+      }
     /** CR 118.12a — "return a basic land card from your graveyard to your
      *  hand": one card of the payer's choice from their own graveyard. */
     | {
@@ -74,7 +80,7 @@ const PAY = /^pay (\{.+\})$/;
 const SACRIFICE_TOTAL_POWER =
     /^sacrifice any number of (.+) with total power (\d+) or greater$/;
 const SACRIFICE_ONE = /^sacrifice an? (.+)$/;
-const RETURN_ONE = /^return an? (.+) to its owner's hand$/;
+const RETURN_ONE = /^return (an? (.+)) to its owner's hand$/;
 /** CR 205.2a — "discard a creature card": one card type word, nothing else. */
 const DISCARD_TYPED = /^discard (an? (\S+) card)$/;
 const RETURN_FROM_GRAVEYARD =
@@ -189,16 +195,20 @@ export function readUnlessPayment(
         // The payer returns a permanent THEY control; the cost leg's pool is
         // the payer's own battlefield, so "you control" is the leg itself and
         // is checked, then dropped from the filter.
-        const descriptor = descriptorRule.run(back[1]!, ctx);
+        const descriptor = descriptorRule.run(back[2]!, ctx);
         if (!descriptor.ok) return descriptor;
         const { controller, ...rest } = descriptor.value;
         if (controller !== "you")
             return fail("a return cost returns permanents you control", span);
         if (rest.plural === true)
-            return fail(`"${back[1]}" disagrees in number`, span);
+            return fail(`"${back[2]}" disagrees in number`, span);
         const filter = permanentFilterFromDescriptor(rest);
         if (!filter.ok) return filter;
-        return ok({ kind: "return" as const, filter: filter.value });
+        return ok({
+            kind: "return" as const,
+            filter: filter.value,
+            object: back[1]!,
+        });
     }
 
     return fail(`"${span}" is not an unless-payment this grammar reads`, span);
@@ -267,7 +277,7 @@ export function unlessPaymentPrompt(
             case "sacrifice-total-power":
                 return `Sacrifice creatures with total power ${payment.minTotalPower} or greater`;
             case "return":
-                return "Return a permanent you control to its owner's hand";
+                return `Return ${payment.object} to its owner's hand`;
             case "return-from-graveyard":
                 return `Return ${payment.object} from your graveyard to your hand`;
         }

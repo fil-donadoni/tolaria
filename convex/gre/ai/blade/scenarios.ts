@@ -3285,6 +3285,35 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4010. Discriminating pair for the provoke entry: only the target changed.",
     },
     {
+        // CR 118.12a — a Lair's enter trigger: "sacrifice it unless you return
+        // a non-Lair land you control to its owner's hand". Returning the
+        // basic costs a land drop already spent and keeps the Lair on the
+        // battlefield; declining loses the land outright.
+        label: "return-or-sacrifice land: returns a basic land to keep the entering Lair",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Crosis's Catacombs", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            libraryCount: 20,
+        },
+        setup: [
+            { kind: "play-land", card: "Crosis's Catacombs" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "may-pay", accept: false }],
+        },
+        note: "Issue #12180. Minimal form of an owner-reviewed decline (Crosis's Catacombs sacrificed with a basic Island to return). Declining puts the Lair in the graveyard; accepting returns the Island to hand, to be replayed as next turn's land drop, and keeps the three-colour land.",
+    },
+    {
         // CR 603.3d — two legal targets raise a real choice as the trigger goes
         // on the stack: the one that dies in the block, not the one that kills
         // the attacker.
