@@ -23,3 +23,12 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // creature enters and whenever an opponent draws a card".
     9787,
 ];
+
+/**
+ * How many triggers card files still author as a raw `TriggeredAbility` — a
+ * factory call or a hand-written `matches` — instead of a Trigger Descriptor
+ * (ADR 0182 §1). The per-set migration lowers it to zero, and then the
+ * authored `triggeredAbilities` key leaves the Card Definition (§8). A raise
+ * is a new raw trigger, which is a descriptor instead.
+ */
+export const UNMIGRATED_TRIGGER_COUNT = 748;

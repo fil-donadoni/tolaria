@@ -11,10 +11,15 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { getAllCards } from "../catalogue";
+import {
+    getAllCards,
+    getAllCatalogueCards,
+    getAllRawCards,
+} from "../catalogue";
 import { collectSetFiles } from "../../../scripts/lib/divergence-markers";
 import {
     auditTriggerEscapes,
+    classifyPerimeter,
     countRuntimeEscapes,
     scanTriggerEscapeSites,
     type RuntimeTriggerEscapes,
@@ -22,6 +27,7 @@ import {
 import {
     TRIGGER_ESCAPE_COUNT,
     TRIGGER_ESCAPE_OPEN_ISSUES,
+    UNMIGRATED_TRIGGER_COUNT,
 } from "./triggerEscapes.census";
 
 const SETS_DIR = path.resolve(__dirname, "../sets");
@@ -38,6 +44,19 @@ function catalogueRuntime(): RuntimeTriggerEscapes[] {
     return getAllCards()
         .map((card) => ({ card: card.name, ...countRuntimeEscapes(card) }))
         .filter((r) => r.narrow + r.headless > 0);
+}
+
+/** Every perimeter trigger of the expanded catalogue — hand-written cards
+ *  against the raw definition their file declares, compiled rows against
+ *  nothing (their file is JSON). */
+function cataloguePerimeter() {
+    const raw = new Map(getAllRawCards().map((c) => [c.id, c] as const));
+    return getAllCatalogueCards().flatMap((card) =>
+        classifyPerimeter(raw.get(card.id), card).map((t) => ({
+            ...t,
+            card: card.name,
+        }))
+    );
 }
 
 /** A card file's lines, for the scanner fixtures below. */
@@ -139,5 +158,51 @@ describe("trigger escape census (ADR 0182 §5)", () => {
                 { narrow: 0, headless: 1 }
             )
         ).toEqual([]);
+    });
+});
+
+describe("the trigger perimeter (ADR 0182 §7)", () => {
+    it("every trigger a card carries exposes a head, or is counted", () => {
+        const unheaded = cataloguePerimeter()
+            .filter((t) => t.class === "unheaded")
+            .map((t) => `${t.card}: ${t.slot} trigger "${t.id}"`);
+        expect(
+            [...new Set(unheaded)],
+            "Triggers the expansion built with no Trigger Head. A keyword expander, a grant " +
+                "template, a Class section, a station striation or a back face builds its " +
+                "triggers through `resolveCompiledTrigger` (ADR 0182 §2), never a factory " +
+                "call or a hand-built `matches`; one that cannot use a head is a declared " +
+                "escape with its marker and issue (§4–§5)."
+        ).toEqual([]);
+    });
+
+    it("the triggers card files still author are the count the census records", () => {
+        const authored = cataloguePerimeter().filter(
+            (t) => t.class === "authored"
+        ).length;
+        expect(
+            authored,
+            "the count of raw `TriggeredAbility` values card files author moved: change " +
+                "`UNMIGRATED_TRIGGER_COUNT` in `triggerEscapes.census.ts` in the same diff " +
+                "(the migration lowers it; a new raw trigger is a descriptor instead)."
+        ).toBe(UNMIGRATED_TRIGGER_COUNT);
+    });
+
+    it("reds a trigger the expansion built with no head", () => {
+        const own = { id: "own", matches: () => true };
+        const built = { id: "built", matches: () => true };
+        const headed = { id: "headed", head: { kind: "cycled" } };
+        const raw = { triggeredAbilities: [own] };
+        const expanded = {
+            triggeredAbilities: [own, built],
+            backFace: { triggeredAbilities: [headed] },
+        };
+        expect(
+            classifyPerimeter(raw, expanded).map((t) => [t.slot, t.id, t.class])
+        ).toEqual([
+            ["own", "own", "authored"],
+            ["own", "built", "unheaded"],
+            ["back", "headed", "head"],
+        ]);
     });
 });
