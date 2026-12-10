@@ -18,6 +18,15 @@
 //     (`max-plies`, a search error) is a game nobody won, and its positions
 //     are dropped whole.
 //
+// Every decision is also COUNTED under the kind of the move the Bot played
+// (`byKind`, issue #12173): how many the game asked, how many became
+// positions, why the rest did not, and — on a `stack-not-lowerable` refusal —
+// which field blocked the stack. At a pending choice every candidate is of
+// that kind, so this is the supply a hole round (`plan --kind`) draws on, and
+// a kind with none says whether the decks never ask it or the lowering
+// refuses it. It counts an undecided game's decisions too: the reason a
+// kind is missing is the same in a game nobody won.
+//
 // A game on the exam side of the split (`playbookSideOfGame`) is never
 // played: its id is computed first and the game is skipped, so no position
 // of it exists to be judged.
@@ -51,6 +60,62 @@ export type SyntheticGameSpec = {
 /** Why a decision yielded no position. */
 export type SyntheticSkip = VerdictRefusalKind | "single-candidate" | "no-move";
 
+/** What one move kind's decisions came to in one game. */
+export type SyntheticKindTally = {
+    /** Decisions whose played move was of the kind. */
+    decisions: number;
+    /** Of those, the ones that became positions (before the decided-game
+     *  filter: an undecided game's are counted, never kept). */
+    positions: number;
+    skipped: Partial<Record<SyntheticSkip, number>>;
+    /** `stack-not-lowerable` refusals by blocking field (`triggerEvent`,
+     *  `pendingTriggerBatch`, `target:<type>`, …): one count per refusal
+     *  and field. */
+    blockers?: Record<string, number>;
+};
+
+/** The kind a decision with no move is counted under. */
+export const NO_MOVE_KIND = "none";
+
+/** One game's decision counts: its skips, and every decision under the kind
+ *  of the move played. */
+export type SyntheticTallies = {
+    skipped: Partial<Record<SyntheticSkip, number>>;
+    byKind: Record<string, SyntheticKindTally>;
+};
+
+export function emptySyntheticTallies(): SyntheticTallies {
+    return { skipped: {}, byKind: {} };
+}
+
+/** Count one decision of move kind `kind`: kept as a position, or skipped
+ *  for `outcome` — with, on a `stack-not-lowerable`, the blockers the
+ *  lowering named. Every decision lands under exactly one kind and one
+ *  outcome, so a kind's positions and skips sum to its decisions. */
+export function countDecision(
+    tallies: SyntheticTallies,
+    kind: string,
+    outcome: "position" | SyntheticSkip,
+    blockers: readonly { field: string }[] = []
+): void {
+    const tally = (tallies.byKind[kind] ??= {
+        decisions: 0,
+        positions: 0,
+        skipped: {},
+    });
+    tally.decisions++;
+    if (outcome === "position") {
+        tally.positions++;
+        return;
+    }
+    tallies.skipped[outcome] = (tallies.skipped[outcome] ?? 0) + 1;
+    tally.skipped[outcome] = (tally.skipped[outcome] ?? 0) + 1;
+    for (const { field } of blockers) {
+        tally.blockers ??= {};
+        tally.blockers[field] = (tally.blockers[field] ?? 0) + 1;
+    }
+}
+
 export type SyntheticGameOutcome = {
     gameId: string;
     side: "playbook" | "exam";
@@ -60,6 +125,8 @@ export type SyntheticGameOutcome = {
     decisions: number;
     positions: SyntheticPosition[];
     skipped: Partial<Record<SyntheticSkip, number>>;
+    /** Every decision of the game, by the kind of the move played. */
+    byKind: Record<string, SyntheticKindTally>;
 };
 
 const SEAT_A = "A";
@@ -112,6 +179,7 @@ export function playSyntheticGame(
             decisions: 0,
             positions: [],
             skipped: {},
+            byKind: {},
         };
     }
     const decks = new Map([
@@ -119,10 +187,7 @@ export function playSyntheticGame(
         [SEAT_B, { own: spec.deckB, other: spec.deckA }],
     ]);
     const positions: SyntheticPosition[] = [];
-    const skipped: Partial<Record<SyntheticSkip, number>> = {};
-    const skip = (why: SyntheticSkip) => {
-        skipped[why] = (skipped[why] ?? 0) + 1;
-    };
+    const tallies = emptySyntheticTallies();
     let seq = 0;
     const observing: typeof search = (
         position,
@@ -142,7 +207,7 @@ export function playSyntheticGame(
         );
         const at = seq++;
         if (!move) {
-            skip("no-move");
+            countDecision(tallies, NO_MOVE_KIND, "no-move");
             return move;
         }
         const seat = decks.get(playerId);
@@ -153,14 +218,15 @@ export function playSyntheticGame(
             describeMove(move, position)
         );
         if (!out.ok) {
-            skip(out.kind);
+            countDecision(tallies, move.kind, out.kind, out.blockers);
             return move;
         }
         const { spec: lowered, candidates, botPickIndex } = out.lowered;
         if (candidates.length < 2) {
-            skip("single-candidate");
+            countDecision(tallies, move.kind, "single-candidate");
             return move;
         }
+        countDecision(tallies, move.kind, "position");
         positions.push({
             positionId: `${gameId}#${at}`,
             gameId,
@@ -205,6 +271,7 @@ export function playSyntheticGame(
         reason: result.reason,
         decisions: seq,
         positions: decided ? positions : [],
-        skipped,
+        skipped: tallies.skipped,
+        byKind: tallies.byKind,
     };
 }
