@@ -1,6 +1,8 @@
 // Issue #9500 — battlefield grouping by attack destination and the hover
 // preview dock side the board requests per row. Harness mirrors
 // `board-battlefield-grouping-preference.test.tsx`.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
 import type { CardInstance, Player } from "~/types/game";
@@ -63,17 +65,8 @@ vi.mock("../spatial-zone", () => ({
 }));
 
 vi.mock("../board-battlefield-card", () => ({
-    default: ({
-        card,
-        previewDockSide,
-    }: {
-        card: CardInstance;
-        previewDockSide?: "left";
-    }) => (
-        <div
-            data-testid={`card-${card.id}`}
-            data-preview-dock-side={previewDockSide}
-        />
+    default: ({ card }: { card: CardInstance }) => (
+        <div data-testid={`card-${card.id}`} />
     ),
 }));
 
@@ -177,25 +170,20 @@ describe("battlefield grouping by attack destination (issue #9500)", () => {
 
 // Issue #9500 — the back row's right block (noncreature, nonland) sits under
 // the right-edge hover dock, so the board asks the preview to dock left.
-describe("hover preview dock side per row (issue #9500)", () => {
-    it("a planeswalker / noncreature artifact asks for the left dock; creatures and lands do not", () => {
+describe("no static preview-dock tagging (issue #10463)", () => {
+    it("battlefield cards carry no preview-dock-side request", () => {
         renderBoard(
             makePlayer([
                 card("pw", "def-pw", ["Planeswalker"]),
                 card("rock", "def-rock", ["Artifact"]),
-                card("bear", "def-bear", ["Creature"]),
-                card("land", "def-land", ["Land"]),
-                card("golem", "def-golem", ["Artifact", "Creature"]),
             ])
         );
-        const side = (id: string) =>
-            screen
-                .getByTestId(`card-${id}`)
-                .getAttribute("data-preview-dock-side");
-        expect(side("pw")).toBe("left");
-        expect(side("rock")).toBe("left");
-        expect(side("bear")).toBeNull();
-        expect(side("land")).toBeNull();
-        expect(side("golem")).toBeNull();
+        expect(document.querySelector("[data-preview-dock-side]")).toBeNull();
+        expect(
+            readFileSync(
+                resolve(__dirname, "../board-battlefield-card.tsx"),
+                "utf8"
+            )
+        ).not.toMatch(/preview-?[dD]ock-?[sS]ide|previewDockSide/);
     });
 });

@@ -36,8 +36,8 @@ import { previewSurfaceIsolationProps } from "./preview-surface-isolation";
 const VIEWPORT_PAD = 8;
 
 type CardPreviewDockProps = CardPreviewBodyProps & {
-    /** Edge the dock is docked to (issue #8955): `left` when the hovered card
-     *  sits in the right band, so the dock never covers it. Default `right`. */
+    /** Edge the dock is docked to (issues #8955, #10463): `right` only when the
+     *  left dock would cover the hovered card. Default `left`. */
     side?: DockSide;
     /** Pointer entered the dock itself — the hover-intent owner cancels its
      *  close grace so the panel's own controls (the Live text / Printed card
@@ -50,7 +50,7 @@ type CardPreviewDockProps = CardPreviewBodyProps & {
 export default function CardPreviewDock({
     onPointerEnter,
     onPointerLeave,
-    side = "right",
+    side = "left",
     ...props
 }: CardPreviewDockProps) {
     // A copy permanent shows two faces (Current + Original) — double the width.

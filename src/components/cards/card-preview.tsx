@@ -85,7 +85,7 @@ export default function CardPreview({
     children,
 }: CardPreviewProps) {
     // Desktop preview (phase 2): HOVER-INTENT is the discoverable trigger —
-    // dwell 250ms on a card and the board's right-column dock opens, leaving
+    // dwell 250ms on a card and the board's hover dock opens, leaving
     // closes it after a small grace. The RIGHT button is the power path: a
     // quick right-click PINS an anchored preview beside the card (board +
     // lobby alike). Mobile long-press overlay (`showOverlay`) is a separate,
@@ -98,8 +98,8 @@ export default function CardPreview({
     const tokenPrints = useTokenPrints();
     const [showAnchored, setShowAnchored] = useState(false);
     const [showHoverDock, setShowHoverDock] = useState(false);
-    // Decided once at dwell-open (issues #8955, #9500).
-    const [dockSide, setDockSide] = useState<DockSide>("right");
+    // Decided once at dwell-open (issues #8955, #9500, #10463).
+    const [dockSide, setDockSide] = useState<DockSide>("left");
     // The hovered card's lit relationship (issue #9500), mirrored into a ref
     // so the dwell timer reads it at open time: the dock keeps the far end
     // of the arrow (an attacked planeswalker) uncovered too.
