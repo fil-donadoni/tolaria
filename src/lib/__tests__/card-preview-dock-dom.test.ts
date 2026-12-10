@@ -1,9 +1,6 @@
 // @vitest-environment happy-dom
-// Issue #9500 — how the hover dock classifies the hovered element: the
-// board's `data-preview-dock-side="left"` request wins, any other
-// battlefield permanent is `battlefield` (its rect never moves the dock), and
-// anything else is `elsewhere` (the #8955 rect rule). Lit nodes skip the
-// hovered card itself.
+// Issues #9500, #10463 — the hovered element is classified by its live rect;
+// lit nodes skip the hovered card itself.
 import { describe, it, expect, afterEach } from "vitest";
 import { dockAnchorOf, litNodeRects } from "../card-preview-dock-dom";
 
@@ -16,24 +13,12 @@ function mount(html: string): HTMLElement {
     return document.querySelector<HTMLElement>("[data-hovered]")!;
 }
 
-describe("dockAnchorOf (issue #9500)", () => {
-    it("a permanent the board marks for the left dock", () => {
+describe("dockAnchorOf (issue #10463)", () => {
+    it("is the element's live rect, whatever surface it sits on", () => {
         const el = mount(
             '<div data-arrow-anchor-permanent="pw" data-preview-dock-side="left"><div data-hovered></div></div>'
         );
-        expect(dockAnchorOf(el)).toEqual({ kind: "preferred-left" });
-    });
-
-    it("any other battlefield permanent", () => {
-        const el = mount(
-            '<div data-arrow-anchor-permanent="bear"><div data-hovered></div></div>'
-        );
-        expect(dockAnchorOf(el)).toEqual({ kind: "battlefield" });
-    });
-
-    it("off the battlefield: its rect", () => {
-        const el = mount("<div data-hovered></div>");
-        expect(dockAnchorOf(el).kind).toBe("elsewhere");
+        expect(dockAnchorOf(el)).toEqual({ rect: el.getBoundingClientRect() });
     });
 });
 
