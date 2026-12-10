@@ -19705,4 +19705,93 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 303.4b + CR 701.26a — "When enchanted land becomes tapped, destroy
+    // it": the host, read through the shared trigger subject, and "it" the
+    // host the head names. Exhibits `destroy` on `$host`, a target the canned
+    // smoke scenario cannot stage.
+    {
+        rule: "trigger head",
+        card: {
+            oracleId: "19066c43-eccd-461b-9695-c3fad95dc1da",
+            name: "Blight",
+            manaCost: "{B}{B}",
+            typeLine: "Enchantment — Aura",
+            oracleText:
+                "Enchant land\nWhen enchanted land becomes tapped, destroy it.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Blight",
+            types: ["Enchantment"],
+            subtypes: ["Aura"],
+            manaCost: { B: 2 },
+            oracleText:
+                "Enchant land\nWhen enchanted land becomes tapped, destroy it.",
+            triggerDescriptors: [
+                {
+                    id: "blight-trigger",
+                    oracleText:
+                        "When enchanted land becomes tapped, destroy it.",
+                    head: { kind: "tapped", scope: "host" },
+                    effects: [{ op: "destroy", target: { ref: "$host" } }],
+                },
+            ],
+            targetRequirement: { type: "Land", count: 1 },
+        },
+    },
+    // CR 303.4b + CR 510.1 + CR 701.21a — "Whenever enchanted creature deals
+    // combat damage to a player, that player sacrifices a land of their
+    // choice": the host's combat damage, and the sacrifice choice put to the
+    // damaged player, `$event.damagedPlayer`, a binding the canned smoke
+    // scenario cannot stage.
+    {
+        rule: "trigger head",
+        card: {
+            oracleId: "5ab62b09-1135-4d22-866b-3a0d64228bf9",
+            name: "Destructive Urge",
+            manaCost: "{1}{R}{R}",
+            typeLine: "Enchantment — Aura",
+            oracleText:
+                "Enchant creature\nWhenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Destructive Urge",
+            types: ["Enchantment"],
+            subtypes: ["Aura"],
+            manaCost: { X: 1, R: 2 },
+            oracleText:
+                "Enchant creature\nWhenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.",
+            triggerDescriptors: [
+                {
+                    id: "destructive-urge-trigger",
+                    oracleText:
+                        "Whenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.",
+                    head: {
+                        kind: "damage-dealt",
+                        source: "host",
+                        recipient: "player",
+                        combat: true,
+                    },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "sacrifice-permanents",
+                            player: { ref: "$event.damagedPlayer" },
+                            zone: "battlefield",
+                            filter: { type: "Land" },
+                            count: 1,
+                            prompt: "Sacrifice a land.",
+                            bind: "$sacrifice1",
+                        },
+                        {
+                            op: "sacrifice",
+                            permanents: { ref: "$sacrifice1" },
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
 ]);
