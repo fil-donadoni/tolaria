@@ -31,14 +31,21 @@ import type {
     CardDefinition,
     CombatRole,
     CardSupertype,
+    EffectCardFilter,
+    EffectForEachSelector,
     EffectOp,
     TargetRequirement,
 } from "../../cards/types";
+import {
+    matchesPermanentFilter,
+    type PermanentFilter,
+} from "../../cards/filters";
 import type { ScenarioCard, ScenarioSpec } from "../../debugScenarioSpec";
 import { LAND_SUBTYPE_MANA, manaValue } from "../constants";
 import { targetSlotBeneficence } from "./beneficence";
 import { childOpArrays } from "./effectOpChildren";
 import { etbAbilities } from "./botReachTriggers";
+import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
 
 /** The plain creature every generated position seeds (both sides), and the
  *  first choice for a requirement it already satisfies. */
@@ -513,9 +520,207 @@ export function combatTrickPosition(
     def: CardDefinition
 ): TargetPose["position"] | null {
     const req = creatureRequirement(def.targetRequirement);
-    return req && !narrows(req) && isCombatTrick(def, req)
-        ? TRICK_COMBAT
-        : null;
+    if (req && !narrows(req) && isCombatTrick(def, req)) return TRICK_COMBAT;
+    return massPumpTrickPose(def)?.position ?? null;
+}
+
+/** A mass pump of the holder's own creatures: the filter its members match,
+ *  and the literal toughness it adds to each of them. */
+interface OwnMassPump {
+    readonly filter: PermanentFilter | undefined;
+    readonly toughness: number;
+}
+
+/** A literal string or list of them — never a dynamic `{ ref }` read. */
+function isLiteralList(value: unknown): value is string | string[] {
+    return (
+        typeof value === "string" ||
+        (Array.isArray(value) && value.every((v) => typeof v === "string"))
+    );
+}
+
+/** CR 105.2 / CR 205.3 — the filter a mass pump's members match:
+ *  `sweepPermanentFilter`'s literal mapping, plus the "nongreen" / "other than
+ *  Zombies" exclusions a split pump ("Zombies get +2/+1, other creatures
+ *  +1/+1") names its second half with. `null` when any part is unreadable. */
+function pumpFilter(
+    filter: EffectCardFilter | undefined
+): PermanentFilter | undefined | null {
+    if (filter === undefined) return undefined;
+    const { excludeColor, excludeSubtype, ...rest } = filter;
+    if (excludeColor !== undefined && !isLiteralList(excludeColor)) return null;
+    if (excludeSubtype !== undefined && !isLiteralList(excludeSubtype))
+        return null;
+    const read = sweepPermanentFilter(rest);
+    if (read === UNREADABLE_SWEEP_FILTER) return null;
+    return {
+        ...read,
+        ...(excludeColor === undefined
+            ? {}
+            : {
+                  excludeColors:
+                      excludeColor as PermanentFilter["excludeColors"],
+              }),
+        ...(excludeSubtype === undefined
+            ? {}
+            : { excludeSubtypes: excludeSubtype }),
+    };
+}
+
+/** The largest literal toughness a `pump` under `node` adds. */
+function toughnessRaise(node: unknown): number {
+    if (Array.isArray(node))
+        return node.reduce((m: number, n) => Math.max(m, toughnessRaise(n)), 0);
+    if (node === null || typeof node !== "object") return 0;
+    const record = node as Record<string, unknown>;
+    const own =
+        record.op === "pump" && typeof record.toughness === "number"
+            ? Math.max(0, record.toughness)
+            : 0;
+    return Object.values(record).reduce(
+        (m: number, n) => Math.max(m, toughnessRaise(n)),
+        own
+    );
+}
+
+/** CR 613.4c — the mass pumps of the holder's own creatures in the SPELL
+ *  script: each `forEach` over the holder's battlefield
+ *  (`controller: "controller"`) whose body raises a stat by a literal amount
+ *  and whose filter {@link pumpFilter} reads. */
+function ownMassPumps(def: CardDefinition): OwnMassPump[] {
+    const found: OwnMassPump[] = [];
+    const visit = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(visit);
+        if (node === null || typeof node !== "object") return;
+        const record = node as Record<string, unknown>;
+        const select = record.select as EffectForEachSelector | undefined;
+        if (
+            record.op === "forEach" &&
+            select?.set === "permanents" &&
+            select.controller === "controller" &&
+            raisesStats(record.effects)
+        ) {
+            const filter = pumpFilter(select.filter);
+            if (filter !== null)
+                found.push({
+                    filter,
+                    toughness: toughnessRaise(record.effects),
+                });
+        }
+        Object.values(record).forEach(visit);
+    };
+    visit(def.effects);
+    return found;
+}
+
+/** Does `filter` admit the printed `body` — a creature on its controller's
+ *  battlefield, read by the same matcher the `forEach` resolves with? */
+function admits(
+    filter: PermanentFilter | undefined,
+    body: CardDefinition
+): boolean {
+    return (
+        body.types.includes("Creature") &&
+        (filter === undefined ||
+            matchesPermanentFilter(
+                {
+                    id: body.id,
+                    types: body.types,
+                    subtypes: body.subtypes ?? [],
+                    supertypes: body.supertypes ?? [],
+                    colors: getCardColors(body),
+                    staticAbilities: body.staticAbilities ?? [],
+                },
+                filter
+            ))
+    );
+}
+
+/** CR 510.1 + CR 704.5g — is `body` an attacker the base creature's block
+ *  kills unpumped, and the pumps that reach it save? Every pump admitting it
+ *  adds its toughness (two clauses can both name one body). */
+function pumpTurnsTheBlock(
+    pumps: readonly OwnMassPump[],
+    body: CardDefinition,
+    blockerPower: number
+): boolean {
+    if (typeof body.toughness !== "number") return false;
+    let raise = 0;
+    for (let i = 0; i < pumps.length; i++)
+        if (admits(pumps[i].filter, body)) raise += pumps[i].toughness;
+    return (
+        body.toughness <= blockerPower && body.toughness + raise > blockerPower
+    );
+}
+
+const pumpedAttackerCache = new Map<string, CardDefinition | null>();
+
+/** The attacker a mass pump saves from the base creature's block
+ *  ({@link pumpTurnsTheBlock}): the base creature when it is one, else the
+ *  first plain catalogue creature by name (a card a spec can place by name).
+ *  `null` when no body is — a pump of power alone turns no block. Cached by
+ *  the pumps: the registry scan is the cost. */
+function pumpedAttacker(pumps: readonly OwnMassPump[]): CardDefinition | null {
+    const base = tryGetCardByName(BASE_CREATURE);
+    if (base === null || typeof base.power !== "number") return null;
+    const blockerPower = base.power;
+    if (pumpTurnsTheBlock(pumps, base, blockerPower)) return base;
+    const key = JSON.stringify(pumps);
+    const cached = pumpedAttackerCache.get(key);
+    if (cached !== undefined) return cached;
+    let found: CardDefinition | null = null;
+    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    for (const def of registeredDefinitions()) {
+        if (def.id.startsWith(SWEEP_ID_PREFIX)) continue;
+        if (tryGetCardByName(def.name)?.id !== def.id) continue;
+        if (plainRank(def) !== 0) continue;
+        if (!pumpTurnsTheBlock(pumps, def, blockerPower)) continue;
+        if (found === null || def.name < found.name) found = def;
+    }
+    pumpedAttackerCache.set(key, found);
+    return found;
+}
+
+/**
+ * CR 613.4c + CR 509.1 — the declared combat an instant that pumps the
+ * holder's OWN creatures (a `forEach` over its battlefield, "white creatures
+ * you control get +2/+2") is posed in, or `null` when `def` is not one. It is
+ * the combat trick {@link combatTrickPosition} poses for a targeted pump,
+ * minus the target: in a main phase the holder's surplus of attackers already
+ * wins, so pumping them and holding the card tie and the Bot rightly keeps
+ * the card. Here the holder's attacker is blocked by the opponent's plain
+ * creature and the two trade unless the pump lands. The attacker is one the
+ * pump's filter admits — a colour or a creature type the base creature lacks
+ * gets a plain body that carries it, on the holder's side.
+ */
+export function massPumpTrickPose(def: CardDefinition): TargetPose | null {
+    // A targeted pump is {@link combatTrickPosition}'s own trick.
+    if (!def.types.includes("Instant") || def.targetRequirement !== undefined)
+        return null;
+    const pumps = ownMassPumps(def);
+    if (pumps.length === 0) return null;
+    const attacker = pumpedAttacker(pumps);
+    if (attacker === null) return null;
+    const cards: ScenarioCard[] =
+        attacker.name === BASE_CREATURE
+            ? []
+            : [{ name: attacker.name, owner: "me", zone: "battlefield" }];
+    return {
+        cards,
+        // Castle gives the UNTAPPED blocker +0/+2 (and the attacker, which the
+        // pose declares without tapping): a +1/+1 then kills nothing and saves
+        // nothing. Without it the bodies trade, and the pump turns the trade.
+        omitToughnessBoost: true,
+        position: {
+            ...TRICK_COMBAT,
+            combat: {
+                attackers: [attacker.name],
+                confirmed: true,
+                blockers: [{ blocker: BASE_CREATURE, blocking: [0] }],
+                blockersConfirmed: true,
+            },
+        },
+    };
 }
 
 /** The opponent's plain creature attacks the holder, who holds priority in the

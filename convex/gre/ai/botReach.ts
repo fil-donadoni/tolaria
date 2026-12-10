@@ -88,6 +88,7 @@ import {
     combatTrickPosition,
     flashAmbushPosition,
     costPose,
+    massPumpTrickPose,
     etbAbilityScripts,
     sorceryLifeGainRace,
     sorceryPumpRace,
@@ -1080,6 +1081,7 @@ export function botReachSpec(
     const target = targetPose(def);
     const blocked =
         window === BLOCKED_ATTACK_WINDOW ? blockedAttackPose(def) : null;
+    const massPump = window === TRICK_WINDOW ? massPumpTrickPose(def) : null;
     const edicted = edictedTypes(def);
     const xCountedEdicted = xCountedEdictedTypes(def);
     const swept = sweptTypes(def);
@@ -1108,6 +1110,7 @@ export function botReachSpec(
             !shrinks &&
             !target.omitToughnessBoost &&
             !blocked?.omitToughnessBoost &&
+            !massPump?.omitToughnessBoost &&
             stands(enchantment)
         )
             cards.push({
@@ -1267,6 +1270,8 @@ export function botReachSpec(
     const poses = [
         ...target.cards,
         ...(blocked?.cards ?? []),
+        // A mass pump's attacker, when the base creature is not one it pumps.
+        ...(massPump?.cards ?? []),
         ...cost.cards,
         ...(race?.cards ?? []),
         ...manaSinkPose(def, landCount),
