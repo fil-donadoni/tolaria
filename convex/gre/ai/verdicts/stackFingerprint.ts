@@ -40,6 +40,7 @@ import {
 } from "../../scenarioBuilder";
 import {
     SCENARIO_CAST_MODE_FLAGS,
+    SCENARIO_SPELL_DEPARTURE_FLAGS,
     type ScenarioKeywordTrigger,
 } from "../../../debugScenarioSpec";
 import type { BladeSeat } from "../blade/types";
@@ -146,6 +147,20 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
             (flag) => item[flag] === true
         );
         const mode = modes.length > 0 ? ` mode=${modes.join("+")}` : "";
+        // CR 601.2a / 702.34a — where the spell was cast from, and where it
+        // goes as it leaves the stack: a flashback spell is exiled whether it
+        // resolves or is countered, and the same card cast from hand is not.
+        // The ordinary hand cast is omitted, so a hand spell's fingerprint is
+        // unchanged; each departure record appended only when present.
+        const from =
+            item.castFromZone !== undefined && item.castFromZone !== "hand"
+                ? ` from=${item.castFromZone}`
+                : "";
+        const departures = SCENARIO_SPELL_DEPARTURE_FLAGS.filter(
+            (flag) => item[flag] === true
+        );
+        const departure =
+            departures.length > 0 ? ` leaves=${departures.join("+")}` : "";
         // CR 607.2q / 118.8 — the cost-payment record is read at resolution
         // ("for each card exiled with it", "the sacrificed creature's
         // power"). The exiled cards count only while still in exile, so only
@@ -182,7 +197,7 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
         ].join("");
         return `${seat} ${nameOf(item)} ${kind} targets[${targets}] x=${
             item.chosenX ?? "-"
-        }${step}${mode}${exiled}${lki}${record}`;
+        }${step}${mode}${from}${departure}${exiled}${lki}${record}`;
     });
 }
 
