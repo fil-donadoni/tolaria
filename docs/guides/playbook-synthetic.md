@@ -101,9 +101,12 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   Bot-against-Bot games rarely ask `name-card` or `replacement-order`. A
   trigger's `submit-target` lowers: the spec declares the pending announcement
   (`triggerTargetAnnouncement`) and the trigger's kicker, mana and mode facts.
-  It is still refused when another fact on the stack has no spec field (an
-  evoked spell, issue #12014). A kind with no supply stays a hole for this
-  route: the `must` tier is what covers it.
+  A `name-card` asked under a flashback spell lowers too: the spec declares
+  the spell's stack-departure records (its exile on leaving the stack). It is
+  still refused when another fact on the stack has no spec field (an evoked
+  spell, issue #12014). A name lock never lowers: its node has one candidate,
+  by design. A kind with no supply stays a hole for this route: the `must`
+  tier is what covers it.
 
 ## An opening-hand round
 

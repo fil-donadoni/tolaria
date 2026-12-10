@@ -145,6 +145,8 @@ import {
     type ScenarioExiledCardRef,
     KEYWORD_TRIGGER_SUBJECT_ZONE,
     SCENARIO_CAST_MODE_FLAGS,
+    SCENARIO_SPELL_DEPARTURE_FLAGS,
+    type ScenarioSpellDepartureFlag,
 } from "../debugScenarioSpec";
 import {
     lowerResolutionCheckpoint,
@@ -2712,10 +2714,13 @@ function seedDeclaredStack(
                 entry.additionalSacrificeSnapshot !== undefined ||
                 entry.kickerPayments !== undefined ||
                 entry.unkickedCostPayments !== undefined ||
-                SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined))
+                SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined) ||
+                SCENARIO_SPELL_DEPARTURE_FLAGS.some(
+                    (f) => entry[f] !== undefined
+                ))
         ) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a cost-payment record or a Kicker payment record) — only a spell is cast.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cost-payment record or a Kicker payment record) — only a spell is cast.`
             );
         }
         // CR 700.2a / 601.2h — an engine-owned keyword trigger has no modes and
@@ -2948,6 +2953,9 @@ function seedDeclaredStack(
             // stamped as `commitCast` stamps them, so the resolution reads the
             // same cast mode the live game did.
             ...castModeFlagsOf(entry),
+            // CR 702.34a / 702.133a / 614.1a — the stack-departure records, so
+            // the spell leaves the stack for the zone the live one would.
+            ...departureFlagsOf(entry),
             // CR 607.2q / 118.8 — the cost-payment record, stamped with the
             // REBUILT instances, so the resolution counts the same exiled
             // cards and reads the same last-known victim as the live game.
@@ -4893,7 +4901,8 @@ export const STACK_DROPPED_PREFIX = "stack:";
  *     `targets`, `chosenX` → `x`, `abilityId`) plus `castOffSorceryTiming`,
  *     which is lowered for the reason its own spec field documents. A spell's
  *     `castFromZone`, its flag-shaped cast-mode markers
- *     (`SCENARIO_CAST_MODE_FLAGS`), its cost-payment record
+ *     (`SCENARIO_CAST_MODE_FLAGS`), its stack-departure records
+ *     (`SCENARIO_SPELL_DEPARTURE_FLAGS`), its cost-payment record
  *     (`castExiledCardIds`, `additionalSacrificeSnapshot`) and its Kicker
  *     payment records (`kickerPayments`, `unkickedCostPayments`) are lowered
  *     too, spell-only (`STACK_SPELL_ALLOWLIST`). The chosen modes
@@ -5053,6 +5062,20 @@ function castModeFlagsOf(
     return flags;
 }
 
+/** CR 702.34a / 702.133a — the stack-departure records set on `from`, a
+ *  stack item or a `spell` entry alike, as `{ flag: true }` pairs: the shape
+ *  both the lowering and the rebuild write. */
+function departureFlagsOf(
+    from: Partial<Record<ScenarioSpellDepartureFlag, unknown>>
+): Partial<Record<ScenarioSpellDepartureFlag, true>> {
+    const flags: Partial<Record<ScenarioSpellDepartureFlag, true>> = {};
+    for (let i = 0; i < SCENARIO_SPELL_DEPARTURE_FLAGS.length; i++) {
+        const flag = SCENARIO_SPELL_DEPARTURE_FLAGS[i];
+        if (from[flag] === true) flags[flag] = true;
+    }
+    return flags;
+}
+
 /** CR 700.2a / 601.2h — the announcement facts every declared kind but a
  *  keyword trigger may carry: the chosen modes with their target spans, and
  *  the mana spent to pay the cost. Copied, so the rebuilt item never shares an
@@ -5081,6 +5104,9 @@ function announcedRecord(
 const STACK_SPELL_ALLOWLIST = new Set<string>([
     "castFromZone",
     ...SCENARIO_CAST_MODE_FLAGS,
+    // CR 702.34a / 702.133a / 614.1a — the stack-departure records
+    // (`SCENARIO_SPELL_DEPARTURE_FLAGS`), lowered by `departureFlagsOf`.
+    ...SCENARIO_SPELL_DEPARTURE_FLAGS,
     // CR 607.2q / 118.8 — the cost-payment record, lowered by
     // `lowerCastExiled` / `lowerCostSnapshot`.
     "castExiledCardIds",
@@ -6051,6 +6077,9 @@ function lowerStack(
             // resolution (CR 702.176a: an impended permanent enters with
             // time counters and is not a creature).
             ...(!isClone && !keyword ? castModeFlagsOf(item) : {}),
+            // CR 702.34a / 702.133a — where the spell goes as it leaves the
+            // stack (a flashback spell is exiled, CR 702.34a).
+            ...(!isClone && !keyword ? departureFlagsOf(item) : {}),
             ...(castExiled !== undefined && castExiled.length > 0
                 ? { castExiled }
                 : {}),
