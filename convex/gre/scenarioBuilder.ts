@@ -5290,18 +5290,6 @@ function eventFieldRefusalReason(event: GameEvent, field: string): string {
     return `"${field}" is in no zone the spec describes, or is a shape this vocabulary does not carry`;
 }
 
-/**
- * CR 405.1 / 601.2 / 602.2a (issue #3513, PRD #3397) — lower the objects in
- * flight onto `spec.stack`, reporting what the spec cannot carry.
- *
- * FAIL-CLOSED AS A WHOLE: one unlowerable item withholds the ENTIRE stack. A
- * partial stack is not a smaller loss than none — it is a position that looks
- * complete and is not, and the candidate list it rebuilds can match the live
- * one move for move while the board differs (the argument
- * `COMBAT_DROPPED_PREFIX` already makes). The `dropped[]` notes still name
- * every item AND every field individually, because "which field blocked us,
- * how often" is the number that decides which capability to build next.
- */
 /** Where a trigger's source sits when it is on neither the battlefield nor
  *  the stack — the words a refusal note names it by (a departed source,
  *  CR 603.10a), or "in no zone" for an object that ceased to exist
@@ -5329,6 +5317,18 @@ function triggerSourceZone(
     return "in no zone";
 }
 
+/**
+ * CR 405.1 / 601.2 / 602.2a (issue #3513, PRD #3397) — lower the objects in
+ * flight onto `spec.stack`, reporting what the spec cannot carry.
+ *
+ * FAIL-CLOSED AS A WHOLE: one unlowerable item withholds the ENTIRE stack. A
+ * partial stack is not a smaller loss than none — it is a position that looks
+ * complete and is not, and the candidate list it rebuilds can match the live
+ * one move for move while the board differs (the argument
+ * `COMBAT_DROPPED_PREFIX` already makes). The `dropped[]` notes still name
+ * every item AND every field individually, because "which field blocked us,
+ * how often" is the number that decides which capability to build next.
+ */
 function lowerStack(
     state: GameState,
     spec: ScenarioSpec,
