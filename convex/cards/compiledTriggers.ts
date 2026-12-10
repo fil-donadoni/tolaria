@@ -34,6 +34,7 @@ import { readEffectivePT } from "./effectivePT";
 import type {
     DamageSourceFilter,
     PermanentFilter,
+    PlayerFilter,
     SpellFilter,
 } from "./filters";
 import type {
@@ -68,18 +69,28 @@ import { blocksTrigger } from "./abilities/triggers/blocksTrigger";
 import { entersOrAttacksTrigger } from "./abilities/triggers/entersOrAttacksTrigger";
 import { entersOrUpkeepTrigger } from "./abilities/triggers/entersOrUpkeepTrigger";
 import { damageDealtTrigger } from "./abilities/triggers/damageDealtTrigger";
-import { damageTakenTrigger } from "./abilities/triggers/damageTakenTrigger";
+import {
+    damageTakenTrigger,
+    type DamageTakenTargetSpec,
+} from "./abilities/triggers/damageTakenTrigger";
 import { diedTrigger } from "./abilities/triggers/diedTrigger";
 import { enteredTrigger } from "./abilities/triggers/enteredTrigger";
 import {
     causedByOpponent,
     leftTrigger,
+    type LeftScope,
     type LeftZone,
     wasSacrificed,
 } from "./abilities/triggers/leftTrigger";
 import { entersOrLeavesTrigger } from "./abilities/triggers/entersOrLeavesTrigger";
-import { librarySearchedTrigger } from "./abilities/triggers/librarySearchedTrigger";
-import { giftGivenTrigger } from "./abilities/triggers/giftGivenTrigger";
+import {
+    librarySearchedTrigger,
+    type LibrarySearchedScope,
+} from "./abilities/triggers/librarySearchedTrigger";
+import {
+    giftGivenTrigger,
+    type GiftGivenScope,
+} from "./abilities/triggers/giftGivenTrigger";
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
 import { counterAddedTrigger } from "./abilities/triggers/counterAddedTrigger";
@@ -110,6 +121,7 @@ import {
     additionalCostPaidCondition,
     wasKickedCondition,
     withAdditionalCostTwin,
+    type DamageSourceScope,
     type PermanentScope,
     type TriggerScope,
 } from "./abilities/triggers/shared";
@@ -381,24 +393,23 @@ export type TriggerHead =
           readonly kind: "died";
           readonly scope: PermanentScope;
           readonly filter?: PermanentFilter;
+          /** CR 603.2c — "whenever one or more creatures die": one firing per
+           *  event batch (`diedTrigger`'s `oncePerEventBatch`). */
+          readonly oncePerEventBatch?: true;
       }
     /**
-     * CR 603.6c — "when this permanent leaves the battlefield": the source's
-     * own departure to any zone (`leftTrigger`, no `toZone`). Self only.
-     */
-    | { readonly kind: "left"; readonly scope: "self" }
-    /**
-     * CR 603.6c + CR 700.4 — "whenever this creature or another creature you
-     * control leaves the battlefield without dying": a permanent of yours
-     * matching `filter` moving from the battlefield to one of `toZone`
-     * (`leftTrigger`; the source's own departure is found by the look-back
-     * scan, CR 603.10a). `toZone` omitted is every exit: "whenever a creature
-     * you control leaves the battlefield" (issue #11428).
+     * CR 603.6c + CR 603.10a — "when this permanent leaves the battlefield",
+     * "whenever a creature an opponent controls leaves the battlefield",
+     * "whenever this creature or another creature you control leaves the
+     * battlefield without dying": a permanent of `scope` matching `filter`
+     * moving from the battlefield to one of `toZone` (`leftTrigger`; the
+     * source's own departure is found by the look-back scan, CR 603.10a).
+     * `toZone` omitted is every exit.
      */
     | {
           readonly kind: "left";
-          readonly scope: "yours";
-          readonly filter: PermanentFilter;
+          readonly scope: LeftScope;
+          readonly filter?: PermanentFilter;
           readonly toZone?: readonly LeftZone[];
       }
     /**
@@ -415,23 +426,26 @@ export type TriggerHead =
      */
     | { readonly kind: "enters-or-sacrificed" }
     /**
-     * CR 701.21a — "whenever you sacrifice a <type>": a permanent YOU control
-     * matching `filter` moved to its owner's graveyard as a sacrifice
-     * (`leftTrigger` + `wasSacrificed`, the hand-written Tireless Tracker's
-     * shape). `filter` absent is "a permanent": any of them.
+     * CR 701.21a — "whenever you sacrifice a <type>", "when you sacrifice this
+     * permanent", "whenever an opponent sacrifices a creature": a permanent of
+     * `scope` matching `filter` moved to its owner's graveyard as a sacrifice
+     * (`leftTrigger` + `wasSacrificed`). `filter` absent is "a permanent".
      */
     | {
           readonly kind: "sacrificed";
-          readonly scope: "yours";
+          readonly scope: LeftScope;
           readonly filter?: PermanentFilter;
       }
     /**
      * CR 701.23a — "whenever an opponent searches their library"
      * (`librarySearchedTrigger`).
      */
-    | { readonly kind: "library-searched"; readonly scope: "opponents" }
+    | {
+          readonly kind: "library-searched";
+          readonly scope: LibrarySearchedScope;
+      }
     /** CR 702.174c — "whenever you give a gift" (`giftGivenTrigger`). */
-    | { readonly kind: "gift-given"; readonly scope: "you" }
+    | { readonly kind: "gift-given"; readonly scope: GiftGivenScope }
     /** CR 700.14 — "whenever you expend N" (`expendTrigger`). */
     | {
           readonly kind: "expend";
@@ -555,7 +569,7 @@ export type TriggerHead =
      */
     | {
           readonly kind: "damage-dealt";
-          readonly source: "self" | "host" | "yours";
+          readonly source: DamageSourceScope;
           /** CR 120.3 — the damage source's characteristics, as the event
            *  snapshotted them (CR 603.10). */
           readonly sourceFilter?: DamageSourceFilter;
@@ -563,8 +577,15 @@ export type TriggerHead =
           /** CR 510.2 — only combat damage fires it; absent = any damage. */
           readonly combat?: true;
       }
-    /** CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt damage". */
-    | { readonly kind: "damage-taken"; readonly scope: "host" | "self" }
+    /**
+     * CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt
+     * damage" (`damageTakenTrigger`). `scope` names the recipient: the
+     * source itself, its Aura host, a permanent matching `filter`, a player
+     * matching `player`, or anything at all. `source` / `sourceFilter` narrow
+     * the dealer (CR 120.3, as the event snapshotted it, CR 603.10); `combat`
+     * is CR 510.2's combat damage only.
+     */
+    | DamageTakenHead
     /** CR 509.1h — "whenever this creature attacks and isn't blocked". */
     | { readonly kind: "attacks-unblocked" }
     /** CR 509.3c — "whenever this creature becomes blocked". Self only. */
@@ -574,11 +595,16 @@ export type TriggerHead =
     | { readonly kind: "transforms" }
     /** CR 701.3a — "whenever this Equipment becomes attached to a creature"
      *  (`becameAttachedTrigger`): the source itself became attached to a host
-     *  of `hostType`. */
-    | { readonly kind: "became-attached"; readonly hostType: "Creature" }
-    /** CR 701.26a — "whenever this permanent becomes tapped" (any tap);
-     *  `host` (CR 303.4b) — "whenever enchanted creature becomes tapped". */
-    | { readonly kind: "tapped"; readonly scope: "self" | "host" }
+     *  of `hostType`; absent is any host. */
+    | { readonly kind: "became-attached"; readonly hostType?: CardType }
+    /** CR 701.26a — "whenever [this permanent / enchanted creature / a land
+     *  an opponent controls] becomes tapped" (any tap, `tappedTrigger`): a
+     *  permanent of `scope` (CR 303.4b for `host`) matching `filter`. */
+    | {
+          readonly kind: "tapped";
+          readonly scope: PermanentScope;
+          readonly filter?: PermanentFilter;
+      }
     /**
      * CR 605.1b + CR 303.4b — "whenever enchanted land is tapped for mana":
      * the Aura host's mana-ability tap. The trigger is itself a mana ability
@@ -622,7 +648,23 @@ export type TriggerHead =
           readonly filter?: SpellFilter;
           /** CR 601.2i — only the caster's Nth spell this turn fires it. */
           readonly nthSpellThisTurn?: number;
+          /** CR 707.10 — "whenever you cast or copy": a copy of a spell
+           *  fires it too (`spellCastTrigger`'s `alsoOnCopy`). */
+          readonly alsoOnCopy?: true;
       };
+
+/** The `damage-taken` head: one recipient shape per `damageTakenTrigger`
+ *  target member, plus the dealer side the factory also narrows on. */
+export type DamageTakenHead = {
+    readonly kind: "damage-taken";
+    readonly source?: DamageSourceScope;
+    readonly sourceFilter?: DamageSourceFilter;
+    readonly combat?: true;
+} & (
+    | { readonly scope: "self" | "host" | "any" }
+    | { readonly scope: "permanent"; readonly filter?: PermanentFilter }
+    | { readonly scope: "player"; readonly player: PlayerFilter }
+);
 
 /**
  * One compiled triggered ability. Every field is JSON — this interface has no
@@ -636,8 +678,9 @@ export interface TriggerDescriptor {
     readonly condition?: TriggerCondition;
     /**
      * CR 603.2h — the ability triggers at most this many times each turn per
-     * source ("if you haven't added mana with this ability this turn"). Phase
-     * heads only (`phaseTrigger`).
+     * source ("if you haven't added mana with this ability this turn"). The
+     * heads whose factory takes it: phase, entered, attacks, became-target and
+     * the life-change heads.
      */
     readonly maxTriggersPerTurn?: number;
     /**
@@ -978,12 +1021,14 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
     if (
         descriptor.maxTriggersPerTurn !== undefined &&
         head.kind !== "phase" &&
+        head.kind !== "entered" &&
+        head.kind !== "attacks" &&
         head.kind !== "became-target" &&
         head.kind !== "life-gained" &&
         head.kind !== "life-gained-or-lost"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, became-target or life-change head`
+            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, attacks, became-target or life-change head`
         );
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
@@ -1021,24 +1066,26 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
                 ...(head.oncePerEventBatch === true
                     ? { oncePerEventBatch: true }
                     : {}),
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
             });
         case "died":
             return diedTrigger({
                 ...common,
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
             });
         case "left":
-            return head.scope === "self"
-                ? leftTrigger({ ...common, scope: head.scope })
-                : leftTrigger({
-                      ...common,
-                      scope: head.scope,
-                      filter: head.filter,
-                      ...(head.toZone !== undefined
-                          ? { toZone: head.toZone }
-                          : {}),
-                  });
+            return leftTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.toZone !== undefined ? { toZone: head.toZone } : {}),
+            });
         case "enters-or-leaves":
             return entersOrLeavesTrigger(common);
         case "enters-or-sacrificed": {
@@ -1195,6 +1242,9 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
                 ...(head.scope !== undefined && head.scope !== "self"
                     ? { perAttacker: true as const }
                     : {}),
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
                 ...attackHeadGate(
                     head,
                     (gating as { condition?: AttackCondition }).condition
@@ -1254,14 +1304,12 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
         case "damage-taken":
             return damageTakenTrigger({
                 ...common,
-                // CR 109.2 — `self`: the receiver is this very permanent.
-                target:
-                    head.scope === "host"
-                        ? { kind: "host" }
-                        : {
-                              kind: "permanent",
-                              filter: { controllerRelation: "self" },
-                          },
+                target: damageTakenTarget(head),
+                ...(head.source !== undefined ? { source: head.source } : {}),
+                ...(head.sourceFilter !== undefined
+                    ? { sourceFilter: head.sourceFilter }
+                    : {}),
+                ...(head.combat === true ? { isCombat: true } : {}),
             });
         case "attacks-unblocked":
             return attackerUnblockedTrigger(common);
@@ -1274,10 +1322,16 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
         case "became-attached":
             return becameAttachedTrigger({
                 ...common,
-                hostType: head.hostType,
+                ...(head.hostType !== undefined
+                    ? { hostType: head.hostType }
+                    : {}),
             });
         case "tapped":
-            return tappedTrigger({ ...common, scope: head.scope });
+            return tappedTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+            });
         case "tapped-for-mana": {
             // CR 605.1b — a for-mana tap trigger is a mana ability only when
             // it could add mana; any other body (a rider like Manabarbs')
@@ -1374,6 +1428,7 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
                 ...(onSelf !== undefined ? { conditionOnSelf: onSelf } : {}),
                 scope: head.scope === "opponent" ? "opponents" : head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.alsoOnCopy === true ? { alsoOnCopy: true } : {}),
                 ...spellOrdinalGate(
                     head.nthSpellThisTurn,
                     head.filter,
@@ -1386,6 +1441,31 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
                 `compiled trigger: no factory for head ${JSON.stringify(never)}`
             );
         }
+    }
+}
+
+/**
+ * CR 120.3 + CR 109.2 — the recipient a `damage-taken` head names, as the
+ * factory's target spec: `self` is the receiver being this very permanent,
+ * `host` its Aura host (CR 303.4b).
+ */
+function damageTakenTarget(head: DamageTakenHead): DamageTakenTargetSpec {
+    switch (head.scope) {
+        case "self":
+            return {
+                kind: "permanent",
+                filter: { controllerRelation: "self" },
+            };
+        case "host":
+            return { kind: "host" };
+        case "any":
+            return { kind: "any" };
+        case "permanent":
+            return head.filter !== undefined
+                ? { kind: "permanent", filter: head.filter }
+                : { kind: "permanent" };
+        case "player":
+            return { kind: "player", player: head.player };
     }
 }
 
