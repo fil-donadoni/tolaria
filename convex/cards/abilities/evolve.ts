@@ -19,7 +19,10 @@ import type {
     TriggerStateView,
 } from "../types";
 import { counterAddedTrigger } from "./triggers/counterAddedTrigger";
-import { enteredTrigger } from "./triggers/enteredTrigger";
+import {
+    expandKeywordTrigger,
+    keywordHeadlessTrigger,
+} from "../compiledTriggers";
 
 export const EVOLVE_KEYWORD = "evolve";
 export const EVOLVE_TRIGGER_ID = "evolve";
@@ -89,12 +92,11 @@ function enteredCreatureOutgrowsSource(
 /** Evolve's CR 702.100a triggered ability. The source entering is no special
  *  case: it is never greater than itself. */
 export function evolveTrigger(): TriggeredAbility {
-    return enteredTrigger({
+    return expandKeywordTrigger({
         id: EVOLVE_TRIGGER_ID,
         oracleText:
             "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)",
-        scope: "yours",
-        filter: CREATURE_FILTER,
+        head: { kind: "entered", scope: "yours", filter: CREATURE_FILTER },
         condition: enteredCreatureOutgrowsSource,
         interveningIf: enteredCreatureOutgrowsSource,
         effects: [
@@ -124,10 +126,13 @@ export function evolvedTrigger(args: {
     oracleText: string;
     effects: EffectOp[];
 }): TriggeredAbility {
-    return counterAddedTrigger({
-        ...args,
-        scope: "self",
-        counterType: PLUS_ONE_COUNTER,
-        condition: isEvolution,
-    });
+    // compiler-gap: whenever this creature evolves (#12244)
+    return keywordHeadlessTrigger(
+        counterAddedTrigger({
+            ...args,
+            scope: "self",
+            counterType: PLUS_ONE_COUNTER,
+            condition: isEvolution,
+        })
+    );
 }

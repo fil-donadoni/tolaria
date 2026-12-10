@@ -13,7 +13,7 @@ import type {
 } from "../types";
 import type { TriggeredAbility } from "../types";
 import { HERO_TOKEN, PHYREXIAN_GERM_TOKEN, REBEL_TOKEN } from "../sharedTokens";
-import { enteredTrigger } from "./triggers/enteredTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Builds an `Equip {cost}` activated ability (CR 702.6).
  *
@@ -130,10 +130,10 @@ function equipmentAttachTokenTrigger(args: {
      *  below recognises a hand-built instance. */
     keyword: EquipmentAttachTokenKeyword;
 }): TriggeredAbility {
-    const trigger = enteredTrigger({
+    const trigger = expandKeywordTrigger({
         id: args.id,
         oracleText: args.oracleText,
-        scope: "self",
+        head: { kind: "entered", scope: "self" },
         effects: [
             {
                 op: "createToken",

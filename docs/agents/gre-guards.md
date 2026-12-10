@@ -81,15 +81,27 @@ such a marker: it vouches for the closure, not for the card. No baseline.
 
 The census joins two halves. The source scan
 (`scripts/lib/trigger-escape-markers.ts`) finds each escape property and its
-marker. The expanded catalogue (`headNarrow` / `headless` on a
-`TriggeredAbility`) says which escapes really exist: the source alone cannot
-tell a headless `matches` from a raw one. The guard reds on an escape with no
-marker, and on a marker naming an issue missing from
-`TRIGGER_ESCAPE_OPEN_ISSUES`. It also reds when the total differs from
-`TRIGGER_ESCAPE_COUNT` (`triggerEscapes.census.ts`), so a raise is a diff.
-The lane is offline, so the open-issue list is the record it reads: the change
-that closes a Grammar Gap issue removes its row along with the escapes it
-retires.
+marker. The expansion of each card's own descriptors (`headNarrow` /
+`headless` on a `TriggeredAbility`) says which escapes really exist: the source
+alone cannot tell a headless `matches` from a raw one. A keyword expander
+declares an escape through `keywordHeadlessTrigger(...)`; that call is ONE
+site however many cards print the keyword, and its marker sits on the comment
+run directly above the call. The guard reds on an escape with no marker, and
+on a marker naming an issue missing from `TRIGGER_ESCAPE_OPEN_ISSUES`. It also
+reds when the count of sites differs from `TRIGGER_ESCAPE_COUNT`
+(`triggerEscapes.census.ts`), so a raise is a diff. The lane is offline, so
+the open-issue list is the record it reads: the change that closes a Grammar
+Gap issue removes its row along with the escapes it retires.
+
+The perimeter half (ADR 0182 §7, issue #9776) walks every trigger of the
+expanded catalogue — own, triggered grant templates, Class sections, station
+striations, back face, and the ones a keyword expander builds into them. Each
+exposes a head, is a declared escape, or is the very object its card file
+authored (a raw `TriggeredAbility`, awaiting the per-set migration; held
+under the ceiling `UNMIGRATED_TRIGGER_COUNT`, so a migration PR never edits
+it and a new raw trigger reds). A trigger the expansion
+built with no head reds: a keyword builds through `expandKeywordTrigger`
+(`compiledTriggers.ts`), the head dispatch a card's descriptor goes through.
 
 ## No card name in an engine identifier (`convex/cards/__tests__/engineIdentifierNames.test.ts`, #1918)
 

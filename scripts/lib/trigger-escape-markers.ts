@@ -191,3 +191,162 @@ export function auditTriggerEscapes(
     }
     return offenders;
 }
+
+// ── The perimeter (ADR 0182 §7, issue #9776) ──────────────────────────────
+//
+// Every trigger a card carries — its own, its triggered grant templates, its
+// Class sections, its station striations, its back face, and the ones a
+// keyword expander builds into any of them — either exposes a head, or is
+// counted: a declared escape (above), or a trigger the card file still
+// authors as a raw `TriggeredAbility`, awaiting the per-set migration. A
+// trigger the EXPANSION built with no head is neither: the expander built a
+// firing closure by hand, which is what the descriptor path removes.
+
+/** Where on a definition a trigger of the perimeter sits. */
+export type PerimeterSlot =
+    | "own"
+    | "grant"
+    | "class"
+    | "station"
+    | "back"
+    | "back-grant";
+
+/** How one perimeter trigger answers "what does it fire on?". */
+export type PerimeterClass =
+    /** Carries a Trigger Head (a narrowing predicate is counted above). */
+    | "head"
+    /** A headless descriptor: a declared escape, counted above. */
+    | "headless"
+    /** The very object the card file authored: the migration's backlog. */
+    | "authored"
+    /** Built by the expansion with no head — an offender. */
+    | "unheaded";
+
+export interface PerimeterTrigger {
+    readonly slot: PerimeterSlot;
+    readonly id: string;
+    readonly ability: object;
+}
+
+interface TriggerHolder {
+    readonly triggeredAbilities?: readonly object[];
+    readonly triggeredGrantTemplates?: readonly object[];
+    readonly classLevelBars?: readonly {
+        readonly triggeredAbilities?: readonly object[];
+    }[];
+    readonly stationThresholds?: readonly {
+        readonly triggeredAbilities?: readonly object[];
+    }[];
+    readonly backFace?: TriggerHolder;
+}
+
+/** Every trigger of the perimeter on `definition`, raw or expanded. */
+export function perimeterTriggers(definition: unknown): PerimeterTrigger[] {
+    const out: PerimeterTrigger[] = [];
+    const add = (slot: PerimeterSlot, list?: readonly object[]): void => {
+        for (const ability of list ?? [])
+            out.push({
+                slot,
+                id: String((ability as { id?: unknown }).id),
+                ability,
+            });
+    };
+    const def = definition as TriggerHolder;
+    add("own", def.triggeredAbilities);
+    add("grant", def.triggeredGrantTemplates);
+    for (const bar of def.classLevelBars ?? [])
+        add("class", bar.triggeredAbilities);
+    for (const threshold of def.stationThresholds ?? [])
+        add("station", threshold.triggeredAbilities);
+    add("back", def.backFace?.triggeredAbilities);
+    add("back-grant", def.backFace?.triggeredGrantTemplates);
+    return out;
+}
+
+/**
+ * Classifies every perimeter trigger of `expanded` against `raw`, the
+ * definition its card file declares (`undefined` for a compiled row, whose
+ * file authors JSON descriptors only, so nothing on it is authored).
+ */
+export function classifyPerimeter(
+    raw: unknown,
+    expanded: unknown
+): (PerimeterTrigger & { readonly class: PerimeterClass })[] {
+    const authored = new Set<object>(
+        raw === undefined ? [] : perimeterTriggers(raw).map((t) => t.ability)
+    );
+    return perimeterTriggers(expanded).map((t) => {
+        const ability = t.ability as { head?: unknown; headless?: unknown };
+        const cls: PerimeterClass =
+            ability.head !== undefined
+                ? "head"
+                : ability.headless === true
+                  ? "headless"
+                  : authored.has(t.ability)
+                    ? "authored"
+                    : "unheaded";
+        return { ...t, class: cls };
+    });
+}
+
+// ── Escapes a keyword expander declares (ADR 0182 §4, §7) ──────────────────
+//
+// A keyword trigger no head is an honest superset of yet is built through
+// `keywordHeadlessTrigger(...)`, and that CALL is the escape site: one site
+// however many cards print the keyword. Its marker sits on the `//` comment
+// run directly above the call line, exactly as a card's does above its
+// property.
+
+/** A line that calls the keyword escape helper (not its import or its
+ *  declaration). */
+const KEYWORD_ESCAPE_CALL = /(?<!function\s)\bkeywordHeadlessTrigger\(/;
+
+/** Every `keywordHeadlessTrigger(` call in an expander file's `lines`, with
+ *  the marker above it if any. */
+export function scanKeywordEscapeSites(
+    lines: readonly string[]
+): Omit<TriggerEscapeSite, "card">[] {
+    const sites: Omit<TriggerEscapeSite, "card">[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
+        if (!KEYWORD_ESCAPE_CALL.test(line)) continue;
+        let start = i;
+        while (start > 0 && /^\s*\/\//.test(lines[start - 1]!)) start--;
+        let claim: string | undefined;
+        for (let j = start; j < i; j++) {
+            if (COMPILER_GAP_CLAIM.test(lines[j]!)) claim = lines[j]!.trim();
+        }
+        const m = claim === undefined ? null : COMPILER_GAP.exec(claim);
+        sites.push({
+            kind: "matches",
+            line: i + 1,
+            ...(claim !== undefined ? { text: claim } : {}),
+            ...(m !== null ? { fragment: m[1], issue: Number(m[2]) } : {}),
+        });
+    }
+    return sites;
+}
+
+/** Every offender among the expander escape sites: a missing or malformed
+ *  marker, or one naming an issue that is not open (`openIssues`). */
+export function auditKeywordEscapes(
+    sites: readonly (Omit<TriggerEscapeSite, "card"> & {
+        readonly file: string;
+    })[],
+    openIssues: ReadonlySet<number>
+): string[] {
+    const offenders: string[] = [];
+    for (const site of sites) {
+        const where = `${site.file}:${site.line}`;
+        if (site.issue === undefined)
+            offenders.push(
+                `${where}: keyword escape with no marker${site.text !== undefined ? ` (malformed: ${site.text})` : ""}`
+            );
+        else if (!openIssues.has(site.issue))
+            offenders.push(
+                `${where}: marker names #${site.issue}, which is not an open Grammar Gap issue of the census`
+            );
+    }
+    return offenders;
+}

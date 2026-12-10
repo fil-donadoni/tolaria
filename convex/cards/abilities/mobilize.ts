@@ -14,7 +14,7 @@
 //
 // Fully declarative (DSL-first, ADR 0045) — three shipped pieces composed:
 //
-//  - "Whenever this creature attacks" is `attacksTrigger({ scope: "self" })`,
+//  - "Whenever this creature attacks" is an `attacks` head with `scope: "self"`,
 //    an `ATTACKERS_DECLARED` (CR 508.1m) ability. It fires on the DECLARATION,
 //    so the tokens — which enter attacking without ever being declared
 //    (CR 508.4) — never fire it or any other attackers-declared trigger
@@ -48,7 +48,7 @@
 
 import { WARRIOR_TOKEN } from "../sharedTokens";
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { attacksTrigger } from "./triggers/attacksTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"mobilize 2"` (CR 702.181a
  *  — N is always spelled as a numeral in the Oracle keyword line). */
@@ -92,10 +92,10 @@ export function mobilizeTrigger(n: number): TriggeredAbility {
     // One binding name, not one per instance: each stack object runs its own
     // script with its own `collectedChoices` store.
     const bind = "$mobilized";
-    return attacksTrigger({
+    return expandKeywordTrigger({
         id: mobilizeTriggerId(n),
         oracleText: mobilizeOracleText(n),
-        scope: "self",
+        head: { kind: "attacks", scope: "self" },
         effects: [
             {
                 op: "createToken",

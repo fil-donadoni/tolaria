@@ -33,7 +33,7 @@
 // `{ exiledWithSource: true }` selector.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { enteredTrigger } from "./triggers/enteredTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"hideaway 4"` (CR 702.75a —
  *  N is always spelled as a numeral in the Oracle keyword line). */
@@ -82,10 +82,10 @@ function parseHideaway(
 
 /** CR 702.75a — the synthesized ETB triggered ability for `hideaway N`. */
 export function hideawayTrigger(n: number): TriggeredAbility {
-    return enteredTrigger({
+    return expandKeywordTrigger({
         id: HIDEAWAY_TRIGGER_ID,
         oracleText: hideawayOracleText(n),
-        scope: "self",
+        head: { kind: "entered", scope: "self" },
         effects: [{ op: "hideaway", player: "controller", look: n }],
     });
 }

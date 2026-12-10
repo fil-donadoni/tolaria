@@ -47,7 +47,10 @@ import type {
     TriggerStateView,
     TriggeredAbility,
 } from "../types";
-import { phaseTrigger } from "./triggers/phaseTrigger";
+import {
+    expandKeywordTrigger,
+    keywordHeadlessTrigger,
+} from "../compiledTriggers";
 
 /** CR 702.62a — the counter suspend counts down. */
 export const SUSPEND_TIME_COUNTER = "time";
@@ -100,12 +103,11 @@ function isSuspendedIn(
  *  card is suspended, remove a time counter from it." An intervening-if (CR
  *  603.4), checked as the step begins and again on resolution. */
 function suspendUpkeepTrigger(): TriggeredAbility {
-    return phaseTrigger({
+    return expandKeywordTrigger({
         id: SUSPEND_UPKEEP_TRIGGER_ID,
         oracleText:
             "At the beginning of your upkeep, if this card is suspended, remove a time counter from it.",
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         zone: "exile",
         interveningIf: (_event, self, state) => isSuspendedIn(state, self),
         effects: [
@@ -126,7 +128,8 @@ function suspendUpkeepTrigger(): TriggeredAbility {
  *  this way, it gains haste until you lose control of the spell or the
  *  permanent it becomes." */
 function suspendCastTrigger(): TriggeredAbility {
-    return {
+    // compiler-gap: when the last time counter is removed from this card (#12291)
+    return keywordHeadlessTrigger({
         id: SUSPEND_CAST_TRIGGER_ID,
         oracleText:
             "When the last time counter is removed from this card, if it's exiled, you may play it without paying its mana cost if able. If you don't, it remains exiled. If you cast a creature spell this way, it gains haste until you lose control of the spell or the permanent it becomes.",
@@ -153,7 +156,7 @@ function suspendCastTrigger(): TriggeredAbility {
                 hasteUntilControlLost: true,
             },
         ],
-    };
+    });
 }
 
 /** ADR 0054 — a no-op unless the card carries `"suspend N"`. Appends the two

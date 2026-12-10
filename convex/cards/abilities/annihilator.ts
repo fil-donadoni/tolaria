@@ -48,6 +48,7 @@
 // (nothing left suspended).
 
 import type { CardDefinition, TriggeredAbility } from "../types";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"annihilator 6"` (CR 702.86a
  *  — N is always spelled as a numeral in the Oracle keyword line). */
@@ -104,7 +105,7 @@ export function annihilatorTrigger(n: number): TriggeredAbility {
     // script with its own `collectedChoices` store keyed by stack item + step,
     // so two simultaneous annihilator triggers never share a binding.
     const bind = "$annihilated";
-    return {
+    return expandKeywordTrigger({
         id: annihilatorTriggerId(n),
         oracleText: annihilatorOracleText(n),
         // CR 508.1 — fires on the attack DECLARATION (one ATTACKERS_DECLARED
@@ -114,10 +115,7 @@ export function annihilatorTrigger(n: number): TriggeredAbility {
         // attacker being blocked, removed or otherwise changed does not affect
         // the already-triggered ability (CR 603.2 / 608.2b applies only to the
         // effect's own referents).
-        event: "ATTACKERS_DECLARED",
-        matches: (event, self) =>
-            event.type === "ATTACKERS_DECLARED" &&
-            event.attackerIds.includes(self.id),
+        head: { kind: "attacks", scope: "self" },
         effects: [
             {
                 op: "choice",
@@ -137,7 +135,7 @@ export function annihilatorTrigger(n: number): TriggeredAbility {
             },
             { op: "sacrifice", permanents: { ref: bind } },
         ],
-    };
+    });
 }
 
 /** Reads every declared `annihilator N` keyword off `staticAbilities` in

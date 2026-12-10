@@ -60,6 +60,7 @@
 // causing event carries no `sourceInstanceId`.
 
 import type { CardDefinition, MayPayCost, TriggeredAbility } from "../types";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 export interface WardArgs {
     /** Stable id within the source card's `triggeredAbilities` array. */
@@ -85,21 +86,13 @@ export function wardAbility(args: WardArgs): TriggeredAbility {
     const oracle =
         args.oracleText ??
         `Ward ${costLabel} (Whenever this permanent becomes the target of a spell or ability an opponent controls, counter it unless that player pays ${costLabel}.)`;
-    return {
+    return expandKeywordTrigger({
         id: args.id ?? "ward",
         oracleText: oracle,
-        event: "BECAME_TARGET",
         // CR 702.21a — "whenever THIS PERMANENT becomes the target of a spell
-        // or ability an OPPONENT controls". Narrower than Leovold's "you or a
-        // permanent you control" (issue #1265, `event.targetControllerId ===
-        // self.controllerId`): pins to this exact permanent
-        // (`event.target.id === self.id`), and requires the targeting
-        // source's controller differ from this permanent's controller.
-        matches: (event, self) =>
-            event.type === "BECAME_TARGET" &&
-            event.target.type === "permanent" &&
-            event.target.id === self.id &&
-            event.sourceControllerId !== self.controllerId,
+        // or ability an OPPONENT controls": the source itself (no scope), and
+        // the targeting source's controller differs from this permanent's.
+        head: { kind: "became-target", by: "opponent" },
         // CR 603.3d — the trigger's own target IS "that spell or ability":
         // dynamically pinned to whatever is CURRENTLY on the stack targeting
         // this permanent (see file header). `count: 1` + the single-legal-
@@ -127,7 +120,7 @@ export function wardAbility(args: WardArgs): TriggeredAbility {
                 then: [{ op: "counter", target: { target: 0 } }],
             },
         ],
-    };
+    });
 }
 
 /** The id {@link wardAbility} gives its ability by default. */

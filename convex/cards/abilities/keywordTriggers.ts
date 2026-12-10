@@ -46,8 +46,10 @@ import type {
 } from "../types";
 import { EVOLVE_KEYWORD, EVOLVE_TRIGGER_ID, evolveTrigger } from "./evolve";
 import { expandStaticKeywordGrants } from "./staticKeywordGrant";
-import { attacksTrigger } from "./triggers/attacksTrigger";
-import { spellCastTrigger } from "./triggers/spellCastTrigger";
+import {
+    expandKeywordTrigger,
+    keywordHeadlessTrigger,
+} from "../compiledTriggers";
 
 const EXALTED_KEYWORD = "exalted";
 const PROWESS_KEYWORD = "prowess";
@@ -73,7 +75,8 @@ function pumpPlusOne(target: EffectObjectSelector): EffectOp {
 
 /** Exalted's CR 702.83a triggered ability: pump the lone attacker +1/+1 EOT. */
 function exaltedTrigger(id: string): TriggeredAbility {
-    return {
+    // compiler-gap: a creature you control attacks alone (#9779)
+    return keywordHeadlessTrigger({
         id,
         oracleText:
             "Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.",
@@ -83,18 +86,21 @@ function exaltedTrigger(id: string): TriggeredAbility {
             event.attackerIds.length === 1 &&
             event.attackingPlayerId === self.controllerId,
         effects: [pumpPlusOne({ ref: "$event.soleAttacker" })],
-    };
+    });
 }
 
 /** Prowess's CR 702.108a triggered ability: pump the source +1/+1 EOT whenever
  *  its controller casts a noncreature spell. */
 function prowessTrigger(id: string): TriggeredAbility {
-    return spellCastTrigger({
+    return expandKeywordTrigger({
         id,
         oracleText:
             "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
-        scope: "you",
-        filter: { excludeTypes: "Creature" },
+        head: {
+            kind: "spell-cast",
+            scope: "you",
+            filter: { excludeTypes: "Creature" },
+        },
         effects: [pumpPlusOne({ ref: "$source" })],
     });
 }
@@ -124,11 +130,11 @@ function prowessTrigger(id: string): TriggeredAbility {
  *  attacking together each drop THEMSELVES from their own scan and so pump
  *  the other, which is exactly the printed behaviour. */
 function battleCryTrigger(): TriggeredAbility {
-    return attacksTrigger({
+    return expandKeywordTrigger({
         id: BATTLE_CRY_TRIGGER_ID,
         oracleText:
             "Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.",
-        scope: "self",
+        head: { kind: "attacks", scope: "self" },
         effects: [
             {
                 op: "forEach",

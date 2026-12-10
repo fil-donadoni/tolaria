@@ -41,7 +41,7 @@ import type {
     StaticEffect,
     TriggeredAbility,
 } from "../types";
-import { phaseTrigger } from "./triggers/phaseTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 import { withTriggerGate } from "./triggers/shared";
 
 /** CR 702.176a — the counter type the keyword counts down. */
@@ -97,12 +97,11 @@ export const IMPENDING_STATIC_EFFECT_KINDS: readonly string[] =
  *  as the step begins and again on resolution. */
 function impendingEndStepTrigger(): TriggeredAbility {
     return withTriggerGate(
-        phaseTrigger({
+        expandKeywordTrigger({
             id: IMPENDING_END_STEP_TRIGGER_ID,
             oracleText:
                 "At the beginning of your end step, if this permanent's impending cost was paid and it has a time counter on it, remove a time counter from it.",
-            phase: "END_STEP",
-            scope: "your",
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
             interveningIf: (_event, self) => impendingClockRunning(self),
             effects: [
                 {

@@ -4,12 +4,13 @@
 // to this file.
 
 /**
- * How many declared escapes — narrowing predicates plus headless `matches` —
- * the expanded catalogue carries. A PR that adds one raises this number; a
- * Grammar Rule that lets a card drop one lowers it. Either way the diff
- * shows it.
+ * How many declared escape SITES — a card's narrowing predicates and headless
+ * `matches`, plus one per `keywordHeadlessTrigger(...)` call in a keyword
+ * expander (however many cards print the keyword). A PR that adds one raises
+ * this number; a Grammar Rule that lets a site drop one lowers it. Either way
+ * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 1;
+export const TRIGGER_ESCAPE_COUNT = 6;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -22,4 +23,22 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // Event unions from two known heads: Orcish Bowmasters' "When this
     // creature enters and whenever an opponent draws a card".
     9787,
+    // "attacks alone" for a creature you control: Exalted.
+    9779,
+    // A counter-added head beyond "you put": Saga chapters, "evolves".
+    12244,
+    // "the last time counter is removed": Vanishing, Suspend.
+    12291,
 ];
+
+/**
+ * The CEILING on how many triggers card files still author as a raw
+ * `TriggeredAbility` — a factory call or a hand-written `matches` — instead
+ * of a Trigger Descriptor (ADR 0182 §1). The per-set migration lowers the
+ * count to zero, and then the authored `triggeredAbilities` key leaves the
+ * Card Definition (§8). A ceiling, not a pin: the migration's PRs run per set
+ * and in parallel, and none of them should have to edit this line; a raise
+ * past it is a new raw trigger, which is a descriptor instead. Lower it
+ * whenever the count has fallen.
+ */
+export const UNMIGRATED_TRIGGER_COUNT = 735;
