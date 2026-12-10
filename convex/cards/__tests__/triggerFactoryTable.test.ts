@@ -1,0 +1,103 @@
+// Every trigger factory has a row in the head vocabulary table (ADR 0182 §3).
+//
+// The table's `args` are typed by each factory's own argument type, so `tsc`
+// reds an argument with no place. What `tsc` cannot see is a factory MODULE
+// with no row at all: this test enumerates `abilities/triggers/` and reds one.
+
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { TriggerHead } from "../compiledTriggers";
+import { TRIGGER_FACTORY_TABLE } from "../triggerFactoryTable";
+
+const ABILITIES_DIR = join(__dirname, "..", "abilities");
+
+/** Helpers shared by the factories, not a factory. */
+const NOT_A_FACTORY = new Set(["shared.ts"]);
+
+/** The trigger factory modules on disk, keyed as the table keys them. */
+function factoryModules(): string[] {
+    return readdirSync(join(ABILITIES_DIR, "triggers"), {
+        withFileTypes: true,
+    })
+        .filter(
+            (entry) =>
+                entry.isFile() &&
+                entry.name.endsWith(".ts") &&
+                !NOT_A_FACTORY.has(entry.name)
+        )
+        .map((entry) => `triggers/${entry.name}`)
+        .sort();
+}
+
+/** Every head kind — a `Record` over the union, so a new kind is a type error
+ *  here until it is listed. */
+const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
+    entered: true,
+    died: true,
+    left: true,
+    "enters-or-leaves": true,
+    "enters-or-sacrificed": true,
+    sacrificed: true,
+    "library-searched": true,
+    "gift-given": true,
+    expend: true,
+    foraged: true,
+    "loyalty-ability-activated": true,
+    "counters-put": true,
+    "life-gained": true,
+    "life-gained-or-lost": true,
+    "left-to-graveyard": true,
+    "library-to-graveyard": true,
+    "graveyard-entry": true,
+    attacks: true,
+    "attacks-or-blocks": true,
+    blocks: true,
+    "enters-or-attacks": true,
+    "enters-or-upkeep": true,
+    "combat-damage-to-player": true,
+    "damage-dealt": true,
+    "damage-taken": true,
+    "attacks-unblocked": true,
+    "becomes-blocked": true,
+    "turned-face-up": true,
+    transforms: true,
+    "became-attached": true,
+    tapped: true,
+    "tapped-for-mana": true,
+    "became-target": true,
+    cycled: true,
+    "power-reached": true,
+    "class-level-gained": true,
+    phase: true,
+    "spell-cast": true,
+};
+
+describe("trigger factory table (ADR 0182 §3)", () => {
+    it("has a row for every trigger factory module", () => {
+        const missing = factoryModules().filter(
+            (module) => !(module in TRIGGER_FACTORY_TABLE)
+        );
+        expect(missing).toEqual([]);
+    });
+
+    it("names no factory module that does not exist", () => {
+        const onDisk = new Set(factoryModules());
+        const stale = Object.keys(TRIGGER_FACTORY_TABLE).filter(
+            (module) => module.startsWith("triggers/") && !onDisk.has(module)
+        );
+        expect(stale).toEqual([]);
+    });
+
+    it("routes every head kind to a factory", () => {
+        const reached = new Set(
+            Object.values(TRIGGER_FACTORY_TABLE).flatMap((row) =>
+                "kinds" in row ? row.kinds : []
+            )
+        );
+        const unrouted = (
+            Object.keys(HEAD_KINDS) as TriggerHead["kind"][]
+        ).filter((kind) => !reached.has(kind));
+        expect(unrouted).toEqual([]);
+    });
+});
