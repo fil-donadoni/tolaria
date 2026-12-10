@@ -121,9 +121,6 @@ function tokenCopyOf(
     }
 }
 
-/** The characteristics a permanent PRESENTS, and the transform markers that
- *  make the flip reversible (CR 712.8a). Sorted: rebuild order is not live
- *  order, and instance ids differ by construction. */
 /** A created token's `createdBy` is `inexpressible` (ADR 0189,
  *  `gre/loweringDispositions.ts`): the rebuild reassigns the creator's
  *  instance id, so the position refuses `state-not-captured` on it alone.
@@ -134,6 +131,9 @@ function withoutCreatorLink(state: GameState): void {
     for (let i = 0; i < cards.length; i++) delete cards[i].createdBy;
 }
 
+/** The characteristics a permanent PRESENTS, and the transform markers that
+ *  make the flip reversible (CR 712.8a). Sorted: rebuild order is not live
+ *  order, and instance ids differ by construction. */
 function presented(state: GameState): string[] {
     return state.players[0].battlefield
         .map((c) =>
