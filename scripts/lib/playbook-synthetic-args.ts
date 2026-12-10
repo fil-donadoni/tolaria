@@ -251,6 +251,15 @@ export function parsePlaybookSyntheticArgs(
             "--focus and --top-up: a vertical round extends its own games (--target-positions), never tops up the other decks"
         );
     }
+    if (
+        args.command === "sample" &&
+        args.focus !== undefined &&
+        args.kinds.length > 0
+    ) {
+        throw new Error(
+            "sample --focus and --kind: a kind round plays more games of the decks that asked the kind, a vertical round only its own deck's"
+        );
+    }
     if (args.targetPositions > 0 && args.focus === undefined) {
         throw new Error(
             "--target-positions counts the --focus deck's positions"

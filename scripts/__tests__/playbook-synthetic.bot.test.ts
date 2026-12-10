@@ -806,6 +806,32 @@ describe("a vertical round (issue #12192)", () => {
                 "5",
             ])
         ).toThrow(/--top-up/);
+        // A kind round tops up the decks that asked the kind: not a vertical
+        // round's games. A vertical PLAN may still aim at kinds.
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--kind",
+                "name-card",
+            ])
+        ).toThrow(/--focus and --kind/);
+        expect(
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--primer",
+                "p.md",
+                "--kind",
+                "name-card",
+            ])
+        ).toMatchObject({ focus: "amulet", kinds: ["name-card"] });
         expect(() =>
             parsePlaybookSyntheticArgs([
                 "sample",

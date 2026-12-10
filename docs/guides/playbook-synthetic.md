@@ -145,7 +145,8 @@ bun run playbook:synthetic plan --run $RUN --focus <deck id> \
   time until the deck has decided N positions, ten batches at most. The plan
   for more games extends the plan for fewer, so the games already written are
   skipped, and a run that died resumes. `--top-up` is refused: it would bring
-  the other decks up instead.
+  the other decks up instead; so is `--kind`, whose rounds play more games of
+  whichever decks asked the kind (`plan --focus --kind` is accepted).
 - **The selection.** `plan --focus` keeps only the positions the deck decides,
   then chooses `--total` of them by class as a class round does. It writes
   `guidance-map.json`, every chosen position mapped to the `--primer` file,
