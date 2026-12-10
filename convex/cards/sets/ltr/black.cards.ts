@@ -43,7 +43,10 @@ export const orcishBowmasters = defineCard(() => ({
     toughness: 1,
     // CR 702.8 — Flash.
     staticAbilities: ["flash"],
-    triggeredAbilities: [
+    // ADR 0182 §4 — a HEADLESS Trigger Descriptor: no head in the vocabulary
+    // is an honest superset of "this creature enters" together with "an
+    // opponent draws", so the author's `matches` is the declared escape.
+    triggerDescriptors: [
         {
             id: "orcish-bowmasters-volley",
             oracleText: ORCISH_BOWMASTERS_TRIGGER,
@@ -52,6 +55,7 @@ export const orcishBowmasters = defineCard(() => ({
             // CR 601.2c — "any target": a creature, a planeswalker or a
             // player, announced as the trigger goes on the stack.
             targetRequirement: { type: "any", count: 1 },
+            // compiler-gap: When this creature enters and whenever an opponent draws a card (#9787)
             matches: (event, self) => {
                 if (event.type === "PERMANENT_ENTERED") {
                     return event.instanceId === self.id;

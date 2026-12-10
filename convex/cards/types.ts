@@ -3095,12 +3095,14 @@ export type { PermanentFilter, SpellFilter } from "./filters";
 // survives compilation.
 
 import type {
+    AuthoredTriggerDescriptor,
     CompiledControlsCondition,
     TriggerCondition,
     TriggerDescriptor,
     TriggerHead,
 } from "./compiledTriggers";
 export type {
+    AuthoredTriggerDescriptor,
     TriggerCondition,
     TriggerDescriptor,
     TriggerHead,
@@ -15178,6 +15180,21 @@ export interface TriggeredAbility {
      *  closures (or the factory's self gate) are derived from it. Absent when
      *  the descriptor carried none. Never consulted by the engine. */
     headCondition?: TriggerCondition;
+    /** ADR 0182 §4 — the descriptor's declared NARROWING PREDICATE, kept
+     *  beside {@link TriggeredAbility.head}: the head is the truthful superset
+     *  of the firing events and this narrows it, already ANDed into `matches`
+     *  (tested as the event occurs, CR 603.2 — never on resolution). A reader
+     *  of the head that ignores it over-counts. Never consulted by the
+     *  engine. */
+    headNarrow?: (
+        event: GameEvent,
+        self: PermanentView,
+        state?: TriggerStateView
+    ) => boolean;
+    /** ADR 0182 §4 — built from a HEADLESS descriptor: `matches` is the
+     *  author's declared escape, where no head is an honest superset. Never
+     *  consulted by the engine. */
+    headless?: true;
     /** ADR 0182 §2 — the data arguments the trigger factory that built this
      *  ability was GIVEN (scope, filter, zone, …), stamped by
      *  `withFactoryHead` (`cards/abilities/triggers/shared.ts`). Every
@@ -25367,11 +25384,12 @@ export interface CardDefinition {
      *  ability through the SAME factories a hand-written card calls, which is
      *  what lets the gold harness compare the two as one object.
      *
-     *  Written ONLY by the Oracle compiler — a hand-written card calls the
-     *  factory directly and has no reason to go through a descriptor. The
-     *  expander CONSUMES the field: it is absent from the expanded definition
-     *  every engine read sees. */
-    triggerDescriptors?: TriggerDescriptor[];
+     *  A hand-written card authors the same form (ADR 0182 §1), and may add
+     *  the declared escapes of {@link AuthoredTriggerDescriptor} (ADR 0182
+     *  §4); the compiler emits the JSON form only. The expander CONSUMES the
+     *  field: it is absent from the expanded definition every engine read
+     *  sees. */
+    triggerDescriptors?: AuthoredTriggerDescriptor[];
     /** JSON-pure continuous-static DESCRIPTORS, rebuilt into real
      *  `staticEffects` at the `expandDefinition` seam (ADR 0054) by
      *  `expandCompiledStatics` (`cards/compiledStatics.ts`, issue #2700).
