@@ -242,6 +242,24 @@ describe("GameDialog (issue #597, Zelda-TotK shape)", () => {
         expect(classTokens(popup)).not.toContain("-translate-y-1/2");
     });
 
+    it("sheet fills the viewport minus --panel-pad, centred on the viewport (issue #10455)", () => {
+        const { baseElement } = render(
+            <GameDialog open title="Sheet" size="sheet">
+                <p>body</p>
+            </GameDialog>
+        );
+        const tokens = classTokens(
+            baseElement.querySelector('[data-slot="dialog-content"]')!
+        );
+        expect(tokens).toContain("h-[calc(100dvh-2*var(--panel-pad,24px))]");
+        expect(tokens).toContain("w-[calc(100vw-2*var(--panel-pad,24px))]");
+        // viewport-centred: overrides the play-area inset
+        expect(tokens).toContain("left-0!");
+        expect(tokens).toContain("right-0!");
+        expect(tokens.some((t) => t.includes("right-piles-w"))).toBe(false);
+        expect(tokens.some((t) => t.startsWith("sm:"))).toBe(false);
+    });
+
     // issue #1817, opus review round 2: Panel already exposed a `density`
     // prop but GameDialog never forwarded it. Opt-in, default unchanged for
     // the ~10 other `size="wide"` call sites. v3 (#2581) renamed the rungs and
