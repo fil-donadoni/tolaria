@@ -85,8 +85,10 @@ export const goblinSharpshooter = defineCard(() => ({
         diedTrigger({
             id: "goblin-sharpshooter-untap-on-death",
             oracleText: "Whenever a creature dies, untap this creature.",
+            // CR 700.4 — "dies" is put into a graveyard from the battlefield;
+            // `CREATURE_DIED` is emitted only for a permanent that was a
+            // creature, so "a creature" needs no filter of its own.
             scope: "any",
-            filter: { types: "Creature" },
             effects: [
                 { op: "tapUntap", action: "untap", target: { ref: "$source" } },
             ],

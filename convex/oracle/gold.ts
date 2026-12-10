@@ -207,28 +207,21 @@ const STATIC_DISPLAY_KEYS: ReadonlySet<string> = new Set(["label"]);
 /**
  * How a projection reads a triggered ability's firing test (ADR 0182 §2).
  *
- * Whatever the options, a FACTORY-BUILT ability — one carrying the
- * `factoryHead` its trigger factory stamps (`withFactoryHead`) — is compared
- * by that record: every function the factory put on it but `resolve`
- * (`matches`, the `condition` / `interveningIf` wrappers, a `gate`'s
- * `onSelf`) was built from it, so the record stands for them, and two
- * factory calls differing only in scope differ here. A function the AUTHOR
- * passed the factory (a `condition`, a narrowing predicate) stays inside the
- * record, rendered as the sentinel. Before the record existed, every such
- * ability projected a `matches` sentinel, so any difference on a card with a
- * factory-built trigger read as `incomparable`, never as `mismatch`.
- *
  * `heads: true` — an ability that carries its Trigger Head (and condition)
- * is compared by them as well: the factory's arguments, its function ones
- * included, were DERIVED from that data by the expander, so the head stands
- * for them. An ability with no head and no `factoryHead` (a raw `matches` in
- * a card file) keeps its closures, rendered as the sentinel.
+ * is compared by them: every function on it but `resolve` was DERIVED from
+ * that data by the expander — the functions inside its `factoryHead`
+ * included — so the head stands for `matches` and for the condition
+ * closures, and two abilities differing only in scope differ here. An
+ * ability with no head keeps its closures, rendered as the sentinel.
  *
- * `heads: false` (the default) — the head and condition are dropped, which is
- * the projection as it stood before abilities kept their heads.
- * `roundTripCard` takes it when the HAND-WRITTEN side carries no head at all:
- * its triggers are factory calls, compared through `factoryHead` on both
- * sides, and the twin's heads have no counterpart to be compared against.
+ * `heads: false` (the default) — the head and condition are dropped and the
+ * closures kept, which is the projection as it stood before abilities kept
+ * their heads. `roundTripCard` takes it when the HAND-WRITTEN side carries no
+ * head at all: its triggers are factory calls whose closures render as the
+ * sentinel, so comparing the compiled twin's heads against them would report
+ * an authoring form as a behavioural difference. What such a factory call
+ * closed over is still compared — as its `factoryHead`, see
+ * {@link factoryHeadsDiffer}.
  */
 export interface ProjectionOptions {
     readonly heads?: boolean;
@@ -261,24 +254,15 @@ function foldTriggerHeads(value: unknown, heads: boolean): unknown {
     const record = value as Record<string, unknown>;
     const ability = isTriggeredAbilityRecord(record);
     const headed = ability && heads && record.head !== undefined;
-    const factoryBuilt = ability && record.factoryHead !== undefined;
     const out: Record<string, unknown> = {};
     for (const [key, inner] of Object.entries(record)) {
         if (ability && !heads && (key === "head" || key === "headCondition"))
             continue;
         // ADR 0182 §4 — `resolve` is the one declared escape a head does not
-        // describe; every other function here was built from the head or
-        // from the factory's arguments.
-        if (
-            (headed || factoryBuilt) &&
-            typeof inner === "function" &&
-            key !== "resolve"
-        )
+        // describe; every other function here was built from the head.
+        if (headed && typeof inner === "function" && key !== "resolve")
             continue;
-        if (
-            (factoryBuilt && key === "gate") ||
-            (headed && key === "factoryHead")
-        ) {
+        if (headed && key === "factoryHead") {
             out[key] = foldTriggerHeads(withoutFunctions(inner), heads);
             continue;
         }
@@ -288,6 +272,65 @@ function foldTriggerHeads(value: unknown, heads: boolean): unknown {
                 : foldTriggerHeads(inner, heads);
     }
     return out;
+}
+
+/**
+ * Whether two projections hold a trigger, at the same place, whose factories
+ * were given different heads (ADR 0182 §2) — a `factoryHead` each, stamped by
+ * `withFactoryHead`, that differ.
+ *
+ * A factory-built trigger projects its `matches` as the closure sentinel, so
+ * a card holding one would otherwise read `incomparable` whatever else
+ * differed — and a hand-written trigger watching "any other creature" beside
+ * a twin watching "another creature you control" was exactly that. The head
+ * is data on both sides: when the two differ, and neither holds a function
+ * the author passed the factory, the card is a `mismatch` whatever closure
+ * sits beside them. Only aligned pairs are read — the same
+ * key, the same array index — and a trigger with no `factoryHead` on either
+ * side (a raw `matches`) proves nothing here.
+ */
+export function factoryHeadsDiffer(
+    expected: unknown,
+    actual: unknown
+): boolean {
+    if (Array.isArray(expected) && Array.isArray(actual)) {
+        const n = Math.min(expected.length, actual.length);
+        for (let i = 0; i < n; i++)
+            if (factoryHeadsDiffer(expected[i], actual[i])) return true;
+        return false;
+    }
+    if (
+        expected === null ||
+        actual === null ||
+        typeof expected !== "object" ||
+        typeof actual !== "object" ||
+        Array.isArray(expected) ||
+        Array.isArray(actual)
+    )
+        return false;
+    const e = expected as Record<string, unknown>;
+    const a = actual as Record<string, unknown>;
+    if (
+        e.factoryHead !== undefined &&
+        a.factoryHead !== undefined &&
+        e.event === a.event
+    ) {
+        const eHead = JSON.stringify(e.factoryHead);
+        const aHead = JSON.stringify(a.factoryHead);
+        // ADR 0182 §4 — a function argument (a `condition`, a narrowing
+        // predicate) may narrow a broader head to the other side's tighter
+        // one ("any" permanent tapped, narrowed to the enchanted one): two
+        // heads prove a difference only when neither carries one.
+        if (
+            eHead !== aHead &&
+            !eHead.includes(CLOSURE_SENTINEL) &&
+            !aHead.includes(CLOSURE_SENTINEL)
+        )
+            return true;
+    }
+    return Object.keys(e).some(
+        (key) => key in a && factoryHeadsDiffer(e[key], a[key])
+    );
 }
 
 /** Whether any triggered ability of `definition` carries its head — the
@@ -391,18 +434,35 @@ function withoutTokenDualEncodings(value: unknown): unknown {
     if (out.op !== "createToken") return out;
     if (out.count === 1) delete out.count;
     const token = out.token as Record<string, unknown> | undefined;
-    if (token !== undefined && "imagePrintId" in token) {
+    // CR 111.3 / 105.2 — a token's colours are the ones the effect defines,
+    // and `colors: []` defines none, exactly as an omitted `colors` does: both
+    // build the same token (`tokenCostAndColors` reads `colors?.length`, and
+    // `tokenDefinitionId` joins `colors ?? []`).
+    const emptyColors =
+        token !== undefined &&
+        Array.isArray(token.colors) &&
+        token.colors.length === 0;
+    if (token !== undefined && ("imagePrintId" in token || emptyColors)) {
         const rest = { ...token };
         delete rest.imagePrintId;
+        if (emptyColors) delete rest.colors;
         out.token = rest;
     }
     return out;
 }
 
+/** An Op key that NAMES a binding: `bind`, and the Op-specific `bind…`
+ *  family (`mill`'s `bindAll`, `moveZone`'s `bindCount`, …), each storing a
+ *  `$name` later read by `ref` exactly as `bind`'s is. */
+function isBindingKey(key: string): boolean {
+    return key === "bind" || /^bind[A-Z]/.test(key);
+}
+
 /**
  * Binding names are script-local identifiers (ADR 0045's `bind` / `ref`): a
  * script that binds `$art` and reads `$art.manaValue` is the script that binds
- * `$that1` and reads `$that1.manaValue`. Every name an Op `bind`s is renamed to
+ * `$that1` and reads `$that1.manaValue`. Every name an Op binds (`bind`, or
+ * one of {@link isBindingKey}'s `bind…` keys) is renamed to
  * its position in the (key-sorted, so deterministic) traversal, and every ref
  * to it follows — so two scripts compare equal exactly when they are equal up
  * to the names their author chose. Implicit bindings (`$source`, a `forEach`'s
@@ -417,7 +477,7 @@ function alphaRenameBindings(value: unknown): unknown {
             node as Record<string, unknown>
         )) {
             if (
-                key === "bind" &&
+                isBindingKey(key) &&
                 typeof inner === "string" &&
                 !names.has(inner)
             )
@@ -1267,7 +1327,10 @@ export function roundTripCard(definition: CardDefinition): RoundTrip {
     // taken on the card MINUS its body, unless the sentinel SURVIVES that
     // strip — a closure nested inside an ability, which this projection cannot
     // separate from that ability's comparable fields.
-    if (expected.includes(CLOSURE_SENTINEL)) {
+    if (
+        expected.includes(CLOSURE_SENTINEL) &&
+        !factoryHeadsDiffer(JSON.parse(expected), JSON.parse(actual))
+    ) {
         const bodilessExpected = withoutBody(
             behaviouralProjection(definition, options)
         );
@@ -1541,7 +1604,10 @@ function compareLine(
         if (expected === actual) continue;
         // A closure in the hand-written ability: its body is not comparable
         // with an Effect Script — `roundTripCard`'s `incomparable`, per line.
-        if (expected.includes(CLOSURE_SENTINEL)) {
+        if (
+            expected.includes(CLOSURE_SENTINEL) &&
+            !factoryHeadsDiffer(JSON.parse(expected), JSON.parse(actual))
+        ) {
             incomparable = true;
             continue;
         }
