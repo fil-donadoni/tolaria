@@ -356,6 +356,30 @@ function moveShape(move: Move): string {
     return stableStringify(mapMoveCardRefs(move, (_id, i) => `#${i}`));
 }
 
+/** Top-level `GameState` keys whose card-id mentions are not a reason two
+ *  cards differ, so the reference walk skips them.
+ *
+ *  - `feedbackEvents` / `feedbackDraft` are the Feedback Events the client
+ *    animates from (`gre/feedbackEvents.ts`): a record of what happened for
+ *    the viewer, read by no rule.
+ *  - `lastKnownCopiable` is the last known information of the OBJECT a card
+ *    was before it left the battlefield (CR 608.2h), kept until cleanup. The
+ *    card now in its new zone is a new object with no memory of that one
+ *    (CR 400.7). A rule reaches an entry only through another reference: the
+ *    trigger scan of the batch the card left in (`lookBackSelf`), or a stack
+ *    item naming the departed id (a copy of what it last was) — and that
+ *    stack item's mention is still counted. A sacrificed fetchland's entry
+ *    alone must not split it from its twin in the graveyard.
+ *
+ *  Neither survives a lowering (`specFromState` carries none of them), so a
+ *  mention here was one the live position counted and the rebuild never saw:
+ *  the decision refused as `different-decision`. */
+const REFERENCE_IGNORED_STATE_KEYS = new Set([
+    "feedbackEvents",
+    "feedbackDraft",
+    "lastKnownCopiable",
+]);
+
 /** How many times each card instance id occurs ANYWHERE in `state`, counting
  *  the card's own `id` field. Cached per state object: one walk, reused by
  *  every move of that enumeration.
@@ -423,9 +447,9 @@ function cardReferenceCounts(state: GameState): Map<string, number> {
             return;
         }
         // KEYS as well as values: a card id can name a `Record` entry and
-        // appear nowhere in value position — `state.lastKnownCopiable`,
-        // `combat.blockerAssignments`, `combat.damageAssignments` are all keyed
-        // by card id (PR #3599 review finding 3).
+        // appear nowhere in value position — `combat.blockerAssignments` and
+        // `combat.damageAssignments` are keyed by card id (PR #3599 review
+        // finding 3).
         const entries2 = Object.entries(value as Record<string, unknown>);
         for (let i = 0; i < entries2.length; i++) {
             const [key, entry] = entries2[i];
@@ -433,7 +457,11 @@ function cardReferenceCounts(state: GameState): Map<string, number> {
             walk(entry);
         }
     };
-    walk(state);
+    const stateEntries = Object.entries(state);
+    for (let i = 0; i < stateEntries.length; i++) {
+        const [key, entry] = stateEntries[i];
+        if (!REFERENCE_IGNORED_STATE_KEYS.has(key)) walk(entry);
+    }
     return counts;
 }
 
