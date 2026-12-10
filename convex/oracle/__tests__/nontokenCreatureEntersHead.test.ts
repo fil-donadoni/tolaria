@@ -82,15 +82,12 @@ describe("another nontoken creature you control enters — golden (CR 603.6a, 11
 const BODY = ", put a +1/+1 counter on this creature.";
 
 const REFUSED: readonly (readonly [string, string])[] = [
-    // No "another": the source itself would qualify, a scope with no fixture.
+    // "Another" beside an opponent's creature: the source is never one, a
+    // form no card prints. (No "another" and no controller are read by the
+    // shared trigger subject now, triggerSubjectHeads.test.ts.)
     [
-        'a nontoken creature of yours without "another"',
-        "Whenever a nontoken creature you control enters",
-    ],
-    // No controller relation: any player's creature, a scope with no fixture.
-    [
-        "another nontoken creature of any controller",
-        "Whenever another nontoken creature enters",
+        "another nontoken creature an opponent controls",
+        "Whenever another nontoken creature an opponent controls enters",
     ],
 ];
 

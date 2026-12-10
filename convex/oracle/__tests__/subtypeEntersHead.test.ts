@@ -90,13 +90,9 @@ describe("land-subtype enters head — golden (issue #8587)", () => {
 
 describe("land-subtype enters head — refusals", () => {
     it.each([
-        ["another land type", "Whenever an Island you control enters"],
-        ["no controller", "Whenever a Forest enters"],
-        [
-            "an opponent's Forest",
-            "Whenever a Forest an opponent controls enters",
-        ],
-        ["another Forest", "Whenever another Forest you control enters"],
+        // Another land type, no controller, an opponent's Forest and
+        // "another Forest" are read by the shared trigger subject now
+        // (triggerSubjectHeads.test.ts); the plural is not.
         ["a plural subject", "Whenever one or more Forests you control enter"],
     ])("%s is not read", (_label, head) => {
         expect(

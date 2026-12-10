@@ -85,19 +85,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ? {
                       kind: "entered",
                       scope: head.scope,
-                      // CR 202.3 / 208.1 — a mana-value or power floor rides
-                      // the same filter.
                       filter: {
                           ...CREATURE_FILTER,
-                          ...(head.manaValueAtLeast !== undefined
-                              ? { manaValueAtLeast: head.manaValueAtLeast }
-                              : {}),
-                          ...(head.powerAtLeast !== undefined
-                              ? { powerAtLeast: head.powerAtLeast }
-                              : {}),
-                          ...(head.powerAtMost !== undefined
-                              ? { powerAtMost: head.powerAtMost }
-                              : {}),
                           // CR 111.1 — "nontoken" rides the same filter.
                           ...(head.nontoken === true ? { isToken: false } : {}),
                       },
@@ -219,11 +208,9 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.permanentType !== undefined
                     ? { filter: { types: [head.permanentType] } }
                     : {}),
-                // CR 205.3 — the subtype the head names ("a Food").
-                ...(head.subtypes !== undefined
-                    ? { filter: { subtypes: [...head.subtypes] } }
-                    : {}),
-                // ADR 0182 — the shared trigger subject's narrowing.
+                // ADR 0182 — the shared trigger subject's narrowing ("a
+                // Food", "an artifact you control"), read from the permanent's
+                // last-known information (CR 603.10a).
                 ...(head.filter !== undefined
                     ? { filter: subjectFilter(head.filter) }
                     : {}),
