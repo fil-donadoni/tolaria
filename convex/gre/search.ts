@@ -9673,7 +9673,8 @@ function firingBeatsHolding(
  *  clock still allows (`clockAwareRemaining`) — the caller reads the clock,
  *  this predicate never does. An untimed budget with no `iterations` bound
  *  yields `remaining = Infinity`, so the visit-lead condition can never hold
- *  and the rule never fires. `remaining`
+ *  and the rule never fires; a TIMED one with no `iterations` bound counts
+ *  the clock's iterations alone, so it can settle before its cap. `remaining`
  *  being 0 (the final iteration, nothing left to search) also returns false,
  *  so `"settled"` strictly means an EARLY stop. Exported as a test seam (like
  *  `selectRootMove` / `computeActionPriors`) so the two conjuncts are
