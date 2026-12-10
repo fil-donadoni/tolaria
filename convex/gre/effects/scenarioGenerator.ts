@@ -299,19 +299,21 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     // the trigger resolves with its own source gone too.
     died: (head) =>
         !("scope" in head && (head.scope === "self" || head.scope === "host")),
-    // CR 603.6c — the source's own departure, the case this paragraph names.
-    // A `yours` scope ("this creature or another creature you control leaves
-    // the battlefield without dying") is about ANOTHER creature leaving with
+    // CR 603.6c — a `self` scope is the source's own departure, the case
+    // this paragraph names. Every other scope ("this creature or another
+    // creature you control leaves the battlefield without dying", "a creature
+    // an opponent controls leaves") is about ANOTHER permanent leaving with
     // the source still there.
-    left: (head) => "scope" in head && head.scope === "yours",
+    left: (head) => "scope" in head && head.scope !== "self",
     // CR 603.6a / 603.6c — the line fires on both; the ENTRY half, with the
     // source on the battlefield, is the one a canned scenario seeds.
     "enters-or-leaves": () => true,
     // CR 603.6a / 701.21a — likewise the entry half of the enters-or-sacrifice
     // line.
     "enters-or-sacrificed": () => true,
-    // CR 701.21a — the source watches ANOTHER permanent (a land) sacrificed.
-    sacrificed: () => true,
+    // CR 701.21a — the source watches ANOTHER permanent (a land) sacrificed;
+    // a `self` scope is the source's own sacrifice.
+    sacrificed: (head) => !("scope" in head && head.scope === "self"),
     // CR 701.23a — the source watches an opponent search, and stays put.
     "library-searched": () => true,
     // CR 702.174c — the source watches its controller give a gift.
