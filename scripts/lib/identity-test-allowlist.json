@@ -920,11 +920,6 @@
         "reason": "Each default cross-checked for membership in its own independent option list"
     },
     {
-        "file": "src/lib/ai/__tests__/brain-client-timeout.bot.test.ts",
-        "test": "consultBrain always settles (issue #2284) > sits between the hardest search budget and the watchdog deadline",
-        "reason": "Timeout ordering tied to DIFFICULTY_BUDGETS-derived max and the independent BOT_WATCHDOG_MS"
-    },
-    {
         "file": "src/lib/ai/__tests__/decision-phrases.bot.test.ts",
         "test": "mechanism sentences (issue #3404) > gives every root mechanism exactly one sentence",
         "reason": "MECHANISM_SENTENCES keys cross-checked for coverage against ROOT_DECISION_MECHANISMS"

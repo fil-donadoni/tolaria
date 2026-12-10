@@ -16,6 +16,8 @@ import type { PublicGameState } from "@convex/gameProjections";
 import {
     DIFFICULTY_BUDGETS,
     HARDEST_SEARCH_TIME_MS,
+    LONGEST_SEARCH_TIME_MS,
+    searchCeilingMs,
 } from "@convex/gre/difficulty";
 import { BOT_WATCHDOG_MS } from "~/hooks/useVsAiDriver";
 import {
@@ -96,15 +98,25 @@ describe("consultBrain always settles (issue #2284)", () => {
         });
     });
 
-    it("sits between the hardest search budget and the watchdog deadline", () => {
-        // Issue #10115 — the chain is DERIVED from the hardest preset's cap,
-        // so the next cap change carries it instead of breaking it.
+    it("sits between the longest search and the watchdog deadline", () => {
+        // Issue #10115 — the chain is DERIVED from the longest search a
+        // preset may run, so the next cap change carries it instead of
+        // breaking it. Issue #11994 — that is the cap plus the most the time
+        // bank may lend: the ceiling, 16.6 s at `expert`, above every cap.
         const hardest = Math.max(
             ...Object.values(DIFFICULTY_BUDGETS).map((b) => b.timeMs ?? 0)
         );
         expect(HARDEST_SEARCH_TIME_MS).toBe(hardest);
+        const longest = Math.max(
+            ...Object.values(DIFFICULTY_BUDGETS).map(
+                (b) => searchCeilingMs(b) ?? 0
+            )
+        );
+        expect(LONGEST_SEARCH_TIME_MS).toBe(longest);
+        expect(longest).toBeGreaterThan(hardest);
+        expect(searchCeilingMs(DIFFICULTY_BUDGETS.expert)).toBe(16_600);
         expect(BRAIN_CONSULT_TIMEOUT_MS).toBe(
-            hardest +
+            longest +
                 BRAIN_CONSULT_OVERRUN_MARGIN_MS +
                 BRAIN_CONSULT_TRANSPORT_MARGIN_MS
         );

@@ -87,22 +87,57 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *  WebKit to 400 (400 / 48.5 per s ≈ 8.25 s), leaving Gecko at ~235 for the
  *  engine work to close. `iterations` stays 1320 (≥ 400): a fast machine
  *  stops on the count, not the clock.
- *  `BRAIN_CONSULT_TIMEOUT_MS` and `BOT_WATCHDOG_MS` are DERIVED from
- *  {@link HARDEST_SEARCH_TIME_MS} (issue #10115), so raising a cap here
- *  carries the client's timeout chain with it. */
+ *
+ *  TIME BANK: a cap is what one decision is granted on its own. The time a
+ *  search leaves unused under it is banked for the same game's later
+ *  contested decisions (`convex/gre/searchBank.ts`), which may run past their
+ *  cap on that credit up to {@link SEARCH_CEILING_CAPS} caps (16.6 s at
+ *  `expert`). `BRAIN_CONSULT_TIMEOUT_MS`, `BOT_WATCHDOG_MS` and
+ *  `BOT_SERVER_DEADLINE_MS` are DERIVED from that ceiling
+ *  ({@link LONGEST_SEARCH_TIME_MS}), so raising a cap here carries the whole
+ *  timeout chain with it. */
 export const DIFFICULTY_BUDGETS: Record<Difficulty, SearchBudget> = {
     medium: { iterations: 400, timeMs: 1500 },
     hard: { iterations: 1200, timeMs: 3000 },
     expert: { iterations: 1320, timeMs: 8300 },
 };
 
-/** The longest wall-clock cap any preset grants one search (issue #10115):
- *  the max over every preset, not a named one, so a harder level re-derives
- *  it. The floor of the client's timeout chain — `BRAIN_CONSULT_TIMEOUT_MS`
- *  (`src/lib/ai/consult-timeout.ts`) adds its named margins to it, and
- *  `BOT_WATCHDOG_MS` (`src/hooks/useVsAiDriver.ts`) adds its own on top. */
+/** The longest wall-clock cap any preset grants one search on its own
+ *  (issue #10115): the max over every preset, not a named one, so a harder
+ *  level re-derives it. The time bank may lend a contested search past it, up
+ *  to {@link LONGEST_SEARCH_TIME_MS}, which is what the timeout chain is
+ *  derived from. */
 export const HARDEST_SEARCH_TIME_MS: number = Math.max(
     ...Object.values(DIFFICULTY_BUDGETS).map((b) => b.timeMs ?? 0)
+);
+
+/** How many of its own caps a preset's longest single decision may take
+ *  once the time bank lends to it (issue #11994, owner's ruling of
+ *  2026-12-07: 16.6 s at `expert`, twice its 8300 ms cap). The other presets
+ *  get twice their own cap by the same rule rather than no bank: the bank
+ *  only spends what a game's settled decisions saved, so a game's total wait
+ *  stays the caps' (`docs/research/time-cap-spending.md` § 6), whatever the
+ *  preset. A preset with no `timeMs` has no ceiling and no bank. */
+export const SEARCH_CEILING_CAPS = 2;
+
+/** The longest wall-clock time one search under `budget` may run once the
+ *  bank lends to it: {@link SEARCH_CEILING_CAPS} times its cap. `undefined`
+ *  for an untimed budget, which never borrows. */
+export function searchCeilingMs(budget: SearchBudget): number | undefined {
+    return budget.timeMs === undefined
+        ? undefined
+        : SEARCH_CEILING_CAPS * budget.timeMs;
+}
+
+/** The longest wall-clock time any preset's single search may run, its
+ *  bank's loan included (issue #11994): the max of
+ *  {@link searchCeilingMs} over every preset. The floor of the timeout chain
+ *  — `BRAIN_CONSULT_TIMEOUT_MS` (`src/lib/ai/consult-timeout.ts`),
+ *  `BOT_WATCHDOG_MS` (`src/hooks/useVsAiDriver.ts`) and
+ *  `BOT_SERVER_DEADLINE_MS` (`convex/botDeadline.ts`) all sit above it, so a
+ *  banked search ends as a move, never as a timeout. */
+export const LONGEST_SEARCH_TIME_MS: number = Math.max(
+    ...Object.values(DIFFICULTY_BUDGETS).map((b) => searchCeilingMs(b) ?? 0)
 );
 
 /** Which presets feed the search the human seat's real decklist as opponent

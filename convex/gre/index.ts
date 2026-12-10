@@ -204,5 +204,16 @@ export {
     isOfferedDifficulty,
     knowsOpponent,
     playedDifficulty,
+    searchCeilingMs,
+    LONGEST_SEARCH_TIME_MS,
 } from "./difficulty";
 export type { Difficulty } from "./difficulty";
+// The time bank (issue #11994): a game's unused search time, lent to its
+// later contested decisions up to the preset's ceiling.
+export {
+    EMPTY_SEARCH_BANK,
+    bankLoanMs,
+    lendFromBank,
+    settleBank,
+} from "./searchBank";
+export type { BankEntry, SearchBank } from "./searchBank";

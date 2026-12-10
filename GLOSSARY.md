@@ -894,6 +894,10 @@ _Avoid_: Partial clairvoyance
 How much thinking the **Bot** is allowed before moving, and how much **Deck Knowledge** of the opponent it may hold (today every preset knows the opponent's list). A stronger **Bot** is the same **Brain** given a larger search budget, not different logic. For now only `expert` is played: the lower presets are switched off and no surface offers a choice (issue #10113).
 _Avoid_: Level, skill setting
 
+**Time Bank**:
+The search time a **Bot**'s decisions leave unused under their **Difficulty**'s time cap, credited to the game and lent to a later decision still undecided at its cap, which may then think on, up to twice its cap (16.6 s at `expert`). One per game and **Bot** seat, empty at the start and after a reload; it only spends what the game saved, so a game's total wait does not grow (issue #11994).
+_Avoid_: Time credit, overtime
+
 **DecisionTrace**:
 A read-only record of what the **Brain** considered for a single move: every candidate move it weighed at the current position, how much each was explored and how good it judged each to be, plus the breakdown of the position **Evaluation** behind those judgements. Produced as a by-product of one search and surfaced for debugging — it never affects the chosen move and never leaves the client.
 _Avoid_: Log, debug dump, reasoning log

@@ -11,21 +11,39 @@
 // it or moves it forward, so a vs-AI game costs one scheduled function per
 // Bot-owed stretch, not one per action.
 
+import { LONGEST_SEARCH_TIME_MS } from "./gre/difficulty";
+
+/** What one client watchdog interval adds to the longest search, as the
+ *  server can know it: the client's consult overrun, Worker transport and
+ *  watchdog settle margins (1500 + 500 + 1000 ms, `src/lib/ai/consult-timeout.ts`,
+ *  `src/hooks/useVsAiDriver.ts`), which `convex/` cannot import.
+ *  `useVsAiDriver-liveness.bot.test.ts` reds when they outgrow it. */
+export const BOT_CLIENT_INTERVAL_MARGIN_MS = 3_000;
+
+/** Client watchdog intervals the server deadline covers: the ladder's 5
+ *  rungs, the interval re-armed behind a consult in flight, and one interval
+ *  of slack. */
+export const BOT_SERVER_DEADLINE_INTERVALS = 7;
+
 /** How long the Bot may sit owed on one state version before the server moves
  *  it. ABOVE the whole client ladder: the driver's watchdog fires every
- *  `BOT_WATCHDOG_MS` (derived from the hardest search cap, issue #10115,
- *  `src/hooks/useVsAiDriver.ts`) and its ladder has 5 rungs, the last of which
- *  hands off to `reportStall` — `BOT_LADDER_HANDOFF_MS` from the stall to the
- *  client's own hand-off, held well under this deadline by
- *  `useVsAiDriver-liveness.bot.test.ts`. A live driver therefore always acts
- *  first; the deadline fires only when it never will.
+ *  `BOT_WATCHDOG_MS` (derived from the longest search, `src/hooks/useVsAiDriver.ts`)
+ *  and its ladder has 5 rungs, the last of which hands off to `reportStall` —
+ *  `BOT_LADDER_HANDOFF_MS` from the stall to the client's own hand-off, held
+ *  under this deadline by `useVsAiDriver-liveness.bot.test.ts`. A live driver
+ *  therefore always acts first; the deadline fires only when it never will.
  *
- *  80 s since `expert`'s cap went to 8300 ms (issue #10029): the watchdog is
- *  then 8300 + 1500 + 500 + 1000 = 11 300 ms, and the ladder's hand-off plus
- *  one interval of slack is 7 × 11 300 = 79 100 ms — past the old 60 s. A
- *  literal, not derived: `convex/` cannot import the client's margins; the
- *  liveness test reds when the next cap outgrows it. */
-export const BOT_SERVER_DEADLINE_MS = 80_000;
+ *  DERIVED from the longest search a preset may run, the time bank's loan
+ *  included (`LONGEST_SEARCH_TIME_MS`, issue #11994): seven watchdog
+ *  intervals as the server reckons them, rounded up to the next 10 s —
+ *  7 × (16 600 + 3000) = 137 200 → 140 000 ms at `expert`'s 16.6 s ceiling.
+ *  Raising a cap or the ceiling carries it along. */
+export const BOT_SERVER_DEADLINE_MS =
+    Math.ceil(
+        (BOT_SERVER_DEADLINE_INTERVALS *
+            (LONGEST_SEARCH_TIME_MS + BOT_CLIENT_INTERVAL_MARGIN_MS)) /
+            10_000
+    ) * 10_000;
 
 /** The slice of a `gameTicks` row the planner reads. */
 export type BotDeadlineTick = {

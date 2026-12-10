@@ -117,6 +117,11 @@ import {
     warmBrain,
 } from "~/lib/ai/brain-client";
 import { BRAIN_CONSULT_TIMEOUT_MS } from "~/lib/ai/consult-timeout";
+import {
+    decisionSpendMs,
+    lendForConsult,
+    settleConsult,
+} from "~/lib/ai/search-bank";
 import type { PlaybookAsker } from "~/lib/ai/playbook-ask";
 import {
     breakConsultPath,
@@ -177,8 +182,9 @@ const BOT_WATCHDOG_SETTLE_MARGIN_MS = 1000;
  *  the bot before the driver escalates (issue #2284). Tuned in this one place.
  *
  *  DERIVED, never a literal (issue #10115): `BRAIN_CONSULT_TIMEOUT_MS` — itself
- *  the hardest preset's cap plus the search overrun and Worker transport
- *  margins (`src/lib/ai/consult-timeout.ts`) — plus
+ *  the longest search a preset may run, its cap plus the most the time bank
+ *  lends it (`LONGEST_SEARCH_TIME_MS`), plus the search overrun and Worker
+ *  transport margins (`src/lib/ai/consult-timeout.ts`) — plus
  *  {@link BOT_WATCHDOG_SETTLE_MARGIN_MS}. A legitimate think therefore always
  *  settles, and even a wedged consult has timed out and released the in-flight
  *  guard, before the first deadline: a slow think is never mistaken for a
@@ -1487,6 +1493,10 @@ export function useVsAiDriver(
                 return;
             }
             const { difficulty, budget, knowledge } = knobs;
+            // Issue #11994 — the game's time bank lends this consult what
+            // earlier decisions left unused under their cap; the search draws
+            // on it only if it is still contested at its cap.
+            const loan = lendForConsult(gameId, botId, budget);
             // The version the SEARCH is about to run on. Captured before the
             // consult, not read when it resolves: a search takes up to a full
             // difficulty budget plus Worker startup, and its verdict —
@@ -1513,7 +1523,7 @@ export function useVsAiDriver(
                             consultBrain(
                                 botState,
                                 botId,
-                                budget,
+                                loan.budget,
                                 knowledge,
                                 repetition.current,
                                 { gameId, steps },
@@ -1538,18 +1548,38 @@ export function useVsAiDriver(
                                 // for the next consult, so an optional loop is not
                                 // walked twice through the same position.
                                 if (remembered) repetition.current = remembered;
+                                const consultMs =
+                                    telemetryNow() - consultStartedAt;
+                                // Issue #11994 — what this decision did to
+                                // the game's time bank: credited what it
+                                // left under its cap, or debited what it ran
+                                // past it.
+                                const bank = settleConsult(
+                                    gameId,
+                                    botId,
+                                    budget,
+                                    loan.loanMs,
+                                    decisionSpendMs(trace, consultMs)
+                                );
                                 // Issue #9526 — this consult, for the game's
                                 // search report.
                                 report?.record({
                                     outcome,
                                     via,
-                                    consultMs:
-                                        telemetryNow() - consultStartedAt,
+                                    consultMs,
                                     difficulty,
                                     postedAt: consultStartedAt,
                                     ...(budget.timeMs === undefined
                                         ? {}
-                                        : { budgetMs: budget.timeMs }),
+                                        : {
+                                              budgetMs: budget.timeMs,
+                                              bank: {
+                                                  loanMs: loan.loanMs,
+                                                  earnedMs: bank.earnedMs,
+                                                  spentMs: bank.spentMs,
+                                                  extended: bank.extended,
+                                              },
+                                          }),
                                     ...(board ? { board } : {}),
                                     ...(trace
                                         ? {
