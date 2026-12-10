@@ -46,7 +46,10 @@ import type {
 } from "../types";
 import { EVOLVE_KEYWORD, EVOLVE_TRIGGER_ID, evolveTrigger } from "./evolve";
 import { expandStaticKeywordGrants } from "./staticKeywordGrant";
-import { expandKeywordTrigger } from "../compiledTriggers";
+import {
+    expandKeywordTrigger,
+    keywordHeadlessTrigger,
+} from "../compiledTriggers";
 
 const EXALTED_KEYWORD = "exalted";
 const PROWESS_KEYWORD = "prowess";
@@ -72,7 +75,8 @@ function pumpPlusOne(target: EffectObjectSelector): EffectOp {
 
 /** Exalted's CR 702.83a triggered ability: pump the lone attacker +1/+1 EOT. */
 function exaltedTrigger(id: string): TriggeredAbility {
-    return {
+    // compiler-gap: a creature you control attacks alone (#9779)
+    return keywordHeadlessTrigger({
         id,
         oracleText:
             "Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.",
@@ -82,7 +86,7 @@ function exaltedTrigger(id: string): TriggeredAbility {
             event.attackerIds.length === 1 &&
             event.attackingPlayerId === self.controllerId,
         effects: [pumpPlusOne({ ref: "$event.soleAttacker" })],
-    };
+    });
 }
 
 /** Prowess's CR 702.108a triggered ability: pump the source +1/+1 EOT whenever

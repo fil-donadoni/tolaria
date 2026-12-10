@@ -28,7 +28,7 @@
 // entry) and a trigger stamped `keyword: "ravenous"` gains nothing.
 
 import type { CardDefinition, TriggeredAbility } from "../types";
-import { enteredTrigger } from "./triggers/enteredTrigger";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const RAVENOUS_PATTERN = /^ravenous$/i;
 
@@ -46,11 +46,11 @@ const xIsFiveOrMore = (self: { chosenXOnCast?: number }): boolean =>
 
 /** CR 702.156a — the triggered half. */
 export const RAVENOUS_TRIGGER: TriggeredAbility = {
-    ...enteredTrigger({
+    ...expandKeywordTrigger({
         id: RAVENOUS_TRIGGER_ID,
         oracleText:
             "Ravenous — When this permanent enters, if X is 5 or more, draw a card.",
-        scope: "self",
+        head: { kind: "entered", scope: "self" },
         // CR 603.4 — checked as the permanent enters …
         conditionOnSelf: xIsFiveOrMore,
         // … and again as the trigger resolves.

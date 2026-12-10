@@ -700,7 +700,7 @@ export interface TriggerDescriptor {
      * and non-self `entered` heads only — the factories that take a zone
      * (`phaseTrigger`, `enteredTrigger`).
      */
-    readonly zone?: "graveyard";
+    readonly zone?: "graveyard" | "exile";
     /** CR 603.3d — announced as the trigger goes on the stack. */
     readonly targetRequirement?: TargetRequirement;
     /** CR 608.2b — "This ability still resolves if its target becomes
@@ -1049,13 +1049,44 @@ export interface KeywordTriggerBody {
     ) => void)[];
     /** The Bot's shadow script for an imperative body (PRD #1423). */
     readonly aiEffects?: EffectOp[];
+    /**
+     * CR 603.4 — the intervening "if" the keyword's own reminder text prints
+     * ("if this card is suspended", "if X is 5 or more"), read off engine
+     * bookkeeping no condition kind names. Checked as the ability triggers and
+     * again as it resolves; `condition` / `conditionOnSelf` are its
+     * check-time half where the factory stamps the Bot's `gate` from it.
+     */
+    readonly interveningIf?: (
+        event: never,
+        self: PermanentView,
+        state?: TriggerStateView
+    ) => boolean;
+    readonly condition?: (
+        event: never,
+        self: PermanentView,
+        state?: TriggerStateView
+    ) => boolean;
+    readonly conditionOnSelf?: (self: PermanentView) => boolean;
 }
 
 /** A keyword's trigger: a descriptor whose body may be the keyword's own. */
-export type KeywordTriggerDescriptor = Omit<TriggerDescriptor, "effects"> & {
-    readonly effects?: readonly EffectOp[];
-    readonly body?: KeywordTriggerBody;
-};
+export type KeywordTriggerDescriptor = Omit<
+    TriggerDescriptor,
+    "effects" | "condition"
+> &
+    KeywordTriggerBody & {
+        readonly effects?: readonly EffectOp[];
+    };
+
+/** CR 113.6b — the zone an `entered` head functions from: a graveyard only
+ *  (`enteredTrigger`); an exiled card watches no entry. */
+function enteredZone(descriptor: TriggerDescriptor): "graveyard" {
+    if (descriptor.zone !== "graveyard")
+        throw new Error(
+            `trigger ${descriptor.id}: an entered head functions from a graveyard, never from ${descriptor.zone}`
+        );
+    return descriptor.zone;
+}
 
 /**
  * ADR 0182 §7 — the trigger a keyword builds (an expander under
@@ -1066,18 +1097,40 @@ export type KeywordTriggerDescriptor = Omit<TriggerDescriptor, "effects"> & {
 export function expandKeywordTrigger(
     descriptor: KeywordTriggerDescriptor
 ): TriggeredAbility {
-    const { body, ...json } = descriptor;
+    const {
+        resolve,
+        resolveSteps,
+        aiEffects,
+        interveningIf,
+        condition,
+        conditionOnSelf,
+        ...json
+    } = descriptor;
+    const body: KeywordTriggerBody = {
+        ...(resolve !== undefined ? { resolve } : {}),
+        ...(resolveSteps !== undefined ? { resolveSteps } : {}),
+        ...(aiEffects !== undefined ? { aiEffects } : {}),
+        ...(interveningIf !== undefined ? { interveningIf } : {}),
+        ...(condition !== undefined ? { condition } : {}),
+        ...(conditionOnSelf !== undefined ? { conditionOnSelf } : {}),
+    };
     const ability = expandDescriptor(
         { ...json, effects: json.effects ?? [] } as TriggerDescriptor,
         body
     );
-    return {
-        ...ability,
-        head: descriptor.head,
-        ...(descriptor.condition !== undefined
-            ? { headCondition: descriptor.condition }
-            : {}),
-    };
+    return { ...ability, head: descriptor.head };
+}
+
+/**
+ * ADR 0182 §4 — a keyword trigger no head is an honest superset of yet: the
+ * ability its factory built, kept whole and declared HEADLESS, so the escape
+ * census counts it. The call site carries Guard C's marker naming the open
+ * issue for the missing vocabulary item, on the comment run directly above.
+ */
+export function keywordHeadlessTrigger(
+    ability: TriggeredAbility
+): TriggeredAbility {
+    return { ...ability, headless: true };
 }
 
 /** CR 603.2 — the narrowing predicate is part of the trigger event: tested in
@@ -1284,7 +1337,7 @@ function resolveTriggerHead(
                     : {}),
                 ...(onSelf !== undefined ? { conditionOnSelf: onSelf } : {}),
                 ...(descriptor.zone !== undefined
-                    ? { zone: descriptor.zone }
+                    ? { zone: enteredZone(descriptor) }
                     : {}),
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
