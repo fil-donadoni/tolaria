@@ -16,7 +16,11 @@ import { enumerateMoves } from "../../moves";
 import { buildBladeState } from "../blade/runner";
 import type { BladeScenario } from "../blade/types";
 import { moveKey } from "../../search";
-import { collapseInterchangeableMoves, moveCardRefs } from "../interchangeable";
+import {
+    cardInterchangeabilityDescriptor,
+    collapseInterchangeableMoves,
+    moveCardRefs,
+} from "../interchangeable";
 import { buildSetupFreeVerdictState } from "../verdicts/candidates";
 import { evalPairsOf } from "../verdicts/evalPairs";
 import type { Verdict } from "../verdicts/types";
@@ -262,6 +266,94 @@ describe("negative controls — one axis a rule can read keeps two options", () 
     });
 });
 
+describe("enteredThisTurn is a PERMANENT's axis only (CR 302.6, CR 400.7)", () => {
+    /** Two Brushlands in `zone`, one stamped as entering THIS turn and one on
+     *  an earlier turn — the only difference between them. */
+    function stampedPair(zone: "battlefield" | "graveyard"): [string, string] {
+        const state = build({
+            cards: [
+                { name: "Brushland", owner: "me", zone },
+                { name: "Brushland", owner: "me", zone },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 7,
+            landCount: 0,
+            libraryCount: 20,
+        });
+        // No basics (`landCount: 0`): the zone holds the pair and nothing else.
+        const pair = state.players[0][zone];
+        expect(pair).toHaveLength(2);
+        pair[0].enteredOnTurn = state.turn;
+        pair[1].enteredOnTurn = 3;
+        return [
+            cardInterchangeabilityDescriptor(state, pair[0]),
+            cardInterchangeabilityDescriptor(state, pair[1]),
+        ];
+    }
+
+    it("a stale stamp on a graveyard card does not split it from its twin", () => {
+        // A fetchland sacrificed the turn it entered keeps its stamp off the
+        // battlefield; the verdict rebuild places it with none, so a live
+        // split refuses the decision as different-decision (issue #12247).
+        const [thisTurn, earlier] = stampedPair("graveyard");
+        expect(thisTurn).toBe(earlier);
+    });
+
+    it("on the battlefield, entered-this-turn still keeps two copies apart", () => {
+        const [thisTurn, earlier] = stampedPair("battlefield");
+        expect(thisTurn).not.toBe(earlier);
+    });
+});
+
+describe("bookkeeping that names a card does not split it from its twin (issue #12247)", () => {
+    function twoBrushlandsInHand(): { state: GameState; ids: string[] } {
+        const state = build({
+            cards: [
+                { name: "Brushland", owner: "me", zone: "hand" },
+                { name: "Brushland", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            landCount: 2,
+            libraryCount: 20,
+        });
+        const ids = movesOf(state, "play-land", false).map(
+            (m) => moveCardRefs(m)[0]
+        );
+        expect(ids).toHaveLength(2);
+        return { state, ids };
+    }
+
+    it("a Feedback Event naming one copy is no reason to keep two options", () => {
+        // What the client animates from, read by no rule.
+        const { state, ids } = twoBrushlandsInHand();
+        state.feedbackDraft = [
+            { kind: "left-battlefield", permanentId: ids[0] },
+        ] as GameState["feedbackDraft"];
+        state.feedbackEvents = [
+            { kind: "left-battlefield", permanentId: ids[0] },
+        ] as GameState["feedbackEvents"];
+        expect(movesOf(state, "play-land", true)).toHaveLength(1);
+    });
+
+    it("a last-known-information entry keyed by one copy is no reason either (CR 608.2h, CR 400.7)", () => {
+        // The LKI of the object the card WAS; the card in its new zone is a
+        // new object. A rule reaching the entry names the id elsewhere too.
+        const { state, ids } = twoBrushlandsInHand();
+        const card = state.players[0].hand.find((c) => c.id === ids[1])!;
+        state.lastKnownCopiable = {
+            [ids[1]]: { defId: card.card.id },
+        } as GameState["lastKnownCopiable"];
+        expect(movesOf(state, "play-land", true)).toHaveLength(1);
+    });
+
+    it("CONTROL: the same id named by a rule-readable field still keeps two options", () => {
+        const { state, ids } = twoBrushlandsInHand();
+        state.players[0].lastDrawnCardId = ids[0];
+        expect(movesOf(state, "play-land", true)).toHaveLength(2);
+    });
+});
+
 describe("the windows that return before the priority one (PR #3599 review)", () => {
     it("collapses three identical attackers into one candidate per COUNT", () => {
         // `enumerateMoves` answers five decision windows with an early return,
@@ -366,10 +458,11 @@ describe("the reference count is re-read, never memoised on the state", () => {
         });
         const drops = movesOf(state, "play-land", false);
         expect(collapseInterchangeableMoves(state, drops)).toHaveLength(1);
-        // `lastKnownCopiable` and the combat assignment maps are keyed BY card
-        // id, with the id nowhere in value position.
-        state.lastKnownCopiable = {
-            [moveCardRefs(drops[1])[0]]: { id: "x" },
+        // The combat assignment maps are keyed BY card id, with the id
+        // nowhere in value position.
+        state.combat = {
+            ...state.combat,
+            damageAssignments: { [moveCardRefs(drops[1])[0]]: {} },
         } as never;
         expect(collapseInterchangeableMoves(state, drops)).toHaveLength(2);
     });
