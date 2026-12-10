@@ -455,7 +455,7 @@ for s in 1 2 3 4 5 6; do
   node $B/run-settle.mjs run /tmp/settle.js /tmp/out/full-403.s$s.jsonl \
     --field 403 --arm full --slice $s/6 &
 done; wait; cat /tmp/out/full-403.s*.jsonl > /tmp/out/full-403.jsonl
-# arms: --arm full | aware; the bank: --arm aware --bank-ms 8300;
+# arms: --arm full | aware | shipped (§ 10); the bank: --arm aware --bank-ms 8300;
 # the looser stop: --arm aware --fraction 0.1 (files loose-<N>.jsonl)
 node $B/summarize-settle.mjs /tmp/out 232 403 971
 # the ceiling on the blade, hosted
@@ -465,3 +465,28 @@ node $B/census-bank.mjs c232/blade-census.json c465/blade-census.json
 
 Census runs: 232 `48237562689`, 465 `48237566767`, 403 `48237570919`, 805
 `48237575361`, 971 `48237580078`, 1320 `48237585001`.
+
+## 10. The shipped rule, re-read (issue #11993)
+
+> **Dated:** 2026-12-10, engine and bench at `76d0cb394`
+> (`feat/issue-11993`), on the same Huawei runner machine, Node 24.21.0,
+> virtual clock as in § 2. 718 `must` entries, 655 decided by the search.
+
+Issue #11993 ships the clock-aware stop of § 4 at fraction 1
+(`clockAwareRemaining` in `convex/gre/search.ts`), with one guard the bench
+arm did not have: the clock's estimate is not read before 10% of the search
+has run (`CLOCK_RATE_MIN_SEARCH_SHARE`, § 5's earliest reading). The bench's
+new `shipped` arm runs the engine's own rule, no override, against the
+`full` arm (the rule before it):
+
+| field budget                  | settled (of searched) | time saved | per settled decision, median | picks changed against the full cap |
+| ----------------------------- | --------------------: | ---------: | ---------------------------: | ---------------------------------: |
+| 232 (Gecko), whole tier       |      231 of 655 (35%) |         7% |                      1610 ms |                                  0 |
+| 403 (WebKit), whole tier      |      233 of 655 (36%) |         8% |                      1936 ms |                                  0 |
+| 971 (Chromium), a third (224) |       85 of 224 (38%) |         8% |                      1787 ms |                                  0 |
+
+At 971 the `full` arm already settles 54 of 224 under the old rule; the 8%
+comes on top of what it returns. The 232 row matches § 4's live `aware` arm
+(231 settled, 7%, median 1610 ms): on an empty tree the 10% guard never binds,
+since the visit lead can beat the iterations left only past half the cap (§
+4).
