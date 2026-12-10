@@ -61,8 +61,9 @@ export const ussVoyagerLoneWanderer = defineCard(() => ({
 //     onto the battlefield tapped, then shuffle" — a `search-library` choice
 //     whose filter is an `any` OR-list (basic land, or the Planet subtype,
 //     CR 205.3i), `min: 0` because a search never compels the find
-//     (CR 701.23b); `moveZone` puts the pick onto the battlefield tapped and
-//     the library is shuffled (CR 701.24a) even when nothing was found.
+//     (CR 701.23b); `moveZone` puts the pick onto the battlefield with
+//     `tapped: true` and the library is shuffled (CR 701.24a) even when
+//     nothing was found.
 //   - "{3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of
 //     lands you control, then search your library for up to that many land
 //     cards, put them onto the battlefield tapped, then shuffle. Activate
