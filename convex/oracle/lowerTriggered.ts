@@ -69,6 +69,16 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
     };
 }
 
+/**
+ * CR 603.2c — a "one or more" head fires once per event batch: the compiled
+ * head's `oncePerEventBatch`, omitted (never `false`) on every other head.
+ */
+function batched(head: { readonly oneOrMore?: true }): {
+    readonly oncePerEventBatch?: true;
+} {
+    return head.oneOrMore === true ? { oncePerEventBatch: true } : {};
+}
+
 /** Head IR → the engine-side head descriptor. */
 function lowerHead(head: TriggerHeadIR): TriggerHead {
     switch (head.kind) {
@@ -80,6 +90,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     kind: "entered",
                     scope: head.scope,
                     filter: subjectFilter(head.filter),
+                    ...batched(head),
                 };
             return head.creaturesOnly
                 ? {
@@ -144,6 +155,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.filter !== undefined
                     ? { filter: subjectFilter(head.filter) }
                     : {}),
+                ...batched(head),
             };
         case "leaves":
             // CR 603.6c — the subject's narrowing ("a creature you control")
@@ -251,6 +263,9 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     whileYouControl: head.whileYouControl,
                 };
             if (head.scope === "self") return { kind: "attacks" };
+            // CR 508.3d + CR 603.2c — one firing for the declaration.
+            if (head.oneOrMore === true)
+                return { kind: "attacks", scope: head.scope, ...batched(head) };
             return head.withCounter !== undefined
                 ? {
                       kind: "attacks",
@@ -295,6 +310,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     : { source: head.source }),
                 recipient: head.recipient,
                 ...(head.combat === true ? { combat: true as const } : {}),
+                ...batched(head),
             };
         case "damage-taken":
             return { kind: "damage-taken", scope: head.scope };
@@ -393,6 +409,27 @@ function anotherExcludesSource(head: TriggerHeadIR): boolean {
  * same `CREATURE_DIED`, and so is the card it names.
  */
 function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
+    const all = everyHeadAntecedent(head);
+    return "oneOrMore" in head && head.oneOrMore === true
+        ? batchAntecedents(all)
+        : all;
+}
+
+/**
+ * CR 603.2c + CR 608.2h — a "one or more" head fires once for a SET of
+ * objects, so it names no one of them: "that creature", "it", "that card",
+ * "that much" and "those counters" would each read the first event of the
+ * batch, a guess. Only the players the head names survive ("that player" is
+ * the one player the creatures dealt combat damage to, two-player).
+ */
+function batchAntecedents(all: SiteAntecedents): SiteAntecedents {
+    return {
+        ...(all.player !== undefined ? { player: all.player } : {}),
+        ...(all.opponent !== undefined ? { opponent: all.opponent } : {}),
+    };
+}
+
+function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
     const playerField = namedPlayerField(head);
     // CR 102.2 — "deals damage to AN OPPONENT" names the damaged player, who
     // is an opponent by the head's own words: both "that player" and "that

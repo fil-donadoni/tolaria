@@ -525,6 +525,12 @@ export type TriggerHead =
     | {
           readonly kind: "attacks";
           readonly scope?: PermanentScope;
+          /** CR 508.3d + CR 603.2c — "whenever you attack", "whenever one or
+           *  more creatures you control attack": ONE firing for the
+           *  declaration (`ATTACKERS_DECLARED` carries every attacker,
+           *  CR 508.1m), so the per-attacker fan-out is left off. Scoped
+           *  only. */
+          readonly oncePerEventBatch?: true;
           /** CR 702.171b — "attacks while saddled": fires only while the
            *  source is saddled as it is declared an attacker. Self only. */
           readonly whileSaddled?: true;
@@ -579,6 +585,11 @@ export type TriggerHead =
           readonly recipient: "any" | "opponent" | "creature" | "player";
           /** CR 510.2 — only combat damage fires it; absent = any damage. */
           readonly combat?: true;
+          /** CR 510.2 + CR 603.2c — "whenever ONE OR MORE creatures you
+           *  control deal combat damage to a player": the damage is dealt
+           *  simultaneously, so the ability fires once per batch
+           *  (`damageDealtTrigger`'s `oncePerEventBatch`). */
+          readonly oncePerEventBatch?: true;
       }
     /**
      * CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt
@@ -1558,7 +1569,9 @@ function resolveTriggerHead(
             return attacksTrigger({
                 ...common,
                 scope: head.scope ?? "self",
-                ...(head.scope !== undefined && head.scope !== "self"
+                ...(head.scope !== undefined &&
+                head.scope !== "self" &&
+                head.oncePerEventBatch !== true
                     ? { perAttacker: true as const }
                     : {}),
                 ...(descriptor.maxTriggersPerTurn !== undefined
@@ -1597,6 +1610,9 @@ function resolveTriggerHead(
                     ? { sourceFilter: head.sourceFilter }
                     : {}),
                 ...(head.combat === true ? { isCombat: true } : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
                 ...(head.recipient === "opponent"
                     ? {
                           target: {

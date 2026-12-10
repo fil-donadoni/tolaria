@@ -132,6 +132,9 @@ export type TriggerHeadIR =
            *  source is one of the dying creatures the head names
            *  (`readSelfOrAnotherSubject`). */
           readonly orSelf?: true;
+          /** CR 603.2c — "ONE OR MORE creatures … die": one firing per event
+           *  batch. Lowers to the compiled head's `oncePerEventBatch`. */
+          readonly oneOrMore?: true;
       }
     /**
      * CR 603.6c + CR 700.4 — "whenever this creature or another creature you
@@ -268,6 +271,11 @@ export type TriggerHeadIR =
     | {
           readonly kind: "attacks";
           readonly scope: TriggerSubjectScope;
+          /** CR 508.3d + CR 603.2c — "whenever YOU attack", "whenever ONE OR
+           *  MORE creatures you control attack": one firing for the whole
+           *  declaration, naming no one attacker. Lowers to the compiled
+           *  head's `oncePerEventBatch`. Scoped heads only. */
+          readonly oneOrMore?: true;
           /** CR 702.171b — "attacks while saddled": the source must be saddled
            *  as it is declared an attacker (a trigger condition, read when the
            *  event fires — not an intervening-if). Self only. */
@@ -356,6 +364,11 @@ export type TriggerHeadIR =
            *  subject's narrowing of the creature dealing it ("a Goblin you
            *  control"), beyond the creature type. */
           readonly sourceFilter?: SubjectFilterIR;
+          /** CR 510.2 + CR 603.2c — "ONE OR MORE creatures you control deal
+           *  combat damage": the creatures deal it simultaneously, one firing
+           *  per combat damage step. Lowers to the compiled head's
+           *  `oncePerEventBatch`. Under `creature-yours` only. */
+          readonly oneOrMore?: true;
       }
     /**
      * CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt
@@ -645,6 +658,20 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a creature you control attacks",
         { kind: "attacks", scope: "yours" },
+    ],
+    // CR 508.3d — "whenever [a player] attacks" triggers if one or more
+    // creatures that player controls are declared as attackers: ONE firing
+    // for the declaration, naming no attacker. "with one or more creatures"
+    // spells the same condition out. "you attack a player", "with one or
+    // more <subtype>" and "with two or more creatures" narrow it and stay
+    // refused under their own keys.
+    [
+        "whenever you attack",
+        { kind: "attacks", scope: "yours", oneOrMore: true },
+    ],
+    [
+        "whenever you attack with one or more creatures",
+        { kind: "attacks", scope: "yours", oneOrMore: true },
     ],
     // CR 510.2 + CR 120.3 — combat damage to a player, dealt by any creature
     // the controller controls: one event per creature dealing it, so the
@@ -1345,6 +1372,8 @@ export function matchSelfHead(span: string): TriggerHeadIR | null {
 export function headPronounReferent(
     head: TriggerHeadIR
 ): "source" | "combatant" | "host" | "damage-source" | null {
+    // CR 603.2c — a "one or more" head names a set, never one object.
+    if ("oneOrMore" in head && head.oneOrMore === true) return null;
     switch (head.kind) {
         case "enters":
         case "dies":

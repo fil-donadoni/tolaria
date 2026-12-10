@@ -90,10 +90,15 @@ describe("land-subtype enters head — golden (issue #8587)", () => {
 
 describe("land-subtype enters head — refusals", () => {
     it.each([
-        // Another land type, no controller, an opponent's Forest and
-        // "another Forest" are read by the shared trigger subject now
-        // (triggerSubjectHeads.test.ts); the plural is not.
-        ["a plural subject", "Whenever one or more Forests you control enter"],
+        // Another land type, no controller, an opponent's Forest, "another
+        // Forest" and the plural "one or more Forests" are read by the shared
+        // trigger subject now (triggerSubjectHeads.test.ts,
+        // oneOrMoreHeads.test.ts); a plural land type spelled like its
+        // singular is not.
+        [
+            "a plural spelled as its singular",
+            "Whenever one or more Plains you control enter",
+        ],
     ])("%s is not read", (_label, head) => {
         expect(
             compileCard(

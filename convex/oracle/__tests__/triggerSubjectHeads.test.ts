@@ -741,8 +741,15 @@ describe("shared trigger subject — refused neighbours (ADR 0105 § 2)", () => 
             "a subject behind is turned face up",
             "Whenever a permanent you control is turned face up",
         ],
-        // A plural subject is another sub-grammar.
-        ["a plural subject", "Whenever one or more lands you control enter"],
+        // A plural verb behind a singular subject, and the reverse.
+        [
+            "a singular subject, a plural verb",
+            "Whenever a land you control enter",
+        ],
+        [
+            "a plural subject, a singular verb",
+            "Whenever one or more lands you control enters",
+        ],
     ])("%s is not read", (_label, span) => {
         expect(head(span)).toBeNull();
     });
