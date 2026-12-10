@@ -24,16 +24,15 @@ export const eternalWitness = defineCard(() => ({
     subtypes: ["Human", "Shaman"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
+    // ADR 0182 §1 — the trigger is a Trigger Descriptor: the head says it
+    // fires on this permanent's own entry (CR 603.6a), and the expander
+    // derives `matches` from it.
+    triggerDescriptors: [
         {
             id: "eternal-witness-etb-regrow",
             oracleText:
                 "When this creature enters, you may return target card from your graveyard to your hand.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: true, // issue #4758
-            matches: (event, self) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.instanceId === self.id,
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
