@@ -142,7 +142,12 @@ const LOSS_ONLY_COST_KEYS: ReadonlySet<string> = new Set(["tap", "mana"]);
 /** CR 510.4 — up to two combat damage steps. */
 const COMBAT_THREATS = 2;
 
-type ShieldKind = "regeneration" | "prevention" | "pump" | "landType";
+type ShieldKind =
+    | "regeneration"
+    | "prevention"
+    | "pump"
+    | "landType"
+    | "evasion";
 
 type Shield = { kind: ShieldKind; permanentId: string; subtype?: string };
 
@@ -190,8 +195,8 @@ export function isFutileThisTurnMove(state: GameState, move: Move): boolean {
 }
 
 /** True when `move` is a this-turn shield / P/T activation aimed against its
- *  sign: a protecting shield or a positive pump at the opponent's permanent, a
- *  negative pump at the mover's own. Pruned rather than ranked — a misdirected
+ *  sign: a protecting shield, a positive pump or an evasion grant at the
+ *  opponent's permanent, a negative pump at the mover's own. Pruned rather than ranked — a misdirected
  *  variant of a script that buys nothing for the mover ties with `pass` and
  *  can win on rollout noise, and when no correctly-signed target exists
  *  nothing else is left to prefer. A neutral or unreadable sign is kept. */
@@ -337,6 +342,15 @@ function shieldOf(
         const permanentId = permanentNamed(op.target, sourceId, targets);
         return permanentId ? { kind: "pump", permanentId } : null;
     }
+    // CR 509.1b — "can't be blocked this turn" is a this-turn evasion grant to
+    // the creature that receives it. Read for its SIGN only: aimed at the
+    // opponent's creature it is misdirected (`isMisdirectedThisTurnMove`).
+    // It is never claimed futile (`shieldIsFutile`): whether an attack can
+    // still use it is not modelled, so that prune fails closed.
+    if (op.op === "restrictCombat" && op.restriction === "cant-be-blocked") {
+        const permanentId = permanentNamed(op.target, sourceId, targets);
+        return permanentId ? { kind: "evasion", permanentId } : null;
+    }
     return landTypeChangeOf(op, sourceId, targets);
 }
 
@@ -406,6 +420,7 @@ function shieldIsFutile(
 ): boolean {
     const permanent = findPermanent(state, shield.permanentId);
     if (!permanent) return false;
+    if (shield.kind === "evasion") return false;
     if (shield.kind === "landType") {
         return landTypeChangeIsFutile(
             state,

@@ -4975,17 +4975,27 @@ export function opBeneficence(
             // CR 508.1c (issue #2002) — "cant-attack-all" has no target and is
             // SYMMETRIC (every creature, both players'), the same shape
             // `suppressDamagePrevention` documents above: no stake for a sign
-            // to attach to. The three PER-OBJECT modes ("cant-attack",
-            // "cant-block", "cant-be-blocked") keep the flat sign this Op
-            // carried in `OP_BENEFICENCE` before this case existed ("harmful",
-            // unchanged) — inline rather than a static row, since a
-            // parametrized Op (this `switch`) and a static row for the SAME Op
-            // would leave the row dead (the switch always wins).
-            // "cant-block-all" (CR 509.1b — Chaos) is its blocking twin: as
-            // targetless and as symmetric, so the same "neutral".
-            return op.restriction === "cant-attack-all" ||
+            // to attach to. "cant-block-all" (CR 509.1b — Chaos) is its
+            // blocking twin: as targetless and as symmetric, so the same
+            // "neutral".
+            //
+            // "cant-be-blocked" (CR 509.1b) restricts the DEFENDING player's
+            // blocks, not the creature that receives it: it is evasion, a gift
+            // to that creature — the same reading the valuer above prices it
+            // at (`evasion` points). Signed "harmful", target ranking steered
+            // the grant onto an opponent's creature and the valuer still paid
+            // for it.
+            //
+            // The per-object restrictions on the creature itself
+            // ("cant-attack", "cant-block", "must-block") are an attack on it:
+            // "harmful".
+            if (
+                op.restriction === "cant-attack-all" ||
                 op.restriction === "cant-block-all"
-                ? "neutral"
+            )
+                return "neutral";
+            return op.restriction === "cant-be-blocked"
+                ? "beneficial"
                 : "harmful";
         case "preventDamage":
             // CR 615.1a (issue #5815) — the object a shield names is the
