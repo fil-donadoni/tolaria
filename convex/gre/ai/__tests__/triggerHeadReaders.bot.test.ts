@@ -7,11 +7,15 @@
  *  - the script valuation, which tells "when this creature dies" (CR 603.6c,
  *    a look-back trigger resolving with its source gone, CR 603.10a) from
  *    "whenever another creature you control dies".
+ *
+ * Plus the `must` blade entry on Eternal Witness's own enters trigger, run
+ * here so a proof-of-failure does not wait for the blade suite.
  */
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
 import { expandDefinition } from "../../../cards/registry";
 import type { CardDefinition } from "../../../cards/types";
+import { findBladeScenario, runBladeScenario } from "../blade";
 import { botReachSpec } from "../botReach";
 import { dslRealizedAbilityScriptValue } from "../cardScriptValue";
 
@@ -46,4 +50,15 @@ describe("the Bot reads the expanded ability's Trigger Head (ADR 0182)", () => {
         expect(dslRealizedAbilityScriptValue(strider)).toBeGreaterThan(0);
         expect(dslRealizedAbilityScriptValue(rescoped)).toBeLessThan(0);
     });
+
+    // CR 603.6a + CR 603.3d — a hand-written card's own enters trigger, read
+    // from its Trigger Descriptor, decides whether the bot casts it.
+    it("casts Eternal Witness postcombat with a card in its graveyard to return", () => {
+        const entry = findBladeScenario(
+            "Eternal Witness's own enters trigger: casts it postcombat with a card to return"
+        );
+        if (!entry) throw new Error("No Eternal Witness blade entry");
+        const result = runBladeScenario(entry);
+        expect(result.ok, result.failureMessage).toBe(true);
+    }, 300_000);
 });
