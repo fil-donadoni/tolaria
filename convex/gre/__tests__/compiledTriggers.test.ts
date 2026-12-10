@@ -225,12 +225,12 @@ describe("a compiled ETB trigger fires and resolves (CR 603.6a)", () => {
 
     it("does not fire on the source's OWN entry (scope another/any-other)", () => {
         // `any-other` is the whole difference between Essence Warden and a
-        // card that gains life off itself, and NOTHING else in the codebase
-        // covers it: the gold harness renders `matches` as the `"[closure]"`
-        // sentinel, so a compiled trigger and its hand-written twin compare
-        // equal whatever their scope. The warden is a creature and passes its
-        // OWN filter, so this event is a genuine candidate that only the scope
-        // rejects.
+        // card that gains life off itself. The gold harness compares the kept
+        // head only when the hand-written side authors one (ADR 0182); a
+        // factory-built twin still renders `matches` as the `"[closure]"`
+        // sentinel, whatever its scope. The warden is a creature and passes
+        // its OWN filter, so this event is a genuine candidate that only the
+        // scope rejects.
         const state = boardWith([WARDEN_ID]);
         const warden = state.players[0]!.battlefield[0]!;
         emitPermanentEntered(state, {

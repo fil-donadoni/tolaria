@@ -63,13 +63,6 @@ const KNOWN_DIVERGENCES: readonly string[] = [
     // refactor invariant forbids. docs/findings/4569-delayed-draw-protocol-cards.md
     "Clairvoyance (other)",
     "Portent (other)",
-    // Eternal Witness (issue #12231): "you may return TARGET card from your
-    // graveyard". The compiler reads the target (CR 603.3d) and a `mayPay`
-    // for "you may"; the card picks with an untargeted resolution `choice`.
-    // The card is wrong. Its raw `matches` closure kept it `incomparable`
-    // until it authored a Trigger Descriptor and the harness compared heads
-    // (ADR 0182): the heads are equal, the body is the divergence.
-    "Eternal Witness (triggered)",
     // Ashnod's Altar left this list in issue #3047: it is now the CR 605.1a
     // mana ability the compiler emits (`useStack: false` + `manaProduced`).
     // Northern Paladin, Active Volcano, Flash Flood and Desert Twister left
