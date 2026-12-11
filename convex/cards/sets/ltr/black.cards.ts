@@ -44,8 +44,8 @@ export const orcishBowmasters = defineCard(() => ({
     // CR 702.8 — Flash.
     staticAbilities: ["flash"],
     // CR 603.1b + CR 603.2 — ONE ability with two trigger conditions: a union
-    // of the source's own entry and an opponent's draw (ADR 0182 §4 — the
-    // head is the honest superset; the narrowing below is ANDed into it).
+    // of the source's own entry and an opponent's draw, the draw half
+    // excepting the draw step's turn-based draw (CR 504.1).
     triggerDescriptors: [
         {
             id: "orcish-bowmasters-volley",
@@ -54,17 +54,16 @@ export const orcishBowmasters = defineCard(() => ({
                 kind: "union",
                 heads: [
                     { kind: "entered", scope: "self" },
-                    { kind: "card-drawn", scope: "opponents" },
+                    {
+                        kind: "card-drawn",
+                        scope: "opponents",
+                        exceptTurnBasedDraw: true,
+                    },
                 ],
             },
             // CR 601.2c — "any target": a creature, a planeswalker or a
             // player, announced as the trigger goes on the stack.
             targetRequirement: { type: "any", count: 1 },
-            // "…except the first one they draw in each of their draw steps"
-            // (CR 504.1's turn-based draw): the draw half only.
-            // compiler-gap: except the first one they draw in each of their draw steps (#12404)
-            narrow: (event) =>
-                event.type !== "CARD_DRAWN" || !event.isTurnBasedDrawStepDraw,
             effects: [
                 { op: "dealDamage", amount: 1, to: { target: 0 } },
                 // CR 701.47 — "Then amass Orcs 1."

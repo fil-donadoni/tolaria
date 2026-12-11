@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 3;
+export const TRIGGER_ESCAPE_COUNT = 2;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -20,9 +20,6 @@ export const TRIGGER_ESCAPE_COUNT = 3;
  * this list is the record it reads.
  */
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
-    // The draw head's CR 504.1 narrowing: Orcish Bowmasters' "except the
-    // first one they draw in each of their draw steps".
-    12404,
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
 ];

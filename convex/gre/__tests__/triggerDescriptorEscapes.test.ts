@@ -1,7 +1,7 @@
 // ADR 0182 §4 — the declared escapes on a Trigger Descriptor, through the
 // real trigger scan and the stack (issue #9775): a narrowing predicate on a
-// truthful head (Orcish Bowmasters, over a union head), and a `resolve`
-// body.
+// truthful head, and a `resolve` body. Orcish Bowmasters, which once carried
+// the narrowing, now reads it off its draw head (CR 504.1).
 
 import { describe, it, expect } from "vitest";
 import {
@@ -211,7 +211,7 @@ function legacyBowmastersMatches(
     return false;
 }
 
-describe("Orcish Bowmasters authors a union head with a narrowing, behaviour unchanged (CR 603.1b + CR 504.1, ADR 0182 §4)", () => {
+describe("Orcish Bowmasters authors a union head with no escape, behaviour unchanged (CR 603.1b + CR 504.1, ADR 0182 §4)", () => {
     const draw = (
         playerId: string,
         isTurnBasedDrawStepDraw: boolean,
@@ -277,6 +277,7 @@ describe("Orcish Bowmasters authors a union head with a narrowing, behaviour unc
             to: { target: 0 },
         });
         expect(ability.headless).toBeUndefined();
-        expect(ability.headNarrow).toBeTypeOf("function");
+        // CR 504.1 — the draw-step exception is the head's, not an escape.
+        expect(ability.headNarrow).toBeUndefined();
     });
 });

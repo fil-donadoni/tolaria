@@ -370,6 +370,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             id: ID,
             oracleText: ORACLE,
             scope: { head: "scope" },
+            exceptTurnBasedDraw: { head: "exceptTurnBasedDraw" },
             targetRequirement: TARGET,
             condition: CONDITION,
             interveningIf: CONDITION,

@@ -752,7 +752,14 @@ export type TriggerHead =
       }
     /** CR 121.1 / 120.3 — "whenever [you / a player / an opponent] draws a
      *  card": one firing per card drawn (`drawTrigger`). */
-    | { readonly kind: "card-drawn"; readonly scope: DrawTriggerScope }
+    | {
+          readonly kind: "card-drawn";
+          readonly scope: DrawTriggerScope;
+          /** CR 504.1 — "except the first one they draw in each of their
+           *  draw steps": the draw step's turn-based draw does not fire it
+           *  (`drawTrigger`'s `exceptTurnBasedDraw`). */
+          readonly exceptTurnBasedDraw?: true;
+      }
     /** CR 701.9 — "whenever [you / a player / an opponent] discards a card"
      *  (`discardTrigger`); `oncePerEventBatch` is CR 603.2c's "one or more
      *  cards", one firing per discard batch. */
@@ -2003,7 +2010,13 @@ function resolveTriggerHead(
                 ),
             });
         case "card-drawn":
-            return drawTrigger({ ...common, scope: head.scope });
+            return drawTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.exceptTurnBasedDraw === true
+                    ? { exceptTurnBasedDraw: true }
+                    : {}),
+            });
         case "card-discarded":
             return discardTrigger({
                 ...common,

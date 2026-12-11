@@ -197,6 +197,12 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             };
         case "library-searched":
             return { kind: "library-searched", scope: head.scope };
+        case "card-drawn":
+            return {
+                kind: "card-drawn",
+                scope: head.scope,
+                exceptTurnBasedDraw: head.exceptTurnBasedDraw,
+            };
         case "gift-given":
             return { kind: "gift-given", scope: head.scope };
         case "expend":
