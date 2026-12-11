@@ -81,8 +81,8 @@ describe("life-gained heads — the player relation (CR 119.9, CR 102.2)", () =>
 
 describe("refused neighbours stay unparsed (ADR 0105 § 2)", () => {
     it.each([
-        // CR 102.2 — "another player" is not a printed head; a game of more
-        // than two players is out of scope (ADR 0010).
+        // CR 102.2 — "another player" is no head this rule reads: two-player,
+        // it is "an opponent", and the rule reads only the printed words.
         "Whenever another player gains life, draw a card.",
         // CR 603.2c — a batch head over several players is another head.
         "Whenever one or more opponents gain life, draw a card.",
