@@ -148,7 +148,7 @@ describe("loop certificate — kinds and N (CR 732.2a)", () => {
         expect(cert!.repetitions).toBe(3);
     });
 
-    it("CR 104.4a / 704.5a — a drain the proposer dies to first is not `lethal`: it is `advantage`, capped by the proposer's own survival", () => {
+    it("CR 704.5a — a drain the proposer dies to first is not `lethal`: it is `advantage`, capped by the proposer's own survival", () => {
         const anchor = anchorState();
         p(anchor, "p1").life = 5;
         const { cert } = run(anchor, (s) => {

@@ -62,7 +62,8 @@ export const LOOP_COUNTER_AXIS_KIND = "+1/+1";
  *  an exclusion can never make two states differ — only hide a difference
  *  the certificate's delta already accounts for. */
 export type LoopShapeExclusions = {
-    /** The seat whose own actions the loop is (CR 732.3: one player). */
+    /** The seat whose own actions the loop is — never a CR 732.3 fragmented
+     *  loop of several players' actions. */
     proposerId: string;
     /** The measured axes (`LoopAxis`) whose fields are left out. */
     axes: ReadonlySet<LoopAxis>;
@@ -119,11 +120,11 @@ const TELEMETRY = {
 } as const;
 const LIFE_TALLY = { kind: "axis", axis: "life" } as const;
 
-/** CR 603.7a — a delayed trigger fires on its `timing`. The STEP timings can
- *  only fire at a later step, so one created by the iteration about a new
- *  object cannot act inside the loop's priority window; an EVENT timing can
- *  fire mid-loop and is kept in the hash. Total over the union: a new timing
- *  reds `tsc` until it is classified. */
+/** CR 603.7a — a delayed trigger, created during a resolution, waits for
+ *  its `timing`. A STEP timing can only fire at a later step, so one the
+ *  iteration created about a new object cannot act inside the loop's priority
+ *  window; an EVENT timing can fire mid-loop and is kept in the hash. Total
+ *  over the union: a new timing reds `tsc` until it is classified. */
 const DELAYED_TIMING_IS_STEP: Record<DelayedTriggerTiming, boolean> = {
     "next-end-step": true,
     "player-next-turn-end-step": true,

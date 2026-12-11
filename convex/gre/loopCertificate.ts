@@ -162,7 +162,7 @@ function isOwnSequence<M>(
 }
 
 /** An activation tally may be left out of the shape only when nothing can
- *  read it: no per-turn cap (CR 602.5b — the loop would turn illegal part-way)
+ *  read it: no per-turn cap (CR 602.5 — a capped activation is prohibited part-way through the loop)
  *  and no closure (a `canActivate` / `resolve` can read the count). */
 function isTallyFree(card: CardInstanceState, abilityId: string): boolean {
     const entry = getEffectiveActivatedAbilities(card).find(

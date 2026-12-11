@@ -150,7 +150,7 @@ describe("loop certificate on a real Twin iteration (CR 732.1b / 732.2a)", () =>
         expect(meter.fingerprintComparisons).toBe(0);
     });
 
-    it("CR 602.5b — a per-turn activation cap keeps the tally in the shape: the loop is missed, never certified", () => {
+    it("CR 602.5 — a per-turn activation cap keeps the tally in the shape: the loop is missed, never certified", () => {
         const twinDef = getDefinition(getCardByName("Splinter Twin").id);
         const capped: CardDefinition = {
             ...twinDef,
