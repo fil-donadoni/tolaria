@@ -259,8 +259,8 @@ function applyTapState(card: CardInstanceState, entry: ScenarioCard): void {
 
 /** CR 702.33d / 603.4 / 601.2h — the cast facts a permanent kept from the
  *  spell it was, stamped as `finalizeSpellResolution` stamps them: the kicked
- *  flag, the two additional-cost payment records and the mana spent to cast
- *  it. The rebuild places a permanent instead of resolving it, so nothing else
+ *  flag, the two additional-cost payment records, the mana spent to cast
+ *  it and the evoke marker (CR 702.74a). The rebuild places a permanent instead of resolving it, so nothing else
  *  writes them, and every ability or trigger the permanent puts on the stack
  *  spreads them (CR 608.2h). Each record is copied, so a later edit of the
  *  rebuilt state never writes back into the spec. */
@@ -273,6 +273,9 @@ function applyCastRecord(card: CardInstanceState, entry: ScenarioCard): void {
     if (entry.notedManaSpentOnCast) {
         card.notedManaSpentOnCast = { ...entry.notedManaSpentOnCast };
     }
+    // CR 702.74a — "if its evoke cost was paid": the condition of the evoke
+    // sacrifice trigger, read on the permanent.
+    if (entry.evoked) card.evoked = true;
 }
 
 /** CR 602.5 (issue #3448) — the per-turn activation tallies a scenario entry
@@ -2772,7 +2775,8 @@ function seedDeclaredStack(
             entry.kind !== "spell" &&
             (entry.castFromZone !== undefined ||
                 entry.castExiled !== undefined ||
-                entry.additionalSacrificeSnapshot !== undefined ||
+                (entry.additionalSacrificeSnapshot !== undefined &&
+                    !snapshotRidesTrigger(entry)) ||
                 entry.kickerPayments !== undefined ||
                 entry.unkickedCostPayments !== undefined ||
                 SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined) ||
@@ -2781,7 +2785,7 @@ function seedDeclaredStack(
                 ))
         ) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cost-payment record or a Kicker payment record) — only a spell is cast.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cost-payment record or a Kicker payment record) — only a spell is cast, and only a trigger sourced from a card in a zone carries the cost snapshot its source spread.`
             );
         }
         // CR 700.2a / 601.2h — an engine-owned keyword trigger has no modes and
@@ -2917,6 +2921,18 @@ function seedDeclaredStack(
                 // every kind.
                 ...(entry.castOffSorceryTiming
                     ? { castOffSorceryTiming: true }
+                    : {}),
+                // CR 118.8 / 608.2h — the cost snapshot the live item spread
+                // from the permanent its spell became; the rebuilt source
+                // carries none (`snapshotRidesTrigger`), so it is stamped
+                // here, where the trigger's resolution reads it.
+                ...(entry.additionalSacrificeSnapshot
+                    ? {
+                          additionalSacrificeSnapshot: rebuildCostSnapshot(
+                              entry.additionalSacrificeSnapshot,
+                              (ref) => resolveObjectRef(ref, index)
+                          ),
+                      }
                     : {}),
                 ...announced,
             });
@@ -4044,6 +4060,9 @@ function lowerCard(
         if (card.notedManaSpentOnCast) {
             entry.notedManaSpentOnCast = { ...card.notedManaSpentOnCast };
         }
+        // CR 702.74a — the evoke marker, likewise kept from its spell and
+        // spread onto its enter triggers.
+        if (card.evoked) entry.evoked = true;
 
         if (card.faceDown) {
             if (card.isToken) {
@@ -5079,6 +5098,19 @@ function rebuildCostSnapshot(
     };
 }
 
+/** CR 118.8 / 608.2h — whether a `trigger` entry may carry a cost snapshot:
+ *  one sourced from a card in a zone (the battlefield, or the zone a departed
+ *  source left for). Its item spreads that card, and the card carried the
+ *  snapshot of the spell it was — but the save codec keeps the snapshot on a
+ *  stack item only (`compactStackItem`), never on a permanent (`compactCard`),
+ *  so once the game is saved the item holds a snapshot its source no longer
+ *  does. The trigger's resolution reads the ITEM's (`getAdditionalSacrifice*`
+ *  on the resolving item), so the entry carries it. A cast trigger sourced
+ *  from its spell on the stack spreads the spell entry's own instead. */
+function snapshotRidesTrigger(entry: ScenarioStackItem): boolean {
+    return entry.kind === "trigger" && entry.source?.zone !== "stack";
+}
+
 /**
  * The CLONE keys an `ability` item may additionally carry, because its item is
  * a `structuredClone` of its source permanent (CR 608.2h) and the rebuild
@@ -5632,12 +5664,25 @@ function lowerStack(
                 ? departedTriggerSource(state, sourceId, name, seatOf)
                 : undefined;
         const cloneOf = source ?? departed?.card;
+        // CR 118.8 / 608.2h — a trigger holding the cost snapshot its source
+        // spread when the source no longer holds one (a saved permanent never
+        // does, `snapshotRidesTrigger`): the entry carries the item's own, and
+        // the drift comparison below skips the key. A source still holding
+        // one is compared as ever.
+        const triggerSnapshot =
+            isTrigger &&
+            !selfCastExpected &&
+            cloneOf !== undefined &&
+            item.additionalSacrificeSnapshot !== undefined &&
+            (cloneOf as Partial<StackItem>).additionalSacrificeSnapshot ===
+                undefined;
 
         const carried = (k: string): boolean =>
             keyword
                 ? STACK_KEYWORD_TRIGGER_KEYS.has(k) ||
                   k === KEYWORD_TRIGGER_MARKER[keyword]
                 : STACK_ITEM_ALLOWLIST.has(k) ||
+                  (triggerSnapshot && k === "additionalSacrificeSnapshot") ||
                   (!isClone && STACK_SPELL_ALLOWLIST.has(k)) ||
                   (isClone && STACK_ABILITY_CLONE_KEYS.has(k)) ||
                   (isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) ||
@@ -5698,8 +5743,9 @@ function lowerStack(
         }
 
         // CR 607.2q / 118.8 — a spell's cost-payment record. Only a spell
-        // reaches here with either key: on an ability or a trigger both are
-        // residue, refused above.
+        // reaches here with either key, save a trigger's spread snapshot
+        // (`triggerSnapshot`): on an ability or a trigger they are residue,
+        // refused above.
         let castExiled: ScenarioExiledCardRef[] | undefined;
         if (!isClone && !keyword && item.castExiledCardIds !== undefined) {
             castExiled = lowerCastExiled(state, item.castExiledCardIds, seatOf);
@@ -5713,7 +5759,9 @@ function lowerStack(
             }
         }
         const costSnapshot =
-            !isClone && !keyword && item.additionalSacrificeSnapshot
+            (!isClone || triggerSnapshot) &&
+            !keyword &&
+            item.additionalSacrificeSnapshot
                 ? lowerCostSnapshot(
                       state,
                       item.additionalSacrificeSnapshot,
@@ -5807,6 +5855,11 @@ function lowerStack(
                             // has none of them, so comparing them against it
                             // would report every trigger as drift.
                             !(isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) &&
+                            // Carried by the entry itself, see above.
+                            !(
+                                triggerSnapshot &&
+                                k === "additionalSacrificeSnapshot"
+                            ) &&
                             JSON.stringify(
                                 (item as Record<string, unknown>)[k]
                             ) !==
