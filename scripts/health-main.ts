@@ -205,6 +205,7 @@ import {
     browserStepsOwed,
     gateSkipReason,
     infraRetryOwed,
+    releaseInFlightSkip,
 } from "./lib/health-gate-skip";
 import {
     appendFileSync,
@@ -291,6 +292,10 @@ interface LastRun {
      *  gate the tip whole (`gateSkipReason`, `releaseDecision`). */
     proof?: "repair";
     repairNote?: string;
+    /** `running` only: a `--release` run's record, which `release` reads back
+     *  after the gate — no other run replaces it while it is live
+     *  (`releaseInFlightSkip`, issue #12398). */
+    release?: boolean;
 }
 
 function git(args: string[], cwd: string): string {
@@ -535,6 +540,9 @@ function pidAlive(pid: number | undefined): boolean {
 /** The flag `release` passes: this run owes the browser steps (issue
  *  #6143). */
 const RELEASE_FLAG = "--release";
+/** `release --sha=<sha>`: the sha a release gates instead of the tip (issue
+ *  #12398). */
+const SHA_FLAG = "--sha=";
 
 /** By hand: the full gate on a declared repair's tip, never the repair
  *  proof (issue #7657). */
@@ -1020,6 +1028,9 @@ function finishGreen(
     publishVerdict(ctx, {
         sha: ctx.tip,
         status: "green",
+        // The browser steps passed on this sha: `release` promotes on this
+        // GREEN, never on one that ran none (issue #12398).
+        ...(browser === "green" ? { browser: "green" as const } : {}),
         // The proof's note is the verdict's step (the flake path's shape):
         // `isRepairProofGreen` reads it on the store, and the `proof` field.
         ...(proof
@@ -1064,6 +1075,8 @@ async function runBrowserSteps(
         branch: ctx.branch,
         offline: "green",
         browser: "running",
+        // Only `--release` runs browser steps: this record is `release`'s.
+        release: true,
         log: ctx.logPath,
     });
     // The deployment serves the PRIMARY checkout's convex/ tree (issue
@@ -1466,7 +1479,25 @@ async function main(): Promise<void> {
         ? branchArg.slice("--branch=".length)
         : BASE_BRANCH;
     git(["fetch", "origin", branch, "-q"], root);
-    const tip = git(["rev-parse", `origin/${branch}`], root);
+    // `release --sha=<sha>` gates and records an already-proven sha instead
+    // of the base tip (issue #12398); `release` checked its ancestry.
+    const shaArg = process.argv.find((a) => a.startsWith(SHA_FLAG));
+    if (shaArg !== undefined && !release) {
+        console.error(
+            `health-main: ${SHA_FLAG}<sha> is \`release\`'s, beside ${RELEASE_FLAG}`
+        );
+        process.exit(2);
+    }
+    const tip = shaArg
+        ? git(
+              [
+                  "rev-parse",
+                  "--verify",
+                  `${shaArg.slice(SHA_FLAG.length)}^{commit}`,
+              ],
+              root
+          )
+        : git(["rev-parse", `origin/${branch}`], root);
 
     // Before any skip: a run that gates nothing must still not sit on a
     // previous job's unsettled RED (issue #6986).
@@ -1526,6 +1557,19 @@ async function main(): Promise<void> {
         console.log(`health-main: ${skip}`);
         return;
     }
+    // A live release gate on another sha owns `last.json`: it reads that
+    // record back when its browser step ends (issue #12398).
+    const heldByRelease = releaseInFlightSkip({
+        last,
+        tip,
+        now: Date.now(),
+        release,
+        staleMs: STALE_RUNNING_MS,
+    });
+    if (heldByRelease !== null) {
+        console.log(`health-main: ${heldByRelease}`);
+        return;
+    }
 
     const startedAt = new Date().toISOString();
     const ctx: RunCtx = {
@@ -1545,6 +1589,7 @@ async function main(): Promise<void> {
         status: "running",
         startedAt,
         branch,
+        ...(release ? { release: true } : {}),
     });
     // The other machine's cadence reads this, not `last.json` (issue #5593)
     // — never for an early run, which proves no GREEN the cadence could wait on.
@@ -1720,6 +1765,17 @@ async function main(): Promise<void> {
         return;
     }
     ctx.retry = retry;
+    // The offline half is durable BEFORE the browser steps (issue #12398): a
+    // record replaced, a crashed step or a killed terminal leaves this GREEN
+    // on the store, and the next release on the sha runs only the browser
+    // steps (`browserStepsOwed`). `browser: owed` keeps it from being read
+    // as a release verdict; the browser steps' own verdict lands over it.
+    publishVerdict(ctx, {
+        sha: ctx.tip,
+        status: "green",
+        browser: "owed",
+        log: ctx.logPath,
+    });
     await runBrowserSteps(ctx, browser);
 }
 

@@ -1201,6 +1201,10 @@ push `<sha>:refs/heads/<release>` — a plain refspec, so git itself refuses a
 non-fast-forward; nothing passes `--force`. `pushRefusal` re-asks of the
 record the push acts on, right before it. The verdict goes to the store like
 any health run's.
+The offline GREEN reaches the store before the browser step (`browser: owed`),
+so a replaced record or a killed run costs only the browser step; a live
+release record is not replaced by another health run. `--sha=<sha>` promotes a
+sha already proven behind the tip (issue #12398, `quality-gates.md`).
 
 **Dry run.** `dry_run: true` (the default) runs everything except the push
 (`--gate-only`): the gate, the verdict, the decision. It prints
