@@ -13428,7 +13428,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Portent" }] },
-        note: "Issue #11094. Two holes on one card: Portent's `reorder-library` permutation had no forced answer (the walk stopped there, as Ponder's did), and its draw is a delayed trigger (CR 603.7a), so even a settled resolution left a leaf with one card fewer in hand and nothing to show for it until the next upkeep. `evaluate`'s hand term now credits a queued draw at its library's mean latent worth (`pendingDrawsWorth`). At 48 iterations (the Bot-play sweep's budget) the credit is what decides it. Proof-of-failure: zeroing `pendingDrawCount` in `pendingDrawsWorth` reds this at every seed; removing the reorder-only branch of `forcedChoiceAnswer` reds it too.",
+        note: "Issue #11094. Two holes on one card: Portent's `reorder-library` permutation had no forced answer (the walk stopped there, as Ponder's did), and its draw is a delayed trigger (CR 603.7a), so even a settled resolution left a leaf with one card fewer in hand and nothing to show for it until the next upkeep. `evaluate`'s hand term now credits a queued draw at its library's mean latent worth (`pendingDrawsWorth`). At 48 iterations (the Bot-play sweep's budget) the credit is what decides it. Proof-of-failure: zeroing `pendingDrawCount` in `pendingDrawsWorth` reds this on 4 of 5 seeds; removing the reorder-only branch of `forcedChoiceAnswer` reds it on every seed.",
     },
     {
         label: "scry: keeps two bombs on top of a deck of blanks",
