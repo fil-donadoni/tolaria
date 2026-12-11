@@ -1007,14 +1007,17 @@ describe("a spell's flag-shaped cast mode (CR 601.2b, issue #10405)", () => {
         live.stack[0].triggerEvent = {
             type: "SPELL_CAST",
         } as StackItem["triggerEvent"];
-        live.stack[0].evoked = true;
+        // `dashed`, not `evoked`: the evoke marker is a PERMANENT's lowered
+        // field (CR 702.74a), so a trigger spreading it is a clone key,
+        // compared against its source — pinned in the issue #12014 block.
+        live.stack[0].dashed = true;
 
         const { spec: lowered, dropped } = specFromState(live, {
             mySeatId: live.players[0].id,
         });
         expect(lowered.stack).toBeUndefined();
         const notes = dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX));
-        expect(notes.join(" ")).toContain('the spec has no field for "evoked"');
+        expect(notes.join(" ")).toContain('the spec has no field for "dashed"');
     });
 
     it("the builder refuses an ability or trigger ENTRY declaring a cast-mode flag", () => {
@@ -1290,13 +1293,18 @@ describe("a spell's cost-payment record (CR 607.2q / 118.8, issue #10906)", () =
                     { name: lightningBolt().name, seat: "me" as const },
                 ],
             },
+            // A trigger's `additionalSacrificeSnapshot` is the one it spread
+            // from its source, carried since issue #12014 (that block pins
+            // it); its `castExiled` is still a cast fact.
             {
                 kind: "trigger" as const,
                 name: prodigalSorcerer.name,
                 controller: "me" as const,
                 abilityId: "x",
                 event: { type: "SPELL_CAST" },
-                additionalSacrificeSnapshot: { mv: 1 },
+                castExiled: [
+                    { name: lightningBolt().name, seat: "me" as const },
+                ],
             },
         ]) {
             expect(() =>
@@ -1611,5 +1619,181 @@ describe("a dies-trigger sourced from its departed card (CR 603.10a / 608.2h, is
                 stack: [{ ...trigger, sourceNth: 1 }],
             }).stack
         ).toBeUndefined();
+    });
+});
+
+describe("an evoked permanent and its enter triggers (CR 702.74a / 608.2h, issue #12014)", () => {
+    const GRIEF = "Grief";
+    /** Grief on the battlefield, its evoke cost paid; Dark Ritual is the card
+     *  exiled to pay it, Lightning Bolt the opponent's nonland card. */
+    const EVOKED_BOARD: ScenarioSpec = {
+        cards: [
+            { name: GRIEF, owner: "me", evoked: true },
+            { name: "Dark Ritual", owner: "me", zone: "exile" },
+            { name: lightningBolt().name, owner: "opp", zone: "hand" },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 5,
+        activePlayer: "me",
+        landCount: 0,
+        libraryCount: 20,
+    };
+    const SNAPSHOT = {
+        card: {
+            zone: "exile" as const,
+            seat: "me" as const,
+            name: "Dark Ritual",
+        },
+        mv: 1,
+        types: ["Instant"],
+    };
+    const ENTERED = {
+        type: "PERMANENT_ENTERED",
+        fields: {
+            instanceId: {
+                kind: "object" as const,
+                ref: {
+                    zone: "battlefield" as const,
+                    seat: "me" as const,
+                    name: GRIEF,
+                },
+            },
+            controllerId: { kind: "player" as const, seat: "me" as const },
+        },
+    };
+    const sacrificeTrigger = {
+        kind: "trigger" as const,
+        name: GRIEF,
+        controller: "me" as const,
+        abilityId: "evoke-sacrifice",
+        event: ENTERED,
+        additionalSacrificeSnapshot: SNAPSHOT,
+    };
+
+    it("rebuilds the evoke marker on the permanent and the snapshot on its trigger, and lowers both back", () => {
+        const spec = normalizeScenarioSpec({
+            ...EVOKED_BOARD,
+            stack: [sacrificeTrigger],
+        });
+        expect(spec.cards[0].evoked).toBe(true);
+        expect(spec.stack?.[0].additionalSacrificeSnapshot).toEqual(SNAPSHOT);
+        const rebuilt = buildStateFromScenario(buildBladeBaseState(), spec);
+        const grief = rebuilt.players[0].battlefield.find(
+            (c) => c.card.id === getCardByName(GRIEF).id
+        )!;
+        expect(grief.evoked).toBe(true);
+        const ritual = rebuilt.players[0].exile[0];
+        const item = rebuilt.stack[0];
+        expect(item.triggerSourceId).toBe(grief.id);
+        expect(item.evoked).toBe(true);
+        expect(item.additionalSacrificeSnapshot).toEqual({
+            cardInstanceId: ritual.id,
+            mv: 1,
+            types: ["Instant"],
+        });
+        const { spec: again, dropped } = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        expect(dropped.join(" ")).not.toContain("evoked");
+        expect(again.cards.find((c) => c.name === GRIEF)?.evoked).toBe(true);
+        expect(again.stack?.[0].additionalSacrificeSnapshot).toEqual(SNAPSHOT);
+    });
+
+    it("still refuses a trigger whose evoke marker drifted from its source", () => {
+        const rebuilt = buildStateFromScenario(
+            buildBladeBaseState(),
+            normalizeScenarioSpec({
+                ...EVOKED_BOARD,
+                stack: [sacrificeTrigger],
+            })
+        );
+        const grief = rebuilt.players[0].battlefield.find(
+            (c) => c.card.id === getCardByName(GRIEF).id
+        )!;
+        delete grief.evoked;
+        const { spec, dropped } = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(spec.stack).toBeUndefined();
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX)).join(" ")
+        ).toContain('drifted from the source permanent on "evoked"');
+    });
+
+    it("a HARD-CAST Grief rebuilds with no evoke marker and no sacrifice trigger", () => {
+        const { live, rebuilt, lowered, dropped } = roundTrip(
+            {
+                cards: [
+                    { name: GRIEF, owner: "me", zone: "hand" },
+                    { name: "Swamp", owner: "me", count: 4 },
+                    { name: lightningBolt().name, owner: "opp", zone: "hand" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "me",
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [
+                { kind: "cast", card: GRIEF },
+                { kind: "pass", seat: "opp" },
+            ],
+            0
+        );
+        expect(live.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "grief-etb",
+        ]);
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        expect(lowered.cards.find((c) => c.name === GRIEF)?.evoked).toBe(
+            undefined
+        );
+        const grief = rebuilt.players[0].battlefield.find(
+            (c) => c.card.id === getCardByName(GRIEF).id
+        )!;
+        expect(grief.evoked).toBeUndefined();
+        expect(rebuilt.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "grief-etb",
+        ]);
+        expect(rebuilt.stack[0].evoked).toBeUndefined();
+    });
+
+    it("refuses the snapshot on an ability, and on a cast trigger that spreads its spell's own", () => {
+        const ability = {
+            kind: "ability" as const,
+            name: prodigalSorcerer.name,
+            controller: "me" as const,
+            abilityId: "x",
+            additionalSacrificeSnapshot: SNAPSHOT,
+        };
+        expect(
+            normalizeScenarioSpec({ ...EVOKED_BOARD, stack: [ability] }).stack
+        ).toBeUndefined();
+        expect(() =>
+            buildStateFromScenario(buildBladeBaseState(), {
+                ...EVOKED_BOARD,
+                stack: [ability],
+            })
+        ).toThrow(/declaring a cast fact/);
+        expect(() =>
+            buildStateFromScenario(buildBladeBaseState(), {
+                ...EVOKED_BOARD,
+                stack: [
+                    {
+                        kind: "spell",
+                        name: lightningBolt().name,
+                        controller: "opp",
+                    },
+                    {
+                        ...sacrificeTrigger,
+                        source: { zone: "stack", index: 0 },
+                    },
+                ],
+            })
+        ).toThrow(/declaring a cast fact/);
     });
 });

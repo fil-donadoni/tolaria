@@ -16021,6 +16021,9 @@ export const debugSetupScenario = mutation({
                 // graveyard stamp; see `scenarioCardValidator`.
                 countersAtLeave: v.optional(v.record(v.string(), v.number())),
                 putIntoGraveyardThisTurn: v.optional(v.boolean()),
+                // CR 702.74a — the evoked permanent's marker; see
+                // `scenarioCardValidator`.
+                evoked: v.optional(v.boolean()),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in

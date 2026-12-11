@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { withoutUncapturedState } from "../../__tests__/withoutUncapturedState.helper";
 import { buildBladeState } from "../blade/runner";
+import { applyBladeSetup } from "../blade/setup";
 import { buildVerdictPosition, candidateMoves } from "../verdicts/candidates";
 import { lowerDecision } from "../verdicts/lowering";
 import {
@@ -31,6 +32,7 @@ import { normalizeScenarioSpec } from "../../../debugScenarioSpec";
 import { getEffectivePower, getEffectiveToughness } from "../../layers";
 import { describeMove } from "../../describeMove";
 import { projectPublicState } from "../../../gameProjections";
+import { compactState, expandState } from "../../serialize";
 import { projectedToGameState } from "../stateAdapter";
 import type { BladeSetupStep } from "../blade/types";
 import type { CardInstanceState, GameState, StackItem } from "../../state";
@@ -2160,5 +2162,193 @@ describe("a land-sourced trigger under a type-granting static (issue #10221)", (
         if (outcome.ok) return;
         expect(outcome.kind).toBe("stack-not-lowerable");
         expect(outcome.error).toContain("snapshot:counters");
+    });
+});
+
+describe("an evoked permanent's enter triggers lower (CR 702.74a / 608.2h, issue #12014)", () => {
+    /** The opponent casts an evoke Incarnation for its evoke cost through the
+     *  REAL cast commit (`tryAutoCommitPendingCast`, the one that stamps the
+     *  exiled card's cost snapshot), it resolves, and its two enter triggers
+     *  — the evoke sacrifice and its own enter trigger — go on the stack in
+     *  the order given. The position is then SAVED and loaded, as every
+     *  production position is: the save codec keeps the snapshot on the
+     *  trigger items and drops it from the permanent, which is the shape the
+     *  quiz refused. */
+    function evokedOnEntry(
+        name: string,
+        pitch: string,
+        color: "B" | "U",
+        resolveFirst: string[]
+    ): { state: GameState; botId: string } {
+        const built = buildVerdictPosition({
+            cards: [
+                { name, owner: "opp", zone: "hand" },
+                { name: pitch, owner: "opp", zone: "hand" },
+                { name: "Mountain", owner: "me" },
+                { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                { name: "Grizzly Bears", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "opp",
+            landCount: 0,
+            libraryCount: 20,
+        });
+        const opp = built.players[1];
+        const incarnation = opp.hand.find(
+            (c) => c.card.id === getCardByName(name).id
+        )!;
+        const pitched = opp.hand.find(
+            (c) => c.card.id === getCardByName(pitch).id
+        )!;
+        built.priorityPlayerId = opp.id;
+        built.pendingCast = {
+            playerId: opp.id,
+            cardInstanceId: incarnation.id,
+            manaCost: {},
+            tappedLandIds: [],
+            evoked: true,
+            alternativeCostHandChoice: {
+                action: "exile",
+                requirements: [{ filter: { color }, count: 1 }],
+                excludeInstanceId: incarnation.id,
+                pickedCardIds: [pitched.id],
+            },
+        };
+        expect(tryAutoCommitPendingCast(built, opp.id)).not.toBeNull();
+        applyBladeSetup(built, {
+            label: "evoked entry",
+            setup: [
+                { kind: "resolve-top" },
+                { kind: "order-triggers", resolveFirst },
+            ],
+        });
+        const state = expandState(compactState(built));
+        // CR 117.3c — the active player passes; the Bot decides.
+        state.priorityPlayerId = state.players[0].id;
+        return { state, botId: state.players[0].id };
+    }
+
+    const evokedGrief = () =>
+        evokedOnEntry("Grief", "Dark Ritual", "B", ["Grief", "Grief"]);
+
+    function griefOf(state: GameState): CardInstanceState | undefined {
+        return state.players[1].battlefield.find(
+            (c) => c.card.id === getCardByName("Grief").id
+        );
+    }
+
+    it("the saved position: the items carry the snapshot the permanent lost, and the evoke marker both carry", () => {
+        const { state } = evokedGrief();
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "evoke-sacrifice",
+            "grief-etb",
+        ]);
+        const grief = griefOf(state)!;
+        expect(grief.evoked).toBe(true);
+        expect(
+            (grief as Partial<StackItem>).additionalSacrificeSnapshot
+        ).toBeUndefined();
+        for (const item of state.stack) {
+            expect(item.evoked).toBe(true);
+            expect(item.additionalSacrificeSnapshot?.mv).toBe(1);
+        }
+    });
+
+    it("lowers instead of refusing stack-not-lowerable; the rebuilt stack and candidate list equal the live ones", () => {
+        const { state, botId } = evokedGrief();
+        const lines = stackFingerprint(state, seatsOf(state, botId));
+        expect(lines.every((l) => l.includes("mode=evoked"))).toBe(true);
+        expect(lines.every((l) => l.includes("lki{"))).toBe(true);
+        expectJudgeable(state, botId);
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(
+            outcome.lowered.spec.cards.find((c) => c.name === "Grief")?.evoked
+        ).toBe(true);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        expect(griefOf(rebuilt)?.evoked).toBe(true);
+        expect(
+            candidateMoves(rebuilt, rebuilt.players[0].id).map((m) =>
+                describeMove(m, rebuilt)
+            )
+        ).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
+    });
+
+    it("the rebuild resolves both triggers to the same board: the discard, then the sacrifice", () => {
+        const { state, botId } = evokedGrief();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const board = (s: GameState) =>
+            s.players.map((p) =>
+                [p.battlefield, p.hand, p.graveyard, p.exile].map((zone) =>
+                    zone.map((c) => getDefinition(c.card.id)?.name).sort()
+                )
+            );
+        for (const s of [state, rebuilt]) {
+            applyBladeSetup(s, {
+                label: "resolve",
+                setup: [
+                    { kind: "resolve-top" },
+                    { kind: "choose", cards: ["Grizzly Bears"] },
+                    { kind: "resolve-top" },
+                ],
+            });
+            expect(s.stack).toEqual([]);
+            expect(griefOf(s)).toBeUndefined();
+        }
+        expect(board(rebuilt)).toEqual(board(state));
+        expect(board(state)[1][2]).toEqual(["Grief"]);
+    });
+
+    it("refuses a rebuild whose triggers LOST the evoke marker or the snapshot", () => {
+        const { state, botId } = evokedGrief();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const liveSeats = seatsOf(state, botId);
+        for (const key of ["evoked", "additionalSacrificeSnapshot"] as const) {
+            const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+            const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+            expect(
+                stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+            ).toBe(null);
+            delete (rebuilt.stack[1] as StackItem)[key];
+            expect(
+                stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats),
+                key
+            ).toContain("stack index 1");
+        }
+    });
+
+    it("the reported shape — an evoked Subtlety — carries no evoke or snapshot blocker", () => {
+        const { state, botId } = evokedOnEntry("Subtlety", "Opt", "U", [
+            "Subtlety",
+            "Subtlety",
+        ]);
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "evoke-sacrifice",
+            "subtlety-etb",
+        ]);
+        const outcome = lower(state, botId);
+        const blocked = outcome.ok
+            ? []
+            : (outcome.blockers ?? []).map((b) => b.field);
+        expect(
+            blocked.filter((field) =>
+                [
+                    "evoked",
+                    "additionalSacrificeSnapshot",
+                    "snapshot:additionalSacrificeSnapshot",
+                ].includes(field)
+            )
+        ).toEqual([]);
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(
+            outcome.lowered.spec.cards.find((c) => c.name === "Subtlety")
+                ?.evoked
+        ).toBe(true);
     });
 });
