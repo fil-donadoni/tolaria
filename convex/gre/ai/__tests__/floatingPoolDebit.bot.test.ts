@@ -160,7 +160,7 @@ describe("floating mana pays once per search branch (CR 106.4, issue #12100)", (
         holdPriority(tree);
         expect(topLooks(tree)).toHaveLength(0);
     });
-    // CR 601.2g — once the pool is debited, WHICH floating unit a generic pip
+    // CR 601.2h — once the pool is debited, WHICH floating unit a generic pip
     // spends decides what the rest of the branch can cast. The live Bot gives
     // up the colour its other hand spells need least (`chooseManaSpendOrder`),
     // so the plan draws that one too; drawing the first unit instead stranded

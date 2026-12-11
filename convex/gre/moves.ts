@@ -2636,7 +2636,7 @@ function planManaPaymentPass(
         if (!spendFloating(picked.color)) return null;
     }
 
-    /** CR 601.2g — which floating unit pays a generic pip: the one the live
+    /** CR 601.2h — which floating unit pays a generic pip: the one the live
      *  payer gives up, so the branch keeps what the real seat keeps once
      *  `applyTapPlanInSearch` debits `poolDraw` (issue #12100). The Bot answers
      *  the parked spend choice by draining the colour its OTHER hand spells

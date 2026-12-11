@@ -143,9 +143,9 @@ export function parseHybridCostKey(key: string): [Color, Color] | null {
     return [a as Color, b as Color];
 }
 
-/** CR 601.2g — the payer's spend-order heuristic input for one OTHER hand
+/** CR 601.2h — the payer's spend-order heuristic input for one OTHER hand
  *  spell: adds to `usefulness[color]`, for each colour in `colors`, the pips
- *  of that colour `normalizedCost` asks for. A guild-hybrid pip (CR 202.1a,
+ *  of that colour `normalizedCost` asks for. A guild-hybrid pip (CR 107.4e,
  *  a composite `"R/W"` key) counts toward EVERY candidate colour that can pay
  *  it, since either makes the card castable. The colour scoring highest is
  *  the one worth protecting, so a generic leg drains the lowest first
