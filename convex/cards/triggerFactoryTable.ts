@@ -286,7 +286,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             // CR 109.2 — counters-put fixes a creature filter.
             filter: { head: "filter" },
             condition: {
-                head: "placedBy, ANDed with the descriptor's condition",
+                head: "placedBy, crosses, placedByAbility, ANDed with the descriptor's condition",
             },
             interveningIf: CONDITION,
             resolve: RESOLVE,
