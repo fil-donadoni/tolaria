@@ -1,7 +1,8 @@
 // Issue #11093 — `abilityIsLifeGainExchange` reads a sacrifice-for-life script
-// and fails closed on everything else (CR 701.21a, CR 119.3); the search keeps
-// the bot's own such activation out of the tree below the root, so a creature
-// that can sacrifice itself for life is cast like the same body without it.
+// and fails closed on everything else (CR 701.21a, CR 119.3).
+// The Bot keeps its own such activation out of the tree below the root, so a
+// creature that can sacrifice itself for life is cast like the same body
+// without it.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
