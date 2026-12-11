@@ -148,6 +148,7 @@ import {
 } from "./lib/pre-queue-steps";
 import { primaryCheckout } from "./lib/primary-checkout";
 import { proofReceiptRefusal } from "./lib/proof-receipt";
+import { safeReviewLineRefusal } from "./lib/review-line";
 import {
     PR_CHECK_NAMES,
     runPrCheck,
@@ -739,6 +740,9 @@ function preQueueGate(
     // Body/diff refusals are cheap: collected, not exited on, so one run names
     // them beside the pre-queue reds (issue #6620).
     const refusals = landRefusals({ cwd, prBody }, console.log);
+    // The review line of a code PR (issue #12430, ADR 0191 §5).
+    const reviewRefusal = safeReviewLineRefusal(cwd, prBody);
+    if (reviewRefusal) refusals.push(`land:ready: refusing — ${reviewRefusal}`);
     const all = changedPaths(ORIGIN_BASE, cwd, true);
     const present = changedPaths(ORIGIN_BASE, cwd, false);
     // A pure revert (issue #7658) plans the `revert` lane here as in the

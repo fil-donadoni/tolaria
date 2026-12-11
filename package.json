@@ -101,6 +101,7 @@
         "reverify:scope": "bun scripts/reverify-scope.ts",
         "pr:body-check": "bun scripts/pr-body-check.ts",
         "pr:checks": "bun scripts/pr-checks.ts",
+        "review:count": "bun scripts/review-line-count.ts",
         "pr-refresh": "bun scripts/pr-refresh.ts",
         "pr:fixup": "bun scripts/pr-fixup.ts",
         "merge:manual": "bun scripts/merge-manual.ts",

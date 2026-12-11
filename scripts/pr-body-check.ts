@@ -22,6 +22,8 @@
 //   ui        the `check:ui` receipt or `check:ui: no walk owed (<why>)`; an
 //             OWED walk passes with a note: it is batched (`ui-owed`, issue
 //             #9122), never walked before the PR
+//   review      the `review: <level> · <model> · blocking N · minor M` line
+//             of a code diff (issue #12430, ADR 0191 §5)
 //   retired-rows / draft-audit / robustness-baseline — the `pr-checks` ones
 //
 // Not here: `repair-proof` (it runs the RED verdict's tests; `land:ready` and
@@ -47,6 +49,7 @@ import {
 } from "./lib/convex-io";
 import { safeSkinReceiptInvalid } from "./lib/pr-refusals";
 import { proofReceiptRefusal } from "./lib/proof-receipt";
+import { safeReviewLineRefusal } from "./lib/review-line";
 import { pureRevertOf } from "./lib/revert-restores";
 import { landingWalkOwed } from "./ui-gate/verify-receipt.ts";
 import { runPrCheck, type PrCheckContext, type PrCheckName } from "./pr-checks";
@@ -71,6 +74,8 @@ export interface BodyCheckInput {
     head: string;
     /** `pr-checks` refusals, by name (null = pass). */
     prChecks: Partial<Record<PrCheckName, string | null>>;
+    /** The review line refused (`safeReviewLineRefusal`; null = passes). */
+    reviewRefusal?: string | null;
     /** The `check:ui` receipt refused (`safeSkinReceiptInvalid`). */
     uiInvalid: boolean;
     /** The diff owes a walk — only read when `uiInvalid`. */
@@ -103,6 +108,7 @@ export function bodyCheck(input: BodyCheckInput): BodyCheckResult {
         refusals.push(
             `convex-io — ${reached} reaches Convex data: add \`Convex I/O: <analysis>\` or \`Convex I/O: none (<why>)\` on its own line (ADR 0188, docs/agents/convex-io.md)`
         );
+    if (input.reviewRefusal) refusals.push(`review — ${input.reviewRefusal}`);
     for (const name of BODY_PR_CHECKS) {
         const r = input.prChecks[name];
         if (r) refusals.push(`${name} — ${r}`);
@@ -207,6 +213,7 @@ async function main(): Promise<number> {
         head: git(cwd, ["rev-parse", "HEAD"]).trim(),
         convexDiff: { paths: all, added: convexAddedLines(cwd) },
         prChecks,
+        reviewRefusal: safeReviewLineRefusal(cwd, prBody),
         uiInvalid: safeSkinReceiptInvalid(cwd, prBody),
         uiOwed: () => {
             try {
