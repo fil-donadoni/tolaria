@@ -197,18 +197,8 @@ with one mechanical question — which skipped file can this diff break? Run the
 files it names before hand-off. Fix blocking findings HERE, re-run the targeted
 tests, answer in the PR thread. No hunt, no re-review round.
 
-**The review line** (issue #12430, ADR 0191 §5): the review ends by writing ONE
-line into the PR body, on its own line, exactly
-
-`review: <level> · <model> · blocking N · minor M`
-
-`<level>` = the reviewer's effort (`low`, `medium`, `high`, `xhigh`, `max`),
-`<model>` = the reviewer's model (`opus`), `N` / `M` = the whole numbers of
-blocking and minor findings it returned (before your fixes; `0` is a number).
-The owner counts these lines after a month (`bun run review:count`), so never
-reword, reorder or omit a field. A docs-only PR has no review and no line.
-`pr:body-check` and `land:ready` refuse a code PR without it
-(`scripts/lib/review-line.ts`). A
+The review ends with ONE PR-body line, `review: <level> · <model> · blocking N ·
+minor M` (fields: `review-brief.md` § The review line); code PRs are refused without it. A
 wrong-mental-model finding (not a mechanical slip) → `model:opus` on the
 issue, per §1.
 
@@ -226,7 +216,7 @@ nor wait.
 - PR body: a FILE at an absolute path; `bun run pr:body-check --body-file
 <path>` names every owed line missing, then `gh pr create --body-file
 <path>` (`deny-guard` § 9 re-checks and denies an unchecked body, issue
-  #10394). It asks for: the `review:` line (§ 4, code PRs); a `proof-receipt` per guarding test or
+  #10394). It asks for: the `review:` line (code PRs); a `proof-receipt` per guarding test or
   `proof: none owed (<reason>)` (code lanes); `Docs: <files>` /
   `Docs: none (<why>)`; `Convex I/O: …` / `none (<why>)`
   on a Convex-data diff (ADR 0188); `## Preset scenario` (a `json` fence `{ "label",

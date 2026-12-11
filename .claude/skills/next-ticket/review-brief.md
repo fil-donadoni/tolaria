@@ -18,3 +18,20 @@ Do not hunt beyond that list, do not propose a second round.
 
 Reply: blocking findings (file:line, one sentence), then the skipped files to run.
 ```
+
+## The review line
+
+The review ends by writing ONE line into the PR body, on its own line, exactly
+(issue #12430, ADR 0191 §5):
+
+`review: <level> · <model> · blocking N · minor M`
+
+- `<level>`: the reviewer's effort — `low`, `medium`, `high`, `xhigh` or `max`.
+- `<model>`: the reviewer's model, one token (`opus`).
+- `N` / `M`: whole numbers of blocking and minor findings it returned, counted
+  before your fixes; `0` is a number.
+
+The owner counts these lines after a month (`bun run review:count`), so never
+reword, reorder or omit a field. A docs-only (or docs-and-`data/**`-only) PR has
+no review and no line. `pr:body-check` and `land:ready` refuse a code PR
+without it (`scripts/lib/review-line.ts`).
