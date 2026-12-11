@@ -22,6 +22,10 @@
 //            `claude` CLI it is drawn from the subscription, not billed)
 //   lower    turns each answer into an entry (the engine half)
 //   report   counts, usage, and the owner's reading sample
+//   paired   the Playbook in real games (issue #12396): the focus deck's
+//            games, each played without the Playbook and with it; the
+//            decisions it moved become the selection for render and judge
+//   paired-report  the paired round's aggregates and the owner's file
 import { spawn } from "node:child_process";
 import {
     appendFileSync,

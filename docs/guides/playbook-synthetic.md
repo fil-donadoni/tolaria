@@ -199,6 +199,55 @@ bun run playbook:synthetic plan --run $RUN --deck <deck id> \
 - **The dry plan.** `plan` prints the positions per hand size and side, and
   the estimated spend. It never calls the model.
 
+## The Playbook in real games
+
+A paired round measures what the Playbook does to the Bot's moves in full
+games (issue #12396). Each game is played twice on the same seed: the focus
+deck without the Playbook, and with it under the variant that would ship
+(`playbook-root-weight-1`, the pull off the store's fitted curve). It ships
+nothing: the shipped weight stays 0.
+
+```bash
+RUN=~/playbook-runs/paired-1
+bun run playbook:synthetic paired --run $RUN --focus <deck id> \
+    --store <store>/entries.jsonl --primer ../tolaria-playbook/primers/decks/<deck>.md \
+    --games 40
+bun run playbook:synthetic render --run $RUN
+bun run playbook:synthetic judge  --run $RUN --guidance <dir holding the approved guidelines/>
+bun run playbook:synthetic paired-report --run $RUN   # report.md, owner-sample.md
+# the owner rules owner-sample.md on /admin/verdicts → $RUN/owner-sample.ruled.md
+bun run playbook:synthetic paired-report --run $RUN   # again, with the owner's calls
+```
+
+- **The games.** The vertical round's plan (`--focus`): the deck against its
+  whole pool, mirror included, at seed 12396 by default. The sampled games'
+  seed (11346) is refused, so the store never saw these games. One process
+  per game and arm; a game killed at `--game-timeout` counts as unpaired.
+- **The two arms.** Both seats hold both decklists, as the Brain's live
+  search does and as the entries' vectors were read. The opponent never reads
+  the Playbook. Both arms draw their per-decision seeds from one stream, so
+  they play the same game until the Playbook first moves a pick.
+- **A moved decision.** In the `with` arm, at every real decision of the focus
+  deck where the Playbook proposed with a pull above zero, the same search
+  runs again on the same root and seed without the pull: the Bot's own pick.
+  Where the two picks differ, the decision is moved and is lowered as a
+  position. Its `botPickIndex` is the Bot's own pick. The report counts the
+  moved decisions that do not lower, by refusal.
+- **The store.** `--store` is one entries file; its calibration
+  (`--calibration`, default `<store>.calibration.json`) must have been fitted
+  on exactly those entries. Otherwise the worker refuses: a Playbook with no
+  curve pulls nothing.
+- **The owner's file.** `owner-sample.md` holds `--sample` moved decisions,
+  the classes taking turns. The board's **model** mark is the Playbook's pick
+  and the **Bot** mark is the Bot's own; the model's answer is not shown.
+  "The model was right" means the Playbook's pick.
+- **The report** (`report.md`, aggregates only, for `docs/research/`): the
+  Playbook's answers per Decision Class (proposal, hole, no pull), how often
+  it moves the pick (per class and per distance fifth), who the model and the
+  owner call right on moved decisions, the focus deck's win rate in each arm
+  with a Wilson interval, and the wall-clock per decision in each arm. The
+  measurement's own second search is not counted in either arm.
+
 ## Revising a guidance text from the owner's rulings
 
 How a ruled sample turns into a better [guidance text](#g-guidance-text),
