@@ -265,6 +265,16 @@ export function getExtraLandDrops(
     return extra;
 }
 
+/** CR 305.2 — the number of lands `player` can play this turn: one, raised
+ *  by every continuous effect that grants more ({@link getExtraLandDrops}).
+ *  CR 305.2a compares it with the lands already played this turn. */
+export function getLandDropLimit(
+    state: Pick<GameState, "extraLandDropsThisTurn">,
+    player: PlayerState
+): number {
+    return LAND_DROPS_PER_TURN + getExtraLandDrops(state, player);
+}
+
 /** ADR 0093 (issue #2244) — THE resolver: every graveyard play permission
  *  `player` can use right now, each tagged with the `sourceId` that granted
  *  it. The union of the CONTINUOUS form (every permanent on `player`'s
@@ -1550,8 +1560,7 @@ export function getLegalActions(
             // would be an untestable change. Left, and named here so the next
             // cross-player permission does not have to rediscover them.
             const landsPlayed = caster.landsPlayedThisTurn ?? 0;
-            const extraDrops = getExtraLandDrops(state, caster);
-            const maxDrops = LAND_DROPS_PER_TURN + extraDrops;
+            const maxDrops = getLandDropLimit(state, caster);
             if (
                 !landPlayLockActive(state) &&
                 // CR 305.1 / 101.2 (issue #2145) — a per-player "can't play

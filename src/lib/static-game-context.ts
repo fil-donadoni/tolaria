@@ -30,6 +30,8 @@ export type StaticBoardState = {
     phasedOut?: readonly { cards: CardInstance[] }[];
     monarchId?: string;
     cityBlessingIds?: string[];
+    /** Turn-scoped extra land drops a resolved effect granted. */
+    extraLandDropsThisTurn?: { playerId: string; count: number }[];
 };
 
 /** A read-only board is no game: the id only satisfies the context type and

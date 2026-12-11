@@ -131,6 +131,39 @@ describe("VerdictRealBoard (issue #11452)", () => {
         );
     });
 
+    it.each([
+        { extra: [], played: 1, label: "Land drops 1/1" },
+        {
+            extra: [{ name: "Icetill Explorer", owner: "me" as const }],
+            played: 1,
+            label: "Land drops 1/2",
+        },
+        {
+            extra: [{ name: "Fastbond", owner: "me" as const }],
+            played: 3,
+            label: "Land drops 3/any",
+        },
+    ])(
+        "counts the active seat's land drops against its limit: $label",
+        async ({ extra, played, label }) => {
+            const spec: ScenarioSpec = {
+                ...SPEC,
+                cards: [...SPEC.cards, ...extra],
+                landsPlayed: { me: played },
+            };
+            view = verdictPositionView(spec, undefined, "me");
+            render(
+                <VerdictRealBoard
+                    judgement={{ spec, seat: "me", candidates: [] }}
+                />
+            );
+            await screen.findByTestId("static-board-phase");
+            expect(
+                screen.getByTestId("static-board-land-drops").textContent
+            ).toBe(label);
+        }
+    );
+
     it("draws face up the other seat's hand cards the deciding seat is looking at (CR 723.4)", async () => {
         // The Verdict v1-1415080f…: a Deep-Cavern Bat trigger at its choice
         // step — the deciding seat looks at the other's hand to pick a card.

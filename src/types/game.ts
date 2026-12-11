@@ -97,6 +97,8 @@ export interface Player {
     /** Number of turns this player has taken so far (CR 500.1). Extra turns
      *  (CR 500.7) increment this normally. */
     turnsTaken?: number;
+    /** Lands this player has played this turn; absent means none. */
+    landsPlayedThisTurn?: number;
     /** The end-of-game counts, on the wire only once the game is over; absent
      *  while every count is zero. */
     gameCounts?: GameCounts;

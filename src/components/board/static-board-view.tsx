@@ -43,6 +43,7 @@ import {
     type StaticBoardState,
 } from "~/lib/static-game-context";
 import { seatOnThePlay } from "~/lib/position-turn";
+import { landDrops } from "~/lib/land-drops";
 import type { Player } from "~/types/game";
 import BoardBackground from "./board-background";
 import BoardSurface from "./board-surface";
@@ -96,6 +97,10 @@ export default function StaticBoardView({
     );
     const positionTurn = useMemo(() => staticPositionTurn(state), [state]);
     const deciderActive = state.activePlayerId === deciderId;
+    const activeLandDrops = useMemo(() => {
+        const active = state.players.find((p) => p.id === state.activePlayerId);
+        return active ? landDrops(state, active) : null;
+    }, [state]);
     const me = state.players.find((p) => p.id === deciderId);
     const opponent = state.players.find((p) => p.id !== deciderId);
     const orderedPlayers = [opponent, me].filter(
@@ -145,6 +150,9 @@ export default function StaticBoardView({
                                                         }
                                                         turn={
                                                             positionTurn.activeSeatTurn
+                                                        }
+                                                        landDrops={
+                                                            activeLandDrops
                                                         }
                                                         ownTurn={deciderActive}
                                                         onThePlay={seatOnThePlay(

@@ -210,10 +210,13 @@ export {
  *  sites keep importing mana helpers from one module. */
 export { substitutionsForBreadth };
 
-/** Default number of lands a player may play per turn (CR 305.2). Cards
- *  granting additional drops (Exploration, Azusa) would mutate the per-turn
- *  budget — out of scope for the current rule set. */
+/** Default number of lands a player may play per turn (CR 305.2). Extra
+ *  drops (Exploration, Explore) are added by `getLandDropLimit` (`rules.ts`). */
 export const LAND_DROPS_PER_TURN = 1;
+
+/** The extra land drops that stand for "any number of lands" (Fastbond's
+ *  `extraLandDrops`): a limit this far above one is no limit a player meets. */
+export const ANY_NUMBER_OF_EXTRA_LAND_DROPS = 999;
 
 /** Default maximum hand size (CR 402.2). Enforced by the cleanup-step discard
  *  (CR 514.1) — the active player discards down to this number unless their
