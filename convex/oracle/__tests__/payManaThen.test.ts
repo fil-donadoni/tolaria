@@ -1,10 +1,13 @@
 // "You may pay {cost}. If you do, <effect>" (CR 118.12 + CR 608.2c) and
 // "<effect> and this creature assigns no combat damage this turn" (CR 510.1c),
 // issue #6205. Behavioural layer over the golden fixture: the forms this rule
-// reads, and the neighbours it must keep refusing.
+// reads, and the neighbours it must keep refusing. The fixed cost is mana pips
+// or energy symbols (CR 107.14), and its payoff is "If you do" or the
+// reflexive "When you do" (CR 603.12) — one golden per argument class.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
+import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
 
 function creature(oracleText: string) {
@@ -141,5 +144,199 @@ describe("hybrid pips in a fixed mana payment (CR 107.4e + CR 118.12)", () => {
             )
         );
         expect(outcome.state).toBe("unparsed");
+    });
+});
+
+describe("golden: a fixed energy payment gates its payoff (CR 107.14 + CR 118.12)", () => {
+    it('Thriving Skyclaw — {E}{E}{E} is a mayPay energy leg, "If you do" its gate', () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Thriving Skyclaw",
+                manaCost: "{2}{R}{R}",
+                typeLine: "Creature — Cat Dragon",
+                oracleText:
+                    "Flying\nWhen this creature enters, you get {E}{E}{E} (three energy counters).\nWhenever this creature attacks, you may pay {E}{E}{E}. If you do, put a +1/+1 counter on it.",
+                power: "3",
+                toughness: "2",
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Thriving Skyclaw",
+                manaCost: { R: 2, X: 2 },
+                oracleText:
+                    "Flying\nWhen this creature enters, you get {E}{E}{E} (three energy counters).\nWhenever this creature attacks, you may pay {E}{E}{E}. If you do, put a +1/+1 counter on it.",
+                types: ["Creature"],
+                subtypes: ["Cat", "Dragon"],
+                power: 3,
+                toughness: 2,
+                staticAbilities: ["flying"],
+                triggerDescriptors: [
+                    {
+                        id: "thriving-skyclaw-trigger",
+                        oracleText:
+                            "When this creature enters, you get {E}{E}{E} .",
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            {
+                                op: "addPlayerCounter",
+                                player: "controller",
+                                counter: "energy",
+                                amount: 3,
+                            },
+                        ],
+                    },
+                    {
+                        id: "thriving-skyclaw-trigger-2",
+                        oracleText:
+                            "Whenever this creature attacks, you may pay {E}{E}{E}. If you do, put a +1/+1 counter on it.",
+                        head: { kind: "attacks" },
+                        effects: [
+                            {
+                                op: "mayPay",
+                                player: "controller",
+                                cost: { energy: 3 },
+                                prompt: "You may pay {E}{E}{E}. If you do, put a +1/+1 counter on it",
+                                bind: "$paid1",
+                            },
+                            {
+                                op: "if",
+                                predicate: { binding: "$paid1" },
+                                then: [
+                                    {
+                                        op: "counters",
+                                        action: "add",
+                                        counter: "+1/+1",
+                                        count: 1,
+                                        target: { ref: "$source" },
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    it.each([
+        ["{E}", 1],
+        ["{E}{E}", 2],
+        ["{E}{E}{E}{E}", 4],
+    ])("counts %s as %i energy", (symbols, energy) => {
+        const ability = effectsOf(
+            `Whenever this creature attacks, you may pay ${symbols}. If you do, draw a card.`
+        );
+        expect(ability.effects[0]).toMatchObject({
+            op: "mayPay",
+            cost: { energy },
+        });
+    });
+});
+
+describe('golden: "When you do" after a fixed payment is a reflexive trigger (CR 603.12)', () => {
+    it("Thousand Moons Crackshot — the paid gate holds a reflexiveTrigger announcing its own target", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Thousand Moons Crackshot",
+                manaCost: "{1}{W}",
+                typeLine: "Creature — Human Soldier",
+                oracleText:
+                    "Whenever this creature attacks, you may pay {2}{W}. When you do, tap target creature.",
+                power: "2",
+                toughness: "2",
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Thousand Moons Crackshot",
+                manaCost: { W: 1, X: 1 },
+                oracleText:
+                    "Whenever this creature attacks, you may pay {2}{W}. When you do, tap target creature.",
+                types: ["Creature"],
+                subtypes: ["Human", "Soldier"],
+                power: 2,
+                toughness: 2,
+                triggerDescriptors: [
+                    {
+                        id: "thousand-moons-crackshot-trigger",
+                        oracleText:
+                            "Whenever this creature attacks, you may pay {2}{W}. When you do, tap target creature.",
+                        head: { kind: "attacks" },
+                        effects: [
+                            {
+                                op: "mayPay",
+                                player: "controller",
+                                cost: { W: 1, X: 2 },
+                                prompt: "You may pay {2}{W}. When you do, tap target creature",
+                                bind: "$paid1",
+                            },
+                            {
+                                op: "if",
+                                predicate: { binding: "$paid1" },
+                                then: [
+                                    {
+                                        op: "reflexiveTrigger",
+                                        oracleText:
+                                            "When you do, tap target creature.",
+                                        targetRequirement: {
+                                            type: "Creature",
+                                            count: 1,
+                                        },
+                                        effects: [
+                                            {
+                                                op: "tapUntap",
+                                                action: "tap",
+                                                target: { target: 0 },
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    it("an energy payment feeds the same reflexive trigger, the target left off the trigger itself", () => {
+        const ability = effectsOf(
+            "Whenever this creature attacks, you may pay {E}{E}{E}. When you do, tap target creature."
+        );
+        expect(ability.targetRequirement).toBeUndefined();
+        expect(ability.effects).toMatchObject([
+            { op: "mayPay", cost: { energy: 3 } },
+            {
+                op: "if",
+                then: [
+                    {
+                        op: "reflexiveTrigger",
+                        targetRequirement: { type: "Creature" },
+                    },
+                ],
+            },
+        ]);
+    });
+});
+
+describe("the fixed energy payment keeps refusing neighbouring shapes", () => {
+    it.each([
+        // A payment that feeds nothing.
+        "Whenever this creature attacks, you may pay {E}{E}.",
+        // A leg mixing mana and energy: no printed trigger clause pays one.
+        "Whenever this creature attacks, you may pay {E}{R}. If you do, draw a card.",
+        // A mandatory payment with an "If you can't" consequence is another form.
+        "When this creature enters, pay {E}{E}. If you can't, return this creature to its owner's hand.",
+        // A sentence after "When you do" belongs to the reflexive ability (CR 603.12).
+        "Whenever this creature attacks, you may pay {E}{E}{E}. When you do, tap target creature. Draw a card.",
+        // Neither payoff: the payment gates nothing it names.
+        "Whenever this creature attacks, you may pay {E}{E}. Then draw a card.",
+    ])("refuses %s", (text) => {
+        expect(compileCard(creature(text)).state).toBe("unparsed");
     });
 });
