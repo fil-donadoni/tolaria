@@ -2333,6 +2333,40 @@ describe("a discard pick answered by the canned run (CR 701.9a/b, CR 608.2d)", (
         }
     );
 
+    // CR 121.1 then CR 701.9a — "draw a card, then discard a card" (a loot): the
+    // answer names seeded fillers, so the drawn card is only ever kept, and the
+    // two assertors each account for the other's delta.
+    it.each<[string, string, (draw: EffectOp, rest: EffectOp[]) => EffectOp[]]>(
+        [
+            ["draw first", "discard-hand", (draw, rest) => [draw, ...rest]],
+            ["draw last", "discard-hand", (draw, rest) => [...rest, draw]],
+            [
+                "draw first, the compiled choose-hand-card form",
+                "choose-hand-card",
+                (draw, rest) => [draw, ...rest],
+            ],
+        ]
+    )("a loot runs and holds (%s)", (_name, kind, order) => {
+        const draw: EffectOp = { op: "draw", player: "controller", count: 1 };
+        const effects = order(draw, pickThenDiscard("controller", 1, { kind }));
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(plan, effects, `gen-loot-${_name.replace(/\W/g, "")}`);
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("a loot whose draw never lands fails the draw assertion", () => {
+        const draw: EffectOp = { op: "draw", player: "controller", count: 1 };
+        const effects = [draw, ...pickThenDiscard("controller", 1)];
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(plan, effects.slice(1), "gen-loot-no-draw");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
     it("an unanswered pick leaves the resolution suspended and fails the assertion", () => {
         const effects = pickThenDiscard("opponent", 1);
         const plan = planSmokeTest(effects);
@@ -2454,14 +2488,6 @@ describe("a discard pick answered by the canned run (CR 701.9a/b, CR 608.2d)", (
             [DISCARD_SKIP],
         ],
         [
-            "a hand the same script draws into",
-            [
-                { op: "draw", player: "controller", count: 1 },
-                ...pickThenDiscard("controller", 1),
-            ],
-            [CHOICE_SKIP, DISCARD_SKIP],
-        ],
-        [
             "a hand the same script also discards at random",
             [
                 ...pickThenDiscard("opponent", 1),
@@ -2553,6 +2579,21 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
     const EXILE = { op: "exile", target: { ref: "$each" } };
     const DESTROY = { op: "destroy", target: { ref: "$each" } };
     const BOUNCE = { op: "moveZone", target: { ref: "$each" }, to: "hand" };
+
+    // A permanent pick is not a hand discard: the controller's draw after it
+    // still lands in full (the draw assertor subtracts only hand discards).
+    it("a draw after a permanent pick by the same player still expects the full draw", () => {
+        const effects = [
+            ...pickThenAct("controller", 1, EXILE),
+            { op: "draw", player: "controller", count: 1 },
+        ] as EffectOp[];
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(plan, effects, "gen-pick-then-draw");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+    });
 
     it.each<[string, unknown, number, Record<string, unknown>, string]>([
         ["a targeted player exiling one", { target: 0 }, 1, EXILE, OPPONENT_ID],

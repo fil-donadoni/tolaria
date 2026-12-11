@@ -3904,6 +3904,9 @@ export interface SeededChoiceAnswer {
     readonly playerId: string;
     readonly candidateIds: readonly string[];
     readonly picks: readonly string[];
+    /** True for a hand-discard pick: its picks leave the chooser's hand, which
+     *  a `draw` by the same player must account for. */
+    readonly discardsFromHand?: true;
 }
 
 /**
@@ -3937,7 +3940,7 @@ function analyseChoice(op: ChoiceOp, req: Requirements): void {
         return;
     }
     const pairable =
-        op.kind === "discard-hand" &&
+        (op.kind === "discard-hand" || op.kind === "choose-hand-card") &&
         op.zone === "hand" &&
         typeof op.count === "number" &&
         Number.isInteger(op.count) &&
@@ -3965,10 +3968,47 @@ function analyseChoice(op: ChoiceOp, req: Requirements): void {
     });
 }
 
+/** CR 701.9a — a `choose-hand-card` pick that only a `discard` reads is a hand
+ *  discard pick, not a zone pick for a `moveZone` to move: the compiler reads
+ *  "discard a card" into that form (`choose-hand-card` + `discard`), and
+ *  `analyseZonePick` claimed it before the discard was seen. Hands it back to
+ *  `analyseChoice`'s paired form, at the position its skip would have had,
+ *  when that form would model it; otherwise the zone pick stands and settles
+ *  (and skips) as before. */
+function reclaimHandPickForDiscard(op: DiscardOp, req: Requirements): void {
+    if (op.cards === undefined) return;
+    const bind = op.cards.ref;
+    const pick = req.zonePicks.get(bind);
+    if (
+        pick === undefined ||
+        pick.zone !== "hand" ||
+        pick.movedBy !== undefined ||
+        pick.reads !== 1 ||
+        pick.deferred.length > 0 ||
+        pick.sizedBy !== undefined ||
+        Object.keys(pick.filter).length > 0 ||
+        typeof pick.choice.count !== "number" ||
+        !Number.isInteger(pick.choice.count) ||
+        pick.choice.count < 1 ||
+        resolveScenarioPlayer(pick.choice.player, req) === "ref" ||
+        [...req.choiceDiscards.values()].some((other) => other.modelled)
+    )
+        return;
+    req.zonePicks.delete(bind);
+    analysePlayer(pick.choice.player, req, false);
+    req.choiceDiscards.set(bind, {
+        choice: pick.choice,
+        count: pick.choice.count,
+        modelled: true,
+        skipAt: pick.skipAt,
+    });
+}
+
 /** CR 701.9a — `discard` in the one form the canned run models: the picks of
  *  a recorded discard choice (`analyseChoice`), by the player who chose them.
  *  Every other form keeps the Op's skip. */
 function analyseDiscard(op: DiscardOp, req: Requirements): void {
+    reclaimHandPickForDiscard(op, req);
     const pick =
         op.cards === undefined
             ? undefined
@@ -3993,15 +4033,17 @@ function analyseDiscard(op: DiscardOp, req: Requirements): void {
 
 /** Whether another part of the script changes the chooser's hand or reads
  *  their graveyard, so the seeded hand is no longer what the discard sees or
- *  the predicted delta is no longer the only one: a draw, a random discard, a
+ *  the predicted delta is no longer the only one: a random discard, a
  *  redirected graveyard, a count set over a hand or graveyard, a forced pick
- *  over the caster's graveyard. */
+ *  over the caster's graveyard. A DRAW is not one (CR 121.1 then CR 701.9a —
+ *  "draw a card, then discard a card"): the canned answer names seeded filler
+ *  cards, so the drawn ones are only ever kept, and the `draw` and `discard`
+ *  assertors each account for the other's delta. */
 function chooserHandTouchedElsewhere(
     req: Requirements,
     playerId: string
 ): boolean {
     return (
-        req.drawingPlayers.has(playerId) ||
         req.discardingPlayers.has(playerId) ||
         req.redirectedPlayers.has(playerId) ||
         req.countSets.some(
@@ -6426,6 +6468,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             playerId: pid,
             candidateIds: hand.map((card) => card.id),
             picks: hand.slice(1).map((card) => card.id),
+            discardsFromHand: true,
         };
     });
     const seededHand = (pid: string): CardInstanceState[] =>
@@ -9064,8 +9107,16 @@ const OP_ASSERTORS: AssertorTable = {
         const count = predictAmount(op.count, scenario);
         if (count === null) return null;
         const pid = assertionPlayerId(op.player);
+        // A modelled discard pick by the same player (a loot) takes its picks
+        // back out of the hand, so the net delta is the draw less those.
+        const discarded = Object.values(scenario.choiceAnswers ?? {})
+            .filter(
+                (answer) =>
+                    answer.discardsFromHand === true && answer.playerId === pid
+            )
+            .reduce((sum, answer) => sum + answer.picks.length, 0);
         const before = findPlayer(pre, pid).hand.length;
-        const expected = before + count;
+        const expected = before + count - discarded;
         return {
             label: `draw ${count} for player ${pid} (hand ${before}→${expected})`,
             check: (post) => {
@@ -9124,12 +9175,17 @@ const OP_ASSERTORS: AssertorTable = {
                     postP.graveyard.some((c) => c.id === id)
                 ).length;
                 const handIds = postP.hand.map((c) => c.id).sort();
+                // The seeded candidates are the only cards the answer names:
+                // a card another Op drew into the hand (a loot) is in neither
+                // set, so the hand's seeded part is what is compared.
+                const seeded = new Set(answer.candidateIds);
+                const handSeeded = handIds.filter((id) => seeded.has(id));
                 return {
                     ok:
                         inGraveyard === answer.picks.length &&
-                        JSON.stringify(handIds) ===
+                        JSON.stringify(handSeeded) ===
                             JSON.stringify(kept.slice().sort()),
-                    detail: `${inGraveyard} chosen card(s) in the graveyard, expected ${answer.picks.length}; hand [${handIds.join(", ")}], expected [${kept.slice().sort().join(", ")}]`,
+                    detail: `${inGraveyard} chosen card(s) in the graveyard, expected ${answer.picks.length}; seeded hand [${handSeeded.join(", ")}], expected [${kept.slice().sort().join(", ")}]`,
                 };
             },
         };

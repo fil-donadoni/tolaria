@@ -264,3 +264,72 @@ export const accumulateWisdom = defineCard(() => ({
         },
     ],
 }));
+
+// Gran-Gran — {U} Legendary Creature — Human Peasant Ally 1/2, TLA #54. "Whenever
+// Gran-Gran becomes tapped, draw a card, then discard a card. Noncreature
+// spells you cast cost {1} less to cast as long as there are three or more
+// Lesson cards in your graveyard."
+//
+// Ability 1 is a CR 701.26a tap trigger (tapped head, scope "self") whose
+// body is the standard CR 121.1 draw then CR 701.9 discard loot, as a
+// `choose-hand-card` pick + `discard` pair (the form the compiler reads this line into).
+// Ability 2 is a CR 601.2f cost reduction gated by a CR 611.3a "as long as"
+// `condition`, read against the whole board at every cost computation: the
+// controller's graveyard holds three or more Lesson cards (CR 205.3k; the
+// graveyard view carries `subtypes`, server and client alike). "Spells you cast"
+// reads the caster (the announcer), not the card's zone owner (CR 601.2a).
+// hand-tail: Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard. (#11565)
+export const granGran = defineCard(() => ({
+    id: "fa434b41-e5f7-4989-865a-95db67b05cb1",
+    name: "Gran-Gran",
+    rarity: "uncommon",
+    oracleText:
+        "Whenever Gran-Gran becomes tapped, draw a card, then discard a card.\nNoncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.",
+    manaCost: { U: 1 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Human", "Peasant", "Ally"],
+    power: 1,
+    toughness: 2,
+    triggerDescriptors: [
+        {
+            id: "gran-gran-tap-loot",
+            oracleText:
+                "Whenever Gran-Gran becomes tapped, draw a card, then discard a card.",
+            head: { kind: "tapped", scope: "self" },
+            effects: [
+                { op: "draw", player: "controller", count: 1 },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    count: 1,
+                    prompt: "Discard a card.",
+                    bind: "$discard1",
+                },
+                {
+                    op: "discard",
+                    player: "controller",
+                    cards: { ref: "$discard1" },
+                },
+            ],
+        },
+    ],
+    staticEffects: [
+        {
+            kind: "cost-modifier",
+            appliesToSpell: (card, _ctx, effectSource, announcerId) =>
+                !card.types.includes("Creature") &&
+                announcerId !== undefined &&
+                announcerId === effectSource?.controllerId,
+            condition: (source, state) =>
+                (
+                    state.players.find((p) => p.id === source.controllerId)
+                        ?.graveyard ?? []
+                ).filter((c) => c.subtypes?.includes("Lesson") === true)
+                    .length >= 3,
+            costReduction: { X: 1 },
+        },
+    ],
+}));
