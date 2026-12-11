@@ -41,7 +41,7 @@ import {
     type PermanentFilter,
 } from "../../cards/filters";
 import type { ScenarioCard, ScenarioSpec } from "../../debugScenarioSpec";
-import { LAND_SUBTYPE_MANA, manaValue } from "../constants";
+import { manaValue } from "../constants";
 import { targetSlotBeneficence } from "./beneficence";
 import { childOpArrays } from "./effectOpChildren";
 import { etbAbilities } from "./botReachTriggers";
@@ -68,7 +68,25 @@ const X_DISCARD_FODDER = 3;
 const GRAVEYARD_EXILE_FODDER = "Plains";
 /** The opponent's land a land-targeting spell is posed against. */
 const TARGET_LAND = "Forest";
-const SNOW_TARGET_LAND = "Snow-Covered Forest";
+/** The lands a land target is posed with, first match wins: the plain basics
+ *  ({@link TARGET_LAND} first), their snow twins (CR 205.4g), then nonbasic
+ *  duals with no ability beyond their mana — together every basic land type
+ *  (CR 305.6) on each side of the basic / snow / nonbasic split. */
+const LAND_TARGET_CANDIDATES = [
+    TARGET_LAND,
+    "Plains",
+    "Island",
+    "Swamp",
+    "Mountain",
+    "Snow-Covered Forest",
+    "Snow-Covered Plains",
+    "Snow-Covered Island",
+    "Snow-Covered Swamp",
+    "Snow-Covered Mountain",
+    "Volcanic Island",
+    "Savannah",
+    "Bayou",
+] as const;
 /** The artifact card a graveyard-recursion spell returns: a big body, worth
  *  more than the recursion spell it costs the holder (a card in hand) and than
  *  the position's own artifact filler (Ornithopter), which a recursion that
@@ -315,9 +333,9 @@ function creatureRequirement(
 }
 
 /** The requirement a single-target LAND spell states on the battlefield, if it
- *  is one — a type list of exactly Land. Its subtype / supertype / nonbasic
- *  clauses are not read, except a basic land type (CR 305.6), which names the
- *  land posed. A land CARD in a graveyard is {@link graveyardCardRequirement}'s. */
+ *  is one — a type list of exactly Land: a land destroyer's, or an Aura's
+ *  enchant ability (CR 303.4a). A land CARD in a graveyard is
+ *  {@link graveyardCardRequirement}'s. */
 function landRequirement(
     req: CardDefinition["targetRequirement"]
 ): TargetRequirement | null {
@@ -326,36 +344,79 @@ function landRequirement(
     return types.length === 1 && types[0] === "Land" ? req : null;
 }
 
+/** Does the land `def` satisfy the land clauses of `req` — a land subtype (any
+ *  of them), the supertypes it must carry and the ones it must not (CR 205.4a:
+ *  "snow", "nonbasic")? A "snow or could produce {C}" clause is read as snow:
+ *  no candidate produces {C}. */
+function satisfiesLandClauses(
+    def: CardDefinition,
+    req: TargetRequirement
+): boolean {
+    const subtypes = asList(req.subtypeFilter);
+    if (
+        subtypes.length > 0 &&
+        !subtypes.some((s) => (def.subtypes ?? []).includes(s))
+    )
+        return false;
+    const supertypes: readonly CardSupertype[] = def.supertypes ?? [];
+    const required = asList(req.supertypeFilter).concat(
+        req.supertypeOrProducesFilter
+            ? [req.supertypeOrProducesFilter.supertype]
+            : []
+    );
+    if (!required.every((s) => supertypes.includes(s))) return false;
+    return !asList(req.excludeSupertypes).some((s) => supertypes.includes(s));
+}
+
+/** The land a land requirement is posed with: the first of
+ *  {@link LAND_TARGET_CANDIDATES} it admits, or `null` when none does (a
+ *  nonbasic land type: the requirement stays unposed). */
+function landFor(req: TargetRequirement): string | null {
+    for (let i = 0; i < LAND_TARGET_CANDIDATES.length; i++) {
+        const name = LAND_TARGET_CANDIDATES[i];
+        const def = tryGetCardByName(name);
+        if (def && satisfiesLandClauses(def, req)) return name;
+    }
+    return null;
+}
+
+/** Does every basic land admit `req`? Then the holder's own lands — basics of
+ *  its cost's colours — are already a legal target on its side. */
+function admitsEveryBasic(req: TargetRequirement): boolean {
+    return (
+        asList(req.subtypeFilter).length === 0 &&
+        req.supertypeOrProducesFilter === undefined &&
+        asList(req.supertypeFilter).every((s) => s === "Basic") &&
+        !asList(req.excludeSupertypes).includes("Basic")
+    );
+}
+
 /** The land a land-targeting spell is cast at. The position's only lands are
  *  the holder's own (its cost), so with no land on the other side the one
  *  legal target is the holder's own mana: the Bot declines it, correctly, and
  *  the verdict read `never-chosen` about a position that never posed the
  *  question (issue #4262). A land destroyer is posed on the side where it is
  *  worth casting — the opponent's, or the holder's own for a boon. The land is
- *  a basic Forest, legal for any plain `Land` target, unless the requirement
- *  names a basic land type: then that basic. */
+ *  the first candidate the requirement admits ({@link landFor}). On the
+ *  holder's side its own basics stand in, unless the requirement narrows past
+ *  them — "Enchant Mountain you control" on a white Aura, "Enchant snow land
+ *  you control": then the land is posed there too, or the engine refuses a
+ *  human the cast (CR 303.4a: no legal object to enchant). */
 function landPose(
     def: CardDefinition,
     req: TargetRequirement,
     modeId: string | undefined
 ): TargetPose {
     const owner = favoursItsTarget(def, req, modeId) ? "me" : "opp";
-    const named = asList(req.subtypeFilter).find((s) => s in LAND_SUBTYPE_MANA);
-    // "that is snow or could produce {C}" (`supertypeOrProducesFilter`): a plain
-    // Forest is not a legal target, so pose the snow basic that satisfies it.
-    const snowOnly = req.supertypeOrProducesFilter?.supertype === "Snow";
+    const land = landFor(req);
+    // The opponent's side keeps its historical Forest when no candidate fits;
+    // the holder's gains no land it cannot enchant or target.
+    const name = owner === "opp" ? (land ?? TARGET_LAND) : land;
+    const posed = owner === "opp" || !admitsEveryBasic(req);
     return {
         cards:
-            owner === "opp"
-                ? [
-                      {
-                          name: snowOnly
-                              ? SNOW_TARGET_LAND
-                              : (named ?? TARGET_LAND),
-                          owner,
-                          zone: "battlefield",
-                      },
-                  ]
+            posed && name !== null
+                ? [{ name, owner, zone: "battlefield" }]
                 : [],
         omitToughnessBoost: false,
         position: {},
