@@ -36484,6 +36484,14 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Flashfreeze",
+        "scryfallId": "cefd9955-a195-4855-a00e-3809b96ca92b",
+        "oracleId": "eaf98e03-729b-4145-b2af-c910c415c15d",
+        "firstSet": "csp",
+        "firstPrintId": "cefd9955-a195-4855-a00e-3809b96ca92b",
+        "firstPrintSet": "csp"
+    },
+    {
         "name": "Flatten",
         "scryfallId": "a2acae67-5238-40bb-a173-6fc858264a6c",
         "oracleId": "bc5d5084-77de-4dc5-8769-300eafcbfee7",
