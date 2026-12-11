@@ -62,7 +62,7 @@ describe("classifyHostLoad — ancestry decides whose process it is (ADR 0156 Am
     it("a path or argument that merely says claude is not a session", () => {
         const r = classify([
             row(1, 0, "/sbin/launchd"),
-            row(2, 1, "vim /Users/o/.claude/CLAUDE.md"),
+            row(2, 1, "vim /Users/o/claude-notes.txt"),
             row(3, 1, "bun run claude-sync"),
         ]);
         expect(r.manualSessions).toBe(0);
