@@ -1220,6 +1220,20 @@ function groundSideCount(
         );
         return a === undefined || b === undefined ? undefined : a - b;
     }
+    // Issue #12359 — `plus`: both addends grounded on the side's board, as
+    // `difference` above grounds its two operands.
+    if ("plus" in value) {
+        const { value: first, add } = value.plus;
+        const a = groundSideCount(
+            state,
+            player,
+            valuedCardId,
+            first,
+            namesSide
+        );
+        const b = groundSideCount(state, player, valuedCardId, add, namesSide);
+        return a === undefined || b === undefined ? undefined : a + b;
+    }
     // Issue #5574 — CR 305.6: the basic land types among lands the side's
     // player controls (Collapsing Borders' "for each basic land type among
     // lands they control"), through the engine's one Domain scan.

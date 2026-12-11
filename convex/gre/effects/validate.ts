@@ -2189,9 +2189,10 @@ function isDifferenceTallyOperand(value: unknown): boolean {
 /** `{ difference: { from, minus } }` — SHAPE of the subtraction value construct
  *  (issue #2006, CR 107.1b). Exactly two keys, both required, each a terminal
  *  operand. One operator, two operands, no nesting: this is the entire
- *  arithmetic surface of the value grammar and must stay that way (a `plus` /
- *  `max` / nested `difference` is a new design decision with its own issue, not
- *  an incremental widening of this checker). */
+ *  subtraction surface of the value grammar and must stay that way (addition
+ *  is `isPlusValue`'s own member; a `max` / nested `difference` is a new
+ *  design decision with its own issue, not an incremental widening of this
+ *  checker). */
 function isDifferenceValue(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
     const keys = Object.keys(value);
@@ -2205,6 +2206,25 @@ function isDifferenceValue(value: unknown): boolean {
     return (
         isDifferenceTallyOperand(s.from) && isDifferenceTallyOperand(s.minus)
     );
+}
+
+/** `{ plus: { value, add } }` — SHAPE of the addition value construct
+ *  (issue #12359, CR 107.1b): `difference`'s counterpart. Exactly two keys,
+ *  both required, each a terminal (`isDifferenceOperand` — a positive-int
+ *  literal or a `count`), never `isEffectValue`: a nested `plus`, `difference`
+ *  or `X` operand is refused and the grammar stays depth-1, matching the
+ *  `EffectPlusValue` type. */
+function isPlusValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "plus") return false;
+    const spec = (value as { plus: unknown }).plus;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "value" || k === "add")) {
+        return false;
+    }
+    return isDifferenceOperand(s.value) && isDifferenceOperand(s.add);
 }
 
 /** One operand of a `scaled` (issue #2366) — `isDifferenceOperand` PLUS `X`.
@@ -2322,12 +2342,12 @@ function isBaseStatValue(value: unknown): boolean {
  *  on a selected object, a selected object's `manaValue`, a characteristic of the cost-`sacrificed` permanent,
  *  a targeted spell's `spellKickerCount`,
  *  a player's `domain`, an object's `escaped` flag, the resolving triggered ability's `abilityResolutionCount`,
- *  the `difference` of two terminals, a
+ *  the `difference` or `plus` of two terminals, a
  *  terminal `scaled` by a fixed multiplier, a terminal
  *  `divide`d by a fixed divisor with explicit rounding, or the
  *  `sum` of one characteristic over a bound SET of cards.
  *  Exactly those — one non-nestable subtraction, one non-nestable
- *  multiplication, one non-nestable division, and beyond them no arithmetic
+ *  addition, one non-nestable multiplication, one non-nestable division, and beyond them no arithmetic
  *  and no expressions. */
 function isEffectValue(value: unknown): boolean {
     return (
@@ -2355,6 +2375,7 @@ function isEffectValue(value: unknown): boolean {
         isSpeedValue(value) ||
         isPlayerCountersValue(value) ||
         isDifferenceValue(value) ||
+        isPlusValue(value) ||
         isScaledValue(value) ||
         isDivideValue(value) ||
         isSumValue(value) ||

@@ -55,6 +55,7 @@ import type {
     Color,
     EffectCardFilter,
     EffectCountSpec,
+    EffectDifferenceOperand,
     EffectDifferenceTallyOperand,
     EffectForEachSelector,
     EffectPlayerRef,
@@ -1137,6 +1138,20 @@ function resolveValueAgainstBoard(
             );
         };
         return operand(v.difference.from) - operand(v.difference.minus);
+    }
+    // plus (issue #12359) — `value` plus `add`, both a literal or a `count`,
+    // each resolved through the same board read `difference` uses; the sum
+    // of two non-negative terminals is non-negative (CR 107.1b).
+    if ("plus" in v) {
+        const operand = (o: EffectDifferenceOperand): number =>
+            typeof o === "number"
+                ? o
+                : resolveCountSpecAgainstBoard(
+                      state,
+                      perspectivePlayerId,
+                      o.count
+                  );
+        return operand(v.plus.value) + operand(v.plus.add);
     }
     // scaled (issue #2366) — a fixed multiplier times a terminal (X, a
     // literal, or a count), all genuinely resolvable pre-cast: `count` is the

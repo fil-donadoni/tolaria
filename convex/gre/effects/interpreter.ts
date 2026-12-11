@@ -937,7 +937,7 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
  *  `ref` reading a bound snapshot's power/toughness, a `count` of a selected
  *  set, the chosen-cost `X` (a thin skin over `ctx.getX()`,
  *  CR 107.3 / 601.2b), a `counters` count on a selected object
- *  (a thin skin over `ctx.getCounterCount`, CR 122.6), a `difference` of two
+ *  (a thin skin over `ctx.getCounterCount`, CR 122.6), a `difference` or `plus` of two
  *  terminals, a terminal `scaled` by a fixed multiplier, a terminal `divide`d
  *  by a fixed divisor with explicit rounding, or — at a SIGNED value site (`EffectSignedValue`, today only
  *  `pump`'s power/toughness) — a `negate`-wrapped value (one
@@ -1353,6 +1353,18 @@ function resolveValue(
         const from = resolveDifferenceOperand(ctx, value.difference.from);
         const minus = resolveDifferenceOperand(ctx, value.difference.minus);
         return from - minus;
+    }
+    // plus (issue #12359) — `value` PLUS `add`, `difference`'s addition
+    // counterpart ("2 plus the number of Lesson cards in your graveyard").
+    // Both operands are terminals (a literal or a `count`), read through the
+    // same `resolveDifferenceOperand`; a count whose player is gone reads 0,
+    // never undefined. CR 107.1b: both operands are non-negative, so the sum
+    // is too — no sign concern.
+    if ("plus" in value) {
+        return (
+            resolveDifferenceOperand(ctx, value.plus.value) +
+            resolveDifferenceOperand(ctx, value.plus.add)
+        );
     }
     // scaled (issue #2366) — a fixed positive-integer multiplier times a
     // terminal value, the value grammar's multiplication counterpart to

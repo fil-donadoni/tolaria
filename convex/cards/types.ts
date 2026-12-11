@@ -17548,8 +17548,8 @@ export type EffectManaValueValue = {
  *  that reads the quantity, NOT arithmetic composition of two values (the
  *  frozen-grammar defence, ADR 0045 — nothing else composes it, and a `ref`/
  *  `X`/nested value is not admissible here). It is emphatically NOT a widening
- *  of `EffectDifferenceValue`, whose own doc comment reserves a general `plus`
- *  operator for a separate design decision; `difference` is untouched. */
+ *  of `EffectDifferenceValue`, and not `EffectPlusValue` either: that member
+ *  adds two independent terminals, this offset reads one quantity. */
 export type EffectSacrificedValue = {
     sacrificed: {
         /** Which characteristic of the cost-sacrificed permanent to read:
@@ -17731,9 +17731,10 @@ export type EffectDifferenceTallyOperand =
  *    `lifeGainedThisTurn` (#1457), none of which reopened the ADR.
  *  - NOT an expression grammar. There is exactly ONE operator (subtraction),
  *    exactly TWO operands, and the operands are terminals — so the value
- *    grammar stays DEPTH-1. A card wanting `a + b`, `max(a, b)` or a nested
+ *    grammar stays DEPTH-1. A card wanting `max(a, b)` or a nested
  *    difference does not get to write it here; that is a new design decision
- *    with its own issue, not an implied door this member opened.
+ *    with its own issue, not an implied door this member opened (`a + b`
+ *    became its own sibling member, `EffectPlusValue`).
  *  - NOT an Op. It earns no `EFFECT_OP_REGISTRY` row (see the value-grammar
  *    census in `convex/cards/mechanicsRegistry.ts`).
  *
@@ -17833,6 +17834,33 @@ export interface EffectScaledValue {
     };
 }
 
+/** plus — `value` PLUS `add` (issue #12359), the value grammar's addition
+ *  counterpart to `difference`'s subtraction: "deals damage equal to 2 plus
+ *  the number of Lesson cards in your graveyard" (Combustion Technique) is a
+ *  literal plus a `count`, which neither `count.times` (one count scaled by a
+ *  constant) nor `difference` (subtraction only) reaches.
+ *
+ *  Depth-1, like `difference`/`scaled`/`divide`: both operands are TERMINALS
+ *  (`EffectDifferenceOperand` — a positive-int literal or one `count`), never
+ *  a full `EffectValue`, so `{ plus: { value: { plus: … }, add: 1 } }` is
+ *  unrepresentable and the grammar stays an operator over two leaves, not an
+ *  expression tree. A value member, not an Op and not a structural construct
+ *  (the frozen set stays bind/ref/if/forEach, ADR 0045).
+ *
+ *  Not `EffectSacrificedValue.plus`: that offset is a literal baked into ONE
+ *  member that reads the quantity; this member adds two independent terminals.
+ *
+ *  CR 107.1b: no sign clamp — both operands are non-negative by construction
+ *  (a positive literal, a set's cardinality), so their sum is non-negative. */
+export interface EffectPlusValue {
+    plus: {
+        /** First addend — in Oracle order, the value before "plus". */
+        value: EffectDifferenceOperand;
+        /** Second addend — the value after "plus". */
+        add: EffectDifferenceOperand;
+    };
+}
+
 /** One operand of a `divide` value — `EffectDifferenceOperand` PLUS the reserved
  *  `{ ref: "$source.chosenXOnCast" }`: "draw half X cards, rounded down" on a
  *  permanent's own trigger, where X is the cast-time X (CR 400.7d), PLUS a
@@ -17890,10 +17918,10 @@ export interface EffectDivideValue {
  *  `domain`, a permanent's `escaped` flag, the
  *  currently-resolving triggered ability's `abilityResolutionCount` (issue
  *  #1189), a player's `playerCounters` of one kind, the
- *  `difference` of two terminals, a terminal
+ *  `difference` or `plus` of two terminals, a terminal
  *  `scaled` by a fixed multiplier, or a terminal `divide`d by a
  *  fixed divisor with explicit rounding. The value grammar is
- *  capped at these — beyond `difference`'s subtraction, `scaled`'s
+ *  capped at these — beyond `difference`'s subtraction, `plus`'s addition, `scaled`'s
  *  multiplication and `divide`'s division, none of them nestable, there is no
  *  arithmetic and there are no expressions (the frozen-grammar defence, ADR
  *  0045). */
@@ -17922,6 +17950,7 @@ export type EffectValue =
     | EffectSpeedValue
     | EffectPlayerCountersValue
     | EffectDifferenceValue
+    | EffectPlusValue
     | EffectScaledValue
     | EffectDivideValue
     | EffectSumValue

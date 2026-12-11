@@ -1962,6 +1962,81 @@ describe("Effect Script value: hand count + difference (CR 402.2 / 107.1b)", () 
     });
 });
 
+// `{ plus: { value, add } }` (issue #12359) — `difference`'s addition
+// counterpart, two TERMINAL operands (a positive-int literal or a `count`).
+// Its permanent test (new-grammar-member regime): "damage equal to 2 plus the
+// number of …" (Combustion Technique) is the literal + count shape.
+describe("Effect Script value: plus (CR 107.1b)", () => {
+    function handOf(owner: string, n: number): CardInstanceState[] {
+        return Array.from({ length: n }, (_, i) =>
+            makeInstance(BEAR_ID, {
+                id: `${owner}-plus-hand-${i}`,
+                controllerId: owner,
+                ownerId: owner,
+                zone: "hand",
+            })
+        );
+    }
+
+    const opponentHand = { count: { zone: "hand", controller: "opponent" } };
+    const ownHand = { count: { zone: "hand", controller: "controller" } };
+
+    function resolvePlus(
+        scriptId: string,
+        plus: unknown,
+        p1Hand: number,
+        p2Hand: number
+    ): GameState {
+        const id = registerScript(scriptId, [
+            {
+                op: "loseLife",
+                player: "opponent",
+                amount: { plus },
+            } as unknown as EffectOp,
+        ]);
+        const state = makeState({
+            players: [
+                makePlayer("p1", { hand: handOf("p1", p1Hand) }),
+                makePlayer("p2", { hand: handOf("p2", p2Hand) }),
+            ],
+        });
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        return state;
+    }
+
+    it("adds a literal to a count (2 + 3 = 5 life lost)", () => {
+        const state = resolvePlus(
+            "test-plus-literal-count",
+            { value: 2, add: opponentHand },
+            0,
+            3
+        );
+        expect(state.players[1].life).toBe(15);
+        expect(state.players[0].life).toBe(20);
+    });
+
+    it("adds a count to a count (4 + 1 = 5 life lost)", () => {
+        const state = resolvePlus(
+            "test-plus-count-count",
+            { value: ownHand, add: opponentHand },
+            4,
+            1
+        );
+        expect(state.players[1].life).toBe(15);
+    });
+
+    it("CR 107.1b — an empty counted set adds 0, leaving the literal", () => {
+        const state = resolvePlus(
+            "test-plus-empty-count",
+            { value: 2, add: opponentHand },
+            0,
+            0
+        );
+        expect(state.players[1].life).toBe(18);
+    });
+});
+
 // The FILTERED hand count (issue #2150) — the permanent test for the half of
 // `zone: "hand"`'s restriction that CR 701.20a lifts. Until now a hand count
 // was cardinality-only, on the CR 402.3 reasoning that a hidden zone has

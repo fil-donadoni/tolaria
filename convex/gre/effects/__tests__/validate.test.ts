@@ -6787,6 +6787,59 @@ describe('validateEffectScript — count zone:"hand" + difference (issue #2006)'
     });
 });
 
+// --- plus value (issue #12359) ----------------------------------------------
+//
+// `difference`'s addition counterpart: two TERMINAL operands (positive-int
+// literal or one `count`), so a nested value or `X` operand is refused and
+// the value grammar stays depth-1.
+
+describe("validateEffectScript — plus (issue #12359)", () => {
+    const loseLife = (amount: unknown): EffectOp[] => [
+        { op: "loseLife", player: "opponent", amount } as unknown as EffectOp,
+    ];
+    const count = {
+        count: { zone: "graveyard", controller: "controller" },
+    };
+    const rejects = (amount: unknown) =>
+        expect(
+            validateEffectScript(host({ effects: loseLife(amount) })).length
+        ).toBeGreaterThan(0);
+
+    it("accepts literal + count, count + literal and count + count", () => {
+        for (const plus of [
+            { value: 2, add: count },
+            { value: count, add: 1 },
+            { value: count, add: count },
+        ]) {
+            expect(
+                validateEffectScript(host({ effects: loseLife({ plus }) }))
+            ).toEqual([]);
+        }
+    });
+
+    it("rejects a NESTED plus or difference, and an `X` operand — depth-1", () => {
+        rejects({
+            plus: { value: { plus: { value: 1, add: count } }, add: 1 },
+        });
+        rejects({
+            plus: { value: 2, add: { plus: { value: 1, add: count } } },
+        });
+        rejects({
+            plus: { value: 2, add: { difference: { from: count, minus: 1 } } },
+        });
+        rejects({ plus: { value: { X: true }, add: 1 } });
+    });
+
+    it("rejects a malformed plus — missing operand, extra key, non-positive literal", () => {
+        rejects({ plus: { value: 2 } });
+        rejects({ plus: { add: count } });
+        rejects({ plus: { value: 2, add: count, times: 2 } });
+        rejects({ plus: { value: 0, add: count } });
+        rejects({ plus: { value: count, add: -1 } });
+        rejects({ plus: true });
+    });
+});
+
 // --- scaled value (issue #2366) ---------------------------------------------
 //
 // The static sweep must accept every terminal operand `scaled` was built for

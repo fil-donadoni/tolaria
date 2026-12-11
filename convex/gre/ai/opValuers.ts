@@ -1127,14 +1127,15 @@ function isStepMayArm(
 }
 
 /** Issue #5574 — an amount shape a side may ground on its own board
- *  (`EachPlayerSide.groundCount`): a literal, a `count`, a `difference`, a
- *  Domain. Whether THIS count is groundable is the board's answer — a
+ *  (`EachPlayerSide.groundCount`): a literal, a `count`, a `difference` or
+ *  `plus`, a Domain. Whether THIS count is groundable is the board's answer — a
  *  filter or player it cannot read voids the side. */
 function isStepGroundableAmount(value: EffectValue): boolean {
     return (
         typeof value === "number" ||
         "count" in value ||
         "difference" in value ||
+        "plus" in value ||
         "domain" in value
     );
 }
