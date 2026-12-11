@@ -9,7 +9,7 @@
 // Also flags a silent queue stall (issue #9065): a pr-gate / owner-merge
 // `startup_failure`, or a queued PR with no `trusted-author` status.
 //
-// Also publishes this host's Host Load Report (issue #12058, ADR 0156
+// Also publishes this host's Host Load Report (ADR 0156
 // Amendment X): a `HOST_LOAD_<MACHINE>` Actions variable; `--dry-run`
 // prints it, a failed sample writes nothing.
 //
@@ -197,7 +197,7 @@ const need = <T>(v: T | null, what: string): T => {
     return v;
 };
 
-/** Issue #12058: this host's memory facts. THROWS on any unreadable one, so a
+/** This host's memory facts. THROWS on any unreadable one, so a
  *  failed sample writes nothing (never a fake zero). macOS and Linux only. */
 function hostFacts(): HostFacts {
     const base = {
