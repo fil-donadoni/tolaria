@@ -143,6 +143,37 @@ export function parseHybridCostKey(key: string): [Color, Color] | null {
     return [a as Color, b as Color];
 }
 
+/** CR 601.2g — the payer's spend-order heuristic input for one OTHER hand
+ *  spell: adds to `usefulness[color]`, for each colour in `colors`, the pips
+ *  of that colour `normalizedCost` asks for. A guild-hybrid pip (CR 202.1a,
+ *  a composite `"R/W"` key) counts toward EVERY candidate colour that can pay
+ *  it, since either makes the card castable. The colour scoring highest is
+ *  the one worth protecting, so a generic leg drains the lowest first
+ *  (`chooseManaSpendOrder`). The ONE reading, shared by the live Bot's parked
+ *  spend choice and the search's pool draw, so the two spend floating mana
+ *  in the same order. */
+export function addHandColorUsefulness(
+    usefulness: Record<string, number>,
+    normalizedCost: Readonly<Record<string, number>>,
+    colors: readonly string[]
+): void {
+    for (let i = 0; i < colors.length; i++) {
+        const color = colors[i];
+        const pips = normalizedCost[color] ?? 0;
+        if (pips > 0) usefulness[color] = (usefulness[color] ?? 0) + pips;
+    }
+    for (const key in normalizedCost) {
+        const count = normalizedCost[key];
+        if (!(count > 0)) continue;
+        const pair = parseHybridCostKey(key);
+        if (!pair) continue;
+        for (let i = 0; i < pair.length; i++) {
+            if (!colors.includes(pair[i])) continue;
+            usefulness[pair[i]] = (usefulness[pair[i]] ?? 0) + count;
+        }
+    }
+}
+
 const RESTRICTED_X_KEY_PREFIX = "X/";
 
 /** CR 107.4b / 601.2h — the normalized-cost key of an announced `{X}` restricted
