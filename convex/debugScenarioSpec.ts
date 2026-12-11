@@ -303,6 +303,17 @@ export const scenarioCardValidator = v.object({
     kickerPayments: v.optional(v.record(v.string(), v.number())),
     unkickedCostPayments: v.optional(v.record(v.string(), v.number())),
     notedManaSpentOnCast: v.optional(v.record(v.string(), v.number())),
+    // CR 608.2h / 603.10a — the counters this card had as it LEFT the
+    // battlefield (`CardInstanceState.countersAtLeave`): last known
+    // information, never a live counter set (CR 122.2). A dies trigger waiting
+    // on the stack spreads its source, so the rebuilt card hands it to the
+    // trigger item ("for each +1/+1 counter on this permanent", modular).
+    // Off the battlefield.
+    countersAtLeave: v.optional(v.record(v.string(), v.number())),
+    // CR 400.7 — GRAVEYARD: the card was put there from anywhere THIS turn
+    // (`CardInstanceState.putIntoGraveyardThisTurn`), the stamp a "card put
+    // into a graveyard this turn" target filter reads.
+    putIntoGraveyardThisTurn: v.optional(v.boolean()),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -810,7 +821,20 @@ export const scenarioStackItemValidator = v.object({
      *  spell), and the entry then carries neither `sourceSeat` nor
      *  `sourceNth`. `name` is the spell's presented name. */
     source: v.optional(
-        v.object({ zone: v.literal("stack"), index: v.number() })
+        v.union(
+            v.object({ zone: v.literal("stack"), index: v.number() }),
+            /** CR 603.10a / 608.2h — a DEPARTED source: a leaves-the-
+             *  battlefield trigger ("when this dies", modular, persist) whose
+             *  source is now the card in a graveyard or in exile, named by
+             *  its seat and `nth` among the same-named cards there (`name` is
+             *  the card's). Never a hidden zone, never a face-down exiled
+             *  card (CR 406.3): the spec has no name to give either. */
+            v.object({
+                zone: v.union(v.literal("graveyard"), v.literal("exile")),
+                seat: v.union(v.literal("me"), v.literal("opp")),
+                nth: v.optional(v.number()),
+            })
+        )
     ),
     /** REQUIRED for `kind: "ability"` and for `kind: "trigger"`, and rejected
      *  for a `spell` — the ability's id on the source's definition
@@ -1480,6 +1504,12 @@ export type ScenarioCard = {
     kickerPayments?: Record<string, number>;
     unkickedCostPayments?: Record<string, number>;
     notedManaSpentOnCast?: Record<string, number>;
+    /** CR 608.2h / 603.10a — the counters the card left the battlefield with
+     *  (last known information). See the validator's own note. */
+    countersAtLeave?: Record<string, number>;
+    /** CR 400.7 — graveyard: put there this turn. See the validator's own
+     *  note. */
+    putIntoGraveyardThisTurn?: boolean;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -1660,6 +1690,13 @@ export const KEYWORD_TRIGGER_SUBJECT_ZONE: Record<
     warp: "battlefield",
 };
 
+/** A `trigger` entry's source when it is not a battlefield permanent: its
+ *  spell on the stack (CR 702.85a), or the departed card in a graveyard or in
+ *  exile (CR 603.10a). See `scenarioStackItemValidator.source`. */
+export type ScenarioTriggerSource =
+    | { zone: "stack"; index: number }
+    | { zone: "graveyard" | "exile"; seat: "me" | "opp"; nth?: number };
+
 /** CR 405.1 (issue #3513, #3516) — one object on the declared stack. See
  *  `scenarioStackItemValidator` for the shape's rationale. */
 export type ScenarioStackItem = {
@@ -1669,7 +1706,7 @@ export type ScenarioStackItem = {
     keyword?: ScenarioKeywordTrigger;
     subject?: ScenarioObjectRef;
     sourceSeat?: "me" | "opp";
-    source?: { zone: "stack"; index: number };
+    source?: ScenarioTriggerSource;
     abilityId?: string;
     event?: ScenarioTriggerEvent;
     targets?: ScenarioStackTarget[];
@@ -2634,6 +2671,14 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
         "notedManaSpentOnCast",
         pickCountRecord(raw.notedManaSpentOnCast)
     );
+    // CR 608.2h / 400.7 — a departed card's last known counters and its
+    // this-turn graveyard stamp.
+    set(card, "countersAtLeave", pickCountRecord(raw.countersAtLeave));
+    set(
+        card,
+        "putIntoGraveyardThisTurn",
+        pickBoolean(raw.putIntoGraveyardThisTurn)
+    );
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -2695,6 +2740,34 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
  *  field in the spec. */
 function pickSeat(value: unknown): "me" | "opp" | undefined {
     return value === "me" || value === "opp" ? value : undefined;
+}
+
+/** A `trigger` entry's non-battlefield source, read off a raw stored row:
+ *  a stack index BELOW the entry's own (CR 405.1), or a seat's graveyard or
+ *  exile with an optional non-negative integer `nth` (CR 603.10a).
+ *  `undefined` for any other shape. */
+function normalizeTriggerSource(
+    raw: unknown,
+    index: number
+): ScenarioTriggerSource | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.zone === "stack") {
+        const at = pickNumber(raw.index);
+        return at !== undefined && Number.isInteger(at) && at >= 0 && at < index
+            ? { zone: "stack", index: at }
+            : undefined;
+    }
+    if (raw.zone !== "graveyard" && raw.zone !== "exile") return undefined;
+    const seat = pickSeat(raw.seat);
+    const nth = pickNumber(raw.nth);
+    if (seat === undefined) return undefined;
+    if (
+        raw.nth !== undefined &&
+        (nth === undefined || !Number.isInteger(nth) || nth < 0)
+    ) {
+        return undefined;
+    }
+    return { zone: raw.zone, seat, ...(nth !== undefined ? { nth } : {}) };
 }
 
 /**
@@ -2872,27 +2945,21 @@ function normalizeStackItem(
         if (resolution === undefined) return undefined;
     }
     // CR 702.85a / 405.1 — a trigger sourced from a spell on the stack names
-    // it by an index BELOW its own; the builder throws on any other, and on
-    // a permanent pin beside it, so the row is dropped here instead.
-    let source: { zone: "stack"; index: number } | undefined;
+    // it by an index BELOW its own; CR 603.10a — one whose source departed
+    // names the card in a graveyard or in exile. The builder throws on any
+    // other shape, and on a permanent pin beside either, so the row is
+    // dropped here instead.
+    let source: ScenarioTriggerSource | undefined;
     if (raw.source !== undefined) {
-        const sourceIndex = isRecord(raw.source)
-            ? pickNumber(raw.source.index)
-            : undefined;
+        source = normalizeTriggerSource(raw.source, index);
         if (
+            source === undefined ||
             kind !== "trigger" ||
-            !isRecord(raw.source) ||
-            raw.source.zone !== "stack" ||
-            sourceIndex === undefined ||
-            !Number.isInteger(sourceIndex) ||
-            sourceIndex < 0 ||
-            sourceIndex >= index ||
             raw.sourceSeat !== undefined ||
             raw.sourceNth !== undefined
         ) {
             return undefined;
         }
-        source = { zone: "stack", index: sourceIndex };
     }
     const item: ScenarioStackItem = { kind, name, controller };
     set(item, "abilityId", abilityId);

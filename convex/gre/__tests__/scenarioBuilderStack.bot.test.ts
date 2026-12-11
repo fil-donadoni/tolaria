@@ -450,14 +450,15 @@ describe("a stack the spec cannot carry is REFUSED whole (issue #3513)", () => {
         live.stack[0].triggerEvent = {
             type: "SPELL_CAST",
         } as StackItem["triggerEvent"];
-        // The source has left for EXILE (CR 603.10a), and the note says so.
+        // The source has left for a HAND (CR 603.10a), a zone the spec names
+        // no departed source in, and the note says so.
         const me = live.players[0];
         const bears = me.battlefield.findIndex(
             (c) => (c.card as { id?: string }).id === grizzlyBears().id
         );
-        const [exiled] = me.battlefield.splice(bears, 1);
-        me.exile.push({ ...exiled, zone: "exile" });
-        live.stack[0].triggerSourceId = exiled.id;
+        const [returned] = me.battlefield.splice(bears, 1);
+        me.hand.push({ ...returned, zone: "hand" });
+        live.stack[0].triggerSourceId = returned.id;
 
         const {
             spec: lowered,
@@ -471,7 +472,7 @@ describe("a stack the spec cannot carry is REFUSED whole (issue #3513)", () => {
             .filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
             .join(" ");
         expect(fields).toContain(
-            "its source is in exile, not on the battlefield or the stack"
+            "its source is in a hand, not on the battlefield, on the stack or a face-up card in a graveyard or in exile"
         );
         // The two keys that used to be residue now RIDE the entry.
         expect(fields).not.toContain('"triggerEvent"');
@@ -1432,5 +1433,183 @@ describe("a cast trigger sourced from its spell on the stack (CR 702.85a, issue 
         expect(
             normalizeScenarioSpec({ ...BOARD, stack: [spell, trigger] }).stack
         ).toEqual([spell, trigger]);
+    });
+});
+
+describe("a dies-trigger sourced from its departed card (CR 603.10a / 608.2h, issue #12013)", () => {
+    // CR 702.43a — Zabaz (modular 1) with two +1/+1 counters destroys itself;
+    // its modular trigger waits on the stack, sourced from the card now in
+    // the graveyard, which carries the counters it left with (CR 608.2h).
+    const ZABAZ = "Zabaz, the Glimmerwasp";
+    const MODULAR_BOARD: ScenarioSpec = {
+        cards: [
+            { name: ZABAZ, owner: "me", counters: { "+1/+1": 2 } },
+            {
+                name: "Walking Ballista",
+                owner: "me",
+                counters: { "+1/+1": 1 },
+            },
+            { name: "Mountain", owner: "me", count: 2 },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 5,
+        activePlayer: "me",
+        landCount: 0,
+        libraryCount: 20,
+    };
+    const DIES: BladeSetupStep[] = [
+        {
+            kind: "activate",
+            card: ZABAZ,
+            ability: "zabaz-the-glimmerwasp-ability",
+            target: ZABAZ,
+        },
+        { kind: "resolve-top" },
+    ];
+
+    it("lowers the trigger by its graveyard source and rebuilds it spread from the rebuilt card", () => {
+        const { live, rebuilt, lowered, dropped } = roundTrip(
+            MODULAR_BOARD,
+            DIES,
+            0
+        );
+        expect(live.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "modular",
+        ]);
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        expect(lowered.stack?.[0]).toMatchObject({
+            kind: "trigger",
+            name: ZABAZ,
+            abilityId: "modular",
+            source: { zone: "graveyard", seat: "me" },
+        });
+        expect(lowered.stack?.[0].sourceSeat).toBeUndefined();
+        const card = rebuilt.players[0].graveyard.find(
+            (c) => (c.card as { id?: string }).id === getCardByName(ZABAZ).id
+        )!;
+        expect(rebuilt.stack[0].triggerSourceId).toBe(card.id);
+        expect(rebuilt.stack[0].countersAtLeave).toEqual(
+            live.stack[0].countersAtLeave
+        );
+        expect(rebuilt.stack[0].putIntoGraveyardThisTurn).toBe(true);
+        // And it lowers back to the same declaration.
+        const again = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(again.spec.stack).toEqual(lowered.stack);
+    });
+
+    it("lowers a departed card's countersAtLeave and graveyard stamp with no trigger involved, and rebuilds them", () => {
+        const { live, rebuilt, lowered, dropped } = roundTrip(
+            MODULAR_BOARD,
+            [
+                ...DIES,
+                { kind: "resolve-top" },
+                { kind: "answer-may-pay", accept: true },
+            ],
+            0
+        );
+        // The trigger has resolved and left the stack: only the card's own
+        // record is asked about here.
+        expect(live.stack).toEqual([]);
+        const liveCard = live.players[0].graveyard.find(
+            (c) => (c.card as { id?: string }).id === getCardByName(ZABAZ).id
+        )!;
+        expect(liveCard.countersAtLeave).toEqual({ "+1/+1": 2 });
+        expect(dropped.join(" ")).not.toContain("countersAtLeave");
+        expect(dropped.join(" ")).not.toContain("putIntoGraveyardThisTurn");
+        expect(lowered.cards.find((c) => c.name === ZABAZ)).toMatchObject({
+            zone: "graveyard",
+            countersAtLeave: { "+1/+1": 2 },
+            putIntoGraveyardThisTurn: true,
+        });
+        const card = rebuilt.players[0].graveyard.find(
+            (c) => (c.card as { id?: string }).id === getCardByName(ZABAZ).id
+        )!;
+        expect(card.countersAtLeave).toEqual({ "+1/+1": 2 });
+        expect(card.putIntoGraveyardThisTurn).toBe(true);
+    });
+
+    it("rebuilds an exiled card's countersAtLeave and reads it back identically", () => {
+        const spec: ScenarioSpec = {
+            ...BOARD,
+            cards: [
+                ...BOARD.cards,
+                {
+                    name: grizzlyBears().name,
+                    owner: "opp",
+                    zone: "exile",
+                    countersAtLeave: { "+1/+1": 1 },
+                },
+            ],
+        };
+        const rebuilt = buildStateFromScenario(buildBladeBaseState(), spec);
+        const exiled = rebuilt.players[1].exile[0];
+        expect(exiled.countersAtLeave).toEqual({ "+1/+1": 1 });
+        const { spec: again, dropped } = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(dropped.join(" ")).not.toContain("countersAtLeave");
+        expect(
+            again.cards.find((c) => c.zone === "exile")?.countersAtLeave
+        ).toEqual({ "+1/+1": 1 });
+    });
+
+    it("the builder refuses a face-down exiled source and a source pinned twice; the normalizer drops malformed sources", () => {
+        const trigger = {
+            kind: "trigger" as const,
+            name: grizzlyBears().name,
+            controller: "me" as const,
+            abilityId: "some-trigger",
+            event: { type: "SPELL_CAST" },
+            source: { zone: "exile" as const, seat: "me" as const },
+        };
+        const exiledBears = {
+            name: grizzlyBears().name,
+            owner: "me" as const,
+            zone: "exile" as const,
+        };
+        expect(() =>
+            buildStateFromScenario(buildBladeBaseState(), {
+                ...BOARD,
+                cards: [
+                    ...BOARD.cards,
+                    { ...exiledBears, faceDownExile: true },
+                ],
+                stack: [trigger],
+            })
+        ).toThrow(/FACE-DOWN exiled card/);
+        expect(() =>
+            buildStateFromScenario(buildBladeBaseState(), {
+                ...BOARD,
+                cards: [...BOARD.cards, exiledBears],
+                stack: [{ ...trigger, sourceSeat: "me" }],
+            })
+        ).toThrow(/both in exile and by sourceSeat/);
+
+        expect(
+            normalizeScenarioSpec({ ...BOARD, stack: [trigger] }).stack
+        ).toEqual([trigger]);
+        for (const source of [
+            { zone: "hand", seat: "me" },
+            { zone: "graveyard" },
+            { zone: "graveyard", seat: "me", nth: -1 },
+            { zone: "graveyard", seat: "me", nth: 0.5 },
+        ]) {
+            expect(
+                normalizeScenarioSpec({
+                    ...BOARD,
+                    stack: [{ ...trigger, source }],
+                }).stack
+            ).toBeUndefined();
+        }
+        expect(
+            normalizeScenarioSpec({
+                ...BOARD,
+                stack: [{ ...trigger, sourceNth: 1 }],
+            }).stack
+        ).toBeUndefined();
     });
 });

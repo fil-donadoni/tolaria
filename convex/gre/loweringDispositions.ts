@@ -632,7 +632,8 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     classLevel: PENDING,
     monstrous: PENDING,
     saddled: PENDING,
-    countersAtLeave: PENDING,
+    // CR 608.2h / 603.10a — `ScenarioCard.countersAtLeave`, any zone.
+    countersAtLeave: LOWERED,
     keywordsAtLeave: PENDING,
     abilitiesAtLeave: PENDING,
     capturedBindings: PENDING,
@@ -705,7 +706,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     castFromGraveyardExilesOnResolve: PENDING,
     entryGrantRiders: PENDING,
     castSpellInGraveyard: PENDING,
-    putIntoGraveyardThisTurn: PENDING,
+    // CR 400.7 — `ScenarioCard.putIntoGraveyardThisTurn`, read by a target
+    // filter: lowered, never inert.
+    putIntoGraveyardThisTurn: LOWERED,
     exiledBySourceId: PENDING,
     encodedOn: PENDING,
     castCopyOfCard: PENDING,
