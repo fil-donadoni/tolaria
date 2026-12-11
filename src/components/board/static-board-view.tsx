@@ -39,8 +39,10 @@ import {
 import {
     makeStaticGameContext,
     STATIC_BOARD_GAME_ID,
+    staticPositionTurn,
     type StaticBoardState,
 } from "~/lib/static-game-context";
+import { seatOnThePlay } from "~/lib/position-turn";
 import type { Player } from "~/types/game";
 import BoardBackground from "./board-background";
 import BoardSurface from "./board-surface";
@@ -55,8 +57,9 @@ import StaticBoardPhaseBar from "./static-board-phase-bar";
  *
  * `deciderId` is the seat drawn at the bottom, the one whose hand the
  * projection shows. No priority pod and no controller: there is no turn to
- * take here — the phase bar on top says the turn, the step and whose turn
- * it is instead. The caller sizes the box; the board fills what is left.
+ * take here — the phase bar on top says the turn, the step, whose turn it is
+ * and whether the bottom seat is on the play instead. The caller sizes the
+ * box; the board fills what is left.
  */
 export default function StaticBoardView({
     state,
@@ -91,6 +94,8 @@ export default function StaticBoardView({
         () => makeStaticPlayerInteraction(deciderId),
         [deciderId]
     );
+    const positionTurn = useMemo(() => staticPositionTurn(state), [state]);
+    const deciderActive = state.activePlayerId === deciderId;
     const me = state.players.find((p) => p.id === deciderId);
     const opponent = state.players.find((p) => p.id !== deciderId);
     const orderedPlayers = [opponent, me].filter(
@@ -139,12 +144,13 @@ export default function StaticBoardView({
                                                             gameContext.phase
                                                         }
                                                         turn={
-                                                            gameContext.engineTurn
+                                                            positionTurn.activeSeatTurn
                                                         }
-                                                        ownTurn={
-                                                            state.activePlayerId ===
-                                                            deciderId
-                                                        }
+                                                        ownTurn={deciderActive}
+                                                        onThePlay={seatOnThePlay(
+                                                            positionTurn,
+                                                            deciderActive
+                                                        )}
                                                     />
                                                     <div className="relative min-h-0 flex-1">
                                                         <BoardBackground />

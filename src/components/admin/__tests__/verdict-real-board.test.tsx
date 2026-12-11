@@ -99,9 +99,36 @@ describe("VerdictRealBoard (issue #11452)", () => {
             />
         );
         const bar = await screen.findByTestId("static-board-phase");
-        expect(bar.textContent).toContain("Turn 5");
+        // Engine turn 5 with no recorded counts: the starting player's third
+        // turn (issue #12383), never "Turn 5".
+        expect(bar.textContent).toContain("Turn 3");
         expect(bar.textContent).toContain(phaseLabel("DECLARE_BLOCKERS"));
-        expect(bar.textContent).toMatch(/Your turn|Opponent's turn/);
+        expect(bar.textContent).toContain("Your turn");
+        expect(bar.textContent).toContain("You're on the play");
+    });
+
+    it("numbers the turn by the active seat's own count, and says the bottom seat is on the draw (issue #12383)", async () => {
+        // Engine turn 10, five turns each, `me` active: the second player's
+        // fifth turn — the board the owner saw read as "Turn 10".
+        const spec: ScenarioSpec = {
+            ...SPEC,
+            turn: 10,
+            turnsTaken: { me: 5, opp: 5 },
+            activePlayer: "me",
+        };
+        view = verdictPositionView(spec, undefined, "me");
+        render(
+            <VerdictRealBoard
+                judgement={{ spec, seat: "me", candidates: [] }}
+            />
+        );
+        const bar = await screen.findByTestId("static-board-phase");
+        expect(bar.textContent).toContain("Turn 5");
+        expect(bar.textContent).not.toContain("Turn 10");
+        expect(bar.textContent).toContain("Your turn");
+        expect(screen.getByTestId("static-board-play-draw").textContent).toBe(
+            "You're on the draw"
+        );
     });
 
     it("draws face up the other seat's hand cards the deciding seat is looking at (CR 723.4)", async () => {

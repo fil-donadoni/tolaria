@@ -14,6 +14,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { Phase } from "@convex/gre/types";
 import type { GameContextValue } from "~/hooks/useGameContext";
 import type { CardInstance, Player, StackItem } from "~/types/game";
+import { readPositionTurn, type PositionTurn } from "~/lib/position-turn";
 
 /** The slice of the public projection the read-only board reads. */
 export type StaticBoardState = {
@@ -37,13 +38,23 @@ export const STATIC_BOARD_GAME_ID = "static-board" as Id<"games">;
 
 const NO_SWITCH_GAME = () => {};
 
+/** The position's turn as a player says it (`readPositionTurn`): the active
+ *  seat's own count and whether that seat is on the play. */
+export function staticPositionTurn(state: StaticBoardState): PositionTurn {
+    const active = state.players.find((p) => p.id === state.activePlayerId);
+    const other = state.players.find((p) => p.id !== state.activePlayerId);
+    return readPositionTurn({
+        turn: state.turn ?? 1,
+        activeTurnsTaken: active?.turnsTaken,
+        otherTurnsTaken: other?.turnsTaken,
+    });
+}
+
 export function makeStaticGameContext(
     state: StaticBoardState,
     deciderId: string
 ): GameContextValue {
     const stackItems = state.stack ?? [];
-    // CR 500.1 — the active player's own turn count, as the live board shows.
-    const active = state.players.find((p) => p.id === state.activePlayerId);
     const engineTurn = state.turn ?? 1;
     return {
         gameId: STATIC_BOARD_GAME_ID,
@@ -52,7 +63,8 @@ export function makeStaticGameContext(
         activePlayerId: state.activePlayerId,
         priorityPlayerId: state.priorityPlayerId ?? state.activePlayerId,
         phase: state.phase ?? "PRECOMBAT_MAIN",
-        turn: active?.turnsTaken ?? engineTurn,
+        // The active seat's own turn count, as the live board shows.
+        turn: staticPositionTurn(state).activeSeatTurn,
         engineTurn,
         stackCount: stackItems.length,
         stackItems,
