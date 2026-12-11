@@ -22,8 +22,8 @@
 //   ui        the `check:ui` receipt or `check:ui: no walk owed (<why>)`; an
 //             OWED walk passes with a note: it is batched (`ui-owed`, issue
 //             #9122), never walked before the PR
-//   review      the `review: <level> · <model> · blocking N · minor M` line
-//             of a code diff (issue #12430, ADR 0191 §5)
+//   review    the `review: <level> · <model> · blocking N · minor M` line
+//             of a code diff
 //   retired-rows / draft-audit / robustness-baseline — the `pr-checks` ones
 //
 // Not here: `repair-proof` (it runs the RED verdict's tests; `land:ready` and
