@@ -1,8 +1,10 @@
 /**
  * The Bot-play sweep's pose for an instant that grants the holder's OWN
- * creatures a defensive keyword until end of turn (a `forEach` over the
- * holder's battlefield whose body is a `grantAbility` of `$each`): "creatures
- * you control gain reach", "… gain shroud".
+ * creatures a defensive keyword until end of turn (a `forEach` over a
+ * battlefield the holder's creatures sit on, whose body is a `grantAbility` of
+ * `$each`): "creatures you control gain reach", "… gain shroud", "choose a
+ * color; white creatures you control gain protection from the chosen color"
+ * (one `forEach` per `optionChoice` mode).
  *
  * Such a card does nothing in either of the holder's main phases: no flier
  * attacks there for reach to block, no removal spell is on the stack for
@@ -16,8 +18,10 @@
  *     block it.
  *   - shroud, hexproof, indestructible (CR 702.18a, 702.11b, 702.12b) — the
  *     opponent's destroy spell is on the stack, aimed at the holder's biggest
- *     body: the grant in response makes the target illegal (CR 608.2b) or the
- *     destruction impossible.
+ *     body the grant reaches: the grant in response makes the target illegal
+ *     (CR 608.2b) or the destruction impossible.
+ *   - protection from a colour of that removal (CR 702.16b) — the same pose:
+ *     the protection grant makes the target illegal.
  *
  * Lives beside `botReach.ts` for the same reason as its siblings: it decides
  * what the position CONTAINS, so it is a verdict input inside the Bot hash.
@@ -32,6 +36,7 @@ import type {
     ScenarioSpec,
     ScenarioStackItem,
 } from "../../debugScenarioSpec";
+import { parseProtectionFromColor } from "../protection";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
 
 /** The opponent's flier in the reach pose: a plain 2/2 with flying. */
@@ -39,9 +44,10 @@ const ATTACKING_FLIER = "Wind Drake";
 /** The holder's ground creature the reach grant lets block a flier — the
  *  position's own filler body. */
 const GROUND_BLOCKER = "Grizzly Bears";
-/** The holder's body the opponent's removal is aimed at: worth more than the
- *  card that saves it. */
-const PROTECTED_BODY = "Craw Wurm";
+/** The holder's bodies the opponent's removal can be aimed at, in order: the
+ *  first one the grant reaches is posed. Each is worth more than the card that
+ *  saves it; the white one serves a grant filtered to white creatures. */
+const PROTECTED_BODIES: readonly string[] = ["Craw Wurm", "Serra Angel"];
 /** The opponent's removal: destroy target nonartifact, nonblack creature. */
 const REMOVAL_SPELL = "Terror";
 
@@ -91,26 +97,54 @@ function grantedKeyword(node: unknown): string | null {
     return null;
 }
 
-/** CR 611.2a — the mass grants in the SPELL script: each top-level `forEach`
- *  over the holder's battlefield (`controller: "controller"`) whose body
- *  grants each member a keyword. */
-function ownMassGrants(def: CardDefinition): OwnMassGrant[] {
-    const effects = def.effects ?? [];
-    const found: OwnMassGrant[] = [];
+/** CR 611.2a — the mass grants among `effects`: each `forEach` over a
+ *  battlefield the holder's creatures sit on (its own, `controller:
+ *  "controller"`, or every player's, no `controller`) whose body grants each
+ *  member a keyword. An `optionChoice` ("choose a color") contributes every mode's
+ *  grants: the holder picks the one the position asks for. */
+function massGrantsIn(
+    effects: readonly unknown[],
+    found: OwnMassGrant[]
+): void {
     for (let i = 0; i < effects.length; i++) {
-        const op = effects[i] as unknown as Record<string, unknown>;
+        const op = effects[i] as Record<string, unknown>;
+        if (op.op === "optionChoice" && Array.isArray(op.modes)) {
+            const modes = op.modes as { effects?: unknown }[];
+            for (let m = 0; m < modes.length; m++) {
+                const modeEffects = modes[m].effects;
+                if (Array.isArray(modeEffects))
+                    massGrantsIn(modeEffects, found);
+            }
+            continue;
+        }
         const select = op.select as EffectForEachSelector | undefined;
         if (
             op.op !== "forEach" ||
             select?.set !== "permanents" ||
-            select.controller !== "controller"
+            (select.controller !== undefined &&
+                select.controller !== "controller")
         )
             continue;
         const ability = grantedKeyword(op.effects);
         if (ability === null) continue;
         found.push({ ability, filter: sweepPermanentFilter(select.filter) });
     }
+}
+
+/** The mass grants in the SPELL script — see `massGrantsIn`. */
+function ownMassGrants(def: CardDefinition): OwnMassGrant[] {
+    const found: OwnMassGrant[] = [];
+    massGrantsIn(def.effects ?? [], found);
     return found;
+}
+
+/** Does the keyword answer `removal` aimed at the holder's creature — one of
+ *  `REMOVAL_ANSWERS` (see the module header), or a protection grant from one
+ *  of the removal's colours (CR 702.16b)? */
+function answersRemoval(ability: string, removal: CardDefinition): boolean {
+    if (REMOVAL_ANSWERS.has(ability)) return true;
+    const color = parseProtectionFromColor(ability);
+    return color !== null && getCardColors(removal).includes(color);
 }
 
 /** Does the grant reach the named body on the holder's battlefield? */
@@ -174,12 +208,17 @@ export function massGrantPose(
             life: { me: flier.power },
         };
     }
-    const shield = grants.find(
-        (g) => REMOVAL_ANSWERS.has(g.ability) && reaches(g, PROTECTED_BODY)
+    const removal = tryGetCardByName(REMOVAL_SPELL);
+    const shields =
+        removal === null
+            ? []
+            : grants.filter((g) => answersRemoval(g.ability, removal));
+    const body = PROTECTED_BODIES.find((name) =>
+        shields.some((g) => reaches(g, name))
     );
-    if (shield && tryGetCardByName(REMOVAL_SPELL) !== null)
+    if (body !== undefined)
         return {
-            cards: [{ name: PROTECTED_BODY, owner: "me", zone: "battlefield" }],
+            cards: [{ name: body, owner: "me", zone: "battlefield" }],
             position: {
                 phase: "PRECOMBAT_MAIN",
                 activePlayer: "opp",
@@ -190,9 +229,7 @@ export function massGrantPose(
                     kind: "spell",
                     name: REMOVAL_SPELL,
                     controller: "opp",
-                    targets: [
-                        { kind: "permanent", name: PROTECTED_BODY, seat: "me" },
-                    ],
+                    targets: [{ kind: "permanent", name: body, seat: "me" }],
                 },
             ],
         };
