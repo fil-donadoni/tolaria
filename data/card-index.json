@@ -7292,6 +7292,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bant Sojourners",
+        "scryfallId": "eff007af-0329-4872-8621-41e90d9f06e6",
+        "oracleId": "67ceffa4-2fdb-499c-88cd-49fb5eb9be59",
+        "firstSet": "arb",
+        "firstPrintId": "eff007af-0329-4872-8621-41e90d9f06e6",
+        "firstPrintSet": "arb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bar the Door",
         "scryfallId": "b593f544-2d82-4237-b9a9-88503b5036cc",
         "oracleId": "1ecd7248-ff28-4e12-b72a-0cb279ec7561",
@@ -32250,6 +32260,16 @@
         "source": "compiled"
     },
     {
+        "name": "Esper Sojourners",
+        "scryfallId": "896d502a-d9c3-4101-92af-a8c9d945f47b",
+        "oracleId": "0c59db70-9cb4-4edf-ba6e-12ffa7c06b7b",
+        "firstSet": "arb",
+        "firstPrintId": "896d502a-d9c3-4101-92af-a8c9d945f47b",
+        "firstPrintSet": "arb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Esperzoa",
         "scryfallId": "def637cb-40b2-4715-9b43-872c8f9aaabe",
         "oracleId": "c9a188f9-2e65-4a66-826f-0150f25730af",
@@ -41236,6 +41256,16 @@
         "source": "compiled"
     },
     {
+        "name": "Giott, King of the Dwarves",
+        "scryfallId": "6a7784de-a10d-4ce6-98a5-aaf3e85773b6",
+        "oracleId": "c629fa91-e13c-494b-a95f-a91b7c52035a",
+        "firstSet": "fin",
+        "firstPrintId": "6a7784de-a10d-4ce6-98a5-aaf3e85773b6",
+        "firstPrintSet": "fin",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Gird for Battle",
         "scryfallId": "f9f731df-eb40-44c8-a72d-f377c824584d",
         "oracleId": "bc72d463-8818-4c19-bd5a-f47841d1adb0",
@@ -45057,6 +45087,16 @@
         "firstPrintId": "85e4851f-35aa-47c3-94b2-cdc166f9036f",
         "firstPrintSet": "con",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Grixis Sojourners",
+        "scryfallId": "0cde5f43-0b91-45c9-9382-20ea6328266f",
+        "oracleId": "21f507fd-6a26-455c-879a-f838e0aa2a43",
+        "firstSet": "arb",
+        "firstPrintId": "0cde5f43-0b91-45c9-9382-20ea6328266f",
+        "firstPrintSet": "arb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -53860,6 +53900,16 @@
         "firstSet": "ala",
         "firstPrintId": "a2b31fcd-43eb-44ad-b63e-4f2e6984963c",
         "firstPrintSet": "ala",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Jund Sojourners",
+        "scryfallId": "893c08b2-1391-4aaf-b79c-d1125b232f73",
+        "oracleId": "84a3ebc2-5c38-40ef-b5f4-62a92cbca493",
+        "firstSet": "arb",
+        "firstPrintId": "893c08b2-1391-4aaf-b79c-d1125b232f73",
+        "firstPrintSet": "arb",
         "rarity": "common",
         "source": "compiled"
     },
@@ -68083,6 +68133,16 @@
         "source": "compiled"
     },
     {
+        "name": "Naya Sojourners",
+        "scryfallId": "7e2de336-8c61-45b1-affd-6322530b91ca",
+        "oracleId": "703215df-dee2-4b82-9f32-256e1410543c",
+        "firstSet": "arb",
+        "firstPrintId": "7e2de336-8c61-45b1-affd-6322530b91ca",
+        "firstPrintSet": "arb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Nearheath Chaplain",
         "scryfallId": "362ec364-39c1-4a4b-8dfa-268fad2effdd",
         "oracleId": "16c587db-d07b-47ab-8b03-c3b2cc7144f5",
@@ -68140,6 +68200,16 @@
         "firstPrintId": "0ee509dd-9fba-4b6d-a9d4-cc8bf5822ddd",
         "firstPrintSet": "eoe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Necklace of Girion",
+        "scryfallId": "67c30782-0d28-4ce7-ad5b-ffbffeb97584",
+        "oracleId": "9f970385-e7c6-40bf-999e-7015693c2250",
+        "firstSet": "hoc",
+        "firstPrintId": "67c30782-0d28-4ce7-ad5b-ffbffeb97584",
+        "firstPrintSet": "hoc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -77974,6 +78044,16 @@
         "firstPrintId": "e3ca9ff7-0dcf-4ecc-879c-957d290ad7f5",
         "firstPrintSet": "stx",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Quantum Entanglement",
+        "scryfallId": "546e6506-e711-49d7-b9ad-e7791ec4264a",
+        "oracleId": "4b072fbb-5e61-4009-bcb1-d493eb4a1be4",
+        "firstSet": "msc",
+        "firstPrintId": "546e6506-e711-49d7-b9ad-e7791ec4264a",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

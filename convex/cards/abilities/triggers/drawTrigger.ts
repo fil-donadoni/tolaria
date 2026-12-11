@@ -22,6 +22,7 @@ import type {
     GameEvent,
     PermanentView,
     SpellContext,
+    TargetRequirement,
     TriggerStateView,
     TriggeredAbility,
 } from "../../types";
@@ -71,6 +72,9 @@ export interface DrawTriggerArgs {
      *  off the firing event, bypassing `ctx.controller` entirely, so it is
      *  correct under any scope. Mutually exclusive with `resolve`. */
     effects?: EffectOp[];
+    /** CR 603.3d — the target the ability announces as it goes on the stack
+     *  ("… deals 1 damage to any target"). */
+    targetRequirement?: TargetRequirement;
 }
 
 /** Reusable "this is exactly the drawing player's Nth draw this turn" trigger
@@ -122,6 +126,9 @@ export function drawTrigger(args: DrawTriggerArgs): TriggeredAbility {
         id: args.id,
         oracleText: args.oracleText,
         event: "CARD_DRAWN",
+        ...(args.targetRequirement
+            ? { targetRequirement: args.targetRequirement }
+            : {}),
         matches: (event: GameEvent, self, state) => {
             if (event.type !== "CARD_DRAWN") return false;
             if (!drawMatches(event, self, state)) return false;

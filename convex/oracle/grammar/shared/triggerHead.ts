@@ -1661,7 +1661,8 @@ function matchSubtypeHead(span: string): TriggerHeadIR | null {
 }
 
 /**
- * The head of a triggered ability, consumed whole.
+ * One trigger condition, read whole: the exact rows, then the shared subject,
+ * then the one-subject event union. `null` when no reading accepts the span.
  *
  * The self branch is tried first and returns immediately, but that is NOT a
  * priority ladder: the two tables are disjoint by construction — every
@@ -1672,48 +1673,87 @@ function matchSubtypeHead(span: string): TriggerHeadIR | null {
  * introduced later reds the suite instead of silently making the reading order
  * load-bearing.
  */
+function readHead(span: string): TriggerHeadIR | null {
+    const self = matchSelfHead(span);
+    if (self !== null) return self;
+    const other = OTHER_HEADS.get(span.toLowerCase());
+    if (other !== undefined) return other;
+    // CR 700.14 — "whenever you expend N": the numeral is read, not
+    // enumerated.
+    const expend = YOU_EXPEND.exec(span.toLowerCase());
+    if (expend !== null)
+        return {
+            kind: "expend",
+            scope: "you",
+            amount: Number(expend[1]),
+        };
+    // CR 205.3 — a head narrowed by subtype words.
+    const subtyped = matchSubtypeHead(span);
+    if (subtyped !== null) return subtyped;
+    // CR 603.2 + 202.3 — the creature cast row with a mana-value floor.
+    const castFloor = YOU_CAST_CREATURE_MANA_VALUE_FLOOR.exec(
+        span.toLowerCase()
+    );
+    if (castFloor !== null)
+        return {
+            kind: "spell-cast",
+            scope: "you",
+            filter: {
+                types: ["Creature"],
+                manaValueAtLeast: Number(castFloor[1]),
+            },
+        };
+    // ADR 0182 — "when[ever] <subject> <verb>": the shared trigger
+    // subject offered to every verb whose head can carry it, after every
+    // exact row above so their descriptors never move.
+    const subject = matchSubjectHead(span);
+    if (subject !== null) return subject;
+    // CR 603.2 — "<subject> <verb> or <verb>": one subject, two heads
+    // this grammar reads, one union head.
+    const union = matchUnionHead(span);
+    if (union !== null) return union;
+    return null;
+}
+
+/**
+ * Where a second trigger condition opens inside a head: " and " followed by
+ * one of the three openers (CR 603.1).
+ */
+const SECOND_CONDITION = / and (?=(?:when|whenever|at) )/gi;
+
+/**
+ * CR 603.1b — "When this creature enters and whenever an opponent draws a
+ * card": ONE triggered ability with two trigger conditions, each printed with
+ * its own opener and, possibly, its own subject. Each half is read by
+ * {@link readHead} exactly as the lone condition would be; the pair is one
+ * union head (CR 603.2 — the ability triggers when either event occurs).
+ *
+ * Fail-closed: exactly one split point (three conditions are not two), and a
+ * half that is itself a union is refused — the union's halves are two heads
+ * of their own kinds.
+ */
+function readHeadConjunction(span: string): TriggerHeadIR | null {
+    const splits = [...span.matchAll(SECOND_CONDITION)];
+    if (splits.length !== 1) return null;
+    const split = splits[0]!;
+    const first = readHead(span.slice(0, split.index));
+    const second = readHead(span.slice(split.index + split[0].length));
+    if (first === null || second === null) return null;
+    if (first.kind === "union" || second.kind === "union") return null;
+    return { kind: "union", heads: [first, second] };
+}
+
+/**
+ * The head of a triggered ability, consumed whole: one trigger condition, or
+ * two joined by "and" (CR 603.1b).
+ */
 export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
     TRIGGER_HEAD,
     rule(TRIGGER_HEAD, (span) => {
-        const self = matchSelfHead(span);
-        if (self !== null) return ok(self);
-        const other = OTHER_HEADS.get(span.toLowerCase());
-        if (other !== undefined) return ok(other);
-        // CR 700.14 — "whenever you expend N": the numeral is read, not
-        // enumerated.
-        const expend = YOU_EXPEND.exec(span.toLowerCase());
-        if (expend !== null)
-            return ok({
-                kind: "expend",
-                scope: "you",
-                amount: Number(expend[1]),
-            });
-        // CR 205.3 — a head narrowed by subtype words.
-        const subtyped = matchSubtypeHead(span);
-        if (subtyped !== null) return ok(subtyped);
-        // CR 603.2 + 202.3 — the creature cast row with a mana-value floor.
-        const castFloor = YOU_CAST_CREATURE_MANA_VALUE_FLOOR.exec(
-            span.toLowerCase()
-        );
-        if (castFloor !== null)
-            return ok({
-                kind: "spell-cast",
-                scope: "you",
-                filter: {
-                    types: ["Creature"],
-                    manaValueAtLeast: Number(castFloor[1]),
-                },
-            });
-        // ADR 0182 — "when[ever] <subject> <verb>": the shared trigger
-        // subject offered to every verb whose head can carry it, after every
-        // exact row above so their descriptors never move.
-        const subject = matchSubjectHead(span);
-        if (subject !== null) return ok(subject);
-        // CR 603.2 — "<subject> <verb> or <verb>": one subject, two heads
-        // this grammar reads, one union head.
-        const union = matchUnionHead(span);
-        if (union !== null) return ok(union);
-        return fail("not a trigger head this grammar knows", span);
+        const head = readHead(span) ?? readHeadConjunction(span);
+        return head !== null
+            ? ok(head)
+            : fail("not a trigger head this grammar knows", span);
     }),
     // CR 603.1 — a triggered ability opens with "when", "whenever" or "at".
     (span) => TRIGGER_OPENER.test(span)

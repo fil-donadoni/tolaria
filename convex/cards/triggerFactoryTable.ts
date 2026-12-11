@@ -370,6 +370,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             id: ID,
             oracleText: ORACLE,
             scope: { head: "scope" },
+            targetRequirement: TARGET,
             condition: CONDITION,
             interveningIf: CONDITION,
             resolve: RESOLVE,
