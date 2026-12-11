@@ -571,7 +571,12 @@ import {
 } from "./gre/exert";
 import { pruneEnlistChoices, toggleEnlistChoice } from "./gre/enlist";
 import {
+    isReplacementChoiceSessionOpen,
+    probeReplacementOrderChoices,
+} from "./gre/replacementOrder";
+import {
     applyManaAbilityEffects,
+    armDelayedTriggerOnTap,
     reverseManaAbilityEffectsOnUntap,
 } from "./gre/manaAbilityEffects";
 import { isLegalBandComposition } from "./gre/banding";
@@ -1093,38 +1098,6 @@ export async function finalizeGameOver(
  *  tapForPayment and tapForActivationPayment — the logic is identical, only
  *  the bookkeeping state differs. Mutates `card`, `player.manaPool`, and
  *  pushes the card id onto `tappedLandIds`. */
-/** CR 603.7a / ADR 0040 — arm a tap mana ability's delayed-trigger rider.
- *  When a tap mana ability declares `armsDelayedTriggerOnTap` and its source is
- *  tapped for mana, append a `DelayedTriggerInstance` (the same shape
- *  `scheduleDelayedTrigger` builds) for the named trigger on the source card's
- *  `delayedTriggers[]`, controlled by the ACTIVATING player (CR 113.7) with the
- *  source instance id in `payload.sourceId`. Drives Rainbow Vale's
- *  control-change-on-tap. Pure: mutates `state.delayedTriggers` /
- *  `state.nextDelayedSeq` only. No-op when the ability has no rider. */
-export function armDelayedTriggerOnTap(
-    state: GameState,
-    ability: ActivatedAbility | undefined | null,
-    card: CardInstanceState,
-    activatorId: string
-): void {
-    const rider = ability?.armsDelayedTriggerOnTap;
-    if (!rider) return;
-    const sourceCardId = (card.card as { id?: string }).id;
-    if (!sourceCardId) return;
-    state.nextDelayedSeq = (state.nextDelayedSeq ?? 0) + 1;
-    state.delayedTriggers = [
-        ...(state.delayedTriggers ?? []),
-        {
-            id: `delayed-${state.nextDelayedSeq}`,
-            sourceCardId,
-            triggerId: rider.triggerId,
-            controller: activatorId,
-            timing: rider.timing,
-            payload: { sourceId: card.id },
-        },
-    ];
-}
-
 /** CR 605.1a / 120 — painland coloured-tap self-damage rider. When a choice tap
  *  mana ability declares `dealsDamageToControllerOnColoredTap` and the chosen
  *  option produced a COLOURED mana (any colour other than {C}), the source deals
@@ -2559,11 +2532,26 @@ function filterCostManaAbilityForTap(
     card: CardInstanceState,
     manaChoiceIndex: number | undefined
 ): { ability: ActivatedAbility; choiceIndex?: number } | null {
-    const withFilterCost = (
+    return manaAbilityForTap(state, player, card, manaChoiceIndex, (a) =>
+        hasFilteredGiveUpCost(a.cost)
+    );
+}
+
+/** The mana ability a tap-for-mana click would activate, resolved the way
+ *  {@link filterCostManaAbilityForTap} documents, when `admits` accepts it.
+ *  `choiceIndex` is the ABILITY-LOCAL mana choice. */
+function manaAbilityForTap(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    manaChoiceIndex: number | undefined,
+    admits: (ability: ActivatedAbility) => boolean
+): { ability: ActivatedAbility; choiceIndex?: number } | null {
+    const admitted = (
         a: ActivatedAbility | null | undefined,
         choiceIndex?: number
     ) =>
-        a && !a.useStack && hasFilteredGiveUpCost(a.cost)
+        a && !a.useStack && admits(a)
             ? {
                   ability: a,
                   ...(choiceIndex !== undefined ? { choiceIndex } : {}),
@@ -2592,9 +2580,69 @@ function filterCostManaAbilityForTap(
             state.continuousEffects,
             state
         );
-        return withFilterCost(resolved?.ability, resolved?.choiceIndex);
+        return admitted(resolved?.ability, resolved?.choiceIndex);
     }
-    return withFilterCost(getFixedSacrificeManaAbility(card) ?? first);
+    return admitted(getFixedSacrificeManaAbility(card) ?? first);
+}
+
+/** CR 616.1 / 605.3b (ADR 0190 Amendment IX) — parks a mana ability whose own
+ *  cost raises a replacement event (a sacrifice, a discard, life, a counter
+ *  put on) when paying it would owe the payer a replacement-order choice.
+ *  Returns true when it parked (the caller stops: the park owns the rest).
+ *
+ *  The inline branches pay these legs with nothing kept to re-run them from,
+ *  so a suspension could never resume them. The park
+ *  ({@link beginNonStackFilterCostActivation}) keeps `pendingActivation`, and
+ *  its commit is the activation cost unit (`tryAutoCommitPendingActivation`):
+ *  it suspends before anything is paid and the answer re-runs it. The park is
+ *  probed on a clone first, so a mana ability whose payment owes no choice
+ *  keeps its inline branch, and with it the untap refund (CR 106.4) the park
+ *  gives up (`manaCommitted`).
+ *
+ *  Never inside another unit, while a choice is queued (a may-pay window, a
+ *  unit waiting on its answers) or while another activation is parked (its
+ *  single slot): those keep the conservative order. */
+function parkManaAbilityOwingCostChoice(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    manaChoiceIndex: number | undefined
+): boolean {
+    if (isReplacementChoiceSessionOpen(state)) return false;
+    if (state.pendingActivation || (state.pendingChoices?.length ?? 0) > 0) {
+        return false;
+    }
+    const picked = manaAbilityForTap(
+        state,
+        player,
+        card,
+        manaChoiceIndex,
+        (a) => activationCostMayOweReplacementOrder(state, a, undefined, 0)
+    );
+    if (!picked) return false;
+    const park = (s: GameState) => {
+        const payer = getPlayer(s, player.id);
+        const source = payer.battlefield.find((c) => c.id === card.id);
+        if (!source) throw new Error("Card not on battlefield");
+        beginNonStackFilterCostActivation(
+            s,
+            payer,
+            source,
+            picked.ability,
+            picked.ability.id,
+            picked.choiceIndex
+        );
+    };
+    let requests: readonly unknown[];
+    try {
+        requests = probeReplacementOrderChoices(state, park);
+    } catch {
+        // A refused park: the inline branch raises its own refusal.
+        return false;
+    }
+    if (requests.length === 0) return false;
+    park(state);
+    return true;
 }
 
 /** The cost legs `activateManaAbility` pays before its direct deposit of a
@@ -2684,6 +2732,10 @@ function inlineManaAbilityOutput(
  *  cost carries a FILTERED give-up leg ("Sacrifice a creature", "Sacrifice a
  *  Goblin", "Discard a card"), opening the SAME cost-pick window the stack
  *  activation path opens and committing inline once it is answered.
+ *
+ *  Also the park of a mana ability whose own cost owes its payer a CR 616.1
+ *  replacement-order choice ({@link parkManaAbilityOwingCostChoice}): the
+ *  commit is the activation cost unit, which suspends before paying.
  *
  *  This is the whole of the engine gap the issue closes. A mana ability
  *  resolves immediately (CR 605.3b), so before this every non-stack entry point
@@ -8755,6 +8807,19 @@ export const tapForPayment = mutation({
             if (!hasManaAbility(card, manaGateStateView(state))) {
                 throw new Error("Card has no mana ability to tap");
             }
+            // CR 616.1 / 605.3b (ADR 0190) — a mana ability whose own cost
+            // owes a replacement-order choice parks, and the park owns the
+            // rest of this batch (below).
+            if (
+                parkManaAbilityOwingCostChoice(
+                    state,
+                    player,
+                    card,
+                    payment.manaChoiceIndex
+                )
+            ) {
+                break;
+            }
             // Issue #1779 review finding 1 — the SHARED per-item tap
             // primitive (see the doc comment above), not a second copy of
             // its mechanics.
@@ -14121,6 +14186,29 @@ export const tapUntap = mutation({
             throw new Error(
                 "Use activateManaAbility for non-tap mana abilities"
             );
+        }
+
+        // CR 616.1 / 605.3b (ADR 0190) — a mana ability whose own cost owes
+        // a replacement-order choice parks instead of paying inline: the
+        // park's commit suspends before anything is paid, and the answer
+        // re-runs it. A fresh activation only, as above.
+        if (
+            !wasTapped &&
+            parkManaAbilityOwingCostChoice(
+                state,
+                player,
+                card,
+                args.manaChoiceIndex
+            )
+        ) {
+            await saveGameState(
+                ctx,
+                args.gameId,
+                gameState.seq + 1,
+                state,
+                gameState
+            );
+            return;
         }
 
         // CR 605.1a (issue #2021) — the tap-less "Sacrifice this: Add …"

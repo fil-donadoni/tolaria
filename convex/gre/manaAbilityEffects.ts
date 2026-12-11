@@ -52,3 +52,35 @@ export function reverseManaAbilityEffectsOnUntap(
         reverse(card);
     }
 }
+
+/** CR 603.7a / ADR 0040 — arm a tap mana ability's delayed-trigger rider.
+ *  When a tap mana ability declares `armsDelayedTriggerOnTap` and its source is
+ *  tapped for mana, append a `DelayedTriggerInstance` (the same shape
+ *  `scheduleDelayedTrigger` builds) for the named trigger on the source card's
+ *  `delayedTriggers[]`, controlled by the ACTIVATING player (CR 113.7) with the
+ *  source instance id in `payload.sourceId`. Drives Rainbow Vale's
+ *  control-change-on-tap. Pure: mutates `state.delayedTriggers` /
+ *  `state.nextDelayedSeq` only. No-op when the ability has no rider. */
+export function armDelayedTriggerOnTap(
+    state: GameState,
+    ability: ActivatedAbility | undefined | null,
+    card: CardInstanceState,
+    activatorId: string
+): void {
+    const rider = ability?.armsDelayedTriggerOnTap;
+    if (!rider) return;
+    const sourceCardId = (card.card as { id?: string }).id;
+    if (!sourceCardId) return;
+    state.nextDelayedSeq = (state.nextDelayedSeq ?? 0) + 1;
+    state.delayedTriggers = [
+        ...(state.delayedTriggers ?? []),
+        {
+            id: `delayed-${state.nextDelayedSeq}`,
+            sourceCardId,
+            triggerId: rider.triggerId,
+            controller: activatorId,
+            timing: rider.timing,
+            payload: { sourceId: card.id },
+        },
+    ];
+}
