@@ -2224,7 +2224,8 @@ describe("an evoked permanent's enter triggers lower (CR 702.74a / 608.2h, issue
             ],
         });
         const state = expandState(compactState(built));
-        // CR 117.3c — the active player passes; the Bot decides.
+        // CR 117.3b — the active player, who has priority after the
+        // resolution, passes; the Bot decides.
         state.priorityPlayerId = state.players[0].id;
         return { state, botId: state.players[0].id };
     }
