@@ -25,7 +25,7 @@ branch, so the first runs could not be dispatches):
 | 1   | Local Convex backend with seeded data on a hosted Linux runner, browser logs in | **Yes.** Functions live **12–18 s** after `convex dev --local` starts; sign-in, lobby and board walked green 2/2 |
 | 2   | Mergify batches on the current plan                                             | **Yes, by the owner's reading of the plan page; not yet proven by Mergify** (§ 2)                                |
 | 3   | `check:ui --all` completes on Linux Chromium                                    | **Yes, in 21–22 min.** Two Floors differ from macOS, both explained; one more not measured on macOS (§ 3)        |
-| 4   | Full suite after a refit, sharded, on hosted runners                            | **Yes, all green.** Wall **25–38 min at 4 shards**; 8 shards is no faster (§ 4)                                  |
+| 4   | Full suite after a refit, sharded, on hosted runners                            | **Yes, all green.** Wall **25–39 min at 4 shards**; 8 shards is no faster (§ 4)                                  |
 
 ## 1. A local Convex backend with seeded data on a hosted runner
 
@@ -42,7 +42,7 @@ backend binary, writes `.env.local` and pushes the functions.
   playable, the same filter as production).
 - **Browser:** `check:ui --surface=auth-sign-in,lobby,game-board` signed up
   and in its own accounts, seeded its scenarios and walked **16 of 16 cells
-  green** twice, 122 s and 167 s wall (31 s of it a `vite build`). Playwright's
+  green** twice, 122 s and 167 s wall (about 30 s of it a `vite build`). Playwright's
   Chromium with its Linux dependencies installs in 21–41 s.
 - **Whole job, checkout to verdict: 5.3–6.6 min.**
 
@@ -73,7 +73,7 @@ each PR, or the owner buys the plan that has batches.
 
 **Yes: it completes, 456 cells in 1,333 s and 1,259 s** (two runs,
 identical verdict), at 2 of 6 viewports in parallel on 4 vCPU (the walker
-sizes itself), machine load 2.0–2.9. Fixed floor 46 s (`vite build` 31 s).
+sizes itself), machine load 2.0–2.9. Fixed floor 46 s (`vite build` 27–31 s).
 Whole job, checkout to verdict: 24–26 min.
 
 Verdict: 439 PASS, 5 FAIL, 2 UNWALKED, 2 surfaces declared unwalked (issue
@@ -102,25 +102,26 @@ Runs 1–2 checked out one commit, and `cr-citation-ledger.test.ts` failed there
 asserting nothing: it reads the merge-base tree out of the object store. A
 hosted health job owes `fetch-depth: 0`.
 
-The wall of N shards is the slowest of its N jobs (checkout to last step),
-plus the refit job before them (44–49 s):
+The wall of N shards is the refit job (42–49 s) plus the slowest of the N
+jobs after it (each from checkout to last step), to the nearest minute:
 
 | Shards | Run 1  | Run 2  | Run 3  |
 | ------ | ------ | ------ | ------ |
-| 1      | 88 min | 59 min | 60 min |
-| 2      | 51 min | 41 min | 63 min |
-| 4      | 38 min | 28 min | 25 min |
-| 8      | 33 min | 32 min | 25 min |
+| 1      | 88 min | 60 min | 61 min |
+| 2      | 52 min | 42 min | 64 min |
+| 4      | 39 min | 29 min | 25 min |
+| 8      | 34 min | 33 min | 26 min |
 
 - **The blade sets the floor.** `blade.shard-0…3.spec.ts` are four files of
-  ~180 tests each, and each runs 17–25 min alone on a hosted runner
-  (`blade.shard-1` 1,027 s in run 1). Vitest shards by file, so past four
-  shards nothing gets shorter: the four blade files are already apart. At
-  N=8 the four jobs holding a blade file take 20–33 min, the other four 4–7
-  min. A shorter wall needs the blade
-  split finer (more `blade.shard-*` files), not more runners.
+  ~180 tests each, and each runs 17–28 min alone on a hosted runner
+  (`blade.shard-1` 1,027 s, `blade.shard-2` 1,661 s in run 1). At N=4 two of
+  the jobs hold two blade files each, and `test:blade`'s `light` cap (two
+  vitest workers) runs them side by side, so those jobs already take as long
+  as their slowest file, the same as at N=8. At N=8 the four jobs holding a
+  blade file take 21–33 min and the other four 4–7 min. A shorter wall needs
+  the blade split finer (more `blade.shard-*` files), not more runners.
 - **Hosted runners vary by up to 1.5×** for the same shard: N=1 took 88 min
-  in run 1 and 59 in run 2 (blade 3,449 s against 2,306 s), and N=2 took
+  in run 1 and 60 in run 2 (blade 3,449 s against 2,306 s), and N=2 took
   longer than N=1 in run 3.
 - **The refit measured is the pins only.** No secret holds the Verdict pack's
   read key yet, so `bot:refit --derive` with the corpus excluded re-recorded
@@ -129,5 +130,5 @@ plus the refit job before them (44–49 s):
   Bot job of the gate and Scheduled Health need that secret first (**issue
   #12433**, **issue #12431**).
 
-For Scheduled Health every three hours (**issue #12428**): 4 shards, ~25–38
+For Scheduled Health every three hours (**issue #12428**): 4 shards, 25–39
 min per run, well inside the interval.

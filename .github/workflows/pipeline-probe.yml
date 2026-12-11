@@ -252,7 +252,7 @@ jobs:
                   code=0
                   bun scripts/gate.ts heavy "bunx vitest run --project node-engine --project node-tooling --project dom --project dom-shared --shard=$SHARD" >"$RUNNER_TEMP/app.log" 2>&1 || code=$?
                   tail -15 "$RUNNER_TEMP/app.log"
-                  echo "- test:app $SHARD: exit $code — $(grep -E '^ +Tests ' "$RUNNER_TEMP/app.log" | tail -1)" >>"$GITHUB_STEP_SUMMARY"
+                  echo "- test:app $SHARD: exit $code — $(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/app.log" | grep -E '^ +Tests ' | tail -1)" >>"$GITHUB_STEP_SUMMARY"
                   exit $code
             - name: test:bot (shard)
               continue-on-error: true
@@ -261,7 +261,7 @@ jobs:
                   code=0
                   bun scripts/gate.ts heavy "bunx vitest run --project bot-node --project bot-dom --shard=$SHARD" >"$RUNNER_TEMP/bot.log" 2>&1 || code=$?
                   tail -15 "$RUNNER_TEMP/bot.log"
-                  echo "- test:bot $SHARD: exit $code — $(grep -E '^ +Tests ' "$RUNNER_TEMP/bot.log" | tail -1)" >>"$GITHUB_STEP_SUMMARY"
+                  echo "- test:bot $SHARD: exit $code — $(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/bot.log" | grep -E '^ +Tests ' | tail -1)" >>"$GITHUB_STEP_SUMMARY"
                   exit $code
             - name: test:blade (shard)
               continue-on-error: true
@@ -270,7 +270,7 @@ jobs:
                   code=0
                   bun scripts/gate.ts light "BLADE_TIER=must bunx vitest run --config vitest.blade.config.ts --shard=$SHARD" >"$RUNNER_TEMP/blade.log" 2>&1 || code=$?
                   tail -15 "$RUNNER_TEMP/blade.log"
-                  echo "- test:blade $SHARD: exit $code — $(grep -E '^ +Tests ' "$RUNNER_TEMP/blade.log" | tail -1)" >>"$GITHUB_STEP_SUMMARY"
+                  echo "- test:blade $SHARD: exit $code — $(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/blade.log" | grep -E '^ +Tests ' | tail -1)" >>"$GITHUB_STEP_SUMMARY"
                   exit $code
             - name: Keep the logs
               if: always()
