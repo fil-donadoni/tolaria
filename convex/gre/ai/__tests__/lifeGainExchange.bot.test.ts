@@ -5,12 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
-import { withTemporaryDefinition } from "../../../cards/registry";
-import type {
-    ActivatedAbility,
-    CardDefinition,
-    EffectOp,
-} from "../../../cards/types";
+import type { ActivatedAbility, EffectOp } from "../../../cards/types";
 import { enumerateMoves } from "../../moves";
 import { buildStateFromScenario } from "../../scenarioBuilder";
 import { isLifeGainExchangeSacrifice } from "../../search";
@@ -124,32 +119,9 @@ describe("isLifeGainExchangeSacrifice — where the prune applies (issue #11093)
 // cast edge's subtree opened the self-sacrifice at every window and its mean
 // reward sat under `pass` on every seed, while the same body without the
 // ability was cast.
-const sacrificeForLifeCreature: CardDefinition = {
-    id: "test-sacrifice-for-life-beast",
-    name: "Test Sacrifice-for-Life Beast",
-    types: ["Creature"],
-    subtypes: ["Beast"],
-    manaCost: { X: 2, G: 2 },
-    power: 4,
-    toughness: 4,
-    oracleText: "Sacrifice a Beast: You gain 4 life.",
-    activatedAbilities: [
-        {
-            id: "test-sacrifice-for-life-beast-ability",
-            oracleText: "Sacrifice a Beast: You gain 4 life.",
-            cost: { sacrificeFilter: { subtypes: ["Beast"] } },
-            useStack: true,
-            effects: [gain],
-        },
-    ],
-};
-
 describe("Bot-play sweep — a creature that sacrifices a Beast for life (issue #11093)", () => {
     it("played on both seats", () => {
-        const seats = withTemporaryDefinition(sacrificeForLifeCreature, () =>
-            playBotReachSeats(sacrificeForLifeCreature)
-        );
-        expect(seats).toEqual([
+        expect(playBotReachSeats(getCardByName("Ravenous Baloth"))).toEqual([
             { holderId: "p1", verdict: { outcome: "played" } },
             { holderId: "p2", verdict: { outcome: "played" } },
         ]);
