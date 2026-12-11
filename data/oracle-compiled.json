@@ -4,7 +4,7 @@
         "grammarVersion": "v0",
         "compilerHash": "sha256:c13bb87338b341ad3022bf2490eda3d24868f783c24c396ddee22c52020f399f",
         "registryHash": "sha256:46ad60900eecdc6e3d174cb664dd7aa0e7ee6c1458a1442079bad7ce32851b67",
-        "botHash": "sha256:2135272ad522cc5ac858a6aa6b7245a3257beea8571f1f5d07d8854b08ccb3de",
+        "botHash": "sha256:43146acad68dc623011fa4976c9862b2a0a7110cc857262c4d5fff42ea38dc6f",
         "poolHash": "sha256:8b41ed114fcd7d8d1d0e73c443462b184948ffbb2124dea97a0677d7e746cb2a",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
@@ -27085,7 +27085,6 @@
         {"key":"never-chosen › Instant › forEach+grantAbility+optionChoice","outcome":"ignored","cards":2},
         {"key":"never-chosen › Instant › forEach+tapUntap","outcome":"ignored","cards":2},
         {"key":"never-chosen › Sorcery target:Creature › moveZone","outcome":"ignored","cards":2},
-        {"key":"never-chosen › Sorcery target:Planeswalker|player › dealDamage","outcome":"ignored","cards":2},
         {"key":"never-chosen › Sorcery › addMana","outcome":"ignored","cards":2},
         {"key":"never-chosen › Sorcery › dealDamage+forEach","outcome":"ignored","cards":2},
         {"key":"position-unmodelled › Creature [flash]","outcome":"ignored","cards":2},
@@ -27159,7 +27158,6 @@
         {"key":"never-chosen › Sorcery › destroy+draw+forEach","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+mill","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+moveZone","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery › forEach+tapUntap","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › gainLife+libraryLook+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › gainLife+lookDistribute","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › moveZone","outcome":"ignored","cards":1},
@@ -51684,7 +51682,7 @@
 
         {"oracleId":"59442ef7-5276-4f38-83c8-9a849388a711","name":"Lady Spider, Maybelle Reilly","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["efb8ea9f0811"]},
 
-        {"oracleId":"5944d5c7-65ab-425f-a453-ed5871ca3d73","name":"Goblin War Strike","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Goblin War Strike","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"Goblin War Strike deals damage to target player or planeswalker equal to the number of Goblins you control.","effects":[{"op":"dealDamage","amount":{"count":{"zone":"battlefield","controller":"controller","filter":{"subtype":"Goblin"}}},"to":{"target":0}}],"targetRequirement":{"type":["player","Planeswalker"],"count":1}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:Planeswalker|player › dealDamage"},
+        {"oracleId":"5944d5c7-65ab-425f-a453-ed5871ca3d73","name":"Goblin War Strike","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Goblin War Strike","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"Goblin War Strike deals damage to target player or planeswalker equal to the number of Goblins you control.","effects":[{"op":"dealDamage","amount":{"count":{"zone":"battlefield","controller":"controller","filter":{"subtype":"Goblin"}}},"to":{"target":0}}],"targetRequirement":{"type":["player","Planeswalker"],"count":1}},"botReach":"played"},
 
         {"oracleId":"5945306d-e792-4eae-999b-dfb44b10f062","name":"Fire Lord Ozai","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["405456296f1d","a1139f17838c"]},
 
@@ -56670,7 +56668,7 @@
 
         {"oracleId":"6b3110a5-fd38-4d09-9073-c8a6f3f17840","name":"Three Wishes","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["4c8843f8f482"]},
 
-        {"oracleId":"6b315dc3-c330-4b30-b6ad-4da12ccf6ca3","name":"Blinding Light","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","tapUntap"],"definition":{"name":"Blinding Light","types":["Sorcery"],"manaCost":{"X":2,"W":1},"oracleText":"Tap all nonwhite creatures.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature","excludeColor":"W"}},"effects":[{"op":"tapUntap","action":"tap","target":{"ref":"$each"}}]}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › forEach+tapUntap"},
+        {"oracleId":"6b315dc3-c330-4b30-b6ad-4da12ccf6ca3","name":"Blinding Light","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","tapUntap"],"definition":{"name":"Blinding Light","types":["Sorcery"],"manaCost":{"X":2,"W":1},"oracleText":"Tap all nonwhite creatures.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature","excludeColor":"W"}},"effects":[{"op":"tapUntap","action":"tap","target":{"ref":"$each"}}]}]},"botReach":"played"},
 
         {"oracleId":"6b336228-92c0-4f14-a479-1f97aaeae018","name":"Belisarius Cawl","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["37f9e10acb31","b463c13073b2"]},
 
@@ -95256,7 +95254,7 @@
 
         {"oracleId":"f637d525-2f29-488a-9269-8e5aa377fbb7","name":"Bee Sting","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Bee Sting","types":["Sorcery"],"manaCost":{"X":3,"G":1},"oracleText":"Bee Sting deals 2 damage to any target.","effects":[{"op":"dealDamage","amount":2,"to":{"target":0}}],"targetRequirement":{"type":"any","count":1}},"botReach":"played"},
 
-        {"oracleId":"f63894a8-318f-4cfb-9a17-359fb9153e74","name":"Scrapyard Salvo","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Scrapyard Salvo","types":["Sorcery"],"manaCost":{"X":1,"R":2},"oracleText":"Scrapyard Salvo deals damage to target player or planeswalker equal to the number of artifact cards in your graveyard.","effects":[{"op":"dealDamage","amount":{"count":{"zone":"graveyard","controller":"controller","filter":{"type":["Artifact"]}}},"to":{"target":0}}],"targetRequirement":{"type":["player","Planeswalker"],"count":1}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:Planeswalker|player › dealDamage"},
+        {"oracleId":"f63894a8-318f-4cfb-9a17-359fb9153e74","name":"Scrapyard Salvo","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Scrapyard Salvo","types":["Sorcery"],"manaCost":{"X":1,"R":2},"oracleText":"Scrapyard Salvo deals damage to target player or planeswalker equal to the number of artifact cards in your graveyard.","effects":[{"op":"dealDamage","amount":{"count":{"zone":"graveyard","controller":"controller","filter":{"type":["Artifact"]}}},"to":{"target":0}}],"targetRequirement":{"type":["player","Planeswalker"],"count":1}},"botReach":"played"},
 
         {"oracleId":"f638ceaf-6b44-4d99-95f3-0aa97b1738fe","name":"Mindshrieker","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["77b21bbe9460"]},
 
