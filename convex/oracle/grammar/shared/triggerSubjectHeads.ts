@@ -21,6 +21,10 @@
  *  - `orSelf` — the head for "<self> or another <subject>" (CR 201.5 +
  *    CR 109.2), present only where the lowering checks the printed source
  *    against the subject (`lower.ts`, `selfOrAnotherRefusal`).
+ *  - `self` — the head for the source itself ("this creature", CR 201.5 +
+ *    CR 109.2), read only inside an event union (`matchUnionHead`): a lone
+ *    self phrase is the exact table's (`SELF_HEADS`), and the union's halves
+ *    are those same heads. Present only on a verb some union pair names.
  *  - `oneOrMore` — the plural verb words and the head for "one or more
  *    <subject> <verb>" (CR 603.2c), present only where the engine fires the
  *    head ONCE for an event however many objects qualify: the factory takes
@@ -32,6 +36,8 @@
  * frame only reaches the phrases no row spells.
  */
 
+import { isSelfPhrase } from "./cost";
+import { SELF_MARKER } from "../../normalize";
 import type { TriggerHeadIR } from "./triggerHead";
 import {
     namesCreature,
@@ -51,6 +57,7 @@ interface SubjectVerb {
     readonly creatureNoun: boolean;
     readonly build: (subject: TriggerSubjectIR) => TriggerHeadIR;
     readonly host?: () => TriggerHeadIR;
+    readonly self?: () => TriggerHeadIR;
     readonly orSelf?: (subject: TriggerSubjectIR) => TriggerHeadIR;
     readonly oneOrMore?: {
         /** The verb as a plural subject prints it ("enter", "die"). */
@@ -191,6 +198,11 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => entersHead(subject),
+            self: () => ({
+                kind: "enters",
+                scope: "self",
+                creaturesOnly: false,
+            }),
             orSelf: (subject) => ({ ...entersHead(subject), orSelf: true }),
             // CR 603.6a + CR 603.2c — one event putting several permanents
             // onto the battlefield (`enteredTrigger`'s `oncePerEventBatch`).
@@ -221,6 +233,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             // CR 700.4 + CR 603.10a — the host put into a graveyard, seen
             // through the departure's last-known attachments.
             host: () => ({ kind: "dies", scope: "host" }),
+            self: () => ({ kind: "dies", scope: "self" }),
             orSelf: (subject) => ({ ...diesHead(subject), orSelf: true }),
             // CR 700.4 + CR 603.2c — creatures dying at once, a wrath or a
             // combat damage step (`diedTrigger`'s `oncePerEventBatch`).
@@ -258,6 +271,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 scope: subject.scope,
                 ...(isEmpty(subject.filter) ? {} : { filter: subject.filter }),
             }),
+            self: () => ({ kind: "left-to-graveyard", scope: "self" }),
         },
     ],
     // CR 701.26a — a permanent becoming tapped, however it was tapped, read
@@ -362,6 +376,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 recipient: "player",
                 combat: true,
             }),
+            // CR 510.1 — the source dealing combat damage to a player.
+            self: () => ({ kind: "combat-damage-to-player" }),
             // CR 510.2 + CR 603.2c — combat damage is dealt simultaneously,
             // one event per creature in one batch (`damageDealtTrigger`'s
             // `oncePerEventBatch`).
@@ -405,6 +421,29 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 scope: subject.scope,
                 orSelf: true,
             }),
+        },
+    ],
+]);
+
+/**
+ * The verbs whose head takes the source and no other subject: offered to the
+ * source alone, inside a union. The frame above never reads them, so their
+ * subject phrases stay refused.
+ */
+const SELF_ONLY_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
+    string,
+    SubjectVerb
+>([
+    // CR 708.8 — the source, face down, turned face up: the event names the
+    // one permanent turned up.
+    [
+        "is turned face up",
+        {
+            fields: new Set<SubjectFilterKey>(),
+            scopes: new Set<SubjectScope>(),
+            creatureNoun: false,
+            build: () => ({ kind: "turned-face-up" }),
+            self: () => ({ kind: "turned-face-up" }),
         },
     ],
 ]);
@@ -507,6 +546,76 @@ export function matchSubjectHead(span: string): TriggerHeadIR | null {
         return verbTakes(verb, subject) ? verb.build(subject) : null;
     return matchSelfOrAnotherHead(span);
 }
+
+/**
+ * CR 603.2 — the event unions read: "<subject> <first> or <second>", ONE
+ * Oracle line whose trigger event is either. A pair is listed only once a
+ * fixture pins it; a pair an existing kind already spells ("enters or
+ * attacks", "attacks or blocks", "blocks or becomes blocked", "enters or
+ * leaves the battlefield") keeps that kind's exact row and is not here.
+ */
+const UNION_PAIRS: readonly (readonly [string, string])[] = [
+    ["enters", "dies"],
+    ["enters", "deals combat damage to a player"],
+    ["enters", "is put into a graveyard from the battlefield"],
+    ["enters", "is turned face up"],
+    ["deals combat damage to a player", "dies"],
+];
+
+/**
+ * The two halves of a union over ONE subject, read once and offered to both
+ * verbs. Only the source itself is read: an object with a filter, the host,
+ * "<self> or another" and "one or more" print unions whose lines no fixture
+ * compiles yet, so they stay refused.
+ */
+function unionHalves(
+    subjectPhrase: string,
+    verbs: readonly [SubjectVerb, SubjectVerb]
+): readonly [TriggerHeadIR, TriggerHeadIR] | null {
+    if (!isSelfPhrase(subjectPhrase)) return null;
+    // A verb whose engine event is a creature's (`creatureNoun`: the
+    // creature-only `CREATURE_DIED`; CR 510.1 — combat damage is dealt by
+    // attacking and blocking creatures) needs a source the words call one
+    // ("this artifact dies" is no union this reads).
+    const creature =
+        subjectPhrase === "this creature" || subjectPhrase === SELF_MARKER;
+    const takes = (verb: SubjectVerb): boolean =>
+        verb.self !== undefined && (!verb.creatureNoun || creature);
+    const [first, second] = verbs;
+    return takes(first) && takes(second)
+        ? [first.self!(), second.self!()]
+        : null;
+}
+
+/** A union half's verb: the frame's, or one the source alone takes. */
+function unionVerb(words: string): SubjectVerb {
+    return (SUBJECT_VERBS.get(words) ?? SELF_ONLY_VERBS.get(words))!;
+}
+
+/**
+ * CR 603.2 — "when[ever] <subject> <verb> or <verb>" as ONE union head, or
+ * `null` when the pair is not one `UNION_PAIRS` lists or either verb's head
+ * cannot carry the subject.
+ */
+export function matchUnionHead(span: string): TriggerHeadIR | null {
+    const opener = OPENER.exec(span);
+    if (opener === null) return null;
+    const body = span.slice(opener[0].length);
+    for (const [first, second] of UNION_PAIRS) {
+        const tail = ` ${first} or ${second}`;
+        if (!body.endsWith(tail)) continue;
+        const halves = unionHalves(body.slice(0, -tail.length), [
+            unionVerb(first),
+            unionVerb(second),
+        ]);
+        return halves === null ? null : { kind: "union", heads: halves };
+    }
+    return null;
+}
+
+/** The verb pairs a union reads (tests sweep them). */
+export const UNION_HEAD_PAIRS: readonly (readonly [string, string])[] =
+    UNION_PAIRS;
 
 /** The verbs the shared subject is offered to (tests sweep it). */
 export const SUBJECT_HEAD_VERBS: readonly string[] = [...SUBJECT_VERBS.keys()];

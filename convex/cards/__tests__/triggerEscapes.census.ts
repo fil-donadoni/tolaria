@@ -20,9 +20,9 @@ export const TRIGGER_ESCAPE_COUNT = 3;
  * this list is the record it reads.
  */
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
-    // Event unions from two known heads: Orcish Bowmasters' "When this
+    // Trigger unions of two full heads: Orcish Bowmasters' "When this
     // creature enters and whenever an opponent draws a card".
-    9787,
+    12380,
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
 ];

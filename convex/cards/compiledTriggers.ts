@@ -71,6 +71,7 @@ import {
     type BlockSide,
 } from "./abilities/triggers/blockTrigger";
 import { entersOrAttacksTrigger } from "./abilities/triggers/entersOrAttacksTrigger";
+import { unionTrigger } from "./abilities/triggers/unionTrigger";
 import { entersOrUpkeepTrigger } from "./abilities/triggers/entersOrUpkeepTrigger";
 import {
     damageDealtTrigger,
@@ -829,7 +830,18 @@ export type TriggerHead =
      *  `condition` names ("when there are no ice counters on this
      *  permanent"): the condition IS the trigger, read at every state check
      *  and again as the ability resolves (`stateTrigger`). */
-    | { readonly kind: "state" };
+    | { readonly kind: "state" }
+    /**
+     * CR 603.2 — "when this creature enters or dies": ONE Oracle line whose
+     * trigger event is either of two events the vocabulary already names, so
+     * ONE triggered ability (`unionTrigger`) listening to both. Each half is a
+     * head of its own kind, expanded by its own factory; a half is never a
+     * union.
+     */
+    | {
+          readonly kind: "union";
+          readonly heads: readonly [TriggerHead, TriggerHead];
+      };
 
 /** The `damage-taken` head: one recipient shape per `damageTakenTrigger`
  *  target member, plus the dealer side the factory also narrows on. */
@@ -1396,6 +1408,31 @@ function expandHeadless(
     return ability;
 }
 
+/**
+ * CR 603.2 — a union head: each half expanded through the head dispatch as
+ * the descriptor's own head would be (the same id, body, targets and
+ * condition), then merged into one ability. A keyword's imperative body is
+ * scoped per factory, so it never rides a union.
+ */
+function expandUnionHead(
+    descriptor: TriggerDescriptor,
+    head: Extract<TriggerHead, { kind: "union" }>,
+    body: KeywordTriggerBody | undefined
+): TriggeredAbility {
+    if (body !== undefined)
+        throw new Error(
+            `trigger ${descriptor.id}: a keyword body is scoped by one factory, never by a union of two`
+        );
+    const [first, second] = head.heads.map((half) => {
+        if (half.kind === "union")
+            throw new Error(
+                `trigger ${descriptor.id}: a union half is a head of its own kind, never another union`
+            );
+        return resolveTriggerHead({ ...descriptor, head: half });
+    }) as [TriggeredAbility, TriggeredAbility];
+    return unionTrigger({ parts: [first, second] });
+}
+
 function expandDescriptor(
     descriptor: TriggerDescriptor,
     body?: KeywordTriggerBody
@@ -1794,6 +1831,8 @@ function resolveTriggerHead(
                 ...common,
                 ...blockHeadArgs(head, "either"),
             });
+        case "union":
+            return expandUnionHead(descriptor, head, body);
         case "enters-or-attacks":
             return entersOrAttacksTrigger(common);
         case "enters-or-upkeep":

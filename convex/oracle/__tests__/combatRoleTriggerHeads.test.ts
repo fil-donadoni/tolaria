@@ -455,10 +455,6 @@ describe("combat-role trigger heads — refused neighbours", () => {
             "Whenever enchanted creature attacks or blocks alone, you gain 1 life.",
         ],
         [
-            "the 'when' opener on the host attacks or blocks",
-            "When enchanted creature attacks or blocks, you gain 1 life.",
-        ],
-        [
             "attacks or blocks alone",
             "Whenever this creature attacks or blocks alone, it gets +2/+0 until end of turn.",
         ],

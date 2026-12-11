@@ -293,6 +293,11 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     (head: TriggerHead) => boolean
 > = {
     entered: () => true,
+    // CR 603.2 — either half may be the event the ability resolves for, so
+    // the source is known to stand only when it stands behind both.
+    union: (head) =>
+        head.kind === "union" &&
+        head.heads.every((half) => compiledTriggerSourceOnBattlefield(half)),
     // `self` is the source itself dying. `host` is an Aura's "whenever
     // enchanted creature dies": the creature dies, the now-unattached Aura is
     // put into its owner's graveyard by the attachment SBA (CR 704.5m), and

@@ -1096,6 +1096,9 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "ability-activated": "ABILITY_ACTIVATED",
     "counter-added": "COUNTER_ADDED",
     state: "STATE_CHECK",
+    // CR 603.2 — two events; the pairing key is the first half's, which
+    // `headPairingEvent` reads off the half itself.
+    union: "STATE_CHECK",
 };
 
 /**
@@ -1105,6 +1108,7 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
  * hand-written twin of it declares.
  */
 function headPairingEvent(head: TriggerHead): GameEventType {
+    if (head.kind === "union") return headPairingEvent(head.heads[0]);
     if (
         (head.kind === "blocks" ||
             head.kind === "becomes-blocked" ||
