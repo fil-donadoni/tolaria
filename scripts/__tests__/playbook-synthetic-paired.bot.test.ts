@@ -181,7 +181,7 @@ describe("the paired report (issue #12396)", () => {
         expect(report).toMatch(/\| with the Playbook +\| 2\/2 \(100\.0%\)/);
         expect(report).toMatch(/\| without the Playbook +\| 1\/2 \(50\.0%\)/);
         expect(report).toContain(
-            "Moved decisions lowered as positions: 1 of 1."
+            "Moved decisions lowered as positions: 1 of 1; 0 of them lowered past a field"
         );
     });
 });
@@ -246,6 +246,21 @@ describe("the owner's reading file of moved decisions (issue #12396)", () => {
         }
         expect(text).toContain("2. Play Forest  ← Playbook");
         expect(text).toContain("1. Pass  ← Bot");
+        expect(text).not.toContain("Not on this board");
+    });
+
+    it("names the facts a position was lowered past (ADR 0189, uncapturedAsNotes)", () => {
+        const rows = [
+            {
+                ...row("a#1", "cast"),
+                notCaptured: ["castById (Amulet of Vigor)"],
+            },
+        ];
+        const text = pairedOwnerSample(rows, 1, PAIRED_SEED);
+        expect(text).toContain(
+            "PRD issue #11509): castById (Amulet of Vigor)."
+        );
+        expect(parseReviewFile(text).positions).toHaveLength(1);
     });
 });
 

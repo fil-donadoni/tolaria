@@ -640,6 +640,7 @@ function pairedReport(
                       playbookPickIndex: d.playbook.playbookPickIndex,
                       distance: d.playbook.distance,
                       pull: d.playbook.pull,
+                      notCaptured: d.playbook.notCaptured,
                   },
               ];
     });

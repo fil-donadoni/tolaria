@@ -43,7 +43,10 @@ import {
     decisionClassOfMove,
     type DecisionClass,
 } from "@convex/gre/ai/verdicts/coverage";
-import { lowerDecision } from "@convex/gre/ai/verdicts/lowering";
+import {
+    lowerDecision,
+    UNCAPTURED_NOTE_PREFIX,
+} from "@convex/gre/ai/verdicts/lowering";
 import type { Playbook } from "@convex/gre/ai/playbook/consult";
 import { playbookSideOfGame } from "@convex/gre/ai/playbook/split";
 import type { SyntheticPosition } from "@convex/gre/ai/playbook/syntheticTypes";
@@ -111,6 +114,10 @@ export type PairedDecision = {
         /** Moved: the Verdict indexes of the two picks in the position. */
         playbookPickIndex?: number;
         ownPickIndex?: number;
+        /** Moved, lowered: the facts the position could not carry
+         *  (`uncapturedAsNotes`, ADR 0189 fields PRD issue #11509 has not
+         *  mapped yet) — judged past, and listed in the owner's file. */
+        notCaptured?: string[];
         /** Moved, no position: why. */
         skipped?: PairedLoweringSkip;
         /** The pick without the pull, ms (only where it was searched). */
@@ -232,19 +239,25 @@ export function playPairedGame(
         at: number
     ): Pick<
         NonNullable<PairedDecision["playbook"]>,
-        "positionId" | "playbookPickIndex" | "ownPickIndex" | "skipped"
+        | "positionId"
+        | "playbookPickIndex"
+        | "ownPickIndex"
+        | "skipped"
+        | "notCaptured"
     > => {
         const masked = maskOpponentHands(position, focusSeat);
         const a = lowerDecision(
             masked,
             focusSeat,
-            describeMove(played, position)
+            describeMove(played, position),
+            { uncapturedAsNotes: true }
         );
         if (!a.ok) return { skipped: a.kind };
         const b = lowerDecision(
             masked,
             focusSeat,
-            describeMove(ownPick, position)
+            describeMove(ownPick, position),
+            { uncapturedAsNotes: true }
         );
         if (!b.ok) return { skipped: b.kind };
         const keys = (c: { key: string }[]) => c.map((x) => x.key).join("\n");
@@ -273,7 +286,15 @@ export function playPairedGame(
             ],
             candidates: b.lowered.candidates,
         });
-        return { positionId, playbookPickIndex, ownPickIndex };
+        const notCaptured = b.lowered.dropped
+            .filter((note) => note.startsWith(UNCAPTURED_NOTE_PREFIX))
+            .map((note) => note.slice(UNCAPTURED_NOTE_PREFIX.length));
+        return {
+            positionId,
+            playbookPickIndex,
+            ownPickIndex,
+            ...(notCaptured.length > 0 ? { notCaptured } : {}),
+        };
     };
 
     const deciding: Parameters<typeof runHeadlessGame>[4] = (

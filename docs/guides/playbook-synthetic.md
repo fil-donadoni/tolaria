@@ -233,6 +233,13 @@ bun run playbook:synthetic paired-report --run $RUN   # again, with the owner's 
   Where the two picks differ, the decision is moved and is lowered as a
   position. Its `botPickIndex` is the Bot's own pick. The report counts the
   moved decisions that do not lower, by refusal.
+- **Fields the scenario cannot carry yet.** A moved decision is lowered with
+  `uncapturedAsNotes`: a field ADR 0189 refuses as `state-not-captured`
+  (`castById`, `damagedBySources`, …) is dropped as a note instead, the
+  standard the store's entries were lowered under before PR #12301. The
+  report counts those positions, and the owner's file names the dropped
+  facts above the board. The owner chose this for this round while PRD issue
+  #11509 maps the fields; nothing that mints a Verdict uses it.
 - **The store.** `--store` is one entries file; its calibration
   (`--calibration`, default `<store>.calibration.json`) must have been fitted
   on exactly those entries. Otherwise the worker refuses: a Playbook with no

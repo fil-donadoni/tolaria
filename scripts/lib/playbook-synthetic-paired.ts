@@ -317,7 +317,7 @@ export function formatPairedReport(input: {
         if (why) skipped.set(why, (skipped.get(why) ?? 0) + 1);
     }
     out.push(
-        `Moved decisions lowered as positions: ${movedAll.filter((d) => d.playbook?.positionId).length} of ${movedAll.length}${skipped.size > 0 ? ` (not lowered: ${[...skipped.entries()].map(([k, n]) => `${k} ${n}`).join(", ")})` : ""}.`,
+        `Moved decisions lowered as positions: ${movedAll.filter((d) => d.playbook?.positionId).length} of ${movedAll.length}${skipped.size > 0 ? ` (not lowered: ${[...skipped.entries()].map(([k, n]) => `${k} ${n}`).join(", ")})` : ""}; ${movedAll.filter((d) => d.playbook?.notCaptured?.length).length} of them lowered past a field the scenario cannot yet carry (ADR 0189, PRD issue #11509) — judged on the board without it, as the store's entries were.`,
         ""
     );
 
@@ -452,6 +452,7 @@ export function pairedOwnerSample(
         playbookPickIndex: number;
         distance: number | null;
         pull: number | null;
+        notCaptured?: string[];
     })[],
     n: number,
     seed: number
@@ -498,6 +499,12 @@ export function pairedOwnerSample(
             r.judge.board,
             "```",
             "",
+            ...(r.notCaptured?.length
+                ? [
+                      `Not on this board (the position carried it, the scenario cannot yet — PRD issue #11509): ${r.notCaptured.join("; ")}.`,
+                      "",
+                  ]
+                : []),
             ...r.judge.candidates.map(
                 (c, k) =>
                     `${k + 1}. ${c.label}${k === pb ? "  ← Playbook" : ""}${c.verdictIndexes.includes(r.position.botPickIndex) ? "  ← Bot" : ""}`
