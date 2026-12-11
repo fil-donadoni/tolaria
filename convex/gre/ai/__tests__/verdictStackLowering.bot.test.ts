@@ -2285,7 +2285,13 @@ describe("an evoked permanent's enter triggers lower (CR 702.74a / 608.2h, issue
         const board = (s: GameState) =>
             s.players.map((p) =>
                 [p.battlefield, p.hand, p.graveyard, p.exile].map((zone) =>
-                    zone.map((c) => getDefinition(c.card.id)?.name).sort()
+                    zone
+                        .map(
+                            (c) =>
+                                getDefinition((c.card as { id: string }).id)
+                                    ?.name
+                        )
+                        .sort()
                 )
             );
         for (const s of [state, rebuilt]) {
