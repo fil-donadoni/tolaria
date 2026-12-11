@@ -166,21 +166,21 @@ describe("attribution — one real card per slot names the sub-grammar that fail
         });
     });
 
-    it("triggered: a trigger head the grammar does not know (Kavu Predator)", () => {
+    it("triggered: a trigger head the grammar does not know (Flamespeaker Adept)", () => {
         expect(
             attributionOf({
-                name: "Kavu Predator",
-                manaCost: "{1}{G}",
-                typeLine: "Creature — Kavu",
+                name: "Flamespeaker Adept",
+                manaCost: "{2}{R}",
+                typeLine: "Creature — Human Shaman",
                 oracleText:
-                    "Trample\nWhenever an opponent gains life, put that many +1/+1 counters on this creature.",
+                    "Whenever you scry, this creature gets +2/+0 and gains first strike until end of turn.",
                 power: "2",
-                toughness: "2",
+                toughness: "3",
             })
         ).toEqual({
             slot: "triggered",
             path: [TRIGGER_HEAD],
-            span: "Whenever an opponent gains life",
+            span: "Whenever you scry",
         });
     });
 
