@@ -383,7 +383,8 @@ describe("the waterbend tap offer (CR 701.67a)", () => {
             (m) => m.kind === "activate-ability" && m.abilityId === WATERBEND
         );
         if (move?.kind !== "activate-ability") throw new Error("no move");
-        expect(move.tapPlan).toEqual([]);
+        // No permanent taps for the mana: the floating pool pays it.
+        expect([...move.tapPlan]).toEqual([]);
         const picks = move.costPicks?.tapOtherIds ?? [];
         expect(picks).toHaveLength(2);
 
