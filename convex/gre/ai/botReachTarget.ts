@@ -653,20 +653,17 @@ function pumpTurnsTheBlock(
     );
 }
 
-const pumpedAttackerCache = new Map<string, CardDefinition | null>();
+const plainCreatureCache = new Map<string, CardDefinition | null>();
 
-/** The attacker a mass pump saves from the base creature's block
- *  ({@link pumpTurnsTheBlock}): the base creature when it is one, else the
- *  first plain catalogue creature by name (a card a spec can place by name).
- *  `null` when no body is — a pump of power alone turns no block. Cached by
- *  the pumps: the registry scan is the cost. */
-function pumpedAttacker(pumps: readonly OwnMassPump[]): CardDefinition | null {
-    const base = tryGetCardByName(BASE_CREATURE);
-    if (base === null || typeof base.power !== "number") return null;
-    const blockerPower = base.power;
-    if (pumpTurnsTheBlock(pumps, base, blockerPower)) return base;
-    const key = JSON.stringify(pumps);
-    const cached = pumpedAttackerCache.get(key);
+/** The first plain catalogue creature by name (a card a spec can place by
+ *  name, no defender) that `accepts` takes, or `null`. Cached under `key`,
+ *  which must name everything `accepts` reads: the registry scan is the
+ *  cost. */
+function firstPlainCreature(
+    key: string,
+    accepts: (def: CardDefinition) => boolean
+): CardDefinition | null {
+    const cached = plainCreatureCache.get(key);
     if (cached !== undefined) return cached;
     let found: CardDefinition | null = null;
     // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
@@ -674,11 +671,25 @@ function pumpedAttacker(pumps: readonly OwnMassPump[]): CardDefinition | null {
         if (def.id.startsWith(SWEEP_ID_PREFIX)) continue;
         if (tryGetCardByName(def.name)?.id !== def.id) continue;
         if (plainRank(def) !== 0) continue;
-        if (!pumpTurnsTheBlock(pumps, def, blockerPower)) continue;
+        if (!accepts(def)) continue;
         if (found === null || def.name < found.name) found = def;
     }
-    pumpedAttackerCache.set(key, found);
+    plainCreatureCache.set(key, found);
     return found;
+}
+
+/** The attacker a mass pump saves from the base creature's block
+ *  ({@link pumpTurnsTheBlock}): the base creature when it is one, else the
+ *  first plain catalogue creature by name. `null` when no body is — a pump of
+ *  power alone turns no block. */
+function pumpedAttacker(pumps: readonly OwnMassPump[]): CardDefinition | null {
+    const base = tryGetCardByName(BASE_CREATURE);
+    if (base === null || typeof base.power !== "number") return null;
+    const blockerPower = base.power;
+    if (pumpTurnsTheBlock(pumps, base, blockerPower)) return base;
+    return firstPlainCreature(`pump:${JSON.stringify(pumps)}`, (def) =>
+        pumpTurnsTheBlock(pumps, def, blockerPower)
+    );
 }
 
 /**
@@ -900,6 +911,101 @@ export function sorceryLifeGainRace(
             },
         ],
         life: { me: 1, opp: LIFE_GAIN_RACE_OPP_LIFE },
+    };
+}
+
+/** A tap sweep of the spell script: the filter its `forEach` members match,
+ *  and whether the holder's own creatures are among them (no `controller`:
+ *  every player's battlefield). */
+type TapSweep = {
+    readonly filter: PermanentFilter | undefined;
+    readonly reachesHolder: boolean;
+};
+
+/** Does `node` tap the `forEach`'s iterated permanent (`$each`)? */
+function tapsEach(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(tapsEach);
+    if (node === null || typeof node !== "object") return false;
+    const record = node as Record<string, unknown>;
+    return (
+        (record.op === "tapUntap" &&
+            record.action === "tap" &&
+            (record.target as { ref?: unknown } | undefined)?.ref ===
+                "$each") ||
+        Object.values(record).some(tapsEach)
+    );
+}
+
+/** CR 701.26a — the tap sweeps in the SPELL script: each `forEach` over a
+ *  battlefield that is every player's or the opponent's, whose body taps the
+ *  iterated permanent, and whose filter {@link pumpFilter} reads. */
+function tapSweeps(def: CardDefinition): TapSweep[] {
+    const found: TapSweep[] = [];
+    const visit = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(visit);
+        if (node === null || typeof node !== "object") return;
+        const record = node as Record<string, unknown>;
+        const select = record.select as EffectForEachSelector | undefined;
+        if (
+            record.op === "forEach" &&
+            select?.set === "permanents" &&
+            (select.controller === undefined ||
+                select.controller === "opponent") &&
+            tapsEach(record.effects)
+        ) {
+            const filter = pumpFilter(select.filter);
+            if (filter !== null)
+                found.push({
+                    filter,
+                    reachesHolder: select.controller === undefined,
+                });
+        }
+        Object.values(record).forEach(visit);
+    };
+    visit(def.effects);
+    return found;
+}
+
+/**
+ * The race a sorcery that taps creatures en masse is posed in. A tap is worth
+ * something only before the attack it clears (CR 509.1a: a blocker must be
+ * untapped), and the creatures untap in their controller's next untap step;
+ * on the generated board (level bodies, a full life total) the sweep taps the
+ * holder's attackers with the opponent's blockers, and the Bot rightly keeps
+ * the card. Here the holder has an attacker the sweep leaves untapped (a
+ * plain creature its filter does not admit, when the holder's side is swept
+ * too), every opposing creature is one it taps, and the opponent is at as
+ * much life as that attacker's power: blocked without the card, lethal with
+ * it. `null` when `def` is not such a sorcery, when a creature in
+ * `opposingCreatures` (the position's own opposing bodies) escapes every
+ * sweep, or when no plain creature escapes it.
+ */
+export function sorceryTapSweepRace(
+    def: CardDefinition,
+    opposingCreatures: readonly string[]
+): { cards: ScenarioCard[]; life: { opp: number } } | null {
+    if (!def.types.includes("Sorcery")) return null;
+    const sweeps = tapSweeps(def);
+    if (sweeps.length === 0) return null;
+    const tapped = (body: CardDefinition): boolean =>
+        sweeps.some((s) => admits(s.filter, body));
+    for (let i = 0; i < opposingCreatures.length; i++) {
+        const body = tryGetCardByName(opposingCreatures[i]);
+        if (body === null || !tapped(body)) return null;
+    }
+    const escapes = (body: CardDefinition): boolean =>
+        typeof body.power === "number" &&
+        body.power > 0 &&
+        !sweeps.some((s) => s.reachesHolder && admits(s.filter, body));
+    const base = tryGetCardByName(BASE_CREATURE);
+    const attacker =
+        base !== null && escapes(base)
+            ? base
+            : firstPlainCreature(`tap:${JSON.stringify(sweeps)}`, escapes);
+    if (attacker === null || typeof attacker.power !== "number") return null;
+    return {
+        cards: [{ name: attacker.name, owner: "me", zone: "battlefield" }],
+        life: { opp: attacker.power },
     };
 }
 

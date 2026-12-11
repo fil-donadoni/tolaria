@@ -92,6 +92,7 @@ import {
     etbAbilityScripts,
     sorceryLifeGainRace,
     sorceryPumpRace,
+    sorceryTapSweepRace,
     targetPose,
     wantsGraveyardThisTurn,
 } from "./botReachTarget";
@@ -1261,7 +1262,12 @@ export function botReachSpec(
             zone: "battlefield",
         });
     const cost = costPose(def);
-    const race = sorceryPumpRace(def) ?? sorceryLifeGainRace(def);
+    const race =
+        sorceryPumpRace(def) ??
+        sorceryLifeGainRace(def) ??
+        // The opposing bodies every position seeds: what a tap sweep must
+        // tap for the holder's attacker to go unblocked.
+        sorceryTapSweepRace(def, [FILLER_CREATURE, FILLER_ARTIFACT]);
     // The holder's lands so far — the mana a tutored card is cast with.
     const holderLands = cards.flatMap((c) =>
         c.owner === "me" &&
