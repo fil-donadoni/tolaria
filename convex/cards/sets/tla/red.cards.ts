@@ -211,3 +211,40 @@ export const theLegendOfRoku = defineCard(() => ({
         ],
     },
 }));
+
+// Firebending Lesson — {R} Instant — Lesson, TLA. "Kicker {4} (You may pay an
+// additional {4} as you cast this spell.) Firebending Lesson deals 2 damage to
+// target creature. If this spell was kicked, it deals 5 damage to that creature
+// instead."
+//
+// CR 702.33a/d Kicker: the {4} is an additional cost and paying it makes the
+// spell "kicked". The target is the same either way; only the amount differs,
+// so the effect branches on `{ kickerCount: true } >= 1` (Burst Lightning's
+// shape) over the one declared target, CR 120.3 damage.
+// hand-tail: {self} deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead. (#11563)
+export const firebendingLesson = defineCard(() => ({
+    id: "fa940e68-010e-4b68-be8a-555d7068f7b4",
+    name: "Firebending Lesson",
+    rarity: "common",
+    oracleText:
+        "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nFirebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.",
+    manaCost: { R: 1 },
+    types: ["Instant"],
+    subtypes: ["Lesson"],
+    kickers: [
+        {
+            id: "kicker",
+            description: "Kicker {4}",
+            mana: { X: 4 },
+        },
+    ],
+    targetRequirement: { type: "Creature", count: 1 },
+    effects: [
+        {
+            op: "if",
+            predicate: { left: { kickerCount: true }, op: "ge", right: 1 },
+            then: [{ op: "dealDamage", amount: 5, to: { target: 0 } }],
+            else: [{ op: "dealDamage", amount: 2, to: { target: 0 } }],
+        },
+    ],
+}));
