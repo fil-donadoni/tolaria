@@ -372,3 +372,37 @@ step.
   and these bodies live in `game.ts` mutation handlers, which the resume
   dispatcher cannot import. That work is issue #12203, which the `tracked-by`
   marker in `gre/replacements.ts` now names.
+
+## Amendment IX — a mana ability's own cost paid at a tap (2026-12-11, issue #12203)
+
+Amendment VIII left a mana ability's own cost paid inline outside a unit. Now
+the player who pays it is asked at the two taps the player chooses: the
+priority tap (`tapUntap`) and the cast payment tap (`tapForPayment`). The cost
+is a sacrifice, a discard, life or a counter put on (CR 605.3b: Lotus Petal,
+Black Lotus, Lion's Eye Diamond, a Treasure).
+
+- **The tap parks, it does not get a commit of its own.** The inline branches
+  live in `game.ts` mutation handlers, which the resume dispatcher cannot
+  import. The non-stack park the filtered give-up costs already use
+  (`beginNonStackFilterCostActivation`, `pendingActivation.resolveWithoutStack`)
+  keeps the activation, and its commit is the `activation` cost unit
+  (Amendment VII). So the park suspends before anything is paid, and the
+  answer re-runs it. The resumed commit re-tries the pending cast, so a cast
+  whose last mana came from the parked source commits.
+- **Probed before it parks** (`parkManaAbilityOwingCostChoice`). The tap parks
+  only when a probe of the park on a clone finds an open choice. Otherwise it
+  pays inline as before and keeps the untap refund (CR 106.4) that a park gives
+  up (`manaCommitted`).
+- **The park carries the delayed-trigger rider.** The non-stack commit now arms
+  `armsDelayedTriggerOnTap` (Barbed Sextant's draw at the next upkeep, CR
+  603.7a) when the activation tapped or sacrificed its source. The other
+  inline-only riders (self-damage, depletion counter, stackless Effect Script)
+  are on no card with an event-raising cost leg.
+- **Still outside.** Three taps keep the conservative order. A tap paying for a
+  parked activation (`tapForActivationPayment`) cannot park, because
+  `pendingActivation` holds one activation and that one is already there. A tap
+  paying the attack mana tax gets no tax re-check after the resume. An auto-tap
+  plan sacrifices Treasures inside a batch loop. That work is issue #12325,
+  which the `tracked-by` marker in `gre/replacements.ts` now names. A mana
+  ability paid inside a may-pay window stays conservative by design (Amendment
+  VII).

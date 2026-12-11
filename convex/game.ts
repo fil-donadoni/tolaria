@@ -2733,6 +2733,10 @@ function inlineManaAbilityOutput(
  *  Goblin", "Discard a card"), opening the SAME cost-pick window the stack
  *  activation path opens and committing inline once it is answered.
  *
+ *  Also the park of a mana ability whose own cost owes its payer a CR 616.1
+ *  replacement-order choice ({@link parkManaAbilityOwingCostChoice}): the
+ *  commit is the activation cost unit, which suspends before paying.
+ *
  *  This is the whole of the engine gap the issue closes. A mana ability
  *  resolves immediately (CR 605.3b), so before this every non-stack entry point
  *  had to pay its cost inline — and none of them could, because a FILTER names
