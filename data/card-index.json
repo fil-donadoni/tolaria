@@ -35810,6 +35810,14 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Firebending Lesson",
+        "scryfallId": "fa940e68-010e-4b68-be8a-555d7068f7b4",
+        "oracleId": "a9282f91-638e-414b-8b3d-9a99e30aec96",
+        "firstSet": "tla",
+        "firstPrintId": "fa940e68-010e-4b68-be8a-555d7068f7b4",
+        "firstPrintSet": "tla"
+    },
+    {
         "name": "Fireblast",
         "scryfallId": "b1eb5b2c-1f02-48a6-a287-88eb189d6780",
         "oracleId": "9dd7f27a-e862-47d7-9158-034cf4d353b8",
