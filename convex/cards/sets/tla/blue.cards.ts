@@ -5,7 +5,6 @@
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { cardsPutIntoLibraryTrigger } from "../../abilities/triggers/cardsPutIntoLibraryTrigger";
 import { librarySearchedTrigger } from "../../abilities/triggers/librarySearchedTrigger";
 import { SPIRIT_SPIRITS_ONLY_COMBAT_TOKEN } from "../../sharedTokens";
@@ -271,7 +270,7 @@ export const accumulateWisdom = defineCard(() => ({
 // spells you cast cost {1} less to cast as long as there are three or more
 // Lesson cards in your graveyard."
 //
-// Ability 1 is a CR 701.26a tap trigger (`tappedTrigger`, scope "self") whose
+// Ability 1 is a CR 701.26a tap trigger (tapped head, scope "self") whose
 // body is the standard CR 121.1 draw then CR 701.9 discard loot, as a
 // `choose-hand-card` pick + `discard` (the same pair Bazaar of Baghdad uses).
 // Ability 2 is a CR 601.2f cost reduction gated by a CR 611.3a "as long as"
@@ -292,12 +291,12 @@ export const granGran = defineCard(() => ({
     subtypes: ["Human", "Peasant", "Ally"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "gran-gran-tap-loot",
             oracleText:
                 "Whenever Gran-Gran becomes tapped, draw a card, then discard a card.",
-            scope: "self",
+            head: { kind: "tapped", scope: "self" },
             effects: [
                 { op: "draw", player: "controller", count: 1 },
                 {
@@ -315,7 +314,7 @@ export const granGran = defineCard(() => ({
                     cards: { ref: "$discard" },
                 },
             ],
-        }),
+        },
     ],
     staticEffects: [
         {
