@@ -277,6 +277,10 @@ export type SpecDraft = {
     energy: SeatPairDraft;
     /** CR 305.2 (issue #3446) — lands already played this turn, per seat. */
     landsPlayed: SeatPairDraft;
+    /** CR 305.2 / 305.1 — the resolved-effect extra land drops and the
+     *  "can't play lands this turn" lock, per seat. */
+    extraLandDropsThisTurn: SeatPairDraft;
+    cannotPlayLandsThisTurn: SeatFlagPairDraft;
     /** CR 601.2i / 118.9 (issue #3449) — what each seat has already cast:
      *  this turn, and this game (the latter gates Once Upon a Time's free
      *  cast, so it is legality, not flavour). */
@@ -340,6 +344,8 @@ export function emptySpecDraft(): SpecDraft {
         experience: { ...EMPTY_SEAT_PAIR },
         energy: { ...EMPTY_SEAT_PAIR },
         landsPlayed: { ...EMPTY_SEAT_PAIR },
+        extraLandDropsThisTurn: { ...EMPTY_SEAT_PAIR },
+        cannotPlayLandsThisTurn: { ...EMPTY_SEAT_FLAG_PAIR },
         spellsCastThisTurn: { ...EMPTY_SEAT_PAIR },
         spellsCastThisGame: { ...EMPTY_SEAT_PAIR },
         stormCount: "",
@@ -400,6 +406,10 @@ export function specToDraft(spec: ScenarioSpec | null): SpecDraft {
     draft.experience = seatPairToDraft(spec.experience);
     draft.energy = seatPairToDraft(spec.energy);
     draft.landsPlayed = seatPairToDraft(spec.landsPlayed);
+    draft.extraLandDropsThisTurn = seatPairToDraft(spec.extraLandDropsThisTurn);
+    draft.cannotPlayLandsThisTurn = seatFlagPairToDraft(
+        spec.cannotPlayLandsThisTurn
+    );
     draft.spellsCastThisTurn = seatPairToDraft(spec.spellsCastThisTurn);
     draft.spellsCastThisGame = seatPairToDraft(spec.spellsCastThisGame);
     if (spec.stormCount !== undefined)
@@ -502,6 +512,10 @@ export function draftToSpec(draft: SpecDraft): Omit<ScenarioSpec, "cards"> {
     if (energy) spec.energy = energy;
     const landsPlayed = seatPairFromDraft(draft.landsPlayed);
     if (landsPlayed) spec.landsPlayed = landsPlayed;
+    const extraDrops = seatPairFromDraft(draft.extraLandDropsThisTurn);
+    if (extraDrops) spec.extraLandDropsThisTurn = extraDrops;
+    const landsLocked = seatFlagPairFromDraft(draft.cannotPlayLandsThisTurn);
+    if (landsLocked) spec.cannotPlayLandsThisTurn = landsLocked;
     const castThisTurn = seatPairFromDraft(draft.spellsCastThisTurn);
     if (castThisTurn) spec.spellsCastThisTurn = castThisTurn;
     const castThisGame = seatPairFromDraft(draft.spellsCastThisGame);

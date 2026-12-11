@@ -16159,6 +16159,21 @@ export const debugSetupScenario = mutation({
                 opp: v.optional(v.number()),
             })
         ),
+        /** CR 305.2 / 305.1 — the turn-scoped land-play grants and locks a
+         *  resolved effect left behind (Explore's extra drop, Turf Wound's
+         *  "can't play lands"). Same lock-step rule as `landsPlayed`. */
+        extraLandDropsThisTurn: v.optional(
+            v.object({
+                me: v.optional(v.number()),
+                opp: v.optional(v.number()),
+            })
+        ),
+        cannotPlayLandsThisTurn: v.optional(
+            v.object({
+                me: v.optional(v.boolean()),
+                opp: v.optional(v.boolean()),
+            })
+        ),
         /** CR 601.2i / 118.9 (issue #3449, PRD #3397) — what each seat has
          *  already CAST: spells this turn (the per-player counterpart of the
          *  storm tally, read by "a player's second spell each turn") and
