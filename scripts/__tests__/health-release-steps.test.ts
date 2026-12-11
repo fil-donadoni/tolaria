@@ -99,6 +99,8 @@ beforeEach(async () => {
     fs.writeFileSync(
         path.join(primary, "fake-download.ts"),
         `require("fs").appendFileSync(process.env.DOWNLOAD_RUNS, "ran\\n");
+// Another health run replacing the record mid-browser-step (issue #12398).
+if (process.env.CLOBBER_LAST) require("fs").writeFileSync(process.env.CLOBBER_LAST, JSON.stringify({ sha: "b".repeat(40), status: "running", startedAt: new Date().toISOString() }));
 process.stdout.write(process.env.FAKE_DOWNLOAD_OUTPUT ?? "");
 process.exit(Number(process.env.FAKE_DOWNLOAD_EXIT ?? "0"));
 `
@@ -133,7 +135,8 @@ const healthDir = () => path.join(primary, ".claude", "telemetry", "health");
 const tipSha = () => git(["rev-parse", "HEAD"], primary);
 
 const childEnv = (
-    download: { exit: number; output?: string } = { exit: 0 }
+    download: { exit: number; output?: string } = { exit: 0 },
+    extra?: Record<string, string>
 ): NodeJS.ProcessEnv => {
     const env: NodeJS.ProcessEnv = {
         ...withoutCorpusExclusion(),
@@ -142,6 +145,7 @@ const childEnv = (
         OFFLINE_RAN: path.join(tmp, "offline-ran.txt"),
         DOWNLOAD_RUNS: path.join(tmp, "download-runs.txt"),
         UI_RUNS: path.join(tmp, "ui-runs.txt"),
+        ...(extra ?? {}),
         FAKE_DOWNLOAD_EXIT: String(download.exit),
         FAKE_DOWNLOAD_OUTPUT: download.output ?? "",
     };
@@ -153,12 +157,13 @@ const childEnv = (
 /** One `health-main` run, the fake download exiting `download.exit`. */
 async function run(
     argv: string[],
-    download: { exit: number; output?: string }
+    download: { exit: number; output?: string },
+    extra?: Record<string, string>
 ): Promise<{ code: number | null; out: string }> {
     return await new Promise((resolve) => {
         const child = spawn("bun", argv, {
             cwd: primary,
-            env: childEnv(download),
+            env: childEnv(download, extra),
         });
         let out = "";
         child.stdout.on("data", (c) => (out += c));
@@ -175,8 +180,16 @@ async function run(
 const batch = (download: { exit: number; output?: string }) =>
     run([HEALTH_MAIN, `--branch=${BASE_BRANCH}`, "--under-lock"], download);
 /** What `release` runs (`HEALTH_GATE_ARGS` in `release.ts`). */
-const release = (download: { exit: number; output?: string }) =>
-    run([HEALTH_MAIN, `--branch=${BASE_BRANCH}`, "--release"], download);
+const release = (
+    download: { exit: number; output?: string },
+    extra?: Record<string, string>,
+    more: string[] = []
+) =>
+    run(
+        [HEALTH_MAIN, `--branch=${BASE_BRANCH}`, "--release", ...more],
+        download,
+        extra
+    );
 
 const lastJson = () =>
     JSON.parse(fs.readFileSync(path.join(healthDir(), "last.json"), "utf8"));
@@ -196,6 +209,130 @@ const lines = (file: string) =>
 const downloadRuns = () => lines("download-runs.txt").length;
 const uiRuns = () => lines("ui-runs.txt");
 const offlineRan = () => fs.existsSync(path.join(tmp, "offline-ran.txt"));
+
+describe("a release's offline GREEN is durable before its browser steps (issue #12398)", () => {
+    const storedHealth = (sha: string) =>
+        gh.statuses(sha).filter((st) => st.context === "health");
+
+    it("an INFRA browser step leaves the offline GREEN on the store, and the next release runs only the browser step", async () => {
+        const cut = await release({ exit: 2, output: "sign-in failed" });
+        expect(cut.code, cut.out).toBe(1);
+        // INFRA never overwrites a GREEN: what the store keeps is the
+        // offline half, marked as owing its browser step.
+        const [newest] = storedHealth(tipSha());
+        expect(newest).toMatchObject({ state: "success" });
+        expect(newest.description).toMatch(/^GREEN .*browser: owed/);
+
+        fs.rmSync(path.join(healthDir(), "last.json"));
+        fs.rmSync(path.join(tmp, "offline-ran.txt"));
+        const r = await release({ exit: 0 });
+        expect(r.code, r.out).toBe(0);
+        expect(offlineRan()).toBe(false);
+        expect(downloadRuns()).toBe(2);
+        expect(storedHealth(tipSha())[0].description).toMatch(
+            /^GREEN .*browser: green/
+        );
+    }, 240_000);
+
+    it("survives another run replacing last.json mid-browser-step: the next release runs only the browser step", async () => {
+        const first = await release(
+            { exit: 0 },
+            { CLOBBER_LAST: path.join(healthDir(), "last.json") }
+        );
+        expect(first.code, first.out).toBe(1);
+        expect(first.out).toMatch(/record was replaced/);
+        // The offline half is on the store, but it is no release verdict.
+        expect(storedHealth(tipSha())[0].description).toMatch(
+            /^GREEN .*browser: owed/
+        );
+        fs.rmSync(path.join(healthDir(), "last.json"));
+        fs.rmSync(path.join(tmp, "offline-ran.txt"));
+        const r = await release({ exit: 0 });
+        expect(r.code, r.out).toBe(0);
+        expect(offlineRan()).toBe(false);
+        expect(lastJson()).toMatchObject({ status: "green", browser: "green" });
+    }, 240_000);
+});
+
+describe("a live release gate's record is not replaced by another run (issue #12398)", () => {
+    const releaseRecord = (ageMs: number) => ({
+        sha: "c".repeat(40),
+        status: "running",
+        startedAt: new Date(Date.now() - ageMs).toISOString(),
+        release: true,
+    });
+
+    it("a batch run on another sha skips with a printed reason and leaves the record alone", async () => {
+        const rec = releaseRecord(10 * 60_000);
+        fs.writeFileSync(
+            path.join(healthDir(), "last.json"),
+            JSON.stringify(rec)
+        );
+        const r = await batch({ exit: 0 });
+        expect(r.code, r.out).toBe(0);
+        expect(r.out).toMatch(
+            /release gate on cccccccc holds the health record/
+        );
+        expect(offlineRan()).toBe(false);
+        expect(lastJson()).toEqual(rec);
+    }, 120_000);
+
+    it("a release record past the stale threshold belongs to a dead run: the batch run gates", async () => {
+        fs.writeFileSync(
+            path.join(healthDir(), "last.json"),
+            JSON.stringify(releaseRecord(3 * 60 * 60_000))
+        );
+        const r = await batch({ exit: 0 });
+        expect(r.code, r.out).toBe(0);
+        expect(offlineRan()).toBe(true);
+        expect(lastJson()).toMatchObject({ sha: tipSha(), status: "green" });
+    }, 120_000);
+});
+
+describe("release --sha: the browser step on an already-proven sha behind the tip (issue #12398)", () => {
+    it("a stored GREEN on the older sha runs only the browser step, on that sha", async () => {
+        const proven = tipSha();
+        fs.writeFileSync(path.join(primary, "moved.txt"), "moved\n");
+        git(["add", "moved.txt"], primary);
+        commit("moved");
+        git(["push", "-q", "origin", BASE_BRANCH], primary);
+        gh.seed(proven, {
+            state: "success",
+            context: "health",
+            description: "GREEN · - · other-machine",
+        });
+        const r = await release({ exit: 0 }, undefined, [`--sha=${proven}`]);
+        expect(r.code, r.out).toBe(0);
+        expect(offlineRan()).toBe(false);
+        expect(downloadRuns()).toBe(1);
+        expect(lastJson()).toMatchObject({
+            sha: proven,
+            status: "green",
+            browser: "green",
+        });
+    }, 120_000);
+
+    it("with no stored GREEN, the sha is gated in full", async () => {
+        const proven = tipSha();
+        fs.writeFileSync(path.join(primary, "moved.txt"), "moved\n");
+        git(["add", "moved.txt"], primary);
+        commit("moved");
+        git(["push", "-q", "origin", BASE_BRANCH], primary);
+        const r = await release({ exit: 0 }, undefined, [`--sha=${proven}`]);
+        expect(r.code, r.out).toBe(0);
+        expect(offlineRan()).toBe(true);
+        expect(lastJson()).toMatchObject({ sha: proven, browser: "green" });
+    }, 120_000);
+
+    it("is release's flag: health-main refuses it without --release", () => {
+        const r = spawnSync(
+            "bun",
+            [HEALTH_MAIN, `--branch=${BASE_BRANCH}`, `--sha=${tipSha()}`],
+            { cwd: primary, encoding: "utf8", timeout: 60_000, env: childEnv() }
+        );
+        expect(r.status, r.stderr).toBe(2);
+    }, 120_000);
+});
 
 describe("browserStepsOwed — when --release runs only the browser steps (issue #6143)", () => {
     const tip = "a".repeat(40);
@@ -476,19 +613,7 @@ describe("release runs check:game-download, never a check:ui walk (issue #6143)"
         expect(offlineRan()).toBe(true);
     }, 240_000);
 
-    it("an infra browser step under a standing RED keeps the red record the marker names", async () => {
-        const red = {
-            sha: "0".repeat(40),
-            status: "red",
-            startedAt: new Date(Date.now() - 60_000).toISOString(),
-            finishedAt: new Date(Date.now() - 30_000).toISOString(),
-            failedStep: "test",
-            log: "/somewhere/red.log",
-        };
-        fs.writeFileSync(
-            path.join(healthDir(), "last.json"),
-            JSON.stringify(red)
-        );
+    it("an infra browser step after the offline gates passed over a standing RED: the offline GREEN supersedes the RED, as batch health's does (issue #12398)", async () => {
         gh.seed(tipSha(), {
             state: "failure",
             context: "health",
@@ -496,8 +621,16 @@ describe("release runs check:game-download, never a check:ui walk (issue #6143)"
         });
         const r = await release({ exit: 2, output: "sign-in failed" });
         expect(r.code, r.out).toBe(1);
-        expect(lastJson()).toEqual(red);
-        expect(redMarker()).toBe(true);
+        // The fresh offline pass is the newest word on the sha; the INFRA
+        // at the browser step never overwrites it.
+        expect(
+            gh.statuses(tipSha()).find((st) => st.context === "health")?.state
+        ).toBe("success");
+        expect(lastJson()).toMatchObject({
+            status: "infra",
+            offline: "green",
+            browser: "infra",
+        });
     }, 120_000);
 
     it("refuses the retired --ui-all and --phase=, and --release under a caller's hold", () => {
