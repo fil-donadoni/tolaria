@@ -402,7 +402,7 @@ const FIELD_FAMILY_RULES: readonly (readonly [string, RegExp])[] = [
     ],
     [
         "mid-flight choices and queues",
-        /^pending|^queued|pending$|priorityAfter|stagedEntries|replacementOrder|suspendedCost|castWindow|capturedBindings/i,
+        /^pending|^queued|^funded|pending$|priorityAfter|stagedEntries|replacementOrder|suspendedCost|castWindow|capturedBindings/i,
     ],
     [
         "damage prevention, redirection and regeneration",
