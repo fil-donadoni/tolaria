@@ -369,15 +369,15 @@ function satisfiesLandClauses(
 }
 
 /** The land a land requirement is posed with: the first of
- *  {@link LAND_TARGET_CANDIDATES} it admits, else {@link TARGET_LAND} (a
- *  requirement none of them meets — a nonbasic land type — stays unposed). */
-function landFor(req: TargetRequirement): string {
+ *  {@link LAND_TARGET_CANDIDATES} it admits, or `null` when none does (a
+ *  nonbasic land type: the requirement stays unposed). */
+function landFor(req: TargetRequirement): string | null {
     for (let i = 0; i < LAND_TARGET_CANDIDATES.length; i++) {
         const name = LAND_TARGET_CANDIDATES[i];
         const def = tryGetCardByName(name);
         if (def && satisfiesLandClauses(def, req)) return name;
     }
-    return TARGET_LAND;
+    return null;
 }
 
 /** Does every basic land admit `req`? Then the holder's own lands — basics of
@@ -408,11 +408,16 @@ function landPose(
     modeId: string | undefined
 ): TargetPose {
     const owner = favoursItsTarget(def, req, modeId) ? "me" : "opp";
+    const land = landFor(req);
+    // The opponent's side keeps its historical Forest when no candidate fits;
+    // the holder's gains no land it cannot enchant or target.
+    const name = owner === "opp" ? (land ?? TARGET_LAND) : land;
     const posed = owner === "opp" || !admitsEveryBasic(req);
     return {
-        cards: posed
-            ? [{ name: landFor(req), owner, zone: "battlefield" }]
-            : [],
+        cards:
+            posed && name !== null
+                ? [{ name, owner, zone: "battlefield" }]
+                : [],
         omitToughnessBoost: false,
         position: {},
     };
