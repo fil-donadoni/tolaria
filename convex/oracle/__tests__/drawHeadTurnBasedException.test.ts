@@ -184,12 +184,12 @@ describe("draw head, turn-based draw excepted — refused neighbours (ADR 0105 �
     it.each([
         // The plain draw head is another cluster's (issue #8494).
         ["the plain opponent draw", "Whenever an opponent draws a card"],
-        // CR 500.1 — a turn, not the draw step's turn-based draw (Troi).
+        // A turn, not the draw step's turn-based draw (Troi).
         [
             "a draw during your turn",
             "Whenever an opponent draws a card during your turn",
         ],
-        // CR 121.1 — an ordinal of the turn's draws (Faerie Mastermind), not
+        // An ordinal of the turn's draws (Faerie Mastermind), not
         // the turn-based draw.
         [
             "the second card each turn",
