@@ -28,14 +28,12 @@ export const BOT_PIN_TESTS = [
     "convex/gre/__tests__/evaluateManaCensus.bot.test.ts",
 ] as const;
 
-/** The Weight Fit's reproducibility guard (ADR 0124 §3): byte-exact, never
- *  re-recorded by hand — `bot:refit` writes the literal it demands. */
+/** The Weight Fit's test file (ADR 0124 §3): its fit-contract half reads the
+ *  weights, so the noise guard exempts it. */
 export const WEIGHT_FIT_TEST = "convex/gre/ai/__tests__/weightFit.bot.test.ts";
-export const WEIGHT_FIT_FILTER = "reproduces DEFAULT_EVAL_WEIGHTS";
 
 /** The fitted weights — the one artefact fitted FROM the Verdict Lock, so the
- *  one a refit without the corpus reader key cannot rebuild (`refitPlan`'s
- *  `corpusExcluded` branch keeps it at its committed bytes). */
+ *  one only the refit rebuilds, the only reader of the private pack. */
 export const FITTED_WEIGHTS_PATH = "convex/gre/ai/fittedEvalWeights.ts";
 
 /** Every file a refit writes — the fitted weights (`EVAL_WEIGHTS_PATH`) and
@@ -103,14 +101,9 @@ export const RECORD_PINS_STEP: RefitStep = {
     onFail: "a pin test failed while recording — a fixture may be half-written",
 };
 
-/** The weights guard, then every pin, asserting. */
+/** Every pin, asserting. The weights have no guard of their own: the fit
+ *  step IS their only check, and the only reader of the private pack. */
 export const VERIFY_STEPS: readonly RefitStep[] = [
-    {
-        id: "weights-guard",
-        argv: [...VITEST_BOT, WEIGHT_FIT_TEST, "-t", WEIGHT_FIT_FILTER],
-        env: {},
-        onFail: "DEFAULT_EVAL_WEIGHTS is not the fit of the committed verdicts",
-    },
     {
         id: "pins-guard",
         argv: [...VITEST_BOT, ...BOT_PIN_TESTS],
@@ -123,15 +116,11 @@ export const VERIFY_STEPS: readonly RefitStep[] = [
  * The steps `bot:refit` runs for `args`: `--check` verifies only; `--derive`
  * writes only — the derived-state writers' mode (issue #7653): a recorded pin
  * is its own assertion, so the verify half would re-run what was just
- * written. `corpusExcluded` (the hosted advisory lane, issue #5675: no reader
- * key for the Verdict Lock's pack) drops the weight fit from `--derive` — it
- * would fit the registry alone and write a vector the lock disowns — so the
- * pins are recorded over the committed weights; the guard skips there too.
+ * written. The weight fit reads the Verdict Lock's pack
+ * and fails loudly when it is unreadable — the refit is the pack's only
+ * reader (ADR 0191 §3).
  */
-export function refitPlan(
-    args: readonly string[],
-    opts: { readonly corpusExcluded?: boolean } = {}
-): readonly RefitStep[] {
+export function refitPlan(args: readonly string[]): readonly RefitStep[] {
     const unknown = args.filter((a) => a !== "--check" && a !== "--derive");
     if (unknown.length > 0) {
         throw new Error(`bot:refit: unknown argument ${unknown.join(" ")}`);
@@ -139,9 +128,6 @@ export function refitPlan(
     if (args.includes("--check") && args.includes("--derive"))
         throw new Error("bot:refit: --check and --derive are exclusive");
     if (args.includes("--check")) return VERIFY_STEPS;
-    if (args.includes("--derive"))
-        return opts.corpusExcluded === true
-            ? [RECORD_PINS_STEP]
-            : [FIT_WRITE_STEP, RECORD_PINS_STEP];
+    if (args.includes("--derive")) return [FIT_WRITE_STEP, RECORD_PINS_STEP];
     return [FIT_WRITE_STEP, RECORD_PINS_STEP, ...VERIFY_STEPS];
 }

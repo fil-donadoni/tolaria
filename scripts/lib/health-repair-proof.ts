@@ -30,26 +30,19 @@
  * could not be read, a RED a proof run itself wrote (the trust would chain),
  * a RED at a step the run does not know, a tip that does not descend from
  * the RED, a lineage with no RED, a failing file the tip neither has nor
- * deleted nor renamed, and any fact that could not be read. A RED a
- * GitHub-hosted run wrote skipped the committed-corpus tests
- * (`corpusExcluded`): those files join the proof.
- *
+ * deleted nor renamed, and any fact that could not be read. *
  * Everything that decides is pure (`repairProofPlan`, `declaredRepairAmong`,
  * `resolveMovedFiles`, `runRepairProof` over injected effects);
- * `tipMergesDeclaredRepair`, `fileMovesBetween` and `corpusTestFiles` are the
+ * `tipMergesDeclaredRepair`, and `fileMovesBetween` are the
  * I/O, each total.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { readsLockedCorpus } from "./corpus-exclusion";
 import {
     baseStepName,
     bisectTests,
     prOfSubject,
     probeCommands,
     remainingGates,
-    runnerClass,
     sharedWorkerProjects,
     testKey,
     vitestCommands,
@@ -71,8 +64,7 @@ export interface RedRecord {
     /** How many more failing files the description had no room for (issue
      *  #7656): with no evidence to read them from, the list is partial. */
     testsMore?: number;
-    /** The machine that wrote it (`machineName()`): a GitHub-hosted RED
-     *  skipped the corpus tests. */
+    /** The machine that wrote it (`machineName()`). */
     machine?: string;
     /** A RED a repair proof run wrote (`Verdict.proof`): its own run passed
      *  nothing the next proof could trust. */
@@ -101,8 +93,6 @@ export type RepairProofPlan =
           /** The steps the RED's run never reached, in the run's order:
            *  `test`'s later suites by name, then the steps after `test`. */
           unreached: string[];
-          /** The corpus tests a hosted RED's run skipped ride in `files`. */
-          corpus: boolean;
       }
     /** The full gate: the RED's evidence cannot stand in for it. */
     | { kind: "full"; reason: string };
@@ -129,10 +119,6 @@ export function repairProofPlan(input: {
     /** The run's offline steps in order
      *  (`splitHealthGates(HEALTH_SCRIPTS).offline`). */
     offline: readonly string[];
-    /** The test files that read the locked corpus (`corpusTestFiles`):
-     *  skipped by a GitHub-hosted RED's run, so owed by its repair's proof.
-     *  Asked only when a RED is hosted. */
-    corpusTests: () => readonly string[];
 }): RepairProofPlan {
     const { reds, offline } = input;
     if (reds.length === 0) return { kind: "full", reason: "no RED stands" };
@@ -141,7 +127,6 @@ export function repairProofPlan(input: {
     const projects = new Set<string>();
     const unreached = new Set<string>();
     let step: string | undefined;
-    let hosted = false;
     for (const red of reds) {
         const full = (why: string): RepairProofPlan => ({
             kind: "full",
@@ -183,14 +168,6 @@ export function repairProofPlan(input: {
         // The earliest failed step in the run's order names the files' run.
         if (step === undefined || offline.indexOf(own) < offline.indexOf(step))
             step = own;
-        if (runnerClass(red.machine) === "github-hosted") hosted = true;
-    }
-    const corpusFiles = hosted ? input.corpusTests() : [];
-    const corpus = corpusFiles.length > 0;
-    for (const f of corpusFiles) {
-        files.add(f);
-        const t = { file: f };
-        tests.set(testKey(t), t);
     }
     // The run's order: `test` expanded into its chain.
     const canonical = offline
@@ -203,19 +180,16 @@ export function repairProofPlan(input: {
         projects: [...projects].sort(),
         step: step ?? "test",
         unreached: canonical.filter((s) => unreached.has(s)),
-        corpus,
     };
 }
 
 /** The GREEN's `step`: `repair: failing files + N unreached steps green`
- *  (`+ corpus tests` after a hosted RED; `failing files green` alone when the
- *  RED's run reached every step). Fits the 140-character description beside
+ *  (`failing files green` alone when the RED's run reached every step). Fits the 140-character description beside
  *  the status and the machine. */
 export function repairProofNote(plan: ProofPlan): string {
     const n = plan.unreached.length;
     const parts = [
         "failing files",
-        ...(plan.corpus ? ["corpus tests"] : []),
         ...(n > 0 ? [`${n} unreached step${n === 1 ? "" : "s"}`] : []),
     ];
     return `${REPAIR_PROOF_MARK}${parts.join(" + ")} green`;
@@ -400,37 +374,6 @@ export function fileMovesBetween(
     return { renamed, deleted };
 }
 
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-
-/** The test files of `wt` that read the locked verdict corpus
- *  (`readsLockedCorpus`) — the ones a GitHub-hosted run skips. Sorted. A tree
- *  that cannot be listed reads as none, loudly through `warn`. */
-export function corpusTestFiles(
-    wt: string,
-    warn: (line: string) => void = () => {}
-): string[] {
-    const r = spawnSync("git", ["ls-files", "-z"], {
-        cwd: wt,
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-    });
-    if (r.status !== 0) {
-        warn(`the tree's test files could not be listed — ${r.stderr.trim()}`);
-        return [];
-    }
-    const out: string[] = [];
-    for (const file of r.stdout.split("\0")) {
-        if (!TEST_FILE.test(file)) continue;
-        try {
-            if (readsLockedCorpus(readFileSync(join(wt, file), "utf8")))
-                out.push(file);
-        } catch {
-            // a listed file that cannot be read is not a corpus test
-        }
-    }
-    return out.sort();
-}
-
 /** What `runRepairProof` acts through — the proof's I/O at the repair tip. */
 export interface RepairProofEffects {
     note(line: string): void;
@@ -475,7 +418,7 @@ export async function runRepairProof(
     });
     if (plan.files.length > 0) {
         fx.note(
-            `repair proof — the RED's failing files${plan.corpus ? " and the corpus tests a hosted run skipped" : ""}: ${plan.files.join(", ")}`
+            `repair proof — the RED's failing files: ${plan.files.join(", ")}`
         );
         if (!(await fx.runFiles(repairProofCommands(plan))))
             return red(plan.step);

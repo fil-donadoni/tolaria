@@ -121,11 +121,6 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/bot-suite-boundary.test.ts",
         admits: /^(convex|src|scripts)\//,
     },
-    // every *.bot.test.ts under convex/, scripts/ that rebuilds the committed Verdict corpus times it from the corpus
-    {
-        test: "convex/gre/ai/__tests__/committedCorpusBudget.bot.test.ts",
-        admits: /^(convex|scripts)\/.*\.bot\.test\.ts$/,
-    },
     // scripts/ and .claude/hooks/ — origin/<branch> literals
     {
         test: "scripts/__tests__/branches.test.ts",

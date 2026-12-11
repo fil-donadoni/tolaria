@@ -89,7 +89,7 @@
  * `lib/health-robustness-audit.ts` (its record, for `--status`), `lib/test-headroom.ts` (builtins), and
  * through `lib/health-verdict.ts` the
  * `ui-gate/infra-verdict.ts` (builtins and `lib/convex-reachable.ts`),
- * `lib/health-verdict-job.ts` and `lib/corpus-exclusion.ts` (builtins) — same
+ * `lib/health-verdict-job.ts` (builtins) — same
  * constraint as bootstrap-worktree.
  */
 
@@ -125,8 +125,7 @@
  * never reached (`repairProofPlan`: `test`'s later suites, the steps after
  * the failed one), and writes GREEN when all pass, with `repair: failing
  * files + N unreached steps green` as the verdict's step. The steps the
- * RED's run passed on the RED tip are not re-run; a RED a GitHub-hosted run
- * wrote adds the corpus tests it skipped. A failing step is RED with the
+ * RED's run passed on the RED tip are not re-run. A failing step is RED with the
  * usual evidence. Fail closed: a RED naming no failing file (a step
  * failure), a tip not descending from the RED, an unreadable fact → the full
  * gate. Not under `--release` (ADR 0116: the release re-proves the exact tip
@@ -180,7 +179,6 @@ import { readDeploymentSkew } from "./lib/deployment-skew";
 import { buildEvidence, evidenceSummary } from "./lib/health-evidence";
 import { inheritedClass } from "./lib/health-ladder";
 import {
-    corpusTestFiles,
     fileMovesBetween,
     repairProofCommands,
     repairProofNote,
@@ -223,7 +221,6 @@ import {
     readDurations,
     RUN_FILE,
 } from "./lib/test-headroom";
-import { corpusExcluded, refuseCorpusExclusion } from "./lib/corpus-exclusion";
 import {
     clearDeferredRed,
     DEFERRED_RED_FILE,
@@ -1284,10 +1281,6 @@ function repairProofFor(ctx: RunCtx, wt: string): ProofPlan | null {
             };
         }),
         offline: splitHealthGates(HEALTH_SCRIPTS).offline,
-        corpusTests: () =>
-            corpusTestFiles(wt, (line) =>
-                console.error(`health-main: ${line}`)
-            ),
     });
     if (plan.kind === "full") {
         console.log(`${head} — but ${plan.reason}`);
@@ -1314,7 +1307,7 @@ function repairProofFor(ctx: RunCtx, wt: string): ProofPlan | null {
     }
     const renamed = resolved.files.filter((f) => !plan.files.includes(f));
     console.log(
-        `${head} — proving it by the RED's evidence (issue #7657): ${resolved.files.length} failing file(s)${plan.corpus ? " incl. the corpus tests a hosted run skipped" : ""}${renamed.length > 0 ? ` (${renamed.length} renamed since the RED)` : ""}${resolved.deleted.length > 0 ? ` (${resolved.deleted.length} deleted since the RED, not run)` : ""}${plan.projects.length > 0 ? `, then ${plan.projects.join(", ")} whole` : ""}, then ${plan.unreached.length} unreached step(s)${plan.unreached.length > 0 ? `: ${plan.unreached.join(", ")}` : ""}`
+        `${head} — proving it by the RED's evidence (issue #7657): ${resolved.files.length} failing file(s)${renamed.length > 0 ? ` (${renamed.length} renamed since the RED)` : ""}${resolved.deleted.length > 0 ? ` (${resolved.deleted.length} deleted since the RED, not run)` : ""}${plan.projects.length > 0 ? `, then ${plan.projects.join(", ")} whole` : ""}, then ${plan.unreached.length} unreached step(s)${plan.unreached.length > 0 ? `: ${plan.unreached.join(", ")}` : ""}`
     );
     return {
         ...plan,
@@ -1416,18 +1409,15 @@ async function runProofSteps(
 }
 
 async function main(): Promise<void> {
-    // A gating run never skips the committed-corpus tests (issue #5675) —
-    // refused before the lease; `--status` only reads. The one exception is
-    // the hosted early run (issue #5645), which writes no GREEN.
+    // The hosted early run (issue #5645) writes no GREEN.
     const mode = healthRunMode(process.argv);
     if (mode === "early") {
-        const refusal = earlyRunRefusal(process.env, corpusExcluded());
+        const refusal = earlyRunRefusal(process.env);
         if (refusal !== null) {
             console.error(`health-main: ${refusal}`);
             process.exit(2);
         }
-    } else if (!process.argv.includes("--status"))
-        refuseCorpusExclusion("health");
+    }
     const cwd = process.cwd();
     // A status read outside a checkout reads `cwd` (the loop driver's tests
     // run it in a bare directory); everything else needs the repository.

@@ -28,23 +28,18 @@ describe("an early run writes only its RED to the store", () => {
     });
 });
 
-describe("an early run starts only on a hosted runner, corpus excluded", () => {
+describe("an early run starts only on a hosted runner", () => {
     it("is refused off a hosted runner", () => {
         expect(
-            earlyRunRefusal(
-                { GITHUB_ACTIONS: "true", RUNNER_ENVIRONMENT: "self-hosted" },
-                true
-            )
+            earlyRunRefusal({
+                GITHUB_ACTIONS: "true",
+                RUNNER_ENVIRONMENT: "self-hosted",
+            })
         ).toMatch(/hosted/);
-        expect(earlyRunRefusal({}, true)).toMatch(/hosted/);
+        expect(earlyRunRefusal({})).toMatch(/hosted/);
     });
-    it("is refused without the corpus exclusion", () => {
-        expect(earlyRunRefusal(HOSTED, false)).toMatch(
-            /TOLARIA_HOSTED_NO_VERDICT_CORPUS/
-        );
-    });
-    it("starts on a hosted runner with it", () => {
-        expect(earlyRunRefusal(HOSTED, true)).toBeNull();
+    it("starts on a hosted runner", () => {
+        expect(earlyRunRefusal(HOSTED)).toBeNull();
     });
 });
 

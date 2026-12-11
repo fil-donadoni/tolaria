@@ -373,7 +373,6 @@
         "convex/gre/ai/__tests__/choiceDepth.bot.test.ts": 123,
         "convex/gre/ai/__tests__/choose-permanents-choice-node.bot.test.ts": 43,
         "convex/gre/ai/__tests__/colorCoverage.bot.test.ts": 22,
-        "convex/gre/ai/__tests__/committedCorpusBudget.bot.test.ts": 775,
         "convex/gre/ai/__tests__/creatureAiValueCalibration.bot.test.ts": 18,
         "convex/gre/ai/__tests__/damageSplit.bot.test.ts": 90,
         "convex/gre/ai/__tests__/declinableActivatedAbility.bot.test.ts": 23,

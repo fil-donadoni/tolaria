@@ -5,7 +5,7 @@ import {
     runPrCheck,
     type PrCheckContext,
 } from "../pr-checks";
-import { fileReadsCorpus, repairProofRun } from "../lib/repair-proof";
+import { repairProofRun } from "../lib/repair-proof";
 import { DERIVED_PATHS } from "../lib/derive-sync";
 import type { Lineage } from "../lib/health-verdict-store";
 
@@ -79,11 +79,6 @@ function ctx(over: Partial<PrCheckContext>): PrCheckContext {
         lineage: () => redLineage(),
         repairIssues: () => [900],
         runTests: exitAll(0),
-        // Hermetic: never the ambient env's hosted corpus exclusion. On the
-        // hosted lane it is ON, and a real test file whose import closure
-        // reaches the fitted weights (issue #7819) turned unprovable there,
-        // so a case not about the corpus read a note it never asked for.
-        corpusExcluded: () => false,
         ...over,
     };
 }
@@ -200,87 +195,6 @@ describe("repair-proof (issue #5462)", () => {
         );
         expect(r.refusal).toBeNull();
         expect(r.note).toContain("not provable here");
-    });
-
-    describe("the locked corpus (issue #6563)", () => {
-        const CORPUS_TEST = "scripts/__tests__/corpus-exclusion.test.ts";
-        const both = () => redLineage([CORPUS_TEST, THIS_FILE]);
-        const readsCorpus = (f: string) => f === CORPUS_TEST;
-
-        it("hosted: passes with a note naming the unprovable file, never running it", () => {
-            let ran: readonly string[] = [];
-            const r = repairProofCheck(
-                ctx({
-                    lineage: both,
-                    corpusExcluded: () => true,
-                    readsCorpus,
-                    runTests: (t) => {
-                        ran = t;
-                        return exitAll(0)(t);
-                    },
-                })
-            );
-            expect(r.refusal).toBeNull();
-            expect(r.note).toContain(CORPUS_TEST);
-            expect(r.note).toContain("not provable here");
-            expect(ran).toEqual([THIS_FILE]);
-        });
-
-        it("hosted: a failing test that does not read the corpus still refuses", () => {
-            const r = repairProofCheck(
-                ctx({
-                    lineage: both,
-                    corpusExcluded: () => true,
-                    readsCorpus,
-                    runTests: exitAll(1),
-                })
-            );
-            expect(r.refusal).toContain(THIS_FILE);
-            expect(r.refusal).not.toContain(CORPUS_TEST);
-        });
-
-        it("hosted: only corpus tests means a note and no run at all", () => {
-            let ran = false;
-            const r = repairProofCheck(
-                ctx({
-                    lineage: () => redLineage([CORPUS_TEST]),
-                    corpusExcluded: () => true,
-                    readsCorpus,
-                    runTests: (t) => ((ran = true), exitAll(1)(t)),
-                })
-            );
-            expect(r.refusal).toBeNull();
-            expect(r.note).toContain(CORPUS_TEST);
-            expect(ran).toBe(false);
-        });
-
-        // Issue #7819: a hosted `derive:regenerate` cannot refit the weights
-        // (no reader key), so a floor test over them judged PR #7827's sound
-        // repair against the base's weights and refused it.
-        it("a test whose import closure reaches the fitted weights rests on the corpus", () => {
-            expect(
-                fileReadsCorpus(
-                    "convex/cards/__tests__/aiEffectsGuard.bot.test.ts",
-                    process.cwd()
-                )
-            ).toBe(true);
-        });
-
-        it("a test reaching neither the corpus nor the fitted weights does not", () => {
-            expect(fileReadsCorpus(THIS_FILE, process.cwd())).toBe(false);
-        });
-
-        it("with the key: a corpus test that still fails refuses", () => {
-            const r = repairProofCheck(
-                ctx({
-                    lineage: both,
-                    corpusExcluded: () => false,
-                    readsCorpus,
-                    runTests: exitAll(1),
-                })
-            );
-            expect(r.refusal).toContain(CORPUS_TEST);
-        });
     });
 });
 

@@ -5,7 +5,6 @@ import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import { BASE_BRANCH } from "../lib/branches";
-import { withoutCorpusExclusion } from "../lib/corpus-exclusion";
 import { browserStepsOwed, infraRetryOwed } from "../lib/health-gate-skip";
 import { PREFLIGHT_CONVEX_STEP } from "../lib/health-verdict";
 import { fakeGh, type FakeGh } from "./fake-gh";
@@ -139,7 +138,7 @@ const childEnv = (
     extra?: Record<string, string>
 ): NodeJS.ProcessEnv => {
     const env: NodeJS.ProcessEnv = {
-        ...withoutCorpusExclusion(),
+        ...process.env,
         ...gh.env,
         VITE_CONVEX_URL: convexUrl,
         OFFLINE_RAN: path.join(tmp, "offline-ran.txt"),

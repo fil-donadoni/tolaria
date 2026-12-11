@@ -132,13 +132,8 @@ import {
     verdictStore,
     type VerdictStore,
 } from "./lib/health-verdict-store";
-import { corpusExcluded } from "./lib/corpus-exclusion";
 import { pushMergesDeclaredRepair } from "./lib/health-repair-merge";
-import {
-    fileReadsCorpus,
-    repairAmberDecision,
-    repairProofRun,
-} from "./lib/repair-proof";
+import { repairAmberDecision, repairProofRun } from "./lib/repair-proof";
 
 /** Health telemetry directory, relative to the primary checkout. */
 export const HEALTH_DIR = join(".claude", "telemetry", "health");
@@ -482,10 +477,6 @@ function amberMain(args: readonly string[], cwd: string): number {
                 }).status === 0,
             mergesRepair: () => pushMergesDeclaredRepair(cwd, sha),
             exists: (t) => existsSync(join(cwd, t)),
-            unprovable: (tests) =>
-                corpusExcluded()
-                    ? tests.filter((t) => fileReadsCorpus(t, cwd))
-                    : [],
             run: (tests) => repairProofRun(tests, cwd),
         });
         if (decision.kind === "none") {

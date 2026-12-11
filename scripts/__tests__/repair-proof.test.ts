@@ -31,7 +31,6 @@ function facts(over: Partial<RepairAmberFacts> = {}): RepairAmberFacts {
         descendsFrom: () => true,
         mergesRepair: () => true,
         exists: () => true,
-        unprovable: () => [],
         run: (tests) => tests.map(() => 0),
         ...over,
     };
@@ -128,11 +127,6 @@ describe("repairAmberDecision — AMBER after a proved repair merges", () => {
             "no named test left on the tip",
             { exists: () => false },
             /exists on the tip/,
-        ],
-        [
-            "a test this runner cannot judge: unproved, not proved",
-            { unprovable: (t) => [t[0]] },
-            /not provable here/,
         ],
     ])("fails closed, running no test, on %s", (_name, over, why) => {
         expect(repairAmberDecision(facts({ run: noRun, ...over }))).toEqual({

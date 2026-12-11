@@ -23,7 +23,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROBUSTNESS_BASELINE } from "../convex/gre/ai/blade/robustnessBaseline";
-import { corpusExcluded } from "./lib/corpus-exclusion";
 import { ORIGIN_BASE } from "./lib/branches";
 import { gh } from "./lib/gh";
 import {
@@ -48,7 +47,6 @@ import {
     safeSkinReceiptInvalid,
 } from "./lib/pr-refusals";
 import {
-    fileReadsCorpus,
     repairProofOf,
     repairProofRun,
     type RepairProof,
@@ -74,11 +72,6 @@ export interface PrCheckContext {
     repairIssues?: () => number[];
     /** One exit code per test file, in order. */
     runTests?: (tests: readonly string[], cwd: string) => readonly number[];
-    /** Whether the hosted corpus exclusion is on (no reader key here). */
-    corpusExcluded?: () => boolean;
-    /** Whether a test file's verdict rests on the locked verdict corpus
-     *  (`fileReadsCorpus`). */
-    readsCorpus?: (file: string, cwd: string) => boolean;
 }
 
 /** A check's answer: null = pass, a string = the refusal, `note` = passed but
@@ -120,33 +113,17 @@ export function repairProofCheck(ctx: PrCheckContext): PrCheckResult {
             refusal: null,
             note: `repair proof: no failing test the RED verdict names exists here — unproved, the RED stands until health`,
         };
-    // Hosted, no reader key (issue #6563): a test over the locked corpus
-    // cannot be proved here, and a skip must not read as green — so it is
-    // not run at all, and named in the note. `land:ready`, or a keyed
-    // self-hosted run, stays the authority on it.
-    const hosted = (ctx.corpusExcluded ?? corpusExcluded)();
-    const readsCorpus = ctx.readsCorpus ?? fileReadsCorpus;
-    const unprovable = hosted
-        ? tests.filter((t) => readsCorpus(t, ctx.cwd))
-        : [];
-    const provable = tests.filter((t) => !unprovable.includes(t));
-    const unprovableNote =
-        unprovable.length > 0
-            ? `repair proof: ${unprovable.join(", ")} read the locked verdict corpus or the weights fitted from it, and this check holds no reader key — not provable here; land:ready and health run them`
-            : undefined;
-    if (provable.length === 0) return { refusal: null, note: unprovableNote };
-    const status = (ctx.runTests ?? repairProofRun)(provable, ctx.cwd);
-    const stillRed = provable.filter((_, i) => status[i] !== 0);
-    if (stillRed.length === provable.length)
+    const status = (ctx.runTests ?? repairProofRun)(tests, ctx.cwd);
+    const stillRed = tests.filter((_, i) => status[i] !== 0);
+    if (stillRed.length === tests.length)
         return {
-            refusal: `repair of RED @ ${proof.redSha.slice(0, 8)}: its failing tests still fail on this PR (${provable.join(", ")}) — a repair that leaves them red repairs nothing`,
+            refusal: `repair of RED @ ${proof.redSha.slice(0, 8)}: its failing tests still fail on this PR (${tests.join(", ")}) — a repair that leaves them red repairs nothing`,
         };
     const shareNote =
         stillRed.length > 0
-            ? `repair proof: green on its share (${provable.filter((t) => !stillRed.includes(t)).join(", ")}); still red: ${stillRed.join(", ")} — another culprit's, the RED stands until health sees them green`
+            ? `repair proof: green on its share (${tests.filter((t) => !stillRed.includes(t)).join(", ")}); still red: ${stillRed.join(", ")} — another culprit's, the RED stands until health sees them green`
             : undefined;
-    const note = [shareNote, unprovableNote].filter(Boolean).join("\n");
-    return { refusal: null, ...(note ? { note } : {}) };
+    return { refusal: null, ...(shareNote ? { note: shareNote } : {}) };
 }
 
 function defaultLineage(cwd: string): () => Lineage & { error?: string } {

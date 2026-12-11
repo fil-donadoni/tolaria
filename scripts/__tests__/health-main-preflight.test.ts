@@ -5,7 +5,6 @@ import * as net from "net";
 import * as os from "os";
 import * as path from "path";
 import { BASE_BRANCH } from "../lib/branches";
-import { withoutCorpusExclusion } from "../lib/corpus-exclusion";
 import {
     INFRA_REMEDY,
     PREFLIGHT_CONVEX_STEP,
@@ -88,7 +87,7 @@ describe("health-main — the Convex preflight (issue #4943)", () => {
                 const child = spawn("bun", [HEALTH_MAIN, "--release"], {
                     cwd: primary,
                     env: {
-                        ...withoutCorpusExclusion(),
+                        ...process.env,
                         VITE_CONVEX_URL: `http://127.0.0.1:${port}`,
                         TOLARIA_GATE_HELD: "",
                     },
@@ -130,7 +129,7 @@ describe("health-main — the Convex preflight (issue #4943)", () => {
             encoding: "utf8",
             timeout: 45_000,
             env: {
-                ...withoutCorpusExclusion(),
+                ...process.env,
                 VITE_CONVEX_URL: "http://127.0.0.1:1",
                 TOLARIA_GATE_HELD: "",
                 // A busy machine ends the run at its next preflight at once
@@ -184,7 +183,7 @@ describe("health-main — the deployment-skew preflight of release's browser ste
             cwd: primary,
             encoding: "utf8",
             timeout: 45_000,
-            env: { ...withoutCorpusExclusion(), TOLARIA_GATE_HELD: "" },
+            env: { ...process.env, TOLARIA_GATE_HELD: "" },
         });
 
         expect(r.status, r.stderr).toBe(1);

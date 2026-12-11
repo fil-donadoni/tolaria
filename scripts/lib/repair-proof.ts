@@ -11,19 +11,13 @@
  * reads are injected.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { FITTED_WEIGHTS_PATH } from "./bot-refit";
-import { readsLockedCorpus } from "./corpus-exclusion";
 import { DERIVED_PATHS } from "./derive-sync";
 import {
     lineageRedStands,
     type Lineage,
     type Verdict,
 } from "./health-verdict-store";
-import { createImportGraph } from "./import-graph";
 import type { LandingKind } from "./red-land-gate";
-import { TEST_ALIASES } from "./test-reach";
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
@@ -86,20 +80,6 @@ export function repairProofRun(
     }
 }
 
-/** Whether a test's verdict rests on the locked verdict corpus: it reads the
- *  corpus fixture itself, or its import closure reaches the fitted weights —
- *  fitted FROM the corpus, so a hosted `derive:regenerate` (no reader key)
- *  leaves them at their committed bytes instead of refitting them
- *  (`refitPlan`, issue #7819). Such a test, run there, judges the PR against
- *  the base's weights, not its own: a weight-floor test a repair turns green
- *  only through the refit reads red, and the proof refuses a sound repair. */
-export function fileReadsCorpus(file: string, cwd: string): boolean {
-    if (readsLockedCorpus(readFileSync(resolve(cwd, file), "utf8")))
-        return true;
-    const graph = createImportGraph({ root: cwd, aliases: TEST_ALIASES });
-    return graph.closureOf(file).has(FITTED_WEIGHTS_PATH);
-}
-
 /** Everything `repairAmberDecision` reads, each injected. */
 export interface RepairAmberFacts {
     /** The pushed base tip. */
@@ -112,8 +92,6 @@ export interface RepairAmberFacts {
     /** Does the push merge a declared repair of the standing RED? */
     mergesRepair: () => boolean;
     exists: (test: string) => boolean;
-    /** The tests this runner cannot judge (no reader key). */
-    unprovable: (tests: readonly string[]) => readonly string[];
     /** One exit code per test file, in order. */
     run: (tests: readonly string[]) => readonly number[];
 }
@@ -133,7 +111,6 @@ export type RepairAmberDecision =
  *  - a RED the tip does not descend from: an AMBER older than its RED would
  *    read as a SECOND RED (`lineageOf`) and skip the ladder's rungs;
  *  - a cut file list (`testsMore`): "all named" is not "all failing";
- *  - a test this runner cannot judge: unproved, not proved.
  */
 export function repairAmberDecision(f: RepairAmberFacts): RepairAmberDecision {
     const none = (why: string): RepairAmberDecision => ({ kind: "none", why });
@@ -156,9 +133,6 @@ export function repairAmberDecision(f: RepairAmberFacts): RepairAmberDecision {
     const tests = proof.tests.filter(f.exists);
     if (tests.length === 0)
         return none("no failing test the RED names exists on the tip");
-    const unprovable = f.unprovable(tests);
-    if (unprovable.length > 0)
-        return none(`not provable here: ${unprovable.join(", ")}`);
     const status = f.run(tests);
     const stillRed = tests.filter((_, i) => status[i] !== 0);
     if (stillRed.length > 0)
