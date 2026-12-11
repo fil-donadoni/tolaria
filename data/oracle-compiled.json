@@ -11703,7 +11703,6 @@
         {"key":"17f8b1ab075f","text":"Room abilities of dungeons you own trigger an additional time.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Room abilities of dungeons you own trigger an additional time"}},
         {"key":"1ceb581e8421","text":"Rope Dart — Tap two untapped artifacts you control: {self} deals 1 damage to each opponent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["activation cost"],"span":"Rope Dart — Tap two untapped artifacts you control"}},
         {"key":"cf6493f8039e","text":"Rot Fly — If an opponent would gain life, that player loses that much life instead.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Rot Fly — If an opponent would gain life, that player loses that much life instead"}},
-        {"key":"4cd2802b1d62","text":"Rough Divide — Whenever a creature you control attacks alone, it gains double strike until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
         {"key":"e36cd34eafbf","text":"Roxi's power is equal to the number of permanents you control with an art sticker plus the number of cards in your graveyard with an art sticker.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Roxi's power is equal to the number of permanents you control with an art sticker plus the number of cards in your graveyard with an art sticker"}},
         {"key":"11dec9fa0ed6","text":"Royal Guard — When {self} enters, another target legendary permanent you control gains indestructible for as long as you control {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Another target legendary permanent you control gains indestructible for as long as you control {self}"}},
         {"key":"af20674786c7","text":"Ruinous Ascension — When this creature deals combat damage to a player, sacrifice it. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest into your library. If that creature is a Demon, it deals damage equal to its power to each opponent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature deals combat damage to a player"}},
@@ -17763,17 +17762,11 @@
         {"key":"60f4bf5a6ba7","text":"Whenever a Reveler attacks, {self} deals 1 damage to each player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Reveler attacks"}},
         {"key":"aa1ef2056f3b","text":"Whenever a Rogue creature enters, you may attach this Equipment to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","verb frame"],"span":"Attach this Equipment to it"}},
         {"key":"3ec7316b4c9a","text":"Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Rogue you control attacks and isn't blocked"}},
-        {"key":"0eff99de52a6","text":"Whenever a Samurai or Warrior you control attacks alone, draft a card from Imperial Blademaster's spellbook.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"12b5c1a25789","text":"Whenever a Samurai or Warrior you control attacks alone, it gains lifelink until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"2271d0cb40b8","text":"Whenever a Samurai or Warrior you control attacks alone, it gets +1/+0 until end of turn for each Samurai or Warrior you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"1c7fb805beee","text":"Whenever a Samurai or Warrior you control attacks alone, it gets +1/+1 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"07ec5eafe77f","text":"Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"e809ed201b60","text":"Whenever a Samurai or Warrior you control attacks alone, the next spell you cast this turn costs {1} less to cast.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"fdcc20d8018c","text":"Whenever a Samurai or Warrior you control attacks alone, untap it. If it's the first combat phase of the turn, there is an additional combat phase after this phase.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"c56ba7f107f8","text":"Whenever a Samurai or Warrior you control attacks alone, you may cast target artifact card from your graveyard this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"b5b4b97c79fb","text":"Whenever a Samurai or Warrior you control attacks alone, you may cast target enchantment card from your graveyard this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"4953b8299bee","text":"Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
-        {"key":"ce4e81a93daf","text":"Whenever a Samurai or Warrior you control attacks alone, you may pay {1}. When you do, attach this Equipment to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a Samurai or Warrior you control attacks alone"}},
+        {"key":"89cdb63ba9de","text":"Whenever a Samurai or Warrior you control attacks alone, draft a card from Imperial Blademaster's spellbook.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Draft a card from Imperial Blademaster's spellbook"}},
+        {"key":"d5a8e60833b9","text":"Whenever a Samurai or Warrior you control attacks alone, it gets +1/+0 until end of turn for each Samurai or Warrior you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","duration"],"span":"until end of turn for each Samurai or Warrior you control"}},
+        {"key":"a8816f187a4d","text":"Whenever a Samurai or Warrior you control attacks alone, the next spell you cast this turn costs {1} less to cast.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"The next spell you cast this turn costs {1} less to cast"}},
+        {"key":"95b8e632561b","text":"Whenever a Samurai or Warrior you control attacks alone, untap it. If it's the first combat phase of the turn, there is an additional combat phase after this phase.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"If it's the first combat phase of the turn, there is an additional combat phase after this phase"}},
+        {"key":"f361062925aa","text":"Whenever a Samurai or Warrior you control attacks alone, you may pay {1}. When you do, attach this Equipment to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause","verb frame"],"span":"Attach this Equipment to it"}},
         {"key":"a5968ffb57a3","text":"Whenever a Saproling you control deals combat damage to a player, create that many 1/1 green Saproling creature tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create that many 1/1 green Saproling creature tokens"}},
         {"key":"a53f5a72f3c3","text":"Whenever a Shaman creature enters, you may attach this Equipment to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","verb frame"],"span":"Attach this Equipment to it"}},
         {"key":"e5da1594aa74","text":"Whenever a Sliver becomes blocked, that Sliver gets +1/+1 until end of turn for each creature blocking it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"That Sliver"}},
@@ -18032,26 +18025,18 @@
         {"key":"c3b5102afa90","text":"Whenever a creature you control attacks a player alone, discard a card, then draw a card. Then put a +1/+1 counter on that creature for each card you've discarded this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks a player alone"}},
         {"key":"025caed114d0","text":"Whenever a creature you control attacks a player alone, it gains double strike until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks a player alone"}},
         {"key":"d27f34452aeb","text":"Whenever a creature you control attacks a player, if no other creatures are attacking that player, choose one —\n• Standoff — It gains double strike until end of turn.\n• Ghost — It can't be blocked this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks a player, if no other creatures are attacking that player"}},
-        {"key":"0530fd668089","text":"Whenever a creature you control attacks alone, draw a card. Then you may put a creature card with mana value 3 or less from your hand onto the battlefield. It enters tapped and attacking and gains indestructible until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"d9981f4cdeb5","text":"Whenever a creature you control attacks alone, exile the top card of your library. You may play that card this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"224fdf7add93","text":"Whenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature. After this phase, there is an additional combat phase.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"7fa9e5533bd5","text":"Whenever a creature you control attacks alone, investigate.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"0a04f3c7dd1c","text":"Whenever a creature you control attacks alone, it gains deathtouch and lifelink until end of turn. Put a dread counter on this enchantment. Then if there are three or more dread counters on it, transform it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"b55e083733a9","text":"Whenever a creature you control attacks alone, it gains double strike until end of turn.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"de3103d8db29","text":"Whenever a creature you control attacks alone, it gains first strike and menace until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"54c06aa8fb45","text":"Whenever a creature you control attacks alone, it gains indestructible until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"ec52a2db7a60","text":"Whenever a creature you control attacks alone, it gains lifelink until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"c6e19694e451","text":"Whenever a creature you control attacks alone, it gets +1/+1 until end of turn. Tap up to one target creature defending player controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"a14476f631f5","text":"Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of Kithkin you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"b07ba049603d","text":"Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of card types among cards in all graveyards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"da7457b27301","text":"Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of creatures you control.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"fe8155c573c4","text":"Whenever a creature you control attacks alone, put a +1/+1 counter on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"497bafdd5a78","text":"Whenever a creature you control attacks alone, put a +1/+1 counter on it. Then surveil X, where X is the number of counters on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"b058a24627e7","text":"Whenever a creature you control attacks alone, seek two nonland cards, then discard a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"f68b0e072a10","text":"Whenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"f8aada39be34","text":"Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"92c13ccadc94","text":"Whenever a creature you control attacks alone, you may search your library for an Aura card that could enchant that creature, put it onto the battlefield attached to that creature, then shuffle.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
-        {"key":"59fe2d65b740","text":"Whenever a creature you control attacks alone, you may tap target creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks alone"}},
+        {"key":"c2fd8bc548da","text":"Whenever a creature you control attacks alone, draw a card. Then you may put a creature card with mana value 3 or less from your hand onto the battlefield. It enters tapped and attacking and gains indestructible until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Then you may put a creature card with mana value 3 or less from your hand onto the battlefield"}},
+        {"key":"d5a2afb7a15b","text":"Whenever a creature you control attacks alone, exile the top card of your library. You may play that card this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Play that card this turn"}},
+        {"key":"82bada726787","text":"Whenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature. After this phase, there is an additional combat phase.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"it's the first combat phase of the turn"}},
+        {"key":"394f1f6cc417","text":"Whenever a creature you control attacks alone, it gains deathtouch and lifelink until end of turn. Put a dread counter on this enchantment. Then if there are three or more dread counters on it, transform it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"{it} gains deathtouch and lifelink until end of turn"}},
+        {"key":"6fa6e804b9d2","text":"Whenever a creature you control attacks alone, it gains first strike and menace until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"{it} gains first strike and menace until end of turn"}},
+        {"key":"db365a4cea93","text":"Whenever a creature you control attacks alone, it gets +1/+1 until end of turn. Tap up to one target creature defending player controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","target filter","object descriptor"],"span":"creature defending player controls"}},
+        {"key":"372d562dcf5f","text":"Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of Kithkin you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"{it} gets +X/+X until end of turn"}},
+        {"key":"f3d3fc1edf13","text":"Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of card types among cards in all graveyards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"{it} gets +X/+X until end of turn"}},
+        {"key":"104f396f24d2","text":"Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of creatures you control.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["effect clause"],"span":"{it} gets +X/+X until end of turn"}},
+        {"key":"49d5ec10e910","text":"Whenever a creature you control attacks alone, put a +1/+1 counter on it. Then surveil X, where X is the number of counters on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Then surveil X"}},
+        {"key":"cb48e288e1f1","text":"Whenever a creature you control attacks alone, seek two nonland cards, then discard a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"Seek two nonland cards"}},
+        {"key":"b131e0b75aa6","text":"Whenever a creature you control attacks alone, you may search your library for an Aura card that could enchant that creature, put it onto the battlefield attached to that creature, then shuffle.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","verb frame"],"span":"Search your library for an Aura card that could enchant that creature"}},
         {"key":"fa666128d4bd","text":"Whenever a creature you control attacks or blocks, it gets +X/+X until end of turn, where X is the difference between its power and toughness.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks or blocks"}},
         {"key":"f2c41fe61218","text":"Whenever a creature you control attacks or enters attacking, you may pay {1}{R}. If you do, you may put a creature card with mana value less than that creature's mana value from your hand onto the battlefield tapped and attacking.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks or enters attacking"}},
         {"key":"0b49d7bf8b50","text":"Whenever a creature you control attacks this turn, create a 1/1 green and white Citizen creature token that's tapped and attacking.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control attacks this turn"}},
@@ -19204,10 +19189,9 @@
         {"key":"f0248ce7c7b6","text":"Whenever enchanted player is attacked, you gain 2 life. Each opponent attacking that player does the same.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted player is attacked"}},
         {"key":"6c4cdaee6c91","text":"Whenever enchanted player is dealt damage, they lose half their life, rounded up.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted player is dealt damage"}},
         {"key":"7455b73e3034","text":"Whenever equipped creature and at least one other creature attack, draw a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature and at least one other creature attack"}},
-        {"key":"815d0db6ffdf","text":"Whenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks alone"}},
-        {"key":"536136c3925f","text":"Whenever equipped creature attacks alone, it gets +1/+1 until end of turn for each other creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks alone"}},
-        {"key":"ed5f187927ca","text":"Whenever equipped creature attacks alone, untap it and scry 1.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks alone"}},
-        {"key":"b070c44d43cd","text":"Whenever equipped creature attacks alone, you draw a card and you lose 1 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks alone"}},
+        {"key":"7fcc8b24d545","text":"Whenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.","reason":"\"defending player\" names no player at this site","cards":1},
+        {"key":"eac6b20dc51c","text":"Whenever equipped creature attacks alone, it gets +1/+1 until end of turn for each other creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","duration"],"span":"until end of turn for each other creature you control"}},
+        {"key":"6bb22c0e794e","text":"Whenever equipped creature attacks alone, untap it and scry 1.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"it and scry 1"}},
         {"key":"59eb2e7d095f","text":"Whenever equipped creature attacks or blocks, it and Zombies you control gain deathtouch until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks or blocks"}},
         {"key":"e74f30d71eda","text":"Whenever equipped creature attacks the monarch, destroy target tapped nonland permanent that player controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks the monarch"}},
         {"key":"c816ed5f9f27","text":"Whenever equipped creature attacks the player with the most life or tied for most life, create a 4/4 white Angel creature token with flying that's tapped and attacking that player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature attacks the player with the most life or tied for most life"}},
@@ -28750,7 +28734,7 @@
 
         {"oracleId":"056770e2-8ab7-424d-a2d8-7be6d6cc73f1","name":"Stingerfling Spider","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["destroy","if","mayPay"],"definition":{"name":"Stingerfling Spider","types":["Creature"],"subtypes":["Spider"],"manaCost":{"X":4,"G":1},"power":2,"toughness":5,"oracleText":"Reach\nWhen this creature enters, you may destroy target creature with flying.","staticAbilities":["reach"],"triggerDescriptors":[{"id":"stingerfling-spider-trigger","oracleText":"When this creature enters, you may destroy target creature with flying.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"Creature","count":1,"requireAbility":"flying"},"effects":[{"op":"mayPay","player":"controller","prompt":"Destroy target creature with flying?","bind":"$may1"},{"op":"if","predicate":{"binding":"$may1"},"then":[{"op":"destroy","target":{"target":0}}]}]}]},"botReach":"played"},
 
-        {"oracleId":"05678253-a40f-4c11-8ac4-335b3a02532e","name":"Finest Hour","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["224fdf7add93"]},
+        {"oracleId":"05678253-a40f-4c11-8ac4-335b3a02532e","name":"Finest Hour","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["82bada726787"]},
 
         {"oracleId":"056a98aa-f3f7-4ac9-9755-3e8a60a59abb","name":"Afiya Grove","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["6842d3ff74fb","dec712dd07f0"]},
 
@@ -30048,7 +30032,7 @@
 
         {"oracleId":"0a3d3d5e-fb77-4940-9ece-7ed62bd6413e","name":"Rules Lawyer","state":"unparsed","gaps":["e3b6847d4c97"]},
 
-        {"oracleId":"0a41221a-0cce-4aae-989a-24b70acca8db","name":"Black Panther, Claws of Bast","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["fe8155c573c4"]},
+        {"oracleId":"0a41221a-0cce-4aae-989a-24b70acca8db","name":"Black Panther, Claws of Bast","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["counters"],"definition":{"name":"Black Panther, Claws of Bast","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Warrior","Hero"],"manaCost":{"X":2,"W":1},"power":3,"toughness":3,"oracleText":"Lifelink (Damage dealt by this creature also causes you to gain that much life.)\nWhenever a creature you control attacks alone, put a +1/+1 counter on it.","staticAbilities":["lifelink"],"triggerDescriptors":[{"id":"black-panther-claws-of-bast-trigger","oracleText":"Whenever a creature you control attacks alone, put a +1/+1 counter on it.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$event.soleAttacker"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"0a427652-9745-4802-8c8f-5ae29a29b496","name":"Champion of Dusan","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["fc4e9354a92b"]},
 
@@ -32658,7 +32642,7 @@
 
         {"oracleId":"13a8b19b-23bd-4e45-81ff-23371665e4fc","name":"Requiem Monolith","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a9731bde714d"]},
 
-        {"oracleId":"13a9b9fd-20fa-4734-9d95-3ab41ab9c7a0","name":"Ancestral Katana","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["ce4e81a93daf"]},
+        {"oracleId":"13a9b9fd-20fa-4734-9d95-3ab41ab9c7a0","name":"Ancestral Katana","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f361062925aa"]},
 
         {"oracleId":"13aa8233-fbfe-4632-86c8-8185553e304e","name":"The Conundrum of Bowls","state":"unparsed","gaps":["5c8dc7f2b2d3","5db1135c9856","8daee339dff3"]},
 
@@ -36116,7 +36100,7 @@
 
         {"oracleId":"20393369-fdee-45ea-8584-451f38b1c002","name":"Disappearing Act","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["09c2a49299d8"]},
 
-        {"oracleId":"203b72d2-a273-49cc-bd10-2fbc07ed2fc8","name":"Agents of S.H.I.E.L.D.","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f8aada39be34"]},
+        {"oracleId":"203b72d2-a273-49cc-bd10-2fbc07ed2fc8","name":"Agents of S.H.I.E.L.D.","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["pump"],"definition":{"name":"Agents of S.H.I.E.L.D.","types":["Creature"],"subtypes":["Human","Spy","Hero"],"manaCost":{"X":2,"W":1},"power":2,"toughness":4,"oracleText":"Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.","triggerDescriptors":[{"id":"agents-of-s-h-i-e-l-d-trigger","oracleText":"Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"pump","target":{"ref":"$event.soleAttacker"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"203ba042-f65b-4052-96b4-f11167693828","name":"Ineffable Blessing","state":"unparsed","gaps":["323be3927130","3d680aa46ec4"]},
 
@@ -36248,7 +36232,7 @@
 
         {"oracleId":"20c8b03c-303d-4e19-96ec-3fabae843352","name":"Shrieking Grotesque","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["4d50f8348e34"]},
 
-        {"oracleId":"20c9fb06-3941-456f-ba02-4fbde9deb1e2","name":"Selfless Samurai","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["12b5c1a25789"]},
+        {"oracleId":"20c9fb06-3941-456f-ba02-4fbde9deb1e2","name":"Selfless Samurai","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["grantAbility"],"definition":{"name":"Selfless Samurai","types":["Creature"],"subtypes":["Fox","Samurai"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"Whenever a Samurai or Warrior you control attacks alone, it gains lifelink until end of turn.\nSacrifice this creature: Another target creature you control gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)","activatedAbilities":[{"id":"selfless-samurai-ability","oracleText":"Sacrifice this creature: Another target creature you control gains indestructible until end of turn.","cost":{"sacrifice":true},"useStack":true,"effects":[{"op":"grantAbility","target":{"target":0},"ability":"indestructible","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1,"controller":"you","excludeSource":true}}],"triggerDescriptors":[{"id":"selfless-samurai-trigger","oracleText":"Whenever a Samurai or Warrior you control attacks alone, it gains lifelink until end of turn.","head":{"kind":"attacks","scope":"yours","filter":{"subtypes":["Samurai","Warrior"]},"alone":true},"effects":[{"op":"grantAbility","target":{"ref":"$event.soleAttacker"},"ability":"lifelink","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"20ca6a15-ba88-4efd-b5bd-da5938e9a43e","name":"Covenant of Blood","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["dealDamage","gainLife"],"definition":{"name":"Covenant of Blood","types":["Sorcery"],"manaCost":{"X":6,"B":1},"oracleText":"Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nCovenant of Blood deals 4 damage to any target and you gain 4 life.","staticAbilities":["convoke"],"effects":[{"op":"dealDamage","amount":4,"to":{"target":0}},{"op":"gainLife","player":"controller","amount":4}],"targetRequirement":{"type":"any","count":1}},"botReach":"played"},
 
@@ -37978,7 +37962,7 @@
 
         {"oracleId":"27683e43-7c3f-45b3-8ca4-968428000315","name":"Bionic Blow","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["46d65c7ae374"]},
 
-        {"oracleId":"27692079-a517-4d38-b452-7409980b5912","name":"HYDRA Infiltration","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f68b0e072a10"]},
+        {"oracleId":"27692079-a517-4d38-b452-7409980b5912","name":"HYDRA Infiltration","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["choice","discard","gainLife","loseLife"],"definition":{"name":"HYDRA Infiltration","types":["Enchantment"],"manaCost":{"X":3,"B":1},"oracleText":"When this enchantment enters, target opponent discards two cards.\nWhenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.","triggerDescriptors":[{"id":"hydra-infiltration-trigger","oracleText":"When this enchantment enters, target opponent discards two cards.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"player","count":1,"controller":"opponent"},"effects":[{"op":"choice","kind":"discard-hand","player":{"target":0},"zone":"hand","count":2,"prompt":"Discard two cards.","bind":"$discard1"},{"op":"discard","player":{"target":0},"cards":{"ref":"$discard1"}}]},{"id":"hydra-infiltration-trigger-2","oracleText":"Whenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.","head":{"kind":"attacks","scope":"yours","alone":true},"targetRequirement":{"type":"player","count":1,"controller":"opponent"},"effects":[{"op":"loseLife","player":{"target":0},"amount":1},{"op":"gainLife","player":"controller","amount":1}]}]},"botReach":"played"},
 
         {"oracleId":"2769751d-ca67-4d6e-93c9-9587367ae8ab","name":"Trespasser's Curse","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["7a91f31bcb52","de08f53e0413"]},
 
@@ -39918,7 +39902,7 @@
 
         {"oracleId":"2efd1c86-41ba-4b86-bf63-e60e3263cb06","name":"Nightsoil Kami","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["e82ac0a8f5fd"]},
 
-        {"oracleId":"2efd6494-c5e1-41de-bc6e-8490ff046cd1","name":"Spider-Man Noir","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["497bafdd5a78"]},
+        {"oracleId":"2efd6494-c5e1-41de-bc6e-8490ff046cd1","name":"Spider-Man Noir","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["49d5ec10e910"]},
 
         {"oracleId":"2efdfcae-c3ad-4c6b-8a60-45a203bd14c6","name":"Sengir Nosferatu","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f7f90675f05a"]},
 
@@ -40012,7 +39996,7 @@
 
         {"oracleId":"2f3c66db-efc1-4571-a4db-371a3d532615","name":"Latulla's Orders","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["5833ab886b04"]},
 
-        {"oracleId":"2f3c6b8e-df89-4f0c-97bb-fbfcda5232b4","name":"Peggy Carter, Secret Agent","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["54c06aa8fb45"]},
+        {"oracleId":"2f3c6b8e-df89-4f0c-97bb-fbfcda5232b4","name":"Peggy Carter, Secret Agent","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["grantAbility"],"definition":{"name":"Peggy Carter, Secret Agent","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Spy","Hero"],"manaCost":{"X":1,"W":1},"power":2,"toughness":1,"oracleText":"Whenever a creature you control attacks alone, it gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)","triggerDescriptors":[{"id":"peggy-carter-secret-agent-trigger","oracleText":"Whenever a creature you control attacks alone, it gains indestructible until end of turn.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"grantAbility","target":{"ref":"$event.soleAttacker"},"ability":"indestructible","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"2f3f5a1c-8b88-4080-bd80-14db4d6c8c50","name":"Eusocial Engineering","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["createToken"],"definition":{"name":"Eusocial Engineering","types":["Enchantment"],"manaCost":{"X":3,"G":2},"oracleText":"Landfall — Whenever a land you control enters, create a 2/2 colorless Robot artifact creature token.\nWarp {1}{G} (You may cast this card from your hand for its warp cost. Exile this enchantment at the beginning of the next end step, then you may cast it from exile on a later turn.)","staticAbilities":["warp"],"triggerDescriptors":[{"id":"eusocial-engineering-trigger","oracleText":"Landfall — Whenever a land you control enters, create a 2/2 colorless Robot artifact creature token.","head":{"kind":"entered","scope":"yours","filter":{"types":["Land"]}},"effects":[{"op":"createToken","token":{"name":"Robot","types":["Artifact","Creature"],"subtypes":["Robot"],"power":2,"toughness":2,"colors":[]},"controller":"controller"}]}],"warp":{"id":"warp","description":"Warp {1}{G}","mana":{"X":1,"G":1}}},"botReach":"played"},
 
@@ -41048,7 +41032,7 @@
 
         {"oracleId":"32e66ea0-5f35-4df8-8d00-580403c51bb5","name":"Lotus Blossom","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["ab7c4bf12612"]},
 
-        {"oracleId":"32e7385e-525e-4925-8cfd-bfea21fcd1bf","name":"Asari Captain","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2271d0cb40b8"]},
+        {"oracleId":"32e7385e-525e-4925-8cfd-bfea21fcd1bf","name":"Asari Captain","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d5a8e60833b9"]},
 
         {"oracleId":"32e7befb-c083-4e17-aaeb-7247f317bbcf","name":"Unchained Berserker","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["198e94a87607"]},
 
@@ -44774,7 +44758,7 @@
 
         {"oracleId":"401c5a8a-25f7-493a-b8d7-8679dd6949d6","name":"Magus of the Chains","state":"unparsed","gaps":["49e256994982"]},
 
-        {"oracleId":"40216d09-ae4d-4a41-b3f6-1a8035093045","name":"Battlegrace Angel","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ec52a2db7a60"]},
+        {"oracleId":"40216d09-ae4d-4a41-b3f6-1a8035093045","name":"Battlegrace Angel","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["grantAbility"],"definition":{"name":"Battlegrace Angel","types":["Creature"],"subtypes":["Angel"],"manaCost":{"X":3,"W":2},"power":4,"toughness":4,"oracleText":"Flying\nExalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nWhenever a creature you control attacks alone, it gains lifelink until end of turn.","staticAbilities":["flying","exalted"],"triggerDescriptors":[{"id":"battlegrace-angel-trigger","oracleText":"Whenever a creature you control attacks alone, it gains lifelink until end of turn.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"grantAbility","target":{"ref":"$event.soleAttacker"},"ability":"lifelink","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"4021b6b4-9b87-4dd5-a5df-79540bedbe87","name":"Squirrel Wrangler","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["createToken","forEach","pump"],"definition":{"name":"Squirrel Wrangler","types":["Creature"],"subtypes":["Human","Druid"],"manaCost":{"X":2,"G":2},"power":2,"toughness":2,"oracleText":"{1}{G}, Sacrifice a land: Create two 1/1 green Squirrel creature tokens.\n{1}{G}, Sacrifice a land: Squirrel creatures get +1/+1 until end of turn.","activatedAbilities":[{"id":"squirrel-wrangler-ability","oracleText":"{1}{G}, Sacrifice a land: Create two 1/1 green Squirrel creature tokens.","cost":{"mana":{"X":1,"G":1},"sacrificeFilter":{"types":["Land"]}},"useStack":true,"effects":[{"op":"createToken","token":{"name":"Squirrel","types":["Creature"],"subtypes":["Squirrel"],"power":1,"toughness":1,"colors":["G"]},"controller":"controller","count":2}]},{"id":"squirrel-wrangler-ability-2","oracleText":"{1}{G}, Sacrifice a land: Squirrel creatures get +1/+1 until end of turn.","cost":{"mana":{"X":1,"G":1},"sacrificeFilter":{"types":["Land"]}},"useStack":true,"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature","subtype":"Squirrel"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]}]},"botReach":"played"},
 
@@ -47862,7 +47846,7 @@
 
         {"oracleId":"4b4bdbdc-3934-471b-9027-31277e7765ab","name":"Winterthorn Blessing","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f0a40a47ef9d"]},
 
-        {"oracleId":"4b4c76e1-c480-4d10-93d4-483ef2debc4b","name":"Akki Ronin","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["4953b8299bee"]},
+        {"oracleId":"4b4c76e1-c480-4d10-93d4-483ef2debc4b","name":"Akki Ronin","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["draw","if","mayPay"],"definition":{"name":"Akki Ronin","types":["Creature"],"subtypes":["Goblin","Samurai"],"manaCost":{"X":1,"R":1},"power":1,"toughness":3,"oracleText":"Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.","triggerDescriptors":[{"id":"akki-ronin-trigger","oracleText":"Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.","head":{"kind":"attacks","scope":"yours","filter":{"subtypes":["Samurai","Warrior"]},"alone":true},"effects":[{"op":"mayPay","player":"controller","cost":{"hand":{"action":"discard","requirements":[{"filter":{},"count":1}]}},"prompt":"Discard a card?","bind":"$paid1"},{"op":"if","predicate":{"binding":"$paid1"},"then":[{"op":"draw","player":"controller","count":1}]}]}]},"botReach":"played"},
 
         {"oracleId":"4b4dcdb1-0017-494f-8d83-6706b188e575","name":"Wanderbrine Preacher","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["gainLife"],"definition":{"name":"Wanderbrine Preacher","types":["Creature"],"subtypes":["Merfolk","Cleric"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"Whenever this creature becomes tapped, you gain 2 life.","triggerDescriptors":[{"id":"wanderbrine-preacher-trigger","oracleText":"Whenever this creature becomes tapped, you gain 2 life.","head":{"kind":"tapped","scope":"self"},"effects":[{"op":"gainLife","player":"controller","amount":2}]}]},"botReach":"played"},
 
@@ -49288,7 +49272,7 @@
 
         {"oracleId":"507ce455-bd02-49f9-bf64-4b2d21ffe0ea","name":"Shelkin Brownie","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"gaps":["1b806b11710f"]},
 
-        {"oracleId":"507d2f27-08a9-4938-b191-5734cda42ef2","name":"Angelic Exaltation","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["da7457b27301"]},
+        {"oracleId":"507d2f27-08a9-4938-b191-5734cda42ef2","name":"Angelic Exaltation","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["104f396f24d2"]},
 
         {"oracleId":"507fc71d-0dfc-4bfe-bc71-de88162c39a1","name":"Iron Man, Modern Marvel","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["878cb0932719","c6b233d1692e"]},
 
@@ -49648,7 +49632,7 @@
 
         {"oracleId":"51d7b287-90d5-4e3b-a82c-6b98996154e1","name":"Trustworthy Scout","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["choice","libraryLook","moveZone","reveal"],"definition":{"name":"Trustworthy Scout","types":["Creature"],"subtypes":["Human","Scout"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"{1}{W}, Exile this card from your graveyard: Search your library for a card named Trustworthy Scout, reveal it, put it into your hand, then shuffle.","activatedAbilities":[{"id":"trustworthy-scout-ability","oracleText":"{1}{W}, Exile this card from your graveyard: Search your library for a card named Trustworthy Scout, reveal it, put it into your hand, then shuffle.","cost":{"mana":{"X":1,"W":1},"exileThis":true},"useStack":true,"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"name":"Trustworthy Scout"},"count":{"min":0,"max":1},"prompt":"Search your library for a card named Trustworthy Scout.","bind":"$found1"},{"op":"reveal","player":"controller","cards":{"ref":"$found1"}},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}],"activateFromGraveyard":true}]},"botReach":"played"},
 
-        {"oracleId":"51d7bd70-0874-41d4-94bc-c3e14c968668","name":"Altar of the Goyf","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b07ba049603d"]},
+        {"oracleId":"51d7bd70-0874-41d4-94bc-c3e14c968668","name":"Altar of the Goyf","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f3d3fc1edf13"]},
 
         {"oracleId":"51d9564b-44fc-4de1-9119-09d7b4089378","name":"Goblin Guide","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["c51c4e82388d"]},
 
@@ -49744,7 +49728,7 @@
 
         {"oracleId":"522a04ff-cbfe-47b0-bd29-ef6fc27a6905","name":"Combustion Technique","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f2dc7c237550"]},
 
-        {"oracleId":"522a4b02-24c7-45d2-9097-2803cc9fffad","name":"Grasping Shadows // Shadows' Lair","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0a04f3c7dd1c"]},
+        {"oracleId":"522a4b02-24c7-45d2-9097-2803cc9fffad","name":"Grasping Shadows // Shadows' Lair","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["394f1f6cc417"]},
 
         {"oracleId":"522dd417-364b-44ab-8ca9-fb55db5f26a6","name":"Get Lost","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["34f5e91eae65"]},
 
@@ -53642,7 +53626,7 @@
 
         {"oracleId":"606af824-e711-4957-99c0-d02b0f6c729d","name":"Furnace Punisher","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["43884efbcfbe"]},
 
-        {"oracleId":"606f3a9f-148a-4cd5-b364-376857d4e195","name":"Solitary Defiance","state":"unparsed","gaps":["3d2654796c76","b058a24627e7"]},
+        {"oracleId":"606f3a9f-148a-4cd5-b364-376857d4e195","name":"Solitary Defiance","state":"unparsed","gaps":["3d2654796c76","cb48e288e1f1"]},
 
         {"oracleId":"606fbf99-d3e3-4131-b991-3cb71c003834","name":"Shoreline Ranger","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["7b8f8a0a3ed9"]},
 
@@ -56654,7 +56638,7 @@
 
         {"oracleId":"6b1552f2-df64-485a-8509-b1916edf19cf","name":"Mishra's Helix","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["forEach","tapUntap"],"definition":{"name":"Mishra's Helix","types":["Artifact"],"manaCost":{"X":5},"oracleText":"{X}, {T}: Tap X target lands.","activatedAbilities":[{"id":"mishra-s-helix-ability","oracleText":"{X}, {T}: Tap X target lands.","cost":{"mana":{"X":"X"},"tap":true},"useStack":true,"effects":[{"op":"forEach","select":{"set":"targets"},"effects":[{"op":"tapUntap","action":"tap","target":{"ref":"$each"}}]}],"targetRequirement":{"type":"Land","count":"X"}}]},"botReach":"played"},
 
-        {"oracleId":"6b19377c-f178-49cb-95f8-fd3451acc7cf","name":"Angelic Benediction","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["59fe2d65b740"]},
+        {"oracleId":"6b19377c-f178-49cb-95f8-fd3451acc7cf","name":"Angelic Benediction","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["if","mayPay","tapUntap"],"definition":{"name":"Angelic Benediction","types":["Enchantment"],"manaCost":{"X":3,"W":1},"oracleText":"Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nWhenever a creature you control attacks alone, you may tap target creature.","staticAbilities":["exalted"],"triggerDescriptors":[{"id":"angelic-benediction-trigger","oracleText":"Whenever a creature you control attacks alone, you may tap target creature.","head":{"kind":"attacks","scope":"yours","alone":true},"targetRequirement":{"type":"Creature","count":1},"effects":[{"op":"mayPay","player":"controller","prompt":"Tap target creature?","bind":"$may1"},{"op":"if","predicate":{"binding":"$may1"},"then":[{"op":"tapUntap","action":"tap","target":{"target":0}}]}]}]},"botReach":"played"},
 
         {"oracleId":"6b1d178f-9713-4dcf-920b-ddf2c94cc427","name":"Brood Sliver","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["8ebd84618b17"]},
 
@@ -57718,7 +57702,7 @@
 
         {"oracleId":"6f10f6bf-f889-4c3d-a6cf-04cf74f1b4bd","name":"Ro Laren, Double Agent","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["bb3a06eebd69"]},
 
-        {"oracleId":"6f143c8f-cb5c-4abc-a01b-b6813f5a524c","name":"Norika Yamazaki, the Poet","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b5b4b97c79fb"]},
+        {"oracleId":"6f143c8f-cb5c-4abc-a01b-b6813f5a524c","name":"Norika Yamazaki, the Poet","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["grantCastFromGraveyard"],"definition":{"name":"Norika Yamazaki, the Poet","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Samurai"],"manaCost":{"X":2,"W":1},"power":3,"toughness":2,"oracleText":"Vigilance\nWhenever a Samurai or Warrior you control attacks alone, you may cast target enchantment card from your graveyard this turn.","staticAbilities":["vigilance"],"triggerDescriptors":[{"id":"norika-yamazaki-the-poet-trigger","oracleText":"Whenever a Samurai or Warrior you control attacks alone, you may cast target enchantment card from your graveyard this turn.","head":{"kind":"attacks","scope":"yours","filter":{"subtypes":["Samurai","Warrior"]},"alone":true},"targetRequirement":{"type":"Enchantment","count":1,"zone":"graveyard","controller":"you"},"effects":[{"op":"grantCastFromGraveyard","card":{"target":0},"player":"controller","window":"this-turn"}]}]},"botReach":"played"},
 
         {"oracleId":"6f14f61f-e533-4541-b861-4dbaf0d88833","name":"Backup Plan","state":"unparsed","poolIn":["legacy","vintage","commander"],"bannedIn":["legacy","vintage","commander"],"gaps":["70bf20ecf31e"]},
 
@@ -57924,7 +57908,7 @@
 
         {"oracleId":"6fd37ff3-e75d-459a-8717-8f6a9865fb32","name":"Clockwork Hydra","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2e8b9edb1b8b"]},
 
-        {"oracleId":"6fd44fb9-3433-4cb0-95a4-4ac8170b2166","name":"S.H.I.E.L.D. Spy Kit","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["ed5f187927ca"]},
+        {"oracleId":"6fd44fb9-3433-4cb0-95a4-4ac8170b2166","name":"S.H.I.E.L.D. Spy Kit","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["6bb22c0e794e"]},
 
         {"oracleId":"6fd5e591-fae8-4128-a4d3-a848c8a8ffda","name":"Fist of Suns","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["0a320933e666"]},
 
@@ -58108,7 +58092,7 @@
 
         {"oracleId":"70868667-a843-4954-863f-990854188c53","name":"Biomathematician","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["991355ec658e"]},
 
-        {"oracleId":"7088a901-0489-41c3-9f2f-633939514de8","name":"Seifer Almasy","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b55e083733a9"]},
+        {"oracleId":"7088a901-0489-41c3-9f2f-633939514de8","name":"Seifer Almasy","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["castDuringResolution","grantAbility"],"definition":{"name":"Seifer Almasy","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight"],"manaCost":{"X":3,"R":1},"power":3,"toughness":4,"oracleText":"Whenever a creature you control attacks alone, it gains double strike until end of turn.\nFire Cross — Whenever Seifer Almasy deals combat damage to a player, you may cast target instant or sorcery card with mana value 3 or less from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.","triggerDescriptors":[{"id":"seifer-almasy-trigger","oracleText":"Whenever a creature you control attacks alone, it gains double strike until end of turn.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"grantAbility","target":{"ref":"$event.soleAttacker"},"ability":"double strike","duration":{"phase":"end-of-turn"}}]},{"id":"seifer-almasy-trigger-2","oracleText":"Fire Cross — Whenever Seifer Almasy deals combat damage to a player, you may cast target instant or sorcery card with mana value 3 or less from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.","head":{"kind":"combat-damage-to-player"},"targetRequirement":{"type":["Instant","Sorcery"],"count":1,"mvFilter":{"max":3},"zone":"graveyard","controller":"you"},"effects":[{"op":"castDuringResolution","card":{"target":0},"player":"controller","source":"graveyard","free":true,"exilesOnResolve":true}]}]},"botReach":"played"},
 
         {"oracleId":"7089512e-f9b6-4d8e-bccc-29e6785cc041","name":"Impending Flux","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d7ddaa7a3b94"]},
 
@@ -64370,7 +64354,7 @@
 
         {"oracleId":"86e0e718-82b5-4c99-9837-1b4d8729a27e","name":"Melded Moxite","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["7b166aa0a319"]},
 
-        {"oracleId":"86e13e19-45df-4d73-8600-51b7caa3e6ab","name":"Sovereigns of Lost Alara","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["92c13ccadc94"]},
+        {"oracleId":"86e13e19-45df-4d73-8600-51b7caa3e6ab","name":"Sovereigns of Lost Alara","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b131e0b75aa6"]},
 
         {"oracleId":"86e2bbdd-a788-4f76-9ebb-ef48d9bc9dcf","name":"Pitchburn Devils","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage"],"definition":{"name":"Pitchburn Devils","types":["Creature"],"subtypes":["Devil"],"manaCost":{"X":4,"R":1},"power":3,"toughness":3,"oracleText":"When this creature dies, it deals 3 damage to any target.","triggerDescriptors":[{"id":"pitchburn-devils-trigger","oracleText":"When this creature dies, it deals 3 damage to any target.","head":{"kind":"died","scope":"self"},"targetRequirement":{"type":"any","count":1},"effects":[{"op":"dealDamage","amount":3,"to":{"target":0}}]}]},"botReach":"played"},
 
@@ -66396,7 +66380,7 @@
 
         {"oracleId":"8e0f2e26-1e14-422a-aafe-e1da38ab10a3","name":"Tamiyo, Upriser Crowned","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["5a9eb46efa0e"]},
 
-        {"oracleId":"8e0f4e22-0677-4246-a4c5-6fcc74cb54a3","name":"Eiganjo Exemplar","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["1c7fb805beee"]},
+        {"oracleId":"8e0f4e22-0677-4246-a4c5-6fcc74cb54a3","name":"Eiganjo Exemplar","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["pump"],"definition":{"name":"Eiganjo Exemplar","types":["Enchantment","Creature"],"subtypes":["Human","Samurai"],"manaCost":{"X":1,"W":1},"power":2,"toughness":1,"oracleText":"Whenever a Samurai or Warrior you control attacks alone, it gets +1/+1 until end of turn.","triggerDescriptors":[{"id":"eiganjo-exemplar-trigger","oracleText":"Whenever a Samurai or Warrior you control attacks alone, it gets +1/+1 until end of turn.","head":{"kind":"attacks","scope":"yours","filter":{"subtypes":["Samurai","Warrior"]},"alone":true},"effects":[{"op":"pump","target":{"ref":"$event.soleAttacker"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"8e0f93d7-7208-4902-bd92-e7bf66d35fef","name":"Lightning-Rig Crew","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["dealDamage","tapUntap"],"definition":{"name":"Lightning-Rig Crew","types":["Creature"],"subtypes":["Goblin","Pirate"],"manaCost":{"X":2,"R":1},"power":0,"toughness":5,"oracleText":"{T}: This creature deals 1 damage to each opponent.\nWhenever you cast a Pirate spell, untap this creature.","activatedAbilities":[{"id":"lightning-rig-crew-ability","oracleText":"{T}: This creature deals 1 damage to each opponent.","cost":{"tap":true},"useStack":true,"effects":[{"op":"dealDamage","amount":1,"to":{"player":"opponent"}}]}],"triggerDescriptors":[{"id":"lightning-rig-crew-trigger","oracleText":"Whenever you cast a Pirate spell, untap this creature.","head":{"kind":"spell-cast","scope":"you","filter":{"subtypes":["Pirate"]}},"effects":[{"op":"tapUntap","action":"untap","target":{"ref":"$source"}}]}]},"botReach":"played"},
 
@@ -66948,7 +66932,7 @@
 
         {"oracleId":"9027d519-2e89-404f-b357-22799aee1874","name":"Tribal Golem","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["6703cd4d991e"]},
 
-        {"oracleId":"9028f726-50c7-49f3-8386-e584415dcba2","name":"Raiyuu, Storm's Edge","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["fdcc20d8018c"]},
+        {"oracleId":"9028f726-50c7-49f3-8386-e584415dcba2","name":"Raiyuu, Storm's Edge","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["95b8e632561b"]},
 
         {"oracleId":"902a7588-602c-456f-8250-c94f35e56d3a","name":"Norwood Priestess","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["184ada8b7cdb"]},
 
@@ -70778,7 +70762,7 @@
 
         {"oracleId":"9dee8a61-b220-4c46-996b-a3b4ca10a19a","name":"Cats","state":"unparsed","gaps":["c674ab8328b9"]},
 
-        {"oracleId":"9dee8c0b-71e0-4a94-b411-78b29b599847","name":"Thoughtweft Imbuer","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a14476f631f5"]},
+        {"oracleId":"9dee8c0b-71e0-4a94-b411-78b29b599847","name":"Thoughtweft Imbuer","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["372d562dcf5f"]},
 
         {"oracleId":"9df1c48b-52a8-47d7-8315-272fecf1a8a0","name":"Archers' Parapet","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["loseLife"],"definition":{"name":"Archers' Parapet","types":["Creature"],"subtypes":["Wall"],"manaCost":{"X":1,"G":1},"power":0,"toughness":5,"oracleText":"Defender\n{1}{B}, {T}: Each opponent loses 1 life.","staticAbilities":["defender"],"activatedAbilities":[{"id":"archers-parapet-ability","oracleText":"{1}{B}, {T}: Each opponent loses 1 life.","cost":{"mana":{"X":1,"B":1},"tap":true},"useStack":true,"effects":[{"op":"loseLife","player":"opponent","amount":1}]}]},"botReach":"played"},
 
@@ -72616,7 +72600,7 @@
 
         {"oracleId":"a4d46c1b-7742-4ac8-9794-b669ee4d2cc1","name":"Strongarm Thug","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["if","mayPay","moveZone"],"definition":{"name":"Strongarm Thug","types":["Creature"],"subtypes":["Human","Mercenary"],"manaCost":{"X":2,"B":1},"power":1,"toughness":1,"oracleText":"When this creature enters, you may return target Mercenary card from your graveyard to your hand.","triggerDescriptors":[{"id":"strongarm-thug-trigger","oracleText":"When this creature enters, you may return target Mercenary card from your graveyard to your hand.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"card","count":1,"subtypeFilter":["Mercenary"],"zone":"graveyard","controller":"you"},"effects":[{"op":"mayPay","player":"controller","prompt":"Return target Mercenary card from your graveyard to your hand?","bind":"$may1"},{"op":"if","predicate":{"binding":"$may1"},"then":[{"op":"moveZone","target":{"target":0},"to":"hand"}]}]}]},"botReach":"ignored","botGap":"position-unmodelled › Creature"},
 
-        {"oracleId":"a4d67f2d-6b0f-4feb-bf7d-90ab4f2e46ab","name":"Heiko Yamazaki, the General","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c56ba7f107f8"]},
+        {"oracleId":"a4d67f2d-6b0f-4feb-bf7d-90ab4f2e46ab","name":"Heiko Yamazaki, the General","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["grantCastFromGraveyard"],"definition":{"name":"Heiko Yamazaki, the General","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Samurai"],"manaCost":{"X":3,"R":1},"power":3,"toughness":3,"oracleText":"Trample\nWhenever a Samurai or Warrior you control attacks alone, you may cast target artifact card from your graveyard this turn.","staticAbilities":["trample"],"triggerDescriptors":[{"id":"heiko-yamazaki-the-general-trigger","oracleText":"Whenever a Samurai or Warrior you control attacks alone, you may cast target artifact card from your graveyard this turn.","head":{"kind":"attacks","scope":"yours","filter":{"subtypes":["Samurai","Warrior"]},"alone":true},"targetRequirement":{"type":"Artifact","count":1,"zone":"graveyard","controller":"you"},"effects":[{"op":"grantCastFromGraveyard","card":{"target":0},"player":"controller","window":"this-turn"}]}]},"botReach":"played"},
 
         {"oracleId":"a4d6cb66-698d-4b76-b922-f799ad9d8805","name":"Opaline Bracers","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["c6d7d0a6356a"]},
 
@@ -73394,7 +73378,7 @@
 
         {"oracleId":"a7cb1da6-e56a-42b6-8087-cf822783373f","name":"Kami of Tattered Shoji","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["318360944836"]},
 
-        {"oracleId":"a7cc0f6b-6b17-4e76-b2a6-6a6ee2519b61","name":"Bilbo's Ring","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["32f3a885f168","38d833a22946","b070c44d43cd"]},
+        {"oracleId":"a7cc0f6b-6b17-4e76-b2a6-6a6ee2519b61","name":"Bilbo's Ring","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["32f3a885f168","38d833a22946"]},
 
         {"oracleId":"a7cc69fd-0c67-44fc-be9d-d8f5b1bd54f5","name":"Plague Dogs","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["draw","forEach","pump"],"definition":{"name":"Plague Dogs","types":["Creature"],"subtypes":["Phyrexian","Zombie","Dog"],"manaCost":{"X":4,"B":1},"power":3,"toughness":3,"oracleText":"When this creature dies, all creatures get -1/-1 until end of turn.\n{2}, Sacrifice this creature: Draw a card.","activatedAbilities":[{"id":"plague-dogs-ability","oracleText":"{2}, Sacrifice this creature: Draw a card.","cost":{"mana":{"X":2},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"triggerDescriptors":[{"id":"plague-dogs-trigger","oracleText":"When this creature dies, all creatures get -1/-1 until end of turn.","head":{"kind":"died","scope":"self"},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":-1,"toughness":-1,"duration":{"phase":"end-of-turn"}}]}]}]},"botReach":"played"},
 
@@ -75458,7 +75442,7 @@
 
         {"oracleId":"af335eb3-f60a-44b3-a1ed-1e165f3e3605","name":"Chalk Outline","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1dd168aa3226"]},
 
-        {"oracleId":"af33a600-f014-4388-b7c4-3773dcfeda2f","name":"Imperial Blademaster","state":"unparsed","gaps":["0eff99de52a6"]},
+        {"oracleId":"af33a600-f014-4388-b7c4-3773dcfeda2f","name":"Imperial Blademaster","state":"unparsed","gaps":["89cdb63ba9de"]},
 
         {"oracleId":"af354337-424c-4c7e-8ca5-6149261368d2","name":"Cockatrice","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["914c34c07ba7"]},
 
@@ -76250,7 +76234,7 @@
 
         {"oracleId":"b206d3bc-1203-4f00-997e-5da706346a24","name":"Hand of Emrakul","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["4b834075ab09","dd5162f36076"]},
 
-        {"oracleId":"b20860da-2e71-414a-a512-1cce7ba64079","name":"Nick Fury, Spymaster","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["0530fd668089"]},
+        {"oracleId":"b20860da-2e71-414a-a512-1cce7ba64079","name":"Nick Fury, Spymaster","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["c2fd8bc548da"]},
 
         {"oracleId":"b209b4ae-ceba-4a98-b307-222d3c78f8a1","name":"Korozda Guildmage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["ba7caa363bca"]},
 
@@ -78048,7 +78032,7 @@
 
         {"oracleId":"b8cff5f1-6871-49d2-89a7-24870308aadb","name":"Flux","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["449a8fdd1b25"]},
 
-        {"oracleId":"b8d019fa-3893-453e-a46d-aa53fc3f2f0e","name":"Strategic Intervention","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["c6e19694e451"]},
+        {"oracleId":"b8d019fa-3893-453e-a46d-aa53fc3f2f0e","name":"Strategic Intervention","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["db365a4cea93"]},
 
         {"oracleId":"b8d395a3-0bfe-45c3-bb3a-820d4f235b88","name":"Nomads en-Kor","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["99c460f2caa6"]},
 
@@ -78198,7 +78182,7 @@
 
         {"oracleId":"b9432430-df01-497d-b025-7576dce830e4","name":"Far Traveler","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["78f5731bcdad"]},
 
-        {"oracleId":"b9447f25-f285-4b62-8976-4a49363dfdd7","name":"Sigil of Valor","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["536136c3925f"]},
+        {"oracleId":"b9447f25-f285-4b62-8976-4a49363dfdd7","name":"Sigil of Valor","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["eac6b20dc51c"]},
 
         {"oracleId":"b94591b8-2e99-4983-8f36-9b52207bfd2e","name":"Nightveil Predator","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Nightveil Predator","types":["Creature"],"subtypes":["Vampire"],"manaCost":{"U":2,"B":2},"power":3,"toughness":3,"oracleText":"Flying, deathtouch\nHexproof (This creature can't be the target of spells or abilities your opponents control.)","staticAbilities":["flying","deathtouch","hexproof"]},"botReach":"played"},
 
@@ -78948,7 +78932,7 @@
 
         {"oracleId":"bc2d0702-b140-4b78-8a8f-3a6d19073b59","name":"Poppet Stitcher // Poppet Factory","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["61a0aec9f3c5","ff7df36c4320"]},
 
-        {"oracleId":"bc2ea8c8-5360-4256-91c5-d821b5e59c0f","name":"Reaper's Talisman","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["815d0db6ffdf"]},
+        {"oracleId":"bc2ea8c8-5360-4256-91c5-d821b5e59c0f","name":"Reaper's Talisman","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7fcc8b24d545"]},
 
         {"oracleId":"bc2f807b-555d-4a62-ab14-75fe62c64b97","name":"Fold into Aether","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["56a286276e0a"]},
 
@@ -79730,7 +79714,7 @@
 
         {"oracleId":"bedcb58e-7958-4364-8783-790ab52f92ea","name":"Advanced Floral Invocations","state":"unparsed","gaps":["0ed85722a6d7","66fba348156b","c968bd2167d2"]},
 
-        {"oracleId":"bedf1dd5-b133-455b-bc3d-c7b1f469d91f","name":"Imperial Subduer","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["07ec5eafe77f"]},
+        {"oracleId":"bedf1dd5-b133-455b-bc3d-c7b1f469d91f","name":"Imperial Subduer","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["tapUntap"],"definition":{"name":"Imperial Subduer","types":["Creature"],"subtypes":["Human","Samurai"],"manaCost":{"X":2,"W":1},"power":3,"toughness":2,"oracleText":"Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control.","triggerDescriptors":[{"id":"imperial-subduer-trigger","oracleText":"Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control.","head":{"kind":"attacks","scope":"yours","filter":{"subtypes":["Samurai","Warrior"]},"alone":true},"targetRequirement":{"type":"Creature","count":1,"controller":"opponent"},"effects":[{"op":"tapUntap","action":"tap","target":{"target":0}}]}]},"botReach":"played"},
 
         {"oracleId":"beea5db2-1771-417f-9a31-028b3d31aa66","name":"Infuse with the Elements","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["dca0ed4e7a13"]},
 
@@ -81920,7 +81904,7 @@
 
         {"oracleId":"c6e0574c-3e2b-4c40-b17a-05bce3d49309","name":"Wastewood Verge","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0eefcdb1fe8e"]},
 
-        {"oracleId":"c6e17443-2379-419d-8c32-13ea9bf52993","name":"Rafiq of the Many","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b55e083733a9"]},
+        {"oracleId":"c6e17443-2379-419d-8c32-13ea9bf52993","name":"Rafiq of the Many","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["grantAbility"],"definition":{"name":"Rafiq of the Many","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight"],"manaCost":{"X":1,"W":1,"U":1,"G":1},"power":3,"toughness":3,"oracleText":"Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nWhenever a creature you control attacks alone, it gains double strike until end of turn.","staticAbilities":["exalted"],"triggerDescriptors":[{"id":"rafiq-of-the-many-trigger","oracleText":"Whenever a creature you control attacks alone, it gains double strike until end of turn.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"grantAbility","target":{"ref":"$event.soleAttacker"},"ability":"double strike","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"c6e28cf0-81c7-4f52-a29b-988cc6fd31ee","name":"Appa, Loyal Sky Bison","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f205da03e8d4"]},
 
@@ -88454,7 +88438,7 @@
 
         {"oracleId":"ddf461b9-a205-4dc7-a9c3-c047b1ff709f","name":"Aang's Journey","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["24025194b533"]},
 
-        {"oracleId":"ddf7201a-6672-416d-be6b-202dafbeccab","name":"Agent 13, Sharon Carter","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7fa9e5533bd5"]},
+        {"oracleId":"ddf7201a-6672-416d-be6b-202dafbeccab","name":"Agent 13, Sharon Carter","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["createToken","draw"],"definition":{"name":"Agent 13, Sharon Carter","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Spy","Hero"],"manaCost":{"X":2,"W":1},"power":3,"toughness":2,"oracleText":"Whenever a creature you control attacks alone, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")","triggerDescriptors":[{"id":"agent-13-sharon-carter-trigger","oracleText":"Whenever a creature you control attacks alone, investigate.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"createToken","token":{"name":"Clue","types":["Artifact"],"subtypes":["Clue"],"activatedAbilities":[{"id":"sacrifice-draw","oracleText":"{2}, Sacrifice this token: Draw a card.","cost":{"mana":{"generic":2},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"controller":"controller"}]}]},"botReach":"played"},
 
         {"oracleId":"ddf8d3d2-b0f9-43bc-9c9e-cb08fdedcc72","name":"Thoughtweft Gambit","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["5b2b80981b46"]},
 
@@ -89630,7 +89614,7 @@
 
         {"oracleId":"e233cb5b-7237-4271-8157-9179cc897b6c","name":"Killian, Ink Duelist","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["12f272296fa3"]},
 
-        {"oracleId":"e2348e0e-eeca-47b5-9417-bf4470ec29bb","name":"Squall, SeeD Mercenary","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4cd2802b1d62"]},
+        {"oracleId":"e2348e0e-eeca-47b5-9417-bf4470ec29bb","name":"Squall, SeeD Mercenary","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["grantAbility","moveZone"],"definition":{"name":"Squall, SeeD Mercenary","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight","Mercenary"],"manaCost":{"X":2,"W":1,"B":1},"power":3,"toughness":4,"oracleText":"Rough Divide — Whenever a creature you control attacks alone, it gains double strike until end of turn.\nWhenever Squall deals combat damage to a player, return target permanent card with mana value 3 or less from your graveyard to the battlefield.","triggerDescriptors":[{"id":"squall-seed-mercenary-trigger","oracleText":"Rough Divide — Whenever a creature you control attacks alone, it gains double strike until end of turn.","head":{"kind":"attacks","scope":"yours","alone":true},"effects":[{"op":"grantAbility","target":{"ref":"$event.soleAttacker"},"ability":"double strike","duration":{"phase":"end-of-turn"}}]},{"id":"squall-seed-mercenary-trigger-2","oracleText":"Whenever Squall deals combat damage to a player, return target permanent card with mana value 3 or less from your graveyard to the battlefield.","head":{"kind":"combat-damage-to-player"},"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1,"mvFilter":{"max":3},"zone":"graveyard","controller":"you"},"effects":[{"op":"moveZone","target":{"target":0},"to":"battlefield"}]}]},"botReach":"played"},
 
         {"oracleId":"e235d1ca-3099-46c1-8f33-798286292d71","name":"Venomous Hierophant","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["mill"],"definition":{"name":"Venomous Hierophant","types":["Creature"],"subtypes":["Gorgon","Cleric"],"manaCost":{"X":3,"B":1},"power":3,"toughness":3,"oracleText":"Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhen this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)","staticAbilities":["deathtouch"],"triggerDescriptors":[{"id":"venomous-hierophant-trigger","oracleText":"When this creature enters, mill three cards.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"mill","player":"controller","count":3}]}]},"botReach":"played"},
 
@@ -90838,7 +90822,7 @@
 
         {"oracleId":"e6bfac15-ec3c-4a55-946a-0b4514eabafd","name":"Profaner of the Dead","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d31ba690efb3"]},
 
-        {"oracleId":"e6c181f1-f4f7-4a96-b50c-717cf2a02098","name":"Black Widow, Double Agent","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["de3103d8db29"]},
+        {"oracleId":"e6c181f1-f4f7-4a96-b50c-717cf2a02098","name":"Black Widow, Double Agent","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["6fa6e804b9d2"]},
 
         {"oracleId":"e6c41473-2398-4888-9f0c-467dce7c39a4","name":"Emeritus of Truce // Swords to Plowshares","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["727a8b1cd91c"]},
 
@@ -94862,7 +94846,7 @@
 
         {"oracleId":"f4aed3d2-04f5-49a4-a6be-d3cf097903f8","name":"Bristling Boar","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["66e434268615"]},
 
-        {"oracleId":"f4aedfd3-4414-493c-bbba-75db301c0737","name":"Tempered in Solitude","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d9981f4cdeb5"]},
+        {"oracleId":"f4aedfd3-4414-493c-bbba-75db301c0737","name":"Tempered in Solitude","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d5a2afb7a15b"]},
 
         {"oracleId":"f4b18451-1f40-48bd-8ca9-eec784ad5dd7","name":"Warp Artifact","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["840d36f0f2e3"]},
 
@@ -96148,7 +96132,7 @@
 
         {"oracleId":"f95bdf0d-5bd1-4215-b143-0930973807ce","name":"Old Flitterfang","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0a07ef23fe88"]},
 
-        {"oracleId":"f95f7b0c-2dd6-46e1-ae02-f51d275e7120","name":"Team Avatar","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0fd6fabf7d91","da7457b27301"]},
+        {"oracleId":"f95f7b0c-2dd6-46e1-ae02-f51d275e7120","name":"Team Avatar","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0fd6fabf7d91","104f396f24d2"]},
 
         {"oracleId":"f95fda8c-0737-447f-9212-1c459062b9e7","name":"Gruesome Menagerie","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["fd942fc1036b"]},
 
@@ -97526,7 +97510,7 @@
 
         {"oracleId":"fe37c718-b3fb-4e95-a547-dd741b70421c","name":"Jetpack Death Seltzer","state":"unparsed","poolIn":["commander"],"gaps":["7800673dd12a"]},
 
-        {"oracleId":"fe3b0393-dc50-4fa6-9b3f-1175a6a825e4","name":"Peerless Samurai","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["e809ed201b60"]},
+        {"oracleId":"fe3b0393-dc50-4fa6-9b3f-1175a6a825e4","name":"Peerless Samurai","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["a8816f187a4d"]},
 
         {"oracleId":"fe3b4c74-2bf8-464a-8f55-9de401a8c4b9","name":"Volcanic Vision","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["bb07aa6a360e"]},
 

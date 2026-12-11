@@ -257,7 +257,17 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             // such card churns in the lockfile for no behaviour change.
             if (head.whileSaddled === true)
                 return { kind: "attacks", whileSaddled: true };
-            if (head.alone === true) return { kind: "attacks", alone: true };
+            // CR 506.5 — "attacks alone" on any subject: the scope (left off
+            // under `self`, as above) and the subject's filter.
+            if (head.alone === true)
+                return {
+                    kind: "attacks",
+                    ...(head.scope !== "self" ? { scope: head.scope } : {}),
+                    ...(head.filter !== undefined
+                        ? { filter: subjectFilter(head.filter) }
+                        : {}),
+                    alone: true,
+                };
             if (head.whileYouControl !== undefined)
                 return {
                     kind: "attacks",
@@ -567,6 +577,14 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "damage-dealt" && head.recipient === "creature"
             ? { creature: { ref: "$event.damagedPermanent" } }
             : {}),
+        // CR 506.5 + CR 608.2h — "that creature" behind "<a creature> attacks
+        // alone" is the one creature declared as an attacker (Exalted's own
+        // reminder, CR 702.83a).
+        ...(head.kind === "attacks" &&
+        head.scope !== "self" &&
+        head.alone === true
+            ? { creature: { ref: "$event.soleAttacker" } }
+            : {}),
         // CR 510.2 + CR 608.2h — "that creature" behind "a creature you
         // control deals combat damage" is the creature that dealt it.
         ...(head.kind === "damage-dealt" && head.source === "creature-yours"
@@ -664,7 +682,9 @@ function pronounAntecedent(head: TriggerHeadIR): {
                   ? { ref: "$host" }
                   : referent === "damage-source"
                     ? { ref: "$event.damageSource" }
-                    : { ref: "$event.combatant" },
+                    : referent === "sole-attacker"
+                      ? { ref: "$event.soleAttacker" }
+                      : { ref: "$event.combatant" },
     };
 }
 

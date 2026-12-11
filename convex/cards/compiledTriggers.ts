@@ -577,6 +577,10 @@ export type TriggerHead =
     | {
           readonly kind: "attacks";
           readonly scope?: PermanentScope;
+          /** CR 508.3a — the attacker's characteristics as it is declared
+           *  ("whenever a Samurai or Warrior you control attacks alone"),
+           *  tested per declared attacker on top of `scope`. */
+          readonly filter?: PermanentFilter;
           /** CR 508.3d + CR 603.2c — "whenever you attack", "whenever one or
            *  more creatures you control attack": ONE firing for the
            *  declaration (`ATTACKERS_DECLARED` carries every attacker,
@@ -586,8 +590,12 @@ export type TriggerHead =
           /** CR 702.171b — "attacks while saddled": fires only while the
            *  source is saddled as it is declared an attacker. Self only. */
           readonly whileSaddled?: true;
-          /** CR 506.5 — "attacks alone": fires only when the source is the
-           *  one creature declared as an attacker. Self only. */
+          /** CR 506.5 — "attacks alone": fires only when the subject is the
+           *  ONE creature declared as an attacker. Any scope, the host
+           *  included: a cardinality test on the declaration, never a
+           *  subject of its own. Under a non-self scope the declaration IS
+           *  the firing (one attacker, one event), so no per-attacker
+           *  fan-out, and the lone attacker is `$event.soleAttacker`. */
           readonly alone?: true;
           /** CR 122.1 + CR 508.3a — "a creature you control with a +1/+1
            *  counter on it attacks": the attacker the firing names has at
@@ -1747,13 +1755,19 @@ function resolveTriggerHead(
             // compiled "whenever this creature attacks" stays byte-identical
             // to the hand-written `attacksTrigger({ scope: "self" })` the gold
             // harness compares it against (`oracle/gold.ts`).
+            // CR 506.5 — "attacks alone" fires only on a one-creature
+            // declaration, which is already the firing for that one creature:
+            // a fan-out would hand the gate a length-1 batch for EVERY
+            // attacker and read each of them as alone.
             return attacksTrigger({
                 ...common,
                 ...modal,
                 scope: head.scope ?? "self",
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
                 ...(head.scope !== undefined &&
                 head.scope !== "self" &&
-                head.oncePerEventBatch !== true
+                head.oncePerEventBatch !== true &&
+                head.alone !== true
                     ? { perAttacker: true as const }
                     : {}),
                 ...(descriptor.maxTriggersPerTurn !== undefined

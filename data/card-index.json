@@ -1412,6 +1412,16 @@
         "source": "compiled"
     },
     {
+        "name": "Agent 13, Sharon Carter",
+        "scryfallId": "107cb521-9806-47dc-92d8-b43112b63caa",
+        "oracleId": "ddf7201a-6672-416d-be6b-202dafbeccab",
+        "firstSet": "msh",
+        "firstPrintId": "107cb521-9806-47dc-92d8-b43112b63caa",
+        "firstPrintSet": "msh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Agent Bishop, Man in Black",
         "scryfallId": "9c769202-178c-442a-a9e2-aa08b5ae5c9a",
         "oracleId": "f33217cc-175f-45e8-bc69-801f41cb4495",
@@ -1477,6 +1487,16 @@
         "oracleId": "31816924-1430-4581-86e8-325e2ca16217",
         "firstSet": "msh",
         "firstPrintId": "857fef2e-df1f-4ec6-a262-f6fa52389cf9",
+        "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Agents of S.H.I.E.L.D.",
+        "scryfallId": "d9b5e156-0764-44e0-b0c7-de2561ea9e04",
+        "oracleId": "203b72d2-a273-49cc-bd10-2fbc07ed2fc8",
+        "firstSet": "msh",
+        "firstPrintId": "d9b5e156-0764-44e0-b0c7-de2561ea9e04",
         "firstPrintSet": "msh",
         "rarity": "common",
         "source": "compiled"
@@ -1832,6 +1852,16 @@
         "firstSet": "chk",
         "firstPrintId": "9c8b6685-2c74-4026-aef0-73ca7bc43306",
         "firstPrintSet": "chk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Akki Ronin",
+        "scryfallId": "96f15754-1ca6-45b0-a7de-2fe507df2a1a",
+        "oracleId": "4b4c76e1-c480-4d10-93d4-483ef2debc4b",
+        "firstSet": "neo",
+        "firstPrintId": "96f15754-1ca6-45b0-a7de-2fe507df2a1a",
+        "firstPrintSet": "neo",
         "rarity": "common",
         "source": "compiled"
     },
@@ -3325,6 +3355,16 @@
         "firstPrintId": "c06cc03f-da73-4ba5-96c9-618b497a7ea3",
         "firstPrintSet": "znr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Angelic Benediction",
+        "scryfallId": "dd1b9071-7dde-4128-8b18-1d7b07904638",
+        "oracleId": "6b19377c-f178-49cb-95f8-fd3451acc7cf",
+        "firstSet": "ala",
+        "firstPrintId": "dd1b9071-7dde-4128-8b18-1d7b07904638",
+        "firstPrintSet": "ala",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -8146,6 +8186,16 @@
         "source": "compiled"
     },
     {
+        "name": "Battlegrace Angel",
+        "scryfallId": "b9be1142-3ba8-4915-9541-757e59ed046c",
+        "oracleId": "40216d09-ae4d-4a41-b3f6-1a8035093045",
+        "firstSet": "ala",
+        "firstPrintId": "b9be1142-3ba8-4915-9541-757e59ed046c",
+        "firstPrintSet": "ala",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Battleground Geist",
         "scryfallId": "129905ef-5b3b-4860-923c-109a7d7cad80",
         "oracleId": "2450d35b-7d87-4885-b396-f8e1d3ac0b22",
@@ -9414,6 +9464,16 @@
         "firstSet": "leg",
         "firstPrintId": "d0c66e64-e357-457d-8302-b3a1fc0c56ce",
         "firstPrintSet": "leg"
+    },
+    {
+        "name": "Black Panther, Claws of Bast",
+        "scryfallId": "4cb5a5ad-35fb-4e90-bc8b-d70a9d3bfba7",
+        "oracleId": "0a41221a-0cce-4aae-989a-24b70acca8db",
+        "firstSet": "msc",
+        "firstPrintId": "4cb5a5ad-35fb-4e90-bc8b-d70a9d3bfba7",
+        "firstPrintSet": "msc",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Black Poplar Shaman",
@@ -29768,6 +29828,16 @@
         "firstPrintSet": "jou"
     },
     {
+        "name": "Eiganjo Exemplar",
+        "scryfallId": "3b0a9cc0-bb6d-47f7-b0d5-3956c46a1b3a",
+        "oracleId": "8e0f4e22-0677-4246-a4c5-6fcc74cb54a3",
+        "firstSet": "neo",
+        "firstPrintId": "3b0a9cc0-bb6d-47f7-b0d5-3956c46a1b3a",
+        "firstPrintSet": "neo",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Eiganjo Free-Riders",
         "scryfallId": "fe47bbc5-6f7f-4135-9e83-9e2a428c97f5",
         "oracleId": "0e381b7e-2d32-4a9a-a327-e9dd1236dc1b",
@@ -47290,6 +47360,16 @@
         "source": "compiled"
     },
     {
+        "name": "Heiko Yamazaki, the General",
+        "scryfallId": "9ea5e61c-d903-410b-9acf-96a917ce05cc",
+        "oracleId": "a4d67f2d-6b0f-4feb-bf7d-90ab4f2e46ab",
+        "firstSet": "neo",
+        "firstPrintId": "9ea5e61c-d903-410b-9acf-96a917ce05cc",
+        "firstPrintSet": "neo",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Heir of Falkenrath // Heir to the Night",
         "scryfallId": "cf2ad186-4d85-4628-ae84-3c58c88d34cb",
         "oracleId": "d5b9c62d-fe98-4cbc-b4b6-012702bf6657",
@@ -49716,6 +49796,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "HYDRA Infiltration",
+        "scryfallId": "c2e446e1-e384-4d5f-8099-544f78c08510",
+        "oracleId": "27692079-a517-4d38-b452-7409980b5912",
+        "firstSet": "msh",
+        "firstPrintId": "c2e446e1-e384-4d5f-8099-544f78c08510",
+        "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Hydroblast",
         "scryfallId": "f62716f0-fde2-49ef-b8a4-c1b03f451194",
         "oracleId": "b94c0336-2ca8-4bb1-bb1f-e9babd1826ad",
@@ -50601,6 +50691,16 @@
         "firstPrintId": "822e30db-40c5-4099-868b-185ad9b7c7dc",
         "firstPrintSet": "ptk",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Imperial Subduer",
+        "scryfallId": "13246172-7554-4edc-b6db-23dc91e4290a",
+        "oracleId": "bedf1dd5-b133-455b-bc3d-c7b1f469d91f",
+        "firstSet": "neo",
+        "firstPrintId": "13246172-7554-4edc-b6db-23dc91e4290a",
+        "firstPrintSet": "neo",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -69395,6 +69495,16 @@
         "source": "compiled"
     },
     {
+        "name": "Norika Yamazaki, the Poet",
+        "scryfallId": "09cb553c-58c1-4cfd-b441-297b5f09b263",
+        "oracleId": "6f143c8f-cb5c-4abc-a01b-b6813f5a524c",
+        "firstSet": "neo",
+        "firstPrintId": "09cb553c-58c1-4cfd-b441-297b5f09b263",
+        "firstPrintSet": "neo",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Norritt",
         "scryfallId": "35abefe6-c39b-4fe5-b2e3-d213f0c4f447",
         "oracleId": "4318c704-888f-4d85-b5f7-6d9abb14e60c",
@@ -73082,6 +73192,16 @@
         "firstPrintId": "a2bce334-0ae6-4a7d-85db-99ee205ce546",
         "firstPrintSet": "tmp",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Peggy Carter, Secret Agent",
+        "scryfallId": "1f98293e-9d94-4185-8546-8beaf281dfa3",
+        "oracleId": "2f3c6b8e-df89-4f0c-97bb-fbfcda5232b4",
+        "firstSet": "msc",
+        "firstPrintId": "1f98293e-9d94-4185-8546-8beaf281dfa3",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -78203,6 +78323,16 @@
         "firstSet": "snc",
         "firstPrintId": "a2c56479-4bee-4edb-80d7-4af010b7c793",
         "firstPrintSet": "snc"
+    },
+    {
+        "name": "Rafiq of the Many",
+        "scryfallId": "249c188d-c11d-46f7-a2d8-a67df4ba401b",
+        "oracleId": "c6e17443-2379-419d-8c32-13ea9bf52993",
+        "firstSet": "ala",
+        "firstPrintId": "249c188d-c11d-46f7-a2d8-a67df4ba401b",
+        "firstPrintSet": "ala",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Rag Dealer",
@@ -88207,6 +88337,16 @@
         "source": "compiled"
     },
     {
+        "name": "Seifer Almasy",
+        "scryfallId": "9c776984-99ea-4181-ac95-78c41ba9d54f",
+        "oracleId": "7088a901-0489-41c3-9f2f-633939514de8",
+        "firstSet": "fin",
+        "firstPrintId": "9c776984-99ea-4181-ac95-78c41ba9d54f",
+        "firstPrintSet": "fin",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Seismic Assault",
         "scryfallId": "cc494af5-4da4-43f5-a193-426ef84d80a7",
         "oracleId": "8ad4f2fe-6d98-4279-a331-3817d40ae46d",
@@ -88452,6 +88592,16 @@
         "firstPrintId": "5a1dc067-1972-4d46-ad5d-56e6a563f638",
         "firstPrintSet": "isd",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Selfless Samurai",
+        "scryfallId": "76c27ec5-5a9b-4080-9a53-00630335a915",
+        "oracleId": "20c9fb06-3941-456f-ba02-4fbde9deb1e2",
+        "firstSet": "neo",
+        "firstPrintId": "76c27ec5-5a9b-4080-9a53-00630335a915",
+        "firstPrintSet": "neo",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -97393,6 +97543,16 @@
         "firstSet": "tsp",
         "firstPrintId": "3f368729-a6f2-4bf7-8b06-39c551f0b24a",
         "firstPrintSet": "tsp",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Squall, SeeD Mercenary",
+        "scryfallId": "cc4e5234-fb41-48f7-91f4-039710542bc3",
+        "oracleId": "e2348e0e-eeca-47b5-9417-bf4470ec29bb",
+        "firstSet": "fin",
+        "firstPrintId": "cc4e5234-fb41-48f7-91f4-039710542bc3",
+        "firstPrintSet": "fin",
         "rarity": "rare",
         "source": "compiled"
     },

@@ -19,14 +19,19 @@
 // of every id in `attackerIds` and the scope check needs no per-attacker
 // controller lookup.
 //
-// Before this factory existed, every attack trigger in the catalogue wrote its
-// own inline `matches` over `event.attackerIds` (Rogue Kavu, `sets/inv/red.cards.ts`).
-// Those stay as they are — they gate on shapes this factory deliberately does
-// not model ("attacks ALONE" is a cardinality test on the whole batch, not a
-// scope test on one attacker). What this factory is FOR is the self-scoped
-// "whenever this creature attacks" shape, which is also the only shape the
+// "Attacks ALONE" (CR 506.5) is a cardinality test on the whole batch, not a
+// scope test on one attacker, so it is the caller's `condition`
+// (`attackHeadGate`, `compiledTriggers.ts`), never a scope here. What this
+// factory is FOR is the subject — scope plus `filter` — of "whenever <a
+// creature> attacks", whose self-scoped shape is also the only one the
 // JSON-pure token surface (`EffectTokenSpec.triggeredAbilities` →
-// `resolveTokenTriggeredAbilities`, issue #2364) can express at all.
+// `resolveTokenTriggeredAbilities`) can express at all.
+//
+// The declaration event carries ids only, no type-line snapshot, so `filter`
+// reads each attacker off the trigger state view. That is the creature as it
+// was declared: CR 603.2 checks the trigger the moment the event occurs, and
+// nothing changes an attacker between its declaration and that check
+// (CR 508.1m — the abilities trigger as part of the declaration itself).
 
 import type {
     AbilityMode,
@@ -39,7 +44,9 @@ import type {
     TriggeredAbility,
     TriggerStateView,
 } from "../../types";
+import { matchesPermanentFilter, type PermanentFilter } from "../../filters";
 import {
+    findPermanentInView,
     matchesPermanentScope,
     type PermanentScope,
     withTriggerGate,
@@ -71,6 +78,11 @@ export interface AttacksTriggerArgs {
      *  matching attacker, because the engine emits one event per declaration
      *  (CR 508.1m). */
     scope: PermanentScope;
+    /** CR 508.3a — the attacker's characteristics as it is declared ("a
+     *  Samurai or Warrior you control"), tested per declared attacker on top
+     *  of `scope`, against the attacker as the trigger state view shows it.
+     *  No state view, or an attacker not on the battlefield, fails closed. */
+    filter?: PermanentFilter;
     /** CR 508.3a — fire once per MATCHING DECLARED ATTACKER instead of once
      *  per declaration, each firing carrying a synthetic single-attacker
      *  event so the body can name its own creature as
@@ -140,6 +152,22 @@ export interface AttacksTriggerArgs {
     aiEffects?: EffectOp[];
 }
 
+/** CR 508.3a — the declared attacker through `filter`, read off the trigger
+ *  state view (the event snapshots no type line). */
+function attackerPassesFilter(
+    attackerId: string,
+    filter: PermanentFilter,
+    self: PermanentView,
+    state: TriggerStateView | undefined
+): boolean {
+    const attacker = findPermanentInView(state, attackerId);
+    if (attacker === null) return false;
+    return matchesPermanentFilter(attacker, filter, {
+        selfInstanceId: self.id,
+        selfControllerId: self.controllerId,
+    });
+}
+
 /** Builds a `TriggeredAbility` listening for `ATTACKERS_DECLARED`
  *  (CR 508.1m). The factory handles event narrowing, per-attacker scope
  *  gating and CR 603.4 wiring so card authors write only the body. */
@@ -154,22 +182,27 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
         );
     }
     const userResolve = args.resolve;
+    const filter = args.filter;
     const matched = (
         event: AttackersDeclaredEvent,
-        self: PermanentView
+        self: PermanentView,
+        state: TriggerStateView | undefined
     ): string[] =>
-        event.attackerIds.filter((attackerId) =>
-            matchesPermanentScope(
-                args.scope,
-                {
-                    instanceId: attackerId,
-                    // CR 508.1a — every declared attacker is controlled by the
-                    // active player, so the batch's `attackingPlayerId` IS the
-                    // per-attacker controller.
-                    controllerId: event.attackingPlayerId,
-                },
-                self
-            )
+        event.attackerIds.filter(
+            (attackerId) =>
+                matchesPermanentScope(
+                    args.scope,
+                    {
+                        instanceId: attackerId,
+                        // CR 508.1a — every declared attacker is controlled by
+                        // the active player, so the batch's
+                        // `attackingPlayerId` IS the per-attacker controller.
+                        controllerId: event.attackingPlayerId,
+                    },
+                    self
+                ) &&
+                (filter === undefined ||
+                    attackerPassesFilter(attackerId, filter, self, state))
         );
 
     const ability: TriggeredAbility = {
@@ -185,7 +218,7 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
         ...(args.perAttacker === true ? { perAttacker: true as const } : {}),
         matches: (event: GameEvent, self, state) => {
             if (event.type !== "ATTACKERS_DECLARED") return false;
-            if (matched(event, self).length === 0) return false;
+            if (matched(event, self, state).length === 0) return false;
             if (args.condition && !args.condition(event, self, state)) {
                 return false;
             }

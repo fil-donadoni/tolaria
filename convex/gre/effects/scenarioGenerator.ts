@@ -1985,6 +1985,13 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             attackingPlayerId: CASTER_ID,
             attackerIds: [subjectId],
         }),
+        // CR 506.5 — "whenever a creature attacks alone" fires on a
+        // declaration of exactly one attacker, the creature it names.
+        soleAttacker: (subjectId) => ({
+            type: "ATTACKERS_DECLARED",
+            attackingPlayerId: CASTER_ID,
+            attackerIds: [subjectId],
+        }),
     },
     // CR 509.3a — "whenever a creature blocks" fires for the creature declared
     // as a blocker, one event per blocker.

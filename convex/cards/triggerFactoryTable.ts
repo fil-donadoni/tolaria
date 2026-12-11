@@ -177,9 +177,10 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             id: ID,
             oracleText: ORACLE,
             scope: { head: "scope" },
+            filter: { head: "filter" },
             perAttacker: {
                 derived:
-                    "CR 508.3a — on for every scope but self, off under the head's oncePerEventBatch (CR 508.3d)",
+                    "CR 508.3a — on for every scope but self, off under the head's oncePerEventBatch (CR 508.3d) or alone (CR 506.5: the one declared attacker is the whole batch)",
             },
             condition: {
                 head: "whileSaddled / alone / withCounter / whileYouControl, ANDed with the descriptor's condition",
