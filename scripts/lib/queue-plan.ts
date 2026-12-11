@@ -47,6 +47,7 @@ import {
     type Finding,
 } from "./queue-lint";
 import { classifyPath, laneFor, type Lane } from "../check-lane";
+import { issueCheckCost, type IssueCheckCost } from "./issue-check-cost";
 import { MERGE_ABSORBED_PATHS } from "./generated-artifacts";
 import {
     parentIsAbandoned,
@@ -475,6 +476,9 @@ export interface PlannedIssue {
      * homogeneity check in `planBatch` — never who reads the batch.
      */
     lane: Lane;
+    /** The load its checks will bring, from its Target files (else its
+     *  `area:*` label) — issue #12059, ADR 0156 Amendment X. */
+    checkCost: IssueCheckCost;
     reason: string;
 }
 
@@ -1691,6 +1695,10 @@ export function planBatch(
             targetFiles: comparable,
             blastRadius,
             lane,
+            checkCost: issueCheckCost({
+                labels: labelNames(issue),
+                targetFiles,
+            }),
             reason: batchable
                 ? `admitted — ${blastRadius} target files, disjoint from the rest of the batch`
                 : "admitted solo — blast radius is neither declared nor inferred",
