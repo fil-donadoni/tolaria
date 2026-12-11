@@ -506,6 +506,14 @@
         "source": "compiled"
     },
     {
+        "name": "Accumulate Wisdom",
+        "scryfallId": "a6335319-6c92-40d4-ab2d-c06c79049c30",
+        "oracleId": "a63eb744-71c4-447d-9372-c3a734f022c5",
+        "firstSet": "tla",
+        "firstPrintId": "a6335319-6c92-40d4-ab2d-c06c79049c30",
+        "firstPrintSet": "tla"
+    },
+    {
         "name": "Accumulated Knowledge",
         "scryfallId": "ab061406-38f4-40e7-a9ea-e3cbcaabc127",
         "oracleId": "1ca25379-d194-4670-a7bf-525ad11cf436",
