@@ -50,6 +50,7 @@ import type { TappedTriggerArgs } from "./abilities/triggers/tappedTrigger";
 import type { TokenCreatedTriggerArgs } from "./abilities/triggers/tokenCreatedTrigger";
 import type { TransformsTriggerArgs } from "./abilities/triggers/transformsTrigger";
 import type { TurnedFaceUpTriggerArgs } from "./abilities/triggers/turnedFaceUpTrigger";
+import type { UnionTriggerArgs } from "./abilities/triggers/unionTrigger";
 import type { UntappedTriggerArgs } from "./abilities/triggers/untapTrigger";
 import type { cycledTrigger } from "./abilities/cycling";
 import type { classLevelGainedTrigger } from "./abilities/classLevels";
@@ -656,6 +657,17 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         "turnedFaceUpTrigger",
         ["turned-face-up"],
         COMMON_EFFECTS_ONLY
+    ),
+    // CR 603.2 — "enters or dies": no event of its own; each half is built by
+    // the factory its own kind routes to, then merged into one ability.
+    "triggers/unionTrigger.ts": row<UnionTriggerArgs>(
+        "unionTrigger",
+        ["union"],
+        {
+            parts: {
+                head: "heads — each half expanded through the factory its own kind names",
+            },
+        }
     ),
     "triggers/untapTrigger.ts": row<UntappedTriggerArgs>(
         "untapTrigger",

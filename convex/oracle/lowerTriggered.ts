@@ -83,6 +83,12 @@ function batched(head: { readonly oneOrMore?: true }): {
 /** Head IR → the engine-side head descriptor. */
 function lowerHead(head: TriggerHeadIR): TriggerHead {
     switch (head.kind) {
+        // CR 603.2 — one head over both halves, each lowered as its own.
+        case "union":
+            return {
+                kind: "union",
+                heads: [lowerHead(head.heads[0]), lowerHead(head.heads[1])],
+            };
         case "enters":
             // ADR 0182 — a head read through the shared trigger subject
             // carries its whole filter.
@@ -395,6 +401,9 @@ function namedPlayerField(head: TriggerHeadIR): string | null {
  */
 function anotherExcludesSource(head: TriggerHeadIR): boolean {
     switch (head.kind) {
+        // CR 603.2 — the reading holds only if it holds whichever half fired.
+        case "union":
+            return head.heads.every(anotherExcludesSource);
         case "enters":
         case "attacks":
         case "dies":
@@ -420,10 +429,32 @@ function anotherExcludesSource(head: TriggerHeadIR): boolean {
  * same `CREATURE_DIED`, and so is the card it names.
  */
 function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
+    if (head.kind === "union") return unionAntecedents(head);
     const all = everyHeadAntecedent(head);
     return "oneOrMore" in head && head.oneOrMore === true
         ? batchAntecedents(all)
         : all;
+}
+
+/**
+ * CR 603.2 + CR 608.2h — a union head fires for either of two events, so a
+ * referent is one only when both halves name it, and names it the same way.
+ * A `$event` field is never one: the two events are different shapes, and
+ * the body of an ability listening to several cannot read them.
+ */
+function unionAntecedents(
+    head: Extract<TriggerHeadIR, { kind: "union" }>
+): SiteAntecedents {
+    const first = headAntecedents(head.heads[0]) as Record<string, unknown>;
+    const second = headAntecedents(head.heads[1]) as Record<string, unknown>;
+    return Object.fromEntries(
+        Object.entries(first).filter(
+            ([key, value]) =>
+                key in second &&
+                JSON.stringify(value) === JSON.stringify(second[key]) &&
+                !JSON.stringify(value).includes("$event")
+        )
+    ) as SiteAntecedents;
 }
 
 /**
@@ -870,6 +901,11 @@ const SELF_DEPARTURE_HEADS: ReadonlySet<TriggerHeadIR["kind"]> = new Set([
     "sacrificed",
 ]);
 
+/** CR 603.2 — the heads a union fires on, or the head itself. */
+function headHalves(head: TriggerHeadIR): readonly TriggerHeadIR[] {
+    return head.kind === "union" ? head.heads : [head];
+}
+
 /** CR 301.5a / CR 303.4b — the sentence acts on the source's host. */
 function readsHost(sentence: EffectSentenceIR): boolean {
     return namesHost(sentence);
@@ -1022,9 +1058,12 @@ export function lowerTriggeredAbility(input: {
     // enchanted creature dies, … enchanted creature"): it is gone by the time
     // the ability resolves, so `$host` names nothing.
     if (
-        "scope" in input.head &&
-        (input.head.scope === "self" || input.head.scope === "host") &&
-        SELF_DEPARTURE_HEADS.has(input.head.kind) &&
+        headHalves(input.head).some(
+            (half) =>
+                "scope" in half &&
+                (half.scope === "self" || half.scope === "host") &&
+                SELF_DEPARTURE_HEADS.has(half.kind)
+        ) &&
         input.effects.some(readsHost)
     )
         return {
@@ -1039,10 +1078,11 @@ export function lowerTriggeredAbility(input: {
     const headAntecedentsRead = headAntecedents(input.head);
     // CR 608.2c — a head whose subject is not the source names a creature a
     // later "that creature" may mean, beside any target the body announces.
-    const antecedents: SiteAntecedents =
-        "scope" in input.head && input.head.scope !== "self"
-            ? { ...headAntecedentsRead, headSubjectIsObject: true as const }
-            : headAntecedentsRead;
+    const antecedents: SiteAntecedents = headHalves(input.head).some(
+        (half) => "scope" in half && half.scope !== "self"
+    )
+        ? { ...headAntecedentsRead, headSubjectIsObject: true as const }
+        : headAntecedentsRead;
     // CR 608.2h — the head's "it" reaches the FIRST sentence and no further
     // (`laterAntecedents`).
     const laterSentenceAntecedents = laterAntecedents(antecedents);

@@ -55,7 +55,7 @@ export const orcishBowmasters = defineCard(() => ({
             // CR 601.2c — "any target": a creature, a planeswalker or a
             // player, announced as the trigger goes on the stack.
             targetRequirement: { type: "any", count: 1 },
-            // compiler-gap: When this creature enters and whenever an opponent draws a card (#9787)
+            // compiler-gap: When this creature enters and whenever an opponent draws a card (#12380)
             matches: (event, self) => {
                 if (event.type === "PERMANENT_ENTERED") {
                     return event.instanceId === self.id;

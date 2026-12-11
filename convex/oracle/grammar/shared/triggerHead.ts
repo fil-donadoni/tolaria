@@ -46,7 +46,7 @@ import { isSelfPhrase } from "./cost";
 import { CREATURE_SUBTYPES } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
-import { matchSubjectHead } from "./triggerSubjectHeads";
+import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
 
 // CR 201.5 + CR 109.2 — "<self> or another <subject>" is a class of the
 // shared trigger subject; re-exported for the tests that sweep it.
@@ -415,6 +415,16 @@ export type TriggerHeadIR =
      * permanent turned up.
      */
     | { readonly kind: "turned-face-up" }
+    /**
+     * CR 603.2 — "when this creature enters or dies": ONE Oracle line whose
+     * trigger event is either of two events, each a head this grammar already
+     * reads over the SAME subject (`matchUnionHead`). Lowers to one union
+     * head and one ability, never two.
+     */
+    | {
+          readonly kind: "union";
+          readonly heads: readonly [TriggerHeadIR, TriggerHeadIR];
+      }
     | { readonly kind: "transforms" }
     /**
      * CR 701.3a — "whenever this Equipment becomes attached to a creature":
@@ -829,6 +839,11 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     // attacker or as a blocker, one line; "it" names that host.
     [
         "whenever enchanted creature attacks or blocks",
+        { kind: "attacks-or-blocks", scope: "host" },
+    ],
+    // CR 603.1 — the "when" opener reads the same events as "whenever".
+    [
+        "when enchanted creature attacks or blocks",
         { kind: "attacks-or-blocks", scope: "host" },
     ],
     // CR 605.1b + CR 303.4b — the Aura host tapped for mana.
@@ -1502,6 +1517,12 @@ export function headPronounReferent(
         // CR 603.6c — the source has LEFT; "it" would name a new object in
         // whatever zone it went to (CR 400.7), which no selector here reads.
         // An enters-or-leaves firing may be either, so "it" stays unread too.
+        // CR 603.2 + CR 608.2h — "it" names one object whichever event
+        // fired the line, so only a referent both halves name.
+        case "union": {
+            const first = headPronounReferent(head.heads[0]);
+            return first === headPronounReferent(head.heads[1]) ? first : null;
+        }
         case "leaves":
         case "enters-or-leaves":
         case "enters-or-sacrificed":
@@ -1688,6 +1709,10 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
         // exact row above so their descriptors never move.
         const subject = matchSubjectHead(span);
         if (subject !== null) return ok(subject);
+        // CR 603.2 — "<subject> <verb> or <verb>": one subject, two heads
+        // this grammar reads, one union head.
+        const union = matchUnionHead(span);
+        if (union !== null) return ok(union);
         return fail("not a trigger head this grammar knows", span);
     }),
     // CR 603.1 — a triggered ability opens with "when", "whenever" or "at".

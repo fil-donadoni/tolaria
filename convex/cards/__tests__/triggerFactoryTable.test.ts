@@ -83,6 +83,7 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     "ability-activated": true,
     "counter-added": true,
     state: true,
+    union: true,
 };
 
 describe("trigger factory table (ADR 0182 §3)", () => {

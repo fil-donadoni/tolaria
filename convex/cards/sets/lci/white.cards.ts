@@ -3,7 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 import { BAT_TOKEN } from "../../sharedTokens";
 import { createMapTokenOp } from "../../abilities/tokens/mapToken";
 
@@ -50,24 +50,15 @@ export const getLost = defineCard(() => ({
 //    prowess mechanism, ADR 0054), so the printed keyword and the enforcing
 //    trigger can never come apart. The card names it once and says nothing
 //    else about it.
-// 2. ONE Oracle line spanning two engine events (CR 603.2) => ONE
-//    `TriggeredAbility` with an array `event` and a discriminating `matches`,
-//    the Sentinel of the Nameless City shape (`lci/green.cards.ts`). Two abilities
-//    would put two triggers on the stack off one printed line. The dies half
-//    reads the death event's own `creatureInstanceId` rather than rescanning
-//    the battlefield for the source, which by then has left it (CR 603.10 /
-//    113.7a last-known information); the body creates a token and never
-//    inspects the dead object, which is what keeps the array-`event` shape
-//    (no `$event` reachable from a script) usable here.
+// 2. ONE Oracle line spanning two engine events (CR 603.2) => ONE Trigger
+//    Descriptor whose head is a union of the two heads the vocabulary already
+//    names, its own entry and its own death; the expander builds ONE ability
+//    listening to both, never two triggers off one printed line. The dies half
+//    looks back in time (CR 603.10a) to the source in its graveyard.
 //
 // The Bat is the shared `BAT_TOKEN` spec (`sharedTokens.ts`), so every Bat in
 // the game is one synthesized token definition with one art and one client
 // rehydration path.
-//
-// The Oracle compiler's grammar v0 has no rule for a two-event trigger head
-// nor for token creation, so Guard C is satisfied by declaring the fragment
-// rather than by a round trip (PRD #2693).
-// compiler-gap: "When this creature enters or dies, create a 1/1 black Bat creature token with flying." (#8495)
 export const sanguineEvangelist = defineCard(() => ({
     id: "269ddd84-fdc4-4c94-b183-32ecec56967c",
     name: "Sanguine Evangelist",
@@ -80,18 +71,18 @@ export const sanguineEvangelist = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["battle cry"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sanguine-evangelist-bat",
             oracleText:
                 "When this creature enters or dies, create a 1/1 black Bat creature token with flying.",
-            event: ["PERMANENT_ENTERED", "CREATURE_DIED"],
-            etbAbility: false, // issue #4758
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                (event.type === "PERMANENT_ENTERED" &&
-                    event.instanceId === self.id) ||
-                (event.type === "CREATURE_DIED" &&
-                    event.creatureInstanceId === self.id),
+            head: {
+                kind: "union",
+                heads: [
+                    { kind: "entered", scope: "self" },
+                    { kind: "died", scope: "self" },
+                ],
+            },
             effects: [
                 {
                     op: "createToken",
