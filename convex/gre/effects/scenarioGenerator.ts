@@ -1659,6 +1659,19 @@ function analyseValue(
         );
         return;
     }
+    // plus (issue #12359): `value` plus `add`. Same reason as `difference`
+    // above — the predictor sizes exactly one count set, and an addend on
+    // top of it is a magnitude its fixed COUNT_SET_SIZE contract does not
+    // cover. Skip-with-reason; the member's own interpreter test is the
+    // behavioural guarantor (new-grammar-member regime).
+    if ("plus" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount is a sum of two values — the canned predictor sizes exactly one count set, not an arithmetic combination`
+        );
+        return;
+    }
     // scaled (issue #2366): a fixed multiplier times a terminal — X, a
     // literal, or a count. The predictor sizes only a bare amount — a bare
     // announced X or one unscaled count set — so neither operand's
@@ -8885,6 +8898,7 @@ function predictAmount(
     if ("speed" in value) return scenario.controllerSpeed ?? null;
     if ("playerCounters" in value) return null; // skipped earlier — defensive
     if ("difference" in value) return null; // skipped earlier — defensive
+    if ("plus" in value) return null; // skipped earlier — defensive
     if ("scaled" in value) return null; // skipped earlier — defensive
     if ("divide" in value) return null; // skipped earlier — defensive
     if (!("count" in value)) return null; // skipped earlier — defensive

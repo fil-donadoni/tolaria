@@ -4773,8 +4773,9 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  (PLS, hand-count minus hand-count) is the shipped consumer, with The Rack
  *  (ATQ) and Storm World (LEG) — both "N minus the number of cards in their
  *  hand" — the literal-minus-count variants the operand union also covers.
- *  A `plus` / `max` / nested difference is deliberately absent and is a NEW
- *  design decision with its own issue, not an implied widening of this row.
+ *  A `max` / nested difference is deliberately absent and is a NEW design
+ *  decision with its own issue, not an implied widening of this row; addition
+ *  became its own member, `plus` (below).
  *  `scaled` (`{ scaled: { value, times } }`) IS a new
  *  value-grammar member — the FOURTEENTH — and the value grammar's ONE
  *  multiplication operator, `difference`'s sibling (subtraction). Same
@@ -4890,6 +4891,16 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  attacking", untargeted, over `SpellContext.getAttackTarget`) and the
  *  battlefield-only `EffectCardFilter.tapped` status field (CR 110.5), gated in
  *  the validator exactly like `isAttacking`.
+ *  `plus` (`{ plus: { value, add } }`) IS a new value-grammar member —
+ *  `difference`'s addition counterpart (issue #12359) — with the same non-Op,
+ *  non-ADR-0045-reopening status. Its operands are `EffectDifferenceOperand`
+ *  terminals (a positive-int literal or one `count`), so it stays depth-1:
+ *  one operator, two leaves, no nesting. Reason to exist: "damage equal to 2
+ *  plus the number of Lesson cards in your graveyard" (Combustion Technique)
+ *  is a literal plus a count, which `count.times` (one count scaled) and
+ *  `difference` (subtraction) cannot write. NOT `sacrificed.plus`, a literal
+ *  folded into one reading member; this adds two independent terminals.
+ *  CR 107.1b: both operands are non-negative, so the sum needs no clamp.
  *  `choice.count` as a computed `EffectValue` is NOT an Op and
  *  NOT a new value member: the existing `choice` Op's exact count widened
  *  from a literal to any non-literal `EffectValue`, resolved once as the
