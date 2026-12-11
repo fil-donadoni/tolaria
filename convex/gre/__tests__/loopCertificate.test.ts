@@ -214,6 +214,53 @@ describe("loop certificate — an advantage loop never decks its controller (CR 
     });
 });
 
+describe("loop certificate — the proposer survives every repetition's low point, not only its net (CR 704.3)", () => {
+    it("CR 704.5a — paying 5 and gaining 4 is a net -1, but each repetition passes through life - 5", () => {
+        const anchor = anchorState();
+        p(anchor, "p1").life = 10;
+        const { cert } = run(anchor, (s) => {
+            addToken(s, "token-1");
+            p(s, "p1").life = 9;
+            s.lifeLostThisTurn = { p1: 5 };
+            s.lifeGainedThisTurn = { p1: 4 };
+        });
+        // Repetition k starts at 9 - (k - 1) and dips 5 below that: k = 4
+        // dips to 1, k = 5 to 0.
+        expect(cert!.delta.proposerLifeLost).toBe(5);
+        expect(cert!.repetitions).toBe(4);
+
+        const atFive = anchorState();
+        p(atFive, "p1").life = 6;
+        const dead = run(atFive, (s) => {
+            addToken(s, "token-1");
+            p(s, "p1").life = 5;
+            s.lifeLostThisTurn = { p1: 5 };
+            s.lifeGainedThisTurn = { p1: 4 };
+        });
+        expect(dead.cert).toBeNull();
+    });
+
+    it("CR 704.5b — drawing 2 and putting 1 back needs 2 cards at the start of each repetition", () => {
+        function drawTwoPutOneBack(libraryCount: number) {
+            return run(anchorState(libraryCount), (s) => {
+                const me = p(s, "p1");
+                const drawn = me.library.splice(0, 2);
+                me.drawnThisTurn = drawn.map((c) => c.id);
+                me.hand.push({ ...drawn[0], zone: "hand" });
+                me.library.unshift(drawn[1]);
+            }).cert;
+        }
+        // 3 → 2 left: one more repetition draws both, puts 1 back; the next
+        // would draw from a 1-card library twice.
+        const cert = drawTwoPutOneBack(3);
+        expect(cert!.delta.proposerDraws).toBe(2);
+        expect(cert!.repetitions).toBe(1);
+        // 2 → 1 left: the very next repetition's second draw is from an
+        // empty library.
+        expect(drawTwoPutOneBack(2)).toBeNull();
+    });
+});
+
 describe("loop certificate — what does NOT certify", () => {
     it("CR 732.3 — a fragmented loop (the opponent acts, not only passes) does not certify, before any fingerprint work", () => {
         const meter = newLoopProbeMeter();
@@ -333,7 +380,10 @@ describe("loop certificate — a no-loop board pays at most one fingerprint comp
 
 describe("loop shape — the decided exclusions, and the denylist default", () => {
     it("marked damage and summoning sickness never break the shape (CR 120.6 / 302.6)", () => {
-        const { cert } = run(anchorState(), (s) => {
+        const anchor = anchorState();
+        p(anchor, "p1").battlefield.find((c) => c.id === "engine")!.toughness =
+            10;
+        const { cert } = run(anchor, (s) => {
             addToken(s, "token-1");
             const engine = p(s, "p1").battlefield.find(
                 (c) => c.id === "engine"
@@ -342,6 +392,21 @@ describe("loop shape — the decided exclusions, and the denylist default", () =
             engine.isSummoningSick = true;
         });
         expect(cert).not.toBeNull();
+        // CR 704.5g — the damage left out of the shape still bounds N: 1 per
+        // repetition on a toughness-10 engine holding 1 allows 8 more (9 is
+        // lethal).
+        expect(cert!.repetitions).toBe(8);
+    });
+
+    it("CR 704.5g — damage building up on the loop's own creature to lethal certifies nothing", () => {
+        // A 2/2 taking 1 per iteration dies on the next one.
+        const { cert } = run(anchorState(), (s) => {
+            addToken(s, "token-1");
+            p(s, "p1").battlefield.find(
+                (c) => c.id === "engine"
+            )!.damageMarked = 1;
+        });
+        expect(cert).toBeNull();
     });
 
     it("a field no rule names — one added to GameState later — is hashed: a difference there is a missed loop, never a false certificate", () => {

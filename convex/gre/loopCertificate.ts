@@ -24,11 +24,26 @@
  *
  * The certificate is a PROPOSAL (CR 732.2a): its repetitions are meant to be
  * run through the real resolution path, one stack at a time. The per-iteration
- * delta is measured on one iteration and extrapolated linearly.
+ * delta is measured on one iteration and extrapolated linearly; the proposer's
+ * survival is read at each repetition's low point (gross life lost, gross
+ * draws, marked damage — see `proposerSafeRepetitions`), never at the net.
+ *
+ * Known limits of the linear extrapolation, all in the "missed or mis-sized
+ * N" direction rather than an illegal action:
+ *   - a created token's OWN abilities (a "whenever another creature enters"
+ *     on the copy) can make the next repetition differ from the measured one;
+ *   - step-timed delayed triggers about the new tokens are left out of the
+ *     shape, so what they do at that later step is not in the delta;
+ *   - the per-turn life/draw tallies are left out with their axis, so a card
+ *     reading their AMOUNT can scale its effect between repetitions;
+ *   - a loop opened by a CAST never certifies today: the per-turn cast tallies
+ *     (`spellsCastThisTurn`, `spellsCastThisGame`) are hashed and grow on
+ *     every cast.
  *
  * Pure: reads `anchor` and `current`, mutates neither.
  */
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
+import { getEffectiveToughness } from "./layers";
 import {
     LOOP_COUNTER_AXIS_KIND,
     stateShapeFingerprint,
@@ -90,6 +105,13 @@ export type LoopDelta = {
     plusOneCounters: number;
     life: Readonly<Record<string, number>>;
     poison: Readonly<Record<string, number>>;
+    /** GROSS life the proposer lost inside the iteration (payments and damage
+     *  before any gain), from the per-turn tally — the low point a repetition
+     *  passes through, which the net `life` entry hides. */
+    proposerLifeLost: number;
+    /** GROSS cards the proposer drew inside the iteration — the library must
+     *  hold that many at the START of each repetition, whatever goes back. */
+    proposerDraws: number;
 };
 
 export type LoopKind = "lethal" | "advantage";
@@ -162,8 +184,9 @@ function isOwnSequence<M>(
 }
 
 /** An activation tally may be left out of the shape only when nothing can
- *  read it: no per-turn cap (CR 602.5 — a capped activation is prohibited part-way through the loop)
- *  and no closure (a `canActivate` / `resolve` can read the count). */
+ *  read it: no per-turn cap (CR 602.5 — a capped activation becomes
+ *  prohibited part-way through the loop) and no closure anywhere in the
+ *  ability (a `canActivate` / `resolve` can read the count). */
 function isTallyFree(card: CardInstanceState, abilityId: string): boolean {
     const entry = getEffectiveActivatedAbilities(card).find(
         (e) => e.ability.id === abilityId
@@ -173,7 +196,17 @@ function isTallyFree(card: CardInstanceState, abilityId: string): boolean {
     if (ability.oncePerTurn || ability.maxActivationsPerTurn !== undefined) {
         return false;
     }
-    return !Object.values(ability).some((v) => typeof v === "function");
+    return !containsFunction(ability, 0);
+}
+
+function containsFunction(value: unknown, depth: number): boolean {
+    if (typeof value === "function") return true;
+    if (!value || typeof value !== "object" || depth > 12) return false;
+    const values = Object.values(value);
+    for (let i = 0; i < values.length; i++) {
+        if (containsFunction(values[i], depth + 1)) return true;
+    }
+    return false;
 }
 
 type Measured = {
@@ -181,6 +214,9 @@ type Measured = {
     exclusions: LoopShapeExclusions;
     /** Some axis moved in the proposer's favour. */
     gained: boolean;
+    /** The largest N before marked damage, excluded from the shape, would
+     *  reach lethal on a pre-existing creature (CR 704.5g). */
+    damageRepetitions: number;
 };
 
 /** Gate 2: measure every monotone axis between `anchor` and `current` and
@@ -249,6 +285,7 @@ function measure(
     }
     if (newObjectIds.size > 0) axes.add("tokens");
     if (plusOneCounters > 0) axes.add("counters");
+    const damageRepetitions = markedDamageRepetitions(anchor, current);
 
     const life: Record<string, number> = {};
     const poison: Record<string, number> = {};
@@ -283,9 +320,18 @@ function measure(
         if (mana > 0) axes.add("mana");
     }
 
+    const lifeLostTally =
+        (current.lifeLostThisTurn?.[proposerId] ?? 0) -
+        (anchor.lifeLostThisTurn?.[proposerId] ?? 0);
+    const proposerLifeLost = Math.max(lifeLostTally, -life[proposerId], 0);
+    const drawTally =
+        (after.drawnThisTurn?.length ?? 0) -
+        (before.drawnThisTurn?.length ?? 0);
+
     const handCards = after.hand.length - before.hand.length;
     const libraryCards = after.library.length - before.library.length;
     if (handCards > 0 && libraryCards < 0) axes.add("cards");
+    const proposerDraws = Math.max(drawTally, -libraryCards, 0);
 
     let opponentsWorse = false;
     const seats = current.players;
@@ -311,17 +357,20 @@ function measure(
             plusOneCounters,
             life,
             poison,
+            proposerLifeLost,
+            proposerDraws,
         },
         exclusions: { proposerId, axes, newObjectIds, cardFieldDrops },
         gained,
+        damageRepetitions,
     };
 }
 
-/** Repetitions a seat survives on one worsening linear axis. `lifeLike`:
- *  dead at `value <= 0` (CR 704.5a); poison: dead at `>= 10` (CR 704.5c);
- *  library: dead below zero, because drawing the last card is fine and only
- *  a draw from an empty library loses (CR 704.5b). `Infinity` when the axis
- *  does not worsen. */
+/** Repetitions a seat survives on one worsening linear axis, measured on
+ *  the NET step — life dead at `<= 0` (CR 704.5a), poison at `>= 10`
+ *  (CR 704.5c). `Infinity` when the axis does not worsen. Used for the
+ *  opponents' lethal count, where a low point inside a repetition only ends
+ *  the game sooner. */
 function aliveByLife(life: number, step: number): number {
     return step < 0 ? Math.ceil(life / -step) - 1 : Infinity;
 }
@@ -330,23 +379,87 @@ function aliveByPoison(poison: number, step: number): number {
         ? Math.ceil((POISON_LOSS_THRESHOLD - poison) / step) - 1
         : Infinity;
 }
-function aliveByLibrary(cards: number, step: number): number {
-    return step < 0 ? Math.floor(cards / -step) : Infinity;
+
+/** The largest N such that EVERY repetition k ≤ N, which starts at
+ *  `level + (k - 1) * net`, can take its gross `cost` out and stay alive
+ *  (`level - cost > floor`). The proposer's axes are read at that low point,
+ *  never at the net: a loop paying 5 life and gaining 4 at 5 life dies on
+ *  its first repetition although its net is only -1. */
+function sustainedRepetitions(
+    level: number,
+    net: number,
+    cost: number,
+    floor: number
+): number {
+    if (cost <= 0) return Infinity;
+    const headroom = level - cost - floor;
+    if (headroom <= 0) return 0;
+    if (net >= 0) return Infinity;
+    // (k - 1) * -net < headroom  ⇔  k - 1 <= ceil(headroom / -net) - 1
+    return Math.ceil(headroom / -net);
 }
 
-/** The largest N the proposer survives (CR 704.5a/b/c). */
+/** The largest N the proposer survives through every repetition's low
+ *  point (CR 704.3 checks at each priority): life above 0 (CR 704.5a), the
+ *  library holding every draw (CR 704.5b — drawing the last card is fine,
+ *  a draw from an empty library loses), poison under ten (CR 704.5c). */
 function proposerSafeRepetitions(
     proposer: PlayerState,
     delta: LoopDelta
 ): number {
     return Math.min(
-        aliveByLife(proposer.life, delta.life[proposer.id] ?? 0),
+        sustainedRepetitions(
+            proposer.life,
+            delta.life[proposer.id] ?? 0,
+            delta.proposerLifeLost,
+            0
+        ),
         aliveByPoison(
             proposer.poisonCounters ?? 0,
             delta.poison[proposer.id] ?? 0
         ),
-        aliveByLibrary(proposer.library.length, delta.libraryCards)
+        // `level - draws > -1` ⇔ the library holds every draw.
+        sustainedRepetitions(
+            proposer.library.length,
+            delta.libraryCards,
+            delta.proposerDraws,
+            -1
+        )
     );
+}
+
+/** CR 704.5g — marked damage is left out of the shape, so its growth is
+ *  bounded here instead: the largest N before any pre-existing creature's
+ *  accumulated damage reaches its toughness. A creature already carrying
+ *  lethal damage and still on the battlefield survives it some other way
+ *  (indestructible) and sets no bound. */
+function markedDamageRepetitions(
+    anchor: GameState,
+    current: GameState
+): number {
+    const prior = new Map<string, number>();
+    for (let p = 0; p < anchor.players.length; p++) {
+        const bf = anchor.players[p].battlefield;
+        for (let i = 0; i < bf.length; i++) {
+            prior.set(bf[i].id, bf[i].damageMarked ?? 0);
+        }
+    }
+    let bound = Infinity;
+    for (let p = 0; p < current.players.length; p++) {
+        const bf = current.players[p].battlefield;
+        for (let i = 0; i < bf.length; i++) {
+            const card = bf[i];
+            const before = prior.get(card.id);
+            if (before === undefined) continue;
+            const marked = card.damageMarked ?? 0;
+            const step = marked - before;
+            if (step <= 0) continue;
+            const toughness = getEffectiveToughness(current, card);
+            if (toughness <= 0 || marked >= toughness) continue;
+            bound = Math.min(bound, Math.ceil((toughness - marked) / step) - 1);
+        }
+    }
+    return bound;
 }
 
 /** The smallest N after which every opponent has lost (CR 704.5a / 704.5c):
@@ -407,7 +520,10 @@ export function detectLoop<M>(
     const proposer = seat(current, proposerId);
     if (!proposer) return null;
     const { delta } = measured;
-    const safe = proposerSafeRepetitions(proposer, delta);
+    const safe = Math.min(
+        proposerSafeRepetitions(proposer, delta),
+        measured.damageRepetitions
+    );
     const lethal = lethalRepetitions(current, proposerId, delta);
     if (Number.isFinite(lethal) && lethal >= 1 && lethal <= safe) {
         return {
