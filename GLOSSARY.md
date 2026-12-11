@@ -854,7 +854,7 @@ A sequence of game choices a **Player** with **Priority** proposes in one breath
 _Avoid_: Combo, infinite, macro, auto-repeat
 
 **Determinization**:
-Guessing a concrete possible world for the hidden information (the opponent's **Hand** and the order of the **Library**) so the **Brain** can reason about an otherwise-hidden position as if it were fully known. Re-guessed once per search iteration, so the **Brain** reasons over many possible worlds rather than one.
+Guessing a concrete possible world for the hidden information (the opponent's **Hand**, the order of the **Library**, and the outcome of every random event still to come, such as a coin flip) so the **Brain** can reason about an otherwise-hidden position as if it were fully known. Re-guessed once per search iteration, so the **Brain** reasons over many possible worlds rather than one.
 How the opponent's hidden cards are filled in depends on whether the search has **Deck Knowledge** for that seat: without it they are anonymous placeholders the simulated opponent can never cast, with it they are real cards drawn from the **Unseen Remainder**.
 _Avoid_: Sampling, guessing, simulation
 
