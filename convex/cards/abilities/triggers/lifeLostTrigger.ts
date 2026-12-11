@@ -26,10 +26,11 @@ import type {
     TriggerStateView,
     TriggeredAbility,
 } from "../../types";
-import { withTriggerGate } from "./shared";
+import type { PlayerRelationScope } from "./shared";
+import { matchesPlayerRelation, withTriggerGate } from "./shared";
 
 /** Whose life loss fires the trigger, relative to the source's controller. */
-export type LifeLostTriggerScope = "your" | "each" | "opponents";
+export type LifeLostTriggerScope = PlayerRelationScope;
 
 export interface LifeLostTriggerArgs {
     /** Stable id within the source card's `triggeredAbilities` array. */
@@ -66,17 +67,6 @@ export interface LifeLostTriggerArgs {
     effects?: EffectOp[];
 }
 
-/** True iff `loserId` satisfies `scope` relative to the source's controller. */
-function lifeLossScopeMatches(
-    scope: LifeLostTriggerScope,
-    loserId: string,
-    selfControllerId: string
-): boolean {
-    if (scope === "your") return loserId === selfControllerId;
-    if (scope === "opponents") return loserId !== selfControllerId;
-    return true; // "each"
-}
-
 export function lifeLostTrigger(args: LifeLostTriggerArgs): TriggeredAbility {
     const lifeLossMatches = (
         event: LifeLostEvent,
@@ -84,7 +74,11 @@ export function lifeLostTrigger(args: LifeLostTriggerArgs): TriggeredAbility {
         state?: TriggerStateView
     ): boolean => {
         if (
-            !lifeLossScopeMatches(args.scope, event.playerId, self.controllerId)
+            !matchesPlayerRelation(
+                args.scope,
+                event.playerId,
+                self.controllerId
+            )
         ) {
             return false;
         }

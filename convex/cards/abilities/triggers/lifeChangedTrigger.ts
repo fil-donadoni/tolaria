@@ -1,7 +1,8 @@
-// `lifeChangedTrigger` — declarative factory for triggers on a change of the
-// controller's life total: "whenever you gain life" (CR 119.9) and "whenever
-// you gain or lose life during your turn" (CR 119.3). The Effect Script twin of
-// the closure-bodied `lifeLostTrigger`.
+// `lifeChangedTrigger` — declarative factory for triggers on a change of a
+// player's life total: "whenever [you / an opponent / a player] gains life"
+// (CR 119.9) and "whenever you gain or lose life during your turn" (CR 119.3).
+// The Effect Script twin of the closure-bodied `lifeLostTrigger`, over the same
+// player relation (`PlayerRelationScope`).
 //
 // The events come from the engine's life choke points: `LIFE_GAINED` from
 // `gainLifeEmitting`, `LIFE_LOST` from `emitLifeLost` — both carry the amount
@@ -10,7 +11,8 @@
 // has occurred"). One event per occurrence, so the ability triggers once per
 // gain or loss.
 //
-// "you" is the ability's controller (CR 109.5). `duringYourTurn` narrows the
+// "you" is the ability's controller (CR 109.5); "an opponent" is any other
+// player (CR 102.2), "a player" either. `duringYourTurn` narrows the
 // trigger EVENT itself to the controller's own turn — it is part of the
 // trigger condition, not a CR 603.4 intervening-if, so it is read in `matches`
 // alone and never re-checked on resolution.
@@ -24,7 +26,8 @@ import type {
     TriggerStateView,
     TriggeredAbility,
 } from "../../types";
-import { withTriggerGate } from "./shared";
+import type { PlayerRelationScope } from "./shared";
+import { matchesPlayerRelation, withTriggerGate } from "./shared";
 
 /** Which direction of the controller's life total fires the trigger. */
 export type LifeChangeDirection = "gained" | "lost";
@@ -42,6 +45,9 @@ export interface LifeChangedTriggerArgs {
     /** The directions printed: `["gained"]` for "whenever you gain life",
      *  both for "whenever you gain or lose life". */
     directions: readonly LifeChangeDirection[];
+    /** CR 119.9 — whose life change fires it, relative to the source's
+     *  controller: `your`, `opponents` or `each`. */
+    scope: PlayerRelationScope;
     /** CR 603.2 — "during your turn": only a change while the ability's
      *  controller is the active player fires it. */
     duringYourTurn?: boolean;
@@ -66,8 +72,8 @@ export interface LifeChangedTriggerArgs {
     maxTriggersPerTurn?: number;
 }
 
-/** Builds a `TriggeredAbility` listening for the controller's life-total
- *  changes (CR 119.3 / 119.9). */
+/** Builds a `TriggeredAbility` listening for the life-total changes of the
+ *  players `scope` names (CR 119.3 / 119.9). */
 export function lifeChangedTrigger(
     args: LifeChangedTriggerArgs
 ): TriggeredAbility {
@@ -84,7 +90,14 @@ export function lifeChangedTrigger(
         if (event.type !== "LIFE_GAINED" && event.type !== "LIFE_LOST")
             return false;
         if (!events.includes(event.type)) return false;
-        if (event.playerId !== self.controllerId) return false;
+        if (
+            !matchesPlayerRelation(
+                args.scope,
+                event.playerId,
+                self.controllerId
+            )
+        )
+            return false;
         // CR 603.2 — "during your turn" fails closed on an absent view: the
         // active player is not knowable without it.
         if (
