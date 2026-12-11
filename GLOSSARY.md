@@ -1253,6 +1253,18 @@ _Avoid_: Merge train (the retired multi-PR orchestrator), merge bot, lander, aut
 A RED health verdict whose failing tests are named and do not stop other work: the queue and the AFK dispatcher keep running, a lane tolerates exactly those test names, and `release` still refuses the tip. It is a RED with a class, not a separate verdict, and a RED without that class blocks everything.
 _Avoid_: Amber (a proved repair that landed), soft RED, non-blocking RED, yellow
 
+**Blocking Break**:
+A change that stops the app being used on the common path: it does not compile or deploy, a user cannot log in or reach the board, or a game hangs. The only kind of failure allowed to stop a merge or a release (ADR 0191); every other failure is found by **Scheduled Health** and repaired forward.
+_Avoid_: Blocker (any issue that blocks another), critical bug, P0 (a board priority), RED (the retired health verdict)
+
+**Batch Gate**:
+The checks a batch of pull requests passes before the merge queue merges it: type-check of product code, the tests one import hop from the diff, and a smoke that plays a move in a real browser. It catches a **Blocking Break** and nothing else, and runs on hosted runners, never on the owner's machines.
+_Avoid_: Lane (the retired per-PR gate), full gate, CI alone
+
+**Scheduled Health**:
+The full test suite run every three hours on the base branch when it has moved. It reports: one issue per failure family, never a held queue, a revert or a stopped release.
+_Avoid_: Batch health (the retired verdict that held the queue), nightly (the UI walk's schedule), health gate
+
 **Residue**:
 An open issue the band rule can place in no **Priority Band** — nothing it names, unlocks or blocks lends one — left unprioritised and listed for the owner, by cause: undeclared (no cards at all) or off-road (cards named, none in a Target that lends a band). Never folded into `P3`: "the rule abstained" and "the owner ruled later" must not read the same.
 _Avoid_: Backlog (everything open), unprioritised alone (the board value; residue is why it is empty), leftovers
