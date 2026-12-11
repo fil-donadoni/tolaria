@@ -1671,6 +1671,10 @@ function expandStackItem(compact: CompactCard, ctx?: ExpandCtx): StackItem {
 export const PERSISTED_OPTIONAL_KEYS = [
     "pendingCast",
     "pendingActivation",
+    // CR 605.3a / 616.1 (ADR 0190) — the activation a parked mana ability pays
+    // for, waiting on that park's replacement-order answer; the same shape as
+    // `pendingActivation`.
+    "fundedActivation",
     // CR 116.2 / 702.139a (ADR 0064) — the {3} companion-summon payment.
     // Plain scalars (playerId/manaCost/tappedLandIds), no fat card refs, so
     // it round-trips via the generic optional-key loop with no per-field

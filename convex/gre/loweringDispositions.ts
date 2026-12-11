@@ -130,6 +130,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // `stack-not-lowerable` blocker.
     pendingCast: PENDING,
     pendingActivation: PENDING,
+    fundedActivation: PENDING,
     pendingCompanionPay: PENDING,
     // Rides only beside the announcement containers above, and
     // `saveGameState` re-derives it once the rebuilt game parks again.

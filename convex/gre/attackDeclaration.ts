@@ -31,7 +31,16 @@ import {
     sacrificeCandidates,
     type SacrificeSelection,
 } from "./sacrificeChoice";
-import { normalizeManaCost, tapPermanent, type GameState } from "./state";
+import {
+    commitLandsForCost,
+    getManaSubstitutions,
+    isManaCostCovered,
+    normalizeManaCost,
+    payManaCostWithRiders,
+    spendablePoolWithRiders,
+    tapPermanent,
+    type GameState,
+} from "./state";
 
 /** The guards an attack CONFIRMATION runs: the game is live, this player owes
  *  the `priority` input (ADR 0047), the step is DECLARE_ATTACKERS, the caller
@@ -250,6 +259,32 @@ export function beginAttackManaTax(state: GameState): boolean {
         reason: charges[0].reason,
         tappedLandIds: [],
     };
+    return true;
+}
+
+/** If the payer's mana pool now covers the parked attack mana tax, pay it (CR
+ *  601.2g), commit the lands tapped for it, clear the parking, and RESUME the
+ *  declaration through the sacrifice-tax + finalize continuation. Returns true
+ *  when it committed (nothing further to pay). No-op / false while the pool is
+ *  short — the player keeps tapping (or cancels). */
+export function tryCommitAttackManaTax(state: GameState): boolean {
+    const combat = state.combat;
+    const pending = combat?.pendingAttackManaTax;
+    if (!combat || !pending) return false;
+    const payer = getPlayer(state, pending.playerId);
+    const subs = getManaSubstitutions(state, pending.playerId);
+    const cost = normalizeManaCost(pending.cost);
+    // CR 106.6 / 508.1g (issue #3354) — the attack tax is not a spell cast and
+    // not an ability activation, so no `ManaRestriction` admits mana to it; a
+    // bare-rider unit carries no restriction and must pay it like pool mana,
+    // or a player who floated Arena of Glory's {R}{R} cannot commit the
+    // declaration at all and the window parks with nothing but cancel.
+    if (!isManaCostCovered(spendablePoolWithRiders(payer), cost, subs))
+        return false;
+    payManaCostWithRiders(payer, cost, subs);
+    commitLandsForCost(payer, cost);
+    combat.pendingAttackManaTax = undefined;
+    applyAttackSacrificeTaxAndFinalize(state);
     return true;
 }
 

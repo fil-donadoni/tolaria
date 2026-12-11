@@ -32,12 +32,15 @@
 // is not wrapped.
 //
 // A mana ability's own cost paid at a tap (CR 605.3b: Lotus Petal's
-// sacrifice, Lion's Eye Diamond's discard, a life payment) is paid inline by
-// the tap mutations in `game.ts`, with nothing kept to re-run it from. At the
-// priority tap and the cast payment tap, a tap whose park owes a choice
-// parks instead (`parkManaAbilityOwingCostChoice` in `game.ts`): the
-// non-stack activation keeps `pendingActivation`, and its commit is the
-// `activation` unit above.
+// sacrifice, Lion's Eye Diamond's discard, a counter put on) is paid inline
+// by the tap mutations in `game.ts`, with nothing kept to re-run it from. At
+// every tap site, a tap whose park owes a choice parks instead
+// (`parkManaAbilityOwingCostChoice` in `game.ts`): the non-stack activation
+// keeps `pendingActivation`, and its commit is the `activation` unit above.
+// The payment the mana was for is re-tried after it: a parked cast and an
+// activation set aside for the park (`fundedActivation`) by the commit's own
+// tail, the attack mana tax by the resume. An auto-tap plan taps its other
+// steps first, parks the owing one last and stops there.
 
 import type {
     GameState,

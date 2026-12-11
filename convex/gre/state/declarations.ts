@@ -5429,6 +5429,13 @@ export type GameState = {
     /** Active activated-ability payment in progress (CR 602.1). Mutually
      *  exclusive with pendingCast. */
     pendingActivation?: PendingActivation;
+    /** CR 605.3a / 616.1 (ADR 0190) — the activation a parked mana ability is
+     *  paying for. A mana ability tapped to pay `pendingActivation`'s mana,
+     *  whose own cost owes its payer a replacement-order choice, parks on the
+     *  one `pendingActivation` slot; the activation it pays for waits here
+     *  until the park commits (`commitNonStackActivation`), which puts it back
+     *  and re-tries its commit. Absent otherwise. */
+    fundedActivation?: PendingActivation;
     /** CR 116.2 / 702.139a (ADR 0064) — the {3} payment for the
      *  `summon-companion` special action, in progress. A DEDICATED state
      *  rather than an overload of `pendingCast`: the companion summon has no
