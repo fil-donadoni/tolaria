@@ -384,9 +384,9 @@ export function refusalCauses(
  * Deliberately a rule per name SHAPE, never a table of the ~200 fields: a
  * field added tomorrow files itself under its family, and one no rule
  * catches ranks under `other` with its name beside it, where a reader sees
- * the rule that is missing. The ranking is the deliverable; a family is
- * a grouping for reading it, so a field filed one family over costs a row's
- * position, never a count.
+ * the rule that is missing. The field rows are counted whatever family
+ * they sit under; a field filed one family over moves that FAMILY's count,
+ * never its own.
  */
 export function fieldFamily(field: string): string {
     for (const [family, pattern] of FIELD_FAMILY_RULES) {
@@ -422,7 +422,7 @@ const FIELD_FAMILY_RULES: readonly (readonly [string, RegExp])[] = [
     ],
     [
         "how a permanent was cast",
-        /evoked|overloaded|dashed|impended|bestowed|escaped|castOffSorcery|castDeclined|chosenXOnCast|warped/i,
+        /evoked|overloaded|dashed|impended|bestowed|escaped|castOffSorcery|castDeclined|chosenXOnCast/i,
     ],
     ["combat requirements and restrictions", /attack|block|combat|saddled/i],
     ["costs and mana", /cost|mana/i],
@@ -438,11 +438,11 @@ const FIELD_FAMILY_RULES: readonly (readonly [string, RegExp])[] = [
     ["per-turn and per-game history", /CastThisTurn$/],
     [
         "characteristics: type, colour, text, copy, face",
-        /colou?r|type|subtype|supertype|text|copy|animation|transform|meld|override|monstrous|classLevel|chosen|pileLabel|holds|keywords|abilities|enchant|adventureOf|splitHalfOf|createdBy|linkedToken|entersAs|Seq$|exhausted/i,
+        /colou?r|type|subtype|supertype|text|copy|animation|transform|meld|override|monstrous|classLevel|chosen|pileLabel|holds|keywords|abilities|enchant|adventureOf|splitHalfOf|createdBy|linkedToken|entersAs|Seq$|exhausted|PTMods/i,
     ],
     [
         "per-turn and per-game history",
-        /thisTurn|thisGame|dealt|damaged|lifeLost|actionsTaken|tapped|hasDrawn/i,
+        /thisTurn|thisGame|dealt|damaged|lifeLost|actionsTaken|hasDrawn/i,
     ],
 ];
 
