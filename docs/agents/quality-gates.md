@@ -1523,7 +1523,7 @@ survive for `check:game-download`, which speaks `check:ui`'s exit contract:
    INFRA never overwrites it, so the store keeps the offline half and the next
    release runs the step alone). A live `--release` record (`release: true`
    in `last.json`, younger than the stale threshold) is not replaced by a
-   scheduled, early or by-hand run on another sha: it skips with a printed
+   scheduled or by-hand run on another sha: it skips with a printed
    reason (`releaseInFlightSkip`).
 5. **`release --sha=<sha>` promotes an already-proven sha** behind the tip: it
    must be on `origin/<base>`'s history and descend from the release branch's

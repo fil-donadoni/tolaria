@@ -1776,10 +1776,6 @@ async function main(): Promise<void> {
         browser: "owed",
         log: ctx.logPath,
     });
-    writeFileSync(
-        join(ctx.root, ".claude/telemetry/green-sha"),
-        `${ctx.tip}\n`
-    );
     await runBrowserSteps(ctx, browser);
 }
 
