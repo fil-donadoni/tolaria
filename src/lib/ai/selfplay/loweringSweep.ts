@@ -31,7 +31,11 @@
 // (`loweringSweep.bot.test.ts`, the `bun run selfplay` pattern), so `test:bot`
 // collects it and skips it.
 
-import { specFromState } from "@convex/gre/scenarioBuilder";
+import {
+    COMBAT_DROPPED_PREFIX,
+    specFromState,
+    type UncapturedField,
+} from "@convex/gre/scenarioBuilder";
 import {
     CARD_STATE_ALLOWLIST,
     GAME_STATE_ALLOWLIST,
@@ -44,6 +48,7 @@ import {
 import {
     lowerDecision,
     offStackObjectBlockers,
+    type LoweringOutcome,
     VERDICT_REFUSAL_KINDS,
     type VerdictRefusalKind,
 } from "@convex/gre/ai/verdicts/lowering";
@@ -56,7 +61,7 @@ import {
     type PlayerState,
     type StackItem,
 } from "@convex/gre";
-import { presetToPlayerInput } from "./decks";
+import { deckIdToPlayerInput } from "./decks";
 import { runHeadlessGame, type GameEndReason } from "./playGame";
 
 /** The three state types the residue half walks, in report order. */
@@ -72,16 +77,54 @@ const LOWERED_ZONES = [
     "exile",
 ] as const satisfies readonly (keyof PlayerState)[];
 
-export type LoweringSweepConfig = {
-    /** Preset deck ids, one per seat. */
+/** One deck pairing: deck ids (a freeform preset id or a modern preset slug,
+ *  `deckIdToPlayerInput`), `deckA` in seat A. */
+export type LoweringPairing = {
     deckA: string;
     deckB: string;
-    /** How many games. Seeds are `seed + gameIndex`, so the set is fixed. */
-    games: number;
+};
+
+export type LoweringSweepConfig = {
+    /** Played in this order. One pair for a single matchup, or
+     *  {@link roundRobinPairings} for every unordered pairing of a deck list. */
+    pairings: readonly LoweringPairing[];
+    /** Games per pairing. Seeds are `seed + gameIndex`, the SAME seed set for
+     *  every pairing, so the whole run is fixed. */
+    gamesPerPairing: number;
     seed: number;
     /** ISMCTS budget, in ITERATIONS — never `timeMs`, which would make the
      *  table machine-dependent and the sweep unreproducible. */
     iterations: number;
+};
+
+/** Every UNORDERED pairing of `deckIds` (n·(n−1)/2 of them), in list order:
+ *  `[a, b, c]` → a–b, a–c, b–c, the earlier deck in seat A. A mirror is not a
+ *  pairing, and a repeated id is refused rather than played twice. */
+export function roundRobinPairings(
+    deckIds: readonly string[]
+): LoweringPairing[] {
+    const seen = new Set<string>();
+    for (const id of deckIds) {
+        if (seen.has(id)) {
+            throw new Error(`round-robin deck list names "${id}" twice`);
+        }
+        seen.add(id);
+    }
+    const pairings: LoweringPairing[] = [];
+    for (let i = 0; i < deckIds.length; i++) {
+        for (let j = i + 1; j < deckIds.length; j++) {
+            pairings.push({ deckA: deckIds[i], deckB: deckIds[j] });
+        }
+    }
+    return pairings;
+}
+
+/** One pairing's share of the run — a pairing whose games all hit a harness
+ *  guard, or that refuses everything, shows here before it skews a table. */
+export type PairingRow = LoweringPairing & {
+    games: number;
+    decisions: number;
+    judgeable: number;
 };
 
 /** One row of a ranked table: a cause, and the decisions it touched. */
@@ -114,6 +157,17 @@ export type LoweringSweepReport = {
      *  never fires is a finding, and it disappears if the table only carries
      *  what it saw. */
     refusals: Record<VerdictRefusalKind, number>;
+    /** Per pairing, in config order. */
+    pairings: PairingRow[];
+    /** What is BEHIND each refusal, by decisions that kind refused — for
+     *  `state-not-captured` the inexpressible fields (`field (scope)`), for
+     *  every other kind its non-field cause by message class
+     *  ({@link refusalCauses}). Kinds that never fired carry `[]`. */
+    refusalCauses: Record<VerdictRefusalKind, SweepRow[]>;
+    /** The `state-not-captured` fields rolled up into field FAMILIES by
+     *  mechanic ({@link fieldFamily}), by decisions refused; each family's
+     *  fields ranked under it. */
+    notCapturedFamilies: FamilyRow[];
     /** `specFromState` message classes, by decisions touched. */
     dropped: SweepRow[];
     /** Decisions taken with a NON-EMPTY stack — the denominator of the two
@@ -146,11 +200,17 @@ export type LoweringSweepReport = {
     residue: Record<ResidueScope, SweepRow[]>;
 };
 
+/** One field family and the fields under it, by decisions touched. */
+export type FamilyRow = SweepRow & { fields: SweepRow[] };
+
 /** What one decision contributed — the unit the sweep accumulates, exposed so
  *  it can be tested without running a game. */
 export type DecisionObservation = {
     /** `null` when the decision is judgeable. */
     refusal: VerdictRefusalKind | null;
+    /** What is behind the refusal, deduplicated ({@link refusalCauses}) —
+     *  empty when the decision is judgeable. */
+    refusalCauses: string[];
     /** Message CLASSES, deduplicated: a decision that drops four cards' worth
      *  of the same residue shape is ONE decision the class made lossy, not
      *  four, or a wide board would outvote a systematic gap. */
@@ -238,6 +298,153 @@ export function droppedMessageClass(message: string): string {
     );
     return out.replace(/\d+/g, "N").replace(/\s+/g, " ").trim();
 }
+
+/** The scope an {@link UncapturedField} sits in, in the residue tables'
+ *  vocabulary: `game state` → game, a seat → player, anything else is a
+ *  card's `dropped` label → card. */
+function uncapturedScope(entry: UncapturedField): ResidueScope {
+    if (entry.where === "game state") return "game";
+    if (entry.where === "me" || entry.where === "opp") return "player";
+    return "card";
+}
+
+/** The `different-decision` sentence's frame (`lowerDecision`): the
+ *  difference itself sits inside its parentheses, which the generic mask
+ *  would collapse to one class for every decision. */
+const DIFFERENT_DECISION =
+    /^the rebuilt position offers a different decision \((.*)\) — this one cannot be captured as a scenario$/s;
+
+/** A `different-decision` refusal's class: the candidate difference, each
+ *  quoted move reduced to its leading verb (`<cast …>`), so "the rebuild lost
+ *  an activation" and "the rebuild lost a cast" rank apart while two lost
+ *  casts of different cards rank together. Any other shape falls back to
+ *  {@link droppedMessageClass}. */
+function differenceClass(error: string): string {
+    const inner = DIFFERENT_DECISION.exec(error)?.[1];
+    if (inner === undefined) return droppedMessageClass(error);
+    return droppedMessageClass(
+        inner.replace(/"(\S+)[^"]*"/g, (_, verb: string) => `<${verb} …>`)
+    );
+}
+
+/**
+ * What is BEHIND one refusal, deduplicated — the rows a cause table ranks.
+ *
+ *  - `state-not-captured`: the inexpressible fields the position carries, as
+ *    `field (scope)` — the same `notCaptured` list the refusal's sentence
+ *    names, read as data;
+ *  - `stack-not-lowerable`: the FIELD of each stack blocker the refusal
+ *    carries (`StackBlocker.field`);
+ *  - `combat-not-captured`: the classes of the `combat:` notes that refused it;
+ *  - `different-decision`: the candidate difference ({@link differenceClass});
+ *  - every other kind (`lowering-threw`, `truncated-window`, …): its sentence's
+ *    {@link droppedMessageClass}.
+ */
+export function refusalCauses(
+    outcome: LoweringOutcome,
+    notCaptured: readonly UncapturedField[]
+): string[] {
+    if (outcome.ok) return [];
+    const causes = new Set<string>();
+    switch (outcome.kind) {
+        case "state-not-captured":
+            for (const entry of notCaptured) {
+                causes.add(`${entry.field} (${uncapturedScope(entry)})`);
+            }
+            break;
+        case "stack-not-lowerable":
+            for (const blocker of outcome.blockers ?? []) {
+                causes.add(blocker.field);
+            }
+            break;
+        case "combat-not-captured":
+            for (const note of outcome.dropped) {
+                if (note.startsWith(COMBAT_DROPPED_PREFIX)) {
+                    causes.add(droppedMessageClass(note));
+                }
+            }
+            break;
+        case "different-decision":
+            causes.add(differenceClass(outcome.error));
+            break;
+        default:
+            causes.add(droppedMessageClass(outcome.error));
+    }
+    // A refusal is never causeless in the table: a list the switch could not
+    // fill still ranks, under its own sentence.
+    if (causes.size === 0) causes.add(droppedMessageClass(outcome.error));
+    return [...causes];
+}
+
+/**
+ * The MECHANIC family an inexpressible field belongs to, read off its NAME —
+ * first matching rule wins, so the order is the discriminating one (a
+ * `pendingTriggerBatch` is a mid-flight queue before it is a trigger).
+ *
+ * Deliberately a rule per name SHAPE, never a table of the ~200 fields: a
+ * field added tomorrow files itself under its family, and one no rule
+ * catches ranks under `other` with its name beside it, where a reader sees
+ * the rule that is missing. The field rows are counted whatever family
+ * they sit under; a field filed one family over moves that FAMILY's count,
+ * never its own.
+ */
+export function fieldFamily(field: string): string {
+    for (const [family, pattern] of FIELD_FAMILY_RULES) {
+        if (pattern.test(field)) return family;
+    }
+    return "other";
+}
+
+const FIELD_FAMILY_RULES: readonly (readonly [string, RegExp])[] = [
+    [
+        "client automation and preferences",
+        /autoPass|passUntil|queuedEndTurn|preferences|prefs|autoOrder/i,
+    ],
+    [
+        "mid-flight choices and queues",
+        /^pending|^queued|^funded|pending$|priorityAfter|stagedEntries|replacementOrder|suspendedCost|castWindow|capturedBindings/i,
+    ],
+    [
+        "damage prevention, redirection and regeneration",
+        /prevent|shield|redirect|damageCap|damageLock|damageImmunity|regenerat/i,
+    ],
+    ["replacement effects", /replacement/i],
+    ["player designations", /monarch|cityBlessing|speed|^emblems$/i],
+    ["hidden zones", /^library$/],
+    [
+        "turn structure",
+        /extraTurn|extraPhase|extraCombat|skip|untapLocked|^gameOver$/i,
+    ],
+    ["triggers", /trigger/i],
+    [
+        "casting permissions",
+        /castable|^cast(From|Spell|Copy)|graveyardPlay|outsideGamePlay|foretell|foretold|plotted|prepared|flashback/i,
+    ],
+    [
+        "how a permanent was cast",
+        /evoked|overloaded|dashed|impended|bestowed|escaped|castOffSorcery|castDeclined|chosenXOnCast/i,
+    ],
+    ["combat requirements and restrictions", /attack|block|combat|saddled/i],
+    ["costs and mana", /cost|mana/i],
+    ["control", /control/i],
+    [
+        "zone-change riders",
+        /exileOn|returnToHand|exileHeld|exiledBy|encodedOn|phasedOut|entryGrant|EntryCounters|EntryKeywords|AtLeave|putIntoGraveyard|leftGraveyard/i,
+    ],
+    [
+        "play restrictions",
+        /cannot|cant|restriction|locked|protection|counterImmunity|maxHandSize|landPlay|extraLandDrops/i,
+    ],
+    ["per-turn and per-game history", /CastThisTurn$/],
+    [
+        "characteristics: type, colour, text, copy, face",
+        /colou?r|type|subtype|supertype|text|copy|animation|transform|meld|override|monstrous|classLevel|chosen|pileLabel|holds|keywords|abilities|enchant|adventureOf|splitHalfOf|createdBy|linkedToken|entersAs|Seq$|exhausted|PTMods/i,
+    ],
+    [
+        "per-turn and per-game history",
+        /thisTurn|thisGame|dealt|damaged|lifeLost|actionsTaken|hasDrawn/i,
+    ],
+];
 
 /** Keys present on `value` the disposition tables do not capture — the same
  *  complement `reportCardResidue` / `reportPlayerStateResidue` /
@@ -338,6 +545,7 @@ export function observeDecision(
     // PRESENT on a decision whatever refused it first.
     const droppedClasses = new Set<string>();
     const stackBlockers = new Set<string>();
+    let notCaptured: UncapturedField[] = [];
     for (const blocker of offStackObjectBlockers(state)) {
         stackBlockers.add(blocker.field);
     }
@@ -349,6 +557,7 @@ export function observeDecision(
         for (const blocker of lowered.stackBlockers) {
             stackBlockers.add(blocker.field);
         }
+        notCaptured = lowered.notCaptured;
     } catch (error) {
         droppedClasses.add(
             `<specFromState threw> ${droppedMessageClass(
@@ -388,6 +597,7 @@ export function observeDecision(
 
     return {
         refusal: outcome.ok ? null : outcome.kind,
+        refusalCauses: refusalCauses(outcome, notCaptured),
         droppedClasses: [...droppedClasses],
         residue: {
             card: [...card],
@@ -408,6 +618,11 @@ export class LoweringSweepTally {
     private readonly refusals = Object.fromEntries(
         VERDICT_REFUSAL_KINDS.map((kind) => [kind, 0])
     ) as Record<VerdictRefusalKind, number>;
+    private readonly causes = new Map<VerdictRefusalKind, Map<string, number>>(
+        VERDICT_REFUSAL_KINDS.map((kind) => [kind, new Map()])
+    );
+    private readonly families = new Map<string, number>();
+    private readonly familyFields = new Map<string, Map<string, number>>();
     private readonly dropped = new Map<string, number>();
     private readonly residue: Record<ResidueScope, Map<string, number>> = {
         card: new Map(),
@@ -426,7 +641,25 @@ export class LoweringSweepTally {
     add(observation: DecisionObservation): void {
         this.decisions += 1;
         if (observation.refusal === null) this.judgeable += 1;
-        else this.refusals[observation.refusal] += 1;
+        else {
+            this.refusals[observation.refusal] += 1;
+            const causes = this.causes.get(observation.refusal)!;
+            for (const cause of observation.refusalCauses) bump(causes, cause);
+        }
+        if (observation.refusal === "state-not-captured") {
+            const touched = new Set<string>();
+            for (const label of observation.refusalCauses) {
+                const family = fieldFamily(label.split(" ")[0]);
+                touched.add(family);
+                let fields = this.familyFields.get(family);
+                if (!fields) {
+                    fields = new Map();
+                    this.familyFields.set(family, fields);
+                }
+                bump(fields, label);
+            }
+            for (const family of touched) bump(this.families, family);
+        }
         for (const label of observation.droppedClasses) {
             bump(this.dropped, label);
         }
@@ -463,9 +696,13 @@ export class LoweringSweepTally {
         bump(this.endReasons, reason);
     }
 
-    report(config: LoweringSweepConfig): LoweringSweepReport {
+    report(
+        config: LoweringSweepConfig,
+        pairings: PairingRow[] = []
+    ): LoweringSweepReport {
         return {
             config,
+            pairings,
             games: this.games,
             endReasons: Object.fromEntries(
                 [...this.endReasons].sort(byCountThenLabel)
@@ -473,6 +710,16 @@ export class LoweringSweepTally {
             decisions: this.decisions,
             judgeable: this.judgeable,
             refusals: { ...this.refusals },
+            refusalCauses: Object.fromEntries(
+                VERDICT_REFUSAL_KINDS.map((kind) => [
+                    kind,
+                    rank(this.causes.get(kind)!),
+                ])
+            ) as Record<VerdictRefusalKind, SweepRow[]>,
+            notCapturedFamilies: rank(this.families).map((row) => ({
+                ...row,
+                fields: rank(this.familyFields.get(row.label)!),
+            })),
             dropped: rank(this.dropped),
             stackDecisions: this.stackDecisions,
             stackObjects: rank(this.stackObjects),
@@ -489,8 +736,8 @@ export class LoweringSweepTally {
     }
 }
 
-function bump(counter: Map<string, number>, key: string): void {
-    counter.set(key, (counter.get(key) ?? 0) + 1);
+function bump(counter: Map<string, number>, key: string, by = 1): void {
+    counter.set(key, (counter.get(key) ?? 0) + by);
 }
 
 /** Count descending, then label ascending — a total order, so two runs of the
@@ -506,8 +753,8 @@ function rank(counter: Map<string, number>): SweepRow[] {
 }
 
 /**
- * Play `config.games` deterministic self-play games and observe EVERY Bot
- * decision on the way.
+ * Play `config.gamesPerPairing` deterministic self-play games of every
+ * pairing, in config order, and observe EVERY Bot decision on the way.
  *
  * The observation hook is the harness's own injectable `searchFn`: it runs the
  * production `search`, then lowers the position the search just decided on.
@@ -515,53 +762,185 @@ function rank(counter: Map<string, number>): SweepRow[] {
  * self-play already runs, with nothing added for measurement's sake.
  */
 export function runLoweringSweep(
-    config: LoweringSweepConfig
+    config: LoweringSweepConfig,
+    shard: LoweringSweepShard = { index: 0, count: 1 }
 ): LoweringSweepReport {
+    if (
+        !Number.isInteger(shard.count) ||
+        shard.count < 1 ||
+        !Number.isInteger(shard.index) ||
+        shard.index < 0 ||
+        shard.index >= shard.count
+    ) {
+        throw new Error(`shard ${shard.index}/${shard.count} is not a shard`);
+    }
     const tally = new LoweringSweepTally();
-    for (let game = 0; game < config.games; game++) {
-        const seed = config.seed + game;
-        const players = [
-            presetToPlayerInput(config.deckA, 0, "A"),
-            presetToPlayerInput(config.deckB, 1, "B"),
-        ];
-        const state = createInitialGameState(players, seed);
-        const observing: typeof search = (
+    const pairings: PairingRow[] = [];
+    for (let p = 0; p < config.pairings.length; p++) {
+        if (p % shard.count !== shard.index) continue;
+        const pairing = config.pairings[p];
+        const row: PairingRow = {
+            ...pairing,
+            games: 0,
+            decisions: 0,
+            judgeable: 0,
+        };
+        pairings.push(row);
+        for (let game = 0; game < config.gamesPerPairing; game++) {
+            playObservedGame(tally, row, config.seed + game, config.iterations);
+        }
+    }
+    return tally.report(config, pairings);
+}
+
+/** Which slice of a config's pairings one process plays: pairing `p` belongs
+ *  to shard `p % count`. A game's outcome depends only on its pairing, seed
+ *  and budget, so shards run in parallel processes and
+ *  {@link mergeLoweringReports} adds them back into the table one process
+ *  would have printed, byte for byte. */
+export type LoweringSweepShard = { index: number; count: number };
+
+/** Sum shard reports of ONE config into the report of the whole run. Every
+ *  count is a sum and every table is re-ranked by the same total order the
+ *  tally ranks by, so the merge equals the unsharded run exactly. Refuses
+ *  reports of different configs, and a pairing reported twice. */
+export function mergeLoweringReports(
+    reports: readonly LoweringSweepReport[]
+): LoweringSweepReport {
+    if (reports.length === 0) throw new Error("nothing to merge");
+    const config = reports[0].config;
+    const configKey = JSON.stringify(config);
+    for (const report of reports) {
+        if (JSON.stringify(report.config) !== configKey) {
+            throw new Error("cannot merge reports of different sweep configs");
+        }
+    }
+    const pairingKey = (p: LoweringPairing) => `${p.deckA}\u0000${p.deckB}`;
+    const order = new Map(config.pairings.map((p, i) => [pairingKey(p), i]));
+    const pairings = reports.flatMap((r) => r.pairings);
+    if (new Set(pairings.map(pairingKey)).size !== pairings.length) {
+        throw new Error("a pairing is reported by more than one shard");
+    }
+    pairings.sort(
+        (a, b) => order.get(pairingKey(a))! - order.get(pairingKey(b))!
+    );
+    const sum = (pick: (r: LoweringSweepReport) => number) =>
+        reports.reduce((total, r) => total + pick(r), 0);
+    const rows = (pick: (r: LoweringSweepReport) => readonly SweepRow[]) =>
+        mergeRows(reports.map(pick));
+    const families = new Map<string, number>();
+    const familyFields = new Map<string, SweepRow[][]>();
+    for (const report of reports) {
+        for (const family of report.notCapturedFamilies) {
+            bump(families, family.label, family.decisions);
+            familyFields.set(family.label, [
+                ...(familyFields.get(family.label) ?? []),
+                family.fields,
+            ]);
+        }
+    }
+    const endReasons = new Map<string, number>();
+    for (const report of reports) {
+        for (const [reason, count] of Object.entries(report.endReasons)) {
+            bump(endReasons, reason, count);
+        }
+    }
+    return {
+        config,
+        pairings,
+        games: sum((r) => r.games),
+        endReasons: Object.fromEntries([...endReasons].sort(byCountThenLabel)),
+        decisions: sum((r) => r.decisions),
+        judgeable: sum((r) => r.judgeable),
+        refusals: Object.fromEntries(
+            VERDICT_REFUSAL_KINDS.map((kind) => [
+                kind,
+                sum((r) => r.refusals[kind]),
+            ])
+        ) as Record<VerdictRefusalKind, number>,
+        refusalCauses: Object.fromEntries(
+            VERDICT_REFUSAL_KINDS.map((kind) => [
+                kind,
+                rows((r) => r.refusalCauses[kind]),
+            ])
+        ) as Record<VerdictRefusalKind, SweepRow[]>,
+        notCapturedFamilies: rank(families).map((row) => ({
+            ...row,
+            fields: mergeRows(familyFields.get(row.label)!),
+        })),
+        dropped: rows((r) => r.dropped),
+        stackDecisions: sum((r) => r.stackDecisions),
+        stackObjects: rows((r) => r.stackObjects),
+        stackPayload: rows((r) => r.stackPayload),
+        stackBlockerDecisions: sum((r) => r.stackBlockerDecisions),
+        stackBlockers: rows((r) => r.stackBlockers),
+        stackTriggerBlocked: sum((r) => r.stackTriggerBlocked),
+        residue: {
+            card: rows((r) => r.residue.card),
+            player: rows((r) => r.residue.player),
+            game: rows((r) => r.residue.game),
+        },
+    };
+}
+
+function mergeRows(lists: readonly (readonly SweepRow[])[]): SweepRow[] {
+    const counter = new Map<string, number>();
+    for (const list of lists) {
+        for (const row of list) bump(counter, row.label, row.decisions);
+    }
+    return rank(counter);
+}
+
+/** One deterministic game of `row`'s pairing, every searched decision
+ *  observed into `tally` and counted on `row`. */
+function playObservedGame(
+    tally: LoweringSweepTally,
+    row: PairingRow,
+    seed: number,
+    iterations: number
+): void {
+    const players = [
+        deckIdToPlayerInput(row.deckA, 0, "A"),
+        deckIdToPlayerInput(row.deckB, 1, "B"),
+    ];
+    const state = createInitialGameState(players, seed);
+    const observing: typeof search = (
+        position,
+        playerId,
+        budget,
+        searchSeed,
+        knowledge,
+        repetition
+    ) => {
+        const move = search(
             position,
             playerId,
             budget,
             searchSeed,
             knowledge,
             repetition
-        ) => {
-            const move = search(
+        );
+        if (move) {
+            const observation = observeDecision(
                 position,
                 playerId,
-                budget,
-                searchSeed,
-                knowledge,
-                repetition
+                describeMove(move, position)
             );
-            if (move) {
-                tally.add(
-                    observeDecision(
-                        position,
-                        playerId,
-                        describeMove(move, position)
-                    )
-                );
-            }
-            return move;
-        };
-        const result = runHeadlessGame(
-            state,
-            { id: "A", budget: { iterations: config.iterations } },
-            { id: "B", budget: { iterations: config.iterations } },
-            seed,
-            observing
-        );
-        tally.endGame(result.reason);
-    }
-    return tally.report(config);
+            tally.add(observation);
+            row.decisions += 1;
+            if (observation.refusal === null) row.judgeable += 1;
+        }
+        return move;
+    };
+    const result = runHeadlessGame(
+        state,
+        { id: "A", budget: { iterations } },
+        { id: "B", budget: { iterations } },
+        seed,
+        observing
+    );
+    tally.endGame(result.reason);
+    row.games += 1;
 }
 
 /** The ranked table, as text. Pure — a caller prints it. */
@@ -569,8 +948,8 @@ export function formatLoweringReport(report: LoweringSweepReport): string {
     const { config } = report;
     const lines: string[] = [
         "LOWERING SWEEP (issue #3461) — which Bot decisions can carry a Verdict",
-        `  decks     ${config.deckA} vs ${config.deckB}`,
-        `  games     ${report.games} (seeds ${config.seed}..${config.seed + config.games - 1}, ${config.iterations} iterations)`,
+        `  decks     ${describeDecks(config.pairings)}`,
+        `  games     ${report.games} (${config.pairings.length} pairing(s) × ${config.gamesPerPairing}, seeds ${config.seed}..${config.seed + config.gamesPerPairing - 1}, ${config.iterations} iterations)`,
         `  ended     ${Object.entries(report.endReasons)
             .map(([reason, count]) => `${reason}=${count}`)
             .join(" ")}`,
@@ -608,6 +987,23 @@ export function formatLoweringReport(report: LoweringSweepReport): string {
         "  from `specFromState` directly on every decision, refused or not.",
         ""
     );
+    lines.push(
+        ...familySection(
+            `STATE NOT CAPTURED — inexpressible field families behind the refusal, by decisions refused (of ${report.refusals["state-not-captured"]})`,
+            report.notCapturedFamilies,
+            report.refusals["state-not-captured"]
+        )
+    );
+    for (const { label: kind, decisions } of refusalRows) {
+        if (kind === "state-not-captured" || decisions === 0) continue;
+        lines.push(
+            ...section(
+                `CAUSES (${kind}) — what is behind the refusal, by decisions refused (of ${decisions})`,
+                report.refusalCauses[kind as VerdictRefusalKind],
+                decisions
+            )
+        );
+    }
     lines.push(
         ...section(
             "DROPPED — specFromState message classes, by decisions touched",
@@ -664,7 +1060,67 @@ export function formatLoweringReport(report: LoweringSweepReport): string {
             )
         );
     }
+    lines.push(...pairingSection(report.pairings));
     return lines.join("\n");
+}
+
+/** The header's deck line: the one matchup, or the round-robin's deck list. */
+function describeDecks(pairings: readonly LoweringPairing[]): string {
+    if (pairings.length === 1) {
+        return `${pairings[0].deckA} vs ${pairings[0].deckB}`;
+    }
+    const decks = [...new Set(pairings.flatMap((p) => [p.deckA, p.deckB]))];
+    return `${pairings.length} pairings of ${decks.length} decks: ${decks.join(", ")}`;
+}
+
+/** Each family ranked, its fields ranked under it, both as shares of the
+ *  decisions the refusal took. */
+function familySection(
+    title: string,
+    families: readonly FamilyRow[],
+    total: number
+): string[] {
+    const lines = [title];
+    if (families.length === 0) {
+        lines.push("  (none)", "");
+        return lines;
+    }
+    for (const family of families) {
+        lines.push(row(family, total, 2));
+        for (const field of family.fields) lines.push(row(field, total, 18));
+    }
+    lines.push(
+        "",
+        "  A decision carrying fields of two families counts once in each: the",
+        "  family rows are not additive, and neither are the field rows.",
+        ""
+    );
+    return lines;
+}
+
+/** Decisions and judgeable share per pairing, in config order. */
+function pairingSection(pairings: readonly PairingRow[]): string[] {
+    if (pairings.length < 2) return [];
+    const lines = [
+        "PAIRINGS — decisions and judgeable share per pairing, in run order",
+    ];
+    for (const p of pairings) {
+        lines.push(
+            `  ${String(p.decisions).padStart(7)}  ${share(
+                p.judgeable,
+                p.decisions
+            ).padStart(6)}  ${p.deckA} vs ${p.deckB} (${p.games} game(s))`
+        );
+    }
+    lines.push("");
+    return lines;
+}
+
+function row(entry: SweepRow, total: number, indent: number): string {
+    return `${" ".repeat(indent)}${String(entry.decisions).padStart(7)}  ${share(
+        entry.decisions,
+        total
+    ).padStart(6)}  ${entry.label}`;
 }
 
 function section(title: string, rows: SweepRow[], total: number): string[] {
@@ -673,14 +1129,7 @@ function section(title: string, rows: SweepRow[], total: number): string[] {
         lines.push("  (none)", "");
         return lines;
     }
-    for (const row of rows) {
-        lines.push(
-            `  ${String(row.decisions).padStart(7)}  ${share(
-                row.decisions,
-                total
-            ).padStart(6)}  ${row.label}`
-        );
-    }
+    for (const entry of rows) lines.push(row(entry, total, 2));
     lines.push("");
     return lines;
 }
