@@ -422,6 +422,14 @@ export const PLAYER_SHAPE_RULES: {
 export const CARD_SHAPE_EXCLUSIONS: ReadonlySet<keyof CardInstanceState> =
     new Set<keyof CardInstanceState>(["damageMarked", "isSummoningSick"]);
 
+/** A member whose canonical value is missing or an empty collection is left
+ *  out, so an absent key and `[]` / `{}` read the same — the convention
+ *  `compactState` already persists by (`isPlainEmpty`), and what an emptied
+ *  entry list or a dropped tally record collapses to. */
+function isAbsent(c: string): boolean {
+    return c === "" || c === "[]" || c === "{}";
+}
+
 /** Canonical form of an arbitrary JSON-like value: sorted keys, `undefined`
  *  and functions skipped. Card definitions (`card`) are walked once per
  *  fingerprint and memoised by identity — they are shared and never carry an
@@ -442,7 +450,7 @@ function canon(value: unknown, memo: WeakMap<object, string>): string {
         for (let kIdx = 0; kIdx < kList.length; kIdx++) {
             const k = kList[kIdx];
             const v = canon((value as Record<string, unknown>)[k], memo);
-            if (v !== "") parts.push(`${JSON.stringify(k)}:${v}`);
+            if (!isAbsent(v)) parts.push(`${JSON.stringify(k)}:${v}`);
         }
         out = `{${parts.join(",")}}`;
     }
@@ -476,7 +484,7 @@ function canonCard(
             if (changed) v = kept;
         }
         const c = canon(v, memo);
-        if (c !== "") parts.push(`${JSON.stringify(k)}:${c}`);
+        if (!isAbsent(c)) parts.push(`${JSON.stringify(k)}:${c}`);
     }
     return `{${parts.join(",")}}`;
 }
@@ -524,7 +532,7 @@ function canonPlayer(
                 c = canon(v, memo);
                 break;
         }
-        if (c !== "") parts.push(`${JSON.stringify(k)}:${c}`);
+        if (!isAbsent(c)) parts.push(`${JSON.stringify(k)}:${c}`);
     }
     return `{${parts.join(",")}}`;
 }
@@ -566,7 +574,7 @@ export function stateShapeFingerprint(
                 c = canon(v, memo);
                 break;
         }
-        if (c !== "") parts.push(`${JSON.stringify(k)}:${c}`);
+        if (!isAbsent(c)) parts.push(`${JSON.stringify(k)}:${c}`);
     }
     return `{${parts.join(",")}}`;
 }
