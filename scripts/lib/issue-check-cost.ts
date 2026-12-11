@@ -9,7 +9,7 @@
 
 import { classifyPath } from "../check-lane";
 import { matchesBotGlob } from "./bot-globs";
-import { owedByPath } from "./ui-scope";
+import { owedByPath } from "./ui-owed-by-path";
 
 /** 1 = light (docs, cards), 2 = engine, 3 = heavy (Chrome + Vite, Bot, full). */
 export type CheckWeight = 1 | 2 | 3;
