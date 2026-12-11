@@ -13370,6 +13370,66 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #2996, the BIN half of the discriminating pair. Both looked-at cards are Ornithopters (0/2 for {0}); every other card in the deck is a Craw Wurm. Preordain draws immediately after the scry, so bottoming both and drawing blind is worth strictly more than keeping either — and it is the answer the bot could not even express before this issue, because the `Move` union carried no second list and `brain.ts`'s minimal-legal default returned `bestFirst(candidates)` with an empty `secondZoneIds`. Proof-of-failure: dropping `secondZoneIds` from the `resolution-choice` Move (or unregistering `order-top` from `CHOICE_CANDIDATE_GENERATORS`) reds this at every seed.",
     },
+    // Issue #11094 — a reorder-only look ("put them back in any order") is no
+    // in-tree node, and the search used to stop at it: the cantrip was scored
+    // spent with its draw still queued.
+    {
+        label: "cantrip: casts Ponder with nothing else to spend the mana on",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Ponder", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                // Every card it can draw is castable off the four lands.
+                { name: "Hill Giant", owner: "me", zone: "library", count: 18 },
+                { name: "Forest", owner: "opp", zone: "battlefield" },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Ponder" }] },
+        note: "Issue #11094. Ponder's `scryReorder` raises an `order-top` with `destination: \"none\"`, which has no candidate generator by design (order is no decision the evaluation reads) and had no forced answer, so the 1-ply probe's settle and the tree walk stopped one Op into the resolution and scored the cast as a card thrown away: pass on 5/5 seeds. `forcedChoiceAnswer` now keeps every card on top, the live fallback's answer. Proof-of-failure: removing the reorder-only branch of `forcedChoiceAnswer` reds this at every seed.",
+    },
+    {
+        label: "cantrip: casts Portent, whose draw waits for the next upkeep",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Portent", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                { name: "Hill Giant", owner: "me", zone: "library", count: 18 },
+                { name: "Forest", owner: "opp", zone: "battlefield" },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 48 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Portent" }] },
+        note: "Issue #11094. Two holes on one card: Portent's `reorder-library` permutation had no forced answer (the walk stopped there, as Ponder's did), and its draw is a delayed trigger (CR 603.7a), so even a settled resolution left a leaf with one card fewer in hand and nothing to show for it until the next upkeep. `evaluate`'s hand term now credits a queued draw at its library's mean latent worth (`pendingDrawsWorth`). At 48 iterations (the Bot-play sweep's budget) the credit is what decides it. Proof-of-failure: zeroing `pendingDrawCount` in `pendingDrawsWorth` reds this at every seed; removing the reorder-only branch of `forcedChoiceAnswer` reds it too.",
+    },
     {
         label: "scry: keeps two bombs on top of a deck of blanks",
         classification: {
