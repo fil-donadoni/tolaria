@@ -137,22 +137,14 @@ export const DOC_GATE_TESTS_EXCLUDED: Record<string, string> = {
         "the `.claude/telemetry/health/` path is the RUNTIME verdict directory the file verdict store writes into a scratch root, gitignored and machine-local; it reads no repo document",
     "scripts/__tests__/identity-only-card-tests.test.ts":
         "cites `.claude/rules/gre-development.md` in a header comment and in an assertion MESSAGE as the prose it mechanises; it scans convex/ card tests and reads no document",
-    "scripts/__tests__/live-activity.test.ts":
-        "the `~/.claude/projects` path is Claude Code's own transcript directory outside this repo; it reads no repo document",
     "scripts/__tests__/receipt.test.ts":
         "the `.claude/receipts/` path is the RUNTIME review-receipt directory, gitignored and per-batch; it reads no repo document",
     "scripts/__tests__/session-origin.test.ts":
         "the `.claude/telemetry/sessions.jsonl` path is the RUNTIME session journal, gitignored; it reads no repo document",
-    "scripts/__tests__/telemetry-ingest-quick.test.ts":
-        "the `.claude/telemetry` paths are the RUNTIME store `telemetry-ingest --quick` writes, built in a scratch project per test; it reads no repo document",
-    "scripts/__tests__/telemetry-serve.test.ts":
-        "the `.claude/telemetry/` paths are the RUNTIME mirror the dashboard serves, gitignored; it reads no repo document",
     "scripts/__tests__/usage-window.test.ts":
         "builds a scratch `~/.claude/projects` fixture outside this repo; it reads no repo document",
     "scripts/__tests__/vacuous-alias-assertion.test.ts":
         "cites `.claude/rules/gre-development.md` in a header comment as the prose half of the rule it enforces; it scans test sources and reads no document",
-    "scripts/__tests__/telemetry-latency.test.ts":
-        "the `.claude/` paths are synthetic changed-path fixtures fed to classifyLane()/renderPlan() to build a real lane receipt for parseLaneForcingPath to parse; the `.claude/telemetry` mention names the RUNTIME store; it reads no repo document",
     "scripts/__tests__/check-marker-liveness.test.ts":
         "the docs/adr and .md paths are synthetic examples fed to inScope()'s scope filter — the test asserts the filter EXCLUDES them (a real divergence marker is always a COMMENT in compiled source — `//` or `/** */` alike — never prose in a .md file); it reads no repo document",
 };

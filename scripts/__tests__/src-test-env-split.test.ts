@@ -203,7 +203,7 @@ describe("src test env split — every src test runs in exactly one project", ()
  * the engine-facing guards stay in the partition the `engine` lane runs.
  */
 describe("node partitions — every test file runs in exactly one project", () => {
-    const ALL_TESTS = ["convex", "scripts", "src", "dashboard"]
+    const ALL_TESTS = ["convex", "scripts", "src"]
         .flatMap((d) =>
             fs.existsSync(path.join(ROOT, d))
                 ? collectTests(path.join(ROOT, d))

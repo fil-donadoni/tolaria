@@ -11,7 +11,7 @@ import ts from "typescript";
  * fails `check:ts` with "Cannot find name 'process'".
  *
  * Observed: PR #4946 re-exported a type from `convex/decks.ts` in
- * `src/types/game.ts`; `tsconfig.dashboard.json` (`types: ["vite/client"]`)
+ * `src/types/game.ts`; a deleted dashboard project (`types: ["vite/client"]`)
  * reached `convex/auth.ts` → `resendOtpPasswordReset.ts` and went red on a
  * fresh worktree (health RED @ ec54045), while `tsconfig.app.json` passed only
  * because `undici-types` happened to reference Node's types. An incremental
@@ -62,12 +62,7 @@ describe("tsconfig — a project that can reach Convex server code has Node type
             PROJECTS.filter((p) => p.compiles && p.mapsConvex).map(
                 (p) => p.file
             )
-        ).toEqual(
-            expect.arrayContaining([
-                "tsconfig.app.json",
-                "tsconfig.dashboard.json",
-            ])
-        );
+        ).toEqual(expect.arrayContaining(["tsconfig.app.json"]));
     });
 
     it.each(

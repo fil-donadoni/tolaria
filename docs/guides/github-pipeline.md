@@ -650,11 +650,11 @@ decision sees the same `outcomes` the queue's lane does.
 ### post-merge
 
 `.github/workflows/post-merge.yml`: what a merge to the base obliges, now that
-`land` is losing it (issue #5644; `land` is frozen and still runs its own copy of the fast-forward, seed, telemetry and teardown, all idempotent, until PRD #5620 retires it). Seven jobs:
+`land` is losing it (issue #5644; `land` is frozen and still runs its own copy of the fast-forward, seed and teardown, all idempotent, until PRD #5620 retires it). Seven jobs:
 
 | Job            | When                    | Runner                                                 | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | -------------- | ----------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sync`         | every push to the base  | `[self-hosted, maint, host:<m>]`, amatrix              | `bun run post-merge sync`: fast-forward the [primary checkout](#g-primary-checkout) to the pushed tip when it is derived-fresh, remove the merged PR's worktree, telemetry ingest                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `sync`         | every push to the base  | `[self-hosted, maint, host:<m>]`, amatrix              | `bun run post-merge sync`: fast-forward the [primary checkout](#g-primary-checkout) to the pushed tip when it is derived-fresh, remove the merged PR's worktree                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `sweep`        | hourly at `:17`         | `[self-hosted, maint, host:<m>]`, amatrix              | `bun run post-merge sweep`: remove the issue worktrees no merge cleans up ([§ Worktree removal](#worktree-removal)), then `convex:blob-gc --auto` (issue #9105: the local deployment's orphaned blobs, at most weekly by its stamp, never red)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `seed`         | after `sync`, on a push | `[self-hosted, seed]`                                  | `bun run post-merge seed`: fast-forward to the pushed tip, or — stale — to `derive:sync`'s commit on top of it (waited for), then each merged PR's `## Preset scenario`; `seed:preset --all` when the push (up to that commit) changed `convex/cards/sets/**`, the compiled lockfile, the card index or a metagame list — a Premodern, Modern or Pioneer list reaching 75/75 publishes                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `housekeeping` | a push; hourly at `:17` | `[self-hosted, derive]`, one run at time               | `bun run housekeeping`: `gaps:sync` with its direct push, `derive:sync` (the base regenerates its derived state and pushes once), grammar residue, claim release, umbrella detach — in a worktree of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -1519,8 +1519,7 @@ once, for the email: the hand-back takes the issue out of the queue, so no
 later run trips it again. A fresh pick is the baseline and never counts; a
 missing fact (no PR, an older record, an unread PR list) fails open. The
 breaker reads the records the budget already downloads (`AFK_BUDGET_HOURS`):
-a slower loop shows in the [weekly report](#weekly-report) and the
-[cockpit](#cockpit), which count empty resumes per issue.
+a slower loop shows in the `afk-pass` records, which count empty resumes per issue.
 
 ### afk-pass
 
@@ -1731,69 +1730,6 @@ the owner is mailed every Mergify comment, every squash merge and every
 issue closed by a `Closes #N` — at 10 issues/h, hundreds a day. Same safety shape as [`pr-gate`](#pr-gate): the base's code, the
 PR read as data through the API, nothing of it in a `run:` line, no secret.
 
-### weekly-report
-
-`.github/workflows/weekly-report.yml` (issue #5651): the week's trends in one
-job summary, every Monday at 06:07 UTC or by hand (Actions → weekly-report →
-Run workflow; input `days`, default 7, the window ending now). The numbers
-come from `scripts/lib/workflow-trends.ts`, a pure library the
-[cockpit](#cockpit) renders too; `scripts/weekly-report.ts` only reads.
-
-Two jobs:
-
-1. **`machine`**, on the [`maint`](#g-maint) runner of EVERY machine (a `host`
-   matrix): `bun run weekly-report machine` runs `telemetry:budget --json`
-   and `telemetry:latency --json` over their default window (the last seven
-   days) and uploads them as `weekly-machine-<host>`. GitHub sees runs, not
-   tokens, allowance share or where a session's time goes. A reader that
-   finds nothing (an empty window, no store) leaves its field empty and its
-   first stderr line as the reason. A machine offline holds its job until
-   GitHub drops it (24 h).
-2. **`report`**, on any `maint` runner, after both (`if: always()`): reads
-   GitHub and the readings, appends the summary to the job summary and
-   uploads the trends as JSON (`weekly-trends`, 90 days). Locally:
-   `bun run weekly-report --days 7` prints the same markdown (`--json
-<file>` writes the trends, `--to <iso>` moves the window's end).
-
-The sections and their sources:
-
-| Section                        | Source                                                                                                                                                    | How it is counted                                                                                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Throughput                     | PRs merged in the window; issue search counts; open `ready-for-agent`                                                                                     | PRs per hour over the window; issues closed vs opened; drain forecast = `ready-for-agent` ÷ closed a day (and ÷ net)                                                                               |
-| Failed landings by cause       | each PR's `land-failed` labels and the comment posted with each; `queue-lane`'s `lane.json`                                                               | episodes, not attempts (below), over every landing attempt (merged + episodes)                                                                                                                     |
-| RED episodes and time to green | the base's `health` commit statuses; `RED ladder stopped @ <sha>` issues                                                                                  | a RED opens an episode, later REDs and AMBERs join it, the next GREEN closes it; INFRA decides nothing. Without the owner = no RED of it reached the ladder's stop rung. Target: ≥ 80 %, p90 < 6 h |
-| Flaky tests                    | `queue-lane`'s `lane.json` (`outcomes[].flake`); health GREENs reading `flake: <step> passed on a fresh run`; `Flaky test:` / `Flaky health step:` issues | per test file or health step                                                                                                                                                                       |
-| Cost per issue                 | the `afk-pass` records; each machine's `telemetry:budget`                                                                                                 | `costUsd` summed per issue, split by model tier (most weighted tokens) and `area:*` label; per `/next-ticket` issue, dollars and allowance share                                                   |
-| Pass and queue latency         | the `afk-pass` records; `ready-to-land` labels; each machine's `telemetry:latency`                                                                        | pass minutes and outcomes; empty resumes per issue (the [resume breaker](#afk-dispatch)'s count); last `ready-to-land` → merged; `/next-ticket` session wall clock                                 |
-
-**A failed landing's cause** is Amendment I's taxonomy, read off the comment
-its labeller posts with the label (within two minutes):
-
-| Cause                              | The comment                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| rebase conflict                    | `pr-refresh: rebase onto … conflicts`; a land-runner's `the rebase stopped`                                                                  |
-| refused: RED base                  | a land-runner's `the health gate is RED and this PR is not a declared repair`                                                                |
-| red lane: the PR's own defect      | `merge queue: a land refusal is red`; `merge queue: blade-robustness is red`; a land-runner's other reds; a dequeue whose `lane.json` is red |
-| red lane: stale generated artefact | a dequeue whose `lane.json` fails only [`pr-fixup`](#pr-fixup) rows                                                                          |
-| red lane: environment or flaky     | a dequeue on `CHECKS_TIMEOUT`, or whose lane wrote no JSON (it refused or was killed); a land-runner killed by a signal                      |
-| red lane: unclassified             | a dequeue whose run left no `lane.json`                                                                                                      |
-| other                              | a `land-failed` label with no recognised comment                                                                                             |
-
-An **episode** is one PR head failing for one reason (§ [Where the flow
-fails](#where-the-flow-fails)). A label is the PR's previous episode again
-when no commit or force push reached the PR since it, and either it has no
-comment of its own (Mergify's rule re-firing when the owner re-queues) or its
-cause is the same.
-
-`queue-lane` uploads its `lane.json` as `queue-lane-json` (14 days) for this
-report: step ids, test file names and timings only. Runs from before that
-step existed read as unclassified.
-
-The summary is public: numbers, PR and issue numbers, test file names; the
-machines read `machine 1`, `machine 2`. The PRs are searched one day at a
-time (a search answers at most 1000 results), and a timeline is read to its
-newest 100 items, enough for any PR so far.
-
 ### corpus-repin
 
 `.github/workflows/corpus-repin.yml` (issue #6387): the weekly Card Corpus
@@ -1829,38 +1765,6 @@ Per-gap issues for the gaps the new corpus introduces are not the job's:
 PR lands, as for any merge. The corpus cache every later tree copies is
 checked against its pin (issue #6381), so the merged re-pin is never
 recompiled from an old cache by `derive:sync`.
-
-### cockpit
-
-`bun run cockpit [--days 7] [--port 5174] [--no-open]` (issue #5652, ADR
-0156 Amendment I § The dashboard is simplified): one local page of the
-weekly report's trends over a window ending now. The Actions tab is the
-"now"; the cockpit answers "is the flow getting better". It runs, in order:
-
-1. `telemetry:ingest` into the [primary checkout](#g-primary-checkout)'s store;
-2. this machine's reading (`telemetry:budget` / `telemetry:latency`, host from
-   its runner [declaration](#g-declaration)) and the other machines' from the
-   newest `weekly-report` run's `weekly-machine-*` artifacts;
-3. the weekly report's GitHub reads (`gatherFacts` in
-   `scripts/weekly-report.ts`) — run artifacts are cached under
-   `~/.cache/tolaria/cockpit/artifacts`, so only new runs download;
-4. GitHub's runner list;
-5. writes the reading to `~/.cache/tolaria/cockpit/cockpit.json`, rebuilds
-   the page when a `dashboard/` source is newer than its build, serves it on
-   127.0.0.1 (`scripts/telemetry-serve.ts`) and opens the browser.
-
-The page: throughput and the drain forecast, failed landings by cause, RED
-episodes and time to green, flaky tests, cost per issue (by model tier, by
-area), pass and queue latency (empty resumes per issue included), the machines, the runners (idle / busy /
-offline). The server's one route is `GET /api/cockpit`, read from disk per
-request — a second `bun run cockpit` beside a running one finds the port
-taken, writes a fresh reading, and the open server serves it. A source it
-cannot read is a banner on the page, never an empty panel. Every caption
-explains itself on hover (`dashboard/glossary.ts`).
-
-Retired with it (issue #5652): the Now view and its action buttons, the
-History view, every other route, and `workflow:kpi` with its ceilings in
-`tolaria.config.json`. Developing the page: `bun run telemetry:dash --dev`.
 
 ### bot-costs-refresh
 
@@ -2428,7 +2332,7 @@ walk — `LANE_JOBS` of the
 
 The [label](#g-label) of a [runner](#g-runner) for every other self-hosted
 duty — post-merge's `sync`, `sweep`, `nightly` and the
-Bot-play replay, the weekly report, the corpus
+Bot-play replay, the corpus
 re-pin, `lane-timing` — so maintenance never holds the runner the queue needs
 (ADR 0160, issue #6653). One per machine.
 

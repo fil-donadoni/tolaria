@@ -7,8 +7,8 @@ disable-model-invocation: true
 # /next-ticket — one context closes one issue
 
 One session, one issue, no orchestrator, no implement subagents (ADR 0110).
-Target and baseline: `docs/agents/quality-gates.md` § Latency per issue
-(`bun run telemetry:latency`). Each step below ends on a **Done when** line;
+Target and baseline: `docs/agents/quality-gates.md` § Latency per issue.
+Each step below ends on a **Done when** line;
 a pass that picks, implements, reviews and hands off without incident reads
 this file and nothing else.
 

@@ -127,8 +127,7 @@ export type BranchNames = {
 };
 
 /** Every state a claim verdict can take. A runtime array, not a bare type
- *  union, so a drift guard can ITERATE it — the dashboard glossary's
- *  completeness test (#2629) reds when a state added here has no human label.
+ *  union, so a drift guard can ITERATE it.
  *  A type union alone is invisible at runtime and cannot be checked. */
 export const CLAIM_VERDICT_STATES = [
     "live",
@@ -151,11 +150,7 @@ export type ClaimVerdict = { state: ClaimVerdictState; reason: string };
 /**
  * The classifier's own "too young to judge" cutoff — exported (#2632) so
  * every surface that needs the SAME number imports it instead of
- * re-declaring `2`. The dashboard's claims table amber-ages a claim past this
- * threshold (`dashboard/lib/nowClaims.ts`'s `MIN_AGE_HOURS`, kept
- * as a mirrored literal with its own drift-guard test, since a plain browser
- * `.js` module cannot import a `.ts` source at runtime).
- */
+ * re-declaring `2`. */
 export const DEFAULT_MIN_AGE_HOURS = 2;
 
 /** A claim whose `afk-pass` run ended, younger than this, is still

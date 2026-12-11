@@ -23,8 +23,7 @@
  * cost and is never admitted (the guard tier rule).
  *
  * `census-tests.test.ts` keeps the table honest: every test file a lane can
- * plan (`generalTests` ∪ `botTests` — `convex/`, `src/`, `scripts/`,
- * `dashboard/`) matching `DIRECTORY_WALK` is a row here or in
+ * plan (`generalTests` ∪ `botTests` — `convex/`, `src/`, `scripts/`) matching `DIRECTORY_WALK` is a row here or in
  * `CENSUS_WALK_EXEMPT` with the reason its walk censuses no repo corpus. A
  * sweep of `src/` outside that census is never planned: a bare viewport
  * clamp under `src/` once landed past a lane that never ran
@@ -136,7 +135,7 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
     // refused at landing, not by the next health run)
     {
         test: "scripts/__tests__/census-tests.test.ts",
-        admits: /^(convex|src|scripts|dashboard)\/.*\.test\.tsx?$/,
+        admits: /^(convex|src|scripts)\/.*\.test\.tsx?$/,
     },
     // convex/ and src/ — nothing reaches the Combo Corpus; scripts/, .github/,
     // .husky/, .githooks/ and package.json — nothing runs its import (issue #8416)
@@ -262,7 +261,7 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
     // every test file and the vitest project partition
     {
         test: "scripts/__tests__/src-test-env-split.test.ts",
-        admits: /^(convex|src|scripts|dashboard)\/|^vitest\.config\.ts$/,
+        admits: /^(convex|src|scripts)\/|^vitest\.config\.ts$/,
     },
     // every __tests__/fixtures/ path
     {
@@ -272,12 +271,12 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
     // the vitest project include globs, mirrored by test-reach
     {
         test: "scripts/__tests__/test-reach.test.ts",
-        admits: /^(convex|src|scripts|dashboard)\/|^vitest\.config\.ts$/,
+        admits: /^(convex|src|scripts)\/|^vitest\.config\.ts$/,
     },
     // every tracked test file's tmp teardown
     {
         test: "scripts/__tests__/test-tmp-teardown.test.ts",
-        admits: /^(convex|src|scripts|dashboard)\//,
+        admits: /^(convex|src|scripts)\//,
     },
     // convex/cards/abilities/triggers/
     {
@@ -312,10 +311,10 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/vite-card-sets-dev-bundle.test.ts",
         admits: /^(convex|src)\//,
     },
-    // weak sole assertions over convex/, src/, scripts/, dashboard/
+    // weak sole assertions over convex/, src/, scripts/
     {
         test: "scripts/__tests__/weak-sole-assertion.test.ts",
-        admits: /^(convex|src|scripts|dashboard)\//,
+        admits: /^(convex|src|scripts)\//,
     },
     // BOT census (issue #6149): the activation-cost leg claims name a file and
     // a symbol under convex/gre/ — read through `fs`, never imported. Rides

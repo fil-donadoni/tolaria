@@ -246,8 +246,7 @@ const isBot = (rel: string) => /\.bot\.test\.tsx?$/.test(rel);
  * `vitest.config.ts` (pinned file by file by `test-reach.test.ts`):
  * `convex/**\/*.test.ts` → `node-engine`; `scripts/**` by
  * `splitScriptsTests`; `src/**` by `splitSrcTests` (`.tsx` is always `dom`),
- * bot tests excluded; `dashboard/**` → `dom` WHOLE, bot-named files included —
- * `BOT_GLOB_DOM` excludes `src/**` only. Repo-relative, posix.
+ * bot tests excluded. Repo-relative, posix.
  */
 export function generalTests(root: string): Map<string, RelatedProject> {
     const rel = (f: string) => path.relative(root, f).split(path.sep).join("/");
@@ -264,8 +263,6 @@ export function generalTests(root: string): Map<string, RelatedProject> {
         const r = rel(f);
         if (!isBot(r)) out.set(r, srcNode.has(r) ? "node-engine" : "dom");
     }
-    for (const f of collect(path.join(root, "dashboard"), isTest))
-        out.set(rel(f), "dom");
     return out;
 }
 

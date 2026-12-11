@@ -232,8 +232,8 @@ export type PathClass = DiffLane | "data";
  * them explicitly, and matching them FIRST, means a future widening of the
  * skin/engine rules cannot quietly swallow one.
  *
- * FULL IS A PLACEMENT, NOT A FALLBACK (issue #5456). `telemetry:latency`
- * reported 22 of 157 landings (14%) paying `check:pr` whole for a
+ * FULL IS A PLACEMENT, NOT A FALLBACK (issue #5456). The
+ * telemetry then measured 22 of 157 landings (14%) paying `check:pr` whole for a
  * configuration path that has a real lane, so only what changes what EVERY
  * lane means stays here: the dependency set (`package.json` is content-
  * classified, see `packageJsonClass`; the lockfiles are always `full`) and
@@ -1351,8 +1351,8 @@ export const CHEAP_GUARDS: readonly {
     // script can move it; a census, so it also runs whole in health.
     {
         id: "check:duplicate-test-blocks",
-        admits: /^((convex|src|scripts|dashboard)\/.*\.test\.tsx?$|scripts\/(lib\/duplicate-test-blocks|check-duplicate-test-blocks)\.ts$)/,
-        lacks: "no changed *.test.ts(x) under convex/**, src/**, scripts/** or dashboard/**, and the detector did not move — no test block can have gained a twin",
+        admits: /^((convex|src|scripts)\/.*\.test\.tsx?$|scripts\/(lib\/duplicate-test-blocks|check-duplicate-test-blocks)\.ts$)/,
+        lacks: "no changed *.test.ts(x) under convex/**, src/** or scripts/**, and the detector did not move — no test block can have gained a twin",
     },
 ];
 
@@ -1948,7 +1948,7 @@ function fullRationale(files: string[]): string {
     }
     // Since the mixed case left (issue #6989), a non-empty `full` diff holds
     // a path `classifyPath` places in `full` itself. The wording is parsed:
-    // `parseLaneForcingPath` (`lib/telemetry-latency.ts`) reads the first path back.
+    // the first path is read back from it.
     const forcing = files.filter((p) => classifyPath(p) === "full");
     const n = files.length;
     return `${n} file${n === 1 ? "" : "s"}, ${forcing.length} outside every lane rule (first: ${forcing[0]})`;

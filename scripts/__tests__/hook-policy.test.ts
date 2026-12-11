@@ -779,23 +779,14 @@ describe("deny-guard — a gate may not be piped into a pager", () => {
     });
 
     // #2527 F2: `format` (prettier --write) is a daily-reflex pipe into a
-    // pager and a parse error is loud regardless; `telemetry:ingest` WRITES
-    // telemetry.db and its exit code plausibly matters, so it defaults
-    // fail-closed like any other writer.
+    // pager and a parse error is loud regardless; any other script defaults
+    // fail-closed.
     it("allows `bun run format` piped into a pager — informational, thousands of lines is the normal case", () => {
         const r = runHook(
             DENY_GUARD,
             bash("bun run format | tail -5", issueWorktree)
         );
         expect(r.code).toBe(0);
-    });
-
-    it("denies `bun run telemetry:ingest` piped into a pager — it writes telemetry.db, exit code matters", () => {
-        const r = runHook(
-            DENY_GUARD,
-            bash("bun run telemetry:ingest | tail -5", issueWorktree)
-        );
-        expect(denied(r)).toBe(true);
     });
 });
 
@@ -1854,7 +1845,6 @@ describe("hooks are wired into settings.json", () => {
             "deny-guard.sh": "PreToolUse",
             "session-origin.sh": "SessionStart",
             "spawn-guard.sh": "PreToolUse",
-            "timing-log.sh": "PreToolUse", // also PostToolUse; asserted below
         };
 
         const settings = JSON.parse(
@@ -1886,8 +1876,6 @@ describe("hooks are wired into settings.json", () => {
                 `${script} is not wired to ${expected}`
             ).toContain(expected);
         }
-
-        expect(eventsOf("timing-log.sh")).toContain("PostToolUse");
     });
 
     it("every hook script is executable in git's INDEX, not just on this disk", () => {

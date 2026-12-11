@@ -18,8 +18,8 @@
  *      (`.claude/telemetry/health/durations/<sha12>/`), writes `run.json`
  *      once the offline steps end, and appends `headroomLine` to the per-sha
  *      log — ADVISORY: the verdict is read from step exits, never from it.
- *   3. `telemetry-ingest.ts` loads each finished run into `test_headroom`;
- *      `telemetry:latency --headroom [N]` renders `headroomView`.
+ *   3. `headroomView` reads the finished runs back (the `telemetry:*` readers
+ *      that rendered it were removed, issue #12424).
  *
  * Node builtins only: `health-main.ts`, the vitest config and the reporter
  * all import it.
@@ -257,7 +257,7 @@ export function headroomLine(
     );
 }
 
-/** One row of `telemetry:latency --headroom`. */
+/** One row of `headroomView`. */
 export interface HeadroomViewRow {
     test: string;
     project: string;
@@ -307,7 +307,7 @@ export function headroomView(
     );
 }
 
-/** `headroomView` as the plain-text report `telemetry:latency` prints. */
+/** `headroomView` as a plain-text report. */
 export function formatHeadroomView(
     rows: readonly HeadroomViewRow[],
     runCount: number,

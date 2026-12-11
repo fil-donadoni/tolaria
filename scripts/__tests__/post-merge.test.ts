@@ -111,9 +111,9 @@ describe("syncNotice (issue #5873)", () => {
             message: "post-merge sync red on huawei: fast-forward of /p",
         });
         expect(
-            syncNotice(["fast-forward of /p", "telemetry ingest"], "huawei")!
+            syncNotice(["fast-forward of /p", "worktree of PR #7"], "huawei")!
                 .key
-        ).toBe("fast-forward of /p; telemetry ingest");
+        ).toBe("fast-forward of /p; worktree of PR #7");
     });
 });
 
@@ -473,7 +473,6 @@ describe("fastForward", () => {
     describe("syncSteps — the derived-fresh predicate decides the move (ADR 0157 § Option 1b)", () => {
         const io = (judge: SyncIo["judge"]): SyncIo => ({
             judge,
-            ingest: () => true,
             removeWorktree: () => true,
         });
         const quiet = () => {

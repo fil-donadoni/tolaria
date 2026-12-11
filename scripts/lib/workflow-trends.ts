@@ -1,7 +1,8 @@
-// The week's workflow trends (issue #5651, PRD #5620, ADR 0156 Amendment I
-// § The dashboard is simplified, not removed).
+// The week's workflow trends (issue #5651, PRD #5620, ADR 0156 Amendment I).
+// The weekly report that rendered them was removed (issue #12424, ADR 0191
+// §9); `laneRecord` is what `lane:sentinels:refresh` still reads.
 //
-// `scripts/weekly-report.ts` gathers the facts — the PRs' label and comment
+// `scripts/weekly-report.ts` gathered the facts — the PRs' label and comment
 // timelines, the base's `health` statuses, the `afk-pass` records, the
 // `queue-lane` JSON, issue counts, and each machine's `telemetry:budget` /
 // `telemetry:latency` reading — and this module turns them into the sections

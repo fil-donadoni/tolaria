@@ -163,7 +163,7 @@ export const DOM_SHARED_DISQUALIFIERS = [
  * or fake timers returns to `dom` by itself; a file with no DOM marker is
  * `node`'s, never here. Unlike `splitSrcTests`, `.tsx` is collected: a
  * rendering test is exactly this project's population. Bot files (own
- * projects) and `dashboard/**` (selected whole by `dom`) are out.
+ * projects) are out.
  */
 export function splitDomSharedTests(root: string): string[] {
     const nodeSet = new Set(splitSrcTests(root).node);

@@ -1,5 +1,7 @@
 # Context residency audit — the static half
 
+_Tooling named here (`telemetry:*`, `agent-timing-report`, `tool-events.jsonl`) was removed in issue #12424; kept as a dated record._
+
 _Measured 2026-08-11 against `HEAD` = 9521ae3. Third pass in the series after
 `skill-timing-optimization.md` (2026-07-11 → 07-21) and
 `workflow-token-economics.md` (2026-08-04, PRD #2180)._
@@ -428,8 +430,7 @@ layer-2 answer to a problem layer 2 does not have.
 These must run on the machine holding the telemetry, from a normal checkout:
 
 ```bash
-bun run telemetry:latency                    # wall/machine time per landed issue
-bun scripts/agent-timing-report.ts --scorecard   # gp token share, ctx bands, >150k count
+# (removed, issue #12424) telemetry:latency, agent-timing-report --scorecard
 bun run usage:window --hours 24              # local burn proxy vs budget
 ```
 

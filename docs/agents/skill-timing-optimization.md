@@ -1,5 +1,7 @@
 # Skill timing & token optimization — status doc
 
+_Tooling named here (`telemetry:*`, `agent-timing-report`, `tool-events.jsonl`) was removed in issue #12424; kept as a dated record._
+
 _Started 2026-07-11. Resume point for future sessions working on agent-loop
 speed/cost. Related memories: `project-agent-telemetry`,
 `project-loop-optimization-2026-07`._

@@ -8,7 +8,7 @@
  *
  *   sync   fetch + fast-forward the primary checkout (on the MacBook
  *          `convex dev` serves the deployment from it), remove the worktree
- *          each merged PR left standing, ingest the telemetry.
+ *          each merged PR left standing.
  *   sweep  hourly, on every machine: remove the issue worktrees
  *          no merge will ever clean up — PR closed unmerged, or no PR, no
  *          claim and idle — by `wt:gc`'s classifier, `--issues-only`.
@@ -438,7 +438,6 @@ export function awaitDeriveCommit(
 /** The I/O `syncSteps` and `seed` reach past git — a seam for the test. */
 export interface SyncIo {
     judge: (sha: string) => TipJudgement;
-    ingest: (primary: string) => boolean;
     removeWorktree: (primary: string, pr: number) => boolean;
     /** `seed` only: the derive commit on top of a stale tip, waited for. */
     deriveCommit: (after: string, primary: string) => string | null;
@@ -448,8 +447,6 @@ export interface SyncIo {
 
 const SYNC_IO: SyncIo = {
     judge: judgeTip,
-    ingest: (primary) =>
-        bun(["scripts/telemetry-ingest.ts", "--quick"], primary),
     removeWorktree: removeMergedWorktree,
     deriveCommit: awaitDeriveCommit,
     runSeed: bun,
@@ -481,7 +478,6 @@ export function syncSteps(
     for (const pr of prs)
         if (!io.removeWorktree(primary, pr))
             failed.push(`worktree of PR #${pr}`);
-    if (!io.ingest(primary)) failed.push("telemetry ingest");
     return failed;
 }
 

@@ -53,7 +53,7 @@ import {
     artifactText,
     baseHistory,
     pooled,
-} from "./weekly-report";
+} from "./lib/queue-lane-history";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const ON_BASE = "--on-base";

@@ -48,7 +48,7 @@ import * as ts from "typescript";
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 /** Directories worth walking — same set as the vacuous-alias guard. */
-const SCAN_ROOTS = ["convex", "src", "scripts", "dashboard"];
+const SCAN_ROOTS = ["convex", "src", "scripts"];
 
 const TEST_BLOCK_CALLEES = new Set(["it", "test"]);
 const SKIPPED_MODIFIERS = new Set(["skip", "todo"]);

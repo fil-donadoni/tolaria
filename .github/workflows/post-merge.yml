@@ -1,6 +1,6 @@
 # post-merge — what a merge to the base obliges on the owner's machines (ADR
 # 0156 Amendment I, issue #5644): on every machine, fast-forward the primary
-# checkout, remove the merged PR's worktree and ingest the telemetry; on the
+# checkout, remove the merged PR's worktree; on the
 # `seed` machine, seed the PR's preset scenario (and every preset list when a
 # card set changed); on ANY one `maint` runner, `housekeeping` (gaps:sync with its
 # direct push, derive:sync — the base regenerates its lockfile header hashes and
@@ -60,7 +60,7 @@ permissions:
 
 jobs:
     sync:
-        name: fast-forward, worktree cleanup, telemetry (${{ matrix.host }})
+        name: fast-forward, worktree cleanup (${{ matrix.host }})
         if: ${{ github.event_name == 'push' }}
         runs-on: [self-hosted, maint, "host:${{ matrix.host }}"]
         timeout-minutes: 30

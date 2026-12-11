@@ -9,7 +9,7 @@
  *   handed to the queue. Never instead of `in-progress`, which would hand
  *   the issue back to `queue:plan` as unclaimed.
  *
- * No imports: `telemetry-serve`, `housekeeping` and `lib/claim-verdict` read it
+ * No imports: `housekeeping` and `lib/claim-verdict` read it
  * without dragging the planner in.
  */
 

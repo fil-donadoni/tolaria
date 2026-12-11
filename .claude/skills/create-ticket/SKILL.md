@@ -126,8 +126,7 @@ list.
 
 ### Step 5b — Pick the area label (exactly ONE, mandatory)
 
-Every issue carries exactly one `area:*` label — it is the family axis the
-telemetry dashboard aggregates time/token spend by. The family says **WHERE in
+Every issue carries exactly one `area:*` label — it is the family axis. The family says **WHERE in
 the system**, never why (there is deliberately no `area:optimizations` — a
 perf fix on the bot is `area:game-bot`):
 

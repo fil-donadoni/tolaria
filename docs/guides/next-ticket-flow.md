@@ -2,8 +2,8 @@
 
 What one session does from `/next-ticket` to a merged PR, and what the pipeline
 does from there. The stages are `.claude/skills/next-ticket/SKILL.md`; the jobs are
-[GitHub pipeline](github-pipeline.md). Re-derive any number with
-`bun run telemetry:latency`.
+[GitHub pipeline](github-pipeline.md). Numbers come from GitHub (PR and
+label timelines); the local telemetry readers were removed (issue #12424).
 
 ## 1. One session, one issue
 
@@ -87,4 +87,4 @@ dispatcher again.
 - **Depth**: no new pick while `ready-to-land` PRs reach `afkDispatch.queueMax`,
   repairs only past `afkDispatch.failedMax` (issue #6988).
 - **A dead pass** is resumed by the dispatcher from its pushed branch.
-- **Watching**: the Actions tab, `bun run cockpit`, `bun run runner status`.
+- **Watching**: the Actions tab, `bun run runner status`.
