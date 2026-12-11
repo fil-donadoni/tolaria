@@ -26,6 +26,7 @@ import { WHITE_CAT_WARRIOR_TOKEN } from "../../sharedTokens";
 //       new `addSubtype` Op / `SpellContext.addSubtype` primitive.
 // The fixed `{E}{E}{E}` pay + reflexive "When you do" is `mayPay` (cost.energy,
 // issue #1194's third leg) + `if $paid`.
+// hand-tail: Whenever another creature you control enters, you gain 1 life and get {E} . (#12319)
 export const guideOfSouls = defineCard(() => ({
     id: "76c3cad2-1e25-4abe-878d-9194de6fcc27",
     rarity: "rare",
