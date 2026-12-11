@@ -1,0 +1,273 @@
+# pipeline-probe — measures, on GitHub-hosted runners only, the assumptions
+# ADR 0191 makes and nobody verified (issue #12422, PRD issue #12421):
+#
+#   1. a local Convex backend with seeded data starts on a hosted Linux
+#      runner, and a browser can sign in against it (start-up time);
+#   3. `check:ui --all` completes on Linux Chromium (duration, Floors);
+#   4. the full suite (`bun run test`, after a refit) sharded, wall time per
+#      shard count.
+#
+# Assumption 2 (Mergify batches on the current plan) is the owner's, read off
+# the plan page; it has no job here.
+#
+# It MEASURES, it gates nothing: every measuring step is
+# `continue-on-error`, no other workflow reads it, no check is required on it,
+# and it writes nothing back to the repository. The answers and their run
+# links live in docs/research/pipeline-reset-assumptions.md.
+#
+# Triggers. A dispatch (`gh workflow run pipeline-probe.yml --ref staging`)
+# needs this file on the default branch; a push to a `probe/pipeline-probe*`
+# branch runs the same file from that branch, so the probe can be run (and
+# re-run) before it merges. Both are by hand; nothing fires on a schedule.
+#
+# The suite runs with TOLARIA_HOSTED_NO_VERDICT_CORPUS=1: a hosted runner
+# holds no reader key for the private Verdict pack, so the locked-corpus
+# tests skip and `bot:refit --derive` records the pins over the committed
+# weights without re-fitting them (scripts/lib/bot-refit.ts `refitPlan`).
+# ADR 0191 § 3 takes those blocks out of the suite, so the suite measured
+# here is the one Scheduled Health will run.
+name: pipeline-probe
+
+on:
+    workflow_dispatch:
+    push:
+        branches:
+            - "probe/pipeline-probe*"
+
+permissions:
+    contents: read
+
+jobs:
+    # Assumptions 1 and 3: one job per walk, the same backend start-up.
+    # `smoke` signs in and reaches the lobby and the board (the browser
+    # smoke's path); `all` is the nightly walk of ADR 0191 § 6.
+    ui:
+        name: local backend + check:ui (${{ matrix.walk }})
+        runs-on: ubuntu-24.04
+        timeout-minutes: 180
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - walk: smoke
+                      args: "--surface=auth-sign-in,lobby,game-board"
+                    - walk: all
+                      args: "--all"
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: Playwright Chromium (Linux)
+              shell: bash
+              run: bunx playwright install --with-deps chromium
+            # `convex dev --local` in anonymous agent mode: no Convex login,
+            # no cloud project. It writes .env.local (CONVEX_DEPLOYMENT,
+            # VITE_CONVEX_URL) and keeps the backend running for the job's
+            # later steps. The step ends when the first push is live; its
+            # duration is the start-up time asked for.
+            - name: Start the local Convex backend
+              id: backend
+              shell: bash
+              env:
+                  CONVEX_AGENT_MODE: anonymous
+              run: |
+                  log="$RUNNER_TEMP/convex-dev.log"
+                  start=$(date +%s)
+                  nohup bunx convex dev --local --typecheck disable --tail-logs disable >"$log" 2>&1 &
+                  echo $! >"$RUNNER_TEMP/convex-dev.pid"
+                  for _ in $(seq 1 900); do
+                      if grep -q "Convex functions ready" "$log"; then
+                          secs=$(( $(date +%s) - start ))
+                          echo "start_s=$secs" >>"$GITHUB_OUTPUT"
+                          echo "backend: functions ready after ${secs}s"
+                          echo "- local backend: functions ready after **${secs} s**" >>"$GITHUB_STEP_SUMMARY"
+                          exit 0
+                      fi
+                      if ! kill -0 "$(cat "$RUNNER_TEMP/convex-dev.pid")" 2>/dev/null; then
+                          echo "convex dev exited before the first push"
+                          cat "$log"
+                          exit 1
+                      fi
+                      sleep 1
+                  done
+                  echo "convex dev: no ready line in 900 s"
+                  tail -50 "$log"
+                  exit 1
+            # @convex-dev/auth signs sessions with these; a fresh deployment
+            # has none. A throwaway key pair, minted here, gone with the job.
+            - name: Auth keys on the local deployment
+              shell: bash
+              run: |
+                  start=$(date +%s)
+                  node -e '
+                      const { generateKeyPairSync } = require("node:crypto");
+                      const fs = require("node:fs");
+                      const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+                      const pem = privateKey.export({ type: "pkcs8", format: "pem" }).trimEnd().replace(/\n/g, " ");
+                      const jwk = publicKey.export({ format: "jwk" });
+                      fs.writeFileSync(process.env.RUNNER_TEMP + "/jwt.key", pem);
+                      fs.writeFileSync(process.env.RUNNER_TEMP + "/jwks.json", JSON.stringify({ keys: [{ use: "sig", ...jwk }] }));
+                  '
+                  bunx convex env set JWT_PRIVATE_KEY -- "$(cat "$RUNNER_TEMP/jwt.key")"
+                  bunx convex env set JWKS -- "$(cat "$RUNNER_TEMP/jwks.json")"
+                  bunx convex env set SITE_URL http://127.0.0.1:5173
+                  rm -f "$RUNNER_TEMP/jwt.key"
+                  echo "- auth keys set in **$(( $(date +%s) - start )) s**" >>"$GITHUB_STEP_SUMMARY"
+            - name: Seed the Preset Decks
+              id: seed
+              continue-on-error: true
+              shell: bash
+              run: |
+                  start=$(date +%s)
+                  code=0
+                  bun run seed:preset --all >"$RUNNER_TEMP/seed-preset.log" 2>&1 || code=$?
+                  tail -20 "$RUNNER_TEMP/seed-preset.log"
+                  echo "- seed:preset --all: exit ${code} in **$(( $(date +%s) - start )) s**" >>"$GITHUB_STEP_SUMMARY"
+                  exit $code
+            - name: check:ui ${{ matrix.args }}
+              id: walk
+              continue-on-error: true
+              shell: bash
+              env:
+                  WALK_ARGS: ${{ matrix.args }}
+              run: |
+                  start=$(date +%s)
+                  code=0
+                  bun run check:ui $WALK_ARGS --no-publish >"$RUNNER_TEMP/check-ui.log" 2>&1 || code=$?
+                  secs=$(( $(date +%s) - start ))
+                  cat "$RUNNER_TEMP/check-ui.log"
+                  {
+                      echo "- check:ui ${WALK_ARGS}: exit ${code} in **${secs} s**"
+                      echo ""
+                      echo '```'
+                      grep -E "^(PASS|FAIL|UNWALKED|INFRA|RECEIPT|SCOPED|DIAGNOSTIC|coverage|verdict)|Floor|wall" "$RUNNER_TEMP/check-ui.log" | head -150 || true
+                      echo '```'
+                  } >>"$GITHUB_STEP_SUMMARY"
+                  exit $code
+            - name: Keep the logs
+              if: always()
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: ui-${{ matrix.walk }}
+                  path: |
+                      ${{ runner.temp }}/convex-dev.log
+                      ${{ runner.temp }}/seed-preset.log
+                      ${{ runner.temp }}/check-ui.log
+                  if-no-files-found: ignore
+                  retention-days: 30
+
+    # Assumption 4, first half: one refit, as Scheduled Health would run it
+    # before judging the tip. Its outputs go to every shard.
+    refit:
+        name: bot:refit --derive
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: bot:refit --derive
+              shell: bash
+              env:
+                  TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1"
+              run: bun run bot:refit --derive
+            - name: Pack the refit's files
+              shell: bash
+              run: |
+                  git status --short
+                  tar -czf "$RUNNER_TEMP/refit.tgz" \
+                      convex/gre/ai/fittedEvalWeights.ts \
+                      convex/gre/__tests__/fixtures/searchCost.pins.json \
+                      convex/gre/__tests__/fixtures/searchForcedPass.pins.json \
+                      convex/gre/__tests__/fixtures/searchLeafScore.snapshot.json \
+                      convex/gre/__tests__/__snapshots__/evaluateManaCensus.bot.test.ts.snap
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: refit
+                  path: ${{ runner.temp }}/refit.tgz
+                  retention-days: 7
+
+    # Assumption 4, second half: `bun run test` (test:app → test:bot →
+    # test:blade, scripts/gate.ts's heavy worker cap) split into N shards,
+    # for N in 1, 2, 4, 8. The wall for N is the refit plus the slowest of
+    # its N shards; each suite is its own step so the API times it.
+    suite:
+        name: suite ${{ matrix.index }}/${{ matrix.shards }}
+        needs: refit
+        runs-on: ubuntu-24.04
+        timeout-minutes: 240
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { shards: 1, index: 1 }
+                    - { shards: 2, index: 1 }
+                    - { shards: 2, index: 2 }
+                    - { shards: 4, index: 1 }
+                    - { shards: 4, index: 2 }
+                    - { shards: 4, index: 3 }
+                    - { shards: 4, index: 4 }
+                    - { shards: 8, index: 1 }
+                    - { shards: 8, index: 2 }
+                    - { shards: 8, index: 3 }
+                    - { shards: 8, index: 4 }
+                    - { shards: 8, index: 5 }
+                    - { shards: 8, index: 6 }
+                    - { shards: 8, index: 7 }
+                    - { shards: 8, index: 8 }
+        env:
+            TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1"
+            SHARD: ${{ matrix.index }}/${{ matrix.shards }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: refit
+                  path: ${{ runner.temp }}
+            - name: Apply the refit
+              shell: bash
+              run: tar -xzf "$RUNNER_TEMP/refit.tgz" && git status --short
+            - name: test:app (shard)
+              continue-on-error: true
+              shell: bash
+              run: |
+                  code=0
+                  bun scripts/gate.ts heavy "bunx vitest run --project node-engine --project node-tooling --project dom --project dom-shared --shard=$SHARD" >"$RUNNER_TEMP/app.log" 2>&1 || code=$?
+                  tail -15 "$RUNNER_TEMP/app.log"
+                  echo "- test:app $SHARD: exit $code — $(grep -E '^ +Tests ' "$RUNNER_TEMP/app.log" | tail -1)" >>"$GITHUB_STEP_SUMMARY"
+                  exit $code
+            - name: test:bot (shard)
+              continue-on-error: true
+              shell: bash
+              run: |
+                  code=0
+                  bun scripts/gate.ts heavy "bunx vitest run --project bot-node --project bot-dom --shard=$SHARD" >"$RUNNER_TEMP/bot.log" 2>&1 || code=$?
+                  tail -15 "$RUNNER_TEMP/bot.log"
+                  echo "- test:bot $SHARD: exit $code — $(grep -E '^ +Tests ' "$RUNNER_TEMP/bot.log" | tail -1)" >>"$GITHUB_STEP_SUMMARY"
+                  exit $code
+            - name: test:blade (shard)
+              continue-on-error: true
+              shell: bash
+              run: |
+                  code=0
+                  bun scripts/gate.ts light "BLADE_TIER=must bunx vitest run --config vitest.blade.config.ts --shard=$SHARD" >"$RUNNER_TEMP/blade.log" 2>&1 || code=$?
+                  tail -15 "$RUNNER_TEMP/blade.log"
+                  echo "- test:blade $SHARD: exit $code — $(grep -E '^ +Tests ' "$RUNNER_TEMP/blade.log" | tail -1)" >>"$GITHUB_STEP_SUMMARY"
+                  exit $code
+            - name: Keep the logs
+              if: always()
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: suite-${{ matrix.shards }}-${{ matrix.index }}
+                  path: |
+                      ${{ runner.temp }}/app.log
+                      ${{ runner.temp }}/bot.log
+                      ${{ runner.temp }}/blade.log
+                  if-no-files-found: ignore
+                  retention-days: 30
