@@ -306,6 +306,24 @@ function applyLoyaltyActivations(
     if (n !== undefined && n > 0) card.loyaltyActivationsThisTurn = n;
 }
 
+/** CR 608.2h / 603.10a / 400.7 — stamp a departed card's record: the counters
+ *  it left the battlefield with (last known information a dies trigger reads,
+ *  and which the trigger item spreads) and its this-turn graveyard arrival
+ *  stamp. Written exactly as lowered, in whatever zone the entry places the
+ *  card, so a round trip is lossless; an empty counter record is the engine's
+ *  own "none" (the departure funnel deletes it), so it leaves the field
+ *  absent. */
+function applyDepartureRecord(
+    card: CardInstanceState,
+    entry: ScenarioCard
+): void {
+    const counters = entry.countersAtLeave;
+    if (counters && Object.keys(counters).length > 0) {
+        card.countersAtLeave = { ...counters };
+    }
+    if (entry.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
+}
+
 /** CR 601.3b — seed `spec.castTimingFlashGrants` onto the game, grantee seat
  *  resolved to the rebuilt player id. Each grant gets its own `cardTypes`
  *  copy, so a later edit of the live state never writes back into the spec. */
@@ -1070,6 +1088,7 @@ export function buildStateFromScenario(
                 instance.id,
                 entry.abilityResolutions
             );
+            applyDepartureRecord(instance as CardInstanceState, entry);
             if (zone === "hand") {
                 player.hand.push(instance);
             } else if (zone === "library") {
@@ -2678,9 +2697,9 @@ function seedDeclaredStack(
      *  ability: only a spell's cast trigger functions from the stack. */
     const stackSourceSpell = (
         entry: ScenarioStackItem,
+        at: number,
         index: number
     ): StackItem => {
-        const at = entry.source!.index;
         if (entry.sourceSeat !== undefined || entry.sourceNth !== undefined) {
             throw new Error(
                 `buildStateFromScenario: stack index ${index} is a "trigger" naming its source both on the stack and by sourceSeat / sourceNth.`
@@ -2708,6 +2727,39 @@ function seedDeclaredStack(
             );
         }
         return spell;
+    };
+
+    /** CR 603.10a / 608.2h — the departed CARD a leaves-the-battlefield
+     *  trigger is sourced from, in a graveyard or in exile. A face-down exiled
+     *  card has no name to be found by (CR 406.3), so it is refused rather
+     *  than matched on what it hides. */
+    const departedSource = (
+        entry: ScenarioStackItem,
+        source: {
+            zone: "graveyard" | "exile";
+            seat: "me" | "opp";
+            nth?: number;
+        },
+        index: number
+    ): CardInstanceState => {
+        if (entry.sourceSeat !== undefined || entry.sourceNth !== undefined) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a "trigger" naming its source both in ${source.zone} and by sourceSeat / sourceNth.`
+            );
+        }
+        const seat = seatPlayer(source.seat);
+        const card = pick(
+            source.zone === "graveyard" ? seat.graveyard : seat.exile,
+            entry.name,
+            source.nth ?? 0,
+            `the ${source.zone} source of stack index ${index}`
+        );
+        if (isFaceDownExile(card)) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a trigger sourced from a FACE-DOWN exiled card (CR 406.3), which has no name the spec can source it by.`
+            );
+        }
+        return card;
     };
 
     const base = state.stack.length;
@@ -2799,10 +2851,14 @@ function seedDeclaredStack(
                 player: (seat) => seatPlayer(seat).id,
                 target: (target) => resolveTarget(target, index),
             });
-            if (entry.source !== undefined) {
+            if (entry.source?.zone === "stack") {
                 // CR 702.85a — a cast trigger whose source is its
                 // own SPELL, already seeded below it on the rebuilt stack.
-                const spell = stackSourceSpell(entry, index);
+                const spell = stackSourceSpell(
+                    entry,
+                    entry.source.index,
+                    index
+                );
                 state.stack.push({
                     ...buildSelfCastTriggerItem(
                         spell,
@@ -2820,13 +2876,20 @@ function seedDeclaredStack(
                 });
                 return;
             }
-            const sourceSeat = seatPlayer(entry.sourceSeat ?? entry.controller);
-            const source = pick(
-                sourceSeat.battlefield,
-                entry.name,
-                entry.sourceNth ?? 0,
-                `the source of stack index ${index}`
-            );
+            // CR 603.10a — a departed source is the card in its new zone, and
+            // the item spreads it exactly as the engine's own collection did:
+            // the rebuilt card carries the last known information its entry
+            // lowered (`countersAtLeave`, CR 608.2h), so the item does too.
+            const source =
+                entry.source !== undefined
+                    ? departedSource(entry, entry.source, index)
+                    : pick(
+                          seatPlayer(entry.sourceSeat ?? entry.controller)
+                              .battlefield,
+                          entry.name,
+                          entry.sourceNth ?? 0,
+                          `the source of stack index ${index}`
+                      );
             // The engine's own trigger primitive, never a hand-built item —
             // the same argument the activated branch makes above: CR 113.7a's
             // fresh id with `triggerSourceId` pinned to the source, the
@@ -3912,6 +3975,17 @@ function lowerCard(
     // effect, on a board that looks identical.
     const abilityResolutions = lowerAbilityResolutions(state, card.id);
     if (abilityResolutions) entry.abilityResolutions = abilityResolutions;
+
+    // CR 608.2h / 603.10a — the counters a departed card left the battlefield
+    // with: last known information a dies trigger reads ("for each +1/+1
+    // counter on this permanent", modular), and which a trigger item waiting
+    // on the stack carries as a spread of its source. CR 400.7 — the
+    // graveyard arrival stamp a "put there this turn" target filter reads.
+    // Lowered in whatever zone the card carries them, so nothing is dropped.
+    if (card.countersAtLeave && Object.keys(card.countersAtLeave).length > 0) {
+        entry.countersAtLeave = { ...card.countersAtLeave };
+    }
+    if (card.putIntoGraveyardThisTurn) entry.putIntoGraveyardThisTurn = true;
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;
@@ -5325,12 +5399,71 @@ function triggerSourceZone(
     for (let i = 0; i < playerList.length; i++) {
         for (let j = 0; j < zoneWords.length; j++) {
             const [zone, words] = zoneWords[j];
-            if (playerList[i][zone].some((c) => c.id === sourceId)) {
-                return words;
+            const card = playerList[i][zone].find((c) => c.id === sourceId);
+            if (!card) continue;
+            if (zone === "exile" && isFaceDownExile(card)) {
+                return "face down in exile";
             }
+            if (card.isToken) return `a token ${words}`;
+            return words;
         }
     }
     return "in no zone";
+}
+
+/** CR 603.10a / 608.2h — the departed CARD a leaves-the-battlefield trigger
+ *  is sourced from, found face up in a graveyard or in exile and named the
+ *  way the builder finds it again: seat, zone and `nth` among the same-named
+ *  cards there, under the item's own presented `name` (the item is a spread
+ *  of the card, so the two agree unless something changed one of them).
+ *  `undefined` for a source the spec cannot name there — a face-down exiled
+ *  card (CR 406.3), a token that has ceased to exist (CR 111.7), a hidden
+ *  zone, a name the item no longer shares — which the caller refuses. */
+function departedTriggerSource(
+    state: GameState,
+    sourceId: string | undefined,
+    name: string,
+    seatOf: (playerId: string) => "me" | "opp"
+):
+    | {
+          card: CardInstanceState;
+          ref: {
+              zone: "graveyard" | "exile";
+              seat: "me" | "opp";
+              nth?: number;
+          };
+      }
+    | undefined {
+    if (sourceId === undefined) return undefined;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const player = playerList[i];
+        const zoneList = ["graveyard", "exile"] as const;
+        for (let j = 0; j < zoneList.length; j++) {
+            const zone = zoneList[j];
+            const pool = zoneCards(player, zone);
+            const card = pool.find((c) => c.id === sourceId);
+            if (!card) continue;
+            if (
+                card.isToken ||
+                card.faceDown ||
+                (zone === "exile" && isFaceDownExile(card)) ||
+                presentedName(card) !== name
+            ) {
+                return undefined;
+            }
+            const nth = nthAmongSameNamed(pool, card.id);
+            return {
+                card,
+                ref: {
+                    zone,
+                    seat: seatOf(player.id),
+                    ...(nth > 0 ? { nth } : {}),
+                },
+            };
+        }
+    }
+    return undefined;
 }
 
 /**
@@ -5487,6 +5620,18 @@ function lowerStack(
                       item.id
                   ) as unknown as Record<string, unknown>)
                 : undefined;
+        // CR 603.10a / 608.2h — a leaves-the-battlefield trigger whose source
+        // has DEPARTED: the item is a spread of the card in its new zone
+        // (`buildTriggerItem` over it), so the card's own entry carries what
+        // the item spreads, and the drift comparison below checks the two
+        // agree. Only a public zone where the card can be named: a hidden
+        // zone, a face-down exiled card (CR 406.3), a token that has ceased
+        // to exist (CR 111.7) are refused below.
+        const departed =
+            isTrigger && !source && stackSourceIndex === -1
+                ? departedTriggerSource(state, sourceId, name, seatOf)
+                : undefined;
+        const cloneOf = source ?? departed?.card;
 
         const carried = (k: string): boolean =>
             keyword
@@ -5622,7 +5767,7 @@ function lowerStack(
                     "trigger-source-not-below",
                     `its source is at stack index ${stackSourceIndex}, not below it — a cast trigger is put on the stack above its spell (CR 405.1), and a reference points lower than its own index`
                 );
-            } else if (!source) {
+            } else if (!cloneOf) {
                 refuse(
                     index,
                     label,
@@ -5630,11 +5775,13 @@ function lowerStack(
                         ? "trigger-source-not-on-battlefield"
                         : "source-left-battlefield",
                     isTrigger
-                        ? `its source is ${triggerSourceZone(state, sourceId)}, not on the battlefield or the stack (CR 603.10) — the spec describes a trigger by a source it can place`
+                        ? `its source is ${triggerSourceZone(state, sourceId)}, not on the battlefield, on the stack or a face-up card in a graveyard or in exile (CR 603.10a) — the spec describes a trigger by a source it can place`
                         : "its source permanent is no longer on the battlefield (CR 608.2h) — the spec describes an ability by its source, and there is none to name"
                 );
             } else {
-                const snapshot = source;
+                // A departed source is compared the same way: the card in its
+                // new zone is what the item spread, and what its entry lowers.
+                const snapshot = cloneOf;
                 // The allowlist members are excluded from the comparison
                 // as well as from the residue scan, which suppresses exactly
                 // two of them: `isTapped` and `controllerId`. Both are inert on
@@ -5679,7 +5826,7 @@ function lowerStack(
                         index,
                         label,
                         `snapshot:${key}`,
-                        `its CR 608.2h snapshot has drifted from the source permanent on "${key}" — the spec has one entry for the permanent, not two`
+                        `its CR 608.2h snapshot has drifted from the source ${source ? "permanent" : `card in ${departed!.ref.zone}`} on "${key}" — the spec has one entry for the ${source ? "permanent" : "card"}, not two`
                     );
                 }
             }
@@ -5860,6 +6007,12 @@ function lowerStack(
                           zone: "stack" as const,
                           index: stackSourceIndex,
                       },
+                  }
+                : {}),
+            ...(departed
+                ? {
+                      abilityId: item.triggeredAbilityId,
+                      source: departed.ref,
                   }
                 : {}),
             ...(isClone && source && sourceBattlefield && sourceSeat

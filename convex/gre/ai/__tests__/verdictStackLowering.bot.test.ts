@@ -1706,49 +1706,217 @@ describe("a trigger the spec cannot declare is refused by field (issue #3516)", 
         expect(outcome.error).toContain("triggerEventBatch");
     });
 
-    /** Tarpan's own death trigger ("when this creature dies, you gain 1
-     *  life"): the source is in a graveyard, and the spec describes a trigger
-     *  by a source it can PLACE. CR 603.10 — the item is a clone of the last
-     *  known information, which the one `cards` entry for the card cannot
-     *  also be. */
-    it("names a source that is not on the battlefield", () => {
-        const state = engineBuilt(
-            {
-                cards: [
-                    { name: "Tarpan", owner: "opp" },
-                    { name: "Mountain", owner: "me" },
-                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
-                    { name: "Mountain", owner: "opp" },
-                ],
-                phase: "PRECOMBAT_MAIN",
-                turn: 5,
-                activePlayer: "me",
-                landCount: 1,
-                libraryCount: 20,
-            },
-            [
-                {
-                    kind: "cast",
-                    card: "Lightning Bolt",
-                    by: "me",
-                    target: "Tarpan",
-                },
-                { kind: "resolve-top" },
-            ]
-        );
+    /** Tarpan's own death trigger, its source moved on into a HIDDEN zone
+     *  (a hand) while the trigger waits: CR 603.10a — the spec names a
+     *  departed source only face up in a graveyard or in exile. */
+    it("names a source that has gone on to a hidden zone", () => {
+        const state = tarpanDiedPosition();
         const botId = state.players[0].id;
-        expect(state.stack).toHaveLength(1);
+        const opp = state.players[1];
+        const [tarpan] = opp.graveyard.splice(0, 1);
+        opp.hand.push({ ...tarpan, zone: "hand" });
         const outcome = lower(state, botId);
         expect(outcome.ok).toBe(false);
         if (outcome.ok) return;
         expect(outcome.kind).toBe("stack-not-lowerable");
         expect(outcome.error).toContain("trigger-source-not-on-battlefield");
-        // CR 603.10a — the note names where the source went, so a departed
-        // source no longer shares a wording with a cast trigger's.
+        // CR 603.10a — the note names where the source went.
+        const { dropped } = specFromState(state, { mySeatId: botId });
+        expect(dropped.join(" ")).toContain("its source is in a hand, not on");
+    });
+
+    /** …and into exile FACE DOWN (CR 406.3): a card with no characteristics
+     *  has no name the spec could find it by. */
+    it("names a source exiled face down", () => {
+        const state = tarpanDiedPosition();
+        const botId = state.players[0].id;
+        const opp = state.players[1];
+        const [tarpan] = opp.graveyard.splice(0, 1);
+        opp.exile.push({
+            ...tarpan,
+            zone: "exile",
+            faceDownBy: "face-down-exile",
+        });
+        const outcome = lower(state, botId);
+        expect(outcome.ok).toBe(false);
+        if (outcome.ok) return;
+        expect(outcome.kind).toBe("stack-not-lowerable");
+        expect(outcome.error).toContain("trigger-source-not-on-battlefield");
         const { dropped } = specFromState(state, { mySeatId: botId });
         expect(dropped.join(" ")).toContain(
-            "its source is in a graveyard, not on the battlefield or the stack"
+            "its source is face down in exile, not on"
         );
+    });
+});
+
+/** Tarpan ("when this creature dies, you gain 1 life") is destroyed by Terror:
+ *  its own death trigger waits on the stack, sourced from the card now in its
+ *  owner's graveyard, and the Bot (holding a Bolt) has priority. */
+function tarpanDiedPosition(): GameState {
+    const state = engineBuilt(
+        {
+            cards: [
+                { name: "Tarpan", owner: "opp" },
+                { name: "Swamp", owner: "me", count: 2 },
+                { name: "Terror", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me" },
+                { name: "Lightning Bolt", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "me",
+            landCount: 0,
+            libraryCount: 20,
+        },
+        [
+            { kind: "cast", card: "Terror", by: "me", target: "Tarpan" },
+            { kind: "resolve-top" },
+        ]
+    );
+    expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+        "tarpan-trigger",
+    ]);
+    return state;
+}
+
+/** Zabaz, the Glimmerwasp (modular 1) carrying two +1/+1 counters destroys
+ *  itself with its own `{R}` ability; its modular trigger waits on the stack
+ *  targeting the Walking Ballista, and the Bot holds priority over it. */
+function modularDiedPosition(): { state: GameState; botId: string } {
+    const state = engineBuilt(
+        {
+            cards: [
+                {
+                    name: "Zabaz, the Glimmerwasp",
+                    owner: "me",
+                    counters: { "+1/+1": 2 },
+                },
+                {
+                    name: "Walking Ballista",
+                    owner: "me",
+                    counters: { "+1/+1": 1 },
+                },
+                { name: "Mountain", owner: "me", count: 2 },
+                { name: "Mountain", owner: "opp" },
+                { name: "Lightning Bolt", owner: "opp", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "me",
+            landCount: 0,
+            libraryCount: 20,
+        },
+        [
+            {
+                kind: "activate",
+                card: "Zabaz, the Glimmerwasp",
+                ability: "zabaz-the-glimmerwasp-ability",
+                target: "Zabaz, the Glimmerwasp",
+            },
+            { kind: "resolve-top" },
+        ]
+    );
+    return { state, botId: state.players[0].id };
+}
+
+describe("a self dies-trigger whose source left is judgeable (CR 603.10a / 608.2h, issue #12013)", () => {
+    it("lowers a modular trigger sourced from its card in the graveyard, and the rebuilt candidate list equals the live one", () => {
+        // CR 702.43a — "when this permanent is put into a graveyard from the
+        // battlefield, … for each +1/+1 counter on this permanent".
+        const { state, botId } = modularDiedPosition();
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "modular",
+        ]);
+        expect(state.stack[0].countersAtLeave).toEqual({ "+1/+1": 2 });
+        expectJudgeable(state, botId);
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const { spec } = outcome.lowered;
+        expect(spec.stack?.[0]).toMatchObject({
+            kind: "trigger",
+            name: "Zabaz, the Glimmerwasp",
+            abilityId: "modular",
+            source: { zone: "graveyard", seat: "me" },
+            targets: [{ kind: "permanent", name: "Walking Ballista" }],
+        });
+        // CR 608.2h — the last known counters ride the CARD's entry.
+        expect(
+            spec.cards.find((c) => c.name === "Zabaz, the Glimmerwasp")
+        ).toMatchObject({ zone: "graveyard", countersAtLeave: { "+1/+1": 2 } });
+
+        const rebuilt = buildVerdictPosition(spec);
+        const zabaz = rebuilt.players[0].graveyard.find(
+            (c) => cardName(c) === "Zabaz, the Glimmerwasp"
+        )!;
+        // Restored on the rebuilt card AND on the trigger item spread from it.
+        expect(zabaz.countersAtLeave).toEqual({ "+1/+1": 2 });
+        expect(rebuilt.stack[0].triggerSourceId).toBe(zabaz.id);
+        expect(rebuilt.stack[0].countersAtLeave).toEqual({ "+1/+1": 2 });
+        const rebuiltBot = rebuilt.players[0].id;
+        expect(
+            candidateMoves(rebuilt, rebuiltBot).map((m) =>
+                describeMove(m, rebuilt)
+            )
+        ).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
+    });
+
+    it("resolves the rebuilt modular trigger to the same counters on the same target as the live game", () => {
+        const { state, botId } = modularDiedPosition();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+
+        const outcomeOf = (position: GameState) => {
+            const after = structuredClone(position);
+            resolveTopOfStack(after);
+            const head = after.pendingChoices?.[0];
+            if (head?.kind !== "may-pay") {
+                throw new Error("expected the modular may");
+            }
+            applyMoveInSearch(after, head.playerId, {
+                kind: "may-pay",
+                accept: true,
+            });
+            return after.players[0].battlefield
+                .filter((c) => cardName(c) === "Walking Ballista")
+                .map((c) => c.counters);
+        };
+        const live = outcomeOf(state);
+        // Two counters it left with, onto the Ballista's one.
+        expect(live).toEqual([{ "+1/+1": 3 }]);
+        expect(outcomeOf(rebuilt)).toEqual(live);
+    });
+
+    it("lowers a plain self dies-trigger whose resolution reads nothing from its source", () => {
+        const state = tarpanDiedPosition();
+        const botId = state.players[0].id;
+        expectJudgeable(state, botId);
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(outcome.lowered.spec.stack?.[0]).toMatchObject({
+            kind: "trigger",
+            name: "Tarpan",
+            controller: "opp",
+            abilityId: "tarpan-trigger",
+            source: { zone: "graveyard", seat: "opp" },
+        });
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const rebuiltBot = rebuilt.players[0].id;
+        expect(
+            candidateMoves(rebuilt, rebuiltBot).map((m) =>
+                describeMove(m, rebuilt)
+            )
+        ).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
+        const lifeAfter = (position: GameState) => {
+            const after = structuredClone(position);
+            resolveTopOfStack(after);
+            return after.players.map((p) => p.life);
+        };
+        expect(lifeAfter(rebuilt)).toEqual(lifeAfter(state));
     });
 });
 
