@@ -3858,9 +3858,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     ability: "senseis-divining-top-scry",
                 },
             },
+            // The pass resolves the look; its reorder-only answer (the kept
+            // order) is the search walk's forced answer (`forcedChoiceAnswer`,
+            // issue #11094), applied by the `move` step's `advanceToDecision`.
             { kind: "move", seat: "opp", move: { kind: "pass" } },
-            // The look's reorder-only answer: the kept order.
-            { kind: "choose", cards: ["Plains", "Plains", "Plains"] },
         ],
         bot: "me",
         seeds: [1, 2, 3, 4, 5],
