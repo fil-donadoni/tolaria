@@ -35,6 +35,7 @@ import { definitionManifestEntryValidator } from "./definitionManifestEntry";
 import { botFaultValidator } from "./botFaultReport";
 import { consultFailureRecordFields } from "./botConsultFailureStore";
 import { driverExitFields } from "./botDriverExitStore";
+import { botSideboardingFields } from "./botSideboardingRecord";
 import {
     botReachTraceValidator,
     compileSourceValidator,
@@ -280,6 +281,14 @@ export default defineSchema({
     // `deleteGameCascade` (`matches.ts`).
     botDriverExits: defineTable(driverExitFields).index("by_gameId", [
         "gameId",
+    ]),
+    // The Bot's Sideboarding steps of a vs-AI Bo3 (PRD issue #12020,
+    // `convex/botSideboarding.ts`): ONE row per step, inserted once, never
+    // patched — the deck the Bot recognised, the plan it applied or why none,
+    // and the cards it had seen. Read only by the next step of the same Match
+    // (its evidence, by `by_match`) and by the owner. Outlives its Match.
+    botSideboardings: defineTable(botSideboardingFields).index("by_match", [
+        "matchId",
     ]),
     // RETIRED with the server Verdict judge (issue #10243): nothing reads or
     // writes either counter table below. They stay defined only until every
