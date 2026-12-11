@@ -83,6 +83,9 @@ function Lobby() {
     const tables = yourTables(activeGame ?? null, myLimitedEvents);
 
     const openFlow = () => void navigate({ to: "/play/constructed" });
+    // "change setup" lands on "Your deck" (issue #12080).
+    const changeSetup = () =>
+        void navigate({ to: "/play/constructed", search: { step: "myDeck" } });
     const playAgain = () => {
         if (!user) return;
         void start(setup, startRequest(setup, decks, user.nickname), user._id);
@@ -125,7 +128,7 @@ function Lobby() {
                     <LastMatchTile
                         view={lastMatch}
                         onPlayAgain={playAgain}
-                        onChangeSetup={openFlow}
+                        onChangeSetup={changeSetup}
                         busy={busy}
                         blocked={!!activeGame}
                         className="col-span-2 h-[240px] md:row-span-2 md:h-auto"

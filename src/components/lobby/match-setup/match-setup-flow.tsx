@@ -10,13 +10,18 @@ import { useStartMatch } from "~/hooks/useStartMatch";
 import { useStartMatchPrefetch } from "~/hooks/useStartMatchPrefetch";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import { useArchivedLobbyDecks } from "~/hooks/useArchivedLobbyDecks";
-import { toPresetLobbyDeck, type LobbyDeck } from "~/lib/deckTypes";
+import {
+    selectPreset,
+    toPresetLobbyDeck,
+    type LobbyDeck,
+} from "~/lib/deckTypes";
 import {
     applyChange,
     archivedDecksOffered,
     loadSetup,
     reconcileSetup,
     saveSetup,
+    setupForDeck,
     startRequest,
     type MatchSetup,
 } from "~/lib/matchSetup";
@@ -24,7 +29,13 @@ import LoadingState from "~/components/ui/loading-state";
 import ActiveGameNotice from "~/components/lobby/active-game-notice";
 import MatchSetupPanes from "./match-setup-panes";
 
-export default function MatchSetupFlow() {
+export default function MatchSetupFlow({
+    entryStep,
+    entryDeckId,
+}: {
+    entryStep?: "myDeck";
+    entryDeckId?: string;
+}) {
     const user = useCurrentUser();
     const userDecks = useUserDecks();
     const presetDecks = useQuery(api.decks.list, {});
@@ -35,6 +46,7 @@ export default function MatchSetupFlow() {
     // exactly as the lobby does (issue #7703).
     const activeGame = useQuery(api.gameReads.myActiveGame);
     const [stored, setStored] = useState<MatchSetup>(loadSetup);
+    const [entryApplied, setEntryApplied] = useState(false);
     const { start, busy, error } = useStartMatch();
     useStartMatchPrefetch();
     // Other players' decks: an admin's, and only where `createSoloGame` seats
@@ -62,7 +74,16 @@ export default function MatchSetupFlow() {
         return <LoadingState label="Loading the setup" />;
     }
 
-    const setup = reconcileSetup(stored, decks, openGames);
+    // A deck page's Play (issue #12080): the entry deck is applied to the
+    // remembered setup until the first answer, which carries it into `stored`.
+    const entryDeck =
+        entryDeckId && !entryApplied ? selectPreset(decks, entryDeckId) : null;
+    // Reconcile first: a join whose table has since closed loses its format,
+    // and the deck must be applied against what is still true.
+    const reconciled = reconcileSetup(stored, decks, openGames);
+    const setup = entryDeck
+        ? setupForDeck(reconciled, entryDeck, decks)
+        : reconciled;
     const request = startRequest(setup, decks, user.nickname);
 
     // `imported` is a deck the strict import just saved: it is admitted here
@@ -75,6 +96,7 @@ export default function MatchSetupFlow() {
             imported ? [...decks, imported] : decks
         );
         setStored(next);
+        setEntryApplied(true);
         saveSetup(next);
     };
 
@@ -85,6 +107,7 @@ export default function MatchSetupFlow() {
             )}
             <MatchSetupPanes
                 setup={setup}
+                initialStep={entryStep}
                 decks={decks}
                 tables={openGames}
                 onChange={update}
@@ -92,7 +115,12 @@ export default function MatchSetupFlow() {
                 canStart={request !== null && !activeGame}
                 busy={busy}
                 error={error}
-                onStart={() => void start(setup, request, user._id)}
+                onStart={() => {
+                    // The entry-applied setup reaches storage here when no
+                    // answer did, so Last Match shows what was just played.
+                    saveSetup(setup);
+                    void start(setup, request, user._id);
+                }}
             />
         </>
     );

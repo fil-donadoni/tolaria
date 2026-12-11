@@ -143,26 +143,28 @@ describe("DeckDetailRoute Edit wiring (issue #2591)", () => {
     });
 });
 
-// L6 (issue #2591 review, PR #2647): "Play" stored a preset id without
-// reconciling the lobby's game-mode selector — a Manual Deck selected while
-// the stored mode was Arena (or vice versa) landed back on a lobby where
-// the deck was filtered out of every list and every Play action disabled
-// (fail-closed, but silently). `onSelect` must set `tolaria:playMode` to
-// match the deck's OWN format, not just store its id.
-describe("DeckDetailRoute 'Play' reconciles game mode (issue #2591 L6)", () => {
-    it("switches the stored mode to Arena when Playing a non-manual deck from Cockatrice mode", () => {
+// Play opens the Match setup wizard on the deck (issue #12080); mode and
+// format are derived there from the deck and the last setup, so no legacy
+// key is written and the button is never "Selected".
+describe("DeckDetailRoute 'Play' opens the setup wizard (issue #12080)", () => {
+    it("navigates to the wizard on Your deck with the deck id", () => {
         localStorage.setItem("tolaria:playMode", "cockatrice");
-        routeSlug = "mono-red-burn"; // preset deck, format: old-school
-        render(<DeckDetailRoute />);
-        fireEvent.click(screen.getByText("Play"));
-        expect(localStorage.getItem("tolaria:playMode")).toBe("arena");
-    });
-
-    it("switches the stored mode to Cockatrice when Playing a Manual Deck from Arena mode", () => {
-        localStorage.setItem("tolaria:playMode", "arena");
         routeSlug = "my-manual-deck";
         render(<DeckDetailRoute />);
         fireEvent.click(screen.getByText("Play"));
+        expect(navigate).toHaveBeenCalledWith({
+            to: "/play/constructed",
+            search: { step: "myDeck", deck: "my-manual-deck" },
+        });
         expect(localStorage.getItem("tolaria:playMode")).toBe("cockatrice");
+        expect(localStorage.getItem("tolaria:selectedDeckId")).toBeNull();
+    });
+
+    it("stays enabled when the legacy selected key matches the deck", () => {
+        localStorage.setItem("tolaria:selectedDeckId", "my-user-deck");
+        routeSlug = "my-user-deck";
+        render(<DeckDetailRoute />);
+        expect(screen.getByText("Play").hasAttribute("disabled")).toBe(false);
+        expect(screen.queryByText("Selected")).toBeNull();
     });
 });
