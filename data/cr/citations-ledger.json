@@ -44932,6 +44932,7 @@
         {"id":"401.4","line":"describe(\"Natural Selection (peek top 3 + reorder + optional shuffle, CR 401.4)\", () => {","sites":1,"status":"baseline"},
         {"id":"609.4b","line":"* substitution was what made the cost payable. Per CR 609.4b the spell's","sites":1,"status":"baseline"},
         {"id":"601.2b","line":"// CR 601.2b / 118.9 (issue #7525) — and when another covering grant","sites":1,"status":"confirmed","ruleHash":"b29d06932bab0594"},
+        {"id":"702.74a","line":"permanent's `evoked` marker (CR 702.74a) is a `ScenarioCard` field, so the","sites":1,"status":"confirmed","ruleHash":"483f39e9dff70437"},
         {"id":"107.3a","line":"* itself announced (CR 107.3a). All are generic mana in a `mayPay` cost leg;","sites":1,"status":"confirmed","ruleHash":"b464699bc7c5003b"},
         {"id":"122.6","line":"// \"$source\"}, type: \"chorus\" } }`, CR 122.6) `>= 4`:","sites":1,"status":"confirmed","ruleHash":"8b4dd1bcf9ff480a"},
         {"id":"601.2f","line":"/** CR 601.2f — the `costIncrease` is added once per OTHER spell the","sites":1,"status":"confirmed","ruleHash":"0e5bab9baa20723d"},
