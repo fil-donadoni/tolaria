@@ -1,6 +1,6 @@
 /**
  * What the Bot-play sweep gives a card whose script counts the holder's OWN
- * permanents or graveyard cards (CR 122 counting, the `count` value): "deals
+ * permanents or graveyard cards (CR 608.2h, the `count` value): "deals
  * damage to target player equal to the number of Goblins you control", "...
  * equal to the number of artifact cards in your graveyard".
  *
