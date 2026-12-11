@@ -401,7 +401,11 @@ token's absence.
 **No recorded exclusion (issue #12431, ADR 0191 §3).** The bot tests that
 read the LOCKED verdict corpus, and the `TOLARIA_HOSTED_NO_VERDICT_CORPUS`
 switch that skipped them on the hosted lane, are deleted: a test run needs no
-Verdict Store key. The refit (`bot:refit`) is the pack's only reader.
+Verdict Store key. The refit (`bot:refit`) is the pack's only reader. What
+still degrades on a hosted runner (no pack, no oracle corpus: `bot:refit
+--derive` drops the fit, a corpus-less draft skips the per-row diff, `repair-proof`
+does not run a test resting on the fitted weights) is keyed on the runner's own
+markers (`scripts/lib/hosted-runner.ts`), never on a variable anyone sets.
 
 Measured on the same commit (PR #5674, full lane): **hosted `ubuntu-24.04`
 491 s** (red only on the two corpus tests above) vs **MacBook `lane` runner
