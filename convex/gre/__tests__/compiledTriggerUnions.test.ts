@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, EffectOp } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -27,6 +27,9 @@ import {
     type GameState,
 } from "../state";
 import { collectTriggers } from "../triggers";
+import { cycledTrigger } from "../../cards/abilities/cycling";
+import { discardTrigger } from "../../cards/abilities/triggers/discardTrigger";
+import { unionTrigger } from "../../cards/abilities/triggers/unionTrigger";
 
 function compiled(
     name: string,
@@ -63,6 +66,17 @@ const WELLSPRING = compiled(
     "When this artifact enters or is put into a graveyard from the battlefield, you gain 1 life."
 );
 const BYSTANDER = compiled("Union Bystander", "Creature — Bear", "");
+// Two full trigger conditions on one line (CR 603.1b, issue #12380).
+const SOJOURNER = compiled(
+    "Union Sojourner",
+    "Creature — Vedalken",
+    "When you cycle this card and when this creature dies, you gain 1 life.\nCycling {2} ({2}, Discard this card: Draw a card.)"
+);
+const ENTANGLEMENT = compiled(
+    "Union Entanglement",
+    "Enchantment",
+    "When this enchantment enters and at the beginning of your end step, you gain 1 life."
+);
 
 function board(battlefield: CardInstanceState[]): GameState {
     return makeState({
@@ -78,11 +92,15 @@ function fired(state: GameState): string[] {
     );
 }
 
-/** Runs `fn` with the three test definitions registered. */
+/** Runs `fn` with the test definitions registered. */
 function withUnionCards<T>(fn: () => T): T {
     return withTemporaryDefinition(MARSHAL, () =>
         withTemporaryDefinition(WELLSPRING, () =>
-            withTemporaryDefinition(BYSTANDER, fn)
+            withTemporaryDefinition(BYSTANDER, () =>
+                withTemporaryDefinition(SOJOURNER, () =>
+                    withTemporaryDefinition(ENTANGLEMENT, fn)
+                )
+            )
         )
     );
 }
@@ -159,5 +177,118 @@ describe("compiled event unions — one ability, both events (CR 603.2)", () => 
             emitPermanentEntered(entered, wellspring);
             expect(fired(entered)).toEqual(["union-wellspring-trigger"]);
         });
+    });
+});
+
+describe("compiled unions of two full trigger conditions (CR 603.1b + CR 603.2)", () => {
+    it("fires on its own cycling from the graveyard it landed in, never on a plain discard (CR 702.29c)", () => {
+        withUnionCards(() => {
+            const cycled = makeInstance(SOJOURNER.id, {
+                id: "sojourner",
+                ownerId: "p1",
+                controllerId: "p1",
+            });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", { graveyard: [cycled] }),
+                    makePlayer("p2"),
+                ],
+            });
+            state.pendingEvents = [
+                {
+                    type: "CARD_DISCARDED",
+                    playerId: "p1",
+                    cardInstanceId: "sojourner",
+                    cause: "cycling",
+                },
+            ];
+            expect(fired(state)).toEqual(["union-sojourner-trigger"]);
+
+            state.pendingEvents = [
+                {
+                    type: "CARD_DISCARDED",
+                    playerId: "p1",
+                    cardInstanceId: "sojourner",
+                },
+            ];
+            expect(fired(state)).toEqual([]);
+        });
+    });
+
+    it("fires on the same source's death through the other condition (CR 700.4 + CR 603.10a)", () => {
+        withUnionCards(() => {
+            const sojourner = makeInstance(SOJOURNER.id, {
+                id: "sojourner",
+                controllerId: "p1",
+            });
+            const state = board([sojourner]);
+            removePermanentTo(state, "sojourner", "graveyard");
+            expect(fired(state)).toEqual(["union-sojourner-trigger"]);
+        });
+    });
+
+    it("fires on its own entry and at its controller's end step, never the opponent's (CR 603.6a + CR 603.2b)", () => {
+        withUnionCards(() => {
+            const entanglement = makeInstance(ENTANGLEMENT.id, {
+                id: "entanglement",
+                controllerId: "p1",
+            });
+            const entered = board([entanglement]);
+            emitPermanentEntered(entered, entanglement);
+            expect(fired(entered)).toEqual(["union-entanglement-trigger"]);
+
+            const own = board([entanglement]);
+            own.pendingEvents = [
+                {
+                    type: "PHASE_BEGIN",
+                    phase: "END_STEP",
+                    activePlayerId: "p1",
+                },
+            ];
+            expect(fired(own)).toEqual(["union-entanglement-trigger"]);
+
+            const theirs = board([entanglement]);
+            theirs.pendingEvents = [
+                {
+                    type: "PHASE_BEGIN",
+                    phase: "END_STEP",
+                    activePlayerId: "p2",
+                },
+            ];
+            expect(fired(theirs)).toEqual([]);
+        });
+    });
+
+    it("a phase half's per-step restatements stay off the union (it fires on entry too)", () => {
+        withUnionCards(() => {
+            const line =
+                getDefinition(ENTANGLEMENT.id).triggeredAbilities ?? [];
+            expect(line).toHaveLength(1);
+            expect(line[0]!.event).toEqual([
+                "PERMANENT_ENTERED",
+                "PHASE_BEGIN",
+            ]);
+            expect(line[0]!.phaseScope).toBeUndefined();
+            expect(line[0]!.phaseStep).toBeUndefined();
+        });
+    });
+
+    it("refuses a union whose other half also listens to the discard (CR 702.29c + CR 113.6)", () => {
+        // A battlefield "whenever you discard a card" half would otherwise be
+        // collected from the graveyard with the cycled half.
+        const effects: EffectOp[] = [];
+        expect(() =>
+            unionTrigger({
+                parts: [
+                    cycledTrigger({ id: "u", oracleText: "u", effects }),
+                    discardTrigger({
+                        id: "u",
+                        oracleText: "u",
+                        scope: "your",
+                        effects,
+                    }),
+                ],
+            })
+        ).toThrow("both union halves listen to the discard");
     });
 });

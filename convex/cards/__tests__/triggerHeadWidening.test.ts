@@ -848,6 +848,15 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
         expect(ability.additionalTargetRequirements).toEqual([TARGET_PLAYER]);
     });
 
+    it("card-drawn: the target the draw trigger announces (CR 603.3d)", () => {
+        const ability = expandOne({
+            head: { kind: "card-drawn", scope: "opponents" },
+            targetRequirement: TARGET_CREATURE,
+            effects: [],
+        });
+        expect(ability.targetRequirement).toEqual(TARGET_CREATURE);
+    });
+
     it.each([
         ["attacks", { kind: "attacks", scope: "self" }],
         ["tapped", { kind: "tapped", scope: "self" }],
@@ -875,7 +884,7 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
         [
             "a target on a head whose factory announces none",
             {
-                head: { kind: "card-drawn", scope: "your" },
+                head: { kind: "card-discarded", scope: "your" },
                 targetRequirement: TARGET_CREATURE,
             },
         ],

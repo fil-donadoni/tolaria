@@ -43,32 +43,28 @@ export const orcishBowmasters = defineCard(() => ({
     toughness: 1,
     // CR 702.8 — Flash.
     staticAbilities: ["flash"],
-    // ADR 0182 §4 — a HEADLESS Trigger Descriptor: no head in the vocabulary
-    // is an honest superset of "this creature enters" together with "an
-    // opponent draws", so the author's `matches` is the declared escape.
+    // CR 603.1b + CR 603.2 — ONE ability with two trigger conditions: a union
+    // of the source's own entry and an opponent's draw (ADR 0182 §4 — the
+    // head is the honest superset; the narrowing below is ANDed into it).
     triggerDescriptors: [
         {
             id: "orcish-bowmasters-volley",
             oracleText: ORCISH_BOWMASTERS_TRIGGER,
-            event: ["PERMANENT_ENTERED", "CARD_DRAWN"],
-            etbAbility: false, // issue #4758
+            head: {
+                kind: "union",
+                heads: [
+                    { kind: "entered", scope: "self" },
+                    { kind: "card-drawn", scope: "opponents" },
+                ],
+            },
             // CR 601.2c — "any target": a creature, a planeswalker or a
             // player, announced as the trigger goes on the stack.
             targetRequirement: { type: "any", count: 1 },
-            // compiler-gap: When this creature enters and whenever an opponent draws a card (#12380)
-            matches: (event, self) => {
-                if (event.type === "PERMANENT_ENTERED") {
-                    return event.instanceId === self.id;
-                }
-                if (event.type === "CARD_DRAWN") {
-                    // "whenever an OPPONENT draws a card…"
-                    if (event.playerId === self.controllerId) return false;
-                    // "…except the first one they draw in each of their draw
-                    // steps" (CR 504.1's turn-based draw).
-                    return !event.isTurnBasedDrawStepDraw;
-                }
-                return false;
-            },
+            // "…except the first one they draw in each of their draw steps"
+            // (CR 504.1's turn-based draw): the draw half only.
+            // compiler-gap: except the first one they draw in each of their draw steps (#12404)
+            narrow: (event) =>
+                event.type !== "CARD_DRAWN" || !event.isTurnBasedDrawStepDraw,
             effects: [
                 { op: "dealDamage", amount: 1, to: { target: 0 } },
                 // CR 701.47 — "Then amass Orcs 1."
