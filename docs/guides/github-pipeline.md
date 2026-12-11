@@ -219,8 +219,9 @@ calls plus one status read per queued PR. No owner notification: none exists
 for health REDs either.
 
 The tick also **publishes this host's Host Load Report** (issue #12058, ADR
-0156 Amendment X): a `host-load/<machine>` commit status on the base tip, one
-per host, so the dispatcher can read each machine's load. Fields: `memFreePct`,
+0156 Amendment X): a `HOST_LOAD_<MACHINE>` repository Actions variable, one
+per host, overwritten in place (a status per tick would crowd the health verdict
+off the tip's first status page), so the dispatcher can read each machine's load. Fields: `memFreePct`,
 `swapUsedPct`, `pressure` (macOS `kern.memorystatus_vm_pressure_level`; Linux
 PSI `some avg60`), `load1`, `ncpu`, `sampledAt`; `manualSessions` (`claude`
 processes not below a runner's `Runner.Worker`, an owner's hand-run session),
@@ -228,8 +229,9 @@ processes not below a runner's `Runner.Worker`, an owner's hand-run session),
 or `check:ui`), `passes` (running `pass`-runner jobs). The classifier is
 `scripts/lib/host-load.ts` (pure, ps table in); `readHostLoad` returns the
 report or `"stale"` when `sampledAt` is older than 2 × the heartbeat interval
-(20 min). A sample that fails writes nothing, never a zero. Cost: 1 `gh` read +
-1 status write per tick. `runner status` prints it under `host load`.
+(20 min). A sample that fails writes nothing, never a zero. Cost: 1 variable write
+per tick. A gate `gate-run.sh` detached from its job counts as the runner's by its
+working directory (`…/actions-runner/*/_work`). `runner status` prints it under `host load`.
 
 | Machine | Unit                                                                                     | Log                                              |
 | ------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
