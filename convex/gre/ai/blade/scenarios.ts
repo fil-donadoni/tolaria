@@ -37640,4 +37640,41 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #9783. The Bot reads a trigger's head off the expanded ability, so a hand-written card that authors a Trigger Descriptor is read like a compiled one. Cast on 5/5 seeds (margin ~38); the same board with an empty graveyard passes. Proof of failure: Eternal Witness's head re-scoped off its own entry, the bot passes.",
     },
+    {
+        // A coin flip has two outcomes of equal likelihood, and neither is known
+        // before the flip.
+        // Winter Sky wins the game on a won flip (1 damage to each player, the
+        // opponent at 1 life) and only trades a card on a lost one (each player
+        // draws), so casting it is right on the odds whatever the flip will be.
+        // `rngSeed` 7 makes the game's real flip a LOSS.
+        label: "coin flip: casts Winter Sky for the win at even odds when the game's real flip will lose",
+        classification: {
+            kind: "conditional",
+            discriminant: { kind: "life", detail: "the opponent at 1 life" },
+        },
+        spec: {
+            cards: [
+                { name: "Winter Sky", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 10, opp: 1 },
+            rngSeed: 7,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Winter Sky" }] },
+        note: "Issue #10959. Every determinized world kept the game's own PRNG seed, so every playout flipped the coin the game will actually flip: the search read the result before choosing to flip, and its verdict followed the seed rather than the odds. On this seed the real flip loses, and the Bot passed on 5/5 seeds; each world now draws its own future (`resampleWorldFuture`), and the Bot casts on 5/5 seeds at every game seed from 1 to 8. Proof of failure: without the re-seed in `iterate`, pass on all 5 seeds.",
+    },
 ];
