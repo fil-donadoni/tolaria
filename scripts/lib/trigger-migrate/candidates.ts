@@ -235,6 +235,21 @@ export function inferenceVocabulary(): TriggerHead[] {
         out.push({ kind: "attacks", scope });
         out.push({ kind: "attacks-or-blocks", scope });
     }
+    // CR 509.3 — the three block heads, per subject scope, with and without
+    // the object "a creature" (CR 509.3b / 509.3d). `self` is the scope left
+    // off, the descriptor a compiled self head carries.
+    for (const kind of [
+        "blocks",
+        "becomes-blocked",
+        "blocks-or-becomes-blocked",
+    ])
+        for (const scope of PERMANENT_SCOPES)
+            for (const perPair of [false, true])
+                out.push({
+                    kind,
+                    ...(scope === "self" ? {} : { scope }),
+                    ...(perPair ? { perPair: true } : {}),
+                });
     for (const scope of LEFT_SCOPES)
         for (const filter of FILTERS) {
             out.push(withFilter({ kind: "left", scope }, filter));
@@ -251,12 +266,10 @@ export function inferenceVocabulary(): TriggerHead[] {
     for (const kind of [
         "enters-or-leaves",
         "enters-or-sacrificed",
-        "blocks",
         "enters-or-attacks",
         "enters-or-upkeep",
         "combat-damage-to-player",
         "attacks-unblocked",
-        "becomes-blocked",
         "turned-face-up",
         "transforms",
         "cycled",

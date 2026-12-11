@@ -1062,6 +1062,8 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     // twin of this head declares the same array, so its first member matches.
     "attacks-or-blocks": "ATTACKERS_DECLARED",
     blocks: "BLOCKER_DECLARED",
+    // CR 603.2 — two events; the pairing key names the first member.
+    "blocks-or-becomes-blocked": "BLOCKER_DECLARED",
     // CR 603.2 — two events again; the pairing key names the first member of
     // the array a hand-written twin declares.
     "enters-or-attacks": "PERMANENT_ENTERED",
@@ -1095,6 +1097,23 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "counter-added": "COUNTER_ADDED",
     state: "STATE_CHECK",
 };
+
+/**
+ * The pairing key of one head: its kind's row, except where a field of the
+ * head moves it to another event. CR 509.3b / 509.3d — a block head with the
+ * object "a creature" fires on the per-pair `BLOCKERS_CONFIRMED`, the event a
+ * hand-written twin of it declares.
+ */
+function headPairingEvent(head: TriggerHead): GameEventType {
+    if (
+        (head.kind === "blocks" ||
+            head.kind === "becomes-blocked" ||
+            head.kind === "blocks-or-becomes-blocked") &&
+        head.perPair === true
+    )
+        return "BLOCKERS_CONFIRMED";
+    return TRIGGER_HEAD_EVENT[head.kind];
+}
 
 /** `TriggeredAbility.event` normalised to an array — CR 603.2 lets one Oracle
  *  line span several engine events, so a scalar and a singleton array mean
@@ -1264,7 +1283,7 @@ function graftTriggerIds(
             expected:
                 d.head === undefined
                     ? eventsOf(d.event)
-                    : [TRIGGER_HEAD_EVENT[d.head.kind]],
+                    : [headPairingEvent(d.head)],
         })),
     ];
     const claimed = new Set<number>();

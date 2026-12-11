@@ -128,6 +128,42 @@ function combatDamageHead(
     };
 }
 
+type BlockKind = "blocks" | "becomes-blocked" | "blocks-or-becomes-blocked";
+
+/** CR 509.3 — a block head on the subject, the creature type the event's
+ *  own; `perPair` is the object "a creature" (CR 509.3b / 509.3d). */
+function blockHead(
+    kind: BlockKind,
+    perPair: boolean
+): (subject: TriggerSubjectIR) => TriggerHeadIR {
+    return (subject) => {
+        const filter = withoutCreatureType(subject.filter);
+        return {
+            kind,
+            scope: subject.scope,
+            ...(isEmpty(filter) ? {} : { filter }),
+            ...(perPair ? { perPair: true as const } : {}),
+        };
+    };
+}
+
+/** CR 509.3 + CR 509.3f — a block verb: the subject's type line as the block
+ *  is declared (the events snapshot types and subtypes), any scope, and the
+ *  source's host ("enchanted creature blocks", CR 303.4b). */
+function blockVerb(kind: BlockKind, perPair: boolean): SubjectVerb {
+    return {
+        fields: TYPE_FIELDS,
+        scopes: ALL_SCOPES,
+        creatureNoun: true,
+        build: blockHead(kind, perPair),
+        host: () => ({
+            kind,
+            scope: "host",
+            ...(perPair ? { perPair: true as const } : {}),
+        }),
+    };
+}
+
 /**
  * The verbs, keyed by their printed words. Every key is one an engine head
  * kind already exists for; a verb whose head takes no subject other than the
@@ -263,6 +299,24 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 }),
             },
         },
+    ],
+    // CR 509.3a — per blocking creature, once each combat.
+    ["blocks", blockVerb("blocks", false)],
+    // CR 509.3b — per attacker the subject blocks.
+    ["blocks a creature", blockVerb("blocks", true)],
+    // CR 509.3c — per blocked attacker, once each combat.
+    ["becomes blocked", blockVerb("becomes-blocked", false)],
+    // CR 509.3d — per creature blocking the subject.
+    ["becomes blocked by a creature", blockVerb("becomes-blocked", true)],
+    // CR 509.3a + CR 509.3c — either side, one line (CR 603.2).
+    [
+        "blocks or becomes blocked",
+        blockVerb("blocks-or-becomes-blocked", false),
+    ],
+    // CR 509.3b + CR 509.3d — either side, once per pair.
+    [
+        "blocks or becomes blocked by a creature",
+        blockVerb("blocks-or-becomes-blocked", true),
     ],
     // CR 510.1 + CR 510.2 — combat damage to a player, one firing per
     // creature of yours dealing it; the damage event snapshots the source's

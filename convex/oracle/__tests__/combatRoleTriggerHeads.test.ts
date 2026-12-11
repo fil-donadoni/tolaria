@@ -440,22 +440,9 @@ describe("combat-role trigger heads — goldens", () => {
 
 describe("combat-role trigger heads — refused neighbours", () => {
     it.each([
-        // CR 509.3d — counts per blocking creature, not once.
-        [
-            "becomes blocked BY a creature",
-            "Whenever this creature becomes blocked by a creature, it gets +2/+0 until end of turn.",
-        ],
-        [
-            "blocks or becomes blocked",
-            "Whenever this creature blocks or becomes blocked, it gets +2/+0 until end of turn.",
-        ],
         [
             "the 'when' opener on becomes blocked",
             "When this creature becomes blocked, it gets +2/+0 until end of turn.",
-        ],
-        [
-            "a subject other than the source becomes blocked",
-            "Whenever a creature you control becomes blocked, you gain 1 life.",
         ],
         [
             "a subject other than the source attacks or blocks",

@@ -360,6 +360,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "attacks-unblocked": () => true,
     // CR 509.3c — and a blocked one stays an attacking creature.
     "becomes-blocked": () => true,
+    // CR 509.3a / 509.3c — the source was declared a blocker, or became
+    // blocked, where it stands.
+    "blocks-or-becomes-blocked": () => true,
     // CR 708.8 — the source was turned face up where it stands.
     "turned-face-up": () => true,
     // CR 701.27a — the source turned over where it stands, no zone change.
@@ -1992,6 +1995,17 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             blockerControllerId: CASTER_ID,
             blockerTypes: FILLER_CARD_DEFINITION.types,
             blockerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
+        }),
+    },
+    // CR 509.3c — "whenever a creature becomes blocked" fires for the blocked
+    // attacker, one event per attacker.
+    ATTACKER_BLOCKED: {
+        combatant: (subjectId) => ({
+            type: "ATTACKER_BLOCKED",
+            attackerId: subjectId,
+            attackerControllerId: CASTER_ID,
+            attackerTypes: FILLER_CARD_DEFINITION.types,
+            attackerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
         }),
     },
     // CR 701.3a — "whenever this Equipment becomes attached to a creature"

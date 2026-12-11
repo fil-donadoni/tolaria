@@ -80,6 +80,18 @@ export type TriggerSubjectScope =
     /** CR 303.4b — the Aura's host: "when ENCHANTED creature dies". */
     | "host";
 
+/**
+ * CR 509.3 — the subject and object every block head shares: whose creature
+ * blocks or is blocked (`scope`, with the subject's `filter`), and whether the
+ * head names the object "a creature", which counts per creature on the other
+ * side of the block (`perPair`, CR 509.3b / 509.3d).
+ */
+export interface BlockHeadIR {
+    readonly scope: TriggerSubjectScope;
+    readonly filter?: SubjectFilterIR;
+    readonly perPair?: true;
+}
+
 export type TriggerHeadIR =
     /** CR 603.6a — "when [this / a creature] enters the battlefield". */
     | {
@@ -331,18 +343,23 @@ export type TriggerHeadIR =
           readonly scope: TriggerSubjectScope;
       }
     /**
-     * CR 509.3a — "when this creature blocks": the source declared as a
-     * blocker, once each combat however many creatures it blocks. Self only:
-     * the one subject the corpus prints with this head.
+     * CR 509.3a — "whenever <subject> blocks": the subject declared as a
+     * blocker, once each combat however many creatures it blocks. CR 509.3b —
+     * "blocks A CREATURE" (`perPair`): once for each attacker it blocks.
      */
-    | { readonly kind: "blocks" }
+    | ({ readonly kind: "blocks" } & BlockHeadIR)
     /**
-     * CR 509.3c — "whenever this creature becomes blocked": once each combat
-     * for that creature, however many creatures block it. Self only. "becomes
-     * blocked BY a creature" counts per blocker (CR 509.3d) and is another
-     * head.
+     * CR 509.3c — "whenever <subject> becomes blocked": once each combat for
+     * that creature, however many creatures block it. CR 509.3d — "becomes
+     * blocked BY A CREATURE" (`perPair`): once for each blocker.
      */
-    | { readonly kind: "becomes-blocked" }
+    | ({ readonly kind: "becomes-blocked" } & BlockHeadIR)
+    /**
+     * CR 509.3a / 509.3c — "whenever <subject> blocks or becomes blocked": ONE
+     * Oracle line (CR 603.2) over both sides of the block; with "by a
+     * creature" (`perPair`, CR 509.3b / 509.3d), once per pair.
+     */
+    | ({ readonly kind: "blocks-or-becomes-blocked" } & BlockHeadIR)
     /** CR 510.1 — "whenever this creature deals combat damage to a player". */
     | { readonly kind: "combat-damage-to-player" }
     /**
@@ -1155,7 +1172,32 @@ export const SELF_HEADS: readonly {
     {
         opener: "whenever ",
         tail: " becomes blocked",
-        ir: { kind: "becomes-blocked" },
+        ir: { kind: "becomes-blocked", scope: "self" },
+    },
+    // CR 509.3d — the source becoming blocked, once for each creature that
+    // blocks it.
+    {
+        opener: "whenever ",
+        tail: " becomes blocked by a creature",
+        ir: { kind: "becomes-blocked", scope: "self", perPair: true },
+    },
+    // CR 509.3a + CR 509.3c — the source's own block OR its becoming blocked,
+    // one line (CR 603.2).
+    {
+        opener: "whenever ",
+        tail: " blocks or becomes blocked",
+        ir: { kind: "blocks-or-becomes-blocked", scope: "self" },
+    },
+    // CR 509.3b + CR 509.3d — the same, once for each creature on the other
+    // side of the block.
+    {
+        opener: "whenever ",
+        tail: " blocks or becomes blocked by a creature",
+        ir: {
+            kind: "blocks-or-becomes-blocked",
+            scope: "self",
+            perPair: true,
+        },
     },
     // CR 603.2 — the source's own entry OR its own attack, one line.
     {
@@ -1178,13 +1220,29 @@ export const SELF_HEADS: readonly {
         tail: " enters and when you sacrifice it",
         ir: { kind: "enters-or-sacrificed" },
     },
-    // CR 509.3a — the source's own declaration as a blocker. "blocks a
-    // creature", "blocks or becomes blocked" and the "whenever" opener are
-    // other heads, refused until a rule reads them.
+    // CR 509.3a — the source's own declaration as a blocker, once each
+    // combat. CR 603.1 — "when" and "whenever" read the same event.
     {
         opener: "when ",
         tail: " blocks",
-        ir: { kind: "blocks" },
+        ir: { kind: "blocks", scope: "self" },
+    },
+    {
+        opener: "whenever ",
+        tail: " blocks",
+        ir: { kind: "blocks", scope: "self" },
+    },
+    // CR 509.3b — "blocks a creature": once for each attacker the source
+    // blocks.
+    {
+        opener: "when ",
+        tail: " blocks a creature",
+        ir: { kind: "blocks", scope: "self", perPair: true },
+    },
+    {
+        opener: "whenever ",
+        tail: " blocks a creature",
+        ir: { kind: "blocks", scope: "self", perPair: true },
     },
     {
         opener: "whenever ",
@@ -1388,11 +1446,18 @@ export function headPronounReferent(
         case "enters-or-upkeep":
         case "combat-damage-to-player":
         case "attacks-unblocked":
-        case "becomes-blocked":
             return "source";
-        // CR 509.3a — the blocker the head names is the source itself.
+        // CR 509.3 — the creature the head names: the source under `self`,
+        // the host under `host`; else the one blocking or blocked creature a
+        // per-creature firing names (`$event.combatant`). A per-pair firing
+        // names TWO creatures, so behind any subject but the source "it" is
+        // a guess between them.
         case "blocks":
-            return "source";
+        case "becomes-blocked":
+        case "blocks-or-becomes-blocked":
+            if (head.scope === "self") return "source";
+            if (head.perPair === true) return null;
+            return head.scope === "host" ? "host" : "combatant";
         // CR 708.8 — the permanent turned face up is the source itself.
         case "turned-face-up":
             return "source";
