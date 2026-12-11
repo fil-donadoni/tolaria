@@ -9,6 +9,7 @@
 // suspends on the pay choice.
 
 import { describe, expect, it } from "vitest";
+import { withoutUncapturedState } from "../../__tests__/withoutUncapturedState.helper";
 import { buildBladeState } from "../blade/runner";
 import { buildVerdictPosition, candidateMoves } from "../verdicts/candidates";
 import { lowerDecision } from "../verdicts/lowering";
@@ -58,7 +59,7 @@ describe("an energy-payment decision lowers with the live energy (CR 107.14)", (
         expect(live.length).toBeGreaterThanOrEqual(2);
 
         const outcome = lowerDecision(
-            state,
+            withoutUncapturedState(state),
             botId,
             describeMove(live[0], state)
         );

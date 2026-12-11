@@ -219,6 +219,15 @@ import type { Phase } from "./types";
 import type { WireCharacteristics } from "./wireCharacteristics";
 import { openPeekTopCount } from "./libraryKnownRuns";
 import { beginLifeSeries } from "./gameRecord";
+import {
+    CARD_STATE_ALLOWLIST,
+    GAME_STATE_ALLOWLIST,
+    GAME_STATE_DISPOSITIONS,
+    PLAYER_STATE_ALLOWLIST,
+    PLAYER_STATE_DISPOSITIONS,
+    judgedAnywayKeys,
+    uncapturedKeys,
+} from "./loweringDispositions";
 
 /** CR 106.4 / 603.3 / 502.1 (issue #3451) — stamp one battlefield entry's
  *  TAP STATE onto the instance the rebuild just placed: the two markers that
@@ -3193,7 +3202,25 @@ export type SpecFromStateResult = {
      *  by `field` — which fact blocks the stack most often is the number that
      *  decides which capability to build next. */
     stackBlockers: StackBlocker[];
+    /** ADR 0189 — every `inexpressible` field (`gre/loweringDispositions.ts`)
+     *  present on the position, by where it sits. The same fields the generic
+     *  and bespoke `dropped` lines name, as data: a caller REFUSES on any of
+     *  them (`state-not-captured`), because the rebuild would be a different
+     *  board whatever its candidate list says. */
+    notCaptured: UncapturedField[];
 };
+
+/** One inexpressible field a position carries (ADR 0189). */
+export type UncapturedField = {
+    /** `game state`, a seat (`me` / `opp`), or a card's `dropped` label. */
+    where: string;
+    field: string;
+};
+
+/** `delayedTriggers (game state)` — how a refusal names an uncaptured field. */
+export function formatUncapturedField(entry: UncapturedField): string {
+    return `${entry.field} (${entry.where})`;
+}
 
 /** One fact that withheld the declared stack (issue #3514). */
 export type StackBlocker = {
@@ -3704,222 +3731,10 @@ function reportAnimationOrderLoss(
     }
 }
 
-/** Fields `specFromState` reads and lowers explicitly, PLUS fields that are
- *  rebuild BEHAVIOUR rather than spec-keyed data (`enteredOnTurn` is derived
- *  from `isSummoningSick`; `chosenPlayerId` is the ETB "choose an opponent"
- *  auto-pick `buildStateFromScenario` re-runs on every load — see its own
- *  comments), PLUS the wire-projection-only additions present when the
- *  caller bridges a PROJECTED client state (`FullGameState`) into this
- *  function instead of a raw engine `GameState` — never real engine state,
- *  so never "dropped". Anything else present on a card instance is live
- *  continuous-effect residue the spec has no field for. */
-export const CARD_STATE_ALLOWLIST = new Set<string>([
-    // Structural fields `buildStateFromScenario` itself always sets.
-    "id",
-    "card",
-    "controllerId",
-    "ownerId",
-    "zone",
-    "types",
-    "subtypes",
-    "power",
-    "toughness",
-    "staticAbilities",
-    // ADR 0140 §6 (issue #4120) — a token's cosmetic source printing. Not
-    // spec-keyed data and not rules state: a rebuilt token re-derives it from
-    // the token catalogue's producer (`placeScenarioTokens`), and the engine
-    // never reads it, so losing it changes no rule — only which edition's
-    // Token Print the client shows.
-    "sourcePrintId",
-    // Lowered explicitly by `lowerCard` below.
-    "isTapped",
-    "isToken",
-    "isSummoningSick",
-    "counters",
-    // CR 602.5 (issue #3448) — lowered by `lowerCard` in EVERY zone, not just
-    // on the battlefield: the engine keeps the tally on a card that has left
-    // play (it is cleared on re-entry, CR 400.7), so a fetchland in the
-    // graveyard legitimately carries the count it spent.
-    "activationsThisTurn",
-    // CR 606.3 — lowered by `lowerCard` into `loyaltyActivations`, every zone.
-    "loyaltyActivationsThisTurn",
-    "damageMarked",
-    "attachedTo",
-    "attackedDuringLastTurn",
-    // CR 106.4 / 603.3 / 502.1 (issue #3451) — the tap-state trio, lowered by
-    // `lowerCard` into the `ScenarioCard` keys of the same name and re-stamped
-    // by `applyTapState`.
-    "manaCommitted",
-    "tapTriggerCommitted",
-    "startedTurnUntapped",
-    // CR 702.33d / 603.4 / 601.2h — the cast facts a permanent kept from its
-    // spell, lowered by `lowerCard` into the `ScenarioCard` keys of the same
-    // name and re-stamped by `applyCastRecord`. Battlefield facts: off it the
-    // engine keeps them as last-known history nothing reads, and clears them
-    // before any re-entry (`resetBattlefieldTransientState`, CR 400.7).
-    "wasKicked",
-    "kickerPayments",
-    "unkickedCostPayments",
-    "notedManaSpentOnCast",
-    // CR 106.4 / 605.1a / 605.4 / 122.6 / 701.43b (issue #3451) — the tap's
-    // UNDO BOOKKEEPING. Six records, one class: each is written when a source
-    // is tapped for mana and consumed by exactly one thing, the reversal of
-    // that tap (`untapSourceFromPayment` and the two inline copies of it in
-    // `game.ts` — `refundChosenManaOutput`, `refundTapBonusMana`,
-    // `restoreManaPaidOnUntap`, `restoreLifePaidOnUntap`, `restoreExertOnUntap`,
-    // and the `manaCounterRemoval` counter restore).
-    //
-    // They are rebuild bookkeeping, not spec-keyed data, and the argument is
-    // the untap path's own: each is written once by a tap and read once by that
-    // tap's reversal, and a REBUILT position has no tap to reverse. What the
-    // reversal gives back is a resource this position never took — the produced
-    // mana above all. (Issue #3451 stated that second half as "the mana pool is
-    // the one thing `specFromState` cannot lower"; issue #3460 lowered it, and
-    // the conclusion does not move — a captured pool is placed as captured, and
-    // the ABSENCE of an undo ledger beside it is what keeps a rebuilt untap from
-    // handing back mana no tap in this position ever produced.)
-    //
-    // Lowering them would therefore make the rebuilt undo strictly WORSE than
-    // dropping them, and asymmetrically so: the two pool subtractions clamp at
-    // zero (`Math.max(0, …)`), while the life restore, the charge-counter
-    // restore and the cost-mana refund are unclamped additions — a rebuilt
-    // untap-toggle would MINT life, counters and mana. Absent, the same toggle
-    // is a plain untap.
-    //
-    // What genuinely must survive is not the amount but the IRREVERSIBILITY,
-    // and that is `manaCommitted` / `tapTriggerCommitted` three lines up, which
-    // ARE lowered. (`chosenMana` has one non-undo reader — `getManaColor`'s
-    // colour preference inside `commitLandsForCost`, whose four call sites each
-    // filter on `isTapped && !manaCommitted`, i.e. they only ever inspect
-    // sources whose mana is still floating in the pool a rebuild does not
-    // have.)
-    //
-    // `exertedThisTap` closes the UNDO half of the exert only: its behavioural
-    // half, `skipNextUntap` (CR 701.43a — the permanent that does not untap
-    // next untap step), is neither lowered nor allowlisted and keeps its own
-    // `dropped[]` line. That is a separate hole, not one this row hides.
-    //
-    // All nine rows here — the trio above included — describe BATTLEFIELD
-    // facts, and all nine are cleared on the way back IN
-    // (`resetBattlefieldTransientState`, CR 400.7) rather than on the way out,
-    // so a card that has since left play can still carry one. The rows are
-    // deliberately global anyway: off the battlefield every one of them is dead
-    // state — the untap-toggle reads a battlefield source, `commitLandsForCost`
-    // walks the battlefield, and an "if ~ started the turn untapped" upkeep
-    // trigger needs its source on the battlefield to fire at all — so lowering
-    // them in a graveyard or a hand would stage noise, not fidelity. This is
-    // the one place the trio differs from `activationsThisTurn` three rows up,
-    // which IS lowered in every zone precisely because a departed card's tally
-    // is still read (CR 602.5).
-    "chosenMana",
-    "tapBonusMana",
-    "manaPaidThisTap",
-    "lifePaidThisTap",
-    "exertedThisTap",
-    // Exhaust (CR 702.177a) — same class: undo bookkeeping only.
-    "exhaustedThisTap",
-    "manaCounterRemoval",
-    // CR 508.1k / 509.1g / 506.4 (issue #3458) — the four combat flags.
-    // `isAttacking` / `isBlocking` are rebuild BEHAVIOUR: the builder seeds
-    // them through `markAttacking` / `markDeclaredBlockers` from
-    // `spec.combat`'s own declaration, never from a card entry.
-    // `hasAttackedThisTurn` / `hasBlockedThisTurn` are spec-keyed data, lowered
-    // by `lowerCombat` into `combat.attackedThisTurn` / `blockedThisTurn`
-    // (they outlive the combat object, so they are named rather than derived).
-    "isAttacking",
-    "isBlocking",
-    "hasAttackedThisTurn",
-    "hasBlockedThisTurn",
-    "faceDown",
-    // Rebuild BEHAVIOUR: `buildStateFromScenario` restamps it by calling
-    // `turnFaceDown` for a `faceDown` entry (issue #2904), so it is never
-    // spec-keyed data and never dropped.
-    "faceDownBy",
-    "faceDownOf",
-    "copiedFrom",
-    "preCopyImagePrintId",
-    "castableFromExileBy",
-    "castableFromExileUntilTurn",
-    // CR 715.3d — lowered into the `adventured` spec field.
-    "castFromExileNotAsAdventure",
-    // CR 702.185a/b (issue #1268) — the Warp trio: the cast-instance marker on
-    // a permanent still awaiting its end step, the "warped card in exile"
-    // referent, and the grant's LOWER turn bound. Spec-keyed state like the
-    // three exile-grant keys around them, not continuous-effect residue.
-    "castableFromExileFromTurn",
-    "castableFromExileFromOwnTurn",
-    "warped",
-    "warpExiledOnTurn",
-    // CR 702.88a / 702.35a (issue #9875) — the "awaiting its reflexive
-    // cast-trigger" flags, lowered into the spec fields of the same name.
-    "reboundExiled",
-    "madnessExiled",
-    "castableFromExileIncludesLand",
-    // Rebuild behaviour, not spec-keyed data: `beginApplyingStaticEffects`
-    // (CR 611.2) re-derives every CONTINUOUS grant/strip from a
-    // still-present battlefield source on every load, exactly as the
-    // original build did — see `reportCharacteristicDrift`'s doc.
-    // `reportCardResidue` below still catches the one shape that ISN'T
-    // re-derived: a `duration`-scoped (temporary) grant.
-    "enteredOnTurn",
-    "chosenPlayerId",
-    "staticSeq",
-    "grantedActivatedAbilities",
-    "grantedTriggeredAbilities",
-    "abilitiesSuppressedBy",
-    // Same class, PRD #2064 S3: `baseStaticAbilities` is the pre-layer-6
-    // keyword multiset and `abilityLossHolds` the resolving-ability ledger.
-    // The base is re-captured from the reloaded `staticAbilities` at the first
-    // `syncLayer6`, so it is rebuild behaviour, never spec-keyed data. A hold
-    // whose source has left is caught by `reportCardResidue` below, on the same
-    // rule as a duration-scoped grant.
-    "baseStaticAbilities",
-    "abilityLossHolds",
-    // WIRE-ONLY keys (ADR 0082 decision 4, PRD #2064 S6b-part-2). These are not
-    // `CardInstanceState` fields at all any more — they are derived
-    // characteristics `gre/wireCharacteristics.ts` materialises onto the
-    // projected card so the client's 53 call sites keep working. This scan runs
-    // over a card that may have come through `projectFullState`, so it sees
-    // them; they are the definition of rebuild behaviour, since the next
-    // derivation on the loaded board produces them again from scratch.
-    "grantedStaticAbilities",
-    "removedKeywords",
-    "textChanges",
-    "grantedTypes",
-    "suppressedTypes",
-    "grantedSubtypes",
-    "grantedSubtypesAdd",
-    "printedSubtypes",
-    // Same class again, PRD #2064 S4, for layers 2-5: `baseControllerId`,
-    // `baseTypes` and `baseSubtypes` are the pre-layer bases, re-captured from
-    // the reloaded `controllerId` / `types` / `subtypes` at the first
-    // `syncLayers2to5`; `printedSubtypes` is now that base's derived twin, kept
-    // only for the pre-split consult sites. All four are rebuild behaviour, not
-    // spec-keyed data. The layer-2-to-5 LEDGERS are deliberately NOT here —
-    // `textChangeHolds`, `typeLineHolds`, `subtypeAddHolds` and
-    // `supertypeHolds` hold effects nothing on the board can re-derive, so a
-    // spec that drops one has genuinely dropped state and the generic scan
-    // must keep reporting it.
-    "baseControllerId",
-    "baseTypes",
-    "baseSubtypes",
-    // Privacy field — never present on a real read (`slimCard` deletes it
-    // even in the full debug projection); read separately (raw states only)
-    // to derive `faceDownExile`.
-    "knownTo",
-    "libraryPositionKnownTo",
-    // Wire-projection-only additions.
-    "legalActions",
-    "canTurnFaceUp",
-    "knownCardId",
-    "seenByOpponent",
-    "phyrexianOptions",
-    "flashSurchargeRequired",
-    "printedCostCastUnavailable",
-    "exiledByPermanentId",
-    "castKind",
-    "flashbackExileMaxX",
-]);
+/** The card allowlist, DERIVED from `CARD_STATE_DISPOSITIONS`
+ *  (`gre/loweringDispositions.ts`, ADR 0189): lowered + inert + the wire-only
+ *  tail. Re-exported here, where its readers have always imported it. */
+export { CARD_STATE_ALLOWLIST };
 
 /** The three `key -> template` grant arrays (`grantedStaticAbilities`,
  *  `grantedActivatedAbilities`, `grantedTriggeredAbilities`) are allowlisted
@@ -4033,6 +3848,7 @@ function reportCardResidue(
     card: CardInstanceState,
     label: string,
     dropped: string[],
+    notCaptured: UncapturedField[],
     /** CR 613.1e (issue #3459) — keys allowlisted for THIS CARD ONLY, because
      *  whether they are rebuild behaviour depends on the card's own lowered
      *  animation. See `animationColourKeys`. */
@@ -4040,16 +3856,14 @@ function reportCardResidue(
 ): void {
     reportTemporaryGrantResidue(state, card, label, dropped);
     reportDanglingStripperResidue(state, card, label, dropped);
-    const extra = Object.keys(card).filter(
-        (key) =>
-            !CARD_STATE_ALLOWLIST.has(key) &&
-            !alsoAllowed?.has(key) &&
-            (card as Record<string, unknown>)[key] !== undefined
-    );
+    const extra = uncapturedKeys(card, CARD_STATE_ALLOWLIST, alsoAllowed);
     if (extra.length > 0) {
         dropped.push(
-            `${label}: live-only state not captured (${extra.sort().join(", ")})`
+            `${label}: live-only state not captured (${extra.join(", ")})`
         );
+    }
+    for (let i = 0; i < extra.length; i++) {
+        notCaptured.push({ where: label, field: extra[i] });
     }
 }
 
@@ -4063,7 +3877,8 @@ function lowerCard(
     card: CardInstanceState,
     zone: LowerableZone,
     owner: "me" | "opp",
-    dropped: string[]
+    dropped: string[],
+    notCaptured: UncapturedField[]
 ): ScenarioCard {
     const { name, copyOf, copyExcept, transformed } = entryIdentity(card);
     const label = `${name} (${owner}${zone === "battlefield" ? "" : `, ${zone}`})`;
@@ -4267,6 +4082,7 @@ function lowerCard(
         card,
         label,
         dropped,
+        notCaptured,
         unionKeys(
             unionKeys(
                 animationRebuildKeys(card, entry.animated),
@@ -6119,85 +5935,21 @@ function zoneCards(
     return zone === "graveyard" ? player.graveyard : player.exile;
 }
 
-/** `GameState` top-level fields that are ALREADY accounted for elsewhere in
- *  `specFromState` — either lowered into the spec, covered by one of the
- *  bespoke `dropped` messages below (`stack`, `combat`, `pendingCast`, …),
- *  or pure rebuild bookkeeping that `buildStateFromScenario`/
- *  `saveGameState` always regenerate fresh from the REBUILT board rather
- *  than restore from spec data (id/seq allocators, the `expectedInput`
- *  cache — ADR 0047 — and `mulligan`, which describes the RELOAD TARGET
- *  game, not the position being captured; mirrors `enteredOnTurn`/
- *  `chosenPlayerId` in `CARD_STATE_ALLOWLIST`'s own three-way split), PLUS
- *  the wire-projection-only addition present when the caller bridges a
- *  PROJECTED client state (`FullGameState`) into this function instead of a
- *  raw engine `GameState` (`debug-copy-scenario.tsx` — the only production
- *  caller feeds `getFullState`'s `projectFullState` result, never a raw
- *  engine state) — never real engine state, so never "dropped" (issue #2866
- *  review finding: the field appeared in `dropped` on every real click,
- *  since `GAME_STATE_ALLOWLIST` had no such section though
- *  `CARD_STATE_ALLOWLIST` already does, mirrored below).
- *
- *  Before this allowlist existed the field-by-field checks below were the
- *  ONLY thing standing between a new `GameState` field and silent data
- *  loss — the shape `CardInstanceState` has had all along via
- *  `CARD_STATE_ALLOWLIST` + `reportCardResidue`. `reportGameStateResidue`
- *  below is the generic catch: anything present on `state` outside this
- *  set is live state the spec has no field for, named automatically
- *  instead of requiring someone to remember to add a check (issue #2148
- *  review finding). */
-export const GAME_STATE_ALLOWLIST = new Set<string>([
-    // Structural — always present, not itself residue.
-    "players",
-    // Lowered into the spec directly.
-    "turn",
-    "phase",
-    "rngSeed",
-    // CR 102.1 / 117.1 / 117.4 (issue #3454) — lowered directly too, into
-    // `activePlayer` / `priority` / `passCount`.
-    "activePlayerId",
-    "priorityPlayerId",
-    "passCount",
-    // CR 723.1 (issue #8446) — the ACTIVE control is lowered into
-    // `turnControl`; a pending one, and an extra turn scheduled after a
-    // player's next turn, are turn-scheduling residue reported in `dropped`.
-    "turnControls",
-    "scheduledExtraTurns",
-    // CR 702.40a (issue #3449) — lowered into `stormCount`, the Storm tally of
-    // spells cast by any player this turn.
-    "spellsCastThisTurn",
-    // CR 120.3a / 119.3 / 700.4 / 508.1a (issue #3453) — the retrospective
-    // per-turn tallies, each lowered into the spec field of the SAME NAME and
-    // rebuilt from it, so none of them is live-only residue any more.
-    "damageDealtToPlayerThisTurn",
-    "artifactDamageToPlayerThisTurn",
-    "lifeGainedThisTurn",
-    "deathsThisTurn",
-    "permanentsToGraveyardThisTurn",
-    "creatureAttackedThisTurn",
-    // CR 608.2 (issue #3453) — lowered PER CARD, into each source's own
-    // `abilityResolutions` entry, because the store's key carries an instance
-    // id the rebuild reallocates. Allowlisted for the shape that round-trips,
-    // like `drawnThisTurn` below; the tallies whose source is in no lowered
-    // zone at all keep their own bespoke report in `specFromState`, since a
-    // blanket entry here would swallow them silently.
-    "abilityResolutionCounts",
-    // CR 508.1 / 509.1 (issue #3458) — lowered into `combat`, whose own
-    // sub-fields have their own allowlist (`COMBAT_STATE_ALLOWLIST`).
-    "combat",
-    // CR 405.1 / 601.2 (issue #3513) — lowered into `spec.stack`, with a
-    // per-item, per-field residue report for what it cannot carry
-    // (`lowerStack`). Allowlisted for the shape that round-trips, like
-    // `combat` and `continuousEffects` above.
-    "stack",
-    // Covered by a bespoke `dropped` message below.
+/** The game allowlist, DERIVED from `GAME_STATE_DISPOSITIONS` (ADR 0189). */
+export { GAME_STATE_ALLOWLIST };
+
+/** `GameState` keys that are NOT lowered and are named by their own
+ *  `dropped` line in `specFromState` (a mid-flight payment, the delayed
+ *  triggers, the turn-scheduling state, …) rather than by the generic
+ *  `game state: live-only state not captured` line. Every one is
+ *  `inexpressible`, so each still REFUSES: this set only keeps the generic
+ *  line from naming it a second time. */
+const BESPOKE_REPORTED_GAME_KEYS: ReadonlySet<string> = new Set<
+    keyof GameState
+>([
     "pendingCast",
     "pendingActivation",
     "pendingCompanionPay",
-    // Rides only beside the announcement containers above, and
-    // `saveGameState` re-derives it once the rebuilt game parks again.
-    "announcementLibraryTops",
-    "pendingTarget",
-    "pendingChoices",
     "pendingTriggerBatch",
     "pendingReflexiveTriggers",
     "madnessCastWindow",
@@ -6206,6 +5958,7 @@ export const GAME_STATE_ALLOWLIST = new Set<string>([
     "emblems",
     "gameOver",
     "extraTurns",
+    "scheduledExtraTurns",
     "extraPhases",
     "extraCombatsThisTurn",
     "autoPassPlayers",
@@ -6213,142 +5966,10 @@ export const GAME_STATE_ALLOWLIST = new Set<string>([
     "queuedEndTurn",
     "passUntilAction",
     "queuedPassUntilAction",
-    // Rebuild bookkeeping — internal id/seq allocators and derived caches
-    // `buildStateFromScenario`/`saveGameState` always regenerate fresh from
-    // the rebuilt board; their absolute value on the LIVE state carries no
-    // game-visible meaning of its own to preserve.
-    "mulligan",
-    "rngCounter",
-    "nextGrantSeq",
-    "nextDelayedSeq",
-    "nextTokenSeq",
-    "nextEmblemSeq",
-    "nextWorldSeq",
-    "nextInstanceId",
-    "pendingEvents",
-    "expectedInput",
-    // CR 608.2h / 111.12 (ADR 0086, issue #3453) — the last-known COPIABLE
-    // values of permanents that have LEFT the battlefield, keyed by the
-    // instance id each had there. Rebuild bookkeeping by the same test as the
-    // allocators above: `buildStateFromScenario` reassigns every id and the
-    // rebuilt board has no departures, so not one key could still name an
-    // object — the value carries no game-visible meaning to preserve, and the
-    // builder clears it for exactly that reason. Its single consumer is a
-    // `createTokenCopyOf` call from a resolving ability (`lastKnownCopiable:
-    // true`), i.e. an item ON THE STACK or a delayed trigger — both already
-    // reported as not lowered, so the loss is named where it is real.
-    "lastKnownCopiable",
-    // ADR 0053 (issue #5661) — the last pile pick, read only by the client's
-    // confirmation toast. No rule reads it, so a rebuilt position loses
-    // nothing game-visible by starting without one.
-    "lastPileChoice",
-    // Issue #8956 — display-only, like `lastPileChoice`.
-    "lastChoiceAnnouncement",
-    // PRD #11621 § A — display-only Feedback Events of the last save, and
-    // the engine's unsaved draft of them: no rule reads either.
-    "feedbackEvents",
-    "feedbackDraft",
-    // The end-of-game life series (`gre/gameRecord.ts`): display-only, no
-    // rule reads it, and it describes the game that reached the position,
-    // which a rebuild does not replay — the builder re-begins it.
-    "lifeSeries",
-    // CR 514.3a (issue #2472, issue #3453) — the within-cleanup resume marker,
-    // meaningful only while it EQUALS `state.turn`, which only holds inside
-    // that turn's CLEANUP step. A scenario places a position before its
-    // cleanup, so the rebuild's correct value is "not run yet" — the builder
-    // clears it and `finalizeCleanup` re-stamps it when the turn ends. The one
-    // position where the live value is load-bearing, a capture taken in the
-    // CR 514.3a priority window itself, gets its own bespoke report below.
-    "cleanupBookkeepingTurn",
-    // CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry, lowered
-    // into `spec.continuousEffects` for the two provenances a resolved spell
-    // leaves behind and reported PER ENTRY for everything else
-    // (`lowerContinuousEffects`). Allowlisted for the shape that round-trips,
-    // like `abilityResolutionCounts` and `drawnThisTurn`: the blanket line this
-    // replaced named the whole field and fired identically for a board
-    // carrying nothing that matters and for one whose decisive pump was gone.
-    "continuousEffects",
-    // CR 601.3b — lowered into `spec.castTimingFlashGrants` by
-    // `lowerCastTimingFlashGrants`, which reports the one shape it cannot
-    // name (a grant to an unseated player) on its own line.
-    "castTimingFlashGrants",
-    // Wire-projection-only addition — see this Set's doc comment.
-    "seq",
 ]);
 
-/** `PlayerState` fields already accounted for elsewhere in `specFromState` —
- *  see `GAME_STATE_ALLOWLIST`'s doc for the same three-way split, INCLUDING
- *  its wire-projection-only tail: `FullPlayer` (`gameProjections.ts`) adds
- *  `librarySearch`/`libraryPeek`/`revealedHand` while a search/peek/reveal
- *  choice is live (undefined otherwise, so harmless then — spurious in
- *  `dropped` the moment one of those choices is on the stack when the
- *  projected state is bridged in). `name`/`bgColor` describe the RELOAD
- *  TARGET game's own player record, not the captured position. */
-export const PLAYER_STATE_ALLOWLIST = new Set<string>([
-    "id",
-    "name",
-    "bgColor",
-    "life",
-    "hand",
-    "library",
-    "graveyard",
-    "exile",
-    "battlefield",
-    // CR 106.4 / 106.6 (issue #3460) — lowered into the spec's own `manaPool`
-    // and `restrictedMana` pairs and rebuilt from them, so neither is
-    // live-only residue any more. `manaPool` is a blanket entry (every pool is
-    // expressible); `restrictedMana` is not quite — an INSTANCE-keyed unit
-    // (Ice Cauldron) survives no rebuild and is reported by its own check in
-    // `specFromState`, the `drawnThisTurn` shape.
-    "manaPool",
-    "restrictedMana",
-    "poisonCounters",
-    "speed",
-    "enduringStory",
-    "experienceCounters",
-    // CR 107.14 — lowered into the spec's `energy` pair and rebuilt from it.
-    "energyCounters",
-    // CR 305.2 (issue #3446) — lowered by `specFromState` into `landsPlayed`
-    // and rebuilt from it, so it is no longer live-only residue.
-    "landsPlayedThisTurn",
-    // CR 601.2i / 118.9 (issue #3449) — lowered into the spec's own
-    // `spellsCastThisTurn` / `spellsCastThisGame` per-seat pairs. Any value of
-    // either is expressible, so these are blanket entries, unlike
-    // `drawnThisTurn` below whose expressible shape is a single card.
-    "spellsCastThisTurn",
-    "spellsCastThisGame",
-    // The end-of-game counts (`gre/gameRecord.ts`): display-only, no rule
-    // reads them; the rebuild starts them from nothing, like the series.
-    "gameCounts",
-    // CR 508.1c / 500.1 (issue #3450) — Arboria's two qualifying-action flags
-    // and the seat's own turn count, lowered into the spec keys of the same
-    // name. Blanket entries: every value of each is expressible.
-    "qualifyingActionThisTurn",
-    "qualifyingActionLastTurn",
-    "turnsTaken",
-    // Revolt, an ability word (CR 207.2c) — lowered into the spec's `revolt`
-    // pair, named for the mechanic the way `stormCount` is.
-    "permanentYouControlledLeftThisTurn",
-    // Landfall, an ability word (CR 207.2c) — lowered into the spec's
-    // `landfall` pair, the `revolt` precedent.
-    "landEnteredUnderYourControlThisTurn",
-    "companion",
-    // CR 400.11a — lowered into the spec's `outsideGame` list.
-    "outsideGame",
-    "lastDrawnCardId",
-    // CR 121.1 (issue #3240) — the spec CAN express this, but only in the one
-    // shape `markLastDrawn` lowers and rebuilds: the single most recently drawn
-    // card. Allowlisted here so that shape stops reading as residue; a LONGER
-    // tally is still genuinely live-only and is reported by its own check in
-    // `reportPlayerStateResidue`, because a blanket allowlist entry would
-    // silently swallow "you drew seven cards this turn".
-    "drawnThisTurn",
-    // Wire-projection-only additions — see this Set's doc comment.
-    "librarySearch",
-    "libraryPeek",
-    "revealedHand",
-    "outsideGamePeek",
-]);
+/** The player allowlist, DERIVED from `PLAYER_STATE_DISPOSITIONS` (ADR 0189). */
+export { PLAYER_STATE_ALLOWLIST };
 
 /** CR 106.6 (issue #3460) — how `specFromState` treats every field of a
  *  `RestrictedMana` unit, `satisfies Record<keyof RestrictedMana, …>` so a
@@ -6922,35 +6543,54 @@ function lowerCastTimingFlashGrants(
  *  shape as `reportCardResidue` one level up: any key present on `state`
  *  that isn't in `GAME_STATE_ALLOWLIST` is live state the spec has no field
  *  for at all. */
-function reportGameStateResidue(state: GameState, dropped: string[]): void {
-    const extra = Object.keys(state).filter(
-        (key) =>
-            !GAME_STATE_ALLOWLIST.has(key) &&
-            (state as Record<string, unknown>)[key] !== undefined
+function reportGameStateResidue(
+    state: GameState,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): void {
+    const extra = uncapturedKeys(
+        state,
+        GAME_STATE_ALLOWLIST,
+        undefined,
+        GAME_JUDGED_ANYWAY
     );
-    if (extra.length > 0) {
+    const generic = extra.filter((key) => !BESPOKE_REPORTED_GAME_KEYS.has(key));
+    if (generic.length > 0) {
         dropped.push(
-            `game state: live-only state not captured (${extra.sort().join(", ")})`
+            `game state: live-only state not captured (${generic.join(", ")})`
         );
     }
+    for (let i = 0; i < extra.length; i++) {
+        notCaptured.push({ where: "game state", field: extra[i] });
+    }
 }
+
+/** ADR 0189 — the inexpressible keys a position is judged on anyway (the
+ *  library): reported by their own line, never refused. */
+const GAME_JUDGED_ANYWAY = judgedAnywayKeys(GAME_STATE_DISPOSITIONS);
+const PLAYER_JUDGED_ANYWAY = judgedAnywayKeys(PLAYER_STATE_DISPOSITIONS);
 
 /** Generic "player-level state residue" detector for `PlayerState` — the
  *  `me`/`opp` counterpart of `reportGameStateResidue`. */
 function reportPlayerStateResidue(
     label: "me" | "opp",
     player: PlayerState,
-    dropped: string[]
+    dropped: string[],
+    notCaptured: UncapturedField[]
 ): void {
-    const extra = Object.keys(player).filter(
-        (key) =>
-            !PLAYER_STATE_ALLOWLIST.has(key) &&
-            (player as Record<string, unknown>)[key] !== undefined
+    const extra = uncapturedKeys(
+        player,
+        PLAYER_STATE_ALLOWLIST,
+        undefined,
+        PLAYER_JUDGED_ANYWAY
     );
     if (extra.length > 0) {
         dropped.push(
-            `${label}: live-only player state not captured (${extra.sort().join(", ")})`
+            `${label}: live-only player state not captured (${extra.join(", ")})`
         );
+    }
+    for (let i = 0; i < extra.length; i++) {
+        notCaptured.push({ where: label, field: extra[i] });
     }
     // CR 121.1 (issue #3240) — the narrow half of the `drawnThisTurn`
     // allowlist entry above. `markLastDrawn` lowers exactly one card, so
@@ -7069,6 +6709,7 @@ export function specFromState(
     }
 
     const dropped: string[] = [];
+    const notCaptured: UncapturedField[] = [];
     const cards: ScenarioCard[] = [];
 
     // CR 722.3b — the builder stages every "enters prepared" card prepared,
@@ -7102,7 +6743,9 @@ export function specFromState(
         );
         for (let j = 0; j < cardList2.length; j++) {
             const card = cardList2[j];
-            cards.push(lowerCard(state, me, card, zone, "me", dropped));
+            cards.push(
+                lowerCard(state, me, card, zone, "me", dropped, notCaptured)
+            );
         }
         const cardList3 = nameableCards(
             zoneCards(opp, zone),
@@ -7112,7 +6755,9 @@ export function specFromState(
         );
         for (let j = 0; j < cardList3.length; j++) {
             const card = cardList3[j];
-            cards.push(lowerCard(state, opp, card, zone, "opp", dropped));
+            cards.push(
+                lowerCard(state, opp, card, zone, "opp", dropped, notCaptured)
+            );
         }
     }
 
@@ -7138,7 +6783,7 @@ export function specFromState(
         dropped
     );
     const meHand = meNamedHand.map((card) =>
-        lowerCard(state, me, card, "hand", "me", dropped)
+        lowerCard(state, me, card, "hand", "me", dropped, notCaptured)
     );
     const meLastDrawnIdx = me.lastDrawnCardId
         ? meNamedHand.findIndex((c) => c.id === me.lastDrawnCardId)
@@ -7151,7 +6796,9 @@ export function specFromState(
     cards.push(...meHand);
     for (let i = 0; i < oppNamedHand.length; i++) {
         const card = oppNamedHand[i];
-        cards.push(lowerCard(state, opp, card, "hand", "opp", dropped));
+        cards.push(
+            lowerCard(state, opp, card, "hand", "opp", dropped, notCaptured)
+        );
     }
     if (
         opp.lastDrawnCardId &&
@@ -7530,6 +7177,12 @@ export function specFromState(
         dropped.push(
             `cleanupBookkeepingTurn: captured inside the CR 514.3a extra cleanup step, whose once-per-turn bookkeeping has already run — a rebuild runs it again; not lowered`
         );
+        // The one capture its `inert` row excepts: here it changes what
+        // the rebuild does, so it refuses like an inexpressible field.
+        notCaptured.push({
+            where: "game state",
+            field: "cleanupBookkeepingTurn",
+        });
     }
 
     // CR 608.2 — the window an open top-N look is about, so the resumed step
@@ -7604,10 +7257,10 @@ export function specFromState(
                     : `${label}'s library: ${p.library.length} card(s) — library contents/order are out of scope for a scenario spec`
             );
         }
-        reportPlayerStateResidue(label, p, dropped);
+        reportPlayerStateResidue(label, p, dropped, notCaptured);
     }
 
-    reportGameStateResidue(state, dropped);
+    reportGameStateResidue(state, dropped, notCaptured);
 
-    return { spec, dropped, stackBlockers };
+    return { spec, dropped, stackBlockers, notCaptured };
 }

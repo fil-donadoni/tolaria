@@ -223,6 +223,12 @@ export const QUIZ_REFUSALS: Record<QuizRefusalKind, RefusalPresentation> = {
         title: "The rebuild does not offer the move the Bot played",
         trackedBy: null,
     },
+    "state-not-captured": {
+        // A family, not one gap — the detail names every field — but each
+        // family is a child of one umbrella, which is where its fix lands.
+        title: "The position holds state a scenario cannot capture",
+        trackedBy: 11509,
+    },
     "position-not-held": {
         title: "This decision's position is no longer held",
         trackedBy: null,

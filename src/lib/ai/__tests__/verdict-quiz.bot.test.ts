@@ -612,6 +612,11 @@ describe("buildVerdictQuiz — a judgement the fit can still read (issue #3405)"
             expect: { moves: [] },
         });
         const botId = state.players[0].id;
+        // The Bolt's cast stamps the caster's per-turn colour and type
+        // tallies, `inexpressible` (ADR 0189) and refused on their own; this
+        // test pins the STACK, so they are cleared.
+        delete state.players[1].spellColorsCastThisTurn;
+        delete state.players[1].spellTypesCastThisTurn;
         const result = quizOfTrace(
             traceFor(state, botId, candidateMoves(state, botId)[0]),
             { state: projectPublicState(state, SEQ, botId), botId }

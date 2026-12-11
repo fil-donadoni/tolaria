@@ -9,6 +9,7 @@
 // fingerprint, the rebuilt deciding seat, the candidate list move for move.
 
 import { describe, expect, it } from "vitest";
+import { withoutUncapturedState } from "../../__tests__/withoutUncapturedState.helper";
 import { buildBladeState } from "../blade/runner";
 import { buildVerdictPosition, candidateMoves } from "../verdicts/candidates";
 import { lowerDecision } from "../verdicts/lowering";
@@ -113,6 +114,7 @@ function seatsOf(state: GameState, botId: string): SeatOf {
 }
 
 function lower(state: GameState, botId: string) {
+    withoutUncapturedState(state);
     const [first] = candidateMoves(state, botId);
     return lowerDecision(state, botId, describeMove(first, state));
 }
