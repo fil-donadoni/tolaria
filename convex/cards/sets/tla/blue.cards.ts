@@ -272,7 +272,7 @@ export const accumulateWisdom = defineCard(() => ({
 //
 // Ability 1 is a CR 701.26a tap trigger (tapped head, scope "self") whose
 // body is the standard CR 121.1 draw then CR 701.9 discard loot, as a
-// `discard-hand` pick + `discard` pair.
+// `choose-hand-card` pick + `discard` pair (the form the compiler reads this line into).
 // Ability 2 is a CR 601.2f cost reduction gated by a CR 611.3a "as long as"
 // `condition`, read against the whole board at every cost computation: the
 // controller's graveyard holds three or more Lesson cards (CR 205.3k; the
@@ -301,7 +301,7 @@ export const granGran = defineCard(() => ({
                 { op: "draw", player: "controller", count: 1 },
                 {
                     op: "choice",
-                    kind: "discard-hand",
+                    kind: "choose-hand-card",
                     player: "controller",
                     zone: "hand",
                     count: 1,

@@ -2336,12 +2336,19 @@ describe("a discard pick answered by the canned run (CR 701.9a/b, CR 608.2d)", (
     // CR 121.1 then CR 701.9a — "draw a card, then discard a card" (a loot): the
     // answer names seeded fillers, so the drawn card is only ever kept, and the
     // two assertors each account for the other's delta.
-    it.each<[string, (draw: EffectOp, rest: EffectOp[]) => EffectOp[]]>([
-        ["draw first", (draw, rest) => [draw, ...rest]],
-        ["draw last", (draw, rest) => [...rest, draw]],
-    ])("a loot runs and holds (%s)", (_name, order) => {
+    it.each<[string, string, (draw: EffectOp, rest: EffectOp[]) => EffectOp[]]>(
+        [
+            ["draw first", "discard-hand", (draw, rest) => [draw, ...rest]],
+            ["draw last", "discard-hand", (draw, rest) => [...rest, draw]],
+            [
+                "draw first, the compiled choose-hand-card form",
+                "choose-hand-card",
+                (draw, rest) => [draw, ...rest],
+            ],
+        ]
+    )("a loot runs and holds (%s)", (_name, kind, order) => {
         const draw: EffectOp = { op: "draw", player: "controller", count: 1 };
-        const effects = order(draw, pickThenDiscard("controller", 1));
+        const effects = order(draw, pickThenDiscard("controller", 1, { kind }));
         const plan = planSmokeTest(effects);
         if (plan.kind !== "run") throw new Error(plan.reason);
         pushSpell(plan, effects, `gen-loot-${_name.replace(/\W/g, "")}`);

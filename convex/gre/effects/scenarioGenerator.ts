@@ -3927,7 +3927,7 @@ function analyseChoice(op: ChoiceOp, req: Requirements): void {
         return;
     }
     const pairable =
-        op.kind === "discard-hand" &&
+        (op.kind === "discard-hand" || op.kind === "choose-hand-card") &&
         op.zone === "hand" &&
         typeof op.count === "number" &&
         Number.isInteger(op.count) &&
@@ -3955,10 +3955,47 @@ function analyseChoice(op: ChoiceOp, req: Requirements): void {
     });
 }
 
+/** CR 701.9a — a `choose-hand-card` pick that only a `discard` reads is a hand
+ *  discard pick, not a zone pick for a `moveZone` to move: the compiler reads
+ *  "discard a card" into that form (`choose-hand-card` + `discard`), and
+ *  `analyseZonePick` claimed it before the discard was seen. Hands it back to
+ *  `analyseChoice`'s paired form, at the position its skip would have had,
+ *  when that form would model it; otherwise the zone pick stands and settles
+ *  (and skips) as before. */
+function reclaimHandPickForDiscard(op: DiscardOp, req: Requirements): void {
+    if (op.cards === undefined) return;
+    const bind = op.cards.ref;
+    const pick = req.zonePicks.get(bind);
+    if (
+        pick === undefined ||
+        pick.zone !== "hand" ||
+        pick.movedBy !== undefined ||
+        pick.reads !== 1 ||
+        pick.deferred.length > 0 ||
+        pick.sizedBy !== undefined ||
+        Object.keys(pick.filter).length > 0 ||
+        typeof pick.choice.count !== "number" ||
+        !Number.isInteger(pick.choice.count) ||
+        pick.choice.count < 1 ||
+        resolveScenarioPlayer(pick.choice.player, req) === "ref" ||
+        [...req.choiceDiscards.values()].some((other) => other.modelled)
+    )
+        return;
+    req.zonePicks.delete(bind);
+    analysePlayer(pick.choice.player, req, false);
+    req.choiceDiscards.set(bind, {
+        choice: pick.choice,
+        count: pick.choice.count,
+        modelled: true,
+        skipAt: pick.skipAt,
+    });
+}
+
 /** CR 701.9a — `discard` in the one form the canned run models: the picks of
  *  a recorded discard choice (`analyseChoice`), by the player who chose them.
  *  Every other form keeps the Op's skip. */
 function analyseDiscard(op: DiscardOp, req: Requirements): void {
+    reclaimHandPickForDiscard(op, req);
     const pick =
         op.cards === undefined
             ? undefined

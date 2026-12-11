@@ -36545,6 +36545,7 @@
         {"id":"602.1","line":"* activation cost (CR 602.1 / 118.5 / 406 — Night Soil). Validates that all","sites":1,"status":"baseline"},
         {"id":"609.1","line":"// CR 609.1 (issue #3814) — an effect of the resolving item, so its","sites":1,"status":"confirmed","ruleHash":"520f7e4e610c96ed"},
         {"id":"601.3a","line":"it(\"Meddling Mage names the instant in the opponent's graveyard, never a land (CR 601.3a)\", () => {","sites":1,"status":"confirmed","ruleHash":"5a02aaed5bd1642e"},
+        {"id":"701.9a","line":"/** CR 701.9a — a `choose-hand-card` pick that only a `discard` reads is a hand","sites":1,"status":"confirmed","ruleHash":"153d9397b0a136ac"},
         {"id":"608.2i","line":"* (issue #1558, CR 400.1 / 603.3b / 608.2i). The single choke point for","sites":1,"status":"baseline"},
         {"id":"601.2h","line":"// CR 601.2h — once the pool is debited, WHICH floating unit a generic pip","sites":1,"status":"confirmed","ruleHash":"1f64adef4e78920e"},
         {"id":"601.3a","line":"// ── Frame: the chosen-name cast lock (CR 601.3a) ───────────────────────────","sites":1,"status":"confirmed","ruleHash":"5a02aaed5bd1642e"},
