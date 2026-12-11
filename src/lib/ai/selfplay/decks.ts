@@ -12,7 +12,7 @@
 // Preset Deck lists (`data/modern-preset-decks.json`), is read here by name —
 // the lowering sweep seats them by slug (`deckIdToPlayerInput`).
 
-import { tryGetCardByName } from "@convex/cards";
+import { tryGetCardByName } from "@convex/cards/catalogue";
 import { PRESET_DECKS } from "@convex/deckPresets";
 import type { FormatId } from "@convex/formats";
 import type { PlayerInput } from "@convex/gre";
