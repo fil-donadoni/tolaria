@@ -23,6 +23,7 @@ import type {
 } from "@convex/gre/ai/verdicts/types";
 import type { ScenarioSeat } from "@/components/debug/scenario-spec-board-model";
 import { phaseLabel } from "@/lib/phase-labels";
+import { specPositionTurn, turnLabel } from "@/lib/position-turn";
 
 /** "Answer A", "Answer B"… in the order the position lists its verdicts. */
 export function answerLetter(index: number): string {
@@ -90,11 +91,20 @@ export function decidingSeatLabels(
         : { me: "Other seat", opp: "Deciding seat" };
 }
 
+/** "Turn 5" — the active seat's own turn (`specPositionTurn`), never the
+ *  engine's global count; `null` when the spec names no turn. */
+function positionTurnLabel(
+    spec: Parameters<typeof specPositionTurn>[0] | undefined
+): string | null {
+    const reading = spec === undefined ? undefined : specPositionTurn(spec);
+    return reading === undefined ? null : turnLabel(reading);
+}
+
 /** "Turn 5 · PRECOMBAT_MAIN" — what tells two positions apart in a list. */
 export function positionHeadline(position: ReviewPosition): string {
     const spec = position.verdicts[0]?.judgement.spec;
     const parts = [
-        spec?.turn === undefined ? null : `Turn ${spec.turn}`,
+        positionTurnLabel(spec),
         spec?.phase ?? null,
         `${position.verdicts.length} answers`,
     ].filter((part): part is string => part !== null);
@@ -377,7 +387,7 @@ export function disagreementTitle(
     if (verdict === undefined) return model;
     const { spec } = verdict.judgement;
     const situation = [
-        spec.turn === undefined ? null : `Turn ${spec.turn}`,
+        positionTurnLabel(spec),
         // A spec's phase is free text; `phaseLabel` title-cases any it lacks.
         spec.phase === undefined ? null : phaseLabel(spec.phase as Phase),
     ].filter((part): part is string => part !== null);

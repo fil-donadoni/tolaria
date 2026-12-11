@@ -13,6 +13,7 @@
 // cards still renders as a number.
 
 import type { ScenarioCard, ScenarioSpec } from "@convex/debugScenarioSpec";
+import { specPositionTurn } from "~/lib/position-turn";
 
 export type ScenarioSeat = "me" | "opp";
 
@@ -59,6 +60,8 @@ export type ScenarioBoardSeat = {
 
 export type ScenarioBoard = {
     phase?: string;
+    /** The active seat's own turn number (`specPositionTurn`), never the
+     *  spec's engine turn. */
     turn?: number;
     /** Basic lands the builder seeds on BOTH battlefields (`landCount`). */
     seededLands: number;
@@ -133,9 +136,10 @@ export function scenarioBoard(
     spec: ScenarioSpec,
     revealedHands: readonly ScenarioSeat[]
 ): ScenarioBoard {
+    const turn = specPositionTurn(spec);
     return {
         ...(spec.phase === undefined ? {} : { phase: spec.phase }),
-        ...(spec.turn === undefined ? {} : { turn: spec.turn }),
+        ...(turn === undefined ? {} : { turn: turn.activeSeatTurn }),
         seededLands: spec.landCount ?? 0,
         seats: (["opp", "me"] as const).map((seat) =>
             seatBoard(spec, seat, revealedHands.includes(seat))
