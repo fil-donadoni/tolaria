@@ -12545,14 +12545,13 @@ export const tapForAttackTax = mutation({
         // CR 616.1 / 508.1i (ADR 0190) — a mana ability whose own cost owes a
         // replacement-order choice parks; the resume re-checks the tax once
         // the park has added its mana (`gre/pendingChoiceSubmit.ts`).
-        if (
-            !parkManaAbilityOwingCostChoice(
-                state,
-                player,
-                card,
-                args.manaChoiceIndex
-            )
-        ) {
+        const taxTapParked = parkManaAbilityOwingCostChoice(
+            state,
+            player,
+            card,
+            args.manaChoiceIndex
+        );
+        if (!taxTapParked) {
             tapSourceIntoPayment(
                 state,
                 player,
