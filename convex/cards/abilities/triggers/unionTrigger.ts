@@ -40,12 +40,25 @@ const MERGED_KEYS: ReadonlySet<string> = new Set([
     "etbAbility",
     "factoryHead",
     "perAttacker",
+    "functionsFromOwnDiscard",
 ]);
+/**
+ * Restatements a lone phase trigger stamps for the Bot's per-step readers
+ * (`phaseTrigger`; the engine never consults them, `matches` is the
+ * authority). A union also fires on an event that is not the step, so it is
+ * not a phase trigger and the readers must not price it as one: the union
+ * drops them, as the `enters-or-upkeep` factory never stamps them.
+ */
+const DROPPED_KEYS: ReadonlySet<string> = new Set(["phaseScope", "phaseStep"]);
 
 function refuseUnknownKeys(part: TriggeredAbility): void {
     const keys = Object.keys(part);
     for (let i = 0; i < keys.length; i++)
-        if (!SHARED_KEYS.has(keys[i]) && !MERGED_KEYS.has(keys[i]))
+        if (
+            !SHARED_KEYS.has(keys[i]) &&
+            !MERGED_KEYS.has(keys[i]) &&
+            !DROPPED_KEYS.has(keys[i])
+        )
             throw new Error(
                 `trigger ${part.id}: a union half carries ${keys[i]}, which a union cannot hold for one half only`
             );
@@ -108,6 +121,17 @@ export function unionTrigger(args: UnionTriggerArgs): TriggeredAbility {
         throw new Error(
             `trigger ${first.id}: both union halves listen to the attack declaration`
         );
+    // CR 702.29c + CR 113.6 — the scan for a discarded card's own triggers
+    // reads the whole ability from the zone the card reached, so only the
+    // half that asked for it may listen to the discard: a battlefield-only
+    // "whenever you discard" half would fire from the graveyard.
+    const fromDiscard =
+        first.functionsFromOwnDiscard === true ||
+        second.functionsFromOwnDiscard === true;
+    if (fromDiscard && (byEvent.get("CARD_DISCARDED")?.length ?? 0) > 1)
+        throw new Error(
+            `trigger ${first.id}: both union halves listen to the discard`
+        );
     const listening = (type: GameEventType): readonly TriggeredAbility[] =>
         byEvent.get(type) ?? NONE;
     const union: TriggeredAbility = {
@@ -123,6 +147,7 @@ export function unionTrigger(args: UnionTriggerArgs): TriggeredAbility {
             : {}),
         ...(first.gate !== undefined ? { gate: first.gate } : {}),
         ...(fanned ? { perAttacker: true as const } : {}),
+        ...(fromDiscard ? { functionsFromOwnDiscard: true as const } : {}),
         ...(first.factoryHead !== undefined || second.factoryHead !== undefined
             ? {
                   factoryHead: {

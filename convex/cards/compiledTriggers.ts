@@ -2152,7 +2152,6 @@ function damageTakenTarget(head: DamageTakenHead): DamageTakenTargetSpec {
  */
 function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
     switch (kind) {
-        case "card-drawn":
         case "card-discarded":
         case "life-lost":
         case "untapped":
