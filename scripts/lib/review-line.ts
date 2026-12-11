@@ -87,6 +87,16 @@ export function isDocsOnly(paths: readonly string[]): boolean {
     return paths.length > 0 && paths.every((p) => classifyPath(p) === "docs");
 }
 
+/** A diff with no code to review: prose and `data/**` only. The scheduled
+ *  refresh jobs (corpus re-pin, bot-cost and lane-sentinel refreshes) open
+ *  generated data PRs with bodies no reviewer ever sees. */
+export function owesReviewLine(paths: readonly string[]): boolean {
+    return !(
+        paths.length > 0 &&
+        paths.every((p) => ["docs", "data"].includes(classifyPath(p)))
+    );
+}
+
 /** The hand-off refusal: a code PR owes the line, a docs-only PR owes none.
  *  null = passes. */
 export function reviewLineRefusal(
@@ -151,7 +161,7 @@ export function safeReviewLineRefusal(
 ): string | null {
     let owes = false;
     try {
-        owes = !isDocsOnly(changedPaths(ORIGIN_BASE, cwd, true));
+        owes = owesReviewLine(changedPaths(ORIGIN_BASE, cwd, true));
     } catch (err) {
         console.warn(
             `review-line: could not classify the diff (${(err as Error).message}) — not refusing`

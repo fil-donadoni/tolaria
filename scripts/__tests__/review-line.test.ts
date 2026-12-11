@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
     countReviewLines,
     isDocsOnly,
+    owesReviewLine,
     parseReviewLine,
     reviewLineRefusal,
 } from "../lib/review-line";
@@ -64,6 +65,13 @@ describe("reviewLineRefusal", () => {
         expect(isDocsOnly(["docs/guides/a.md", "scripts/x.ts"])).toBe(false);
         expect(isDocsOnly([])).toBe(false);
         expect(reviewLineRefusal("Closes #1", false)).toBeNull();
+    });
+
+    it("a generated data-only PR owes none, a code PR does", () => {
+        expect(owesReviewLine(["data/bot-test-costs.json"])).toBe(false);
+        expect(owesReviewLine(["data/x.json", "docs/a.md"])).toBe(false);
+        expect(owesReviewLine(["data/x.json", "scripts/x.ts"])).toBe(true);
+        expect(owesReviewLine([])).toBe(true);
     });
 });
 
