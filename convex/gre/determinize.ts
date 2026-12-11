@@ -100,7 +100,7 @@ import {
     computeLibraryTopRevealedPlayers,
 } from "./libraryReveal";
 import { knownLibraryIndices, openPeekTopCount } from "./libraryKnownRuns";
-import { sampleWithRng, shuffleWithRng } from "./rng";
+import { derivedSeed, sampleWithRng, shuffleWithRng } from "./rng";
 
 /** Re-tag an instance's zone so the world stays internally consistent after a
  *  card is dealt into a different hidden zone. */
@@ -224,6 +224,26 @@ export function determinize(
     }
 
     return next;
+}
+
+/** Give `world` a future of its own: a PRNG seed derived from the state's
+ *  seed and `worldIndex`, so a coin flip, a random discard or a shuffle the
+ *  playout reaches draws a fresh outcome in each world.
+ *
+ *  The game's future random outcomes are hidden from every player like a
+ *  library's order. A world that kept the real `rngSeed`/`rngCounter` handed
+ *  every playout the SAME draw, the one the game will actually make. The search
+ *  then read the result of a coin flip before choosing to flip it, and the
+ *  verdict followed the seed instead of the odds: a spell whose two arms were
+ *  worth casting on average was passed over whenever the real flip lost.
+ *  Mutates `world` (a determinized clone). The index is supplied by the caller,
+ *  so the derivation draws from no stream and leaves every other sample of the
+ *  world as it was. */
+export function resampleWorldFuture(
+    world: GameState,
+    worldIndex: number
+): void {
+    world.rngSeed = derivedSeed(world.rngSeed, worldIndex);
 }
 
 /** Split a library into the cards held at `pinned` indices (keyed by index) and
