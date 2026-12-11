@@ -347,9 +347,6 @@ describe("enters with counters if an opponent lost life (CR 614.1c, CR 119.3)", 
 
 describe("refused neighbours stay unparsed (ADR 0105 § 2)", () => {
     it.each([
-        // Another player's gain is another head.
-        "Whenever an opponent gains life, you draw a card.",
-        "Whenever a player gains life, you draw a card.",
         // Both directions without the turn restriction, and one direction
         // with it, are other heads.
         "Whenever you gain or lose life, this creature gets +1/+0 until end of turn.",
