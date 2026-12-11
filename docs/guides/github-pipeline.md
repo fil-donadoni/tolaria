@@ -218,6 +218,19 @@ prints under `queue gate` in `runner status` and exits the tick 1. Cost: 3 `gh`
 calls plus one status read per queued PR. No owner notification: none exists
 for health REDs either.
 
+The tick also **publishes this host's Host Load Report** (issue #12058, ADR
+0156 Amendment X): a `host-load/<machine>` commit status on the base tip, one
+per host, so the dispatcher can read each machine's load. Fields: `memFreePct`,
+`swapUsedPct`, `pressure` (macOS `kern.memorystatus_vm_pressure_level`; Linux
+PSI `some avg60`), `load1`, `ncpu`, `sampledAt`; `manualSessions` (`claude`
+processes not below a runner's `Runner.Worker`, an owner's hand-run session),
+`manualHeavy` (vitest, headless Chrome and Vite not below one: a hand-run gate
+or `check:ui`), `passes` (running `pass`-runner jobs). The classifier is
+`scripts/lib/host-load.ts` (pure, ps table in); `readHostLoad` returns the
+report or `"stale"` when `sampledAt` is older than 2 × the heartbeat interval
+(20 min). A sample that fails writes nothing, never a zero. Cost: 1 `gh` read +
+1 status write per tick. `runner status` prints it under `host load`.
+
 | Machine | Unit                                                                                     | Log                                              |
 | ------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | MacBook | `com.tolaria.heartbeat` launchd agent, `StartInterval` 600 s                             | `~/.cache/tolaria/heartbeat/agent.log`           |
@@ -226,7 +239,8 @@ for health REDs either.
 Each tick writes `~/.cache/tolaria/heartbeat/last.json`;
 `bun run runner status` prints it — last fire, and per clock `quiet`,
 `DISPATCHED` or `dispatch FAILED` with the reason — and flag it **DEAD** past
-30 min. `bun run heartbeat --dry-run` decides without dispatching or writing.
+30 min. `bun run heartbeat --dry-run` decides without dispatching or writing, and prints
+this host's report (`host load      sampled — …`).
 
 ## Pause and resume
 
