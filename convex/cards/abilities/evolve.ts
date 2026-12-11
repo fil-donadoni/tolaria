@@ -11,18 +11,13 @@
 import type { PermanentFilter } from "../filters";
 import { readEffectivePT } from "../effectivePT";
 import type {
-    CounterAddedEvent,
     EffectOp,
     PermanentEnteredEvent,
     PermanentView,
     TriggeredAbility,
     TriggerStateView,
 } from "../types";
-import { counterAddedTrigger } from "./triggers/counterAddedTrigger";
-import {
-    expandKeywordTrigger,
-    keywordHeadlessTrigger,
-} from "../compiledTriggers";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 export const EVOLVE_KEYWORD = "evolve";
 export const EVOLVE_TRIGGER_ID = "evolve";
@@ -111,28 +106,23 @@ export function evolveTrigger(): TriggeredAbility {
     });
 }
 
-/** CR 702.100b — a creature "evolves" when one or more +1/+1 counters are put on
- *  it as a result of its evolve ability resolving. A replacement that leaves no
- *  counter announces nothing, so the creature has not evolved, and one that adds
- *  to the count is still one event. */
-function isEvolution(event: CounterAddedEvent): boolean {
-    return event.byTriggeredAbilityId === EVOLVE_TRIGGER_ID;
-}
-
 /** "Whenever this creature evolves, …" (CR 702.100b): the engine half a card
- *  printing that line builds on. */
+ *  printing that line builds on. A creature "evolves" when one or more +1/+1
+ *  counters are put on it as a result of its evolve ability resolving: a
+ *  replacement that leaves no counter announces nothing, so the creature has
+ *  not evolved, and one that adds to the count is still one event. */
 export function evolvedTrigger(args: {
     id: string;
     oracleText: string;
     effects: EffectOp[];
 }): TriggeredAbility {
-    // compiler-gap: whenever this creature evolves (#12316)
-    return keywordHeadlessTrigger(
-        counterAddedTrigger({
-            ...args,
+    return expandKeywordTrigger({
+        ...args,
+        head: {
+            kind: "counter-added",
             scope: "self",
             counterType: PLUS_ONE_COUNTER,
-            condition: isEvolution,
-        })
-    );
+            placedByAbility: EVOLVE_TRIGGER_ID,
+        },
+    });
 }

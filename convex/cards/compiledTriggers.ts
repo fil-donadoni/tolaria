@@ -772,13 +772,18 @@ export type TriggerHead =
      *  <a permanent>" (`counterAddedTrigger`): a permanent of `scope` matching
      *  `filter`; `counterType` absent is any kind of counter; `placedBy: "you"`
      *  is "whenever YOU put …", the event's placer being this ability's
-     *  controller. */
+     *  controller. `crosses` is a count the placement crosses — CR 714.2b's
+     *  "was less than N and became at least N", for any N listed. `placedByAbility`
+     *  is the triggered ability whose resolution put them on — CR 702.100b's
+     *  "evolves", the counters its evolve ability puts on. */
     | {
           readonly kind: "counter-added";
           readonly scope: PermanentScope;
           readonly counterType?: string;
           readonly filter?: PermanentFilter;
           readonly placedBy?: "you";
+          readonly crosses?: readonly number[];
+          readonly placedByAbility?: string;
       }
     /** CR 603.8 — a state trigger over any state the descriptor's
      *  `condition` names ("when there are no ice counters on this
@@ -1956,10 +1961,10 @@ function resolveTriggerHead(
                     : {}),
             });
         case "counter-added": {
-            // CR 122.6 — "you put": the event's placer is this ability's
-            // controller, ANDed with any printed condition.
+            // The head's own firing tests, ANDed with any printed condition.
             const printed = (gating as { condition?: CounterAddedCondition })
                 .condition;
+            const fires = counterAddedHeadTest(head);
             return counterAddedTrigger({
                 ...common,
                 scope: head.scope,
@@ -1967,14 +1972,14 @@ function resolveTriggerHead(
                     ? { counterType: head.counterType }
                     : {}),
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
-                ...(head.placedBy === "you"
+                ...(fires !== undefined
                     ? {
                           condition: (
                               event: CounterAddedEvent,
                               self: PermanentView,
                               state?: TriggerStateView
                           ) =>
-                              event.placedBy === self.controllerId &&
+                              fires(event, self) &&
                               (printed === undefined ||
                                   printed(event, self, state)),
                       }
@@ -2108,6 +2113,36 @@ function damageDealtTarget(
                 ? { kind: "permanent", filter: head.recipientFilter }
                 : { kind: "permanent" };
     }
+}
+
+type CounterAddedHead = Extract<TriggerHead, { kind: "counter-added" }>;
+
+/**
+ * CR 603.2 — the firing tests a `counter-added` head prints beyond scope,
+ * type and filter, read off the event as it occurs; `undefined` when it
+ * prints none. CR 122.6 — "you put": the event's placer is this ability's
+ * controller. CR 714.2b — the count "was less than N and became at least N"
+ * for some listed N. CR 702.100b — the counters were put on by the named
+ * triggered ability resolving.
+ */
+function counterAddedHeadTest(
+    head: CounterAddedHead
+): ((event: CounterAddedEvent, self: PermanentView) => boolean) | undefined {
+    const { placedBy, crosses, placedByAbility } = head;
+    if (
+        placedBy === undefined &&
+        crosses === undefined &&
+        placedByAbility === undefined
+    )
+        return undefined;
+    return (event, self) =>
+        (placedBy !== "you" || event.placedBy === self.controllerId) &&
+        (crosses === undefined ||
+            crosses.some(
+                (n) => event.total - event.added < n && event.total >= n
+            )) &&
+        (placedByAbility === undefined ||
+            event.byTriggeredAbilityId === placedByAbility);
 }
 
 type CounterAddedCondition = (

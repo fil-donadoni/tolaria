@@ -13,9 +13,9 @@
 //     choke point, so no Saga-specific code is involved.
 //   - 714.2b — "{rN} — [Effect]" means "When one or more lore counters are put
 //     onto this Saga, if the number of lore counters on it was less than N and
-//     became at least N, [effect]". Built on the shipped `counterAddedTrigger`
-//     factory, whose event payload (`added`/`total`) is exactly the before/after
-//     pair the chapter condition needs.
+//     became at least N, [effect]". A `counter-added` head whose `crosses`
+//     names the chapter numbers: the event payload (`added`/`total`) is
+//     exactly the before/after pair the chapter condition needs.
 //
 // The chapter condition is a TRIGGER condition, not an intervening-if: it is
 // evaluated once, at trigger time, off the event payload. Re-checking it
@@ -31,8 +31,7 @@ import type {
     ChapterAbilityDefinition,
     TriggeredAbility,
 } from "../types";
-import { counterAddedTrigger } from "./triggers/counterAddedTrigger";
-import { keywordHeadlessTrigger } from "../compiledTriggers";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** CR 714.3 — the counter type a Saga tracks its progress with. */
 export const LORE_COUNTER = "lore";
@@ -50,29 +49,24 @@ export const chapterAbilityId = (chapters: readonly number[]): string =>
         .sort((a, b) => a - b)
         .join("-")}`;
 
-/** CR 714.2b/714.2c — did this placement cross chapter N? "was less than N and
- *  became at least N", read off the event payload. */
-const crosses = (total: number, added: number, chapter: number): boolean =>
-    total - added < chapter && total >= chapter;
-
 export function buildChapterTrigger(
     entry: ChapterAbilityDefinition
 ): TriggeredAbility {
     const chapters = entry.chapters.slice().sort((a, b) => a - b);
-    // compiler-gap: a lore counter is put on this Saga (#12316)
-    const ability = keywordHeadlessTrigger(
-        counterAddedTrigger({
-            id: chapterAbilityId(chapters),
-            oracleText: entry.oracleText,
-            // CR 714.2b — "onto THIS Saga". A lore counter landing on another
-            // permanent never fires it.
+    const ability = expandKeywordTrigger({
+        id: chapterAbilityId(chapters),
+        oracleText: entry.oracleText,
+        // CR 714.2b — lore counters put onto THIS Saga (a lore counter landing
+        // on another permanent never fires it), the count crossing one of the
+        // line's chapter numbers: "was less than N and became at least N".
+        head: {
+            kind: "counter-added",
             scope: "self",
             counterType: LORE_COUNTER,
-            condition: (event) =>
-                chapters.some((n) => crosses(event.total, event.added, n)),
-            effects: entry.effects,
-        })
-    );
+            crosses: chapters,
+        },
+        effects: entry.effects,
+    });
     // CR 603.3d — a chapter ability's target is announced as it goes on the
     // stack, exactly as any triggered ability's is.
     if (entry.targetRequirement !== undefined)
