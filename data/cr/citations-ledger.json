@@ -403,7 +403,6 @@
         {"id":"502.1","line":"describe(\"Tawnos's Coffin (ATQ cluster K — exile-with-attachments + return, CR 701.13 / 122 / 603.7a / 502.1)\", () => {","sites":1,"status":"baseline"},
         {"id":"401.5","line":"it(\"library-top reveal (CR 401.5): Courser of Kruphix under Humility reveals nothing\", () => {","sites":1,"status":"confirmed","ruleHash":"4c042497046aa2e4"},
         {"id":"605.3a","line":"// CR 605.3a — a mana ability with no {T} (Wall of Roots'","sites":1,"status":"confirmed","ruleHash":"815b98f7997a3391"},
-        {"id":"500.1","line":"// CR 500.1 — the active player's own turn count, as the live board shows.","sites":1,"status":"confirmed","ruleHash":"2a08085160c6d165"},
         {"id":"605.1a","line":"// (Springleaf Drum, CR 605.1a / 302.6, issue #8448) — the {T} + tap-other","sites":1,"status":"confirmed","ruleHash":"ab1518e4c1e43bc2"},
         {"id":"704.5b","line":"note: \"Half 2 of the discriminating pair. Accepting empties a twenty-card library, which `libraryTerm` (evaluate.ts, CR 104.3c / 704.5b) scores steeply negative below its 12-card horizon; declining costs nothing. The pair is what proves the answer comes from the search applying the Op, not from the announcement's flat valuation — the valuer scores the two announcements identically.\",","sites":1,"status":"confirmed","ruleHash":"189a248e4c1299bc"},
         {"id":"601.3a","line":"// CR 601.3a — cleared ONLY at the CLEANUP boundary (`tickAllDurations`","sites":1,"status":"baseline"},
