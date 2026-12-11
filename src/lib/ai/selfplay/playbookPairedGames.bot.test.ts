@@ -73,6 +73,11 @@ function shape(o: PairedGameOutcome) {
     };
 }
 
+// Two whole games at 8 iterations: ~40 s on an idle machine, past the
+// suite's 60 s default under a loaded one. Wall-clock bounds the test, never
+// the game (fixed iterations, bot-development.md).
+const GAME_TIMEOUT_MS = 300_000;
+
 describe("the Playbook in real games, paired (issue #12396)", () => {
     it("never plays a game on the exam side", () => {
         const spec = gameOnSide("exam");
@@ -98,47 +103,57 @@ describe("the Playbook in real games, paired (issue #12396)", () => {
         ).toThrow(/neither seat/);
     });
 
-    it("plays the same game in both arms when the Playbook moves nothing", () => {
-        const spec = gameOnSide("playbook");
-        const without = playPairedGame(spec, FOCUS, "without", null);
-        const withSilent = playPairedGame(spec, FOCUS, "with", silent);
-        expect(without.decisions.length).toBeGreaterThan(0);
-        expect(shape(withSilent)).toEqual(shape(without));
-        expect(
-            withSilent.decisions.every(
-                (d) =>
-                    d.playbook?.outcome === "silent" &&
-                    d.playbook.moved === false
-            )
-        ).toBe(true);
-        expect(without.decisions.every((d) => d.playbook === undefined)).toBe(
-            true
-        );
-    });
+    it(
+        "plays the same game in both arms when the Playbook moves nothing",
+        () => {
+            const spec = gameOnSide("playbook");
+            const without = playPairedGame(spec, FOCUS, "without", null);
+            const withSilent = playPairedGame(spec, FOCUS, "with", silent);
+            expect(without.decisions.length).toBeGreaterThan(0);
+            expect(shape(withSilent)).toEqual(shape(without));
+            expect(
+                withSilent.decisions.every(
+                    (d) =>
+                        d.playbook?.outcome === "silent" &&
+                        d.playbook.moved === false
+                )
+            ).toBe(true);
+            expect(
+                without.decisions.every((d) => d.playbook === undefined)
+            ).toBe(true);
+        },
+        GAME_TIMEOUT_MS
+    );
 
-    it("records a moved decision where the pull changes the pick, with both picks in its position", () => {
-        const spec = gameOnSide("playbook");
-        const outcome = playPairedGame(spec, FOCUS, "with", firstCandidate);
-        const proposed = outcome.decisions.filter(
-            (d) => d.playbook?.outcome === "proposed"
-        );
-        expect(proposed.length).toBe(outcome.decisions.length);
-        const moved = proposed.filter((d) => d.playbook?.moved);
-        expect(moved.length).toBeGreaterThan(0);
-        // Not every proposal moves the pick: some already agreed.
-        expect(moved.length).toBeLessThan(proposed.length);
-        const byId = new Map(outcome.positions.map((p) => [p.positionId, p]));
-        const lowered = moved.filter((d) => d.playbook?.positionId);
-        expect(lowered.length).toBeGreaterThan(0);
-        for (const d of lowered) {
-            const pb = d.playbook!;
-            const position = byId.get(pb.positionId as string);
-            expect(position).toBeDefined();
-            expect(pb.playbookPickIndex).not.toBe(pb.ownPickIndex);
-            expect(position?.botPickIndex).toBe(pb.ownPickIndex);
-            expect(position?.deck).toBe(FOCUS);
-            expect(pb.counterfactualMs).toBeGreaterThanOrEqual(0);
-        }
-        expect(outcome.positions.length).toBe(lowered.length);
-    });
+    it(
+        "records a moved decision where the pull changes the pick, with both picks in its position",
+        () => {
+            const spec = gameOnSide("playbook");
+            const outcome = playPairedGame(spec, FOCUS, "with", firstCandidate);
+            const proposed = outcome.decisions.filter(
+                (d) => d.playbook?.outcome === "proposed"
+            );
+            expect(proposed.length).toBe(outcome.decisions.length);
+            const moved = proposed.filter((d) => d.playbook?.moved);
+            expect(moved.length).toBeGreaterThan(0);
+            // Not every proposal moves the pick: some already agreed.
+            expect(moved.length).toBeLessThan(proposed.length);
+            const byId = new Map(
+                outcome.positions.map((p) => [p.positionId, p])
+            );
+            const lowered = moved.filter((d) => d.playbook?.positionId);
+            expect(lowered.length).toBeGreaterThan(0);
+            for (const d of lowered) {
+                const pb = d.playbook!;
+                const position = byId.get(pb.positionId as string);
+                expect(position).toBeDefined();
+                expect(pb.playbookPickIndex).not.toBe(pb.ownPickIndex);
+                expect(position?.botPickIndex).toBe(pb.ownPickIndex);
+                expect(position?.deck).toBe(FOCUS);
+                expect(pb.counterfactualMs).toBeGreaterThanOrEqual(0);
+            }
+            expect(outcome.positions.length).toBe(lowered.length);
+        },
+        GAME_TIMEOUT_MS
+    );
 });
