@@ -205,6 +205,17 @@ export type TriggerHeadIR =
      * searching, whatever it finds; the searcher is "that player".
      */
     | { readonly kind: "library-searched"; readonly scope: "opponents" }
+    /**
+     * CR 121.1 + CR 504.1 — "whenever an opponent draws a card except the
+     * first one they draw in each of their draw steps": an opponent's draw,
+     * the draw step's turn-based draw excepted. The plain draw head ("whenever
+     * an opponent draws a card") is not read here (issue #8494).
+     */
+    | {
+          readonly kind: "card-drawn";
+          readonly scope: "opponents";
+          readonly exceptTurnBasedDraw: true;
+      }
     /** CR 702.174c — "whenever you give a gift". */
     | { readonly kind: "gift-given"; readonly scope: "you" }
     /** CR 700.14 — "whenever you expend N": the mana the controller spent to
@@ -1074,6 +1085,12 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever an opponent searches their library",
         { kind: "library-searched", scope: "opponents" },
     ],
+    // CR 504.1 — "the first one they draw in each of their draw steps" is the
+    // draw step's turn-based draw; every other draw of an opponent's counts.
+    [
+        "whenever an opponent draws a card except the first one they draw in each of their draw steps",
+        { kind: "card-drawn", scope: "opponents", exceptTurnBasedDraw: true },
+    ],
     // CR 702.174c — a gift-paid instant or sorcery of yours, or a gift
     // trigger of a permanent you control, resolving.
     ["whenever you give a gift", { kind: "gift-given", scope: "you" }],
@@ -1579,6 +1596,7 @@ export function headPronounReferent(
         case "spell-cast":
         case "sacrificed":
         case "library-searched":
+        case "card-drawn":
         case "gift-given":
         case "expend":
         case "foraged":

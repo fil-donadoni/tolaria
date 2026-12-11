@@ -38,6 +38,10 @@ export interface DrawTriggerArgs {
     oracleText: string;
     /** Relation between the drawing player and the source controller. */
     scope: DrawTriggerScope;
+    /** CR 504.1 — "except the first one they draw in each of their draw
+     *  steps": the draw step's turn-based draw (`isTurnBasedDrawStepDraw`)
+     *  never fires the trigger; every other draw of the scope does. */
+    exceptTurnBasedDraw?: true;
     /** Optional CR 603.4 check-time predicate, after scope passes. */
     condition?: (
         event: CardDrawnEvent,
@@ -116,6 +120,13 @@ export function drawTrigger(args: DrawTriggerArgs): TriggeredAbility {
         state?: TriggerStateView
     ): boolean => {
         if (!drawScopeMatches(args.scope, event.playerId, self.controllerId)) {
+            return false;
+        }
+        // CR 504.1 — the draw step's turn-based draw is excepted.
+        if (
+            args.exceptTurnBasedDraw === true &&
+            event.isTurnBasedDrawStepDraw
+        ) {
             return false;
         }
         if (args.condition && !args.condition(event, self, state)) return false;
