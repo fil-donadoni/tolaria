@@ -65,6 +65,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // like its per-seat siblings: an admin pinning a post-land-drop main phase
     // must be able to type it, not only capture it.
     landsPlayed: "form-owned",
+    // CR 305.2 / 305.1 — the resolved-effect land-play grant and lock (an
+    // Explore turn, a Turf Wound turn). `form-owned` like `landsPlayed`.
+    extraLandDropsThisTurn: "form-owned",
+    cannotPlayLandsThisTurn: "form-owned",
     // CR 601.2i / 118.9 / 702.40a (issue #3449) — what has already been cast.
     // `form-owned` like every field since issue #3463.
     spellsCastThisTurn: "form-owned",
@@ -422,6 +426,19 @@ export const SCENARIO_SPEC_FIELD_INPUT = {
         kind: "per-seat",
         label: "lands played",
         min: 0,
+        group: "other",
+        section: "this-turn",
+    },
+    extraLandDropsThisTurn: {
+        kind: "per-seat",
+        label: "extra land drops",
+        min: 0,
+        group: "other",
+        section: "this-turn",
+    },
+    cannotPlayLandsThisTurn: {
+        kind: "per-seat-flag",
+        label: "can't play lands",
         group: "other",
         section: "this-turn",
     },

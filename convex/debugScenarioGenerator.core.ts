@@ -184,6 +184,28 @@ export const SCENARIO_JSON_SCHEMA = {
             description:
                 "Lands a player has already played this turn (default 0 each). Set me: 1 when the description says the land drop is spent.",
         },
+        // CR 305.2 / 305.1 — the turn-scoped land-play grant and lock a
+        // resolved spell leaves behind (Explore, Turf Wound).
+        extraLandDropsThisTurn: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+                me: { type: "integer" },
+                opp: { type: "integer" },
+            },
+            description:
+                "Extra land plays a resolved spell granted a player for the rest of this turn (default 0 each). Set me: 1 when the description says an Explore-style 'play an additional land this turn' already resolved; never for a permanent such as Exploration.",
+        },
+        cannotPlayLandsThisTurn: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+                me: { type: "boolean" },
+                opp: { type: "boolean" },
+            },
+            description:
+                "Whether a player can't play lands this turn because a resolved spell said so (default false).",
+        },
         // CR 601.2i / 118.9 / 702.40a (issue #3449) — a description that says
         // "you have already cast a spell this turn" or "storm count is three"
         // is a real board, and these are the only fields that can hold it.
@@ -553,7 +575,8 @@ export function buildScenarioSystemPrompt(
         "  `artifactDamageToPlayerThisTurn`, `lifeGainedThisTurn`,",
         "  `deathsThisTurn`, `permanentsToGraveyardThisTurn`, `creatureAttackedThisTurn`,",
         "  `qualifyingActionThisTurn`, `qualifyingActionLastTurn`,",
-        "  `hiddenHand`, `turnsTaken`, `revolt` and `landfall`: emit them",
+        "  `hiddenHand`, `turnsTaken`, `revolt`, `landfall`,",
+        "  `extraLandDropsThisTurn` and `cannotPlayLandsThisTurn`: emit them",
         "  ONLY when the description",
         "  actually calls for them, never as decoration. An",
         "  explicit 0 is a CLAIM, not a default — `stormCount: 0` says",

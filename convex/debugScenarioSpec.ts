@@ -1043,6 +1043,28 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.number()),
         })
     ),
+    // CR 305.2 / 514.2 — extra land plays a RESOLVED effect granted this
+    // seat for the rest of the turn (Explore, the `grantExtraLandDrops` Op),
+    // summed per seat. Permanent-based grants (Exploration, Fastbond) are not
+    // carried here: they are read live off the rebuilt battlefield. Without it
+    // a position after Explore resolved rebuilds with one drop, and a second
+    // land play the Bot was weighing is no longer a candidate.
+    extraLandDropsThisTurn: v.optional(
+        v.object({
+            me: v.optional(v.number()),
+            opp: v.optional(v.number()),
+        })
+    ),
+    // CR 305.1 / 101.2 / 514.2 — a "can't play lands this turn" restriction
+    // on this seat (Turf Wound, the `restrictLandPlay` Op). The "can't" beats
+    // any extra-drop allowance, so a rebuild without it offers land plays the
+    // seat did not have.
+    cannotPlayLandsThisTurn: v.optional(
+        v.object({
+            me: v.optional(v.boolean()),
+            opp: v.optional(v.boolean()),
+        })
+    ),
     // CR 601.2i / 702.40a / 118.9 (issue #3449, PRD #3397) — what has already
     // been CAST, the three tallies a rebuilt position otherwise opens at zero.
     // Per-seat and both-optional, the same shape as `poison`/`life`/
@@ -1873,6 +1895,16 @@ export type ScenarioSpec = {
      *  spec written before this field keeps rebuilding a board with the land
      *  drop available. */
     landsPlayed?: { me?: number; opp?: number };
+    /** CR 305.2 / 514.2 — extra land plays a resolved effect granted this
+     *  seat for the rest of the turn (`GameState.extraLandDropsThisTurn`,
+     *  summed per seat). Omitted means none: the builder clears the engine
+     *  list, so a spec written before this field rebuilds the one-drop turn
+     *  it always did. */
+    extraLandDropsThisTurn?: { me?: number; opp?: number };
+    /** CR 305.1 / 101.2 / 514.2 — this seat can't play lands this turn
+     *  (`GameState.cannotPlayLandsThisTurn`). Cleared by the builder like
+     *  the extra drops, so omitted means "no restriction". */
+    cannotPlayLandsThisTurn?: { me?: boolean; opp?: boolean };
     /** CR 601.2i (issue #3449) — spells THIS SEAT has cast during the current
      *  turn (`PlayerState.spellsCastThisTurn`, the per-player counterpart of
      *  the storm tally): what a "whenever you cast your second spell each
@@ -3445,6 +3477,12 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         set(landsPlayed, "opp", pickNumber(raw.landsPlayed.opp));
         spec.landsPlayed = landsPlayed;
     }
+    if (isRecord(raw.extraLandDropsThisTurn)) {
+        const pair: { me?: number; opp?: number } = {};
+        set(pair, "me", pickNumber(raw.extraLandDropsThisTurn.me));
+        set(pair, "opp", pickNumber(raw.extraLandDropsThisTurn.opp));
+        spec.extraLandDropsThisTurn = pair;
+    }
     if (isRecord(raw.spellsCastThisTurn)) {
         const pair: { me?: number; opp?: number } = {};
         set(pair, "me", pickNumber(raw.spellsCastThisTurn.me));
@@ -3496,6 +3534,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         "qualifyingActionLastTurn",
         "revolt",
         "landfall",
+        "cannotPlayLandsThisTurn",
     ] as const) {
         const rawPair = raw[key];
         if (!isRecord(rawPair)) continue;

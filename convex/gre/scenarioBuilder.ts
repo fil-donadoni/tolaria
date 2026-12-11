@@ -749,6 +749,14 @@ export function buildStateFromScenario(
     // post-land-drop main-phase decision be captured at all.
     p1.landsPlayedThisTurn = undefined;
     p2.landsPlayedThisTurn = undefined;
+    // CR 305.2 / 305.1 / 514.2 — the GAME-level land-play grants and locks a
+    // resolved effect left for the rest of the turn (Explore, Turf Wound) go
+    // with the drop tally: `debugSetupScenario` rebuilds onto the LIVE game,
+    // so without this clear a position the spec describes as an ordinary
+    // one-drop turn would inherit that game's extra drop. Re-seeded below
+    // from `spec.extraLandDropsThisTurn` / `spec.cannotPlayLandsThisTurn`.
+    state.extraLandDropsThisTurn = undefined;
+    state.cannotPlayLandsThisTurn = undefined;
     // CR 106.4 (issue #3460) — floating mana joins the per-turn family above,
     // and it is the member with the shortest life of all: "each player's mana
     // pool empties at the end of each step and phase". A scenario places a
@@ -1802,6 +1810,32 @@ export function buildStateFromScenario(
         if (spec.landsPlayed.opp) {
             p2.landsPlayedThisTurn = spec.landsPlayed.opp;
         }
+    }
+
+    // Seed the turn-scoped land-play grants and locks (CR 305.2 / 305.1 /
+    // 101.2), in the engine's own shapes: one `{ playerId, count }` grant per
+    // seat — `getExtraLandDrops` sums the list, so a captured seat's several
+    // grants collapse to their total without changing the limit — and the
+    // locked seats' ids. `> 0` like the per-seat tallies: a non-positive
+    // grant is not one `grantExtraLandDrops` (positive counts only) produces.
+    // The lock is its own conjunct of land-play legality, beaten by nothing
+    // (CR 101.2), so it is seeded whatever the grant says.
+    if (spec.extraLandDropsThisTurn) {
+        const grants: { playerId: string; count: number }[] = [];
+        const { me: meExtra, opp: oppExtra } = spec.extraLandDropsThisTurn;
+        if (meExtra && meExtra > 0) {
+            grants.push({ playerId: p1.id, count: meExtra });
+        }
+        if (oppExtra && oppExtra > 0) {
+            grants.push({ playerId: p2.id, count: oppExtra });
+        }
+        if (grants.length > 0) state.extraLandDropsThisTurn = grants;
+    }
+    if (spec.cannotPlayLandsThisTurn) {
+        const locked: string[] = [];
+        if (spec.cannotPlayLandsThisTurn.me) locked.push(p1.id);
+        if (spec.cannotPlayLandsThisTurn.opp) locked.push(p2.id);
+        if (locked.length > 0) state.cannotPlayLandsThisTurn = locked;
     }
 
     // Seed floating mana (CR 106.4 / 106.6, issue #3460, PRD #3397). Mana is
@@ -7145,6 +7179,33 @@ export function specFromState(
         if (opp.landsPlayedThisTurn) {
             spec.landsPlayed.opp = opp.landsPlayedThisTurn;
         }
+    }
+    // CR 305.2 / 305.1 — the resolved-effect land-play grants and locks,
+    // omitted when empty like `landsPlayed`: the builder clears both, so an
+    // absence round-trips. The grants are summed per seat (the limit reads
+    // their sum); permanent-based grants are not here at all, they are read
+    // live off the rebuilt battlefield.
+    const extraDropsOf = (playerId: string): number => {
+        let total = 0;
+        const grants = state.extraLandDropsThisTurn ?? [];
+        for (let i = 0; i < grants.length; i++) {
+            if (grants[i].playerId === playerId) total += grants[i].count;
+        }
+        return total;
+    };
+    const meExtraDrops = extraDropsOf(me.id);
+    const oppExtraDrops = extraDropsOf(opp.id);
+    if (meExtraDrops > 0 || oppExtraDrops > 0) {
+        spec.extraLandDropsThisTurn = {};
+        if (meExtraDrops > 0) spec.extraLandDropsThisTurn.me = meExtraDrops;
+        if (oppExtraDrops > 0) spec.extraLandDropsThisTurn.opp = oppExtraDrops;
+    }
+    const meLocked = state.cannotPlayLandsThisTurn?.includes(me.id) ?? false;
+    const oppLocked = state.cannotPlayLandsThisTurn?.includes(opp.id) ?? false;
+    if (meLocked || oppLocked) {
+        spec.cannotPlayLandsThisTurn = {};
+        if (meLocked) spec.cannotPlayLandsThisTurn.me = true;
+        if (oppLocked) spec.cannotPlayLandsThisTurn.opp = true;
     }
 
     // CR 508.1c / 207.2c (issue #3450) — the three FLAGS, omitted when

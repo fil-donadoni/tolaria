@@ -275,8 +275,11 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     recipientPreventionShields: PENDING,
     cannotCastSpellsThisTurn: PENDING,
     cannotActivateAbilitiesThisTurn: PENDING,
-    cannotPlayLandsThisTurn: PENDING,
-    extraLandDropsThisTurn: PENDING,
+    // CR 305.2 / 305.1 — lowered into the spec's per-seat
+    // `extraLandDropsThisTurn` / `cannotPlayLandsThisTurn` and rebuilt from
+    // them, so a decision after Explore resolved is judged, not refused.
+    cannotPlayLandsThisTurn: LOWERED,
+    extraLandDropsThisTurn: LOWERED,
     outsideGamePlaysThisTurn: PENDING,
     skipDrawStepThisTurn: PENDING,
     graveyardPlayPermissionThisTurn: PENDING,

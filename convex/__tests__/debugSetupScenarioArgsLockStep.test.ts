@@ -150,6 +150,8 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             experience: { me: 1 },
             energy: { me: 1 },
             landsPlayed: { me: 1 },
+            extraLandDropsThisTurn: { me: 1 },
+            cannotPlayLandsThisTurn: { opp: true },
             spellsCastThisTurn: { me: 1 },
             spellsCastThisGame: { me: 1 },
             stormCount: 1,
