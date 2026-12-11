@@ -774,6 +774,20 @@ Ciclo: `waiting` → `pregame` (coin toss + play/draw, CR 103.2-103.4) → `play
 
 Anche una partita singola è un Match `bestOf: 1`. Non esiste il Game orfano.
 
+**Il Sideboarding del Bot** (vs-AI Bo3, PRD issue #12020,
+`convex/botSideboarding.ts`): il save di fine Game che porta il Match in
+`sideboarding` schedula un'azione con le carte che il seat umano ha mostrato al
+Bot in quella Game. L'azione unisce le prove dei Game precedenti, riconosce il
+mazzo avversario fra le liste Modern registrate (`gre/ai/opponentDeck.ts`),
+chiede al servizio del Playbook il Sideboarding Plan della coppia, lo scambia
+con la stessa validazione di un giocatore (`applySideboard`) e mette il seat
+del Bot ready. Mazzo sconosciuto, nessun piano, piano che non entra o servizio
+assente: il Maindeck resta. Il `setReady` dell'umano mette ancora ready anche
+il Bot, quindi il Match non aspetta mai l'azione (una risposta tardiva è
+registrata `late`). Ogni passo scrive una riga `botSideboardings` (mazzo
+riconosciuto, esito, piano in vigore): è lì che l'owner legge cosa ha creduto
+il Bot.
+
 ### 8.2 Deck e Format
 
 **Format** (ADR 0036) — `convex/formats.ts`. Cinque: `freeform`, `alpha-40`,

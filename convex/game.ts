@@ -1,4 +1,5 @@
 import { concludeEventMembers } from "./limitedEventMemberStore";
+import { scheduleBotSideboarding } from "./botSideboarding";
 import { ConvexError, v, type GenericId, type Infer } from "convex/values";
 import { findOutsideGamePlayable } from "./gre/outsideGame";
 import type { GenericMutationCtx } from "convex/server";
@@ -1086,6 +1087,9 @@ export async function finalizeGameOver(
         ...(await carryMatchClock(ctx, gameId, match, patch.status, now)),
         updatedAt: now,
     });
+    // A vs-AI Match between Games: the Bot does its own Sideboarding
+    // (`convex/botSideboarding.ts`) from the cards it was shown in this Game.
+    await scheduleBotSideboarding(ctx, match, patch.status, state);
     // Limited Event round pairing (issue #1645): a normal win and a concede
     // both land here, so this is where a played pairing's result is recorded.
     // A no-op unless the patch actually FINISHED the Match (a Bo3 routing to
