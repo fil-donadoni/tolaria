@@ -18,18 +18,29 @@ import {
 import {
     classifyStackObject,
     droppedMessageClass,
+    fieldFamily,
     formatLoweringReport,
     isTriggerBlocker,
     LoweringSweepTally,
+    mergeLoweringReports,
     observeDecision,
+    refusalCauses,
+    roundRobinPairings,
     runLoweringSweep,
     type DecisionObservation,
     type LoweringSweepConfig,
+    type LoweringSweepReport,
 } from "./loweringSweep";
 import { VERDICT_REFUSAL_KINDS } from "@convex/gre/ai/verdicts/lowering";
+import {
+    CARD_STATE_DISPOSITIONS,
+    GAME_STATE_DISPOSITIONS,
+    PLAYER_STATE_DISPOSITIONS,
+} from "@convex/gre/loweringDispositions";
 import { makeInstance } from "@convex/cards/__tests__/setup.helper";
 import { buildBladeState } from "@convex/gre/ai/blade/runner";
 import type { StackItem } from "@convex/gre";
+import { deckIdToPlayerInput, modernPresetIds } from "./decks";
 
 describe("lowering sweep: dropped-message classes (issue #3461)", () => {
     it("collapses the interpolations two decisions differ by", () => {
@@ -252,9 +263,8 @@ describe("lowering sweep: stack composition (issue #3456)", () => {
         tally.add(observation);
         tally.add({ ...observation, stackBlockers: ["isCopy"] });
         const report = tally.report({
-            deckA: "a",
-            deckB: "b",
-            games: 0,
+            pairings: [{ deckA: "a", deckB: "b" }],
+            gamesPerPairing: 0,
             seed: 1,
             iterations: 1,
         });
@@ -331,6 +341,7 @@ describe("lowering sweep: every refusal kind has a counter (issue #3514)", () =>
         // time it fires (PR review, issue #3461) — so every kind fires once.
         const quiet: DecisionObservation = {
             refusal: null,
+            refusalCauses: [],
             droppedClasses: [],
             residue: { card: [], player: [], game: [] },
             stack: null,
@@ -342,9 +353,8 @@ describe("lowering sweep: every refusal kind has a counter (issue #3514)", () =>
             tally.add({ ...quiet, refusal: kind });
         }
         const report = tally.report({
-            deckA: "a",
-            deckB: "b",
-            games: 0,
+            pairings: [{ deckA: "a", deckB: "b" }],
+            gamesPerPairing: 0,
             seed: 1,
             iterations: 1,
         });
@@ -359,25 +369,209 @@ describe("lowering sweep: every refusal kind has a counter (issue #3514)", () =>
     });
 });
 
+describe("lowering sweep: modern round-robin (issue #11511)", () => {
+    it("seats every modern preset by its slug, whole", () => {
+        const ids = modernPresetIds();
+        expect(ids).toHaveLength(11);
+        for (const id of ids) {
+            const seat = deckIdToPlayerInput(id, 0, "A");
+            expect(seat.deck.id).toBe(id);
+            expect(seat.deck.format).toBe("modern");
+            // 60, or Eldrazi Tron's legal 61: a list that lost a card to the
+            // name resolution would be seated short, never refused.
+            expect(seat.deck.cards.length).toBeGreaterThanOrEqual(60);
+        }
+        expect(() => deckIdToPlayerInput("no-such-deck", 0, "A")).toThrow(
+            /Unknown deck "no-such-deck"/
+        );
+    });
+
+    it("pairs every unordered pair once, no mirror", () => {
+        const pairings = roundRobinPairings(modernPresetIds());
+        expect(pairings).toHaveLength(55);
+        const keys = new Set(
+            pairings.map((p) => [p.deckA, p.deckB].sort().join("|"))
+        );
+        expect(keys.size).toBe(55);
+        expect(pairings.some((p) => p.deckA === p.deckB)).toBe(false);
+        expect(roundRobinPairings(["a", "b", "c"])).toEqual([
+            { deckA: "a", deckB: "b" },
+            { deckA: "a", deckB: "c" },
+            { deckA: "b", deckB: "c" },
+        ]);
+        expect(() => roundRobinPairings(["a", "a"])).toThrow(/twice/);
+    });
+
+    it("names the fields behind state-not-captured, by scope", () => {
+        const causes = refusalCauses(
+            {
+                ok: false,
+                kind: "state-not-captured",
+                error: "this position carries state the scenario spec cannot express — …",
+                dropped: [],
+            },
+            [
+                { where: "game state", field: "preventionEffects" },
+                { where: "opp", field: "grantedAbilities" },
+                { where: "Grizzly Bears (me)", field: "regenerationShields" },
+                { where: "Llanowar Elves (opp)", field: "regenerationShields" },
+            ]
+        );
+        expect(causes).toEqual([
+            "preventionEffects (game)",
+            "grantedAbilities (player)",
+            "regenerationShields (card)",
+        ]);
+    });
+
+    it("classes a different decision by the verb it lost, not the card", () => {
+        const differs = (difference: string) =>
+            refusalCauses(
+                {
+                    ok: false,
+                    kind: "different-decision",
+                    error: `the rebuilt position offers a different decision (${difference}) — this one cannot be captured as a scenario`,
+                    dropped: [],
+                },
+                []
+            );
+        const boltLost = differs(
+            `the Bot had "cast Lightning Bolt → Grizzly Bears" and the rebuild does not`
+        );
+        expect(boltLost).toEqual(
+            differs(`the Bot had "cast Counterspell" and the rebuild does not`)
+        );
+        expect(boltLost).not.toEqual(
+            differs(
+                `the Bot had "activate Mishra's Factory" and the rebuild does not`
+            )
+        );
+        expect(boltLost[0]).toContain("<cast …>");
+    });
+
+    it("counts a stack refusal by blocker field and a combat refusal by note class", () => {
+        expect(
+            refusalCauses(
+                {
+                    ok: false,
+                    kind: "stack-not-lowerable",
+                    error: "the stack could not be declared in the scenario — …",
+                    dropped: [],
+                    blockers: [
+                        { item: "opp Impulse spell", field: "isCopy" },
+                        { item: "me Shock spell", field: "isCopy" },
+                    ],
+                },
+                []
+            )
+        ).toEqual(["isCopy"]);
+        expect(
+            refusalCauses(
+                {
+                    ok: false,
+                    kind: "combat-not-captured",
+                    error: "this decision's combat did not survive the lowering (1 fact(s)) — …",
+                    dropped: [
+                        "combat: 2 attacker(s) — not lowered",
+                        "stack: 1 item(s) — unrelated",
+                    ],
+                },
+                []
+            )
+        ).toEqual(["combat: N attacker(…) — not lowered"]);
+    });
+
+    it("ranks field families, every field under one", () => {
+        const tally = new LoweringSweepTally();
+        const refused = (fields: string[]): DecisionObservation => ({
+            refusal: "state-not-captured",
+            refusalCauses: fields,
+            droppedClasses: [],
+            residue: { card: [], player: [], game: [] },
+            stack: null,
+            stackPayload: [],
+            stackBlockers: [],
+        });
+        tally.add(
+            refused(["preventionEffects (game)", "regenerationShields (card)"])
+        );
+        tally.add(refused(["delayedTriggers (game)"]));
+        tally.add(refused(["preventionEffects (game)"]));
+        const report = tally.report({
+            pairings: [{ deckA: "a", deckB: "b" }],
+            gamesPerPairing: 0,
+            seed: 1,
+            iterations: 1,
+        });
+        const prevention = fieldFamily("preventionEffects");
+        expect(fieldFamily("regenerationShields")).toBe(prevention);
+        // Two fields of one family on one decision count that decision once.
+        expect(report.notCapturedFamilies[0]).toEqual({
+            label: prevention,
+            decisions: 2,
+            fields: [
+                { label: "preventionEffects (game)", decisions: 2 },
+                { label: "regenerationShields (card)", decisions: 1 },
+            ],
+        });
+        expect(report.notCapturedFamilies[1].label).toBe(
+            fieldFamily("delayedTriggers")
+        );
+        expect(report.refusalCauses["state-not-captured"]).toHaveLength(3);
+        expect(formatLoweringReport(report)).toContain("STATE NOT CAPTURED");
+    });
+
+    it("files every inexpressible field the tables declare under a named family", () => {
+        // A field no rule reaches ranks under "other": allowed, but today's
+        // tables should not need it, or the family table reads as one row.
+        const inexpressible = [
+            GAME_STATE_DISPOSITIONS,
+            PLAYER_STATE_DISPOSITIONS,
+            CARD_STATE_DISPOSITIONS,
+        ].flatMap((table) =>
+            Object.entries(table)
+                .filter(([, d]) => d.kind === "inexpressible")
+                .map(([field]) => field)
+        );
+        expect(inexpressible.length).toBeGreaterThan(0);
+        expect(inexpressible.filter((f) => fieldFamily(f) === "other")).toEqual(
+            []
+        );
+    });
+});
+
 describe("lowering sweep: determinism (issue #3461)", () => {
-    it("prints the same table for the same seeds", () => {
+    it("prints the same table for the same seeds, over a round-robin (issue #11511)", () => {
+        // Three decks, one a modern preset seated by slug: three pairings, so
+        // the per-pairing rows and the cause tables are inside the equality.
         const config: LoweringSweepConfig = {
-            deckA: "mono-red-burn",
-            deckB: "mono-red-burn",
-            games: 1,
+            pairings: roundRobinPairings([
+                "mono-red-burn",
+                "boros-burn",
+                "channel-fireball",
+            ]),
+            gamesPerPairing: 1,
             seed: 4242,
             iterations: 4,
         };
+        // The second run is SHARDED — two slices, merged — so the one equality
+        // proves both that the seeds fix the table and that a parallel run
+        // adds back up to it.
         const first = runLoweringSweep(config);
-        const second = runLoweringSweep(config);
+        const second = mergeLoweringReports([
+            runLoweringSweep(config, { index: 1, count: 2 }),
+            runLoweringSweep(config, { index: 0, count: 2 }),
+        ]);
         expect(formatLoweringReport(second)).toBe(formatLoweringReport(first));
         // A sweep that observed nothing would pass the equality above while
         // measuring nothing at all.
+        expect(first.pairings.map((p) => p.games)).toEqual([1, 1, 1]);
+        expect(first.pairings.every((p) => p.decisions > 0)).toBe(true);
         expect(first.decisions).toBeGreaterThan(0);
         expect(first.judgeable + sumRefusals(first.refusals)).toBe(
             first.decisions
         );
-    }, 300_000);
+    }, 600_000);
 });
 
 function sumRefusals(refusals: Record<string, number>): number {
@@ -392,32 +586,89 @@ const RUN = ENV.LOWERING_SWEEP === "1";
 
 describe.runIf(RUN)("lowering sweep (runner)", () => {
     it("sweeps N deterministic games and prints the ranked table", async () => {
-        const config: LoweringSweepConfig = {
-            deckA: ENV.LOWERING_SWEEP_DECK_A ?? "mono-red-burn",
-            deckB: ENV.LOWERING_SWEEP_DECK_B ?? "channel-fireball",
-            games: Number(ENV.LOWERING_SWEEP_GAMES ?? "6"),
-            seed: Number(ENV.LOWERING_SWEEP_SEED ?? "1"),
-            iterations: Number(ENV.LOWERING_SWEEP_ITER ?? "60"),
-        };
-        const report = runLoweringSweep(config);
-        const table = formatLoweringReport(report);
-        // The table is the deliverable, and vitest's reporter does not reliably
-        // surface a multi-line console log from a `bot-dom` test (the same
-        // reason `decisionCorpus.bot.test.ts` writes a file): default to one,
-        // next to the repo, and say where it went. The src tsconfig is
-        // browser-typed, hence the non-literal dynamic import — it defeats TS
-        // module resolution the way the globalThis ENV read above does, and
-        // resolves fine at runtime.
-        const outPath =
-            ENV.LOWERING_SWEEP_OUT ?? "ladder-runs/lowering-sweep.txt";
+        // The src tsconfig is browser-typed, hence the non-literal dynamic
+        // import — it defeats TS module resolution the way the globalThis ENV
+        // read above does, and resolves fine at runtime.
         const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
+            readFileSync: (p: string, e: "utf8") => string;
             writeFileSync: (p: string, d: string) => void;
             mkdirSync: (p: string, o: { recursive: boolean }) => void;
         };
-        const dir = outPath.slice(0, outPath.lastIndexOf("/"));
-        if (dir) fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(outPath, table + "\n");
-        console.log(`lowering sweep → ${outPath}`);
-        expect(report.decisions).toBeGreaterThan(0);
-    }, 3_600_000);
+        const write = (path: string, data: string) => {
+            const dir = path.slice(0, path.lastIndexOf("/"));
+            if (dir) fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path, data);
+            console.log(`lowering sweep → ${path}`);
+        };
+        // The table is the deliverable, and vitest's reporter does not reliably
+        // surface a multi-line console log from a `bot-dom` test (the same
+        // reason `decisionCorpus.bot.test.ts` writes a file): default to one,
+        // next to the repo, and say where it went.
+        const outPath =
+            ENV.LOWERING_SWEEP_OUT ?? "ladder-runs/lowering-sweep.txt";
+
+        // MERGE mode: `LOWERING_SWEEP_MERGE` names the shard files (comma
+        // list) a parallel run wrote; their sum is the whole run's table, and
+        // its wall time is the slowest shard's.
+        const merge = ENV.LOWERING_SWEEP_MERGE;
+        if (merge) {
+            const shards = merge.split(",").map(
+                (path) =>
+                    JSON.parse(fs.readFileSync(path.trim(), "utf8")) as {
+                        report: LoweringSweepReport;
+                        wallSeconds: number;
+                    }
+            );
+            const report = mergeLoweringReports(shards.map((s) => s.report));
+            const wall = Math.max(...shards.map((s) => s.wallSeconds));
+            write(
+                outPath,
+                `${formatLoweringReport(report)}\nwall time: ${wall} s (${shards.length} shard(s) in parallel)\n`
+            );
+            expect(report.decisions).toBeGreaterThan(0);
+            return;
+        }
+
+        // `LOWERING_SWEEP_ROUND_ROBIN=modern` plays every unordered pairing of
+        // the modern presets; a comma list plays every pairing of those ids;
+        // unset, the one DECK_A / DECK_B matchup.
+        const roundRobin = ENV.LOWERING_SWEEP_ROUND_ROBIN;
+        const config: LoweringSweepConfig = {
+            pairings: roundRobin
+                ? roundRobinPairings(
+                      roundRobin === "modern"
+                          ? modernPresetIds()
+                          : roundRobin.split(",").map((id) => id.trim())
+                  )
+                : [
+                      {
+                          deckA: ENV.LOWERING_SWEEP_DECK_A ?? "mono-red-burn",
+                          deckB:
+                              ENV.LOWERING_SWEEP_DECK_B ?? "channel-fireball",
+                      },
+                  ],
+            gamesPerPairing: Number(ENV.LOWERING_SWEEP_GAMES ?? "6"),
+            seed: Number(ENV.LOWERING_SWEEP_SEED ?? "1"),
+            iterations: Number(ENV.LOWERING_SWEEP_ITER ?? "60"),
+        };
+        // `LOWERING_SWEEP_SHARD=i/n` plays pairing p only when p % n === i and
+        // writes the REPORT (JSON) instead of the table, for MERGE mode.
+        const shardSpec = ENV.LOWERING_SWEEP_SHARD;
+        const [index, count] = (shardSpec ?? "0/1").split("/").map(Number);
+        // Wall time is REPORTED beside the table, never inside it: the table is
+        // the deterministic part, and the clock never steers the run (the
+        // budget is `iterations`).
+        const started = Date.now();
+        const report = runLoweringSweep(config, { index, count });
+        const wallSeconds = Math.round((Date.now() - started) / 1000);
+        if (shardSpec) {
+            write(outPath, JSON.stringify({ report, wallSeconds }) + "\n");
+        } else {
+            write(
+                outPath,
+                `${formatLoweringReport(report)}\nwall time: ${wallSeconds} s\n`
+            );
+        }
+        expect(report.games).toBeGreaterThanOrEqual(0);
+    }, 86_400_000);
 });
