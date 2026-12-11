@@ -78,11 +78,12 @@ export default function MatchSetupFlow({
     // remembered setup until the first answer, which carries it into `stored`.
     const entryDeck =
         entryDeckId && !entryApplied ? selectPreset(decks, entryDeckId) : null;
-    const setup = reconcileSetup(
-        entryDeck ? setupForDeck(stored, entryDeck, decks) : stored,
-        decks,
-        openGames
-    );
+    // Reconcile first: a join whose table has since closed loses its format,
+    // and the deck must be applied against what is still true.
+    const reconciled = reconcileSetup(stored, decks, openGames);
+    const setup = entryDeck
+        ? setupForDeck(reconciled, entryDeck, decks)
+        : reconciled;
     const request = startRequest(setup, decks, user.nickname);
 
     // `imported` is a deck the strict import just saved: it is admitted here
@@ -114,7 +115,12 @@ export default function MatchSetupFlow({
                 canStart={request !== null && !activeGame}
                 busy={busy}
                 error={error}
-                onStart={() => void start(setup, request, user._id)}
+                onStart={() => {
+                    // The entry-applied setup reaches storage here when no
+                    // answer did, so Last Match shows what was just played.
+                    saveSetup(setup);
+                    void start(setup, request, user._id);
+                }}
             />
         </>
     );

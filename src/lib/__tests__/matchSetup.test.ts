@@ -808,4 +808,16 @@ describe("setupForDeck — a deck page's Play (issue #12080)", () => {
         expect(kept.opponent).toBe("join");
         expect(kept.myDeckId).toBe("burn");
     });
+
+    it("a join whose table has closed loses the join, not the deck", () => {
+        const joined = setup({
+            mode: "arena",
+            opponent: "join",
+            joinTableId: "t1",
+            joinTableFormat: "premodern",
+        });
+        const next = setupForDeck(reconcileSetup(joined, all, []), burn, all);
+        expect(next.opponent).toBeNull();
+        expect(next.myDeckId).toBe("burn");
+    });
 });
