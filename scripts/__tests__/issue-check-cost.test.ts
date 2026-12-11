@@ -1,6 +1,7 @@
 // Issue check cost (issue #12059, ADR 0156 Amendment X).
 import { describe, expect, it } from "vitest";
 import { classifyPath } from "../check-lane";
+import { normalizePath } from "../lib/queue-plan";
 import {
     issueCheckCost,
     labelCheckCost,
@@ -88,5 +89,30 @@ describe("the classifier is imported, not re-implemented", () => {
     it("skin glob maps the same both ways", () => {
         expect(classifyPath("src/**")).toBe("skin");
         expect(pathCheckCost("src/**").weight).toBe(3);
+    });
+});
+
+describe("normalised Target files, as queue:plan hands them over", () => {
+    const viaPlanner = (raw: string) =>
+        pathCheckCost(normalizePath(raw)).weight;
+    it.each([
+        ["src/lib/**", 3],
+        ["src/components/ui/*", 3],
+        ["src/components/game/", 3],
+        ["convex/gre/ai/**", 3],
+        ["src/lib/ai/**", 3],
+        ["src/**", 3],
+        ["scripts/lib/queue-plan.ts", 2],
+        ["docs/guides/x.md", 1],
+    ] as const)("%s → %i", (raw, weight) => {
+        expect(viaPlanner(raw)).toBe(weight);
+    });
+});
+
+describe("several area labels", () => {
+    it("the heaviest label wins", () => {
+        expect(labelCheckCost(["area:docs", "area:ui-ux"]).weight).toBe(3);
+        expect(labelCheckCost(["area:docs", "area:workflow"]).weight).toBe(2);
+        expect(labelCheckCost(["area:docs"]).weight).toBe(1);
     });
 });

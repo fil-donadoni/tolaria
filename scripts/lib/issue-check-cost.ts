@@ -34,7 +34,9 @@ const HEAVY_AREA_LABELS: ReadonlySet<string> = new Set([
 
 /** The weight one Target-files glob brings, with the reason. */
 export function pathCheckCost(path: string): IssueCheckCost {
-    if (matchesBotGlob(path)) {
+    // `queue:plan` hands over NORMALISED paths: a trailing `/**` or `/` is
+    // already stripped, so a bare directory stands for its whole subtree.
+    if (matchesBotGlob(path) || matchesBotGlob(`${path}/**`)) {
         return { weight: 3, why: `${path} (Bot glob)` };
     }
     const cls = classifyPath(path);
@@ -49,10 +51,11 @@ export function pathCheckCost(path: string): IssueCheckCost {
             return { weight: 3, why: `${path} (full)` };
         case "skin": {
             // A wildcard names files we cannot read: it may reach layout.
-            if (/[*?{]/.test(path)) {
+            const base = path.slice(path.lastIndexOf("/") + 1);
+            if (/[*?{]/.test(path) || !base.includes(".")) {
                 return {
                     weight: 3,
-                    why: `${path} (skin glob, may reach layout)`,
+                    why: `${path} (skin glob or directory, may reach layout)`,
                 };
             }
             const owed = owedByPath(path);
@@ -65,12 +68,13 @@ export function pathCheckCost(path: string): IssueCheckCost {
 
 /** The weight an `area:*` label alone implies. */
 export function labelCheckCost(labels: readonly string[]): IssueCheckCost {
-    const area = labels.find((l) => l.startsWith("area:"));
-    if (area === "area:docs") return { weight: 1, why: area };
-    if (area !== undefined && HEAVY_AREA_LABELS.has(area)) {
-        return { weight: 3, why: area };
-    }
-    return { weight: 2, why: area ?? "no area label" };
+    const areas = labels.filter((l) => l.startsWith("area:"));
+    const heavy = areas.find((l) => HEAVY_AREA_LABELS.has(l));
+    if (heavy !== undefined) return { weight: 3, why: heavy };
+    const other = areas.find((l) => l !== "area:docs");
+    if (other !== undefined) return { weight: 2, why: other };
+    if (areas.length > 0) return { weight: 1, why: areas[0] };
+    return { weight: 2, why: "no area label" };
 }
 
 /** The heaviest declared file wins; no readable files → the area label. */
