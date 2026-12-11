@@ -314,7 +314,8 @@ export function inferenceVocabulary(): TriggerHead[] {
                 scope,
                 ...(combat ? { combat } : {}),
             });
-    out.push({ kind: "life-gained", scope: "you" });
+    for (const scope of ["your", "opponents", "each"])
+        out.push({ kind: "life-gained", scope });
     for (const graveyard of ["any", "yours", "opponents"])
         for (const excludeSelf of [undefined, true])
             out.push({

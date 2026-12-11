@@ -133,7 +133,7 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
                     {
                         id: "ajani-s-pridemate-trigger",
                         oracleText: AJANIS_PRIDEMATE.oracleText,
-                        head: { kind: "life-gained", scope: "you" },
+                        head: { kind: "life-gained", scope: "your" },
                         effects: [
                             {
                                 op: "counters",
@@ -165,7 +165,7 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
                     {
                         id: "sanguine-bond-trigger",
                         oracleText: SANGUINE_BOND.oracleText,
-                        head: { kind: "life-gained", scope: "you" },
+                        head: { kind: "life-gained", scope: "your" },
                         targetRequirement: {
                             type: "player",
                             count: 1,
@@ -203,7 +203,7 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
                         oracleText: text,
                         head: {
                             kind: "life-gained-or-lost",
-                            scope: "you",
+                            scope: "your",
                             duringYourTurn: true,
                         },
                         effects: [
@@ -401,7 +401,7 @@ function descriptor(over: Partial<TriggerDescriptor>): TriggerDescriptor {
     return {
         id: "probe",
         oracleText: "probe",
-        head: { kind: "life-gained", scope: "you" },
+        head: { kind: "life-gained", scope: "your" },
         effects: [],
         ...over,
     } as TriggerDescriptor;
@@ -428,7 +428,7 @@ describe("the rebuilt life-change triggers (CR 119.9, CR 603.2)", () => {
             descriptor({
                 head: {
                     kind: "life-gained-or-lost",
-                    scope: "you",
+                    scope: "your",
                     duringYourTurn: true,
                 },
                 maxTriggersPerTurn: 1,

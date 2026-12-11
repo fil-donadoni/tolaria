@@ -110,6 +110,26 @@ export function resolvePhaseScope(
     return null;
 }
 
+// ─── Player relation (life-loss / life-gain triggers) ────────────────────────
+
+/** CR 102.2 — the player whose event fires a player-anchored trigger,
+ *  relative to the source's controller: "you" (`your`), "an opponent"
+ *  (`opponents`), "a player" (`each`). */
+export type PlayerRelationScope = "your" | "each" | "opponents";
+
+/** True iff `playerId` stands in `scope`'s relation to the source's
+ *  controller (CR 102.2 — every player other than the controller is an
+ *  opponent, two-player). */
+export function matchesPlayerRelation(
+    scope: PlayerRelationScope,
+    playerId: string,
+    controllerId: string
+): boolean {
+    if (scope === "your") return playerId === controllerId;
+    if (scope === "opponents") return playerId !== controllerId;
+    return true; // "each"
+}
+
 // ─── Permanent scope (died/entered/left/tapped triggers) ─────────────────────
 
 /** Source-relative scope vocabulary shared by permanent-anchored trigger
