@@ -3016,7 +3016,10 @@ function normalizeStackItem(
             castModeFlags.length > 0 ||
             departureFlags.length > 0 ||
             castExiled !== undefined ||
-            (costSnapshot !== undefined && kind !== "trigger") ||
+            // A trigger's own snapshot, unless its source is a spell on the
+            // stack, whose entry carries it (the builder's own rule).
+            (costSnapshot !== undefined &&
+                (kind !== "trigger" || source?.zone === "stack")) ||
             kickerPayments !== undefined ||
             unkickedCostPayments !== undefined)
     ) {

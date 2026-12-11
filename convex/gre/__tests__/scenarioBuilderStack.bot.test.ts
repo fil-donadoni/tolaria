@@ -1779,6 +1779,28 @@ describe("an evoked permanent and its enter triggers (CR 702.74a / 608.2h, issue
                 stack: [ability],
             })
         ).toThrow(/declaring a cast fact/);
+        // The normalizer drops the same row: kept without the snapshot,
+        // dropped with it.
+        const bolt = {
+            kind: "spell" as const,
+            name: lightningBolt().name,
+            controller: "opp" as const,
+        };
+        const castTrigger = {
+            ...sacrificeTrigger,
+            source: { zone: "stack" as const, index: 0 },
+        };
+        const bare = { ...castTrigger, additionalSacrificeSnapshot: undefined };
+        expect(
+            normalizeScenarioSpec({ ...EVOKED_BOARD, stack: [bolt, bare] })
+                .stack
+        ).toHaveLength(2);
+        expect(
+            normalizeScenarioSpec({
+                ...EVOKED_BOARD,
+                stack: [bolt, castTrigger],
+            }).stack
+        ).toBeUndefined();
         expect(() =>
             buildStateFromScenario(buildBladeBaseState(), {
                 ...EVOKED_BOARD,
