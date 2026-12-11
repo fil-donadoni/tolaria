@@ -4139,8 +4139,9 @@ const KEYWORD_DISPLAY: Record<string, string> = {
  *  (the ones whose name reveals an implementation detail rather than the
  *  printed Oracle phrasing — e.g. `skip-untap-step`) are mapped to their
  *  Oracle line via `KEYWORD_DISPLAY`. Everything else falls back to a
- *  simple first-letter capitalization, matching the user preference of
- *  "name only, no reminder text" for real MTG keywords. */
+ *  simple first-letter capitalization: the name only. The player-facing
+ *  sentence under a keyword row is added by the preview
+ *  (`keywordReminderForDeclared`), never folded into this name. */
 export function capitalizeKeyword(k: string): string {
     if (!k) return k;
     const mapped = KEYWORD_DISPLAY[k];
