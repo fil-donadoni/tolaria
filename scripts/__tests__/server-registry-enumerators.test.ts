@@ -86,6 +86,10 @@ const CLOSED_LIST: Record<string, { disposition: Disposition; why: string }> = {
         disposition: "client-only",
         why: "the deck-builder search index is derived in the browser (src/lib/searchIndex.ts)",
     },
+    "convex/gre/ai/botReachCountedAmount.ts": {
+        disposition: "script-only",
+        why: "bot-reach sweep position (oracle:compile, target-bot-reach)",
+    },
     "convex/gre/ai/botReachSubtypeSweep.ts": {
         disposition: "script-only",
         why: "bot-reach sweep position (oracle:compile, target-bot-reach)",
