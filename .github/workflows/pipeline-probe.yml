@@ -59,6 +59,14 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
+            # check:ui refuses a primary checkout off the base branch
+            # (scripts/lib/deployment-skew.ts): the local deployment serves
+            # the primary's convex/ tree. On a runner the checkout IS the
+            # primary; a probe-branch run names its tree as the base, which
+            # it contains plus this file.
+            - name: Checkout on the base branch's name
+              shell: bash
+              run: git checkout -B "$(jq -r .branches.base tolaria.config.json)"
             - name: Playwright Chromium (Linux)
               shell: bash
               run: bunx playwright install --with-deps chromium
