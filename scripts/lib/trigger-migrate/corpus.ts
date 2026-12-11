@@ -421,6 +421,24 @@ const GENERATORS: Readonly<
             ],
             [values("attackerSubtypes", SUBTYPES)]
         ),
+    ATTACKER_BLOCKED: (w) =>
+        grid(
+            "ATTACKER_BLOCKED",
+            { attackerSubtypes: [] },
+            [
+                objects(w, { id: "attackerId", ctrl: "attackerControllerId" }, [
+                    "S",
+                    "Y",
+                    "O",
+                    "H",
+                ]),
+                values("attackerTypes", [
+                    ["Creature"],
+                    ["Artifact", "Creature"],
+                ]),
+            ],
+            [values("attackerSubtypes", SUBTYPES)]
+        ),
     BLOCKER_DECLARED: (w) =>
         grid(
             "BLOCKER_DECLARED",

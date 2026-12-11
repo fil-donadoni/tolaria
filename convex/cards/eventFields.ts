@@ -169,6 +169,17 @@ export const EVENT_FIELD_REGISTRY: Record<
                 e.type === "BLOCKER_DECLARED" ? e.blockerId : undefined,
         },
     },
+    // CR 509.3c — an attacker that became blocked, once per creature. The
+    // event carries exactly one, so `combatant` names it, the twin of the
+    // `BLOCKER_DECLARED` row: "whenever a creature you control blocks or
+    // becomes blocked, IT gets …" reads ONE ref on either side.
+    ATTACKER_BLOCKED: {
+        combatant: {
+            family: "object",
+            resolve: (e) =>
+                e.type === "ATTACKER_BLOCKED" ? e.attackerId : undefined,
+        },
+    },
     // CR 509.1h — the attacker/blocker pairing, emitted per attacker-blocker
     // PAIR (phases.ts), so a per-pair capture reads exactly one attacker and one
     // blocker even under multi-block / banding. Both ids are OBJECT refs
