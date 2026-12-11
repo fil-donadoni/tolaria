@@ -15,6 +15,9 @@ export interface PsRow {
     pid: number;
     ppid: number;
     command: string;
+    /** Working directory, read only for `isCandidate` rows: a gate detached
+     *  by `gate-run.sh` is reparented to init, so ancestry alone loses it. */
+    cwd?: string;
 }
 
 /** macOS `kern.memorystatus_vm_pressure_level`: 1 / 2 / 4. */
@@ -47,11 +50,11 @@ export interface HostLoadReport extends HostFacts {
     passes: number;
 }
 
-/** The commit-status context a host publishes under, one per machine. */
-export const HOST_LOAD_CONTEXT_PREFIX = "host-load/";
-
-export const hostLoadContext = (machine: string): string =>
-    `${HOST_LOAD_CONTEXT_PREFIX}${machine}`;
+/** The repository Actions variable a host publishes under, one per machine:
+ *  overwritten in place, so nothing piles up on a commit and no verdict is
+ *  crowded out of a status page. */
+export const hostLoadVariable = (machine: string): string =>
+    `HOST_LOAD_${machine.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
 
 const RUNNER_WORKER = /\bRunner\.Worker\b/;
 /** A pass runner's directory is `<host>-pass-<n>` (`bun run runner install`). */
@@ -68,9 +71,16 @@ const HEAVY: readonly RegExp[] = [
     /\bvite(?:\s|$)|\/vite(?:\/bin\/vite\.js)?(?:\s|$)/,
 ];
 
+/** A runner's job checkout: `…/actions-runner/<name>/_work/…`. */
+const RUNNER_WORK_DIR = /\/actions-runner\/[^/]+\/_work(?:\/|$)/;
+
 const isClaude = (command: string): boolean => CLAUDE_PROGRAM.test(command);
 const isHeavy = (command: string): boolean =>
     HEAVY.some((r) => r.test(command));
+
+/** Rows whose working directory the sampler should read. */
+export const isCandidate = (command: string): boolean =>
+    isClaude(command) || isHeavy(command);
 
 /** Walk `row`'s ancestors (itself excluded), guarded against a cycle. */
 function ancestors(row: PsRow, byPid: ReadonlyMap<number, PsRow>): PsRow[] {
@@ -101,6 +111,8 @@ export function classifyHostLoad(input: {
         // Below a runner's worker: a job's process, never the owner's.
         if (above.some((a) => RUNNER_WORKER.test(a.command))) continue;
         if (RUNNER_WORKER.test(row.command)) continue;
+        // Detached from its job (`gate-run.sh`), still working in its checkout.
+        if (row.cwd !== undefined && RUNNER_WORK_DIR.test(row.cwd)) continue;
         // One session / one gate counts once: a `claude` under a `claude`
         // (a subagent) and a vitest worker under its vitest are the same unit.
         if (isClaude(row.command) && !above.some((a) => isClaude(a.command)))
@@ -187,7 +199,7 @@ export function parsePsiSome60(text: string): number | null {
     return m ? +m[1] : null;
 }
 
-// ── The wire form: a commit-status description (140 characters) ─────────────
+// ── The wire form: one short line ─────────────
 
 const pressureToken = (p: Pressure): string =>
     p.source === "level" ? p.level : `psi:${p.some60}`;
@@ -257,29 +269,23 @@ function parsePressureLevelName(s: string): PressureLevel | null {
     return s === "normal" || s === "warn" || s === "critical" ? s : null;
 }
 
-/** One commit status as GitHub returns it. */
-export interface HostLoadStatus {
-    context: string;
-    description: string | null;
-}
-
-/** The reader: this host's report from a sha's statuses (newest first), or
- *  `"stale"` when none is there, it does not parse, or its `sampledAt` is
- *  older than `staleMs`. A future `sampledAt` (clock skew) reads
- *  as stale too: a fresh-looking report must be earned. */
+/** The reader: a host's report from its variable's value (`null` when the
+ *  variable does not exist), or `"stale"` when it is missing, does not parse,
+ *  or its `sampledAt` is older than `staleMs` (`HOST_LOAD_STALE_MS`,
+ *  `lib/heartbeat.ts`: twice the heartbeat's period). A future `sampledAt`
+ *  beyond a minute of clock skew reads as stale too. */
 export function readHostLoad(
-    statuses: readonly HostLoadStatus[],
-    machine: string,
+    value: string | null,
     now: number,
-    /** `HOST_LOAD_STALE_MS` (`lib/heartbeat.ts`): twice the heartbeat's period. */
     staleMs: number
 ): HostLoadReport | "stale" {
-    const s = statuses.find((x) => x.context === hostLoadContext(machine));
-    const report = s?.description ? decodeHostLoad(s.description) : null;
+    const report = value ? decodeHostLoad(value) : null;
     if (!report) return "stale";
     const age = now - Date.parse(report.sampledAt);
-    return age >= 0 && age <= staleMs ? report : "stale";
+    return age >= -SKEW_MS && age <= staleMs ? report : "stale";
 }
+
+const SKEW_MS = 60_000;
 
 /** The line `bun run heartbeat` prints for a report. */
 export function hostLoadLine(r: HostLoadReport): string {

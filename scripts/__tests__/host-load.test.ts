@@ -7,7 +7,7 @@ import {
     classifyHostLoad,
     decodeHostLoad,
     encodeHostLoad,
-    hostLoadContext,
+    hostLoadVariable,
     parseMemoryPressureFree,
     parseMeminfo,
     parsePressureLevel,
@@ -172,7 +172,7 @@ describe("parsers — macOS and Linux readings", () => {
 describe("wire form and reader", () => {
     const report = classify([row(10, 1, WORKER), row(20, 1, "claude")]);
 
-    it("round-trips and fits a commit-status description", () => {
+    it("round-trips and stays one short line", () => {
         const text = encodeHostLoad(report);
         expect(text.length).toBeLessThanOrEqual(140);
         expect(decodeHostLoad(text)).toEqual(report);
@@ -192,61 +192,41 @@ describe("wire form and reader", () => {
         ).toBeNull();
     });
 
-    const status = (text: string, machine = "mac") => ({
-        context: hostLoadContext(machine),
-        description: text,
-    });
+    const T = HOST_LOAD_STALE_MS;
 
     it("returns the report when fresh, `stale` past 2 × the heartbeat interval", () => {
         const text = encodeHostLoad(report);
-        expect(
-            readHostLoad(
-                [status(text)],
-                "mac",
-                NOW + 60_000,
-                HOST_LOAD_STALE_MS
-            )
-        ).toEqual(report);
-        expect(
-            readHostLoad(
-                [status(text)],
-                "mac",
-                NOW + HOST_LOAD_STALE_MS,
-                HOST_LOAD_STALE_MS
-            )
-        ).toEqual(report);
-        expect(
-            readHostLoad(
-                [status(text)],
-                "mac",
-                NOW + HOST_LOAD_STALE_MS + 1_000,
-                HOST_LOAD_STALE_MS
-            )
-        ).toBe("stale");
+        expect(readHostLoad(text, NOW + 60_000, T)).toEqual(report);
+        expect(readHostLoad(text, NOW + T, T)).toEqual(report);
+        expect(readHostLoad(text, NOW + T + 1_000, T)).toBe("stale");
     });
 
-    it("`stale` for another host's report, none, garbage or a future time", () => {
+    it("`stale` for no variable, garbage or a far-future time; skew tolerated", () => {
         const text = encodeHostLoad(report);
-        expect(
-            readHostLoad(
-                [status(text, "other")],
-                "mac",
-                NOW,
-                HOST_LOAD_STALE_MS
-            )
-        ).toBe("stale");
-        expect(readHostLoad([], "mac", NOW, HOST_LOAD_STALE_MS)).toBe("stale");
-        expect(
-            readHostLoad([status("junk")], "mac", NOW, HOST_LOAD_STALE_MS)
-        ).toBe("stale");
-        expect(
-            readHostLoad(
-                [status(text)],
-                "mac",
-                NOW - 5 * 60_000,
-                HOST_LOAD_STALE_MS
-            )
-        ).toBe("stale");
+        expect(readHostLoad(null, NOW, T)).toBe("stale");
+        expect(readHostLoad("junk", NOW, T)).toBe("stale");
+        expect(readHostLoad(text, NOW - 5 * 60_000, T)).toBe("stale");
+        expect(readHostLoad(text, NOW - 10_000, T)).toEqual(report);
+    });
+
+    it("names one variable per machine", () => {
+        expect(hostLoadVariable("macbook-pro.local")).toBe(
+            "HOST_LOAD_MACBOOK_PRO_LOCAL"
+        );
+    });
+});
+
+describe("a gate detached from its job (gate-run.sh) stays the runner's", () => {
+    it("heavy with a runner _work cwd is not manualHeavy; elsewhere it is", () => {
+        const cmd = "node /w/node_modules/.bin/vitest run";
+        const r = classify([
+            {
+                ...row(50, 1, cmd),
+                cwd: "/Users/o/actions-runner/macbook-pass-3/_work/tolaria/tolaria",
+            },
+            { ...row(51, 1, cmd), cwd: "/Users/o/code/tolaria" },
+        ]);
+        expect(r.manualHeavy).toBe(1);
     });
 });
 

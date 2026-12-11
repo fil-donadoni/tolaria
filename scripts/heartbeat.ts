@@ -10,7 +10,7 @@
 // `startup_failure`, or a queued PR with no `trusted-author` status.
 //
 // Also publishes this host's Host Load Report (issue #12058, ADR 0156
-// Amendment X): a `host-load/<machine>` status on the base tip; `--dry-run`
+// Amendment X): a `HOST_LOAD_<MACHINE>` Actions variable; `--dry-run`
 // prints it, a failed sample writes nothing.
 //
 // Writes the tick to ~/.cache/tolaria/heartbeat/last.json (`bun run runner status`
@@ -44,7 +44,8 @@ import {
 import {
     classifyHostLoad,
     encodeHostLoad,
-    hostLoadContext,
+    hostLoadVariable,
+    isCandidate,
     parseMemoryPressureFree,
     parseMeminfo,
     parsePressureLevel,
@@ -245,33 +246,47 @@ function hostFacts(): HostFacts {
     throw new Error(`host load: unsupported platform ${platform()}`);
 }
 
+/** A process's working directory (`lsof`, macOS and Linux); undefined when it
+ *  is gone or unreadable, which leaves the row classified by ancestry alone. */
+function cwdOf(pid: number): string | undefined {
+    const r = spawnSync("lsof", ["-a", "-d", "cwd", "-p", String(pid), "-Fn"], {
+        encoding: "utf8",
+        timeout: 10_000,
+    });
+    return /^n(.+)$/m.exec(r.stdout ?? "")?.[1];
+}
+
 function sampleHostLoad(): HostLoadReport {
     const facts = hostFacts();
-    const ps = parsePs(out("ps", ["-axo", "pid=,ppid=,command="]));
+    const ps = parsePs(out("ps", ["-axo", "pid=,ppid=,command="])).map((r) =>
+        isCandidate(r.command) ? { ...r, cwd: cwdOf(r.pid) } : r
+    );
     if (ps.length === 0) throw new Error("host load: empty process table");
     return classifyHostLoad({ ps, facts, now: Date.now() });
 }
 
-/** One status per host on the base tip: `host-load/<machine>`. */
+/** One Actions variable per host, `HOST_LOAD_<MACHINE>`, overwritten in place
+ *  (a commit status per tick would crowd the health verdict off the tip's
+ *  first status page). Update first; a missing variable is created. */
 function publishHostLoad(report: HostLoadReport): void {
-    const tip = gh([
-        "api",
-        `repos/${repo}/commits/${BASE_BRANCH}`,
-        "--jq",
-        ".sha",
-    ]).trim();
-    gh([
-        "api",
-        "-X",
-        "POST",
-        `repos/${repo}/statuses/${tip}`,
+    const name = hostLoadVariable(machineName());
+    const fields = [
         "-f",
-        "state=success",
+        `name=${name}`,
         "-f",
-        `context=${hostLoadContext(machineName())}`,
-        "-f",
-        `description=${encodeHostLoad(report)}`,
-    ]);
+        `value=${encodeHostLoad(report)}`,
+    ];
+    try {
+        gh([
+            "api",
+            "-X",
+            "PATCH",
+            `repos/${repo}/actions/variables/${name}`,
+            ...fields,
+        ]);
+    } catch {
+        gh(["api", "-X", "POST", `repos/${repo}/actions/variables`, ...fields]);
+    }
 }
 
 function readEnvText(dir: string): string {
