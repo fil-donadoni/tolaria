@@ -36,15 +36,16 @@ import type { Phase } from "../types";
 /** The timings that fire at the next occurrence of a step or
  *  phase, unconditionally. Every other timing waits on a board event (a
  *  leave, a block, combat damage) that may never come. */
-const PHASE_BOUNDARY_TIMINGS: ReadonlySet<DelayedTriggerTiming> = new Set([
-    "next-end-step",
-    "player-next-turn-end-step",
-    "next-end-of-combat",
-    "next-draw-step",
-    "next-main-phase",
-    "next-upkeep",
-    "next-cleanup-step",
-]);
+export const PHASE_BOUNDARY_TIMINGS: ReadonlySet<DelayedTriggerTiming> =
+    new Set([
+        "next-end-step",
+        "player-next-turn-end-step",
+        "next-end-of-combat",
+        "next-draw-step",
+        "next-main-phase",
+        "next-upkeep",
+        "next-cleanup-step",
+    ]);
 
 /** A `moveZone` that names its object by `target` (not the zone-wide
  *  `cards` form). */

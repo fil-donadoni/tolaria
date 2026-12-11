@@ -1643,6 +1643,24 @@ function isOwnHandLibraryTopPut(choice: PendingChoice): boolean {
     );
 }
 
+/** Whether `choice` only ORDERS a library's looked-at top cards: an
+ *  `order-top` with no second zone, or a `reorder-library` whose answer is a
+ *  permutation of every candidate (its minimum count is the whole window).
+ *  Fails closed on a window the choice does not name. */
+function isReorderOnlyLook(choice: PendingChoice): boolean {
+    const ids = choice.candidateIds ?? [];
+    if (ids.length === 0) return false;
+    if (choice.kind === "order-top") {
+        return (
+            choice.destination === undefined || choice.destination === "none"
+        );
+    }
+    return (
+        choice.kind === "reorder-library" &&
+        getPendingChoiceMin(choice.count) === ids.length
+    );
+}
+
 /** Issue #4896 — the ONE answer the search gives a choice it does not branch
  *  on, or `null` when it has none and must stop there as before. An as-enters
  *  `name-card` head is answered by `nameCardAnswer`; the rest of
@@ -1676,6 +1694,25 @@ export function forcedChoiceAnswer(
     // a reader on the board `graveyardOrderCandidates` (issue #9555) opens the
     // node first and this branch is never reached.
     if (choice.kind === "graveyard-order") {
+        return {
+            kind: "resolution-choice",
+            stackItemId: choice.stackItemId,
+            step: choice.step,
+            choiceId: choice.choiceId,
+            cardInstanceIds: (choice.candidateIds ?? []).slice(),
+        };
+    }
+    // Issue #11094 — a reorder-only look ("put them back in any order": an
+    // `order-top` with `destination: "none"` — Ponder, Index — or a
+    // `reorder-library` permutation) is no in-tree node either
+    // (`orderTopIsSearchable`): every looked-at card stays on top and the
+    // evaluation reads a library's contents, never its order. Without an
+    // answer the 1-ply probe's settle and the tree walk stopped THERE, one Op
+    // into the resolution, and scored the spell spent with its draw still
+    // queued: the cast read as a card thrown away. The forced answer is the
+    // live fallback's shape (`brain.ts`): keep every card, nothing to a
+    // second zone, in the engine's order.
+    if (isReorderOnlyLook(choice)) {
         return {
             kind: "resolution-choice",
             stackItemId: choice.stackItemId,

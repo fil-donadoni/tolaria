@@ -58,6 +58,7 @@ import {
     POISON_LOSS_COUNTERS,
     LAND_DROPS_PER_TURN,
     liveStaticDefinition,
+    PLACEHOLDER_CARD_ID,
 } from "./constants";
 import {
     currentLoyalty,
@@ -93,6 +94,7 @@ import {
     stateWithPendingReturns,
     type PendingReturn,
 } from "./ai/pendingReturn";
+import { pendingDrawCount } from "./ai/pendingDraw";
 import { exileWaitingReturns } from "./ai/exileWaitingPayoff";
 import {
     hasGraveyardRecursionAccess,
@@ -2720,6 +2722,42 @@ function heldCardsWorth(
     return total;
 }
 
+/** Issue #11094 — CR 603.7a / 121.1: the cards the delayed triggers queued
+ *  on `state` will draw for `player` (`pendingDrawCount`), credited to the
+ *  hand they will land in, each at its library's mean latent worth — the
+ *  order is hidden, the contents are not. Without it a cantrip whose draw is
+ *  delayed ("draw a card at the beginning of the next turn's upkeep") reads
+ *  at every leaf before that upkeep as a card thrown away. At most the
+ *  library's size is drawn; a library holding a hidden placeholder is
+ *  unreadable and credits nothing. Exactly zero with no such trigger queued. */
+function pendingDrawsWorth(
+    state: GameState,
+    player: PlayerState,
+    weights: EvalWeights,
+    pass: Layer7Pass
+): number {
+    const count = pendingDrawCount(state, player.id);
+    if (count === 0) return 0;
+    const library = player.library;
+    const drawn = Math.min(count, library.length);
+    if (drawn === 0) return 0;
+    let total = 0;
+    for (let i = 0; i < library.length; i++) {
+        const c = library[i];
+        if (String(c.card.id ?? "") === PLACEHOLDER_CARD_ID) return 0;
+        total += cardValue(
+            state,
+            c,
+            undefined,
+            weights.latent,
+            pass,
+            weights.latentCreatureDiscount,
+            weights.latentFlashCreatureDiscount
+        );
+    }
+    return drawn * (total / library.length);
+}
+
 function playerTerms(
     state: GameState,
     player: PlayerState,
@@ -2734,7 +2772,9 @@ function playerTerms(
         life: player.life * weights.lifeWeight,
         // Latent worth of the hand (ADR 0018), each card discounted by the
         // turns its owner's mana base needs to cast it (`heldCardsWorth`).
-        hand: heldCardsWorth(state, player, weights, seat, pass, memo),
+        hand:
+            heldCardsWorth(state, player, weights, seat, pass, memo) +
+            pendingDrawsWorth(state, player, weights, pass),
         creatures: 0,
         permanents: 0,
         mana: 0,
