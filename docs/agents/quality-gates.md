@@ -1515,6 +1515,24 @@ survive for `check:game-download`, which speaks `check:ui`'s exit contract:
    the next `release` on that sha runs the step alone, and batch health's
    `--retry-infra` has nothing to re-run. A moved tip is a different sha, gated
    whole.
+4. **The offline half is durable before the browser step** (issue #12398).
+   A release-mode run publishes its offline GREEN to the store — marked
+   `browser: owed`, never a release verdict (`releaseDecision` refuses a
+   GREEN whose browser steps are not `green`) — before the browser step
+   starts, and the step's own verdict lands over it (`browser: green`; an
+   INFRA never overwrites it, so the store keeps the offline half and the next
+   release runs the step alone). A live `--release` record (`release: true`
+   in `last.json`, younger than the stale threshold) is not replaced by a
+   scheduled or by-hand run on another sha: it skips with a printed
+   reason (`releaseInFlightSkip`).
+5. **`release --sha=<sha>` promotes an already-proven sha** behind the tip: it
+   must be on `origin/<base>`'s history and descend from the release branch's
+   tip (`promotableShaRefusal`). Its offline half comes from the store's GREEN,
+   else it is gated whole; the browser step runs on that sha and the push moves
+   the release branch to it. The deployment-skew preflight already accepts it:
+   it only requires the primary to contain the walked sha, and an older sha
+   meets newer base code, as a tip does during a 40-minute gate. No fixer runs
+   for a `--sha` release.
 
 So `check:ui` is a standalone command, and **its output is the receipt a UI PR
 pastes**. The enforcement is the same as it was for the manual browser check

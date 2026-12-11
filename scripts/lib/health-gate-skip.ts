@@ -32,6 +32,31 @@ export interface HealthRecord {
      *  failing files and the steps its run never reached — not the full
      *  gate. Such a tip is gated whole by the next run, and by `release`. */
     proof?: "repair";
+    /** `running` only: the run is a `--release` run, whose record `release`
+     *  reads back after the gate (issue #12398). */
+    release?: boolean;
+}
+
+/**
+ * Why a run that is NOT a release must leave `last.json` alone: a live
+ * `--release` run on ANOTHER sha holds it, and `release` reads that record
+ * back once its browser step ends (issue #12398). Replacing it made the
+ * release refuse ("the record is about <other sha>") after ~45 minutes of
+ * green gates. A release record older than `staleMs` belongs to a run that
+ * died; a release itself never waits on another's record. Null: go on.
+ */
+export function releaseInFlightSkip(input: {
+    last: HealthRecord | null;
+    tip: string;
+    now: number;
+    release: boolean;
+    staleMs?: number;
+}): string | null {
+    const { last, tip, now } = input;
+    if (input.release || last === null || last.release !== true) return null;
+    if (last.sha === tip) return null;
+    if (healthRunInFlight(last, now, input.staleMs) === null) return null;
+    return `a release gate on ${short(last.sha)} holds the health record — not replacing it with tip ${short(tip)}; the next run gates it`;
 }
 
 /** A GREEN record that is the full gate's: a repair proof's is not. */
