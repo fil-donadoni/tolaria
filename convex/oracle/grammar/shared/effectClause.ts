@@ -854,6 +854,9 @@ export type EffectSentenceIR =
           readonly cost: MayPayCost;
           readonly effect: EffectSentenceIR;
           readonly reflexive?: string;
+          /** CR 603.12 — the sentences after the reflexive one, which belong
+           *  to the reflexive ability (`reflexiveFollowers` on `optional`). */
+          readonly reflexiveFollowers?: readonly EffectSentenceIR[];
       }
     | {
           readonly kind: "pump";
@@ -2181,9 +2184,18 @@ export type EffectSentenceIR =
            * CR 603.12 — the sentence text when `then` is a REFLEXIVE ability
            * ("When you do, <effect>.") rather than an "If you do" follow-up:
            * the lowering wraps `then` in a `reflexiveTrigger` that announces
-           * its own targets. Set only beside `then`.
+           * its own targets. Set only beside `then`; the text covers the
+           * followers too.
            */
           readonly reflexive?: string;
+          /**
+           * CR 603.12 — the sentences printed after "When you do, <effect>."
+           * ("… on target attacking creature. It gains trample until end of
+           * turn."): every one is part of the reflexive ability's text, so
+           * they run inside its body, after `then`, reading ITS targets. Set
+           * only beside `reflexive`.
+           */
+          readonly reflexiveFollowers?: readonly EffectSentenceIR[];
       }
     | {
           /**
@@ -2676,7 +2688,16 @@ export type ModifierIR =
     | { readonly kind: "untap-them" };
 
 export type SentenceIR =
-    | { readonly role: "effect"; readonly effect: EffectSentenceIR }
+    | {
+          readonly role: "effect";
+          readonly effect: EffectSentenceIR;
+          /**
+           * The sentence AS PRINTED, set by `sentenceRule`: a sentence after
+           * "When you do, …" joins the reflexive ability's text with it
+           * (CR 603.12). Absent on a sentence another reader built.
+           */
+          readonly text?: string;
+      }
     /**
      * CR 601.2c — "Choose two target creatures controlled by the same
      * player.": the head of a `chooseOneOfPair` frame, folded with the fate
@@ -3218,6 +3239,39 @@ function endsInOwnSacrifice(chain: FrameChainIR): boolean {
     );
 }
 
+/**
+ * CR 603.12 — a sentence printed after "When you do, <effect>." joins the
+ * reflexive ability `last` carries: its body gains the sentence, its text the
+ * words. Only a plain effect sentence that kept its words joins — a fold
+ * (a window, a gate, a restriction) has no reading inside a reflexive body.
+ */
+function joinReflexiveFollower(
+    last: EffectSentenceIR | undefined,
+    sentence: SentenceIR
+): EffectSentenceIR | string {
+    if (sentence.role !== "effect" || sentence.text === undefined)
+        return '"When you do, …" is followed by a sentence the reflexive ability cannot read';
+    if (
+        last === undefined ||
+        !("reflexive" in last) ||
+        last.reflexive === undefined
+    )
+        return '"When you do, …" reached assembly unfolded';
+    const reflexive = `${last.reflexive}. ${sentence.text}`;
+    const reflexiveFollowers = [
+        ...(last.reflexiveFollowers ?? []),
+        sentence.effect,
+    ];
+    if (last.kind === "pay-mana-then")
+        return {
+            ...last,
+            clause: `${last.clause}. ${sentence.text}`,
+            reflexive,
+            reflexiveFollowers,
+        };
+    return { ...last, reflexive, reflexiveFollowers };
+}
+
 export function assembleSentences(
     sentences: readonly SentenceIR[],
     opts: {
@@ -3389,8 +3443,8 @@ export function assembleSentences(
     } | null = null;
     // CR 603.12 — every sentence after "When you do," is part of the reflexive
     // ability's text ("…put a +1/+1 counter on target attacking creature. It
-    // gains trample…"); the folded `then` holds one sentence, so a follower is
-    // refused rather than read as part of the resolving ability.
+    // gains trample…"): once the reflexive is folded, each later sentence
+    // joins ITS body (`reflexiveFollowers`), never the resolving ability's.
     let afterReflexive = false;
     // CR 608.2c — "For each <noun> exiled this way, its controller searches
     // …" waits for the "Those players …" sentence that finishes its chain.
@@ -3419,11 +3473,16 @@ export function assembleSentences(
             exileUntil = null;
             continue;
         }
-        if (afterReflexive)
-            return {
-                ok: false,
-                reason: '"When you do, …" is followed by a sentence, which belongs to the reflexive ability',
-            };
+        if (afterReflexive) {
+            const joined = joinReflexiveFollower(
+                effects[effects.length - 1],
+                sentence
+            );
+            if (typeof joined === "string")
+                return { ok: false, reason: joined };
+            effects[effects.length - 1] = joined;
+            continue;
+        }
         if (actedOnSearch !== null) {
             if (sentence.role !== "those-players-chain")
                 return {
@@ -6462,8 +6521,28 @@ export function announcedTargetPronounRule(
                 '"It" names an announced target only in an effect sentence',
                 span
             );
-        return parsed;
+        // The words are the printed ones, never the marker's.
+        return parsed.value.text === undefined
+            ? parsed
+            : ok({ ...parsed.value, text: span });
     });
+}
+
+/**
+ * CR 603.12 + CR 608.2h — the `listOf` element reader of an ability's
+ * sentences when a leading "It" is not otherwise the announced target's
+ * (`partAfter`): every sentence after "When you do, …" is part of the
+ * reflexive ability, whose body announces its own target, so a follower's
+ * "It" names that target ("… put a +1/+1 counter on target attacking
+ * creature. It gains trample until end of turn."). Before "When you do" the
+ * sentence keeps `part`'s reading alone.
+ */
+export function reflexiveFollowerPart(
+    part: Rule<SentenceIR>
+): (read: readonly SentenceIR[]) => Rule<SentenceIR> {
+    const follower = announcedTargetPronounRule(part);
+    return (read) =>
+        read.some((s) => s.role === "when-you-do") ? follower : part;
 }
 
 /**
@@ -7945,7 +8024,7 @@ function readIfYouDont(
     });
 }
 
-export const sentenceRule: Rule<SentenceIR> = subGrammar(
+const readSentence: Rule<SentenceIR> = subGrammar(
     EFFECT_CLAUSE,
     rule<SentenceIR>(EFFECT_CLAUSE, (printed, ctx) => {
         // CR 207.2c — an ability word is italic decoration at the head of an
@@ -8443,6 +8522,20 @@ export const sentenceRule: Rule<SentenceIR> = subGrammar(
         if (chained.ok) return chained;
         return frameOpened ? whole : deeperFailure(whole, chained);
     })
+);
+
+/**
+ * One effect sentence. A plain `effect` keeps the words it was read from
+ * (`text`): a sentence after "When you do, …" is part of the reflexive
+ * ability's text (CR 603.12), which `assembleSentences` writes out whole.
+ */
+export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
+    readSentence.label,
+    (span, ctx) => {
+        const read = readSentence.run(span, ctx);
+        if (!read.ok || read.value.role !== "effect") return read;
+        return ok({ ...read.value, text: span });
+    }
 );
 
 const THEN_SENTENCE = "Then ";

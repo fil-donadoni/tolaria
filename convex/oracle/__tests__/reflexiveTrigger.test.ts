@@ -5,10 +5,13 @@
 //
 //  1. GOLDEN — a real Oracle card compiled whole must produce exactly this
 //     Compiled Definition: the action, the gate on the evidence it was
-//     performed, and a `reflexiveTrigger` announcing its own target.
-//  2. REFUSALS — a "When you do" with no action behind it to trigger off, and a
-//     body reading a binding of the resolving ability, stay unparsed.
-//  3. LOWERING invariants — the reflexive target indexes from ITS OWN slot 0.
+//     performed, and a `reflexiveTrigger` announcing its own target — with
+//     every sentence after "When you do" in its body (issue #12310).
+//  2. REFUSALS — a "When you do" with no action behind it to trigger off, a
+//     body reading a binding of the resolving ability, and a follower the
+//     reflexive body cannot read stay unparsed.
+//  3. LOWERING invariants — the reflexive target indexes from ITS OWN slot 0,
+//     and a follower's "It" names that target.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -355,6 +358,95 @@ const GOLDENS: ReadonlyArray<readonly [string, object, object]> = [
             ],
         },
     ],
+    // CR 603.12 — a sentence after "When you do" belongs to the reflexive
+    // ability: "It's a Phyrexian …" runs in its body and names the card its
+    // own target returned (CR 400.7j, the bound permanent).
+    [
+        "Terror of Towashi",
+        {
+            oracleId: "c4b6dd8f-cdef-413a-a820-ec47e168b3bd",
+            name: "Terror of Towashi",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Creature — Phyrexian Ogre",
+            oracleText:
+                "Deathtouch\nWhenever this creature attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+            power: "4",
+            toughness: "3",
+            layout: "normal",
+        },
+        {
+            name: "Terror of Towashi",
+            types: ["Creature"],
+            subtypes: ["Phyrexian", "Ogre"],
+            manaCost: {
+                X: 2,
+                B: 2,
+            },
+            power: 4,
+            toughness: 3,
+            oracleText:
+                "Deathtouch\nWhenever this creature attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+            staticAbilities: ["deathtouch"],
+            triggerDescriptors: [
+                {
+                    id: "terror-of-towashi-trigger",
+                    oracleText:
+                        "Whenever this creature attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+                    head: {
+                        kind: "attacks",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: {
+                                X: 3,
+                                B: 1,
+                            },
+                            prompt: "You may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types",
+                            bind: "$paid2",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$paid2",
+                            },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+                                    targetRequirement: {
+                                        type: "Creature",
+                                        count: 1,
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: {
+                                                target: 0,
+                                            },
+                                            to: "battlefield",
+                                            bind: "$that1",
+                                        },
+                                        {
+                                            op: "addSubtype",
+                                            target: {
+                                                ref: "$that1",
+                                            },
+                                            subtype: "Phyrexian",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 ];
 
 describe("When you do — reflexive trigger (CR 603.12)", () => {
@@ -416,12 +508,64 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
         ).toBe("unparsed");
     });
 
-    it("refuses a sentence after the reflexive one — it belongs to the reflexive ability (CR 603.12)", () => {
+    it("refuses a follower announcing a second target group in the reflexive ability (CR 603.3d)", () => {
         expect(
             trigger(
                 "When this creature enters, you may sacrifice another creature. When you do, destroy target creature. Tap target land."
             ).state
         ).toBe("unparsed");
+    });
+
+    it("refuses a follower that is no plain effect sentence (CR 603.12)", () => {
+        expect(
+            trigger(
+                "When this creature enters, you may sacrifice another creature. When you do, destroy target creature. It can't be regenerated."
+            ).state
+        ).toBe("unparsed");
+    });
+
+    it('keeps refusing a leading "It" with no "When you do" before it at a trigger (CR 608.2h)', () => {
+        expect(
+            trigger(
+                "Whenever you attack, put a +1/+1 counter on target attacking creature. It gains trample until end of turn."
+            ).state
+        ).toBe("unparsed");
+    });
+
+    it('runs a follower in the reflexive body, its "It" naming the reflexive\'s own target (CR 603.12, CR 608.2h)', () => {
+        const text =
+            "Whenever this creature attacks, you may pay {1}. When you do, put a +1/+1 counter on target creature. It gains trample until end of turn.";
+        const outcome = trigger(text);
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        const [descriptor] = outcome.definition.triggerDescriptors ?? [];
+        expect(descriptor?.targetRequirement).toBeUndefined();
+        const gate = descriptor?.effects.at(-1);
+        expect(gate).toMatchObject({ op: "if" });
+        const reflexive = (gate as { then: unknown[] }).then[0];
+        expect(sortKeys(reflexive)).toEqual(
+            sortKeys({
+                op: "reflexiveTrigger",
+                oracleText:
+                    "When you do, put a +1/+1 counter on target creature. It gains trample until end of turn.",
+                targetRequirement: { type: "Creature", count: 1 },
+                effects: [
+                    {
+                        op: "counters",
+                        action: "add",
+                        counter: "+1/+1",
+                        target: { target: 0 },
+                        count: 1,
+                    },
+                    {
+                        op: "grantAbility",
+                        target: { target: 0 },
+                        ability: "trample",
+                        duration: { phase: "end-of-turn" },
+                    },
+                ],
+            })
+        );
     });
 
     it("announces the reflexive target from its own slot 0", () => {

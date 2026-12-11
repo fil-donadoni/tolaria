@@ -103787,6 +103787,16 @@
         "source": "compiled"
     },
     {
+        "name": "Terror of Towashi",
+        "scryfallId": "9a759d44-5496-437e-a714-acc398988b84",
+        "oracleId": "c4b6dd8f-cdef-413a-a820-ec47e168b3bd",
+        "firstSet": "mom",
+        "firstPrintId": "9a759d44-5496-437e-a714-acc398988b84",
+        "firstPrintSet": "mom",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Tersa Lightshatter",
         "scryfallId": "99e96b34-b1c4-4647-a38e-2cf1aedaaace",
         "oracleId": "9918eb7b-054e-4b1c-afc7-1163ab642d50",

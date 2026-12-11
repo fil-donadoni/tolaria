@@ -332,8 +332,9 @@ describe("the fixed energy payment keeps refusing neighbouring shapes", () => {
         "Whenever this creature attacks, you may pay {E}{R}. If you do, draw a card.",
         // A mandatory payment with an "If you can't" consequence is another form.
         "When this creature enters, pay {E}{E}. If you can't, return this creature to its owner's hand.",
-        // A sentence after "When you do" belongs to the reflexive ability (CR 603.12).
-        "Whenever this creature attacks, you may pay {E}{E}{E}. When you do, tap target creature. Draw a card.",
+        // A follower of "When you do" joins the reflexive body only as a plain
+        // effect sentence (CR 603.12); a modifier has nothing there to modify.
+        "Whenever this creature attacks, you may pay {E}{E}{E}. When you do, tap target creature. It can't be regenerated.",
         // Neither payoff: the payment gates nothing it names.
         "Whenever this creature attacks, you may pay {E}{E}. Then draw a card.",
     ])("refuses %s", (text) => {
