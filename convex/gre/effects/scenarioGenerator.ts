@@ -3980,15 +3980,17 @@ function analyseDiscard(op: DiscardOp, req: Requirements): void {
 
 /** Whether another part of the script changes the chooser's hand or reads
  *  their graveyard, so the seeded hand is no longer what the discard sees or
- *  the predicted delta is no longer the only one: a draw, a random discard, a
+ *  the predicted delta is no longer the only one: a random discard, a
  *  redirected graveyard, a count set over a hand or graveyard, a forced pick
- *  over the caster's graveyard. */
+ *  over the caster's graveyard. A DRAW is not one (CR 121.1 then CR 701.9a —
+ *  "draw a card, then discard a card"): the canned answer names seeded filler
+ *  cards, so the drawn ones are only ever kept, and the `draw` and `discard`
+ *  assertors each account for the other's delta. */
 function chooserHandTouchedElsewhere(
     req: Requirements,
     playerId: string
 ): boolean {
     return (
-        req.drawingPlayers.has(playerId) ||
         req.discardingPlayers.has(playerId) ||
         req.redirectedPlayers.has(playerId) ||
         req.countSets.some(
@@ -9050,8 +9052,13 @@ const OP_ASSERTORS: AssertorTable = {
         const count = predictAmount(op.count, scenario);
         if (count === null) return null;
         const pid = assertionPlayerId(op.player);
+        // A modelled discard pick by the same player (a loot) takes its picks
+        // back out of the hand, so the net delta is the draw less those.
+        const discarded = Object.values(scenario.choiceAnswers ?? {})
+            .filter((answer) => answer.playerId === pid)
+            .reduce((sum, answer) => sum + answer.picks.length, 0);
         const before = findPlayer(pre, pid).hand.length;
-        const expected = before + count;
+        const expected = before + count - discarded;
         return {
             label: `draw ${count} for player ${pid} (hand ${before}→${expected})`,
             check: (post) => {
@@ -9110,12 +9117,17 @@ const OP_ASSERTORS: AssertorTable = {
                     postP.graveyard.some((c) => c.id === id)
                 ).length;
                 const handIds = postP.hand.map((c) => c.id).sort();
+                // The seeded candidates are the only cards the answer names:
+                // a card another Op drew into the hand (a loot) is in neither
+                // set, so the hand's seeded part is what is compared.
+                const seeded = new Set(answer.candidateIds);
+                const handSeeded = handIds.filter((id) => seeded.has(id));
                 return {
                     ok:
                         inGraveyard === answer.picks.length &&
-                        JSON.stringify(handIds) ===
+                        JSON.stringify(handSeeded) ===
                             JSON.stringify(kept.slice().sort()),
-                    detail: `${inGraveyard} chosen card(s) in the graveyard, expected ${answer.picks.length}; hand [${handIds.join(", ")}], expected [${kept.slice().sort().join(", ")}]`,
+                    detail: `${inGraveyard} chosen card(s) in the graveyard, expected ${answer.picks.length}; seeded hand [${handSeeded.join(", ")}], expected [${kept.slice().sort().join(", ")}]`,
                 };
             },
         };

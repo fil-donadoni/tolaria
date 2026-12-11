@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 546;
+export const UNGUARDED_SMOKE_SITES_CEILING = 543;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -83,7 +83,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Captain's Maneuver (fb50813c-72df-49e7-bac5-e6e247649241)",
     'Carnage Interpreter (f6fb576e-a4a4-496b-b553-3f81cc651210) ability "carnage-interpreter-etb"',
     'Caustic Bronco (e9a268ba-c442-4fe4-90b4-2810c8474f4e) ability "caustic-bronco-attacks"',
-    'Cephalid Coliseum (d5d74112-7244-4c3f-a5eb-b6be671aefe8) ability "cephalid-coliseum-threshold"',
     "Chain Lightning (b5883762-ca0a-4932-8d2a-41a45796a5f8)",
     "Chain of Vapor (30f6b4a2-5780-46e9-b239-459d2cf37743)",
     'Chalice of the Void (1a02ca71-5e39-4a5f-aaba-a1e3e10a6a3e) ability "chalice-of-the-void-counter"',
@@ -113,7 +112,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Crypt Angel (522ddc6f-ec13-4a70-8f4c-b3c846b102fd) ability "crypt-angel-etb"',
     'Currency Converter (187b6719-e5ed-4615-a00b-3313ceca055b) ability "currency-converter-draw-discard"',
     'Cursed Land (cf5f3c61-1e54-4eea-bf82-311cfa988e6a) ability "cursed-land-upkeep"',
-    'Dack Fayden (3fcb7810-1054-4001-855c-6e17939b3d3f) ability "dack-fayden-plus1"',
     'Dalkovan Encampment (98ad5f0c-8775-4e89-8e92-84a6ade93e35) ability "dalkovan-encampment-warriors"',
     'Dance of Many (13453abe-3f05-4956-8493-382d7d2af699) ability "dance-of-many-upkeep"',
     'Darigaaz, the Igniter (54dcf5e3-4303-41a3-b54c-24a9d462ce07) ability "darigaaz-damage-burn"',
@@ -189,7 +187,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
     'Fanatic of Rhonas (1f9fb33a-3b39-4aff-93b8-aedafe0ea694) ability "eternalize"',
     'Farmstead (3455b006-9ea5-4aef-8ad2-d0701eb0cacf) ability "farmstead-upkeep"',
-    'Fear of Missing Out (9d48aaff-46ab-411b-9456-171d4709f951) ability "fear-of-missing-out-etb"',
     'Feedback (0eb8f591-d763-49bf-8ef9-86265aaa72f7) ability "feedback-upkeep"',
     'Feldon\'s Cane (bb6af436-bcfd-4d47-a1aa-e84b587a725a) ability "feldons-cane-shuffle"',
     'Fertile Ground (091dda35-59e5-456d-8804-61513a610aed) ability "fertile-ground-extra-mana"',

@@ -272,7 +272,7 @@ export const accumulateWisdom = defineCard(() => ({
 //
 // Ability 1 is a CR 701.26a tap trigger (tapped head, scope "self") whose
 // body is the standard CR 121.1 draw then CR 701.9 discard loot, as a
-// `choose-hand-card` pick + `discard` (the same pair Bazaar of Baghdad uses).
+// `discard-hand` pick + `discard` pair.
 // Ability 2 is a CR 601.2f cost reduction gated by a CR 611.3a "as long as"
 // `condition`, read against the whole board at every cost computation: the
 // controller's graveyard holds three or more Lesson cards (CR 205.3k; the
@@ -301,17 +301,17 @@ export const granGran = defineCard(() => ({
                 { op: "draw", player: "controller", count: 1 },
                 {
                     op: "choice",
-                    kind: "choose-hand-card",
+                    kind: "discard-hand",
                     player: "controller",
                     zone: "hand",
                     count: 1,
                     prompt: "Discard a card.",
-                    bind: "$discard",
+                    bind: "$discard1",
                 },
                 {
                     op: "discard",
                     player: "controller",
-                    cards: { ref: "$discard" },
+                    cards: { ref: "$discard1" },
                 },
             ],
         },
