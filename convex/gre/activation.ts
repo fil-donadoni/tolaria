@@ -1689,7 +1689,9 @@ export function commitNonStackActivation(
     //    trigger belongs ABOVE the spell, not below it. `tapSourceIntoPayment`
     //    already leaves its events queued for exactly this reason (see its
     //    `lifeBeforeTap` note about City of Brass); the cast's own commit
-    //    flushes them.
+    //    flushes them. The same holds for an activation waiting on this park
+    //    (`fundedActivation`) and the attack mana tax (CR 508.1i): each
+    //    payment's own commit flushes what its taps queued.
     //  - **Never move priority.** `processPendingActionTriggers` ends in
     //    "LANDED → grant priority to the active player", which is right for an
     //    ability that went on the stack and catastrophic for one that did not:
@@ -1707,7 +1709,11 @@ export function commitNonStackActivation(
     const priorityBeforeFlush = state.priorityPlayerId;
     const choicesBeforeFlush = state.pendingChoices?.length ?? 0;
     const targetBeforeFlush = state.pendingTarget;
-    if (!state.pendingCast) {
+    if (
+        !state.pendingCast &&
+        !state.fundedActivation &&
+        !state.combat?.pendingAttackManaTax
+    ) {
         processPendingActionTriggers(state);
     }
     const flushSuspended =
@@ -1734,11 +1740,28 @@ export function commitNonStackActivation(
     // here a fully-covered cast whose last leg was this ability would never
     // commit — a silent freeze. No-op when no such cast is parked.
     tryAutoCommitPendingCast(state, player.id);
+    // CR 605.3a / 616.1 (ADR 0190) — or the activation it was tapped to pay
+    // for, set aside while this park waited on its replacement-order answer:
+    // it takes the slot back and re-checks its commit, as a payment tap does.
+    // The attack mana tax is re-checked by the resume (`gre/pendingChoiceSubmit.ts`).
+    restoreFundedActivation(state);
     return {
         cardInstanceId: pa.cardInstanceId,
         abilityId: pa.abilityId,
         cardName: (card.card as { name?: string }).name,
     };
+}
+
+/** CR 605.3a / 616.1 (ADR 0190) — the activation a parked mana ability paid
+ *  for (`GameState.fundedActivation`) takes the `pendingActivation` slot back
+ *  once the park has committed, and its commit is re-tried with the mana the
+ *  park added. No-op while a park still holds the slot. */
+export function restoreFundedActivation(state: GameState): void {
+    const funded = state.fundedActivation;
+    if (!funded || state.pendingActivation) return;
+    delete state.fundedActivation;
+    state.pendingActivation = funded;
+    tryAutoCommitPendingActivation(state, funded.playerId);
 }
 
 /** CR 118.9 / 601.2h — pay the HAND leg of a chosen alternative cost: move each
