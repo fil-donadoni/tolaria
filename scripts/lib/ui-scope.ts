@@ -125,12 +125,19 @@ import {
     type RenderInert,
 } from "./ui-render-inert";
 import { stylesheetOwnersSinceBase } from "./ui-stylesheet-scope";
+import {
+    owedByPath,
+    ROUTER_MODULE_PATH,
+    SHELL_ENTRY_PATH,
+} from "./ui-owed-by-path";
 import type { SurfaceEdits } from "./ui-surface-edits";
 
+export { owedByPath };
+
 /** The module that boots the app; its closure, minus route modules, is the shell. */
-export const SHELL_ENTRY = "src/main.tsx";
+export const SHELL_ENTRY = SHELL_ENTRY_PATH;
 /** The module that mounts every route. A surface entry must be one of its imports. */
-export const ROUTER_MODULE = "src/router.tsx";
+export const ROUTER_MODULE = ROUTER_MODULE_PATH;
 /** The build configuration; its closure shapes every route's bundle. */
 export const BUILD_CONFIG = "vite.config.ts";
 /** The loading gate the shell mounts, as a lazy chunk, around every route
@@ -917,9 +924,6 @@ export type WalkOwed =
           inert?: readonly { path: string; reason: string }[];
       };
 
-const OVERLAY_NAME =
-    /(?:dialog|modal|popover|overlay|portal|sheet|drawer|tooltip|dropdown|menu|toast)/i;
-const RESPONSIVE_NAME = /(?:viewport|responsive|breakpoint|media-?query)/i;
 const Z_INDEX_CONTENT =
     /(?:^|[\s"'`{:!])-?z-(?:\[|\(|\d|auto\b)|\bz-index\b|\bzIndex\b/;
 const POSITIONED_CONTENT =
@@ -928,29 +932,6 @@ const SCROLL_CONTAINER_CONTENT =
     /\boverflow(?:-[xy])?-(?:auto|scroll)\b|\boverflow(?:-?[xyXY])?\s*:\s*["']?(?:auto|scroll)\b|\bScrollArea\b/;
 const RESPONSIVE_CONTENT =
     /@media\b|@container\b|\bmatchMedia\b|\buseMediaQuery\b|\buseViewport\w*\b/;
-
-/** The rule that owes a walk for `path` by its name alone, or `null`. */
-export function owedByPath(path: string): string | null {
-    if (/\.css$/.test(path)) return "a stylesheet";
-    if (path === "index.html") return "the HTML document every route loads";
-    if (path.startsWith("public/")) return "a public asset";
-    if (path === "src/lib/design-tokens.ts") return "a design-token source";
-    if (
-        path === SHELL_ENTRY ||
-        path === "src/app-router.tsx" ||
-        path === ROUTER_MODULE ||
-        path.startsWith("src/components/chrome/")
-    ) {
-        return "the app shell / chrome";
-    }
-    const base = path.slice(path.lastIndexOf("/") + 1);
-    if (/layout/i.test(base)) return "a layout component";
-    if (path.startsWith("src/components/ui/")) return "a shared UI primitive";
-    if (OVERLAY_NAME.test(base))
-        return "an overlay / popover / dialog component";
-    if (RESPONSIVE_NAME.test(base)) return "a viewport / responsive module";
-    return null;
-}
 
 /** `source` without its comment-only lines (`//`, `/*`, ` * `). Prose such as
  *  "a fixed count" is not a positioning rule (issue #6941: `bot-view.ts`
