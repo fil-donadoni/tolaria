@@ -12,6 +12,7 @@ import type { HistoryNode } from "./workflow-trends";
 
 /** The artifact `queue-lane.yml` uploads its `lane.json` as. */
 export const QUEUE_LANE_ARTIFACT = "queue-lane-json";
+export const QUEUE_WORKFLOW = "queue-lane.yml";
 
 function graphqlPages<T>(query: string, vars: Record<string, string>): T[] {
     const args = [
