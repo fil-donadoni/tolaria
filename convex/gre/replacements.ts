@@ -58,11 +58,13 @@
 // each choice on a clone and compares what it leaves).
 // The session is open inside a unit of work: a stack resolution, a combat
 // damage step, the draw step's draw, a state-based-action check, the cleanup
-// hand-size discard, an as-enters answer, a cost commit and a cost-paying
-// choice answer (ADR 0190, `gre/costPaymentUnit.ts`). An event outside one
-// (a mana ability's own sacrifice paid inline) takes the order above as the
-// engine's fixed stand-in for the affected player's choice (CR 616.1e).
-// tracked-by: #12203
+// hand-size discard, an as-enters answer, a cost commit, a cost-paying
+// choice answer and a mana ability's own cost paid at a priority or cast
+// payment tap (ADR 0190, `gre/costPaymentUnit.ts`). An event outside one (a
+// mana ability's own sacrifice paid at an activation's payment, the attack
+// tax or by an auto-tap plan) takes the order above as the engine's fixed
+// stand-in for the affected player's choice (CR 616.1e).
+// tracked-by: #12325
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any

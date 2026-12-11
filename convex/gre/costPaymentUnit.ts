@@ -30,6 +30,14 @@
 // replacement-order answer puts it back and re-submits the answer. A
 // number-pick answer pays only mana, which raises no replacement event, and
 // is not wrapped.
+//
+// A mana ability's own cost paid at a tap (CR 605.3b: Lotus Petal's
+// sacrifice, Lion's Eye Diamond's discard, a life payment) is paid inline by
+// the tap mutations in `game.ts`, with nothing kept to re-run it from. At the
+// priority tap and the cast payment tap, a tap whose park owes a choice
+// parks instead (`parkManaAbilityOwingCostChoice` in `game.ts`): the
+// non-stack activation keeps `pendingActivation`, and its commit is the
+// `activation` unit above.
 
 import type {
     GameState,
