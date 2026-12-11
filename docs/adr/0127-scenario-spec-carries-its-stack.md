@@ -200,6 +200,13 @@ from last known information — the spec has one `cards` entry per card, not one
 per object CR 603.10 remembers), a `triggerEventBatch` (CR 603.3b), and
 `sourceLki`. Each is a named blocker field in the sweep.
 
+Amended by issue #12013: a self dies / leaves-the-battlefield trigger whose
+source is a face-up card in a graveyard or in exile now lowers, naming that
+card as `source: { zone, seat, nth }`. The card's own entry carries the
+last known `countersAtLeave` the item spreads. A source in a hidden zone, a
+face-down exiled card, or a token stays a blocker
+(`trigger-source-not-on-battlefield`).
+
 One fail-open closed in the same pass: `pendingTriggerBatch` — simultaneous
 triggers parked off-stack while their controller orders them (CR 603.3b) — was
 a `dropped` note, so those positions rebuilt with the triggers simply gone. It
