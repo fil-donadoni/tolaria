@@ -37,6 +37,7 @@
  * grammars cannot disagree about what "this" means.
  */
 
+import type { PlayerRelationScope } from "../../../cards/abilities/triggers/shared";
 import type { PermanentFilter, SpellFilter } from "../../../cards/filters";
 import type { CardType, Color } from "../../../cards/types";
 import type { Phase } from "../../../gre/types";
@@ -220,9 +221,10 @@ export type TriggerHeadIR =
      *  activated ability with a loyalty symbol in its cost, of a permanent the
      *  controller controls (only they may activate it). */
     | { readonly kind: "loyalty-ability-activated"; readonly scope: "you" }
-    /** CR 119.9 — "whenever you gain life": one life-gain event of the
+    /** CR 119.9 — "whenever [you / an opponent / a player] gains life": one
+     *  life-gain event of the player the scope names, relative to the
      *  ability's controller (a gain of 0 is no event). */
-    | { readonly kind: "life-gained"; readonly scope: "you" }
+    | { readonly kind: "life-gained"; readonly scope: PlayerRelationScope }
     /**
      * CR 119.3 + CR 603.2 — "whenever you gain or lose life during your
      * turn": ONE Oracle line over both events of the controller's life total,
@@ -230,7 +232,7 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "life-gained-or-lost";
-          readonly scope: "you";
+          readonly scope: "your";
           readonly duringYourTurn: true;
       }
     /**
@@ -1069,14 +1071,20 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever you activate a loyalty ability",
         { kind: "loyalty-ability-activated", scope: "you" },
     ],
-    // CR 119.9 — "you" is the ability's controller; an opponent's gain is
-    // another head.
-    ["whenever you gain life", { kind: "life-gained", scope: "you" }],
+    // CR 119.9 — "whenever [a player] gains life": "you" is the ability's
+    // controller, "an opponent" any other player (CR 102.2), "a player"
+    // either.
+    ["whenever you gain life", { kind: "life-gained", scope: "your" }],
+    [
+        "whenever an opponent gains life",
+        { kind: "life-gained", scope: "opponents" },
+    ],
+    ["whenever a player gains life", { kind: "life-gained", scope: "each" }],
     // CR 119.3 + CR 603.2 — either change of the controller's life total,
     // only while it is the controller's turn.
     [
         "whenever you gain or lose life during your turn",
-        { kind: "life-gained-or-lost", scope: "you", duringYourTurn: true },
+        { kind: "life-gained-or-lost", scope: "your", duringYourTurn: true },
     ],
 ]);
 
