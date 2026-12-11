@@ -4473,6 +4473,7 @@ function lowerSentenceBody(
                         : lowerReflexive(
                               sentence.reflexive,
                               sentence.then,
+                              sentence.reflexiveFollowers,
                               walk,
                               site
                           );
@@ -4516,6 +4517,7 @@ function lowerSentenceBody(
                         : lowerReflexive(
                               sentence.reflexive,
                               sentence.then,
+                              sentence.reflexiveFollowers,
                               walk,
                               site
                           );
@@ -4533,6 +4535,7 @@ function lowerSentenceBody(
                         : lowerReflexive(
                               sentence.reflexive,
                               sentence.then,
+                              sentence.reflexiveFollowers,
                               walk,
                               site
                           );
@@ -6286,6 +6289,7 @@ function lowerSentenceBody(
                     : lowerReflexive(
                           sentence.reflexive,
                           sentence.effect,
+                          sentence.reflexiveFollowers,
                           walk,
                           site
                       );
@@ -7769,7 +7773,13 @@ function lowerFrameChain(
     const inner =
         sentence.reflexive === undefined
             ? gatedSentence(sentence.then, walk, site)
-            : lowerReflexive(sentence.reflexive, sentence.then, walk, site);
+            : lowerReflexive(
+                  sentence.reflexive,
+                  sentence.then,
+                  sentence.reflexiveFollowers,
+                  walk,
+                  site
+              );
     if (!inner.ok) return inner;
     const evidence = paidEvidence(ops, walk, "sacrificed");
     if (evidence === null)
@@ -7822,7 +7832,13 @@ function lowerOptionalForage(
     const gated =
         sentence.reflexive === undefined
             ? gatedSentence(sentence.then, walk, site)
-            : lowerReflexive(sentence.reflexive, sentence.then, walk, site);
+            : lowerReflexive(
+                  sentence.reflexive,
+                  sentence.then,
+                  sentence.reflexiveFollowers,
+                  walk,
+                  site
+              );
     if (!gated.ok) return gated;
     return lowered([
         forage,
@@ -8458,11 +8474,12 @@ function collectBindings(
 function lowerReflexive(
     text: string,
     then: EffectSentenceIR,
+    followers: readonly EffectSentenceIR[] | undefined,
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {
     const inner = walk.reflexive();
-    const body = gatedSentence(then, inner, site);
+    const body = lowerReflexiveBody(then, followers ?? [], inner, site);
     if (!body.ok) return body;
     const requirements = inner.targets.requirements();
     if (requirements.length > 1)
@@ -8487,6 +8504,62 @@ function lowerReflexive(
             effects: body.value,
         },
     ]);
+}
+
+/**
+ * CR 603.12 — the reflexive ability's body: "When you do, <effect>." and
+ * every sentence printed after it, walked in order on the reflexive's OWN
+ * walk, so a follower's "it" / "that creature" reads the target the reflexive
+ * announced (CR 603.3d), never one of the resolving ability's. CR 608.2h — the
+ * head's referent reaches the first sentence only, as at the trigger site.
+ */
+function lowerReflexiveBody(
+    then: EffectSentenceIR,
+    followers: readonly EffectSentenceIR[],
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const ops: EffectOp[] = [];
+    for (const [index, sentence] of [then, ...followers].entries()) {
+        const out = lowerSentence(
+            sentence,
+            walk,
+            index === 0 || site.antecedents === undefined
+                ? site
+                : { ...site, antecedents: laterAntecedents(site.antecedents) }
+        );
+        if (!out.ok) return out;
+        ops.push(...out.value);
+    }
+    return lowered(ops);
+}
+
+/**
+ * CR 608.2h — what a site's anaphora may name in a sentence AFTER the first.
+ * The head's "it" reaches the FIRST sentence and no further: every later
+ * sentence has a nearer antecedent by construction — the object the sentence
+ * before it created, drew, moved or acted on ("…, create a 1/1 Soldier token.
+ * Destroy it") — and the lowering can see only some of those (an ANNOUNCED
+ * target, `selectorsFor`). Reading past the first sentence would bind "it" to
+ * the head's referent in exactly the cases where it means something else, so
+ * the referent is dropped and marked instead, and the pronoun is refused: the
+ * fail-closed half of ADR 0105 § 2. "its controller" may likewise mean an
+ * object the first sentence acted on, so the head's land is withheld too.
+ */
+export function laterAntecedents(
+    antecedents: SiteAntecedents
+): SiteAntecedents {
+    const { object } = antecedents;
+    const later: SiteAntecedents = {
+        ...antecedents,
+        ...(object !== undefined ? { headNamedObject: true as const } : {}),
+        ...(object !== undefined && "ref" in object && object.ref === "$source"
+            ? { headNamedSource: true as const }
+            : {}),
+    };
+    delete (later as { object?: unknown }).object;
+    delete (later as { landController?: unknown }).landController;
+    return later;
 }
 
 /**
