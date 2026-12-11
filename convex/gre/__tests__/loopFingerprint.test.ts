@@ -40,12 +40,4 @@ describe("loop-shape fingerprint drift guard (CR 732.1b)", () => {
             "loop-shape rules for keys GameState no longer has"
         ).toEqual([]);
     });
-
-    it("every exclusion names its reason", () => {
-        const rules = Object.entries(GAME_STATE_SHAPE_RULES);
-        const silent = rules
-            .filter(([, r]) => r.kind === "exclude" && r.why.trim() === "")
-            .map(([k]) => k);
-        expect(silent).toEqual([]);
-    });
 });

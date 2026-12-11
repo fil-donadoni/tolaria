@@ -340,6 +340,11 @@
         "reason": "Proves re-export not re-implementation via object identity across two modules (core vs lookup leaf)."
     },
     {
+        "file": "convex/gre/__tests__/loopFingerprint.test.ts",
+        "test": "loop-shape fingerprint drift guard (CR 732.1b) > every GameState key serialize.ts knows is classified by GAME_STATE_SHAPE_RULES, and nothing else is",
+        "reason": "Drift guard: the loop-shape rule keys must partition-match the GameState key universe serialize.ts classifies (BASE + PERSISTED_OPTIONAL_KEYS + TRANSIENT_KEYS)."
+    },
+    {
         "file": "convex/gre/__tests__/owedPayment.test.ts",
         "test": "payment park census (ADR 0091, issue #1209) > gives every park key a ParkKind (and so a gate branch + a pick)",
         "reason": "Coverage check: every park key maps to a ParkKind and counts reconcile."
