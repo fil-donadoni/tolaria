@@ -133,7 +133,12 @@ import {
     type VerdictStore,
 } from "./lib/health-verdict-store";
 import { pushMergesDeclaredRepair } from "./lib/health-repair-merge";
-import { repairAmberDecision, repairProofRun } from "./lib/repair-proof";
+import { onHostedRunner } from "./lib/hosted-runner";
+import {
+    fileReadsFittedWeights,
+    repairAmberDecision,
+    repairProofRun,
+} from "./lib/repair-proof";
 
 /** Health telemetry directory, relative to the primary checkout. */
 export const HEALTH_DIR = join(".claude", "telemetry", "health");
@@ -477,6 +482,10 @@ function amberMain(args: readonly string[], cwd: string): number {
                 }).status === 0,
             mergesRepair: () => pushMergesDeclaredRepair(cwd, sha),
             exists: (t) => existsSync(join(cwd, t)),
+            unprovable: (tests) =>
+                onHostedRunner()
+                    ? tests.filter((t) => fileReadsFittedWeights(t, cwd))
+                    : [],
             run: (tests) => repairProofRun(tests, cwd),
         });
         if (decision.kind === "none") {

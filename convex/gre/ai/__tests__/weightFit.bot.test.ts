@@ -1,29 +1,12 @@
-// The Weight Fit (issue #3401, PRD #3397, ADR 0124 §3) — its contract, and
-// the reproducibility guard that ties the committed weights to the verdicts.
+// The Weight Fit (issue #3401, PRD #3397, ADR 0124 §3) — the corpus the fit
+// reads (registry, then the Verdict Lock) and the promotion step's walk.
 //
-// Two halves, and the second is the one with teeth (the first lives in
-// `weightFitContract.bot.test.ts`):
-//
-//  1. The CONTRACT of `fitWeights`, on hand-built pairs where the right answer
-//     is known by construction: determinism to the bit, the numeraire pinned,
-//     a pair moving only the weights it loads, a contradictory couple reported
-//     rather than resolved, the sign constraint and the declared bands held.
-//  2. The REPRODUCIBILITY GUARD (PRD #3397 story 7): re-run the whole pipeline
-//     — the blade registry lowered to verdicts, followed by the verdicts the
-//     committed Verdict Lock names (ADR 0128 §2, issue #3583), the Eval Pairs
-//     built at the hand-picked prior, the fit — and demand
-//     `DEFAULT_EVAL_WEIGHTS` exactly. This is the card-index lockfile
-//     discipline: a hand-edited weight, a new blade entry nobody refitted
-//     for, or a widened lock whose weights did not move with it, reds here
-//     and nowhere else.
-//
-// It lives in the BOT suite rather than the blade suite because it is a gate:
-// the blade suite's must tier is the search's metric, this is the weights'.
-// The whole pipeline rebuilds the positions and evaluates them — ~4 s on the
-// MacBook (2026-10-24) — and `check:lane` runs it alone as the
-// `eval-weights-fit` cheap guard. The locked
-// verdicts come from the machine pack cache, fetched once per lock on a miss
-// (ADR 0128 §10, `scripts/lib/verdict-pack-cache.ts`).
+// The reproducibility guard that tied the committed weights to the locked
+// corpus is gone (issue #12431, ADR 0191 §3): it needed the private Verdict
+// pack, which a test run no longer holds. `bun run bot:refit` — the pack's
+// only reader — writes the weights and fails loudly when the pack is
+// unreadable. The contract of `fitWeights` lives in
+// `weightFitContract.bot.test.ts`.
 import {
     mkdirSync,
     mkdtempSync,

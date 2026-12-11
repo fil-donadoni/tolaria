@@ -257,7 +257,7 @@ export function safeRetirementRefusal(
 
 /** The receipt line the audit prints for `scope` on this tree. A child
  *  process, never an import: the audit's module closure must stay out of this
- *  file's (`fileReadsCorpus`, issue #8895 review). */
+ *  file's (`fileReadsFittedWeights`, issue #8895 review). */
 export function deriveDraftAuditLine(scope: string, cwd = "."): string {
     const r = spawnSync(
         "bun",

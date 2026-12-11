@@ -118,9 +118,14 @@ export const VERIFY_STEPS: readonly RefitStep[] = [
  * is its own assertion, so the verify half would re-run what was just
  * written. The weight fit reads the Verdict Lock's pack
  * and fails loudly when it is unreadable — the refit is the pack's only
- * reader (ADR 0191 §3).
+ * reader (ADR 0191 §3). A `hosted` runner holds no reader key: `--derive`
+ * there drops the fit (it would fit the registry alone and write a vector the
+ * lock disowns), so the pins are recorded over the committed weights.
  */
-export function refitPlan(args: readonly string[]): readonly RefitStep[] {
+export function refitPlan(
+    args: readonly string[],
+    opts: { readonly hosted?: boolean } = {}
+): readonly RefitStep[] {
     const unknown = args.filter((a) => a !== "--check" && a !== "--derive");
     if (unknown.length > 0) {
         throw new Error(`bot:refit: unknown argument ${unknown.join(" ")}`);
@@ -128,6 +133,9 @@ export function refitPlan(args: readonly string[]): readonly RefitStep[] {
     if (args.includes("--check") && args.includes("--derive"))
         throw new Error("bot:refit: --check and --derive are exclusive");
     if (args.includes("--check")) return VERIFY_STEPS;
-    if (args.includes("--derive")) return [FIT_WRITE_STEP, RECORD_PINS_STEP];
+    if (args.includes("--derive"))
+        return opts.hosted === true
+            ? [RECORD_PINS_STEP]
+            : [FIT_WRITE_STEP, RECORD_PINS_STEP];
     return [FIT_WRITE_STEP, RECORD_PINS_STEP, ...VERIFY_STEPS];
 }

@@ -490,8 +490,8 @@ const REFIT_CHECK_STEP_WALL_MS = 3 * 60_000;
  *  = the refit artefacts are what the tree fits and records). A step that
  *  crashed or ran out of wall counts as lag too — STALE, so health waits
  *  within the grace, never an instant RED — and its last lines are kept on
- *  stderr for the reason. The hosted lane's missing reader key skips the
- *  weight guard inside the test itself (issue #5675), as it does everywhere. */
+ *  stderr for the reason. There is no weight guard any more (issue
+ *  #12431): `--check` verifies the pins only. */
 function refitLag(): string[] {
     const failed: string[] = [];
     for (const step of refitPlan(["--check"])) {
@@ -534,8 +534,8 @@ function catalogueFingerprint(): string {
  *  catalogue commit must still land, and `--settled` reports the lag. False
  *  on a failure, which the run's exit then says (after its push). */
 function refit(wallMs: number = REFIT_WALL_MS): boolean {
-    // `--derive` drops the fit itself where the Verdict Lock's pack cannot
-    // be read (`refitPlan`, issue #5675).
+    // `--derive` drops the fit itself on a hosted runner, where the Verdict
+    // Lock's pack cannot be read (`refitPlan`).
     if (
         generate(
             "bot:refit --derive",

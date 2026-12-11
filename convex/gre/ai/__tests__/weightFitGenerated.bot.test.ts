@@ -22,7 +22,6 @@ import {
     type FittableWeightKey,
     type NamedBasis,
 } from "../verdicts";
-import {} from "./committedVerdictCorpus.fixture";
 
 function zeroBasis(): Record<FittableWeightKey, number> {
     const basis = {} as Record<FittableWeightKey, number>;

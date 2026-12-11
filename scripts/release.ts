@@ -628,7 +628,6 @@ async function awaitDeploy(sha: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    // A gating lane never skips the committed-corpus tests (issue #5675).
     const cwd = process.cwd();
     const dryRun = process.argv.includes("--dry-run");
     // `release.yml`'s dry run: the gate, the verdict, the decision — no push.

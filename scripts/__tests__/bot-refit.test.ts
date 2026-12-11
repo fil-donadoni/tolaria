@@ -89,6 +89,18 @@ describe("bot:refit --derive and the refit artefacts (issue #7653)", () => {
         expect(plan[1].env.RECORD_BOT_PINS).toBe("1");
     });
 
+    it("--derive on a hosted runner (no Verdict Lock reader) records the pins only — never a registry-only fit", () => {
+        expect(
+            refitPlan(["--derive"], { hosted: true }).map((s) => s.id)
+        ).toEqual(["pins"]);
+        // The full refit and the check are not the writers': unchanged.
+        expect(refitPlan([], { hosted: true }).map((s) => s.id)).toEqual([
+            "weights",
+            "pins",
+            "pins-guard",
+        ]);
+    });
+
     it("--check and --derive together are refused", () => {
         expect(() => refitPlan(["--check", "--derive"])).toThrow(/exclusive/);
     });

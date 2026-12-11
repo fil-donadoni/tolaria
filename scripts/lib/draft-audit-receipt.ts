@@ -32,7 +32,7 @@ export function owesDraftAuditReceipt(paths: readonly string[]): boolean {
 /** The scopes a receipt must cover: every one that declares Floors, and the
  *  default seed count. Declared here, NOT imported from `./draft-audit`: that
  *  module's import closure reaches the fitted-weights path, which would make
- *  every `pr-refusals` importer read as resting on the corpus (`fileReadsCorpus`).
+ *  every `pr-refusals` importer read as resting on the corpus (`fileReadsFittedWeights`).
  *  The test pins both against `DRAFT_AUDIT_FLOORS` / `DRAFT_AUDIT_RECEIPT_SEEDS`. */
 export const DRAFT_AUDIT_RECEIPT_SCOPES: readonly string[] = [
     "vintage-cube",
