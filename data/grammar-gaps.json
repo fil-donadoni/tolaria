@@ -3971,6 +3971,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › verb frame › Pay {E}{E}{E}",
+            "issue": 12299
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › verb frame › Sacrifice it unless it escaped",
             "issue": 8496
         },
@@ -7251,6 +7256,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"loseAbility\" reads ref \"$event.otherCombatant\" — depends on a runtime binding",
+            "issue": 12350
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"mill\" acts on $each — covered by the card's own per-card test",
             "issue": 10957
         },
@@ -7411,6 +7421,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › object ref \"$event.otherCombatant\" — target depends on a forEach iteration",
+            "issue": 12351
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › player parameter is a ref — recipient depends on a runtime snapshot",
             "issue": 5712
         },
@@ -7488,11 +7503,6 @@
             "kind": "scenario",
             "key": "validate-effect-script › effects[1]: then[0]: ref \"$source\" references undefined binding \"$source\" — no earlier Op binds it (bare object refs are the forEach \"$each\" of a permanents set)",
             "issue": 10786
-        },
-        {
-            "kind": "grammar",
-            "key": "triggered › effect clause › verb frame › Pay {E}{E}{E}",
-            "issue": 12299
         }
     ],
     "clustersNote": "Cluster Signatures (ADR 0146, issue #4677): one row per Gap Cluster, `{ issue, kind, match, standalone?, reason? }`, authored by `/cluster-gaps`, never by `gaps:sync`. `match` lists segment globs over the ` › `-separated gap key (`*` within one segment) or, for `hand-tail`, `{ set, colour }` set files; `standalone: true` + `reason` marks a deliberate single (one exact key). A NEW gap matching an open cluster that is not `in-progress` and has no open PR is claimed by it (lowest issue wins) and listed in the cluster body's managed `## Adopted gaps` block. Parsed fail-closed by `parseClusterRows` (`scripts/lib/targets.ts`).",
