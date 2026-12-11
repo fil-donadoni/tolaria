@@ -9101,7 +9101,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     id: "sanguine-bond-trigger",
                     oracleText:
                         "Whenever you gain life, target opponent loses that much life.",
-                    head: { kind: "life-gained", scope: "you" },
+                    head: { kind: "life-gained", scope: "your" },
                     targetRequirement: {
                         type: "player",
                         count: 1,

@@ -161,6 +161,7 @@ import {
     withAdditionalCostTwin,
     type DamageSourceScope,
     type PermanentScope,
+    type PlayerRelationScope,
     type TriggerScope,
 } from "./abilities/triggers/shared";
 
@@ -525,13 +526,14 @@ export type TriggerHead =
           readonly scope: "yours";
           readonly counterType: string;
       }
-    /** CR 119.9 — "whenever you gain life" (`lifeChangedTrigger`). */
-    | { readonly kind: "life-gained"; readonly scope: "you" }
+    /** CR 119.9 — "whenever [you / an opponent / a player] gains life"
+     *  (`lifeChangedTrigger`): one firing per life-gain event. */
+    | { readonly kind: "life-gained"; readonly scope: PlayerRelationScope }
     /** CR 119.3 + CR 603.2 — "whenever you gain or lose life during your
      *  turn" (`lifeChangedTrigger`, both directions). */
     | {
           readonly kind: "life-gained-or-lost";
-          readonly scope: "you";
+          readonly scope: "your";
           readonly duringYourTurn: true;
       }
     /**
@@ -1685,6 +1687,7 @@ function resolveTriggerHead(
             return lifeChangedTrigger({
                 ...common,
                 directions: ["gained"],
+                scope: head.scope,
                 ...(descriptor.maxTriggersPerTurn !== undefined
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
                     : {}),
@@ -1693,6 +1696,7 @@ function resolveTriggerHead(
             return lifeChangedTrigger({
                 ...common,
                 directions: ["gained", "lost"],
+                scope: head.scope,
                 duringYourTurn: head.duringYourTurn,
                 ...(descriptor.maxTriggersPerTurn !== undefined
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }

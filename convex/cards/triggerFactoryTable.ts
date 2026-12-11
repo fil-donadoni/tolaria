@@ -522,6 +522,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             id: ID,
             oracleText: ORACLE,
             directions: { derived: "the kind: gained, or gained and lost" },
+            scope: { head: "scope" },
             duringYourTurn: { head: "duringYourTurn" },
             effects: EFFECTS,
             targetRequirement: TARGET,
