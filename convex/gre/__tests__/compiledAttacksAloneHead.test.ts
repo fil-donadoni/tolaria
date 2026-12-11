@@ -151,6 +151,7 @@ function attackState(
             attackerIds: attackers,
             confirmed: true,
             blockerAssignments: {},
+            blockersConfirmed: false,
         },
         rngSeed: 1,
     });
