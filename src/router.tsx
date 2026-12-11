@@ -6,6 +6,7 @@ import {
     lazyRouteComponent,
 } from "@tanstack/react-router";
 import { type FormatId, isFormatId } from "@convex/formatAdmission";
+import type { MatchSetupSearch } from "~/lib/matchSetup";
 import {
     parseLimitedStatusParam,
     type LimitedEventStatusChip,
@@ -112,6 +113,17 @@ const presetEditRoute = createRoute({
 const matchSetupRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/play/constructed",
+    // Entry parameters (issue #12080): `step=myDeck` lands the wizard on
+    // "Your deck"; `deck` is the deck a deck page's Play came from. Anything
+    // else is dropped.
+    validateSearch: (search): MatchSetupSearch => {
+        const out: MatchSetupSearch = {};
+        if (search.step === "myDeck") out.step = "myDeck";
+        if (typeof search.deck === "string" && search.deck !== "") {
+            out.deck = search.deck;
+        }
+        return out;
+    },
     component: lazyRouteComponent(() => import("./routes/match-setup.route")),
     // Light (issue #5584): the flow renders without the card catalogue; its
     // Import deck loads it on demand, and it warms the catalogue for Start

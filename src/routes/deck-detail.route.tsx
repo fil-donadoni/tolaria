@@ -12,12 +12,7 @@ import { useUserDecks, useUserDeckMutations } from "~/hooks/useUserDecks";
 import { canEditPresets } from "~/lib/adminGating";
 import { findDeckBySlug } from "~/lib/deckLookup";
 import { toPresetLobbyDeck, type LobbyDeck } from "~/lib/deckTypes";
-import {
-    clearDeckPresetId,
-    getStoredDeckPresetId,
-    storeDeckPresetId,
-    storePlayMode,
-} from "~/lib/session";
+import { clearDeckPresetId, getStoredDeckPresetId } from "~/lib/session";
 
 export default function DeckDetailRoute() {
     const { slug } = useParams({ from: "/decks/$slug" });
@@ -99,23 +94,17 @@ export default function DeckDetailRoute() {
     return (
         <DeckDetail
             deck={deck}
-            isSelected={selectedPresetId === deck.presetId}
+            isSelected={false}
             onBack={() => void navigate({ to: "/" })}
-            onSelect={() => {
-                storeDeckPresetId(deck.presetId);
-                // Reconcile the lobby's game-mode selector to match THIS
-                // deck (issue #2591 review, L6): the lobby's own toggle
-                // clears a mismatched selection on mode change
-                // (`handlePlayModeChange`), but arriving here from
-                // `/decks/$slug` bypasses that — without this, selecting a
-                // Manual Deck while the stored mode is Arena (or vice versa)
-                // lands back on a lobby where the deck is filtered out of
-                // every list and every Play action is disabled.
-                storePlayMode(
-                    deck.format === "manual" ? "cockatrice" : "arena"
-                );
-                void navigate({ to: "/" });
-            }}
+            // Play opens the Match setup wizard on this deck (issue #12080):
+            // the wizard derives mode and format from the deck and the last
+            // setup, so no legacy session key is written.
+            onSelect={() =>
+                void navigate({
+                    to: "/play/constructed",
+                    search: { step: "myDeck", deck: deck.presetId },
+                })
+            }
             onDelete={handleDelete}
             onEdit={handleEdit}
         />

@@ -16,6 +16,7 @@ import {
     parseSetup,
     reconcileSetup,
     saveSetup,
+    setupForDeck,
     setupSteps,
     startRequest,
     stepsFor,
@@ -714,5 +715,97 @@ describe("Match Clock (issue #2308)", () => {
             setupSteps(s, DECKS).find((st) => st.key === "format")?.answer;
         expect(format(host)).toBe("Premodern · Bo3 · 25' clock");
         expect(format(READY_BOT)).toBe("Premodern · Bo3");
+    });
+});
+
+describe("setupForDeck — a deck page's Play (issue #12080)", () => {
+    const modern = deck({ presetId: "mod", name: "Mod", format: "modern" });
+    const all = [...DECKS, modern];
+    const last = setup({
+        mode: "arena",
+        opponent: "bot",
+        matchFormat: "premodern",
+        gamesFormat: 3,
+        myDeckId: "burn",
+        opponentDeckId: "stiflenought",
+    });
+
+    it("takes the deck's Format, keeps Bo3 and the opponent, drops a bot deck the Format refuses", () => {
+        const next = setupForDeck(last, modern, all);
+        expect(next).toMatchObject({
+            mode: "arena",
+            opponent: "bot",
+            matchFormat: "modern",
+            gamesFormat: 3,
+            myDeckId: "mod",
+            opponentDeckChosen: false,
+        });
+        expect(next.opponentDeckId).toBeNull();
+    });
+
+    it("keeps the bot deck the new Format still admits", () => {
+        const next = setupForDeck(last, atog, all);
+        expect(next.matchFormat).toBe("old-school");
+        expect(next.myDeckId).toBe("atog");
+        expect(next.opponentDeckId).toBeNull();
+        const same = setupForDeck(last, stiflenought, all);
+        expect(same.opponentDeckId).toBe("stiflenought");
+    });
+
+    it("a Manual Deck forces Cockatrice and drops the Bot", () => {
+        const next = setupForDeck(last, pile, all);
+        expect(next.mode).toBe("cockatrice");
+        expect(next.opponent).toBeNull();
+        expect(next.myDeckId).toBe("pile");
+        expect(effectiveMatchFormat(next)).toBe("manual");
+    });
+
+    it("any other deck forces Arena from a Cockatrice setup", () => {
+        const next = setupForDeck(
+            setup({ mode: "cockatrice", opponent: "solo" }),
+            burn,
+            all
+        );
+        expect(next).toMatchObject({
+            mode: "arena",
+            opponent: "solo",
+            matchFormat: "premodern",
+            myDeckId: "burn",
+        });
+    });
+
+    it("with no last setup, steps 1–2 stay open and the deck and format are pre-applied", () => {
+        const next = setupForDeck(EMPTY_SETUP, modern, all);
+        expect(next).toMatchObject({
+            mode: null,
+            opponent: null,
+            matchFormat: "modern",
+            myDeckId: "mod",
+        });
+        expect(firstOpenStep(setupSteps(next, all))).toBe(0);
+        const answered = applyChange(
+            next,
+            { mode: "arena", opponent: "bot" },
+            all
+        );
+        expect(
+            setupSteps(answered, all).find((s) => s.key === "myDeck")?.answer
+        ).toBe("Mod");
+    });
+
+    it("a join whose table does not admit the deck is dropped, the deck kept", () => {
+        const joined = setup({
+            mode: "arena",
+            opponent: "join",
+            joinTableId: "t1",
+            joinTableFormat: "premodern",
+        });
+        const next = setupForDeck(joined, atog, all);
+        expect(next.opponent).toBeNull();
+        expect(next.joinTableId).toBeNull();
+        expect(next.myDeckId).toBe("atog");
+        const kept = setupForDeck(joined, burn, all);
+        expect(kept.opponent).toBe("join");
+        expect(kept.myDeckId).toBe("burn");
     });
 });

@@ -227,7 +227,10 @@ describe("Lobby home — Last Match (stories 1–4)", () => {
         );
         const { getByRole } = render(<Lobby />);
         fireEvent.click(getByRole("button", { name: "change setup" }));
-        expect(navigate).toHaveBeenCalledWith({ to: "/play/constructed" });
+        expect(navigate).toHaveBeenCalledWith({
+            to: "/play/constructed",
+            search: { step: "myDeck" },
+        });
         expect(createSoloGame).not.toHaveBeenCalled();
     });
 });
