@@ -2573,6 +2573,21 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
     const DESTROY = { op: "destroy", target: { ref: "$each" } };
     const BOUNCE = { op: "moveZone", target: { ref: "$each" }, to: "hand" };
 
+    // A permanent pick is not a hand discard: the controller's draw after it
+    // still lands in full (the draw assertor subtracts only hand discards).
+    it("a draw after a permanent pick by the same player still expects the full draw", () => {
+        const effects = [
+            ...pickThenAct("controller", 1, EXILE),
+            { op: "draw", player: "controller", count: 1 },
+        ] as EffectOp[];
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(plan, effects, "gen-pick-then-draw");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
     it.each<[string, unknown, number, Record<string, unknown>, string]>([
         ["a targeted player exiling one", { target: 0 }, 1, EXILE, OPPONENT_ID],
         ["the opponent destroying two", "opponent", 2, DESTROY, OPPONENT_ID],

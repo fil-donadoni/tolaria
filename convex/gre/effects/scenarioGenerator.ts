@@ -3891,6 +3891,9 @@ export interface SeededChoiceAnswer {
     readonly playerId: string;
     readonly candidateIds: readonly string[];
     readonly picks: readonly string[];
+    /** True for a hand-discard pick: its picks leave the chooser's hand, which
+     *  a `draw` by the same player must account for. */
+    readonly discardsFromHand?: true;
 }
 
 /**
@@ -6415,6 +6418,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             playerId: pid,
             candidateIds: hand.map((card) => card.id),
             picks: hand.slice(1).map((card) => card.id),
+            discardsFromHand: true,
         };
     });
     const seededHand = (pid: string): CardInstanceState[] =>
@@ -9055,7 +9059,10 @@ const OP_ASSERTORS: AssertorTable = {
         // A modelled discard pick by the same player (a loot) takes its picks
         // back out of the hand, so the net delta is the draw less those.
         const discarded = Object.values(scenario.choiceAnswers ?? {})
-            .filter((answer) => answer.playerId === pid)
+            .filter(
+                (answer) =>
+                    answer.discardsFromHand === true && answer.playerId === pid
+            )
             .reduce((sum, answer) => sum + answer.picks.length, 0);
         const before = findPlayer(pre, pid).hand.length;
         const expected = before + count - discarded;
