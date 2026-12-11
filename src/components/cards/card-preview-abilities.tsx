@@ -5,6 +5,7 @@ import {
 } from "~/lib/card-utils";
 import { formatOracleText } from "~/lib/oracle-text";
 import type { AbilityWordCounter } from "~/lib/ability-word-counters";
+import { keywordReminderForDeclared } from "@convex/cards/keywordReminders";
 import AbilityWordChip from "./ability-word-chip";
 
 const ABILITY_STATE_CLASS: Record<AbilityDisplayState, string> = {
@@ -23,6 +24,9 @@ function KeywordRow({
     counter?: AbilityWordCounter;
 }) {
     const prefix = state === "granted" ? "[+] " : "";
+    // The player-facing sentence (the keyword's reminder text), never a
+    // registry developer note: `keywordReminders.ts` holds sentences only.
+    const reminder = keywordReminderForDeclared(name);
     return (
         <div className={ABILITY_STATE_CLASS[state]}>
             {prefix}
@@ -32,6 +36,14 @@ function KeywordRow({
                 "{1}". */}
             {formatOracleText(capitalizeKeyword(name))}
             {counter && <AbilityWordChip counter={counter} />}
+            {reminder && (
+                <div
+                    data-keyword-reminder
+                    className="text-xs font-normal not-italic text-text-muted"
+                >
+                    {formatOracleText(reminder)}
+                </div>
+            )}
         </div>
     );
 }

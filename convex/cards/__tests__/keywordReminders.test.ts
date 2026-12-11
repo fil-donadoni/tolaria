@@ -11,7 +11,12 @@ import {
     selectRules,
     splitDocument,
 } from "../../../scripts/lib/cr-rules";
-import { KEYWORD_REMINDERS, owesKeywordReminder } from "../keywordReminders";
+import {
+    KEYWORD_REMINDERS,
+    KEYWORD_REMINDER_PATTERNS,
+    keywordReminderForDeclared,
+    owesKeywordReminder,
+} from "../keywordReminders";
 import { MECHANICS_REGISTRY, type MechanicRow } from "../mechanicsRegistry";
 
 const doc = splitDocument(readFileSync(CR_PATH, "utf8"));
@@ -137,5 +142,51 @@ describe("Keyword reminders (issue #11689)", () => {
             })
             .map(([id, { source }]) => `${id} → ${source}`);
         expect(unsourced).toEqual([]);
+    });
+    it("the client's pattern copies are the registry's own (issue #11690)", () => {
+        const drift = Object.entries(KEYWORD_REMINDER_PATTERNS)
+            .filter(([id, pattern]) => {
+                const row = rowsById.get(id);
+                return (
+                    !row?.bindingPattern ||
+                    row.bindingPattern.source !== pattern.source ||
+                    row.bindingPattern.flags !== pattern.flags
+                );
+            })
+            .map(([id]) => id);
+        const uncopied = owing
+            .filter((row) => row.bindingPattern)
+            .filter((row) => !(row.id in KEYWORD_REMINDER_PATTERNS))
+            .map((row) => row.id);
+        expect({ drift, uncopied }).toEqual({ drift: [], uncopied: [] });
+    });
+
+    it("a declared keyword resolves to its row's sentence (issue #11690)", () => {
+        // A row whose printed name carries punctuation ("For Mirrodin!") is never
+        // declared as a plain `staticAbilities` string: it is a helper's trigger.
+        const unresolved = owing
+            .filter(
+                (row) =>
+                    row.kind === "keyword-ability" &&
+                    !row.bindingPattern &&
+                    row.name.toLowerCase().replace(/\s+/g, "-") === row.id
+            )
+            .filter(
+                (row) =>
+                    keywordReminderForDeclared(row.name) !==
+                    KEYWORD_REMINDERS[row.id]?.text
+            )
+            .map((row) => row.id);
+        expect(unresolved).toEqual([]);
+        expect(keywordReminderForDeclared("Flying")).toBe(
+            KEYWORD_REMINDERS.flying.text
+        );
+        expect(keywordReminderForDeclared("ward {2}")).toBe(
+            KEYWORD_REMINDERS.ward.text
+        );
+        expect(keywordReminderForDeclared("protection from red")).toBe(
+            KEYWORD_REMINDERS.protection.text
+        );
+        expect(keywordReminderForDeclared("does-not-untap")).toBeUndefined();
     });
 });

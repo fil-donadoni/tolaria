@@ -737,3 +737,55 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
 export function keywordReminderText(mechanicId: string): string | undefined {
     return KEYWORD_REMINDERS[mechanicId]?.text;
 }
+
+/** The `staticAbilities` strings of a parametrized keyword, by registry row id
+ *  — a verbatim copy of that row's `bindingPattern`. It lives here, not read
+ *  from the registry, because the client resolves a keyword on a card to its
+ *  sentence and the registry's rows carry developer notes a player's bundle
+ *  must never hold (the guard in `__tests__/keywordReminders.test.ts` pins each
+ *  copy to the registry's pattern). */
+export const KEYWORD_REMINDER_PATTERNS: Readonly<Record<string, RegExp>> = {
+    "hexproof-from":
+        /^hexproof from (white|blue|black|red|green|monocolored|multicolored)$/,
+    landwalk:
+        /^(snow )?(plains|island|swamp|mountain|forest|desert)walk$|^legendary landwalk$/,
+    protection: /^protection from /,
+    ward: /^ward(?: \{[1-9]\d*\}|—pay [1-9]\d* life|—discard a card|—sacrifice a food|—sacrifice three nonland permanents)$/,
+    banding: /^bands with other:/,
+    rampage: /^rampage \d+$/,
+    typecycling: /^[a-z]+cycling$/i,
+    fading: /^fading \d+$/,
+    affinity: /^affinity for /,
+    modular: /^modular \d+$/,
+    suspend: /^suspend \d+$/,
+    vanishing: /^vanishing \d+$/,
+    hideaway: /^hideaway \d+$/i,
+    annihilator: /^annihilator \d+$/,
+    crew: /^crew \d+$/,
+    backup: /^backup \d+$/,
+    saddle: /^saddle \d+$/,
+    impending: /^impending \d+$/,
+    mobilize: /^mobilize \d+$/,
+    firebending: /^firebending \d+$/i,
+    airbend: /^airbend\b/i,
+    waterbend: /^waterbend \d+$/i,
+    earthbend: /^earthbend \d+$/i,
+};
+
+/** The player-facing sentence for a keyword as a card declares it
+ *  (`staticAbilities`: "flying", "first strike", "ward {2}", "protection from
+ *  red"), or `undefined` for a string that is no keyword with a sentence — an
+ *  engine slug such as "does-not-untap" included. Case-insensitive on the
+ *  plain name; a parametrized keyword matches its row's pattern. */
+export function keywordReminderForDeclared(
+    declared: string
+): string | undefined {
+    const plain = declared.trim().toLowerCase().replace(/\s+/g, "-");
+    const byName = KEYWORD_REMINDERS[plain];
+    if (byName) return byName.text;
+    const trimmed = declared.trim();
+    const id = Object.keys(KEYWORD_REMINDER_PATTERNS).find((key) =>
+        KEYWORD_REMINDER_PATTERNS[key].test(trimmed)
+    );
+    return id === undefined ? undefined : keywordReminderText(id);
+}
