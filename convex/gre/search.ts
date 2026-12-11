@@ -174,7 +174,7 @@ import {
     type PositionBreakdown,
 } from "./evaluate";
 import { describeMove } from "./describeMove";
-import { determinize } from "./determinize";
+import { determinize, resampleWorldFuture } from "./determinize";
 import { deckColorsForSearch, type DeckKnowledgeBySeat } from "./deckKnowledge";
 import { makeRng } from "./rng";
 import { actingPlayerFor } from "./turnControl";
@@ -618,6 +618,10 @@ export type Node = {
      *  Decided ONCE, on the node's first visit, like `dominatedTargetKeys`.
      *  `undefined` until then. */
     opposingGateArmKeys?: ReadonlySet<string>;
+    /** The worlds `iterate` has opened at this node as the search's ROOT, one
+     *  per iteration: the index each world's own PRNG future is derived from
+     *  (`resampleWorldFuture`). Absent on every non-root node. */
+    worldsOpened?: number;
 };
 
 function newNode(): Node {
@@ -5043,6 +5047,12 @@ export function iterate(
         deckKnowledge,
         opponentModel
     );
+    // The game's future random draws are hidden too: each world flips its own
+    // coins. Indexed by the root's world count, never drawn from `rng`, so a
+    // line that reaches no random draw plays exactly as it did before.
+    const worldIndex = root.worldsOpened ?? 0;
+    root.worldsOpened = worldIndex + 1;
+    resampleWorldFuture(world, worldIndex);
     const since = gameClockOf(rootState);
     const path: Edge[] = [];
     let node = root;

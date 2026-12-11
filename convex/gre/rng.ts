@@ -34,6 +34,16 @@ export function makeRng(seed: number): () => number {
     };
 }
 
+/** Keeps `derivedSeed` off the floats `nextRandom` draws from the same seed. */
+const DERIVED_SEED_SALT = 0x2f6b1d35;
+
+/** A 32-bit seed derived from `seed` and an index, one per index: the
+ *  `index`-th world's own PRNG seed (`determinize.ts`
+ *  `resampleWorldFuture`). Stateless, so deriving it draws from no stream. */
+export function derivedSeed(seed: number, index: number): number {
+    return (sample(seed ^ DERIVED_SEED_SALT, index) * 0x100000000) | 0;
+}
+
 /** Advance the PRNG on `state` and return a float in [0, 1). */
 export function nextRandom(state: GameState): number {
     state.rngCounter = (state.rngCounter + 1) | 0;

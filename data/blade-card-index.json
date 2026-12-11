@@ -1909,6 +1909,13 @@
             "needsSetup": false
         }
     ],
+    "Winter Sky": [
+        {
+            "label": "coin flip: casts Winter Sky for the win at even odds when the game's real flip will lose",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Wistfulness": [
         {
             "label": "hybrid evoke: evokes Wistfulness on two Forests to exile an opposing artifact",
