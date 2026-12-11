@@ -67,6 +67,9 @@ const CONTAINED = "contained";
 /** The one failure kind a Contained RED can be (ADR 0163 §2). */
 const CONTAINED_FAILURE = "assertion";
 
+/** `Verdict.browser`'s two values. */
+export type BrowserVerdict = "owed" | "green";
+
 export interface Verdict {
     sha: string;
     status: VerdictStatus | HealthStatus;
@@ -99,6 +102,11 @@ export interface Verdict {
     proof?: "repair";
     /** `infra` only: what to do (`INFRA_REMEDY`). */
     reason?: string;
+    /** GREEN only (issue #12398): `owed` — the offline gates of a `--release`
+     *  run passed and its browser steps have not (they are `release`'s);
+     *  `green` — they passed on this sha too. Absent: batch health's GREEN,
+     *  which ran no browser step. `release` promotes only on `green`. */
+    browser?: BrowserVerdict;
     /** The `health-fix` context only: the `/health-fix` issues recorded
      *  against this RED sha (issue #5593) — what `land` reads to recognise
      *  the closing PR as a repair, from whichever machine recorded them. */
@@ -312,6 +320,8 @@ export function encodeDescription(v: Verdict): string {
     // Before the failure and the tests: a proof-written RED must never lose
     // the mark to a long file list (the next proof would trust it).
     if (v.proof) fit(`proof: ${v.proof}`);
+    // Before the failure and the tests: `release` reads it (issue #12398).
+    if (v.browser) fit(`browser: ${v.browser}`);
     // The class stands in for the failure kind it implies: shorter, so a
     // Contained RED keeps every test path the same RED would have kept
     // blocking. No room for it reads as blocking, the safe side.
@@ -385,6 +395,8 @@ export function decodeStatus(input: {
             v.testsMore = Number(m[2]);
         if (m[1] === "repair-of") v.repairOf = m[2];
         if (m[1] === "proof" && m[2] === "repair") v.proof = "repair";
+        if (m[1] === "browser" && (m[2] === "owed" || m[2] === "green"))
+            v.browser = m[2];
         const numbers = () =>
             m[2]
                 .split(",")

@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { BASE_BRANCH } from "../lib/branches";
+import { BASE_BRANCH, RELEASE_BRANCH } from "../lib/branches";
 import { CORPUS_EXCLUSION_ENV } from "../lib/corpus-exclusion";
 import { decodeStatus } from "../lib/health-verdict-store";
 import {
@@ -12,6 +12,8 @@ import {
     loopDecision,
     repairQueueStep,
     parseFixBound,
+    parseShaArg,
+    promotableShaRefusal,
     publishVerdict,
     pushRefusal,
     reconcileRecord,
@@ -461,8 +463,12 @@ describe("release — reconcileRecord (store vs local last.json)", () => {
         });
     });
 
-    it("a stored GREEN stands in for a missing local record", () => {
-        const rec = reconcileRecord(tip, null, { sha: tip, status: "green" });
+    it("a stored GREEN whose browser step passed stands in for a missing local record", () => {
+        const rec = reconcileRecord(tip, null, {
+            sha: tip,
+            status: "green",
+            browser: "green",
+        });
         expect(releaseDecision(tip, rec)).toEqual({
             kind: "release",
             sha: tip,
@@ -674,5 +680,110 @@ describe("repairQueueStep — what the queue made of the fixer's PR", () => {
                 kind: "stop",
                 reason: expect.stringContaining("#7"),
             });
+    });
+});
+
+describe("release --sha=<sha> promotes an already-proven sha (issue #12398)", () => {
+    it("parses the flag; absent is the tip, a non-sha is an error", () => {
+        expect(parseShaArg(["--dry-run"])).toEqual({ sha: null });
+        expect(parseShaArg(["--sha=abc1234def"])).toEqual({
+            sha: "abc1234def",
+        });
+        expect(parseShaArg(["--sha=not-a-sha"])).toHaveProperty("error");
+        expect(parseShaArg(["--sha="])).toHaveProperty("error");
+    });
+
+    it("accepts a sha behind the tip, refuses one off the base history or behind the release branch", () => {
+        const repo = mkdtempSync(join(tmpdir(), "release-sha-"));
+        try {
+            const git = (...args: string[]) =>
+                execFileSync(
+                    "git",
+                    [
+                        "-c",
+                        "user.email=t@example.invalid",
+                        "-c",
+                        "user.name=t",
+                        ...args,
+                    ],
+                    { cwd: repo, encoding: "utf8", stdio: "pipe" }
+                ).trim();
+            const commit = (m: string) => {
+                git("commit", "-q", "--allow-empty", "-m", m);
+                return git("rev-parse", "HEAD");
+            };
+            git("init", "-q", "-b", "work");
+            const old = commit("old");
+            const released = commit("released");
+            const proven = commit("proven");
+            const tip = commit("tip");
+            git("checkout", "-q", "-b", "side", released);
+            const side = commit("side");
+            git("update-ref", `refs/remotes/origin/${BASE_BRANCH}`, tip);
+            git(
+                "update-ref",
+                `refs/remotes/origin/${RELEASE_BRANCH}`,
+                released
+            );
+
+            expect(promotableShaRefusal(proven, repo)).toBeNull();
+            expect(promotableShaRefusal(tip, repo)).toBeNull();
+            expect(promotableShaRefusal(released, repo)).toBeNull();
+            expect(promotableShaRefusal(side, repo)).toMatch(
+                /not on the history/
+            );
+            expect(promotableShaRefusal(old, repo)).toMatch(
+                /does not descend from/
+            );
+        } finally {
+            rmSync(repo, { recursive: true, force: true });
+        }
+    });
+});
+
+describe("release — a GREEN that ran no browser step is not a release verdict (issue #12398)", () => {
+    const tip = "a".repeat(40);
+
+    it("refuses the offline GREEN a release stored before its browser step, and one batch health stored", () => {
+        const offlineOnly = decodeStatus({
+            sha: tip,
+            state: "success",
+            description: "GREEN · - · huawei · browser: owed",
+            targetUrl: null,
+            createdAt: null,
+        });
+        const batch = decodeStatus({
+            sha: tip,
+            state: "success",
+            description: "GREEN · - · huawei",
+            targetUrl: null,
+            createdAt: null,
+        });
+        for (const stored of [offlineOnly, batch])
+            expect(
+                releaseDecision(tip, reconcileRecord(tip, null, stored))
+            ).toMatchObject({ kind: "refuse", red: false });
+    });
+
+    it("releases on the GREEN whose browser step passed, and on a local record saying so", () => {
+        const done = decodeStatus({
+            sha: tip,
+            state: "success",
+            description: "GREEN · - · huawei · browser: green",
+            targetUrl: null,
+            createdAt: null,
+        });
+        expect(done?.browser).toBe("green");
+        expect(releaseDecision(tip, reconcileRecord(tip, null, done))).toEqual({
+            kind: "release",
+            sha: tip,
+        });
+        expect(
+            releaseDecision(tip, {
+                sha: tip,
+                status: "green",
+                browser: "green",
+            })
+        ).toEqual({ kind: "release", sha: tip });
     });
 });

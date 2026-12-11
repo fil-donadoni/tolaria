@@ -108,6 +108,10 @@ export interface HealthRecord {
      *  failing files and the steps its run never reached on a declared
      *  repair's tip — not the full gate. Never promoted (ADR 0116). */
     proof?: "repair";
+    /** The browser steps' state (`last.json`'s `browser`, or a stored
+     *  verdict's `browser: owed|green`): a GREEN that says anything but
+     *  `green` ran no browser step on this sha (issue #12398). */
+    browser?: string;
 }
 
 export type ReleaseDecision =
@@ -180,6 +184,17 @@ export function releaseDecision(
             red: false,
         };
     }
+    // Batch health's GREEN, or a release's offline half published before its
+    // browser steps (issue #12398): no browser step ran on this sha, so it
+    // proves nothing `release` may promote on. Absent: a record that says
+    // nothing about the browser steps keeps its old reading.
+    if (last.browser !== undefined && last.browser !== "green") {
+        return {
+            kind: "refuse",
+            reason: `health GREEN @ ${tip.slice(0, 8)} is the offline half only (browser steps: ${last.browser}) — release runs the browser step on the exact sha before it promotes`,
+            red: false,
+        };
+    }
     return { kind: "release", sha: tip };
 }
 
@@ -210,6 +225,8 @@ function recordOf(v: Verdict): HealthRecord {
         failedStep: v.step,
         log: v.log,
         machine: v.machine,
+        // A stored GREEN that does not say its browser steps passed ran none.
+        ...(v.status === "green" ? { browser: v.browser ?? "not run" } : {}),
         ...(isRepairProofGreen(v) ? { proof: "repair" as const } : {}),
     };
 }
@@ -239,12 +256,21 @@ export function publishVerdict(
 ): void {
     if (record === null) return;
     if (record.status !== "green" && record.status !== "red") return;
-    if (stored?.status === record.status) return;
+    const browserGreen =
+        record.status === "green" && record.browser === "green";
+    // A stored GREEN that ran no browser step does not hold this one's place
+    // (issue #12398).
+    if (
+        stored?.status === record.status &&
+        (!browserGreen || stored.browser === "green")
+    )
+        return;
     try {
         const out = store().write({
             sha: record.sha,
             status: record.status,
             step: record.failedStep ?? "release",
+            ...(browserGreen ? { browser: "green" as const } : {}),
             log: record.log,
             machine: machineName(),
             at: new Date().toISOString(),
@@ -426,6 +452,38 @@ export const HEALTH_GATE_ARGS: readonly string[] = [
     "--release",
 ];
 
+/** The flag naming the sha a release promotes instead of the base tip. */
+const SHA_FLAG = "--sha=";
+
+/** `--sha=<sha>`'s value, or null (issue #12398). Empty is an error. */
+export function parseShaArg(
+    argv: readonly string[]
+): { sha: string | null } | { error: string } {
+    const arg = argv.find((a) => a.startsWith(SHA_FLAG));
+    if (arg === undefined) return { sha: null };
+    const sha = arg.slice(SHA_FLAG.length);
+    return /^[0-9a-f]{7,40}$/i.test(sha)
+        ? { sha }
+        : { error: `${SHA_FLAG}<sha> needs a commit sha, got "${sha}"` };
+}
+
+/**
+ * Why `sha` may not be promoted, or null (issue #12398): it must sit on the
+ * base branch's history (the tip itself counts) and descend from the release
+ * branch's tip, so the push stays a fast-forward. Both facts are git's, read
+ * from the refs `main` just fetched.
+ */
+export function promotableShaRefusal(sha: string, cwd: string): string | null {
+    const isAncestor = (a: string, b: string) =>
+        spawnSync("git", ["merge-base", "--is-ancestor", a, b], { cwd })
+            .status === 0;
+    if (!isAncestor(sha, ORIGIN_BASE))
+        return `${sha.slice(0, 8)} is not on the history of ${ORIGIN_BASE}`;
+    if (!isAncestor(`origin/${RELEASE_BRANCH}`, sha))
+        return `${sha.slice(0, 8)} does not descend from origin/${RELEASE_BRANCH}, so the push would not be a fast-forward`;
+    return null;
+}
+
 /**
  * The full gate, under the heavy mutex. `health-main.ts` dedups by sha (an
  * already-green tip is not re-gated, but owes its browser step), writes the
@@ -433,12 +491,20 @@ export const HEALTH_GATE_ARGS: readonly string[] = [
  * exit status, so a verdict about a DIFFERENT sha (a race with another run)
  * is refused too.
  */
-function runHealthGate(cwd: string): void {
-    spawnSync("bun", [HEALTH_MAIN, ...HEALTH_GATE_ARGS], {
-        stdio: "inherit",
-        cwd,
-        env: netEnv(process.env),
-    });
+function runHealthGate(cwd: string, sha: string | null): void {
+    spawnSync(
+        "bun",
+        [
+            HEALTH_MAIN,
+            ...HEALTH_GATE_ARGS,
+            ...(sha ? [`${SHA_FLAG}${sha}`] : []),
+        ],
+        {
+            stdio: "inherit",
+            cwd,
+            env: netEnv(process.env),
+        }
+    );
 }
 
 /**
@@ -569,13 +635,21 @@ async function main(): Promise<void> {
     const dryRun = process.argv.includes("--dry-run");
     // `release.yml`'s dry run: the gate, the verdict, the decision — no push.
     const gateOnly = process.argv.includes("--gate-only");
-    const fixEnabled = !process.argv.includes("--no-fix");
+    // The fixer repairs the base tip, never a sha behind it (issue #12398).
+    const fixEnabled =
+        !process.argv.includes("--no-fix") &&
+        !process.argv.some((a) => a.startsWith(SHA_FLAG));
     const bound = parseFixBound(process.argv);
     if ("error" in bound) {
         console.error(`release: ${bound.error}`);
         process.exit(2);
     }
     const maxAttempts = bound.max;
+    const shaOption = parseShaArg(process.argv);
+    if ("error" in shaOption) {
+        console.error(`release: ${shaOption.error}`);
+        process.exit(2);
+    }
     if (process.argv.includes("--deploy-only")) {
         // A retry of the deploy alone: no gate, no checkout requirement.
         git(["fetch", "origin", RELEASE_BRANCH, "-q"], cwd);
@@ -603,14 +677,35 @@ async function main(): Promise<void> {
     }
 
     git(["fetch", "origin", BASE_BRANCH, RELEASE_BRANCH, "-q"], cwd);
-    const tip = git(["rev-parse", ORIGIN_BASE], cwd);
+    // `--sha`: the proven sha behind the tip is the one gated and promoted;
+    // the browser step still runs on it (issue #12398).
+    let tip = git(["rev-parse", ORIGIN_BASE], cwd);
+    if (shaOption.sha !== null) {
+        const resolved = spawnSync(
+            "git",
+            ["rev-parse", "--verify", `${shaOption.sha}^{commit}`],
+            { encoding: "utf8", cwd }
+        );
+        if (resolved.status !== 0) {
+            console.error(
+                `release: refusing — ${shaOption.sha} is no commit here`
+            );
+            process.exit(2);
+        }
+        tip = resolved.stdout.trim();
+        const why = promotableShaRefusal(tip, cwd);
+        if (why !== null) {
+            console.error(`release: refusing — ${why}`);
+            process.exit(2);
+        }
+    }
     const releaseTip = git(["rev-parse", `origin/${RELEASE_BRANCH}`], cwd);
     const ahead = git(
         ["rev-list", "--count", `origin/${RELEASE_BRANCH}..${ORIGIN_BASE}`],
         cwd
     );
     console.log(
-        `release: ${ORIGIN_BASE} @ ${tip.slice(0, 8)} is ${ahead} commit(s) ahead of origin/${RELEASE_BRANCH} @ ${releaseTip.slice(0, 8)}`
+        `release: ${ORIGIN_BASE} @ ${git(["rev-parse", ORIGIN_BASE], cwd).slice(0, 8)} is ${ahead} commit(s) ahead of origin/${RELEASE_BRANCH} @ ${releaseTip.slice(0, 8)}${shaOption.sha === null ? "" : `; --sha promotes ${tip.slice(0, 8)}`}`
     );
     if (tip === releaseTip) {
         console.log("release: nothing new to gate");
@@ -645,7 +740,8 @@ async function main(): Promise<void> {
             known?.status === "red" &&
             known.machine !== undefined &&
             known.machine !== machineName();
-        if (!foreignRed) runHealthGate(cwd);
+        if (!foreignRed)
+            runHealthGate(cwd, shaOption.sha === null ? null : sha);
         const stored = foreignRed ? known : readStored(store, sha);
         const record = reconcileRecord(sha, readLast(root), stored);
         publishVerdict(store, record, stored);
