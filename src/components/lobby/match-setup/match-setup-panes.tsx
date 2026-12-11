@@ -33,6 +33,7 @@ export default function MatchSetupPanes({
     busy,
     error,
     onStart,
+    initialStep,
 }: {
     setup: MatchSetup;
     decks: readonly LobbyDeck[];
@@ -43,8 +44,12 @@ export default function MatchSetupPanes({
     busy: boolean;
     error: string | null;
     onStart: () => void;
+    /** The step the wizard opens on when reachable (issue #12080). */
+    initialStep?: StepKey;
 }) {
-    const [selected, setSelected] = useState<StepKey | null>(null);
+    const [selected, setSelected] = useState<StepKey | null>(
+        initialStep ?? null
+    );
     const steps = setupSteps(setup, decks);
     const firstOpen = firstOpenStep(steps);
     const current =

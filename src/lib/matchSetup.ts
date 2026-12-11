@@ -178,6 +178,12 @@ export function opponentUnavailableReason(
         : null;
 }
 
+/** The wizard's entry parameters (route search, issue #12080). */
+export interface MatchSetupSearch {
+    step?: "myDeck";
+    deck?: string;
+}
+
 export type StepKey =
     | "mode"
     | "opponent"
@@ -480,6 +486,39 @@ export function reconcileSetup(
         { joinTableId: null, joinTableFormat: null },
         decks
     );
+}
+
+/**
+ * The setup a deck page's Play opens the wizard on (issue #12080): the last
+ * setup with the deck's mode, Match Format and the deck itself applied through
+ * `applyChange`, so step 5 and the rest survive only where the resulting Match
+ * Format still admits them. A Manual Deck forces Cockatrice, any other deck
+ * Arena. With no last mode the mode stays open (steps 1–2 unanswered) — except
+ * for a Manual Deck, whose admission needs Cockatrice. A joined table's
+ * format governs: a deck it does not admit drops the join (step 2 reopens)
+ * rather than the deck.
+ */
+export function setupForDeck(
+    last: MatchSetup,
+    deck: LobbyDeck,
+    decks: readonly LobbyDeck[]
+): MatchSetup {
+    const manual = deck.format === "manual";
+    const patch: Partial<MatchSetup> = { myDeckId: deck.presetId };
+    if (manual) patch.mode = "cockatrice";
+    else if (last.mode !== null) patch.mode = "arena";
+    if (!manual && ARENA_MATCH_FORMATS.includes(deck.format)) {
+        patch.matchFormat = deck.format;
+    }
+    const probe = { ...last, ...patch };
+    if (
+        probe.opponent === "join" &&
+        probe.mode === "arena" &&
+        admittedDeck(probe, deck.presetId, decks) === null
+    ) {
+        patch.opponent = null;
+    }
+    return applyChange(last, patch, decks);
 }
 
 export interface MatchFormatOption {

@@ -7,13 +7,20 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { EMPTY_SETUP, applyChange, type MatchSetup } from "~/lib/matchSetup";
 import MatchSetupPanes from "../match-setup-panes";
 
-function Harness({ initial }: { initial: MatchSetup }) {
+function Harness({
+    initial,
+    initialStep,
+}: {
+    initial: MatchSetup;
+    initialStep?: "myDeck";
+}) {
     const [setup, setSetup] = useState(initial);
     return (
         <MatchSetupPanes
             setup={setup}
             tables={[]}
             decks={[]}
+            initialStep={initialStep}
             onChange={(patch) => setSetup((s) => applyChange(s, patch, []))}
             canStart={false}
             busy={false}
@@ -107,6 +114,30 @@ describe("MatchSetupPanes — advancing (issue #5934)", () => {
         expect(activeTitle()).toBe("Your deck");
         fireEvent.click(railStep("mode"));
         fireEvent.click(screen.getByRole("button", { name: /^Arena/ }));
+        expect(activeTitle()).toBe("Opponent");
+    });
+});
+
+describe("MatchSetupPanes — requested landing step (issue #12080)", () => {
+    it("opens on Your deck when it is reachable, with later steps still open from the rail", () => {
+        const answered: MatchSetup = {
+            ...EMPTY_SETUP,
+            mode: "arena",
+            opponent: "bot",
+            matchFormat: "freeform",
+        };
+        // No deck answered yet: Your deck is the first open step.
+        render(<Harness initial={answered} initialStep="myDeck" />);
+        expect(activeTitle()).toBe("Your deck");
+    });
+
+    it("falls back to the first open step when Your deck is not yet reachable", () => {
+        render(
+            <Harness
+                initial={{ ...EMPTY_SETUP, mode: "arena" }}
+                initialStep="myDeck"
+            />
+        );
         expect(activeTitle()).toBe("Opponent");
     });
 });
