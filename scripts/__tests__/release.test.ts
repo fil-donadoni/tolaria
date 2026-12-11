@@ -736,7 +736,12 @@ describe("release --sha=<sha> promotes an already-proven sha (issue #12398)", ()
                 /does not descend from/
             );
         } finally {
-            rmSync(repo, { recursive: true, force: true });
+            rmSync(repo, {
+                recursive: true,
+                force: true,
+                maxRetries: 10,
+                retryDelay: 100,
+            });
         }
     });
 });
