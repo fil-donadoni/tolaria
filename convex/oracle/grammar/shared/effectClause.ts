@@ -3793,7 +3793,7 @@ export function assembleSentences(
                 effect: sentence.effect,
                 // CR 603.12 — "When you do" is a reflexive ability the
                 // payment triggers; a sentence after it belongs to that
-                // ability, so it is refused like any reflexive follower.
+                // ability, so it joins the reflexive body like any follower.
                 ...(sentence.role === "when-you-do"
                     ? { reflexive: sentence.text }
                     : {}),

@@ -14,6 +14,7 @@
 //     and a follower's "It" names that target.
 
 import { describe, expect, it } from "vitest";
+import { MECHANICS_REGISTRY } from "../../cards/mechanicsRegistry";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
@@ -566,6 +567,27 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
                 ],
             })
         );
+    });
+
+    it("quarantines a follower granting a planned keyword — the census reads the reflexive body (CR 603.12)", () => {
+        // Read from the registry, not named: whichever keyword is planned
+        // today is the one the census must catch.
+        const planned = MECHANICS_REGISTRY.find(
+            (row) => row.kind === "keyword-ability" && row.status === "planned"
+        )?.name.toLowerCase();
+        expect(planned).toBeDefined();
+        const outcome = trigger(
+            `Whenever this creature attacks, you may pay {1}. When you do, put a +1/+1 counter on target creature. It gains ${planned} until end of turn.`
+        );
+        expect(outcome.state).toBe("quarantine");
+        if (outcome.state === "quarantine")
+            expect(
+                outcome.reasons.some(
+                    (r) =>
+                        r.kind === "planned-mechanic" &&
+                        r.detail.includes(`"${planned}"`)
+                )
+            ).toBe(true);
     });
 
     it("announces the reflexive target from its own slot 0", () => {
