@@ -184,10 +184,8 @@ function playerBlock(
     const out = [`## ${who} (${player.id})`];
     const status = [`life ${player.life}`];
     if (player.poisonCounters) status.push(`poison ${player.poisonCounters}`);
-    const pool = Object.entries(player.manaPool ?? {})
-        .filter(([, n]) => n > 0)
-        .map(([c, n]) => `${n}${c}`);
-    if (pool.length) status.push(`mana pool ${pool.join(" ")}`);
+    const pool = manaPoolSymbols(player.manaPool ?? {});
+    if (pool) status.push(`mana pool ${pool}`);
     out.push(status.join(", "));
     const visibleHand = player.hand.filter(
         (c): c is NonNullable<typeof c> => c !== null
@@ -265,6 +263,29 @@ export function visiblePermanentLines(
         })
     );
     return out;
+}
+
+/** The order a pool's symbols are written in: WUBRG, then colourless. */
+const POOL_SYMBOL_ORDER = ["W", "U", "B", "R", "G", "C"];
+
+/**
+ * A floating mana pool (CR 106.4) written as mana symbols, one per mana:
+ * one green is `{G}`, two green and a red `{R}{G}{G}` (issue #12382). A count
+ * beside a colour (`1G`) reads as the mana cost {1}{G} — two mana — and the
+ * model reasoned from mana that was not there. Empty pool: "".
+ */
+export function manaPoolSymbols(
+    pool: Readonly<Record<string, number>>
+): string {
+    const order = (c: string) => {
+        const i = POOL_SYMBOL_ORDER.indexOf(c);
+        return i === -1 ? POOL_SYMBOL_ORDER.length : i;
+    };
+    return Object.entries(pool)
+        .filter(([, n]) => n > 0)
+        .sort(([a], [b]) => order(a) - order(b))
+        .map(([c, n]) => `{${c}}`.repeat(n))
+        .join("");
 }
 
 /**
