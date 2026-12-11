@@ -163,6 +163,14 @@ const drawn = (playerId: string): GameEvent => ({
     isTurnBasedDrawStepDraw: false,
 });
 
+/** CR 504.1 — the draw step's turn-based draw. */
+const drawStepDrawn = (playerId: string): GameEvent => ({
+    type: "CARD_DRAWN",
+    playerId,
+    count: 1,
+    isTurnBasedDrawStepDraw: true,
+});
+
 const discarded = (playerId: string, cardInstanceId: string): GameEvent => ({
     type: "CARD_DISCARDED",
     playerId,
@@ -540,6 +548,19 @@ const CASES: readonly Case[] = [
         head: { kind: "card-drawn", scope: "opponents" },
         answers: [
             [[drawn("p2"), drawn("p2")], 2],
+            [[drawn("p1")], 0],
+        ],
+    },
+    {
+        name: "card-drawn: the draw step's turn-based draw is excepted (CR 504.1)",
+        head: {
+            kind: "card-drawn",
+            scope: "opponents",
+            exceptTurnBasedDraw: true,
+        },
+        answers: [
+            [[drawStepDrawn("p2")], 0],
+            [[drawStepDrawn("p2"), drawn("p2")], 1],
             [[drawn("p1")], 0],
         ],
     },
