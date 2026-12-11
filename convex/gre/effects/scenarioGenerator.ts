@@ -360,8 +360,8 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "attacks-unblocked": () => true,
     // CR 509.3c — and a blocked one stays an attacking creature.
     "becomes-blocked": () => true,
-    // CR 509.3a / 509.3c — either side of the block stays in combat where it
-    // stands.
+    // CR 509.3a / 509.3c — the source was declared a blocker, or became
+    // blocked, where it stands.
     "blocks-or-becomes-blocked": () => true,
     // CR 708.8 — the source was turned face up where it stands.
     "turned-face-up": () => true,

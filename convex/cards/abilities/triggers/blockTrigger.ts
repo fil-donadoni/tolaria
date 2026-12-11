@@ -39,8 +39,9 @@
 //
 // The pair reading of "blocks or becomes blocked by a creature" fires ONCE per
 // pair even when both creatures of the pair fit the subject: an ability
-// triggers once each time its trigger event occurs (CR 603.2c). For the source itself, and for any subject one
-// player controls, the two sides can never both fit.
+// triggers once each time its trigger event occurs (CR 603.2c). For the
+// source itself, and for any subject one player controls, the two sides can
+// never both fit.
 
 import type {
     CardType,

@@ -5416,6 +5416,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ashmouth Hound",
+        "scryfallId": "900ff07e-e5d2-4fe6-ad1a-d0d7e1a272ea",
+        "oracleId": "d40fd63b-f55d-49f6-b4e5-a8d00f22e8e1",
+        "firstSet": "isd",
+        "firstPrintId": "900ff07e-e5d2-4fe6-ad1a-d0d7e1a272ea",
+        "firstPrintSet": "isd",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Ashnod's Altar",
         "scryfallId": "cdcccb0f-ce96-453b-9e82-41d87f52e58b",
         "oracleId": "4d18bcba-a346-445e-a182-6cc30b7e066d",
@@ -51128,6 +51138,16 @@
         "firstPrintSet": "drk"
     },
     {
+        "name": "Inferno Elemental",
+        "scryfallId": "53f05a58-a801-483a-8648-8685a4eaa773",
+        "oracleId": "287cb63c-d52d-4871-83d1-792a41ae7adc",
+        "firstSet": "m10",
+        "firstPrintId": "53f05a58-a801-483a-8648-8685a4eaa773",
+        "firstPrintSet": "m10",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Inferno Fist",
         "scryfallId": "721a42f4-5884-418f-b1f9-7cb651559ad0",
         "oracleId": "0ccc75a0-1bc2-461f-ab6f-0f182328a863",
@@ -55934,6 +55954,16 @@
         "firstSet": "bro",
         "firstPrintId": "ebdbcb87-c6ea-477f-a560-c175d99e21b8",
         "firstPrintSet": "bro",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Kolaghan Aspirant",
+        "scryfallId": "aa17972e-c16b-4dec-a108-1c3fb0138a4e",
+        "oracleId": "334178f6-cf4b-4ea6-a24f-c7375d1b38de",
+        "firstSet": "dtk",
+        "firstPrintId": "aa17972e-c16b-4dec-a108-1c3fb0138a4e",
+        "firstPrintSet": "dtk",
         "rarity": "common",
         "source": "compiled"
     },
@@ -71555,6 +71585,16 @@
         "firstSet": "m21",
         "firstPrintId": "c2c4a0e7-9ca4-4291-94de-165cc2ded822",
         "firstPrintSet": "m21",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Ornery Goblin",
+        "scryfallId": "be1c1353-b315-4a0e-80b5-0d9a2962e35f",
+        "oracleId": "cbd4e160-9eb1-42de-aee8-6f1d1398f633",
+        "firstSet": "grn",
+        "firstPrintId": "be1c1353-b315-4a0e-80b5-0d9a2962e35f",
+        "firstPrintSet": "grn",
         "rarity": "common",
         "source": "compiled"
     },
@@ -92177,6 +92217,16 @@
         "source": "compiled"
     },
     {
+        "name": "Skewer Slinger",
+        "scryfallId": "e78e50ca-d27b-45db-91fa-7fef3cad16d0",
+        "oracleId": "2e8433a2-ad71-4d30-84fe-12b709197824",
+        "firstSet": "woe",
+        "firstPrintId": "e78e50ca-d27b-45db-91fa-7fef3cad16d0",
+        "firstPrintSet": "woe",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Skewer the Critics",
         "scryfallId": "97295660-6bea-46ae-9a3b-0fc6abba407f",
         "oracleId": "c43b616e-ef87-4c12-810b-a1a3260168fa",
@@ -94711,6 +94761,16 @@
         "firstSet": "dka",
         "firstPrintId": "307edca0-769d-4071-9654-3537341e96bd",
         "firstPrintSet": "dka",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Somberwald Vigilante",
+        "scryfallId": "9e69eb29-a7e4-4826-9535-9a073136c688",
+        "oracleId": "31c77036-8627-476a-996b-2a6b005c9e12",
+        "firstSet": "avr",
+        "firstPrintId": "9e69eb29-a7e4-4826-9535-9a073136c688",
+        "firstPrintSet": "avr",
         "rarity": "common",
         "source": "compiled"
     },
