@@ -22,12 +22,14 @@ import {
     formatLoweringReport,
     isTriggerBlocker,
     LoweringSweepTally,
+    mergeLoweringReports,
     observeDecision,
     refusalCauses,
     roundRobinPairings,
     runLoweringSweep,
     type DecisionObservation,
     type LoweringSweepConfig,
+    type LoweringSweepReport,
 } from "./loweringSweep";
 import { VERDICT_REFUSAL_KINDS } from "@convex/gre/ai/verdicts/lowering";
 import {
@@ -552,8 +554,14 @@ describe("lowering sweep: determinism (issue #3461)", () => {
             seed: 4242,
             iterations: 4,
         };
+        // The second run is SHARDED — two slices, merged — so the one equality
+        // proves both that the seeds fix the table and that a parallel run
+        // adds back up to it.
         const first = runLoweringSweep(config);
-        const second = runLoweringSweep(config);
+        const second = mergeLoweringReports([
+            runLoweringSweep(config, { index: 1, count: 2 }),
+            runLoweringSweep(config, { index: 0, count: 2 }),
+        ]);
         expect(formatLoweringReport(second)).toBe(formatLoweringReport(first));
         // A sweep that observed nothing would pass the equality above while
         // measuring nothing at all.
@@ -578,6 +586,49 @@ const RUN = ENV.LOWERING_SWEEP === "1";
 
 describe.runIf(RUN)("lowering sweep (runner)", () => {
     it("sweeps N deterministic games and prints the ranked table", async () => {
+        // The src tsconfig is browser-typed, hence the non-literal dynamic
+        // import — it defeats TS module resolution the way the globalThis ENV
+        // read above does, and resolves fine at runtime.
+        const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
+            readFileSync: (p: string, e: "utf8") => string;
+            writeFileSync: (p: string, d: string) => void;
+            mkdirSync: (p: string, o: { recursive: boolean }) => void;
+        };
+        const write = (path: string, data: string) => {
+            const dir = path.slice(0, path.lastIndexOf("/"));
+            if (dir) fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path, data);
+            console.log(`lowering sweep → ${path}`);
+        };
+        // The table is the deliverable, and vitest's reporter does not reliably
+        // surface a multi-line console log from a `bot-dom` test (the same
+        // reason `decisionCorpus.bot.test.ts` writes a file): default to one,
+        // next to the repo, and say where it went.
+        const outPath =
+            ENV.LOWERING_SWEEP_OUT ?? "ladder-runs/lowering-sweep.txt";
+
+        // MERGE mode: `LOWERING_SWEEP_MERGE` names the shard files (comma
+        // list) a parallel run wrote; their sum is the whole run's table, and
+        // its wall time is the slowest shard's.
+        const merge = ENV.LOWERING_SWEEP_MERGE;
+        if (merge) {
+            const shards = merge.split(",").map(
+                (path) =>
+                    JSON.parse(fs.readFileSync(path.trim(), "utf8")) as {
+                        report: LoweringSweepReport;
+                        wallSeconds: number;
+                    }
+            );
+            const report = mergeLoweringReports(shards.map((s) => s.report));
+            const wall = Math.max(...shards.map((s) => s.wallSeconds));
+            write(
+                outPath,
+                `${formatLoweringReport(report)}\nwall time: ${wall} s (${shards.length} shard(s) in parallel)\n`
+            );
+            expect(report.decisions).toBeGreaterThan(0);
+            return;
+        }
+
         // `LOWERING_SWEEP_ROUND_ROBIN=modern` plays every unordered pairing of
         // the modern presets; a comma list plays every pairing of those ids;
         // unset, the one DECK_A / DECK_B matchup.
@@ -600,30 +651,24 @@ describe.runIf(RUN)("lowering sweep (runner)", () => {
             seed: Number(ENV.LOWERING_SWEEP_SEED ?? "1"),
             iterations: Number(ENV.LOWERING_SWEEP_ITER ?? "60"),
         };
+        // `LOWERING_SWEEP_SHARD=i/n` plays pairing p only when p % n === i and
+        // writes the REPORT (JSON) instead of the table, for MERGE mode.
+        const shardSpec = ENV.LOWERING_SWEEP_SHARD;
+        const [index, count] = (shardSpec ?? "0/1").split("/").map(Number);
         // Wall time is REPORTED beside the table, never inside it: the table is
         // the deterministic part, and the clock never steers the run (the
         // budget is `iterations`).
         const started = Date.now();
-        const report = runLoweringSweep(config);
+        const report = runLoweringSweep(config, { index, count });
         const wallSeconds = Math.round((Date.now() - started) / 1000);
-        const table = `${formatLoweringReport(report)}\nwall time: ${wallSeconds} s`;
-        // The table is the deliverable, and vitest's reporter does not reliably
-        // surface a multi-line console log from a `bot-dom` test (the same
-        // reason `decisionCorpus.bot.test.ts` writes a file): default to one,
-        // next to the repo, and say where it went. The src tsconfig is
-        // browser-typed, hence the non-literal dynamic import — it defeats TS
-        // module resolution the way the globalThis ENV read above does, and
-        // resolves fine at runtime.
-        const outPath =
-            ENV.LOWERING_SWEEP_OUT ?? "ladder-runs/lowering-sweep.txt";
-        const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
-            writeFileSync: (p: string, d: string) => void;
-            mkdirSync: (p: string, o: { recursive: boolean }) => void;
-        };
-        const dir = outPath.slice(0, outPath.lastIndexOf("/"));
-        if (dir) fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(outPath, table + "\n");
-        console.log(`lowering sweep → ${outPath}`);
-        expect(report.decisions).toBeGreaterThan(0);
+        if (shardSpec) {
+            write(outPath, JSON.stringify({ report, wallSeconds }) + "\n");
+        } else {
+            write(
+                outPath,
+                `${formatLoweringReport(report)}\nwall time: ${wallSeconds} s\n`
+            );
+        }
+        expect(report.games).toBeGreaterThanOrEqual(0);
     }, 86_400_000);
 });

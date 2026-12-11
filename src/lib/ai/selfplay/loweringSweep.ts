@@ -736,8 +736,8 @@ export class LoweringSweepTally {
     }
 }
 
-function bump(counter: Map<string, number>, key: string): void {
-    counter.set(key, (counter.get(key) ?? 0) + 1);
+function bump(counter: Map<string, number>, key: string, by = 1): void {
+    counter.set(key, (counter.get(key) ?? 0) + by);
 }
 
 /** Count descending, then label ascending — a total order, so two runs of the
@@ -762,11 +762,23 @@ function rank(counter: Map<string, number>): SweepRow[] {
  * self-play already runs, with nothing added for measurement's sake.
  */
 export function runLoweringSweep(
-    config: LoweringSweepConfig
+    config: LoweringSweepConfig,
+    shard: LoweringSweepShard = { index: 0, count: 1 }
 ): LoweringSweepReport {
+    if (
+        !Number.isInteger(shard.count) ||
+        shard.count < 1 ||
+        !Number.isInteger(shard.index) ||
+        shard.index < 0 ||
+        shard.index >= shard.count
+    ) {
+        throw new Error(`shard ${shard.index}/${shard.count} is not a shard`);
+    }
     const tally = new LoweringSweepTally();
     const pairings: PairingRow[] = [];
-    for (const pairing of config.pairings) {
+    for (let p = 0; p < config.pairings.length; p++) {
+        if (p % shard.count !== shard.index) continue;
+        const pairing = config.pairings[p];
         const row: PairingRow = {
             ...pairing,
             games: 0,
@@ -779,6 +791,104 @@ export function runLoweringSweep(
         }
     }
     return tally.report(config, pairings);
+}
+
+/** Which slice of a config's pairings one process plays: pairing `p` belongs
+ *  to shard `p % count`. A game's outcome depends only on its pairing, seed
+ *  and budget, so shards run in parallel processes and
+ *  {@link mergeLoweringReports} adds them back into the table one process
+ *  would have printed, byte for byte. */
+export type LoweringSweepShard = { index: number; count: number };
+
+/** Sum shard reports of ONE config into the report of the whole run. Every
+ *  count is a sum and every table is re-ranked by the same total order the
+ *  tally ranks by, so the merge equals the unsharded run exactly. Refuses
+ *  reports of different configs, and a pairing reported twice. */
+export function mergeLoweringReports(
+    reports: readonly LoweringSweepReport[]
+): LoweringSweepReport {
+    if (reports.length === 0) throw new Error("nothing to merge");
+    const config = reports[0].config;
+    const configKey = JSON.stringify(config);
+    for (const report of reports) {
+        if (JSON.stringify(report.config) !== configKey) {
+            throw new Error("cannot merge reports of different sweep configs");
+        }
+    }
+    const pairingKey = (p: LoweringPairing) => `${p.deckA}\u0000${p.deckB}`;
+    const order = new Map(config.pairings.map((p, i) => [pairingKey(p), i]));
+    const pairings = reports.flatMap((r) => r.pairings);
+    if (new Set(pairings.map(pairingKey)).size !== pairings.length) {
+        throw new Error("a pairing is reported by more than one shard");
+    }
+    pairings.sort(
+        (a, b) => order.get(pairingKey(a))! - order.get(pairingKey(b))!
+    );
+    const sum = (pick: (r: LoweringSweepReport) => number) =>
+        reports.reduce((total, r) => total + pick(r), 0);
+    const rows = (pick: (r: LoweringSweepReport) => readonly SweepRow[]) =>
+        mergeRows(reports.map(pick));
+    const families = new Map<string, number>();
+    const familyFields = new Map<string, SweepRow[][]>();
+    for (const report of reports) {
+        for (const family of report.notCapturedFamilies) {
+            bump(families, family.label, family.decisions);
+            familyFields.set(family.label, [
+                ...(familyFields.get(family.label) ?? []),
+                family.fields,
+            ]);
+        }
+    }
+    const endReasons = new Map<string, number>();
+    for (const report of reports) {
+        for (const [reason, count] of Object.entries(report.endReasons)) {
+            bump(endReasons, reason, count);
+        }
+    }
+    return {
+        config,
+        pairings,
+        games: sum((r) => r.games),
+        endReasons: Object.fromEntries([...endReasons].sort(byCountThenLabel)),
+        decisions: sum((r) => r.decisions),
+        judgeable: sum((r) => r.judgeable),
+        refusals: Object.fromEntries(
+            VERDICT_REFUSAL_KINDS.map((kind) => [
+                kind,
+                sum((r) => r.refusals[kind]),
+            ])
+        ) as Record<VerdictRefusalKind, number>,
+        refusalCauses: Object.fromEntries(
+            VERDICT_REFUSAL_KINDS.map((kind) => [
+                kind,
+                rows((r) => r.refusalCauses[kind]),
+            ])
+        ) as Record<VerdictRefusalKind, SweepRow[]>,
+        notCapturedFamilies: rank(families).map((row) => ({
+            ...row,
+            fields: mergeRows(familyFields.get(row.label)!),
+        })),
+        dropped: rows((r) => r.dropped),
+        stackDecisions: sum((r) => r.stackDecisions),
+        stackObjects: rows((r) => r.stackObjects),
+        stackPayload: rows((r) => r.stackPayload),
+        stackBlockerDecisions: sum((r) => r.stackBlockerDecisions),
+        stackBlockers: rows((r) => r.stackBlockers),
+        stackTriggerBlocked: sum((r) => r.stackTriggerBlocked),
+        residue: {
+            card: rows((r) => r.residue.card),
+            player: rows((r) => r.residue.player),
+            game: rows((r) => r.residue.game),
+        },
+    };
+}
+
+function mergeRows(lists: readonly (readonly SweepRow[])[]): SweepRow[] {
+    const counter = new Map<string, number>();
+    for (const list of lists) {
+        for (const row of list) bump(counter, row.label, row.decisions);
+    }
+    return rank(counter);
 }
 
 /** One deterministic game of `row`'s pairing, every searched decision
