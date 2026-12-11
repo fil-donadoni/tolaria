@@ -118,6 +118,9 @@ const STORED: Required<ScenarioSpec> = {
     // CR 305.2 (issue #3446) — a curated row whose "me" has already used its
     // land drop, the post-drop main phase PRD #3397 exists to judge.
     landsPlayed: { me: 1, opp: 0 },
+    // CR 305.2 / 305.1 — an Explore turn's extra drop, a Turf Wound lock.
+    extraLandDropsThisTurn: { me: 1 },
+    cannotPlayLandsThisTurn: { opp: true },
     // CR 601.2i / 118.9 / 702.40a (issue #3449) — a curated row whose seat has
     // already cast: no free Once Upon a Time, and a storm count of three.
     spellsCastThisTurn: { me: 2, opp: 1 },

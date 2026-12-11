@@ -143,13 +143,22 @@ describe("VerdictRealBoard (issue #11452)", () => {
             played: 3,
             label: "Land drops 3/any",
         },
+        // CR 305.2 — an Explore turn: the extra drop a RESOLVED effect
+        // granted, carried by the lowered spec rather than a permanent.
+        {
+            extra: [],
+            granted: { me: 1 },
+            played: 1,
+            label: "Land drops 1/2",
+        },
     ])(
         "counts the active seat's land drops against its limit: $label",
-        async ({ extra, played, label }) => {
+        async ({ extra, granted, played, label }) => {
             const spec: ScenarioSpec = {
                 ...SPEC,
                 cards: [...SPEC.cards, ...extra],
                 landsPlayed: { me: played },
+                extraLandDropsThisTurn: granted,
             };
             view = verdictPositionView(spec, undefined, "me");
             render(
