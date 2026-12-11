@@ -91,7 +91,7 @@ function grantedKeyword(node: unknown): string | null {
     return null;
 }
 
-/** CR 611.2 — the mass grants in the SPELL script: each top-level `forEach`
+/** CR 611.2a — the mass grants in the SPELL script: each top-level `forEach`
  *  over the holder's battlefield (`controller: "controller"`) whose body
  *  grants each member a keyword. */
 function ownMassGrants(def: CardDefinition): OwnMassGrant[] {
