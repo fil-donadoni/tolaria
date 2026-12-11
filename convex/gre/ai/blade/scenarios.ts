@@ -17422,6 +17422,64 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Bot Gap `never-chosen › Creature › gainLife+loseLife` (2 cards). Issue #4277.",
     },
     {
+        // SACRIFICE-FOR-LIFE reachability (CR 701.21a, CR 119.3, issue #11093).
+        // The sweep's own board, moved to the postcombat main like the
+        // sacrifice-for-drain entry above, for a 4/4 whose only ability is
+        // "Sacrifice a Beast: You gain 4 life" — it can sacrifice ITSELF:
+        // Ravenous Baloth in hand, four Forests, a spare body on each side.
+        //
+        // Before the fix the cast edge read WORSE than `pass` at the sweep's
+        // budget: below the cast the rollout drew the self-sacrifice at random
+        // and the tree opened it at the node after the cast, and those subtrees
+        // dragged the cast edge's mean margin under `pass`'s while the same
+        // body without the ability was cast. Fixed by class, not by card:
+        // `isLifeGainExchangeSacrifice` (`search.ts`).
+        label: "Sacrifice-for-life outlet: casts the creature",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an instant in hand that needs the same mana on the opponent's turn",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Ravenous Baloth", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Ornithopter", owner: "me", zone: "battlefield" },
+                { name: "Castle", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
+                { name: "Castle", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        // A REACHABILITY claim, so a PREDICATE, kept out of the weight fit for
+        // the reason the Nantuko Husk entry gives.
+        budget: { iterations: 200 },
+        seeds: [0xb07, 0x5eed, 1, 2, 3],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                instanceIdsForName(state, "Ravenous Baloth").has(
+                    move.cardInstanceId
+                ),
+            describe: "casts Ravenous Baloth",
+        },
+        note: "Bot Gap `never-chosen › Creature › gainLife` (1 card). Issue #11093.",
+    },
+    {
         // SACRIFICE-FOR-DRAW reachability (CR 701.21a, CR 121.1, issue #4279).
         // The sweep's own board, moved to the postcombat main (below), for a
         // creature whose only ability is "{2},

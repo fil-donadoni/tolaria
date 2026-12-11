@@ -33,27 +33,27 @@ Open these BEFORE suspecting a factor absent: half of what looks blind in
 `evaluate.ts` is read here. Each is a leaf module in `convex/gre/ai/` with a
 header stating the class it prices.
 
-| Factor                                      | Module                                                                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| hold an instant-speed activation            | `abilityTiming.ts`, `deferral.ts`                                                                      |
-| a resolution that changes nothing           | `dominance.ts`                                                                                         |
-| a shield that can never be used             | `futileShield.ts`                                                                                      |
-| a multi-block that only feeds the attacker  | `blockDominance.ts`                                                                                    |
-| a declaration leaving a free attacker home  | `attackDominance.ts`                                                                                   |
-| how an attacker divides damage              | `damageSplit.ts`                                                                                       |
-| what removal in hand is worth on THIS board | `latentBoard.ts`, `representativeVictim.ts`                                                            |
-| a keyword that does nothing on this board   | `keywordRelevance.ts` (landwalk, protection ONLY)                                                      |
-| a defensive grant with nothing to fear      | `defensiveGrants.ts`                                                                                   |
-| can't attack / block / untap statics        | `restrictionPricing.ts`                                                                                |
-| spell cost tax / reduction statics          | `costModifierPricing.ts`                                                                               |
-| loyalty as a resource                       | `loyaltyValue.ts`                                                                                      |
-| a library card lost now                     | `decking.ts`                                                                                           |
-| a card in the graveyard                     | `graveyardReach.ts`                                                                                    |
-| colours the base can produce / has shown    | `colorCoverage.ts`, `observedColors.ts`                                                                |
-| what a search would fetch                   | `searchDestination.ts`                                                                                 |
-| a cost that gives up a permanent            | `drawExchange.ts`, `discardExchange.ts`, `drainExchange.ts`, `denialExchange.ts`, `removalExchange.ts` |
-| two copies of one card                      | `interchangeable.ts`                                                                                   |
-| a position already stood on                 | `repetition.ts`                                                                                        |
+| Factor                                      | Module                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| hold an instant-speed activation            | `abilityTiming.ts`, `deferral.ts`                                                                                             |
+| a resolution that changes nothing           | `dominance.ts`                                                                                                                |
+| a shield that can never be used             | `futileShield.ts`                                                                                                             |
+| a multi-block that only feeds the attacker  | `blockDominance.ts`                                                                                                           |
+| a declaration leaving a free attacker home  | `attackDominance.ts`                                                                                                          |
+| how an attacker divides damage              | `damageSplit.ts`                                                                                                              |
+| what removal in hand is worth on THIS board | `latentBoard.ts`, `representativeVictim.ts`                                                                                   |
+| a keyword that does nothing on this board   | `keywordRelevance.ts` (landwalk, protection ONLY)                                                                             |
+| a defensive grant with nothing to fear      | `defensiveGrants.ts`                                                                                                          |
+| can't attack / block / untap statics        | `restrictionPricing.ts`                                                                                                       |
+| spell cost tax / reduction statics          | `costModifierPricing.ts`                                                                                                      |
+| loyalty as a resource                       | `loyaltyValue.ts`                                                                                                             |
+| a library card lost now                     | `decking.ts`                                                                                                                  |
+| a card in the graveyard                     | `graveyardReach.ts`                                                                                                           |
+| colours the base can produce / has shown    | `colorCoverage.ts`, `observedColors.ts`                                                                                       |
+| what a search would fetch                   | `searchDestination.ts`                                                                                                        |
+| a cost that gives up a permanent            | `drawExchange.ts`, `discardExchange.ts`, `drainExchange.ts`, `lifeGainExchange.ts`, `denialExchange.ts`, `removalExchange.ts` |
+| two copies of one card                      | `interchangeable.ts`                                                                                                          |
+| a position already stood on                 | `repetition.ts`                                                                                                               |
 
 ## Seed themes
 
