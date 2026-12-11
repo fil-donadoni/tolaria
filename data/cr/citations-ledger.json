@@ -36496,6 +36496,7 @@
         {"id":"603.3c","line":"// CR 603.3c / 700.2b (issue #2461) — a MODAL trigger normally has","sites":1,"status":"baseline"},
         {"id":"608.2b","line":"// on the battlefield (CR 608.2b) and destroys it with `cantBeRegenerated`","sites":1,"status":"baseline"},
         {"id":"603.3d","line":"describe(\"Fury — targeted triggered ability with divide-as-you-choose (CR 603.3d / 601.2d, #1193)\", () => {","sites":1,"status":"baseline"},
+        {"id":"202.2","line":"// CR 202.2 — `colorFilterAny` has OR semantics, so one listed colour meets","sites":1,"status":"confirmed","ruleHash":"223ac4dfab3c4c25"},
         {"id":"702.16b","line":"// silently ignored protection from everything and shroud (CR 702.16b /","sites":1,"status":"baseline"},
         {"id":"700.2b","line":"// CR 603.3c / 700.2b — a MODAL attack trigger (Territorial Kavu) carries","sites":1,"status":"baseline"},
         {"id":"601.2a","line":"it(\"the off-turn tax (CR 601.2f / 601.2a)\", () => {","sites":1,"status":"confirmed","ruleHash":"794572517487b69d"},
