@@ -448,11 +448,8 @@ describe("combat-role trigger heads — refused neighbours", () => {
             "a subject other than the source attacks or blocks",
             "Whenever a creature you control attacks or blocks, you gain 1 life.",
         ],
-        // CR 702.83a — the exalted head names another creature.
-        [
-            "a creature you control attacks alone",
-            "Whenever a creature you control attacks alone, you gain 1 life.",
-        ],
+        // "a creature you control attacks alone" (CR 506.5) reads now, through
+        // the shared subject: `attacksAloneHead.test.ts`.
         [
             "the host attacks or blocks alone",
             "Whenever enchanted creature attacks or blocks alone, you gain 1 life.",

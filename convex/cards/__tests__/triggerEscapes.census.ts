@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 4;
+export const TRIGGER_ESCAPE_COUNT = 3;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -23,8 +23,6 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // Event unions from two known heads: Orcish Bowmasters' "When this
     // creature enters and whenever an opponent draws a card".
     9787,
-    // "attacks alone" for a creature you control: Exalted.
-    9779,
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
 ];

@@ -300,6 +300,32 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             },
         },
     ],
+    // CR 506.5 — the subject as the ONE creature declared as an attacker: the
+    // attack head narrowed by a count of the declaration, never a head of its
+    // own (the event, the moment and the subject are the attack's). The
+    // engine head reads the attacker's type line off the board as it is
+    // declared, so a subtype narrows it ("a Samurai or Warrior you control");
+    // the creature type is the event's own. No "one or more": a lone attacker
+    // is one creature.
+    [
+        "attacks alone",
+        {
+            fields: TYPE_FIELDS,
+            scopes: ALL_SCOPES,
+            creatureNoun: true,
+            build: (subject) => {
+                const filter = withoutCreatureType(subject.filter);
+                return {
+                    kind: "attacks",
+                    scope: subject.scope,
+                    ...(isEmpty(filter) ? {} : { filter }),
+                    alone: true,
+                };
+            },
+            // CR 301.5a / CR 303.4b — the host declared as the lone attacker.
+            host: () => ({ kind: "attacks", scope: "host", alone: true }),
+        },
+    ],
     // CR 509.3a — per blocking creature, once each combat.
     ["blocks", blockVerb("blocks", false)],
     // CR 509.3b — per attacker the subject blocks.
