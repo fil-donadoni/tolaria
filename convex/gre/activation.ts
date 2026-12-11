@@ -62,6 +62,7 @@ import {
 import { findEscapeCastable } from "./escape";
 import { findHarmonizeCastable } from "./harmonize";
 import { payExertActivationCost } from "./exert";
+import { armDelayedTriggerOnTap } from "./manaAbilityEffects";
 import { assertExpectedInput } from "./expectedInput";
 import { findFlashbackCastable } from "./flashback";
 import { spliceAugmentedDefinition } from "./splice";
@@ -1669,6 +1670,12 @@ export function commitNonStackActivation(
         );
         resolveTopOfStack(state);
     }
+    // CR 603.7a — a tap mana ability's delayed-trigger rider ("Draw a card at
+    // the beginning of the next turn's upkeep"), armed by the tap or the
+    // sacrifice that paid for the mana, as `tapUntap` arms it.
+    if (pa.tapSource || pa.sacrificeSource) {
+        armDelayedTriggerOnTap(state, ability, card, player.id);
+    }
     // CR 603.2 / 603.3b / 605.3b — flush what the cost and the mana queued (the
     // victim's own dies trigger, a Mana Flare-style watcher, PERMANENT_TAPPED).
     // No SBA pass: a mana ability resolves without one (CR 605.3b).
@@ -1710,16 +1717,16 @@ export function commitNonStackActivation(
     // NOT carried here, and deliberately (review finding 7): the painland
     // coloured-tap ping (`applyColoredTapSelfDamage`), Ancient Tomb's
     // unconditional one (`applyUnconditionalTapSelfDamage`), the depletion
-    // counter (`applyDepletionCounterOnTap`), Rainbow Vale's control-change arm
-    // (`armDelayedTriggerOnTap`) and the stackless Effect Script
-    // (`applyManaAbilityEffects`, issue #5509). No card on this shape declares
+    // counter (`applyDepletionCounterOnTap`) and the stackless Effect Script
+    // (`applyManaAbilityEffects`). No card on either parked shape (a filtered
+    // give-up cost, or a cost leg owing a replacement-order choice) declares
     // any of them —
     // the other cost-side riders (exert, life, discard-at-random, counter
     // removal) are already paid by the shared chain ABOVE the split, and the
     // undo bookkeeping (`recordLifePaidOnTap`, `chosenMana`, the tap-bonus
     // stamp) is unreachable because `manaCommitted` refuses the untap. A card
-    // that ever combines one of the six with a filtered give-up cost needs
-    // them wired here; this comment is so that is not discovered silently.
+    // that ever combines one of the four with a parked shape needs them wired
+    // here; this comment is so that is not discovered silently.
     //
     // CR 605.3a (issue #2420) — this activation may itself have been FUNDING a
     // pending cast: the mana it just added can complete it, and every other
