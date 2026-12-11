@@ -292,6 +292,16 @@ Sideboard, never more copies than the deck holds; otherwise it is refused
 whole and the Maindeck stays. No service, no answer in time, or no plan: the
 Maindeck stays too.
 
+**Where the Bot uses one.** Between the Games of a vs-AI best-of-three
+(`convex/botSideboarding.ts`): the Bot recognises the opponent's deck among the
+registered Modern lists (`data/modern-metagame-decks.json`,
+`data/modern-preset-decks.json`; their slugs are the `opponentDeck` ids), asks
+for the plan, exchanges it and readies. Each step writes one `botSideboardings`
+row in Convex: the deck the Bot recognised (or why none), the outcome
+(`applied`, `kept`, `unknown-deck`, `no-plan`, `refused`, `absent`, `late`)
+and the plan the Maindeck carries afterwards — read it in the Convex dashboard
+to tell a bad plan from a bad recognition.
+
 ## How a pass works on a private-repository ticket
 
 A ticket lives in this tracker whatever repository it changes (PRD issue
