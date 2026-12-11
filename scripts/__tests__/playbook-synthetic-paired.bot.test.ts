@@ -1,0 +1,299 @@
+// `playbook:synthetic paired` — the pure half (issue #12396): who a moved
+// decision's judge calls right, the report's aggregates, the owner's reading
+// file with the Playbook's pick in the model slot, and the flags.
+
+import { describe, expect, it } from "vitest";
+import { parseReviewFile } from "../../convex/playbookReviewFile";
+import type { SyntheticPosition } from "../../convex/gre/ai/playbook/syntheticTypes";
+import type { PairedDecision } from "../../src/lib/ai/selfplay/playbookPairedGames";
+import {
+    distanceBands,
+    formatPairedReport,
+    modelCall,
+    movedDecisions,
+    ownerCall,
+    pairedOwnerSample,
+    wilson,
+    type PairedLine,
+} from "../lib/playbook-synthetic-paired";
+import {
+    PAIRED_SEED,
+    parsePlaybookSyntheticArgs,
+    SYNTHETIC_SEED,
+} from "../lib/playbook-synthetic-args";
+import type { SampledRow } from "../lib/playbook-synthetic";
+
+function decision(
+    seq: number,
+    cls: PairedDecision["decisionClass"],
+    playbook?: Partial<NonNullable<PairedDecision["playbook"]>>
+): PairedDecision {
+    return {
+        seq,
+        turn: 1 + seq,
+        decisionClass: cls,
+        candidates: 3,
+        ms: 100 + seq,
+        ...(playbook
+            ? {
+                  playbook: {
+                      outcome: "proposed",
+                      distance: 10,
+                      pull: 0.2,
+                      confidence: 0.1,
+                      moved: false,
+                      ...playbook,
+                  },
+              }
+            : {}),
+    };
+}
+
+function game(
+    gameId: string,
+    arm: "with" | "without",
+    result: "win" | "loss" | null,
+    decisions: PairedDecision[]
+): PairedLine {
+    return {
+        gameId,
+        arm,
+        side: "playbook",
+        focus: "amulet",
+        opponent: "rock",
+        focusSeat: "A",
+        result,
+        reason: result ? "life" : "max-plies",
+        turns: 8,
+        plies: 100,
+        decisions,
+    };
+}
+
+describe("who a moved decision's judge calls right (issue #12396)", () => {
+    it("reads the model's move against both picks", () => {
+        expect(modelCall([2], 2, 0)).toBe("playbook");
+        expect(modelCall([0], 2, 0)).toBe("bot");
+        expect(modelCall([0, 2], 2, 0)).toBe("both");
+        expect(modelCall([1], 2, 0)).toBe("neither");
+    });
+
+    it("reads the owner's ruling with the Playbook's pick in the model slot", () => {
+        expect(ownerCall({ ruling: "model" }, 0)).toBe("playbook");
+        expect(ownerCall({ ruling: "other", ownerIndexes: [0] }, 0)).toBe(
+            "bot"
+        );
+        expect(ownerCall({ ruling: "other", ownerIndexes: [1] }, 0)).toBe(
+            "neither"
+        );
+        expect(ownerCall({ ruling: "both", ownerIndexes: [0] }, 0)).toBe(
+            "both"
+        );
+        expect(ownerCall({ ruling: "both", ownerIndexes: [1] }, 0)).toBe(
+            "playbook"
+        );
+    });
+});
+
+describe("the paired report (issue #12396)", () => {
+    it("gives a Wilson interval that holds the rate", () => {
+        const [lo, hi] = wilson(5, 10);
+        expect(lo).toBeLessThan(50);
+        expect(hi).toBeGreaterThan(50);
+        expect(wilson(0, 0)).toEqual([0, 100]);
+    });
+
+    it("cuts the distances into fifths", () => {
+        expect(distanceBands([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toEqual([
+            3, 5, 7, 9,
+        ]);
+        expect(distanceBands([4, 4, 4])).toEqual([4]);
+        expect(distanceBands([])).toEqual([]);
+    });
+
+    it("counts moves, holes and outcomes over the games played in both arms", () => {
+        const lines: PairedLine[] = [
+            game("g1", "without", "loss", [
+                decision(0, "cast"),
+                decision(2, "pass"),
+            ]),
+            game("g1", "with", "win", [
+                decision(0, "cast", {
+                    moved: true,
+                    positionId: "g1#0",
+                    playbookPickIndex: 1,
+                    ownPickIndex: 0,
+                    counterfactualMs: 90,
+                }),
+                decision(2, "pass", {
+                    outcome: "hole",
+                    uncovered: ["declare-blockers"],
+                    distance: null,
+                    pull: null,
+                }),
+                decision(4, "land-drop", { counterfactualMs: 80 }),
+            ]),
+            game("g2", "without", "win", [decision(1, "cast")]),
+            game("g2", "with", "win", [
+                decision(1, "cast", { counterfactualMs: 70 }),
+            ]),
+            {
+                gameId: "g3",
+                arm: "with",
+                side: "exam",
+                reason: "exam-side",
+                focus: "amulet",
+                decisions: [],
+            } as unknown as PairedLine,
+            { gameId: "g4", arm: "with", side: "playbook", reason: "timeout" },
+            game("g4", "without", "win", [decision(0, "cast")]),
+        ];
+        expect(movedDecisions(lines).map((d) => d.gameId)).toEqual(["g1"]);
+        const report = formatPairedReport({
+            lines,
+            judged: [
+                {
+                    positionId: "g1#0",
+                    decisionClass: "cast",
+                    playbookPickIndex: 1,
+                    ownPickIndex: 0,
+                    model: "playbook",
+                    owner: "bot",
+                },
+            ],
+        });
+        expect(report).toContain(
+            "4 games planned; 1 on the exam side, never played; 3 played in both arms."
+        );
+        expect(report).toContain(
+            "Killed at the time limit: 1 in the with arm, 0 in the without arm."
+        );
+        expect(report).toContain("4 decisions in 2 games: 2.0 a game.");
+        expect(report).toContain("Over every decision: 1/4 (25.0%).");
+        expect(report).toContain(
+            "Over the decisions it proposed on: 1/3 (33.3%)."
+        );
+        expect(report).toContain("Hole kinds: declare-blockers 1.");
+        expect(report).toContain(
+            "Pairs whose result differs: 1 won only with the Playbook, 0 only without."
+        );
+        expect(report).toContain("Over the 2 games decided in both arms:");
+        expect(report).toMatch(/\| with the Playbook +\| 2\/2 \(100\.0%\)/);
+        expect(report).toMatch(/\| without the Playbook +\| 1\/2 \(50\.0%\)/);
+        expect(report).toContain(
+            "Moved decisions lowered as positions: 1 of 1."
+        );
+    });
+});
+
+function row(
+    id: string,
+    cls: string
+): SampledRow & {
+    playbookPickIndex: number;
+    distance: number;
+    pull: number;
+} {
+    const position = {
+        positionId: id,
+        gameId: id.split("#")[0],
+        seq: 0,
+        gameSource: "bot-vs-bot",
+        pool: "modern",
+        deck: "amulet",
+        plan: "ramp",
+        opponentDeck: "rock",
+        stratumClass: cls,
+        botPickIndex: 0,
+        spec: { cards: [] },
+        deckKnowledge: [],
+        candidates: [],
+    } as unknown as SyntheticPosition;
+    return {
+        position,
+        judge: {
+            board: `board of ${id}`,
+            candidates: [
+                { label: "Pass", verdictIndexes: [0] },
+                { label: "Play Forest", verdictIndexes: [1, 2] },
+            ],
+            offeredClasses: [cls],
+        },
+        playbookPickIndex: 2,
+        distance: 12.5,
+        pull: 0.25,
+    };
+}
+
+describe("the owner's reading file of moved decisions (issue #12396)", () => {
+    it("puts the Playbook's pick in the model slot and the Bot's own in the Bot's, the classes taking turns", () => {
+        const rows = [
+            row("a#1", "cast"),
+            row("a#2", "cast"),
+            row("a#3", "cast"),
+            row("b#1", "pass"),
+        ];
+        const text = pairedOwnerSample(rows, 3, PAIRED_SEED);
+        const file = parseReviewFile(text);
+        expect(file.positions).toHaveLength(3);
+        expect(
+            file.positions.filter((p) => p.decisionClass === "pass")
+        ).toHaveLength(1);
+        for (const p of file.positions) {
+            expect(p.model.verdictIndexes).toEqual([1, 2]);
+            expect(p.botPickIndex).toBe(0);
+            expect(p.model.reasoning).toContain("the Playbook's pick");
+        }
+        expect(text).toContain("2. Play Forest  ← Playbook");
+        expect(text).toContain("1. Pass  ← Bot");
+    });
+});
+
+describe("paired flags (issue #12396)", () => {
+    const base = [
+        "paired",
+        "--run",
+        "/tmp/x",
+        "--focus",
+        "amulet",
+        "--store",
+        "s.jsonl",
+        "--primer",
+        "p.md",
+    ];
+
+    it("plays fresh seeds by default, 40 games", () => {
+        const args = parsePlaybookSyntheticArgs(base);
+        expect(args.seed).toBe(PAIRED_SEED);
+        expect(args.games).toBe(40);
+        expect(args.store).toBe("s.jsonl");
+    });
+
+    it("refuses the sampled games' seed", () => {
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                ...base,
+                "--seed",
+                String(SYNTHETIC_SEED),
+            ])
+        ).toThrow(/never saw/);
+    });
+
+    it("needs the focus deck, the store and the Primer", () => {
+        expect(() =>
+            parsePlaybookSyntheticArgs(["paired", "--run", "/tmp/x"])
+        ).toThrow(/--focus, --store, --primer/);
+    });
+
+    it("reads --store only in paired", () => {
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/tmp/x",
+                "--store",
+                "s.jsonl",
+            ])
+        ).toThrow(/paired only/);
+    });
+});

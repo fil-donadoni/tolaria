@@ -10,6 +10,8 @@ export const PLAYBOOK_SYNTHETIC_COMMANDS = [
     "judge",
     "lower",
     "report",
+    "paired",
+    "paired-report",
 ] as const;
 
 export type PlaybookSyntheticCommand =
@@ -69,8 +71,13 @@ export type PlaybookSyntheticArgs = {
     model: string;
     effort: string;
     concurrency: number;
-    /** report: Synthetic Verdicts in the owner's reading sample. */
+    /** report: Synthetic Verdicts in the owner's reading sample;
+     *  paired-report: moved decisions in it. */
     sample: number;
+    /** paired: the Playbook store's entries file the `with` arm reads. */
+    store?: string;
+    /** paired: its calibration (default: the store's `.calibration.json`). */
+    calibration?: string;
 };
 
 /** The budget the owner approved for the first batch (issue #11346): at the
@@ -79,6 +86,9 @@ export type PlaybookSyntheticArgs = {
 export const SYNTHETIC_ITERATIONS = 100;
 /** The ticket's own number: games, selection and sample are reproducible. */
 export const SYNTHETIC_SEED = 11346;
+/** `paired`'s seed (issue #12396): games the store never saw. The store's
+ *  games were sampled at {@link SYNTHETIC_SEED} and its top-ups. */
+export const PAIRED_SEED = 12396;
 
 export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report> --run <dir outside the checkout>
   sample  [--focus <deck id> [--target-positions N]]   a vertical round: that deck against its whole pool, mirror included
@@ -94,7 +104,12 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
   render
   judge   --guidance <tolaria-playbook checkout> (optional for an opening-hand round) [--model claude-opus-5-5] [--effort high] [--concurrency 4]
   lower
-  report  [--sample 30] [--seed ${SYNTHETIC_SEED}]`;
+  report  [--sample 30] [--seed ${SYNTHETIC_SEED}]
+  paired  --focus <deck id> --store <entries.jsonl> [--calibration <file>] --primer <Deck Primer file>
+          [--games 40] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${PAIRED_SEED}]
+          the Playbook in real games: each game twice, the focus deck without and with the Playbook;
+          writes the moved decisions as the selection (then render, judge as above)
+  paired-report [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates, and the owner's reading file of moved decisions`;
 
 export function parsePlaybookSyntheticArgs(
     argv: readonly string[]
@@ -147,6 +162,11 @@ export function parsePlaybookSyntheticArgs(
         }
         return n;
     };
+    const paired = command === "paired" || command === "paired-report";
+    if (paired) {
+        args.seed = PAIRED_SEED;
+        args.games = 40;
+    }
     const numeric: Record<string, keyof PlaybookSyntheticArgs> = {
         "--games": "games",
         "--workers": "workers",
@@ -173,6 +193,10 @@ export function parsePlaybookSyntheticArgs(
             );
         } else if (flag === "--run") {
             args.run = value(i++, flag);
+        } else if (flag === "--store") {
+            args.store = value(i++, flag);
+        } else if (flag === "--calibration") {
+            args.calibration = value(i++, flag);
         } else if (flag === "--guidance") {
             args.guidance = value(i++, flag);
         } else if (flag === "--kind") {
@@ -223,6 +247,39 @@ export function parsePlaybookSyntheticArgs(
         throw new Error(
             "--deck needs --primer: every hand of the round reads the deck's own Deck Primer"
         );
+    }
+    if (paired && args.seed === SYNTHETIC_SEED) {
+        throw new Error(
+            `--seed ${SYNTHETIC_SEED} is the sampled games' seed: the paired games are games the store never saw`
+        );
+    }
+    if (
+        (args.store !== undefined || args.calibration !== undefined) &&
+        args.command !== "paired"
+    ) {
+        throw new Error("--store and --calibration are read by paired only");
+    }
+    if (args.command === "paired") {
+        const missing = [
+            args.focus === undefined ? "--focus" : null,
+            args.store === undefined ? "--store" : null,
+            args.primer === undefined ? "--primer" : null,
+        ].filter(Boolean);
+        if (missing.length > 0) {
+            throw new Error(
+                `paired needs ${missing.join(", ")}: the deck it measures, the store the with arm reads, and the Deck Primer its moved decisions are judged with`
+            );
+        }
+        if (
+            args.topUp > 0 ||
+            args.kinds.length > 0 ||
+            args.targetPositions > 0
+        ) {
+            throw new Error(
+                "paired plays its --games and nothing more: no --top-up, --kind or --target-positions"
+            );
+        }
+        return { ...args, run: args.run };
     }
     if (
         args.focus !== undefined &&
