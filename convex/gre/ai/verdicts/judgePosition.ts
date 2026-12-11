@@ -13,7 +13,7 @@
  *  rendering and the answer schema together. Bump it whenever any of them
  *  changes, so two agreement numbers read under different prompts are never
  *  compared as one. Recorded on every answer. */
-export const JUDGE_PROMPT_VERSION = "judge-4";
+export const JUDGE_PROMPT_VERSION = "judge-5";
 
 /** One candidate as the model is shown it. Interchangeable twins (the Bot's
  *  own candidate set collapses them) are shown ONCE, so one shown candidate
