@@ -314,6 +314,10 @@ export const scenarioCardValidator = v.object({
     // (`CardInstanceState.putIntoGraveyardThisTurn`), the stamp a "card put
     // into a graveyard this turn" target filter reads.
     putIntoGraveyardThisTurn: v.optional(v.boolean()),
+    // CR 702.74a — BATTLEFIELD: the permanent's evoke cost was paid
+    // (`CardInstanceState.evoked`), the marker its evoke sacrifice trigger's
+    // condition reads, spread onto every trigger it puts on the stack.
+    evoked: v.optional(v.boolean()),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -891,10 +895,13 @@ export const scenarioStackItemValidator = v.object({
      *  its seat's EXILE. Only cards still there are declared: the resolution
      *  counts only those (CR 607.2q). */
     castExiled: v.optional(v.array(scenarioExiledCardRefValidator)),
-    /** `kind: "spell"` only — CR 118.8 / 608.2h, the last-known
+    /** `kind: "spell"` or `"trigger"` — CR 118.8 / 608.2h, the last-known
      *  characteristics of the card or permanent given up for an additional or
      *  alternative cost (`StackItem.additionalSacrificeSnapshot`), carried as
-     *  data. See `scenarioCostSnapshotValidator`. */
+     *  data. See `scenarioCostSnapshotValidator`. A trigger carries the one
+     *  its item spread from the permanent the spell became: the save codec
+     *  keeps it on a stack item but not on a permanent, so the item is where
+     *  it survives, and its resolution reads it there. */
     additionalSacrificeSnapshot: v.optional(scenarioCostSnapshotValidator),
     /** `kind: "spell"` only — CR 702.34a / 702.133a / 614.1a, the
      *  stack-departure records (`SCENARIO_SPELL_DEPARTURE_FLAGS`): a spell
@@ -1510,6 +1517,9 @@ export type ScenarioCard = {
     /** CR 400.7 — graveyard: put there this turn. See the validator's own
      *  note. */
     putIntoGraveyardThisTurn?: boolean;
+    /** CR 702.74a — battlefield: its evoke cost was paid. See the validator's
+     *  own note. */
+    evoked?: boolean;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -2679,6 +2689,8 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
         "putIntoGraveyardThisTurn",
         pickBoolean(raw.putIntoGraveyardThisTurn)
     );
+    // CR 702.74a — the evoked permanent's marker.
+    set(card, "evoked", pickBoolean(raw.evoked));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -2981,9 +2993,10 @@ function normalizeStackItem(
     const departureFlags = SCENARIO_SPELL_DEPARTURE_FLAGS.filter(
         (flag) => raw[flag] === true
     );
-    // CR 607.2q / 118.8 — the cost-payment record, also cast-only. Present
-    // and malformed drops the row: a spell rebuilt without the cards it
-    // exiled counts a different number of them at resolution.
+    // CR 607.2q / 118.8 — the cost-payment record, also cast-only, save the
+    // snapshot a trigger spread from its source. Present and malformed drops
+    // the row: a spell rebuilt without the cards it exiled counts a different
+    // number of them at resolution.
     let castExiled: ScenarioExiledCardRef[] | undefined;
     if (raw.castExiled !== undefined) {
         castExiled = normalizeExiledCardRefs(raw.castExiled);
@@ -3003,7 +3016,10 @@ function normalizeStackItem(
             castModeFlags.length > 0 ||
             departureFlags.length > 0 ||
             castExiled !== undefined ||
-            costSnapshot !== undefined ||
+            // A trigger's own snapshot, unless its source is a spell on the
+            // stack, whose entry carries it (the builder's own rule).
+            (costSnapshot !== undefined &&
+                (kind !== "trigger" || source?.zone === "stack")) ||
             kickerPayments !== undefined ||
             unkickedCostPayments !== undefined)
     ) {

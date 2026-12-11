@@ -715,7 +715,10 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     grantedFlashback: PENDING,
     escaped: PENDING,
     madnessTriggerPending: PENDING,
-    evoked: PENDING,
+    // CR 702.74a — `ScenarioCard.evoked`: the evoke sacrifice trigger's
+    // condition reads it on the permanent, and every trigger it puts on the
+    // stack spreads it.
+    evoked: LOWERED,
     overloaded: PENDING,
     dashed: PENDING,
     impended: PENDING,

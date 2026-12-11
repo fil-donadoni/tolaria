@@ -207,6 +207,17 @@ last known `countersAtLeave` the item spreads. A source in a hidden zone, a
 face-down exiled card, or a token stays a blocker
 (`trigger-source-not-on-battlefield`).
 
+Amended by issue #12014: an evoked permanent's enter triggers lower. The
+permanent's `evoked` marker (CR 702.74a) is a `ScenarioCard` field, so the
+trigger items that spread it are compared against it like any other clone
+key. A `trigger` entry also carries `additionalSacrificeSnapshot` when its
+source is a card in a zone that no longer holds one. This is the saved shape:
+the save codec keeps the snapshot on a stack item (`compactStackItem`) but
+drops it from a permanent (`compactCard`), and the trigger's resolution reads
+the snapshot on the item. A trigger whose source still holds a snapshot keeps
+being compared on it, and a cast trigger sourced from its spell on the stack
+spreads the spell entry's own snapshot instead.
+
 One fail-open closed in the same pass: `pendingTriggerBatch` — simultaneous
 triggers parked off-stack while their controller orders them (CR 603.3b) — was
 a `dropped` note, so those positions rebuilt with the triggers simply gone. It
