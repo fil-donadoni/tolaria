@@ -111,7 +111,7 @@ describe("Bot-play sweep — an instant's own-side keyword grant is posed agains
 
     it("the mass-grant window is posed last, after every earlier window", () => {
         const windows = laterWindows(getCardByName("Crossbow Ambush"));
-        expect(windows.at(-1)).toBe(MASS_GRANT_WINDOW);
+        expect(windows[windows.length - 1]).toBe(MASS_GRANT_WINDOW);
     });
 
     it("plays the reach and the shroud grant", () => {
