@@ -213,7 +213,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Chaoslace",
     "Chromatic Armor",
     "Chromium",
-    "Chub Toad",
     "Citanul Druid",
     "City of Shadows",
     "Clairvoyance",

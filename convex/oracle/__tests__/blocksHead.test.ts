@@ -8,8 +8,9 @@
 //     the source, so the fixture is what lets the form reach `ready`.
 //  2. REFUSALS — the neighbouring heads the row must NOT read, each behind a
 //     body the accepted head compiles, so the refusal is the head's: the
-//     "whenever" opener, a narrowed object ("blocks a creature"), the
-//     "blocks or becomes blocked" pair, and any subject but the source.
+//     "when" opener on the "blocks or becomes blocked" pair, and a subject
+//     that names no creature. The scoped, per-pair and two-sided forms are
+//     `blockTriggerHeads.test.ts`'s goldens (issue #9778).
 //
 // The engine half (does the rebuilt ability FIRE on the source's own block,
 // and only on it?) is `gre/__tests__/compiledBlocksTrigger.test.ts`.
@@ -136,27 +137,7 @@ describe("'when this creature blocks' head — refusals (CR 509.3a)", () => {
         ).toBe(false);
     });
 
-    it("refuses the 'whenever' opener: another key, not this row", () => {
-        expect(
-            refused(
-                wall(
-                    "Whenever this creature blocks, return it to its owner's hand."
-                )
-            )
-        ).toBe(true);
-    });
-
-    it("refuses 'blocks a creature': the object narrows the condition", () => {
-        expect(
-            refused(
-                wall(
-                    "When this creature blocks a creature, return it to its owner's hand."
-                )
-            )
-        ).toBe(true);
-    });
-
-    it("refuses 'blocks or becomes blocked': a second trigger condition (CR 509.3c)", () => {
+    it("refuses the 'when' opener on 'blocks or becomes blocked': the corpus prints 'whenever' (CR 509.3c)", () => {
         expect(
             refused(
                 wall(
@@ -166,18 +147,9 @@ describe("'when this creature blocks' head — refusals (CR 509.3a)", () => {
         ).toBe(true);
     });
 
-    it("refuses a subject other than the source", () => {
+    it("refuses a subject that names no creature (CR 509.1a — only creatures block)", () => {
         expect(
-            refused(
-                wall("When a creature blocks, return it to its owner's hand.")
-            )
-        ).toBe(true);
-        expect(
-            refused(
-                wall(
-                    "When enchanted creature blocks, return it to its owner's hand."
-                )
-            )
+            refused(wall("When a land blocks, return it to its owner's hand."))
         ).toBe(true);
     });
 });
