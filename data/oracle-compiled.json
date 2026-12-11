@@ -4,7 +4,7 @@
         "grammarVersion": "v0",
         "compilerHash": "sha256:bbf7be0009bf196fa684c2b0399fb75fb74995d0ed93529a9e21bcb9c938672a",
         "registryHash": "sha256:46ad60900eecdc6e3d174cb664dd7aa0e7ee6c1458a1442079bad7ce32851b67",
-        "botHash": "sha256:e42d0c74ef2a60fbf3fbb66354351eccdea1f04baddc49e6b45a900923558242",
+        "botHash": "sha256:2135272ad522cc5ac858a6aa6b7245a3257beea8571f1f5d07d8854b08ccb3de",
         "poolHash": "sha256:f2b2d3ff00b7fda544ef50abe69fa4d377c42e0b1e58cf61a30a6cec0259272b",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
@@ -27136,7 +27136,6 @@
         {"key":"never-chosen › Sorcery › lookDistribute","outcome":"ignored","cards":4},
         {"key":"never-chosen › Instant target:any › preventDamage","outcome":"ignored","cards":3},
         {"key":"never-chosen › Instant › addMana","outcome":"ignored","cards":3},
-        {"key":"never-chosen › Instant › forEach+pump","outcome":"ignored","cards":3},
         {"key":"never-chosen › Sorcery target:player › mill","outcome":"ignored","cards":3},
         {"key":"never-chosen › Sorcery › destroy+forEach","outcome":"ignored","cards":3},
         {"key":"never-chosen › Sorcery › forEach+grantAbility","outcome":"ignored","cards":3},
@@ -27195,7 +27194,6 @@
         {"key":"never-chosen › Sorcery X › choice+libraryLook+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [cascade,rebound] › cascade","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [conspire] › createToken+delayedTrigger+exile","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery [delve] › choice+discard","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [demonstrate] › choice+mill+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [epic] › choice+libraryLook+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [fuse] › draw+forEach+grantAbility+loseLife","outcome":"ignored","cards":1},
@@ -27220,7 +27218,6 @@
         {"key":"never-chosen › Sorcery target:player › delayedTrigger+draw+if+libraryLook+mayPay+scryReorder","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › draw+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › addMana+createToken+gainLife","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery › choice+discard","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+libraryLook+moveZone+reveal","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+mill+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+sacrifice","outcome":"ignored","cards":1},
@@ -31593,7 +31590,7 @@
 
         {"oracleId":"0fca3328-484f-4050-925e-91840710b5d6","name":"Lyra, Archangel of Dawn","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1c182ea58161"]},
 
-        {"oracleId":"0fca46ec-ec1a-4e6c-bb0e-cdb834b38c92","name":"Battle Frenzy","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"Battle Frenzy","types":["Instant"],"manaCost":{"X":2,"R":1},"oracleText":"Green creatures you control get +1/+1 until end of turn.\nNongreen creatures you control get +1/+0 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","color":"G"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]},{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","excludeColor":"G"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"ignored","botGap":"never-chosen › Instant › forEach+pump"},
+        {"oracleId":"0fca46ec-ec1a-4e6c-bb0e-cdb834b38c92","name":"Battle Frenzy","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"Battle Frenzy","types":["Instant"],"manaCost":{"X":2,"R":1},"oracleText":"Green creatures you control get +1/+1 until end of turn.\nNongreen creatures you control get +1/+0 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","color":"G"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]},{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","excludeColor":"G"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"0fcd476f-4db8-4293-9388-1678a0043c9e","name":"Grinding Station","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["if","mayPay","mill","tapUntap"],"definition":{"name":"Grinding Station","types":["Artifact"],"manaCost":{"X":2},"oracleText":"{T}, Sacrifice an artifact: Target player mills three cards.\nWhenever an artifact enters, you may untap this artifact.","activatedAbilities":[{"id":"grinding-station-ability","oracleText":"{T}, Sacrifice an artifact: Target player mills three cards.","cost":{"tap":true,"sacrificeFilter":{"types":["Artifact"]}},"useStack":true,"effects":[{"op":"mill","player":{"target":0},"count":3}],"targetRequirement":{"type":"player","count":1}}],"triggerDescriptors":[{"id":"grinding-station-trigger","oracleText":"Whenever an artifact enters, you may untap this artifact.","head":{"kind":"entered","scope":"any","filter":{"types":["Artifact"]}},"effects":[{"op":"mayPay","player":"controller","prompt":"Untap this artifact?","bind":"$may1"},{"op":"if","predicate":{"binding":"$may1"},"then":[{"op":"tapUntap","action":"untap","target":{"ref":"$source"}}]}]}]},"botReach":"played"},
 
@@ -41075,7 +41072,7 @@
 
         {"oracleId":"32d666ff-4d6b-4c60-8d3d-5bdae2d475fa","name":"Candlekeep Inspiration","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["de32a20b24f1"]},
 
-        {"oracleId":"32d78ffd-5bed-45e8-be6a-420149a263bb","name":"Guardians' Pledge","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"Guardians' Pledge","types":["Instant"],"manaCost":{"X":1,"W":2},"oracleText":"White creatures you control get +2/+2 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","color":"W"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":2,"toughness":2,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"ignored","botGap":"never-chosen › Instant › forEach+pump"},
+        {"oracleId":"32d78ffd-5bed-45e8-be6a-420149a263bb","name":"Guardians' Pledge","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"Guardians' Pledge","types":["Instant"],"manaCost":{"X":1,"W":2},"oracleText":"White creatures you control get +2/+2 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","color":"W"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":2,"toughness":2,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"32d8f7c8-8680-4901-b31b-e0cb66e37548","name":"Rootwater Mystic","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["4cf0ef975ef1"]},
 
@@ -63399,7 +63396,7 @@
 
         {"oracleId":"83865eee-709a-4a34-94f1-9b818f31323f","name":"Springmantle Cleric","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["87c41b6333c0"]},
 
-        {"oracleId":"8386f43f-8106-415c-a9a6-7fd3f5b060f3","name":"Unnerve","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","discard"],"definition":{"name":"Unnerve","types":["Sorcery"],"manaCost":{"X":3,"B":1},"oracleText":"Each opponent discards two cards.","effects":[{"op":"choice","kind":"discard-hand","player":"opponent","zone":"hand","count":2,"prompt":"Discard two cards.","bind":"$discard1"},{"op":"discard","player":"opponent","cards":{"ref":"$discard1"}}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › choice+discard"},
+        {"oracleId":"8386f43f-8106-415c-a9a6-7fd3f5b060f3","name":"Unnerve","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","discard"],"definition":{"name":"Unnerve","types":["Sorcery"],"manaCost":{"X":3,"B":1},"oracleText":"Each opponent discards two cards.","effects":[{"op":"choice","kind":"discard-hand","player":"opponent","zone":"hand","count":2,"prompt":"Discard two cards.","bind":"$discard1"},{"op":"discard","player":"opponent","cards":{"ref":"$discard1"}}]},"botReach":"played"},
 
         {"oracleId":"83874e60-291b-47a7-ba9f-69437fa7e3c7","name":"Flux Channeler","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["proliferate"],"definition":{"name":"Flux Channeler","types":["Creature"],"subtypes":["Human","Wizard"],"manaCost":{"X":2,"U":1},"power":2,"toughness":2,"oracleText":"Whenever you cast a noncreature spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)","triggerDescriptors":[{"id":"flux-channeler-trigger","oracleText":"Whenever you cast a noncreature spell, proliferate.","head":{"kind":"spell-cast","scope":"you","filter":{"excludeTypes":["Creature"]}},"effects":[{"op":"proliferate","player":"controller"}]}]},"botReach":"played"},
 
@@ -71983,7 +71980,7 @@
 
         {"oracleId":"a232b511-b521-47e6-a3b7-e4eff0392c22","name":"Tornellan Protector","state":"unparsed","gaps":["7e2000bdf282"]},
 
-        {"oracleId":"a232daf3-db54-4711-88b0-e5072c05f58e","name":"Tasigur's Cruelty","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["choice","discard"],"definition":{"name":"Tasigur's Cruelty","types":["Sorcery"],"manaCost":{"X":5,"B":1},"oracleText":"Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nEach opponent discards two cards.","staticAbilities":["delve"],"effects":[{"op":"choice","kind":"discard-hand","player":"opponent","zone":"hand","count":2,"prompt":"Discard two cards.","bind":"$discard1"},{"op":"discard","player":"opponent","cards":{"ref":"$discard1"}}]},"botReach":"ignored","botGap":"never-chosen › Sorcery [delve] › choice+discard"},
+        {"oracleId":"a232daf3-db54-4711-88b0-e5072c05f58e","name":"Tasigur's Cruelty","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["choice","discard"],"definition":{"name":"Tasigur's Cruelty","types":["Sorcery"],"manaCost":{"X":5,"B":1},"oracleText":"Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nEach opponent discards two cards.","staticAbilities":["delve"],"effects":[{"op":"choice","kind":"discard-hand","player":"opponent","zone":"hand","count":2,"prompt":"Discard two cards.","bind":"$discard1"},{"op":"discard","player":"opponent","cards":{"ref":"$discard1"}}]},"botReach":"played"},
 
         {"oracleId":"a2335149-d2db-48c1-9699-0df8ce12d4dd","name":"Death Grasp","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","gainLife"],"definition":{"name":"Death Grasp","types":["Sorcery"],"manaCost":{"X":"X","W":1,"B":1},"oracleText":"Death Grasp deals X damage to any target. You gain X life.","effects":[{"op":"dealDamage","amount":{"X":true},"to":{"target":0}},{"op":"gainLife","player":"controller","amount":{"X":true}}],"targetRequirement":{"type":"any","count":1}},"botReach":"played"},
 
@@ -94897,7 +94894,7 @@
 
         {"oracleId":"f4a73cde-58bf-4719-8eb0-e039fdde4f62","name":"Against All Odds","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0333b4644917"]},
 
-        {"oracleId":"f4a8756d-94df-40bc-a363-2938ada0a808","name":"In Oketra's Name","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"In Oketra's Name","types":["Instant"],"manaCost":{"X":1,"W":1},"oracleText":"Zombies you control get +2/+1 until end of turn. Other creatures you control get +1/+1 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"subtype":"Zombie"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":2,"toughness":1,"duration":{"phase":"end-of-turn"}}]},{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","excludeSubtype":"Zombie"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"ignored","botGap":"never-chosen › Instant › forEach+pump"},
+        {"oracleId":"f4a8756d-94df-40bc-a363-2938ada0a808","name":"In Oketra's Name","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"In Oketra's Name","types":["Instant"],"manaCost":{"X":1,"W":1},"oracleText":"Zombies you control get +2/+1 until end of turn. Other creatures you control get +1/+1 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"subtype":"Zombie"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":2,"toughness":1,"duration":{"phase":"end-of-turn"}}]},{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature","excludeSubtype":"Zombie"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"f4a96881-586d-44ad-b427-5cdf8988f9a1","name":"Memory Erosion","state":"quarantine","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["mill"],"quarantineReasons":[{"kind":"smoke-scenario","detail":"Op \"mill\" reads ref \"$event.caster\" — depends on a runtime binding"}],"definition":{"name":"Memory Erosion","types":["Enchantment"],"manaCost":{"X":1,"U":2},"oracleText":"Whenever an opponent casts a spell, that player mills two cards.","triggerDescriptors":[{"id":"memory-erosion-trigger","oracleText":"Whenever an opponent casts a spell, that player mills two cards.","head":{"kind":"spell-cast","scope":"opponent"},"effects":[{"op":"mill","player":{"ref":"$event.caster"},"count":2}]}]}},
 
