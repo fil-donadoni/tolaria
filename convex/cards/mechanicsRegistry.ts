@@ -4892,7 +4892,7 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  battlefield-only `EffectCardFilter.tapped` status field (CR 110.5), gated in
  *  the validator exactly like `isAttacking`.
  *  `plus` (`{ plus: { value, add } }`) IS a new value-grammar member —
- *  `difference`'s addition counterpart (issue #12359) — with the same non-Op,
+ *  `difference`'s addition counterpart — with the same non-Op,
  *  non-ADR-0045-reopening status. Its operands are `EffectDifferenceOperand`
  *  terminals (a positive-int literal or one `count`), so it stays depth-1:
  *  one operator, two leaves, no nesting. Reason to exist: "damage equal to 2

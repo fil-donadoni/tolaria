@@ -1357,9 +1357,9 @@ function resolveValue(
     // plus (issue #12359) — `value` PLUS `add`, `difference`'s addition
     // counterpart ("2 plus the number of Lesson cards in your graveyard").
     // Both operands are terminals (a literal or a `count`), read through the
-    // same `resolveDifferenceOperand`; a count whose player is gone is 0
-    // (CR 608.2b), never undefined. CR 107.1b: both operands are
-    // non-negative, so the sum is too — no sign concern.
+    // same `resolveDifferenceOperand`; a count whose player is gone reads 0,
+    // never undefined. CR 107.1b: both operands are non-negative, so the sum
+    // is too — no sign concern.
     if ("plus" in value) {
         return (
             resolveDifferenceOperand(ctx, value.plus.value) +
