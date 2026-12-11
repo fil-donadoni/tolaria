@@ -51,6 +51,7 @@ const SEEDABLE_KEYS: ReadonlySet<string> = new Set([
     "spellStackKind",
     "controller",
     "colorFilter",
+    "colorFilterAny",
     "spellTypeFilter",
     "spellExcludeTypeFilter",
     "mvFilter",
@@ -125,10 +126,12 @@ export function stackSpellSeedFor(
             unmodelled: `the requirement's spell types leave no castable type to seed`,
         };
 
-    const color =
-        requirement.colorFilter === undefined || requirement.colorFilter === "C"
-            ? undefined
-            : requirement.colorFilter;
+    // CR 202.2 — `colorFilterAny` has OR semantics, so one listed colour meets
+    // it: the seed takes the first coloured entry.
+    const wanted =
+        requirement.colorFilter ??
+        requirement.colorFilterAny?.find((c) => c !== "C");
+    const color = wanted === undefined || wanted === "C" ? undefined : wanted;
     if (color !== undefined && requirement.spellColorless === true)
         return {
             unmodelled: `the requirement asks a coloured, colourless spell`,
