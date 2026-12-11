@@ -120,6 +120,7 @@ import { handRefillSpell } from "./botReachHandRefill";
 import { targetDiscardSpell } from "./botReachTargetDiscard";
 import { targetLibraryPose } from "./botReachTargetLibrary";
 import { discardsFromEachPlayer } from "./botReachEachPlayerDiscard";
+import { massGrantPose } from "./botReachMassGrant";
 export { castShape } from "./botReachForm";
 
 /** CR 115.1 — a spell that targets a SPELL needs one on the stack. Lives
@@ -872,12 +873,17 @@ export const OPPONENT_END_STEP_WINDOW = "OPPONENT_END_STEP";
 /** The position an answer to the opponent's attacker is posed in once every
  *  earlier window passed it over (issue #5816) — see `blockedAttackPose`. */
 export const BLOCKED_ATTACK_WINDOW = "BLOCKED_ATTACK";
+/** The position an instant granting the holder's own creatures a defensive
+ *  keyword is posed in once every earlier window passed it over — see
+ *  `massGrantPose`. */
+export const MASS_GRANT_WINDOW = "MASS_GRANT";
 type PoseWindow =
     | ReachWindow
     | typeof TRICK_WINDOW
     | typeof AMBUSH_WINDOW
     | typeof OPPONENT_END_STEP_WINDOW
-    | typeof BLOCKED_ATTACK_WINDOW;
+    | typeof BLOCKED_ATTACK_WINDOW
+    | typeof MASS_GRANT_WINDOW;
 
 /** CR 117.1a / 702.8a — an instant, or a permanent spell with Flash:
  *  castable in a window the holder does not own, so the opponent's end step
@@ -1276,11 +1282,25 @@ export function botReachSpec(
             ? Array<string>(c.count ?? 1).fill(c.name)
             : []
     );
+    // CR 702.9b — the holder's fliers so far: the blockers a reach grant's
+    // pose must outnumber.
+    const holderFliers = cards.reduce(
+        (n, c) =>
+            c.owner === "me" &&
+            c.zone === "battlefield" &&
+            (tryGetCardByName(c.name)?.staticAbilities ?? []).includes("flying")
+                ? n + (c.count ?? 1)
+                : n,
+        0
+    );
+    const massGrant =
+        window === MASS_GRANT_WINDOW ? massGrantPose(def, holderFliers) : null;
     const poses = [
         ...target.cards,
         ...(blocked?.cards ?? []),
         // A mass pump's attacker, when the base creature is not one it pumps.
         ...(massPump?.cards ?? []),
+        ...(massGrant?.cards ?? []),
         ...cost.cards,
         ...(race?.cards ?? []),
         ...manaSinkPose(def, landCount),
@@ -1321,7 +1341,8 @@ export function botReachSpec(
         phase:
             window === TRICK_WINDOW ||
             window === AMBUSH_WINDOW ||
-            window === BLOCKED_ATTACK_WINDOW
+            window === BLOCKED_ATTACK_WINDOW ||
+            window === MASS_GRANT_WINDOW
                 ? "PRECOMBAT_MAIN"
                 : window === OPPONENT_END_STEP_WINDOW
                   ? "END_STEP"
@@ -1346,8 +1367,11 @@ export function botReachSpec(
         ...(window === TRICK_WINDOW ? combatTrickPosition(def) : null),
         ...(window === AMBUSH_WINDOW ? ambushPosition(def) : null),
         ...(blocked?.position ?? null),
+        ...(massGrant?.position ?? null),
+        ...(massGrant?.life ? { life: { ...massGrant.life } } : {}),
         ...(cost.manaPool ? { manaPool: cost.manaPool } : {}),
         ...(stack ? { stack: stack.stack.slice() } : {}),
+        ...(massGrant?.stack ? { stack: massGrant.stack.slice() } : {}),
     };
 }
 
@@ -1540,7 +1564,16 @@ export function laterWindows(def: CardDefinition): PoseWindow[] {
         isInstantSpeedCard(def) && blockedAttackPose(def) !== null
             ? [BLOCKED_ATTACK_WINDOW]
             : [];
-    return [...later, ...trick, ...ambush, ...endStep, ...blocked];
+    const massGrant: PoseWindow[] =
+        massGrantPose(def, 0) === null ? [] : [MASS_GRANT_WINDOW];
+    return [
+        ...later,
+        ...trick,
+        ...ambush,
+        ...endStep,
+        ...blocked,
+        ...massGrant,
+    ];
 }
 
 function playSeat(
