@@ -406,3 +406,42 @@ Black Lotus, Lion's Eye Diamond, a Treasure).
   which the `tracked-by` marker in `gre/replacements.ts` now names. A mana
   ability paid inside a may-pay window stays conservative by design (Amendment
   VII).
+
+## Amendment X — every tap site parks (2026-12-11, issue #12325)
+
+Amendment IX left three tap sites conservative. Now each one asks the player
+who pays a mana ability's own cost, through the same park.
+
+- **A tap paying for a parked activation** (`tapForActivationPayment`). The
+  activation being paid for steps aside to `GameState.fundedActivation` while
+  the park holds the single `pendingActivation` slot. The park's commit
+  (`commitNonStackActivation`) puts it back (`restoreFundedActivation`) and
+  re-tries its commit with the mana it added, just as it re-tries a pending
+  cast. The answer's re-run of the park therefore probes the funded commit
+  too, so that commit's own choices are asked in the same unit. One slot is
+  set aside at a time. While one is set aside, a further tap that would park
+  keeps the conservative order.
+- **A tap paying the attack mana tax** (`tapForAttackTax`). The park needs no
+  new state. The resume dispatcher's `activation` commit re-checks the tax
+  after the park commits (`tryCommitAttackManaTax`, moved to
+  `gre/attackDeclaration.ts` so the dispatcher can reach it). When the tax is
+  covered, the declaration resumes.
+- **The auto-tappers** (`autoTapForPayment`, `autoTapForAttackTax`,
+  `autoTapForManaAbilityCost`), through `tapPlanIntoPayment`. A step whose
+  mana ability may owe a choice is moved to the end of the plan. Every other
+  step is tapped first, then the first owing step parks and the plan stops,
+  because the park suspends the payment and a later tap would run against it.
+  The park's commit re-tries the payment. A step left over is the player's to
+  tap again. `autoTapForManaAbilityCost` funds another mana ability's own mana
+  leg. When one of its sources parks, the funded mana ability is not
+  activated: the manual sequence again (CR 605.3a), with its first step
+  waiting on the answer. The player activates it again once the mana floats.
+- **No flush while a funded payment is open.** The non-stack commit does not
+  flush queued triggers while `fundedActivation` or the attack mana tax is
+  open, the same rule it applies to a parked cast. That payment's own commit
+  flushes them, as it flushes an inline payment tap's.
+- **Still outside.** A mana ability paid inside a may-pay window stays
+  conservative by design (Amendment VII). The `tracked-by` marker leaves
+  `gre/replacements.ts`. A paid life cost raises no life-loss event at all
+  (`payLifeCost`), so a life-cost mana ability never owes a choice. That is
+  recorded in the findings drawer, not here.

@@ -61,12 +61,20 @@ import {
     tryAutoCommitPendingActivation,
     tryAutoCommitPendingCast,
 } from "./activation";
-import { resumeAttackSacrificeTax } from "./attackDeclaration";
+import {
+    resumeAttackSacrificeTax,
+    tryCommitAttackManaTax,
+} from "./attackDeclaration";
 
 /** The commits a suspended cost payment re-runs (`resume: "cost"`). */
 const COST_PAYMENT_COMMITS: CostPaymentCommits = {
     activation: (state, playerId, order) => {
         tryAutoCommitPendingActivation(state, playerId, order);
+        // CR 508.1j / 605.3a (ADR 0190) — a mana ability tapped toward the
+        // attack mana tax parked on this activation: the mana it added may
+        // now cover the tax, which resumes the declaration. No-op while the
+        // tax is short or no tax is parked.
+        tryCommitAttackManaTax(state);
     },
     cast: (state, playerId, order) => {
         tryAutoCommitPendingCast(state, playerId, order);

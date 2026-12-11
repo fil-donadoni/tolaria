@@ -489,10 +489,10 @@ export { cancelTriggerTargetSelection } from "./gre/owedInputDeclines";
 // ladder runs them without a ctx); imported for the mutations below and
 // re-exported for the tests that import them from here.
 import {
-    applyAttackSacrificeTaxAndFinalize,
     beginAttackManaTax,
     confirmAttackersOnState,
     finalizeConfirmAttackers,
+    tryCommitAttackManaTax,
 } from "./gre/attackDeclaration";
 import { confirmDamageOnState } from "./gre/damageConfirmation";
 import {
@@ -503,6 +503,7 @@ export {
     beginAttackManaTax,
     finalizeConfirmAttackers,
     findActiveSacrificeSelection,
+    tryCommitAttackManaTax,
     selectSacrificeOnState,
 };
 export {
@@ -1433,14 +1434,21 @@ export function applyManaAbilityManaCost(
  *  hang them on — a mana ability resolves immediately, CR 605.3c). That matches
  *  the manual sequence exactly: untapping the filter afterwards refunds its
  *  {1} to the pool and leaves the auto-tapped land tapped, which is what
- *  happens if the player taps the land by hand. */
+ *  happens if the player taps the land by hand.
+ *
+ *  CR 616.1 (ADR 0190 Amendment X) — a planned source whose own cost owes a
+ *  replacement-order choice (a life payment, Mana Confluence) parks and
+ *  stops the plan ({@link tapPlanIntoPayment}), and this ability is NOT
+ *  activated: the manual sequence again, its first step waiting on the
+ *  answer. Returns true then; the caller stops and saves, and the player
+ *  activates this ability again once the mana floats. */
 export function autoTapForManaAbilityCost(
     state: GameState,
     player: PlayerState,
     card: CardInstanceState,
     ability: ActivatedAbility | undefined | null
-): void {
-    if (!ability?.cost.mana) return;
+): boolean {
+    if (!ability?.cost.mana) return false;
     const cost = normalizeManaCost(ability.cost.mana);
     // CR 601.2f / 605.1a (issue #1339) — plan against the REDUCED cost, the
     // same one `applyManaAbilityManaCost` (below) will actually charge; see
@@ -1451,14 +1459,14 @@ export function autoTapForManaAbilityCost(
         cost,
         getCostModifiers(state, card, "ability", ability, player.id)
     );
-    if (Object.keys(cost).length === 0) return;
+    if (Object.keys(cost).length === 0) return false;
     // CR 602.1 / 609.4b (issue #2944) — the ability seam: `card` unlocks an
     // activation-scoped substitution static (Agatha's Soul Cauldron) for the
     // auto-tap plan, so this plan and the payment that follows see one set.
     const substitutions = getAbilityManaSubstitutions(state, player.id, card);
     // CR 106.6 (issue #3354) — bare-rider mana already covers it: plan no taps.
     if (isManaCostCovered(spendablePoolWithRiders(player), cost, substitutions))
-        return;
+        return false;
     // The activating permanent can't fund its own activation cost.
     const sources = buildAutoTapSources(
         player.battlefield,
@@ -1472,17 +1480,7 @@ export function autoTapForManaAbilityCost(
     // No undo ledger for a mana ability (see the doc comment) — the primitive
     // still wants an array to append to.
     const untracked: string[] = [];
-    for (const step of plan) {
-        const source = player.battlefield.find((c) => c.id === step.cardId);
-        if (!source) continue;
-        tapSourceIntoPayment(
-            state,
-            player,
-            source,
-            step.manaChoiceIndex,
-            untracked
-        );
-    }
+    return tapPlanIntoPayment(state, player, plan, untracked);
 }
 
 /** CR 605.1a / 122.1 — depletion-dual tap-for-mana rider. When a tap mana
@@ -2589,10 +2587,11 @@ function manaAbilityForTap(
     return admitted(getFixedSacrificeManaAbility(card) ?? first);
 }
 
-/** CR 616.1 / 605.3b (ADR 0190 Amendment IX) — parks a mana ability whose own
- *  cost raises a replacement event (a sacrifice, a discard, life, a counter
- *  put on) when paying it would owe the payer a replacement-order choice.
- *  Returns true when it parked (the caller stops: the park owns the rest).
+/** CR 616.1 / 605.3b (ADR 0190 Amendments IX, X) — parks a mana ability whose
+ *  own cost raises a replacement event (a sacrifice, a discard, life, a
+ *  counter put on) when paying it would owe the payer a replacement-order
+ *  choice. Returns true when it parked (the caller stops: the park owns the
+ *  rest).
  *
  *  The inline branches pay these legs with nothing kept to re-run them from,
  *  so a suspension could never resume them. The park
@@ -2603,17 +2602,29 @@ function manaAbilityForTap(
  *  keeps its inline branch, and with it the untap refund (CR 106.4) the park
  *  gives up (`manaCommitted`).
  *
+ *  `fundsActivation` — the tap pays the mana of the payer's own parked
+ *  activation (CR 605.3a): that activation steps aside to
+ *  `fundedActivation` while the park holds the one `pendingActivation` slot,
+ *  and the park's commit puts it back (`restoreFundedActivation`).
+ *
  *  Never inside another unit, while a choice is queued (a may-pay window, a
- *  unit waiting on its answers) or while another activation is parked (its
- *  single slot): those keep the conservative order. */
+ *  unit waiting on its answers) or while another activation holds the slot
+ *  (unless it is the one this tap funds, and none is set aside already):
+ *  those keep the conservative order. */
 function parkManaAbilityOwingCostChoice(
     state: GameState,
     player: PlayerState,
     card: CardInstanceState,
-    manaChoiceIndex: number | undefined
+    manaChoiceIndex: number | undefined,
+    fundsActivation = false
 ): boolean {
     if (isReplacementChoiceSessionOpen(state)) return false;
-    if (state.pendingActivation || (state.pendingChoices?.length ?? 0) > 0) {
+    if ((state.pendingChoices?.length ?? 0) > 0) return false;
+    const funded = fundsActivation ? state.pendingActivation : undefined;
+    if (
+        state.pendingActivation &&
+        (funded?.playerId !== player.id || state.fundedActivation)
+    ) {
         return false;
     }
     const picked = manaAbilityForTap(
@@ -2628,6 +2639,10 @@ function parkManaAbilityOwingCostChoice(
         const payer = getPlayer(s, player.id);
         const source = payer.battlefield.find((c) => c.id === card.id);
         if (!source) throw new Error("Card not on battlefield");
+        if (funded) {
+            s.fundedActivation = s.pendingActivation;
+            s.pendingActivation = undefined;
+        }
         beginNonStackFilterCostActivation(
             s,
             payer,
@@ -2647,6 +2662,79 @@ function parkManaAbilityOwingCostChoice(
     if (requests.length === 0) return false;
     park(state);
     return true;
+}
+
+/** CR 601.2g / 605.3a / 616.1 (ADR 0190 Amendment X) — taps an auto-tap
+ *  `plan` into a payment through the manual-tap primitive, so every tap rider
+ *  applies. A step whose mana ability parks on an owed replacement-order
+ *  choice ({@link parkManaAbilityOwingCostChoice}) is taken last: every other
+ *  step is tapped first, then the first such step parks and the plan stops
+ *  there, since the park suspends the payment and a further tap would run
+ *  against it. The park's commit re-tries the payment with the mana it adds;
+ *  a step left over is the player's to tap again. Returns true when a step
+ *  parked: the caller re-tries nothing, the park owns the rest. */
+function tapPlanIntoPayment(
+    state: GameState,
+    player: PlayerState,
+    plan: readonly { cardId: string; manaChoiceIndex?: number }[],
+    tappedLandIds: string[],
+    fundsActivation = false
+): boolean {
+    const owing: { card: CardInstanceState; manaChoiceIndex?: number }[] = [];
+    for (const step of plan) {
+        const card = player.battlefield.find((c) => c.id === step.cardId);
+        if (!card) continue;
+        if (manaTapMayParkOnCostChoice(state, player, card, step)) {
+            owing.push({ card, manaChoiceIndex: step.manaChoiceIndex });
+            continue;
+        }
+        tapSourceIntoPayment(
+            state,
+            player,
+            card,
+            step.manaChoiceIndex,
+            tappedLandIds
+        );
+    }
+    for (const { card, manaChoiceIndex } of owing) {
+        if (!player.battlefield.some((c) => c.id === card.id)) continue;
+        if (
+            parkManaAbilityOwingCostChoice(
+                state,
+                player,
+                card,
+                manaChoiceIndex,
+                fundsActivation
+            )
+        ) {
+            return true;
+        }
+        tapSourceIntoPayment(
+            state,
+            player,
+            card,
+            manaChoiceIndex,
+            tappedLandIds
+        );
+    }
+    return false;
+}
+
+/** Could tapping `card` for `step` park on an owed replacement-order choice?
+ *  The cheap pre-check {@link tapPlanIntoPayment} sorts its steps by: the
+ *  mana ability's own cost may raise a replacement event and a choice is
+ *  possible at all. Over-approximates; the park itself probes. */
+function manaTapMayParkOnCostChoice(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    step: { manaChoiceIndex?: number }
+): boolean {
+    return (
+        manaAbilityForTap(state, player, card, step.manaChoiceIndex, (a) =>
+            activationCostMayOweReplacementOrder(state, a, undefined, 0)
+        ) !== null
+    );
 }
 
 /** The cost legs `activateManaAbility` pays before its direct deposit of a
@@ -2799,8 +2887,10 @@ export function beginNonStackFilterCostActivation(
     const manaCost = normalizeManaCost(ability.cost.mana ?? {});
     // CR 601.2g / 605.3a — float the mana this ability's own cost needs from the
     // player's other sources (Bog Witch's {B}), the same convenience
-    // `tapUntap` gives every other costed mana ability.
-    autoTapForManaAbilityCost(state, player, card, ability);
+    // `tapUntap` gives every other costed mana ability. A source parked on a
+    // replacement-order choice holds the slot instead: this ability waits for
+    // the player to activate it again (CR 616.1).
+    if (autoTapForManaAbilityCost(state, player, card, ability)) return;
     // CR 602.1 / 118.5 / 701.21a — the unified filtered sacrifice (own cost +
     // any static Drought tax), auto-resolved where the board offers no choice.
     const activationSac = buildActivationSacrificeSelection(
@@ -9452,17 +9542,30 @@ export const tapForActivationPayment = mutation({
             throw new Error("That permanent is already paying this cost");
         }
 
-        tapSourceIntoPayment(
-            state,
-            player,
-            card,
-            args.manaChoiceIndex,
-            pa.tappedLandIds
-        );
+        // CR 616.1 / 605.3a (ADR 0190) — a mana ability whose own cost owes a
+        // replacement-order choice parks; the activation it pays for steps
+        // aside until the park commits, and is re-tried then.
+        if (
+            !parkManaAbilityOwingCostChoice(
+                state,
+                player,
+                card,
+                args.manaChoiceIndex,
+                true
+            )
+        ) {
+            tapSourceIntoPayment(
+                state,
+                player,
+                card,
+                args.manaChoiceIndex,
+                pa.tappedLandIds
+            );
 
-        // If the pool now covers pendingActivation, pay mana, apply deferred
-        // tap/sacrifice costs and push the ability on the stack.
-        tryAutoCommitPendingActivation(state, args.playerId);
+            // If the pool now covers pendingActivation, pay mana, apply
+            // deferred tap/sacrifice costs and push the ability on the stack.
+            tryAutoCommitPendingActivation(state, args.playerId);
+        }
 
         await saveGameState(
             ctx,
@@ -9865,24 +9968,24 @@ export const autoTapForPayment = mutation({
                   withoutSacrificeOptions(sources)
               ));
 
-        for (const step of plan) {
-            const card = player.battlefield.find((c) => c.id === step.cardId);
-            if (!card) continue;
-            tapSourceIntoPayment(
-                state,
-                player,
-                card,
-                step.manaChoiceIndex,
-                pending.tappedLandIds
-            );
-        }
+        // CR 616.1 (ADR 0190) — a step owing a replacement-order choice parks
+        // last and stops the plan; the park's commit re-tries the payment.
+        const payingCast = state.pendingCast?.playerId === args.playerId;
+        const parked = tapPlanIntoPayment(
+            state,
+            player,
+            plan,
+            pending.tappedLandIds,
+            !payingCast
+        );
 
         // Commit only if the cost is now fully covered. A partial plan leaves
         // a deficit (manual source still owed) — keep the banner up so the
         // player can finish the payment by hand.
-        if (state.pendingCast?.playerId === args.playerId) {
+        // A park owns the payment until its answer.
+        if (!parked && payingCast) {
             tryAutoCommitPendingCast(state, args.playerId);
-        } else {
+        } else if (!parked) {
             tryAutoCommitPendingActivation(state, args.playerId);
         }
 
@@ -12287,32 +12390,6 @@ export const removeBand = mutation({
     },
 });
 
-/** If the payer's mana pool now covers the parked attack mana tax, pay it (CR
- *  601.2g), commit the lands tapped for it, clear the parking, and RESUME the
- *  declaration through the sacrifice-tax + finalize continuation. Returns true
- *  when it committed (nothing further to pay). No-op / false while the pool is
- *  short — the player keeps tapping (or cancels). */
-export function tryCommitAttackManaTax(state: GameState): boolean {
-    const combat = state.combat;
-    const pending = combat?.pendingAttackManaTax;
-    if (!combat || !pending) return false;
-    const payer = getPlayer(state, pending.playerId);
-    const subs = getManaSubstitutions(state, pending.playerId);
-    const cost = normalizeManaCost(pending.cost);
-    // CR 106.6 / 508.1g (issue #3354) — the attack tax is not a spell cast and
-    // not an ability activation, so no `ManaRestriction` admits mana to it; a
-    // bare-rider unit carries no restriction and must pay it like pool mana,
-    // or a player who floated Arena of Glory's {R}{R} cannot commit the
-    // declaration at all and the window parks with nothing but cancel.
-    if (!isManaCostCovered(spendablePoolWithRiders(payer), cost, subs))
-        return false;
-    payManaCostWithRiders(payer, cost, subs);
-    commitLandsForCost(payer, cost);
-    combat.pendingAttackManaTax = undefined;
-    applyAttackSacrificeTaxAndFinalize(state);
-    return true;
-}
-
 /** Lock in the attacker selection, tap attackers, and pass priority. */
 export const confirmAttackers = mutation({
     args: {
@@ -12399,17 +12476,13 @@ export const autoTapForAttackTax = mutation({
                 subs,
                 withoutSacrificeOptions(sources)
             );
-        for (const step of plan) {
-            const card = player.battlefield.find((c) => c.id === step.cardId);
-            if (!card || card.isTapped) continue;
-            tapSourceIntoPayment(
-                state,
-                player,
-                card,
-                step.manaChoiceIndex,
-                pending.tappedLandIds
-            );
-        }
+        // CR 616.1 (ADR 0190) — a step owing a replacement-order choice parks
+        // last and stops the plan; the resume re-checks the tax.
+        const untappedSteps = plan.filter(
+            (step) =>
+                !player.battlefield.find((c) => c.id === step.cardId)?.isTapped
+        );
+        tapPlanIntoPayment(state, player, untappedSteps, pending.tappedLandIds);
 
         // Commit + resume the declaration only if the cost is now fully covered.
         tryCommitAttackManaTax(state);
@@ -12469,13 +12542,24 @@ export const tapForAttackTax = mutation({
             throw new Error("That creature is tapping to enlist");
         }
 
-        tapSourceIntoPayment(
+        // CR 616.1 / 508.1i (ADR 0190) — a mana ability whose own cost owes a
+        // replacement-order choice parks; the resume re-checks the tax once
+        // the park has added its mana (`gre/pendingChoiceSubmit.ts`).
+        const taxTapParked = parkManaAbilityOwingCostChoice(
             state,
             player,
             card,
-            args.manaChoiceIndex,
-            pending.tappedLandIds
+            args.manaChoiceIndex
         );
+        if (!taxTapParked) {
+            tapSourceIntoPayment(
+                state,
+                player,
+                card,
+                args.manaChoiceIndex,
+                pending.tappedLandIds
+            );
+        }
         tryCommitAttackManaTax(state);
 
         await saveGameState(
@@ -14328,7 +14412,21 @@ export const tapUntap = mutation({
                 // disagreement its own doc comment forbids — it surfaced as an
                 // uncaught "Not enough mana to activate this ability" that
                 // rolled the whole mutation back.
-                autoTapForManaAbilityCost(state, player, card, effAbility);
+                // CR 616.1 — a funding source parked on a replacement-order
+                // choice: this ability is not activated (the player taps it
+                // again once the mana floats).
+                if (
+                    autoTapForManaAbilityCost(state, player, card, effAbility)
+                ) {
+                    await saveGameState(
+                        ctx,
+                        args.gameId,
+                        gameState.seq + 1,
+                        state,
+                        gameState
+                    );
+                    return;
+                }
                 // CR 614 — Deep Water rewrites a land's produced mana to {U}.
                 const chosen = applyLandManaReplacement(
                     state,
@@ -14495,7 +14593,18 @@ export const tapUntap = mutation({
             // mana ability), so the payment below and the plan above can never
             // read different options. Tap only — an untap toggle refunds.
             if (!wasTapped) {
-                autoTapForManaAbilityCost(state, player, card, acting);
+                // CR 616.1 — a funding source parked on a replacement-order
+                // choice: this ability is not activated, as above.
+                if (autoTapForManaAbilityCost(state, player, card, acting)) {
+                    await saveGameState(
+                        ctx,
+                        args.gameId,
+                        gameState.seq + 1,
+                        state,
+                        gameState
+                    );
+                    return;
+                }
                 applyManaAbilityManaCost(state, player, acting, card);
             }
             if (!isSacrifice) card.isTapped = !card.isTapped;
