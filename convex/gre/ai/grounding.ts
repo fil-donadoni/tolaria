@@ -489,6 +489,20 @@ export function contextFreeGrounding(
         if ("difference" in v) {
             return { amount: CF_ASSUMED_COUNT, scaling: true };
         }
+        // plus (issue #12359) — `value` plus `add`, both terminals (a literal
+        // or a count). Each operand is structurally an `EffectValue`, so it
+        // grounds through this same closure and the two are added: "2 plus a
+        // count" prices at 2 + CF_ASSUMED_COUNT, board-scaling, never the
+        // generic CF_ASSUMED_REF floor below (the wrong-magnitude failure
+        // mode `scaled` documents).
+        if ("plus" in v) {
+            const a = value(v.plus.value);
+            const b = value(v.plus.add);
+            return {
+                amount: a.amount + b.amount,
+                scaling: a.scaling || b.scaling,
+            };
+        }
         // scaled (issue #2366) — a fixed multiplier times a terminal (X, a
         // literal, or a count). The operand shape (`number | EffectCount |
         // EffectXValue`) is structurally a valid `EffectValue`, so it grounds

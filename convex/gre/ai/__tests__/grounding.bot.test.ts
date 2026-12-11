@@ -430,3 +430,51 @@ describe("the source's cast-time X grounds as an X, not a bound object's stat (C
         expect(aware.value(halfX).amount).toBe(cf.value(halfX).amount);
     });
 });
+
+// `plus` (issue #12359) — a literal or count PLUS a literal or count. The
+// failure mode is the `scaled` one above: falling through to the flat
+// CF_ASSUMED_REF floor prices "2 plus a board count" the same whatever the
+// literal and whatever the board.
+describe("plus grounds to the sum of its operands, not a flat constant (issue #12359)", () => {
+    const boardCount = {
+        count: { zone: "battlefield", controller: "controller" },
+    } as const;
+
+    it("context-free: literal + count is the literal plus the assumed-count floor, board-scaling", () => {
+        const bareCount = cf.value(boardCount);
+        const sum = cf.value({ plus: { value: 2, add: boardCount } });
+        expect(sum.amount).toBe(2 + bareCount.amount);
+        expect(sum.scaling).toBe(true);
+        expect(cf.value({ plus: { value: 2, add: 3 } })).toEqual({
+            amount: 5,
+            scaling: false,
+        });
+    });
+
+    it("context-aware: literal + count reads the REAL board count", () => {
+        const bears = Array.from({ length: 3 }, (_, i) =>
+            makeInstance(BEAR_ID, {
+                id: `p1-plus-bf-${i}`,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "battlefield",
+            })
+        );
+        const v: EffectValue = { plus: { value: 2, add: boardCount } };
+        const empty = makeState({
+            players: [makePlayer("p1"), makePlayer("p2")],
+        });
+        const crowded = makeState({
+            players: [
+                makePlayer("p1", { battlefield: bears }),
+                makePlayer("p2"),
+            ],
+        });
+        expect(
+            contextAwareGroundingForChoice(empty, "p1").value(v).amount
+        ).toBe(2);
+        expect(
+            contextAwareGroundingForChoice(crowded, "p1").value(v).amount
+        ).toBe(5);
+    });
+});
