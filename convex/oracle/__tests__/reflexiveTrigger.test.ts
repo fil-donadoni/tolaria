@@ -540,7 +540,7 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
             throw new Error(JSON.stringify(outcome.gaps));
         const [descriptor] = outcome.definition.triggerDescriptors ?? [];
         expect(descriptor?.targetRequirement).toBeUndefined();
-        const gate = descriptor?.effects.at(-1);
+        const gate = descriptor?.effects[descriptor.effects.length - 1];
         expect(gate).toMatchObject({ op: "if" });
         const reflexive = (gate as { then: unknown[] }).then[0];
         expect(sortKeys(reflexive)).toEqual(
