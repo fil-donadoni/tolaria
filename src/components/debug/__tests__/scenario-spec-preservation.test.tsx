@@ -418,6 +418,20 @@ describe("scenario spec field ownership", () => {
         ).toEqual({ ...warped, warped: true, madnessExiled: true });
     });
 
+    it("carries a departed card's last known counters and graveyard stamp through the draft (CR 608.2h)", () => {
+        // A dies trigger declared with `source: { zone: "graveyard" }` reads
+        // the counters its card left with; the form renders no input for
+        // either field, so only the draft round trip keeps them.
+        const departed = {
+            name: "Zabaz, the Glimmerwasp",
+            owner: "me" as const,
+            zone: "graveyard" as const,
+            countersAtLeave: { "+1/+1": 2 },
+            putIntoGraveyardThisTurn: true,
+        };
+        expect(draftToCard(cardToDraft(departed))).toEqual(departed);
+    });
+
     it("keeps an Adventured Card's permission shape through the draft round trip (CR 715.3d)", () => {
         // The form has no input for it, and `castableFromExile` cannot stand
         // in: a save that dropped it would re-offer the Adventure.

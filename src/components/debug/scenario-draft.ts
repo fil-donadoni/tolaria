@@ -84,6 +84,11 @@ export type CardDraft = {
     /** Carried opaquely like the five above: CR 712.8e — a nonmodal
      *  double-faced card staged back face up. */
     transformed?: boolean;
+    /** Carried opaquely like the six above: a departed card's last known
+     *  counters (CR 608.2h) and its this-turn graveyard stamp (CR 400.7),
+     *  written by `specFromState` for a captured position. */
+    countersAtLeave?: Record<string, number>;
+    putIntoGraveyardThisTurn?: boolean;
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -153,6 +158,8 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         adventured: card.adventured,
         cloaked: card.cloaked,
         transformed: card.transformed,
+        countersAtLeave: card.countersAtLeave,
+        putIntoGraveyardThisTurn: card.putIntoGraveyardThisTurn,
     };
 }
 
@@ -222,6 +229,9 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.adventured) card.adventured = true;
     if (draft.cloaked) card.cloaked = true;
     if (draft.transformed) card.transformed = true;
+    // Re-emitted exactly as they were inflated — see `CardDraft.countersAtLeave`.
+    if (draft.countersAtLeave) card.countersAtLeave = draft.countersAtLeave;
+    if (draft.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
 
     return card;
 }

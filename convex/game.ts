@@ -15908,6 +15908,10 @@ export const debugSetupScenario = mutation({
                 notedManaSpentOnCast: v.optional(
                     v.record(v.string(), v.number())
                 ),
+                // A departed card's last known counters and its this-turn
+                // graveyard stamp; see `scenarioCardValidator`.
+                countersAtLeave: v.optional(v.record(v.string(), v.number())),
+                putIntoGraveyardThisTurn: v.optional(v.boolean()),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in
