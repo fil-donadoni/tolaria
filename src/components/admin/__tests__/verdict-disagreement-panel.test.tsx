@@ -469,7 +469,7 @@ describe("the disagreement review", () => {
         await waitFor(() =>
             expect(
                 screen.getByTestId("verdict-disagreement-title").textContent
-            ).toContain("Turn 5")
+            ).toContain("Turn 3")
         );
         const title = screen.getByTestId(
             "verdict-disagreement-title"

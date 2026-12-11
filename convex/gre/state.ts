@@ -226,7 +226,7 @@ import { getCardsExiledWith as getCardsExiledWithLink } from "./exileLinks";
 import { createCardCopyInExile, onCardCopyCast } from "./castCopy";
 import {
     effectiveRequirementForSource,
-    getExtraLandDrops,
+    getLandDropLimit,
     getLegalTargets,
     NO_TARGETING_SOURCE,
     passesCastPhaseRestriction,
@@ -365,7 +365,6 @@ import {
     isLandDefinition,
     isPlaneswalker,
     isSpellStackItem,
-    LAND_DROPS_PER_TURN,
     MAX_CHOSEN_NUMBER,
     manaGateBattlefields,
     manaValue,
@@ -17654,8 +17653,7 @@ export function buildSpellContext(
             // CR 305.2 — one land per turn, plus any extra-drop grants (e.g.
             // Fastbond) the controlled player has. Refuse if already spent
             // ("if able").
-            const maxDrops =
-                LAND_DROPS_PER_TURN + getExtraLandDrops(state, player);
+            const maxDrops = getLandDropLimit(state, player);
             if ((player.landsPlayedThisTurn ?? 0) >= maxDrops) return false;
             // Route through the canonical land-play transition for the source
             // zone: each records the land drop (CR 305.2), sets the
@@ -23979,8 +23977,7 @@ export function buildSpellContext(
             // CR 305.2a/305.2b — a land played during the resolution of a spell
             // or ability counts against the per-turn drop, so it is playable
             // only while a drop remains (plus any extra-drop grants).
-            const maxDrops =
-                LAND_DROPS_PER_TURN + getExtraLandDrops(state, owner);
+            const maxDrops = getLandDropLimit(state, owner);
             return (owner.landsPlayedThisTurn ?? 0) < maxDrops;
         },
         getChosenCardIsLand(playerId, cardInstanceId, sourceZone) {
