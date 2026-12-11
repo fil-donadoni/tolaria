@@ -12,6 +12,7 @@ import {
     type Verdict,
 } from "../verdicts";
 import { judgeCandidatesOf, judgePositionOf } from "../verdicts/judgePositions";
+import { manaPoolSymbols, renderJudgeBoard } from "../verdicts/judgeBoard";
 import type { JudgePosition } from "../verdicts/judgePosition";
 import type { Move } from "../../moves";
 
@@ -220,4 +221,30 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
         );
         expect(shown.map((c) => c.agrees)).toEqual([false, true, true]);
     });
+});
+
+describe("the floating mana pool (issue #12382)", () => {
+    it("writes the pool as one mana symbol per mana, never a count that reads as a mana cost", () => {
+        const verdict = VERDICTS[0];
+        const state = buildVerdictState(verdict);
+        const seat = seatPlayerId(state, verdict.seat);
+        const withPool = (pool: Record<string, number>) => ({
+            ...state,
+            players: state.players.map((p) =>
+                p.id === seat
+                    ? { ...p, manaPool: { ...p.manaPool, ...pool } }
+                    : p
+            ),
+        });
+        // One green is {G} — not "1G", which reads as {1}{G}, two mana.
+        const one = renderJudgeBoard(withPool({ G: 1 }), seat);
+        expect(one).toContain("mana pool {G}");
+        expect(one).not.toMatch(/mana pool \d/);
+        // A mixed pool, in WUBRG order, colourless last.
+        expect(
+            renderJudgeBoard(withPool({ G: 2, R: 1, C: 1 }), seat)
+        ).toContain("mana pool {R}{G}{G}{C}");
+        expect(manaPoolSymbols({})).toBe("");
+        expect(manaPoolSymbols({ G: 0, W: 0 })).toBe("");
+    }, 600_000);
 });
