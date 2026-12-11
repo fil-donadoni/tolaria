@@ -339,6 +339,15 @@ function censusGrantedKeywords(
         // So is one behind a frame chain's sacrifice (`FrameChainIR.then`).
         if (sentence.kind === undefined && sentence.then !== undefined)
             censusGrantedKeywords([sentence.then], acc);
+        // CR 603.12 — every sentence after "When you do" runs in the
+        // reflexive ability's body, so each one is censused too.
+        if (
+            (sentence.kind === undefined ||
+                sentence.kind === "optional" ||
+                sentence.kind === "pay-mana-then") &&
+            sentence.reflexiveFollowers !== undefined
+        )
+            censusGrantedKeywords(sentence.reflexiveFollowers, acc);
         while (
             sentence.kind === "optional" ||
             sentence.kind === "kicked" ||

@@ -15689,6 +15689,97 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.12 + CR 400.7j — "When you do, return target creature card from
+    // your graveyard to the battlefield. It's a <Subtype> …": the follower
+    // runs in the REFLEXIVE ability's body, `addSubtype` on the bound
+    // permanent its announced card became — a ref the canned smoke scenario
+    // cannot stage inside a `reflexiveTrigger`.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c4b6dd8f-cdef-413a-a820-ec47e168b3bd",
+            name: "Terror of Towashi",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Creature — Phyrexian Ogre",
+            oracleText:
+                "Deathtouch\nWhenever this creature attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+            power: "4",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Terror of Towashi",
+            types: ["Creature"],
+            subtypes: ["Phyrexian", "Ogre"],
+            manaCost: {
+                X: 2,
+                B: 2,
+            },
+            power: 4,
+            toughness: 3,
+            oracleText:
+                "Deathtouch\nWhenever this creature attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+            staticAbilities: ["deathtouch"],
+            triggerDescriptors: [
+                {
+                    id: "terror-of-towashi-trigger",
+                    oracleText:
+                        "Whenever this creature attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+                    head: {
+                        kind: "attacks",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: {
+                                X: 3,
+                                B: 1,
+                            },
+                            prompt: "You may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types",
+                            bind: "$paid2",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$paid2",
+                            },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, return target creature card from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.",
+                                    targetRequirement: {
+                                        type: "Creature",
+                                        count: 1,
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: {
+                                                target: 0,
+                                            },
+                                            to: "battlefield",
+                                            bind: "$that1",
+                                        },
+                                        {
+                                            op: "addSubtype",
+                                            target: {
+                                                ref: "$that1",
+                                            },
+                                            subtype: "Phyrexian",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 205.1b + CR 400.7j — "put target creature card from a graveyard onto
     // the battlefield. It's a <Subtype> …": `addSubtype` on the bound permanent
     // the announced card became, a ref the canned smoke scenario cannot stage.

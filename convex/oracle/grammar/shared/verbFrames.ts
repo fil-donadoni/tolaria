@@ -1084,6 +1084,8 @@ export interface FrameChainIR {
     readonly then?: EffectSentenceIR;
     /** CR 603.12 — the sentence text when `then` is a reflexive ability. */
     readonly reflexive?: string;
+    /** CR 603.12 — the sentences after the reflexive one, run in its body. */
+    readonly reflexiveFollowers?: readonly EffectSentenceIR[];
     /**
      * CR 118.12 — the "If you don't, <effect>." sentence behind a lone `pay`
      * frame, folded in by `assembleSentences` (the `If you don't`

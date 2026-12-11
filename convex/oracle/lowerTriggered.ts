@@ -42,6 +42,7 @@ import type { SubjectFilterIR } from "./grammar/shared/triggerSubject";
 import {
     declareTargets,
     kickedValue,
+    laterAntecedents,
     lowerSentence,
     SentenceWalk,
     type SiteAntecedents,
@@ -986,30 +987,9 @@ export function lowerTriggeredAbility(input: {
         "scope" in input.head && input.head.scope !== "self"
             ? { ...headAntecedentsRead, headSubjectIsObject: true as const }
             : headAntecedentsRead;
-    // CR 608.2h — the head's "it" reaches the FIRST sentence and no further.
-    // Every later sentence has a nearer antecedent by construction — the
-    // object the sentence before it created, drew, moved or acted on ("…,
-    // create a 1/1 Soldier token. Destroy it") — and the lowering can see only
-    // some of those (an ANNOUNCED target, `selectorsFor`). Reading past the
-    // first sentence would therefore bind "it" to the head's referent in
-    // exactly the cases where it means something else, so the referent is
-    // dropped instead and the pronoun is refused: the fail-closed half of
-    // ADR 0105 § 2, a form earning its way back in with a rule and a fixture.
-    const laterAntecedents: SiteAntecedents = {
-        ...antecedents,
-        ...(antecedents.object !== undefined
-            ? { headNamedObject: true as const }
-            : {}),
-        ...(antecedents.object !== undefined &&
-        "ref" in antecedents.object &&
-        antecedents.object.ref === "$source"
-            ? { headNamedSource: true as const }
-            : {}),
-    };
-    delete (laterAntecedents as { object?: unknown }).object;
-    // CR 608.2h — "its controller" after the first sentence may mean an
-    // object that sentence acted on, so the head's land is withheld there too.
-    delete (laterAntecedents as { landController?: unknown }).landController;
+    // CR 608.2h — the head's "it" reaches the FIRST sentence and no further
+    // (`laterAntecedents`).
+    const laterSentenceAntecedents = laterAntecedents(antecedents);
     // CR 608.2b — "This ability still resolves if its target becomes
     // illegal" is the ability's, whichever sentence carries it. Only an
     // entered head's factory forwards it.
@@ -1048,7 +1028,7 @@ export function lowerTriggeredAbility(input: {
                 ? { resolvesIfTargetsIllegal: true as const }
                 : {}),
             selfName: input.cardName,
-            antecedents: index === 0 ? antecedents : laterAntecedents,
+            antecedents: index === 0 ? antecedents : laterSentenceAntecedents,
             ...(input.kickers !== undefined ? { kickers: input.kickers } : {}),
         });
         if (!result.ok) return { ok: false, reason: result.reason };
