@@ -246,7 +246,10 @@ function previousStep(
 
 /** Called by the Game-over save: a vs-AI Match just routed to Sideboarding
  *  schedules the Bot's step, with the cards the human's seat showed the Bot
- *  in the Game that ended. Nothing for any other Match. */
+ *  in the Game that ended. Nothing for any other Match. Never throws: it runs
+ *  in the transaction that records the Game's result, which a failure here
+ *  must not roll back — without the step the human's ready still readies the
+ *  Bot with its Maindeck. */
 export async function scheduleBotSideboarding(
     ctx: Pick<MutationCtx, "scheduler">,
     match: Doc<"matches">,
@@ -258,11 +261,18 @@ export async function scheduleBotSideboarding(
     if (!bot) return;
     const opponent = match.players.find((p) => p.id !== bot)?.id;
     if (!opponent) return;
-    await ctx.scheduler.runAfter(0, internal.botSideboarding.run, {
-        matchId: match._id,
-        gameNumber: match.currentGameNumber,
-        shown: shownCardIds(state, opponent, bot),
-    });
+    try {
+        await ctx.scheduler.runAfter(0, internal.botSideboarding.run, {
+            matchId: match._id,
+            gameNumber: match.currentGameNumber,
+            shown: shownCardIds(state, opponent, bot),
+        });
+    } catch (err) {
+        console.error(
+            `botSideboarding: match ${match._id} after Game ${match.currentGameNumber}: the step was not scheduled`,
+            err
+        );
+    }
 }
 
 /** What the action needs before it asks: the Bot's deck id, the Match's
