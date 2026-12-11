@@ -427,7 +427,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Guardian Angel",
     "Guardian Beast",
     "Guardian Scalelord",
-    "Guide of Souls",
     "Gut, True Soul Zealot",
     "Halam Djinn",
     "Halfdane",
