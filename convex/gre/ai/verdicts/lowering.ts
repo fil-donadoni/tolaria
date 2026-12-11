@@ -49,7 +49,9 @@ import {
     COMBAT_DROPPED_PREFIX,
     FACE_DOWN_HOST_DROPPED_PREFIX,
     HIDDEN_IDENTITY_DROPPED_PREFIX,
+    formatUncapturedField,
     specFromState,
+    type UncapturedField,
 } from "../../scenarioBuilder";
 import { describeMove } from "../../describeMove";
 import { canonicalMoveKey } from "../../canonicalMoveKey";
@@ -118,6 +120,11 @@ export const QUIZ_SEAT = "me" as const;
  *  - `pick-not-offered` — the move that was played is not among the candidates:
  *    the LIVE position never offered it (the live site), or the rebuild does
  *    not (the invariant assertion behind the list comparison).
+ *  - `state-not-captured` — the position carries a field whose Lowering
+ *    Disposition is `inexpressible` (ADR 0189, `gre/loweringDispositions.ts`).
+ *    Appended last to keep the array's history; its site runs after the
+ *    face-down checks and before the rebuild, since the cause is known without
+ *    rebuilding anything.
  */
 export const VERDICT_REFUSAL_KINDS = [
     "lowering-threw",
@@ -130,6 +137,7 @@ export const VERDICT_REFUSAL_KINDS = [
     "different-decision",
     "truncated-window",
     "pick-not-offered",
+    "state-not-captured",
 ] as const;
 
 export type VerdictRefusalKind = (typeof VERDICT_REFUSAL_KINDS)[number];
@@ -280,11 +288,13 @@ export function lowerDecision(
     let spec: ScenarioSpec;
     let dropped: string[];
     let stackBlockers: StackBlocker[];
+    let notCaptured: UncapturedField[];
     try {
         const lowered = specFromState(position, { mySeatId: botId });
         spec = lowered.spec;
         dropped = lowered.dropped;
         stackBlockers = lowered.stackBlockers;
+        notCaptured = lowered.notCaptured;
     } catch (error) {
         return {
             ok: false,
@@ -388,6 +398,24 @@ export function lowerDecision(
             dropped,
             spec,
             error: `${unattached.join(", ")} is attached to a face-down permanent the scenario spec cannot reference (CR 708.2), so the rebuilt board would lose the attachment`,
+        };
+    }
+
+    // ADR 0189 — a field the spec cannot carry is a REFUSAL, never a note to
+    // judge past. The candidate comparison below is blind to exactly the
+    // dangerous case: a fact that changes what a move DOES without changing
+    // which moves are legal (a Fog this turn leaves every attack legal, and the
+    // rebuild without it is a board where the damage lands). The cause is
+    // known without rebuilding, so it is checked first.
+    if (notCaptured.length > 0) {
+        return {
+            ok: false,
+            kind: "state-not-captured",
+            dropped,
+            spec,
+            error: `this position carries state the scenario spec cannot express — ${notCaptured
+                .map(formatUncapturedField)
+                .join(", ")}`,
         };
     }
 

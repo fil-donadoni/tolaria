@@ -139,8 +139,15 @@ describe("the verdict quiz with only the game's Sets resident (issue #8728)", ()
         async () => {
             const state = buildBoard([]);
             const seat = state.players[0];
+            // The spec's characteristics, not its `name` / `colors`: those are
+            // not instance fields, and a key the disposition tables do not
+            // name refuses `state-not-captured` (ADR 0189).
+            const { types, subtypes, power, toughness } = GOBLIN_TOKEN;
             seat.battlefield.push({
-                ...GOBLIN_TOKEN,
+                types,
+                subtypes,
+                power,
+                toughness,
                 id: "token-instance",
                 card: { id: tokenDefinitionId(GOBLIN_TOKEN as TokenSpec) },
                 isToken: true,

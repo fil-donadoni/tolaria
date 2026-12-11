@@ -1,0 +1,92 @@
+// ADR 0189 — a Bot decision on a position carrying an `inexpressible` field
+// (`gre/loweringDispositions.ts`) is REFUSED as `state-not-captured`, naming the
+// field, instead of producing a Verdict on a rebuilt board without it. An
+// opponent's Fog this turn is the case the candidate comparison cannot see:
+// every move stays legal, and only what combat damage DOES changes (CR 615.1).
+//
+// The live position is a blade-built board, the same one with and without the
+// field, so the field alone decides the refusal.
+
+import { describe, expect, it } from "vitest";
+import { buildBladeState } from "../blade/runner";
+import { candidateMoves } from "../verdicts/candidates";
+import { lowerDecision } from "../verdicts/lowering";
+import { describeMove } from "../../describeMove";
+import type { GameState } from "../../state";
+
+function mainPhaseBoard(): { state: GameState; botId: string } {
+    const state = buildBladeState({
+        label: "state-not-captured lowering fixture",
+        spec: {
+            cards: [
+                { name: "Grizzly Bears", owner: "me" },
+                { name: "Mountain", owner: "me" },
+                { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                { name: "Hill Giant", owner: "opp" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 1 },
+        tier: "must",
+        expect: { moves: [] },
+    });
+    return { state, botId: state.players[0].id };
+}
+
+function lower(state: GameState, botId: string) {
+    const live = candidateMoves(state, botId);
+    expect(live.length).toBeGreaterThanOrEqual(2);
+    return lowerDecision(state, botId, describeMove(live[0], state));
+}
+
+describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 615.1)", () => {
+    it("refuses a position carrying a Fog this turn, naming the field", () => {
+        const { state, botId } = mainPhaseBoard();
+        state.preventAllCombatDamageThisTurn = true;
+
+        const outcome = lower(state, botId);
+
+        expect(outcome.ok).toBe(false);
+        if (outcome.ok) return;
+        expect(outcome.kind).toBe("state-not-captured");
+        expect(outcome.error).toContain(
+            "preventAllCombatDamageThisTurn (game state)"
+        );
+    });
+
+    it("lowers the same position without it", () => {
+        const { state, botId } = mainPhaseBoard();
+
+        const outcome = lower(state, botId);
+
+        if (!outcome.ok) {
+            throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
+        }
+        expect(outcome.lowered.candidates.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("reports nothing for an inert field, and does not refuse on it", () => {
+        const { state, botId } = mainPhaseBoard();
+        // Both `inert`: an id allocator and a cosmetic print pin. Neither
+        // changes a legal move or what one does, so losing them loses nothing.
+        state.nextRevealSeq = 7;
+        state.players[0].battlefield[0].imagePrintId = "a-cosmetic-print";
+
+        const outcome = lower(state, botId);
+
+        if (!outcome.ok) {
+            throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
+        }
+        expect(
+            outcome.lowered.dropped.filter(
+                (note) =>
+                    note.includes("nextRevealSeq") ||
+                    note.includes("imagePrintId")
+            )
+        ).toEqual([]);
+    });
+});
