@@ -283,6 +283,11 @@ export type TriggerHeadIR =
     | {
           readonly kind: "attacks";
           readonly scope: TriggerSubjectScope;
+          /** CR 508.3a — the attacking subject's characteristics ("a Samurai
+           *  or Warrior you control"), the creature type the event's own.
+           *  Read only behind "attacks alone"; lowers to the compiled head's
+           *  `filter`. */
+          readonly filter?: SubjectFilterIR;
           /** CR 508.3d + CR 603.2c — "whenever YOU attack", "whenever ONE OR
            *  MORE creatures you control attack": one firing for the whole
            *  declaration, naming no one attacker. Lowers to the compiled
@@ -292,9 +297,10 @@ export type TriggerHeadIR =
            *  as it is declared an attacker (a trigger condition, read when the
            *  event fires — not an intervening-if). Self only. */
           readonly whileSaddled?: true;
-          /** CR 506.5 — "attacks alone": the source is the only creature
+          /** CR 506.5 — "attacks alone": the subject is the only creature
            *  declared as an attacker. A trigger condition on the declaration,
-           *  not an intervening-if. Self only. */
+           *  not an intervening-if. Any subject the shared grammar reads —
+           *  the source, its host, or a creature of a scope and filter. */
           readonly alone?: true;
           /** CR 122.1 + CR 508.3a — "a creature you control with a +1/+1
            *  counter on it attacks": the attacker must have at least one
@@ -1424,12 +1430,14 @@ export function matchSelfHead(span: string): TriggerHeadIR | null {
  *    ("Whenever {self} attacks, IT gets …", CR 109.2).
  *  - `"combatant"` — the head fires per attacking or blocking CREATURE and
  *    names that creature (CR 508.3a / 509.3a), which is not the source.
+ *  - `"sole-attacker"` — the head fires on a declaration of ONE attacker
+ *    ("attacks alone", CR 506.5) and names it, which is not the source.
  *  - `"damage-source"` — the head fires per creature dealing the damage and
  *    names that creature (CR 510.2), which is not the source either.
  */
 export function headPronounReferent(
     head: TriggerHeadIR
-): "source" | "combatant" | "host" | "damage-source" | null {
+): "source" | "combatant" | "sole-attacker" | "host" | "damage-source" | null {
     // CR 603.2c — a "one or more" head names a set, never one object.
     if ("oneOrMore" in head && head.oneOrMore === true) return null;
     switch (head.kind) {
@@ -1439,6 +1447,9 @@ export function headPronounReferent(
         // CR 508.3a / 509.3a — under `self` the creature the firing names is
         // the source.
         case "attacks":
+            if (head.scope === "self") return "source";
+            // CR 506.5 — the one creature declared as an attacker.
+            return head.alone === true ? "sole-attacker" : "combatant";
         case "attacks-or-blocks":
             return head.scope === "self" ? "source" : "combatant";
         // CR 201.5 — both halves name the source itself.

@@ -12,13 +12,14 @@
 // declarative (DSL-first, ADR 0045) — no `resolve()` closure:
 //
 //   * Exalted (CR 702.83a) — "Whenever a creature you control attacks alone,
-//     that creature gets +1/+1 until end of turn." Fires on ATTACKERS_DECLARED
-//     when exactly one creature was declared AND its controller is this
-//     permanent's controller (CR 508.1 / 109.4). The pumped creature is the
-//     LONE ATTACKER, which need not be the exalted source itself, so the pump
-//     targets `{ ref: "$event.soleAttacker" }` — the ATTACKERS_DECLARED
-//     event-field row (ADR 0049, EVENT_FIELD_REGISTRY) that flattens
-//     `attackerIds` to its single member. A static grant ("Other creatures you
+//     that creature gets +1/+1 until end of turn." The attack head with scope
+//     `yours` and `alone` (CR 506.5 / 702.83b): it fires on an
+//     ATTACKERS_DECLARED naming exactly one creature, controlled by this
+//     permanent's controller. The pumped creature is the LONE ATTACKER, which
+//     need not be the exalted source itself, so the pump targets
+//     `{ ref: "$event.soleAttacker" }` — the ATTACKERS_DECLARED event-field
+//     row (ADR 0049, EVENT_FIELD_REGISTRY) that flattens `attackerIds` to its
+//     single member. A static grant ("Other creatures you
 //     control have exalted") expands too (`staticKeywordGrant.ts`), and every
 //     instance triggers separately (CR 603.2): the same pump, once per trigger.
 //   * Prowess (CR 702.108a) — "Whenever you cast a noncreature spell, this
@@ -46,10 +47,7 @@ import type {
 } from "../types";
 import { EVOLVE_KEYWORD, EVOLVE_TRIGGER_ID, evolveTrigger } from "./evolve";
 import { expandStaticKeywordGrants } from "./staticKeywordGrant";
-import {
-    expandKeywordTrigger,
-    keywordHeadlessTrigger,
-} from "../compiledTriggers";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 const EXALTED_KEYWORD = "exalted";
 const PROWESS_KEYWORD = "prowess";
@@ -75,16 +73,11 @@ function pumpPlusOne(target: EffectObjectSelector): EffectOp {
 
 /** Exalted's CR 702.83a triggered ability: pump the lone attacker +1/+1 EOT. */
 function exaltedTrigger(id: string): TriggeredAbility {
-    // compiler-gap: a creature you control attacks alone (#9779)
-    return keywordHeadlessTrigger({
+    return expandKeywordTrigger({
         id,
         oracleText:
             "Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.",
-        event: "ATTACKERS_DECLARED",
-        matches: (event, self) =>
-            event.type === "ATTACKERS_DECLARED" &&
-            event.attackerIds.length === 1 &&
-            event.attackingPlayerId === self.controllerId,
+        head: { kind: "attacks", scope: "yours", alone: true },
         effects: [pumpPlusOne({ ref: "$event.soleAttacker" })],
     });
 }
