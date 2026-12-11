@@ -4,7 +4,7 @@
         "grammarVersion": "v0",
         "compilerHash": "sha256:fefc6a4c26f55380944e1231ff1cbfbfd450bf4befd3cf79db8b3eacd2e2f919",
         "registryHash": "sha256:46ad60900eecdc6e3d174cb664dd7aa0e7ee6c1458a1442079bad7ce32851b67",
-        "botHash": "sha256:43146acad68dc623011fa4976c9862b2a0a7110cc857262c4d5fff42ea38dc6f",
+        "botHash": "sha256:4f3205de27e6bab6d19e7d388792a6e164ea3ea3afd8010a3bc288e5900c06f7",
         "poolHash": "sha256:a88be028b4c8ecb5ef4f54e9d2a069d7aa49ab1a19afe3bc08836a0d5ba4c3e3",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
@@ -27054,7 +27054,6 @@
         {"key":"never-chosen › Creature › exile+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › exileTopOfLibrary+grantCastFromExile","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › explore","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Creature › gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › grantAbility+pump","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › if+mayPay+moveZone+reflexiveTrigger","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › if+mayPay+sacrifice","outcome":"ignored","cards":1},
@@ -93058,7 +93057,7 @@
 
         {"oracleId":"ee723c7c-ec9f-4ffb-8f36-cd7637eb1fae","name":"Guildless Commons","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["mana-ability","static","triggered"],"opsUsed":["choice","forEach","moveZone"],"definition":{"name":"Guildless Commons","types":["Land"],"oracleText":"This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {C}{C}.","activatedAbilities":[{"id":"guildless-commons-mana","oracleText":"{T}: Add {C}{C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":2}}],"triggerDescriptors":[{"id":"guildless-commons-trigger","oracleText":"When this land enters, return a land you control to its owner's hand.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"choice","kind":"choose-permanents","player":"controller","zone":"battlefield","filter":{"type":"Land"},"count":1,"prompt":"Return a land you control to its owner's hand.","bind":"$bounce1"},{"op":"forEach","select":{"set":"bound","ref":"$bounce1"},"effects":[{"op":"moveZone","target":{"ref":"$each"},"to":"hand"}]}]}],"entersTapped":true},"botReach":"played"},
 
-        {"oracleId":"ee771e66-72f8-480f-9920-92c68ab93c3b","name":"Ravenous Baloth","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["gainLife"],"definition":{"name":"Ravenous Baloth","types":["Creature"],"subtypes":["Beast"],"manaCost":{"X":2,"G":2},"power":4,"toughness":4,"oracleText":"Sacrifice a Beast: You gain 4 life.","activatedAbilities":[{"id":"ravenous-baloth-ability","oracleText":"Sacrifice a Beast: You gain 4 life.","cost":{"sacrificeFilter":{"subtypes":["Beast"]}},"useStack":true,"effects":[{"op":"gainLife","player":"controller","amount":4}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › gainLife"},
+        {"oracleId":"ee771e66-72f8-480f-9920-92c68ab93c3b","name":"Ravenous Baloth","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["gainLife"],"definition":{"name":"Ravenous Baloth","types":["Creature"],"subtypes":["Beast"],"manaCost":{"X":2,"G":2},"power":4,"toughness":4,"oracleText":"Sacrifice a Beast: You gain 4 life.","activatedAbilities":[{"id":"ravenous-baloth-ability","oracleText":"Sacrifice a Beast: You gain 4 life.","cost":{"sacrificeFilter":{"subtypes":["Beast"]}},"useStack":true,"effects":[{"op":"gainLife","player":"controller","amount":4}]}]},"botReach":"played"},
 
         {"oracleId":"ee79b00d-9b2a-454d-a20c-edb073ef69cf","name":"Flash Foliage","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ac5f12140343"]},
 
