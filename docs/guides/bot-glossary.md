@@ -132,7 +132,8 @@ and searches that world; over many iterations the guesses average out. Code:
 `convex/gre/search.ts`.
 
 <a id="determinization"></a>**Determinization** — one concrete guess of the
-hidden information (a shuffled library, a plausible opponent hand) so the
+hidden information (a shuffled library, a plausible opponent hand, the
+outcome of every coin flip, random discard or shuffle still to come) so the
 search can reason about a fully-known position. Re-drawn every iteration.
 Code: `convex/gre/determinize.ts`.
 

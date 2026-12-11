@@ -27157,7 +27157,6 @@
         {"key":"never-chosen › Sorcery › choice+libraryLook+moveZone+reveal","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+mill+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+sacrifice","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery › coinFlip+dealDamage+draw+forEach","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › destroy+draw+forEach","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+mill","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+moveZone","outcome":"ignored","cards":1},
@@ -96598,7 +96597,7 @@
 
         {"oracleId":"fb1369aa-25a2-4e2a-9cbe-6cfe7e238b1b","name":"Dense Foliage","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["059a23acb79e"]},
 
-        {"oracleId":"fb150d6a-5f81-4fd8-92b2-22a9615bfd4f","name":"Winter Sky","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["coinFlip","dealDamage","draw","forEach"],"definition":{"name":"Winter Sky","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"Flip a coin. If you win the flip, Winter Sky deals 1 damage to each creature and each player. If you lose the flip, each player draws a card.","effects":[{"op":"coinFlip","win":{"consequence":"Winter Sky deals 1 damage to each creature and each player.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"dealDamage","amount":1,"to":{"ref":"$each"}}]},{"op":"forEach","select":{"set":"players"},"effects":[{"op":"dealDamage","amount":1,"to":{"player":{"ref":"$each"}}}]}]},"loss":{"consequence":"Each player draws a card.","effects":[{"op":"forEach","select":{"set":"players"},"effects":[{"op":"draw","player":{"ref":"$each"},"count":1}]}]}}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › coinFlip+dealDamage+draw+forEach"},
+        {"oracleId":"fb150d6a-5f81-4fd8-92b2-22a9615bfd4f","name":"Winter Sky","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["coinFlip","dealDamage","draw","forEach"],"definition":{"name":"Winter Sky","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"Flip a coin. If you win the flip, Winter Sky deals 1 damage to each creature and each player. If you lose the flip, each player draws a card.","effects":[{"op":"coinFlip","win":{"consequence":"Winter Sky deals 1 damage to each creature and each player.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"dealDamage","amount":1,"to":{"ref":"$each"}}]},{"op":"forEach","select":{"set":"players"},"effects":[{"op":"dealDamage","amount":1,"to":{"player":{"ref":"$each"}}}]}]},"loss":{"consequence":"Each player draws a card.","effects":[{"op":"forEach","select":{"set":"players"},"effects":[{"op":"draw","player":{"ref":"$each"},"count":1}]}]}}]},"botReach":"played"},
 
         {"oracleId":"fb16c4b0-9ac4-4664-9b57-97bfc22e5de9","name":"Dragonrage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["8d9e2e884906"]},
 
