@@ -59,7 +59,6 @@ import { countDomain, UNDECIDABLE_TRIGGER_GATE } from "./types";
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
 import { hasMaxSpeed } from "../gre/speed";
-import { attackerBlockedTrigger } from "./abilities/triggers/attackerBlockedTrigger";
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
 import { becameTargetTrigger } from "./abilities/triggers/becameTargetTrigger";
 import { transformsTrigger } from "./abilities/triggers/transformsTrigger";
@@ -67,7 +66,10 @@ import { becameAttachedTrigger } from "./abilities/triggers/becameAttachedTrigge
 import { turnedFaceUpTrigger } from "./abilities/triggers/turnedFaceUpTrigger";
 import { attacksTrigger } from "./abilities/triggers/attacksTrigger";
 import { attacksOrBlocksTrigger } from "./abilities/triggers/attacksOrBlocksTrigger";
-import { blocksTrigger } from "./abilities/triggers/blocksTrigger";
+import {
+    blockTrigger,
+    type BlockSide,
+} from "./abilities/triggers/blockTrigger";
 import { entersOrAttacksTrigger } from "./abilities/triggers/entersOrAttacksTrigger";
 import { entersOrUpkeepTrigger } from "./abilities/triggers/entersOrUpkeepTrigger";
 import {
@@ -411,6 +413,23 @@ function selfGateFitsHead(
 /** CR 205.2 — "to a creature": the damaged permanent's type. */
 const CREATURE_FILTER: PermanentFilter = { types: ["Creature"] };
 
+/**
+ * The shared subject and object of the three block heads (CR 509.3).
+ * `scope` absent is the source itself — the only reading before the scoped
+ * one, and the descriptor every compiled self head keeps byte for byte.
+ */
+export interface BlockHeadFields {
+    /** CR 109.2 — whose creature the subject is, relative to the source. */
+    readonly scope?: PermanentScope;
+    /** CR 509.3f — the subject's characteristics as the block is declared,
+     *  read off the event's type-line snapshot. */
+    readonly filter?: PermanentFilter;
+    /** CR 509.3b / 509.3d — the object "a creature" ("blocks A CREATURE",
+     *  "becomes blocked BY A CREATURE"): one firing per creature on the other
+     *  side of the block, not one per subject creature. */
+    readonly perPair?: true;
+}
+
 /** The trigger heads the compiler can emit (CR 603.2 / 603.6a). Closed. */
 export type TriggerHead =
     /** CR 603.6a — "when [this / another creature] enters". */
@@ -587,8 +606,16 @@ export type TriggerHead =
      * creature and naming it `$event.combatant`.
      */
     | { readonly kind: "attacks-or-blocks"; readonly scope: PermanentScope }
-    /** CR 509.3a — "when this creature blocks". Self only. */
-    | { readonly kind: "blocks" }
+    /**
+     * CR 509.3a / 509.3b — "whenever <subject> blocks [a creature]"
+     * (`blockTrigger`, the blocker's side). See {@link BlockHeadFields}.
+     */
+    | ({ readonly kind: "blocks" } & BlockHeadFields)
+    /**
+     * CR 509.3a-d — "whenever <subject> blocks or becomes blocked [by a
+     * creature]": ONE Oracle line over both sides of the block (CR 603.2).
+     */
+    | ({ readonly kind: "blocks-or-becomes-blocked" } & BlockHeadFields)
     /**
      * CR 603.2 / 603.6a / 508.3a — "whenever this permanent enters or
      * attacks": ONE Oracle line over the source's own entry and attack.
@@ -645,8 +672,11 @@ export type TriggerHead =
     | DamageTakenHead
     /** CR 509.1h — "whenever this creature attacks and isn't blocked". */
     | { readonly kind: "attacks-unblocked" }
-    /** CR 509.3c — "whenever this creature becomes blocked". Self only. */
-    | { readonly kind: "becomes-blocked" }
+    /**
+     * CR 509.3c / 509.3d — "whenever <subject> becomes blocked [by a
+     * creature]" (`blockTrigger`, the attacker's side).
+     */
+    | ({ readonly kind: "becomes-blocked" } & BlockHeadFields)
     /** CR 708.8 — "when this creature is turned face up". Self only. */
     | { readonly kind: "turned-face-up" }
     | { readonly kind: "transforms" }
@@ -1737,7 +1767,15 @@ function resolveTriggerHead(
         case "attacks-or-blocks":
             return attacksOrBlocksTrigger({ ...common, scope: head.scope });
         case "blocks":
-            return blocksTrigger(common);
+            return blockTrigger({
+                ...common,
+                ...blockHeadArgs(head, "blocker"),
+            });
+        case "blocks-or-becomes-blocked":
+            return blockTrigger({
+                ...common,
+                ...blockHeadArgs(head, "either"),
+            });
         case "enters-or-attacks":
             return entersOrAttacksTrigger(common);
         case "enters-or-upkeep":
@@ -1782,7 +1820,10 @@ function resolveTriggerHead(
         case "attacks-unblocked":
             return attackerUnblockedTrigger(common);
         case "becomes-blocked":
-            return attackerBlockedTrigger(common);
+            return blockTrigger({
+                ...common,
+                ...blockHeadArgs(head, "attacker"),
+            });
         case "turned-face-up":
             return turnedFaceUpTrigger(common);
         case "transforms":
@@ -2113,6 +2154,25 @@ function damageDealtTarget(
                 ? { kind: "permanent", filter: head.recipientFilter }
                 : { kind: "permanent" };
     }
+}
+
+/** CR 509.3 — a block head's subject and object as `blockTrigger` takes
+ *  them; an absent field stays absent, so a self head expands as before. */
+function blockHeadArgs(
+    head: BlockHeadFields,
+    side: BlockSide
+): {
+    side: BlockSide;
+    scope?: PermanentScope;
+    filter?: PermanentFilter;
+    perPair?: true;
+} {
+    return {
+        side,
+        ...(head.scope !== undefined ? { scope: head.scope } : {}),
+        ...(head.filter !== undefined ? { filter: head.filter } : {}),
+        ...(head.perPair === true ? { perPair: true as const } : {}),
+    };
 }
 
 type CounterAddedHead = Extract<TriggerHead, { kind: "counter-added" }>;

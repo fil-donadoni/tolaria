@@ -13,13 +13,12 @@
  */
 
 import type { AbilityActivatedTriggerArgs } from "./abilities/triggers/abilityActivatedTrigger";
-import type { AttackerBlockedTriggerArgs } from "./abilities/triggers/attackerBlockedTrigger";
 import type { AttackerUnblockedTriggerArgs } from "./abilities/triggers/attackerUnblockedTrigger";
 import type { AttacksOrBlocksTriggerArgs } from "./abilities/triggers/attacksOrBlocksTrigger";
 import type { AttacksTriggerArgs } from "./abilities/triggers/attacksTrigger";
 import type { BecameAttachedTriggerArgs } from "./abilities/triggers/becameAttachedTrigger";
 import type { BecameTargetTriggerArgs } from "./abilities/triggers/becameTargetTrigger";
-import type { BlocksTriggerArgs } from "./abilities/triggers/blocksTrigger";
+import type { BlockTriggerArgs } from "./abilities/triggers/blockTrigger";
 import type { CardLeftGraveyardTriggerArgs } from "./abilities/triggers/cardLeftGraveyardTrigger";
 import type { CardsExiledTriggerArgs } from "./abilities/triggers/cardsExiledTrigger";
 import type { CardsPutIntoLibraryTriggerArgs } from "./abilities/triggers/cardsPutIntoLibraryTrigger";
@@ -161,11 +160,6 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             resolve: RESOLVE,
         }
     ),
-    "triggers/attackerBlockedTrigger.ts": row<AttackerBlockedTriggerArgs>(
-        "attackerBlockedTrigger",
-        ["becomes-blocked"],
-        COMMON_EFFECTS_ONLY
-    ),
     "triggers/attackerUnblockedTrigger.ts": row<AttackerUnblockedTriggerArgs>(
         "attackerUnblockedTrigger",
         ["attacks-unblocked"],
@@ -219,10 +213,18 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
         }
     ),
-    "triggers/blocksTrigger.ts": row<BlocksTriggerArgs>(
-        "blocksTrigger",
-        ["blocks"],
-        COMMON_EFFECTS_ONLY
+    "triggers/blockTrigger.ts": row<BlockTriggerArgs>(
+        "blockTrigger",
+        ["blocks", "becomes-blocked", "blocks-or-becomes-blocked"],
+        {
+            ...COMMON_EFFECTS_ONLY,
+            // CR 509.3 — the verb IS the kind: blocks (CR 509.3a/b), becomes
+            // blocked (CR 509.3c/d), or the one line over both.
+            side: { derived: "the head kind: blocks, becomes-blocked or both" },
+            scope: { head: "scope" },
+            filter: { head: "filter" },
+            perPair: { head: "perPair" },
+        }
     ),
     "triggers/cardLeftGraveyardTrigger.ts": row<CardLeftGraveyardTriggerArgs>(
         "cardLeftGraveyardTrigger",

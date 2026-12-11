@@ -277,7 +277,9 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
         case "attacks-or-blocks":
             return { kind: "attacks-or-blocks", scope: head.scope };
         case "blocks":
-            return { kind: "blocks" };
+        case "becomes-blocked":
+        case "blocks-or-becomes-blocked":
+            return lowerBlockHead(head);
         case "enters-or-attacks":
             return { kind: "enters-or-attacks" };
         case "enters-or-upkeep":
@@ -317,8 +319,6 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "damage-taken", scope: head.scope };
         case "attacks-unblocked":
             return { kind: "attacks-unblocked" };
-        case "becomes-blocked":
-            return { kind: "becomes-blocked" };
         case "turned-face-up":
             return { kind: "turned-face-up" };
         case "transforms":
@@ -471,8 +471,14 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         // CR 509.3c — so is "becomes blocked": the source is the attacker.
         ...((head.kind === "attacks" && head.scope === "self") ||
         head.kind === "attacks-unblocked" ||
-        head.kind === "becomes-blocked"
+        (head.kind === "becomes-blocked" && head.scope === "self")
             ? { defendingPlayer: "opponent" as const }
+            : {}),
+        // CR 509.1h + CR 608.2h — "that creature" behind the source's own
+        // block "by a creature" / "blocks a creature" is the creature on the
+        // other side of that one pair (`$event.otherCombatant`).
+        ...(isBlockHead(head) && head.scope === "self" && head.perPair === true
+            ? { creature: { ref: "$event.otherCombatant" } }
             : {}),
         ...(playerField !== null
             ? { player: { ref: `$event.${playerField}` } }
@@ -597,6 +603,36 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         // per-creature firing named (CR 508.3a / 509.3a — the censused
         // `$event.combatant` row, ADR 0049).
         ...pronounAntecedent(head),
+    };
+}
+
+type BlockHeadIRKind = Extract<
+    TriggerHeadIR,
+    { kind: "blocks" | "becomes-blocked" | "blocks-or-becomes-blocked" }
+>;
+
+function isBlockHead(head: TriggerHeadIR): head is BlockHeadIRKind {
+    return (
+        head.kind === "blocks" ||
+        head.kind === "becomes-blocked" ||
+        head.kind === "blocks-or-becomes-blocked"
+    );
+}
+
+/**
+ * CR 509.3 — a block head to the engine's shape. `self` is the scope left
+ * OFF, as the self heads shipped before the scoped reading existed: a compiled
+ * "when this creature blocks" stays the descriptor it has always been, byte
+ * for byte.
+ */
+function lowerBlockHead(head: BlockHeadIRKind): TriggerHead {
+    return {
+        kind: head.kind,
+        ...(head.scope !== "self" ? { scope: head.scope } : {}),
+        ...(head.filter !== undefined
+            ? { filter: subjectFilter(head.filter) }
+            : {}),
+        ...(head.perPair === true ? { perPair: true as const } : {}),
     };
 }
 

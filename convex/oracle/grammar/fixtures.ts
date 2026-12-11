@@ -6114,6 +6114,50 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 509.3b + CR 509.3d + CR 509.1h — "Whenever this creature blocks or
+    // becomes blocked by a creature, this creature deals 3 damage to that
+    // creature": the per-pair block head on both sides, "that creature" the
+    // other creature of the pair (`$event.otherCombatant`), exhibiting the
+    // "recipient is the other combatant" card-dependent form.
+    {
+        rule: "trigger head",
+        card: {
+            oracleId: "287cb63c-d52d-4871-83d1-792a41ae7adc",
+            name: "Inferno Elemental",
+            manaCost: "{4}{R}{R}",
+            typeLine: "Creature — Elemental",
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by a creature, this creature deals 3 damage to that creature.",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Inferno Elemental",
+            types: ["Creature"],
+            subtypes: ["Elemental"],
+            manaCost: { X: 4, R: 2 },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by a creature, this creature deals 3 damage to that creature.",
+            triggerDescriptors: [
+                {
+                    id: "inferno-elemental-trigger",
+                    oracleText:
+                        "Whenever this creature blocks or becomes blocked by a creature, this creature deals 3 damage to that creature.",
+                    head: { kind: "blocks-or-becomes-blocked", perPair: true },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: 3,
+                            to: { ref: "$event.otherCombatant" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 613.1f + CR 611.2c — "Permanents your opponents control lose hexproof
     // and indestructible until end of turn": a keyword pair lost by the
     // opponents' permanents (CR 109.5 + CR 102.2), one sweep fixed at
