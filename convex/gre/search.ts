@@ -245,6 +245,7 @@ import { abilityIsDiscardExchange } from "./ai/discardExchange";
 import { abilityIsDenialExchange } from "./ai/denialExchange";
 import { abilityIsDrainExchange } from "./ai/drainExchange";
 import { abilityIsDrawExchange } from "./ai/drawExchange";
+import { abilityIsLifeGainExchange } from "./ai/lifeGainExchange";
 import { abilityIsRemovalExchange } from "./ai/removalExchange";
 import { assertNever } from "./assertNever";
 import { isRolloutDecline, rolloutProbeCandidates } from "./rolloutProbeCut";
@@ -2095,6 +2096,7 @@ export function rollout(
                     !isRemovalExchangeSacrifice(state, pid, botId, m) &&
                     !isDiscardExchangeSacrifice(state, pid, botId, m) &&
                     !isDrainExchangeSacrifice(state, pid, botId, m) &&
+                    !isLifeGainExchangeSacrifice(state, pid, botId, m) &&
                     !isDrawExchangeSacrifice(state, pid, botId, m) &&
                     !isDenialExchangeSacrifice(state, pid, botId, m) &&
                     !isEvokeCast(state, pid, botId, m) &&
@@ -4165,6 +4167,36 @@ export function isDrainExchangeSacrifice(
     );
 }
 
+/** Whether `move` is the BOT's own sacrifice of a standing permanent to gain
+ *  its controller life and nothing else (`abilityIsLifeGainExchange`), in ANY
+ *  window (issue #11093).
+ *
+ *  The sibling of `isDrainExchangeSacrifice`, on the same terms: the variants
+ *  outnumber `pass` in the rollout's random draw and open as tree children at
+ *  the node after the cast, dragging the cast edge under `pass`'s — a 4/4
+ *  that can sacrifice itself for 4 life was `never-chosen` while the same
+ *  body without the ability was cast. The bot's own moves only and never at
+ *  the root, so a life gain the bot could take NOW stays a scored option, the
+ *  greedy rollout policy still takes one its probe reads as a gain, and the
+ *  tree keeps it in response (a non-empty stack, where the gain answers
+ *  lethal damage on the way).
+ *
+ *  Per-card-agnostic, never a card name (ADR 0102). */
+export function isLifeGainExchangeSacrifice(
+    state: GameState,
+    pid: string,
+    botId: string,
+    move: Move
+): boolean {
+    if (pid !== botId) return false;
+    return isSacrificeConversionWhere(
+        state,
+        pid,
+        move,
+        (ability) => ability.useStack && abilityIsLifeGainExchange(ability)
+    );
+}
+
 /** Whether `move` is the BOT's own sacrifice of a standing permanent to draw
  *  cards and nothing else (`abilityIsDrawExchange`), in ANY window (issue
  *  #4279).
@@ -5121,6 +5153,12 @@ export function iterate(
                                 k.move
                             ) ||
                             isDrainExchangeSacrifice(
+                                world,
+                                pid,
+                                botId,
+                                k.move
+                            ) ||
+                            isLifeGainExchangeSacrifice(
                                 world,
                                 pid,
                                 botId,
