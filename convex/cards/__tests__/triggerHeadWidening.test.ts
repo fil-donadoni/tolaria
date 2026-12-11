@@ -237,17 +237,25 @@ const counterAdded = (
     controllerId: string,
     counterType: string,
     types: CardType[],
-    placedBy?: string
+    placedBy?: string,
+    placement: {
+        readonly added?: number;
+        readonly total?: number;
+        readonly byTriggeredAbilityId?: string;
+    } = {}
 ): GameEvent => ({
     type: "COUNTER_ADDED",
     instanceId,
     controllerId,
     counterType,
-    added: 1,
-    total: 1,
+    added: placement.added ?? 1,
+    total: placement.total ?? 1,
     types,
     subtypes: [],
     ...(placedBy !== undefined ? { placedBy } : {}),
+    ...(placement.byTriggeredAbilityId !== undefined
+        ? { byTriggeredAbilityId: placement.byTriggeredAbilityId }
+        : {}),
 });
 
 const STATE_CHECK: GameEvent = { type: "STATE_CHECK" };
@@ -659,6 +667,101 @@ const CASES: readonly Case[] = [
             [[counterAdded("opp-bear", "p2", "+1/+1", ["Creature"], "p1")], 1],
             [[counterAdded("opp-bear", "p2", "+1/+1", ["Creature"], "p2")], 0],
             [[counterAdded("opp-bear", "p2", "-1/-1", ["Creature"], "p1")], 0],
+        ],
+    },
+    {
+        name: "counter-added: the placement crosses a listed count (CR 714.2b)",
+        head: {
+            kind: "counter-added",
+            scope: "self",
+            counterType: "lore",
+            crosses: [2, 4],
+        },
+        answers: [
+            // 1 → 2 crosses 2; 0 → 3 crosses 2; 3 → 4 crosses 4.
+            [
+                [
+                    counterAdded(SOURCE, "p1", "lore", ["Enchantment"], "p1", {
+                        added: 1,
+                        total: 2,
+                    }),
+                ],
+                1,
+            ],
+            [
+                [
+                    counterAdded(SOURCE, "p1", "lore", ["Enchantment"], "p1", {
+                        added: 3,
+                        total: 3,
+                    }),
+                ],
+                1,
+            ],
+            [
+                [
+                    counterAdded(SOURCE, "p1", "lore", ["Enchantment"], "p1", {
+                        added: 1,
+                        total: 4,
+                    }),
+                ],
+                1,
+            ],
+            // 2 → 3 crosses neither; 0 → 1 is below both; 4 → 5 is past both.
+            [
+                [
+                    counterAdded(SOURCE, "p1", "lore", ["Enchantment"], "p1", {
+                        added: 1,
+                        total: 3,
+                    }),
+                ],
+                0,
+            ],
+            [
+                [
+                    counterAdded(SOURCE, "p1", "lore", ["Enchantment"], "p1", {
+                        added: 1,
+                        total: 1,
+                    }),
+                ],
+                0,
+            ],
+            [
+                [
+                    counterAdded(SOURCE, "p1", "lore", ["Enchantment"], "p1", {
+                        added: 1,
+                        total: 5,
+                    }),
+                ],
+                0,
+            ],
+        ],
+    },
+    {
+        name: "counter-added: put on by a named triggered ability resolving (CR 702.100b)",
+        head: {
+            kind: "counter-added",
+            scope: "self",
+            counterType: "+1/+1",
+            placedByAbility: "evolve",
+        },
+        answers: [
+            [
+                [
+                    counterAdded(SOURCE, "p1", "+1/+1", ["Creature"], "p1", {
+                        byTriggeredAbilityId: "evolve",
+                    }),
+                ],
+                1,
+            ],
+            [
+                [
+                    counterAdded(SOURCE, "p1", "+1/+1", ["Creature"], "p1", {
+                        byTriggeredAbilityId: "other",
+                    }),
+                ],
+                0,
+            ],
+            [[counterAdded(SOURCE, "p1", "+1/+1", ["Creature"], "p1")], 0],
         ],
     },
     {
