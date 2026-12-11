@@ -89,6 +89,8 @@ export { DOC_GATE_TESTS } from "./lib/doc-gate-tests";
  * says so below.
  */
 export const DOC_GATE_TESTS_EXCLUDED: Record<string, string> = {
+    "scripts/__tests__/review-line.test.ts":
+        "the .md paths are a synthetic changed-path fixture classified by path; it reads no repo document",
     "scripts/__tests__/issue-check-cost.test.ts":
         "the docs/ and .md paths are synthetic Target files classified by path; it reads no repo document",
     "scripts/__tests__/pr-body-check.test.ts":

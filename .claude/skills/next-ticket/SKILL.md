@@ -195,7 +195,10 @@ from `review-brief.md`: the diff, the `proof-receipt`, and the
 lane plan's skip list (`bun run check:lane --plan --skips`, ten lines at most)
 with one mechanical question — which skipped file can this diff break? Run the
 files it names before hand-off. Fix blocking findings HERE, re-run the targeted
-tests, answer in the PR thread. No hunt, no re-review round. A
+tests, answer in the PR thread. No hunt, no re-review round.
+
+The review ends with ONE PR-body line, `review: <level> · <model> · blocking N ·
+minor M` (fields: `review-brief.md` § The review line); code PRs are refused without it. A
 wrong-mental-model finding (not a mechanical slip) → `model:opus` on the
 issue, per §1.
 
@@ -213,7 +216,7 @@ nor wait.
 - PR body: a FILE at an absolute path; `bun run pr:body-check --body-file
 <path>` names every owed line missing, then `gh pr create --body-file
 <path>` (`deny-guard` § 9 re-checks and denies an unchecked body, issue
-  #10394). It asks for: a `proof-receipt` per guarding test or
+  #10394). It asks for: the `review:` line (code PRs); a `proof-receipt` per guarding test or
   `proof: none owed (<reason>)` (code lanes); `Docs: <files>` /
   `Docs: none (<why>)`; `Convex I/O: …` / `none (<why>)`
   on a Convex-data diff (ADR 0188); `## Preset scenario` (a `json` fence `{ "label",
