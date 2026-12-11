@@ -1,5 +1,5 @@
 // Bot-play sweep — a spell whose amount counts the holder's OWN permanents or
-// graveyard cards (CR 122 counting, CR 120.3) is posed with cards that count:
+// graveyard cards (CR 608.2h, CR 120.3) is posed with cards that count:
 // against a holder with none of them the damage is 0, the cast changes
 // nothing, and the search rightly prunes it. Verdicts go through the real
 // `playBotReach` pipeline.
@@ -78,7 +78,7 @@ const OPPONENT_COUNT_BURN: CardDefinition = {
     ],
 };
 
-describe("countedAmountPose (CR 122)", () => {
+describe("countedAmountPose (CR 608.2h)", () => {
     it("gives the holder Goblins for a count of the Goblins it controls", () => {
         const pose = countedAmountPose(GOBLIN_COUNT_BURN);
         expect(pose).toHaveLength(1);
