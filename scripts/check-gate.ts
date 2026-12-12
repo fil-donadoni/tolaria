@@ -1,18 +1,18 @@
 #!/usr/bin/env bun
 /**
- * `bun run check:gate` — the Batch Gate of ADR 0191 §2 (issue #12427): plans
+ * `bun run batch:gate` — the Batch Gate of ADR 0191 §2 (issue #12427): plans
  * what the diff owes (`lib/gate-plan.ts`) and runs it. It sits BESIDE
  * `check:lane`, which keeps gating until the cut; nothing calls this yet.
  *
  * Usage:
- *   bun run check:gate                     # plan HEAD against the base, run it
- *   bun run check:gate --plan              # print the plan, run NOTHING
- *   bun run check:gate --json [--plan]     # the plan (and verdict) as JSON
- *   bun run check:gate --base=<ref>        # another base
- *   bun run check:gate --red-on-base=<file>
+ *   bun run batch:gate                     # plan HEAD against the base, run it
+ *   bun run batch:gate --plan              # print the plan, run NOTHING
+ *   bun run batch:gate --json [--plan]     # the plan (and verdict) as JSON
+ *   bun run batch:gate --base=<ref>        # another base
+ *   bun run batch:gate --red-on-base=<file>
  *        # tests red on the base (JSON array or one per line,
  *        # `file > suite > test` or a whole `file`): failing, they are forgiven
- *   bun run check:gate --pr-body=<file>
+ *   bun run batch:gate --pr-body=<file>
  *        # the PR body: each `Repairs: <test>` line plans that test and makes
  *        # it count even when red on the base
  *
@@ -52,7 +52,7 @@ function git(args: string[], cwd: string): string {
 }
 
 function fail(message: string): never {
-    console.error(`check:gate: ${message}`);
+    console.error(`batch:gate: ${message}`);
     process.exit(1);
 }
 
@@ -89,7 +89,7 @@ function parseArgs(argv: string[]): Args {
             out.prBody = a.slice("--pr-body=".length);
         else
             fail(
-                `unknown argument \`${a}\` — usage: bun run check:gate [--plan] [--json] [--base=<ref>] [--red-on-base=<file>] [--pr-body=<file>]`
+                `unknown argument \`${a}\` — usage: bun run batch:gate [--plan] [--json] [--base=<ref>] [--red-on-base=<file>] [--pr-body=<file>]`
             );
     }
     return out;
@@ -124,7 +124,7 @@ export function planTree(
 /** The plan, human-readable. */
 export function renderPlan(plan: GatePlan, head: string): string {
     const out: string[] = [
-        `check:gate — HEAD ${head.slice(0, 12)}, ${plan.files.length} changed path(s)${plan.harness ? ", harness touched" : ""}`,
+        `batch:gate — HEAD ${head.slice(0, 12)}, ${plan.files.length} changed path(s)${plan.harness ? ", harness touched" : ""}`,
         `type-check: ${plan.typecheck.join(" ")}`,
         `guards: ${plan.guards.admitted.map((g) => `${g.id} (${g.costS} s)`).join(", ") || "none"}`,
     ];
@@ -253,7 +253,7 @@ function main(): void {
     };
     if (args.json) console.log(JSON.stringify(receipt, null, 2));
     else {
-        console.log("\ncheck:gate receipt");
+        console.log("\nbatch:gate receipt");
         for (const s of receipt.steps)
             console.log(
                 `  ${s.ok ? "PASS" : "FAIL"} ${s.id} (${(s.ms / 1000).toFixed(1)} s)`
@@ -264,7 +264,7 @@ function main(): void {
         for (const id of verdict.counted) console.log(`  counted: ${id}`);
         if (verdict.unattributed)
             console.log(`  unattributed: ${verdict.unattributed}`);
-        console.log(`check:gate: ${ok ? "GREEN" : "RED"}`);
+        console.log(`batch:gate: ${ok ? "GREEN" : "RED"}`);
     }
     process.exit(ok ? 0 : 1);
 }

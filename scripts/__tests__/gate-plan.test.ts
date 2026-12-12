@@ -122,7 +122,7 @@ describe("oneHopTests — the direct importers, never the closure", () => {
         expect(
             oneHopTests(TESTS.keys(), importsOf, [
                 "convex/gre/gone.ts",
-                ".claude/hooks/deny-guard.sh",
+                "tools/deny-guard.sh",
             ])
         ).toEqual([
             "convex/gre/__tests__/gone.test.ts",
