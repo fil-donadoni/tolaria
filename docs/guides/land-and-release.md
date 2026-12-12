@@ -365,7 +365,7 @@ when that (tip, base) was already gated green (ADR 0136 §1–2).
 
 `scripts/health-main.ts`: the full gate (`check:all`, the derived Op census
 `check:gaps`, all three test suites, and last — at `release` only
-(`--release`) — the browser step `check:game-download`, never RED on the environment, issue #4962; a batch run owes none
+(`--release`) — the browser step `smoke:browser`, never RED on the environment, issue #4962; a batch run owes none
 and records it `skipped` (issue #5378); no run walks `check:ui --all`, a
 command run by hand (ADR 0131, issue #6143) — `HEALTH_SCRIPTS` in
 `scripts/lib/health-step.ts`) on one

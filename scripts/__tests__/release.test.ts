@@ -108,14 +108,14 @@ describe("release — releaseDecision", () => {
         const infra: HealthRecord = {
             sha: tip,
             status: "infra",
-            failedStep: "check:game-download",
+            failedStep: "smoke:browser",
         };
         expect(releaseDecision(tip, infra)).toEqual({
             kind: "release",
             sha: tip,
         });
         expect(pushRefusal(tip, infra)).toBeNull();
-        expect(skippedBrowserProof(infra)).toBe("check:game-download");
+        expect(skippedBrowserProof(infra)).toBe("smoke:browser");
         // A verdict only the store holds reads the same way.
         expect(
             releaseDecision(
@@ -123,7 +123,7 @@ describe("release — releaseDecision", () => {
                 reconcileRecord(tip, null, {
                     sha: tip,
                     status: "infra",
-                    step: "check:game-download",
+                    step: "smoke:browser",
                 })
             )
         ).toEqual({ kind: "release", sha: tip });
@@ -134,7 +134,7 @@ describe("release — releaseDecision", () => {
         // The tree failed the browser step: a RED, handed to the fixer.
         expect(
             releaseDecision(tip, {
-                ...at("check:game-download"),
+                ...at("smoke:browser"),
                 status: "red",
             })
         ).toMatchObject({ kind: "refuse", red: true });
@@ -149,7 +149,7 @@ describe("release — releaseDecision", () => {
             pushRefusal(tip, {
                 sha: "b".repeat(40),
                 status: "infra",
-                failedStep: "check:game-download",
+                failedStep: "smoke:browser",
             })
         ).toMatch(/not the base tip/);
         expect(skippedBrowserProof(null)).toBeNull();
@@ -159,7 +159,7 @@ describe("release — releaseDecision", () => {
         const decision = releaseDecision(tip, {
             sha: tip,
             status: "infra",
-            failedStep: "check:game-download",
+            failedStep: "smoke:browser",
         });
         expect(
             loopDecision({
@@ -580,7 +580,7 @@ describe("release.yml — dispatch under the release Environment (issue #5647)",
 /**
  * What `release` asks health for (issue #6143): the offline gate and the
  * release-only browser step — `--release` makes `health-main` run
- * `check:game-download` (`health-release-steps.test.ts` drives it) — and no
+ * `smoke:browser` (`health-release-steps.test.ts` drives it) — and no
  * `check:ui` walk. The retired `--ui-all` is refused by `health-main`, so a
  * release spawning it would never reach a GREEN.
  */

@@ -153,7 +153,7 @@ describe("health verdict — an INFRA run never erases a standing RED (issue #49
  * #4943). 7 of 12 REDs after issue #4913 were `check:ui` finding the local
  * deployment down — exit 2, a RED marker, `health:fix` spawned, the AFK loop
  * stopped — with nothing wrong in the tree. Since issue #6143 the one browser
- * step is `check:game-download`, on `check:ui`'s exit contract.
+ * step is `smoke:browser`, on `check:ui`'s exit contract.
  */
 describe("health verdict — the Convex deployment is down (issue #4943)", () => {
     const failed = (step: string, exitCode: number | null) =>
@@ -166,31 +166,27 @@ describe("health verdict — the Convex deployment is down (issue #4943)", () =>
         });
 
     it("is INFRA when the browser step exits DEPLOYMENT_DOWN_EXIT", () => {
-        expect(failed("check:game-download", DEPLOYMENT_DOWN_EXIT)).toBe(
-            "infra"
-        );
+        expect(failed("smoke:browser", DEPLOYMENT_DOWN_EXIT)).toBe("infra");
         expect(
             infraCause({
                 ok: false,
                 startedAt: STEP_START,
                 lastSleepAt: null,
-                step: "check:game-download",
+                step: "smoke:browser",
                 exitCode: DEPLOYMENT_DOWN_EXIT,
             })
         ).toBe("convex-down");
     });
 
-    it("reads check:game-download on check:ui's exit contract (issue #5618)", () => {
-        expect(failed("check:game-download", DEPLOYMENT_DOWN_EXIT)).toBe(
-            "infra"
-        );
-        expect(failed("check:game-download", 2)).toBe("infra");
-        expect(failed("check:game-download", 1)).toBe("red");
+    it("reads smoke:browser on check:ui's exit contract (issue #5618)", () => {
+        expect(failed("smoke:browser", DEPLOYMENT_DOWN_EXIT)).toBe("infra");
+        expect(failed("smoke:browser", 2)).toBe("infra");
+        expect(failed("smoke:browser", 1)).toBe("red");
     });
 
     it("is RED for a genuine browser-step failure — a verdict it cannot attribute, or a signal", () => {
-        expect(failed("check:game-download", 1)).toBe("red");
-        expect(failed("check:game-download", null)).toBe("red");
+        expect(failed("smoke:browser", 1)).toBe("red");
+        expect(failed("smoke:browser", null)).toBe("red");
     });
 
     it("is RED when another step exits with the same code", () => {
@@ -212,7 +208,7 @@ describe("health verdict — the Convex deployment is down (issue #4943)", () =>
                 ok: true,
                 startedAt: STEP_START,
                 lastSleepAt: STEP_START + 1,
-                step: "check:game-download",
+                step: "smoke:browser",
                 exitCode: 0,
             })
         ).toBeNull();
@@ -220,7 +216,7 @@ describe("health verdict — the Convex deployment is down (issue #4943)", () =>
 });
 
 describe("health verdict — the Convex preflight (issue #4943)", () => {
-    const GATES = ["check:all", "test", "check:game-download"];
+    const GATES = ["check:all", "test", "smoke:browser"];
     const probeAnswering = (answers: boolean) => {
         const asked: string[] = [];
         return {

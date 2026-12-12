@@ -1,6 +1,6 @@
 /**
  * A game's card-data download, bounded by its own cards (issue #5618, PRD
- * #5602) — the pure half of `bun run check:game-download`: which emitted
+ * #5602) — the pure half of `bun run smoke:browser`: which emitted
  * assets are CARD DATA, which of them a game's Definition Manifest names, and
  * the verdict over what the browser actually fetched. No browser, no
  * deployment: `scripts/__tests__/game-download.test.ts` drives it over a fake

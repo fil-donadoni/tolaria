@@ -1178,7 +1178,7 @@ the same, ADR 0116's green-at-release unchanged).
 **What it does.** From the job's [worktree](#g-job-worktree) of the primary
 checkout (which holds the Convex deployment its browser step needs), `release`
 gates `origin/staging`'s tip with `health-main --release`: the full offline
-gate AND `check:game-download` — never a `check:ui` walk (issue #6143). Only a
+gate AND `smoke:browser` — never a `check:ui` walk (issue #6143). Only a
 GREEN verdict about that exact sha, or an INFRA at that browser step with a
 warning (issue #8760), lets it
 push `<sha>:refs/heads/<release>` — a plain refspec, so git itself refuses a
@@ -1231,7 +1231,7 @@ Orders that hold:
 - **The tip is the script's, not the job's.** `GITHUB_SHA` only names the
   job's scripts; the script fetches the base and gates what it finds.
 - **A release the Huawei is gating.** Health dedups by sha on the store: a
-  tip already GREEN runs only `check:game-download` (~34 s), never the
+  tip already GREEN runs only `smoke:browser` (~2.5 min), never the
   offline gate again.
 
 ### ui-batch

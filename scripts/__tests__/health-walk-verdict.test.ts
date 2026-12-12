@@ -2,7 +2,7 @@
 // is INFRA, never RED; one the tree failed is RED (the probation retired,
 // issue #5378); and the browser steps are cut away from the offline gates so
 // they run off the heavy mutex. `walkRunVerdict` reads `check:ui`'s receipt
-// shape, which `check:game-download` — since issue #6143 the one browser
+// shape, which `smoke:browser` — since issue #6143 the one browser
 // step — shares.
 import { describe, expect, it } from "vitest";
 import { DEPLOYMENT_DOWN_EXIT } from "../lib/convex-reachable";
@@ -125,7 +125,7 @@ describe("infraCause reads walkRunVerdict on a browser step only", () => {
             ok: false,
             startedAt: 1_000,
             lastSleepAt: null,
-            step: "check:game-download",
+            step: "smoke:browser",
             exitCode,
             output,
         });
@@ -161,7 +161,7 @@ describe("infraCause reads walkRunVerdict on a browser step only", () => {
 describe("splitHealthGates — the browser steps are cut away from the offline gates", () => {
     it("offline keeps every other gate in order; the blade audit is not one (issue #5079)", () => {
         const { offline, browser } = splitHealthGates(HEALTH_SCRIPTS);
-        expect(browser).toEqual(["check:game-download"]);
+        expect(browser).toEqual(["smoke:browser"]);
         expect(offline).toEqual(
             HEALTH_SCRIPTS.filter((g) => !browser.includes(g))
         );

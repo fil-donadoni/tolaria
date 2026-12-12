@@ -31,7 +31,7 @@
  * exiting 2 (a fatal error before anything was measured — a sign-in the auth
  * backend refused), or exiting 1 with every failing row `INFRA`
  * (`walkRunVerdict`, `ui-gate/infra-verdict.ts`). One the TREE failed is RED.
- * Since  the one browser step is `check:game-download`, at
+ * Since  the one browser step is `smoke:browser`, at
  * `release`: no automated run walks `check:ui` any more.
  *
  * `infra` is ALSO a gate that never started (`INFRA_EXIT` → `gate-not-run`):
@@ -171,7 +171,7 @@ export interface StepOutcome {
     ok: boolean;
     startedAt: number;
     lastSleepAt: number | null;
-    /** The `HEALTH_SCRIPTS` entry (`check:game-download`). */
+    /** The `HEALTH_SCRIPTS` entry (`smoke:browser`). */
     step?: string;
     /** The child's exit code; null when a signal killed it. */
     exitCode?: number | null;
@@ -185,14 +185,13 @@ function scriptOf(step: string | undefined): string {
     return (step ?? "").split(/\s+/)[0];
 }
 
-/** The scripts that drive a browser against the deployment: the per-game
- *  card-data download (issue #5618). It speaks `check:ui`'s exit contract —
+/** The scripts that drive a browser against the deployment: the browser
+ *  smoke (issue #12426), which measures each game's card-data download on
+ *  the way (issue #5618). It speaks `check:ui`'s exit contract —
  *  0 pass, 1 red, `WALK_FATAL_EXIT` / `DEPLOYMENT_DOWN_EXIT` the run could not
  *  measure — and runs only at `release`, off the heavy mutex, after the
  *  offline gates. `check:ui` itself is no health step (issue #6143). */
-const BROWSER_STEP_SCRIPTS: ReadonlySet<string> = new Set([
-    "check:game-download",
-]);
+const BROWSER_STEP_SCRIPTS: ReadonlySet<string> = new Set(["smoke:browser"]);
 
 /** Whether a `HEALTH_SCRIPTS` entry is a browser step (release-only). */
 export function isBrowserStep(step: string | undefined): boolean {

@@ -69,7 +69,7 @@ const SERVED: readonly ServedAsset[] = [
      * / 573,005 B the first ceilings were set from. Since issue #5616 (ADR
      * 0113 Amendment VI) no client fetches this file whole: `vite build` cuts
      * it into per-Set shards and a game fetches its Manifest's (the Manifest
-     * budget is `check:game-download`'s); the file is the server's bundled
+     * budget is `smoke:browser`'s); the file is the server's bundled
      * corpus and the shards' one source. `measure:client-heap` at the same
      * sha: 5.3 MiB of catalogue per game context at 9,313 rows, 13.5 MiB at
      * 35,000, under its 15 MiB budget. The ceilings keep the original ~2.6x
