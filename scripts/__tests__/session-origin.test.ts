@@ -59,7 +59,7 @@ describe("session-origin — the journal", () => {
     it("skips a malformed or half-written line without losing the rows before it", () => {
         // The writer is a shell hook that can be killed mid-append, so the
         // LAST line is the one most likely to be broken — and it must not
-        // cost the dashboard every row already read.
+        // cost every row already read.
         const rows = parseOriginLedger(
             [
                 JSON.stringify({ ts: 1, session: A, origin: "afk" }),

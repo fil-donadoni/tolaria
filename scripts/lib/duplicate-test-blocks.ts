@@ -291,7 +291,7 @@ export function findDuplicateTestBlocks(blocks: TestBlock[]): TestBlock[][] {
 }
 
 /** Directories the repo sweep walks — same set as the vacuous-alias guard. */
-export const DUPLICATE_SCAN_ROOTS = ["convex", "src", "scripts", "dashboard"];
+export const DUPLICATE_SCAN_ROOTS = ["convex", "src", "scripts"];
 
 /**
  * Test files exempted from the sweep, with the reason. FILE-scoped, like the

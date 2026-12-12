@@ -18,10 +18,8 @@ sentence would have made this session cheaper, or prevented its mistake?**
 - **A past session**: `~/.claude/projects/-Users-filippo-code-mtg-tolaria/<session-id>.jsonl`
   (the owner names the id or path). Grep it by tool name or `is_error`;
   never `cat` it.
-- **Telemetry store**: `.claude/telemetry/telemetry.db` (primary checkout
-  only — a worktree has none). `bun run telemetry:context` (per-turn cost,
-  context growth by bucket) and `bun run telemetry:latency` read it; read
-  those before hand-written SQL.
+- **GitHub**: issues, PR timelines and `afk-pass` records are the pipeline's
+  record; the local telemetry store and its readers were removed (ADR 0191 §9).
 
 ## Method
 

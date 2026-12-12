@@ -1,5 +1,7 @@
 # Workflow token economics — baseline and projections
 
+_Tooling named here (`telemetry:*`, `agent-timing-report`, `tool-events.jsonl`) was removed in issue #12424; kept as a dated record._
+
 _Measured 2026-08-04 over the telemetry window **2026-07-11 → 2026-08-04** (24
 days). Companion to PRD #2180. **This document exists to be checked against
 reality later** — see § Next measurement._

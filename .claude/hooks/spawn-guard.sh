@@ -3,7 +3,7 @@
 # declared, never inherited or guessed.
 #
 # Both rules replace a paragraph that demonstrably did not hold, and both are
-# now MEASURED rather than asserted (agent telemetry — `bun run telemetry:dash`):
+# now MEASURED rather than asserted (agent telemetry, since removed, issue #12424):
 #
 #   * CLAUDE.md has said "Never omit the `model` parameter" for months. Over the
 #     last 30 days of telemetry, **243 of 1,979 Agent spawns (12%) passed no

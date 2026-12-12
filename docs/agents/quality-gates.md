@@ -248,8 +248,8 @@ PASS  272.1s total
 
 The vitest share fell from 251.6 s to 67.9 s on a diff to the health
 runner — a CLI whose tests spawn it, which the file-name edge now relates on
-purpose. The acceptance number is `telemetry:latency`'s land mutex p50 ≤ 3
-min after one week.
+purpose. The acceptance number was the land mutex p50 ≤ 3 min after one week (read
+from `telemetry:latency`, removed in issue #12424).
 
 `HEALTH_ONLY_GUARDS` (`scripts/lib/health-step.ts`) gains two rows with their
 measured costs: **`test:bot`** — the bot fast lane, 99.6–176.2 s in `land`
@@ -273,7 +273,7 @@ tooling test project; `tolaria.config.json`, `.nvmrc`, `.prettierignore`,
 `.github/actions/**` (issue #6146) — CI YAML read through `fs` by the
 `scripts/__tests__` drift guards, so it admits `node-tooling` whole and runs no
 `dom` and no bot suite (the rest of `.github/` stays `full`). The lane fallback
-rate row of `telemetry:latency` is the acceptance metric: 22 of 168 landings
+rate row of `telemetry:latency` (removed, issue #12424) was the acceptance metric: 22 of 168 landings
 (13 %) on 2026-10-11, every one a path in that list.
 
 **`check-lane.ts` is the authority on what runs today**; the sections below are the history of the lanes it replaces and the
@@ -586,7 +586,7 @@ run. The one blind spot is a subprocess (a tooling test spawning a script that
 imports `convex/`); none exists today, and health is the backstop.
 
 `src-test-env-split.test.ts` resolves the real config against every test file
-in `convex/`, `scripts/`, `src/` and `dashboard/` and reds on a file selected
+in `convex/`, `scripts/` and `src/` and reds on a file selected
 by no project or by two; `check-guards-scope.test.ts` pins which lane names
 which partition and reds on any script or lane plan still naming
 `--project node`.
@@ -1872,19 +1872,7 @@ the pipeline caps or prunes what accumulates, and a prompt is re-read as
 cache-read by every turn that follows it, so the cost of a session grows
 super-linearly in its own length.
 
-**`bun run telemetry:context`** is what makes that visible:
-
-```bash
-bun run telemetry:context                                # last 7 days
-bun run telemetry:context --from 2026-08-28 --to 2026-09-05
-bun run telemetry:context --json                         # machine-readable
-```
-
-It reads the SQLite mirror (`bun run telemetry:ingest` fills it) from the
-primary checkout, so it works unchanged from inside a worktree. A session is
-taken WHOLE when any of its turns falls in the window — deciles are positions
-within a session, and truncating one at the window edge would report its middle
-as its start.
+`telemetry:context` — Removed (issue #12424, ADR 0191 §9); the numbers below were measured while it existed.
 
 ### The committed baseline — 2026-08-28 → 2026-09-05, 121 sessions
 
@@ -2020,22 +2008,7 @@ minutes"**. Nothing reported per-issue latency at all, so the figure survived as
 folklore — and a session left open over lunch looked, in every existing view,
 exactly like a session grinding the gate.
 
-**`bun run telemetry:latency`** is what makes that visible:
-
-```bash
-bun run telemetry:latency                                # last 7 days
-bun run telemetry:latency --from 2026-08-28 --to 2026-09-05
-bun run telemetry:latency --json                         # machine-readable
-bun run telemetry:latency --sessions 10                  # slowest sessions too
-```
-
-It reads the same SQLite mirror `telemetry:context` does (`bun run
-telemetry:ingest` fills it) from the primary checkout, so it works unchanged
-from inside a worktree. A session is taken WHOLE when any of its turns falls in
-the window — wall clock is first-to-last message, and truncating a session at
-the window edge would report a fragment of it as the whole issue. Sessions
-longer than `--max-hours` (12 by default) are dropped as abandoned windows
-rather than closed issues.
+`telemetry:latency` — Removed (issue #12424, ADR 0191 §9); the numbers below were measured while it existed.
 
 ### The committed baseline — 2026-08-28 → 2026-09-05
 
@@ -2156,9 +2129,9 @@ min per PR, health 1–4 h a day, 42 % of PRs landing on the 2nd–6th attempt,
 not a median: **10 issues an hour over two machines**, 5/h each, which means
 ≤ 3 min of mutex per PR (§ The lane after ADR 0154) and a session that ends
 at push once landing is asynchronous (issue #5469: ~15 min — model 5, review
-3, overhead). `telemetry:latency` gains PR/h per machine and the land mutex
-p50/p90 (issue #5460); those two rows, not this prose, say whether the target
-is met.
+3, overhead). `telemetry:latency` (removed, issue #12424) gained PR/h per machine and the land mutex
+p50/p90 (issue #5460); those two rows, not this prose, said whether the target
+was met.
 
 ### ADR 0136's KPI rows — four from issue #3777, a fifth from issue #4376
 
@@ -2167,7 +2140,7 @@ by concurrency (the cap's own justification), a per-reviewer-model finding
 rate, whether a red targeted test was the session's fault or an already-broken
 baseline, and how the gate-run lane split actually looks. Issue #4376 added a
 fifth, the **lane fallback rate** (below). `bun run
-telemetry:latency` now prints all of them after the existing cohorts, from the
+telemetry:latency` (removed, issue #12424) printed all of them after the existing cohorts, from the
 same mirror, over the same `[from, to]` window (a PR's merge and a health
 verdict are facts about the base branch rather than about one session, so rows
 1 and 3 are not filtered through `SESSIONS_IN_WINDOW` the way `turns`/`spans`
@@ -2180,7 +2153,7 @@ cache dir, read before its own `TOLARIA_GATE_RUN_KEEP_DAYS` pruning drops it),
 and `health_runs` (retired, issue #7068 — see below; every `health-main.ts` per-sha log parsed for a non-zero
 step exit — the live RED only ever names the LATEST red sha, so this
 is the only way to recover history). `spans.is_error` is a new column, fed by
-`.claude/hooks/timing-log.sh` capturing `tool_response.is_error`; it did not
+`.claude/hooks/timing-log.sh` (removed, issue #12424) capturing `tool_response.is_error`; it did not
 exist before this issue, so no span ingested before it ships carries a value.
 
 ### The committed baseline — 2026-09-03 → 2026-09-17
@@ -2249,8 +2222,8 @@ non-zero without reddening the tip (ADR 0159) and the verdict moved to the
 commit status (issue #5462), the parse disagreed with the workflow verdicts in
 both directions (2026-10-27: two GREEN tips read red, one RED read green), and
 the `land <PR#>` gate-run leg that named each session's base stopped being
-recorded once the Mergify queue took over landing. `telemetry:latency` no
-longer prints the row; `openDb` drops the table.
+recorded once the Mergify queue took over landing. `telemetry:latency` (removed, issue #12424) no
+longer printed the row; `openDb` drops the table.
 
 **The lane histogram is thin for the same reason as row 3, one layer
 up.** `gate_runs` is fed by parsing `gate-run.sh`'s own cache dir, but only
@@ -2309,7 +2282,7 @@ Eight PRs change lane: #4344, #4162, #4103, #4089, #4050, #4046, #4038 go
 `full` → `engine` (a `SKILL.md` riding with engine work), #3979 goes
 `full` → `docs`. What still falls back is `package.json` and a lockfile (a
 dependency change really can break anything), the hooks, `.gitattributes`, and
-`dashboard/**` — a top-level directory no lane rule names at all, which is a
+`dashboard/**` (removed, issue #12424) — a top-level directory no lane rule named at all, which is a
 separate question this row now makes visible rather than answering.
 
 ## Budget share per issue — the measurement, and what it does to ADR 0110's target
@@ -2327,19 +2300,7 @@ it coming, because the driver's budget guard logged `pct=n/a` on every pass: no
 budget was configured, so the percentage was missing (ADR 0109). A target with
 no denominator is not a loose target; it is not a measurement.
 
-**`bun run telemetry:budget`** is what makes the share visible:
-
-```bash
-bun run telemetry:budget                                   # last 7 days
-bun run telemetry:budget --allowance 1.08G                 # with a denominator
-bun run telemetry:budget --from 2026-08-28 --to 2026-09-05
-bun run telemetry:budget --issues 15                       # the costliest issues
-bun run telemetry:budget --json
-```
-
-It reads the same SQLite mirror `telemetry:context` and `telemetry:latency` do
-(`bun run telemetry:ingest` fills it) from the primary checkout, so it works
-unchanged from inside a worktree.
+`telemetry:budget` — Removed (issue #12424, ADR 0191 §9); the numbers below were measured while it existed.
 
 ### Two currencies, and why the report never blends them
 
@@ -2447,7 +2408,7 @@ budget share per issue — 2026-08-28 → 2026-09-05 (9d)
 **Attribution runs at SESSION level, not from `agent_runs`.** Under ADR 0110 a
 session IS an issue, and 87% of the cost is main-thread ($2093 main vs $314
 subagent over this window). `agent_runs.issue` — what the dashboard's issue
-table has always used — sees only the subagent remainder and would report an
+table used — sees only the subagent remainder and would report an
 eighth of an issue's cost as its cost. A session is attributed when its opening
 slash command names exactly ONE issue; naming several is the legacy
 `/process-gh-issues` batch shape, where no split between them is recoverable, so
@@ -2466,7 +2427,7 @@ The wider cohorts are printed so a reader can see whether the headline is an
 artifact of the narrow one. Here it is not: all three land between 0.74% and
 0.98%.
 
-Issue state comes from `issue_meta`, which `telemetry:ingest` now fills from
+Issue state comes from `issue_meta`, which `telemetry:ingest` (removed, issue #12424) filled from
 session commands as well as from subagent descriptions — before that widening
 only 20 of 57 `/next-ticket` issues had a row at all, and the closed cohort was
 14 issues instead of 49.
@@ -2505,7 +2466,7 @@ So the target this ADR carries from now on is the measured-supported pair:
   fewer turns, not cheaper ones — exactly as the latency finding concluded about
   the gate.
 
-Re-run `bun run telemetry:budget --allowance <units>` over a later window to say
+Re-running the budget report over a later window (`telemetry:budget`, removed in issue #12424) would have said
 whether that held. Note what the window total is NOT saying: 803.6M is **nine**
 days against a weekly allowance, so the comparable steady-state rate is the last
 seven days — 58% of the allowance under calibration A, 42% under B. That is a

@@ -104,7 +104,7 @@ Do **not** put `ready-for-agent` on the umbrella itself — it is a spec, not a 
 
 When unsure between opus and the default, prefer the default and note the ticket as one to watch — over-labeling opus erodes the cost win the routing exists for.
 
-**Stamp exactly one `area:*` label per ticket (GitHub tracker, where the repo defines them).** The family axis the telemetry dashboard aggregates spend by: `area:cards` / `area:mechanics` / `area:ui-ux` / `area:game-bot` / `area:limited-bot` / `area:workflow` / `area:monitoring` / `area:admin` / `area:docs`. The family says WHERE in the system, never why. A card needing a new seam/keyword is `mechanics`, not `cards`.
+**Stamp exactly one `area:*` label per ticket (GitHub tracker, where the repo defines them).** The family axis: `area:cards` / `area:mechanics` / `area:ui-ux` / `area:game-bot` / `area:limited-bot` / `area:workflow` / `area:monitoring` / `area:admin` / `area:docs`. The family says WHERE in the system, never why. A card needing a new seam/keyword is `mechanics`, not `cards`.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 

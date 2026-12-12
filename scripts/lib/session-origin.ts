@@ -19,12 +19,11 @@
  *      documents for the claim→pid join).
  *
  *   2. INFERRED — the transcript's own `entrypoint` field, read by
- *      `lib/live-activity.ts`: `sdk-cli` for a headless `claude -p`, which is
+ *      the transcript reader (removed with the dashboard, issue #12424): `sdk-cli` for a headless `claude -p`, which is
  *      the shape the driver launches, and `cli` for an interactive terminal.
  *      This is what answers for every session that started before the hook
  *      existed. It IS an inference — a `claude -p` typed by hand reads as
- *      headless — so the reading carries its `source` and the dashboard says
- *      which one it got.
+ *      headless — so the reading carries its `source`.
  *
  * Anything else reads `unknown`, never `interactive`: "we could not tell"
  * must not render as "a person did it". An unrecognised entrypoint (a future
@@ -42,7 +41,7 @@ import { readFileSync, statSync } from "node:fs";
 export const SESSION_ORIGINS = ["afk", "interactive", "unknown"] as const;
 export type SessionOrigin = (typeof SESSION_ORIGINS)[number];
 
-/** How an origin was arrived at — the dashboard renders the difference. */
+/** How an origin was arrived at — `source` records the difference. */
 export type OriginSource = "ledger" | "entrypoint" | "none";
 
 export interface OriginReading {
@@ -82,7 +81,7 @@ export function originLedgerPath(
  * Pure — takes the file's text, so the test needs no filesystem. A malformed
  * line is skipped, never thrown on: this journal is written by a shell hook
  * that can be killed mid-append, and a half-written last line must not cost
- * the dashboard every row before it.
+ * every row before it.
  */
 export function parseOriginLedger(text: string): Map<string, SessionOrigin> {
     const out = new Map<string, SessionOrigin>();

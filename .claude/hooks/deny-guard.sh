@@ -287,7 +287,7 @@ seg_has() {
 # server startup banner piped into a pager, which was never the failure §3
 # exists to catch.
 # ─────────────────────────────────────────────────────────────────────────────
-GATE_EXEMPT_SCRIPT_RE='^(cr|cr:check|findings|queue:plan|usage:window|telemetry:dash|cockpit|format|dev|preview)$'
+GATE_EXEMPT_SCRIPT_RE='^(cr|cr:check|findings|queue:plan|usage:window|format|dev|preview)$'
 
 # True when the given SEGMENT text reaches the gate runner.
 segment_reaches_gate() {
@@ -565,19 +565,17 @@ fi
 #
 # **The informational allowlist, seeded against `package.json` (verify with
 # `bun run <name>` before adding another):** `cr`, `cr:check`, `findings`,
-# `queue:plan`, `usage:window`, `telemetry:dash`, `cockpit`
-# (issue #5652: a server with no verdict, like `telemetry:dash`), `format`.
+# `queue:plan`, `usage:window`, `format`.
 # Nothing else — in particular `lint`,
-# `format:check`, `check:ts`, `check:index`, `check:stubs` and
-# `telemetry:ingest` stay DENIED: piping any of those hides a real failure
+# `format:check`, `check:ts`, `check:index` and `check:stubs`
+# stay DENIED: piping any of those hides a real failure
 # exactly like piping the gate does. The rule sorting these is NOT "writers
 # fail closed, readers are informational" — `format` below is a writer too
 # (`prettier --write`) and it stays allowlisted. The rule is **whether
 # anything downstream independently verifies the result or branches on the
-# exit code**: `telemetry:ingest` WRITES `telemetry.db` and nothing re-checks
-# that write afterward, so its own exit code is the only signal that it
-# happened correctly — piping it away is the same blind spot as piping the
-# gate. `format` (`prettier --write`, thousands of lines on a real run, `|
+# exit code**: a script that WRITES state nothing re-checks afterward has
+# its own exit code as the only signal that it happened correctly — piping it
+# away is the same blind spot as piping the gate. `format` (`prettier --write`, thousands of lines on a real run, `|
 # tail -5` a daily reflex) is safe to pipe for a different reason: nobody
 # branches on ITS exit code either way, and `check:all` re-verifies
 # formatting independently regardless of how this run went — the write is a

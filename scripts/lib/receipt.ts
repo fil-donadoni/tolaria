@@ -41,10 +41,9 @@
 // the `receipt-guard.sh` SubagentStop hook that minted the `missing` markers.
 // Nothing writes a receipt any more.
 //
-// This module survives because it is the READ path the
-// dashboard's batch section still runs on (→
-// `readReceiptsFromDir` / `newestBatchDir` / `RECEIPTS_ROOT`, rendered by
-// `dashboard/components/now/BatchSection.tsx`): receipts already on disk stay
+// This module survives as the READ path for receipts on disk
+// (`readReceiptsFromDir` / `newestBatchDir` / `RECEIPTS_ROOT`; the dashboard
+// that rendered them is gone): receipts already on disk stay
 // readable, and the surface degrades to "No batch has recorded receipts yet"
 // rather than breaking. `writeReceipt` stays with it on purpose — it is the
 // only sanctioned way to produce a well-formed receipt, so `receipt.test.ts`
@@ -954,7 +953,7 @@ function nowSeconds(): number {
 
 /**
  * The newest batch directory directly under `receiptsRoot`, by mtime — "the
- * current batch's receipts" the dashboard surfaces (#2519). Nothing
+ * current batch's receipts" (#2519). Nothing
  * indexes batches by recency elsewhere; the closest precedent
  * (the retired `loop-scorecard.ts`) read every batch dir for a window, which
  * is the wrong shape here (a scorecard aggregates history, this wants

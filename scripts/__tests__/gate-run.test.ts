@@ -929,7 +929,8 @@ describe("gate-run — a land retried under the same key keeps its earlier attem
      * `log` and `green` — so a failed `land` retried before anything read the
      * dir vanished, and `workflow:kpi`'s failed-land share counted only
      * survivors. The start now copies the attempt it overwrites into
-     * `attempts/<started>/`, which `telemetry-ingest` reads.
+     * `attempts/<started>/` (its reader, `telemetry-ingest`, was removed in
+     * issue #12424).
      */
     it("archives the overwritten attempt's command, started and log — and no green on a red one", async () => {
         fixtureScript("slow", 'echo "ATTEMPT-ONE"\nexit 1');

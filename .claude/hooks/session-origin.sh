@@ -52,8 +52,7 @@ fi
 # interactive session, and for a pass from before this field existed; both read
 # as "belongs to no run", which is what they are.
 #
-# `host` is the machine this session runs on: `telemetry:latency`'s
-# per-machine throughput row reads it (issue #5460).
+# `host` is the machine this session runs on (issue #5460).
 jq -nc \
     --argjson ts "$(date +%s)" \
     --arg session "$session" \

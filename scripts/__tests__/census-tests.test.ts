@@ -38,7 +38,7 @@ function walkingTests(): string[] {
 const declared = new Set(CENSUS_TESTS.map(({ test }) => test));
 
 describe("census-tests — every directory-walking test is declared or exempt (issue #5535)", () => {
-    it("classifies every plannable test file (convex/, src/, scripts/, dashboard/) that walks a directory or greps the tree", () => {
+    it("classifies every plannable test file (convex/, src/, scripts/) that walks a directory or greps the tree", () => {
         const unclassified = walkingTests().filter(
             (rel) => !declared.has(rel) && !(rel in CENSUS_WALK_EXEMPT)
         );

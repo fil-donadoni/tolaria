@@ -601,7 +601,7 @@ function freshDurationsDir(dir: string, tip: string): string {
 
 /**
  * Test timeout headroom (issue #5484), ADVISORY: seals the run's durations
- * for `telemetry:ingest` (`RUN_FILE`) and, when a test ran above
+ * (`RUN_FILE`) and, when a test ran above
  * `HEADROOM_THRESHOLD` of its `testTimeout`, ends the log with the
  * `headroom:` line. The verdict is decided from the steps' exits before and
  * after this, never from it — and this never throws.
