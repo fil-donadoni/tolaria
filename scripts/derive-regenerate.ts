@@ -19,8 +19,8 @@
  *      of a lane that never conflicts on them.
  *
  * `--no-refit` stops after step 2: the Batch Gate's cheap regeneration
- * (ADR 0191 §2, issue #12427), whose refit is the Bot job's and owed only
- * when the diff touches the Bot.
+ * (ADR 0191 §2), whose refit is the Bot job's and owed only when the diff
+ * touches the Bot.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

@@ -278,12 +278,10 @@ describe("admitGuards — seconds, the diff's own paths, the product", () => {
         ]);
     });
 
-    it("every row of the table can be admitted: measured within budget, guarding the product", () => {
-        for (const g of GUARD_TABLE) {
-            expect(g.protects, g.id).toBe("product");
-            expect(g.costS, g.id).toBeLessThanOrEqual(GUARD_BUDGET_S);
-            expect(g.measured, g.id).not.toBe("");
-        }
+    it("admits every row of the table for a diff touching what it reads", () => {
+        const { admitted, refused } = admitGuards(["convex/gre/state.ts"]);
+        expect(refused).toEqual([]);
+        expect(admitted.map((g) => g.id)).toEqual(GUARD_TABLE.map((g) => g.id));
     });
 });
 
