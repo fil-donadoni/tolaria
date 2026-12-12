@@ -931,9 +931,9 @@ describe("Soul Kiss (Aura +2/+2, hard cap 3/turn, CR 611.2a / 602.5)", () => {
         const source = { activationsThisTurn: { "soul-kiss-pump": 2 } };
         const source3 = { activationsThisTurn: { "soul-kiss-pump": 3 } };
         // 3rd activation (count 2 so far) is legal; 4th (count 3) is not.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         expect(ability.canActivate!(source as any, {} as any)).toBe(true);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         expect(ability.canActivate!(source3 as any, {} as any)).toBe(false);
     });
 

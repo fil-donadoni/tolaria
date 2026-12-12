@@ -335,7 +335,7 @@ describe("useControllerActions — Attack with all (design 2026-07-23)", () => {
 
         expect(
             (
-                calls.find((c) => c.ref === "declareAttackers")?.args as {
+                calls.find((c) => c.ref === "declareAttackers")!.args as {
                     attackerIds: string[];
                 }
             ).attackerIds

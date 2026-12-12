@@ -3744,7 +3744,7 @@ const OPPONENT_CAST_SPELL_THIS_TURN =
 export function trailingGateSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
-    return rule(TRAILING_GATE, (span, ctx) => {
+    return rule(TRAILING_GATE, (span, ctx): RuleResult<SentenceIR> => {
         const gated = span.match(OPPONENT_CAST_SPELL_THIS_TURN);
         if (gated === null) return inner.run(span, ctx);
         const parsed = inner.run(gated[1]!, ctx);

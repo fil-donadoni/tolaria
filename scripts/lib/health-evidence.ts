@@ -72,7 +72,7 @@ export function isEvidenceFor(
 export const EVIDENCE_MAX = 60_000;
 
 export function stripAnsi(output: string): string {
-    // eslint-disable-next-line no-control-regex -- stripping the ANSI colour codes
+    // oxlint-disable-next-line no-control-regex -- stripping the ANSI colour codes
     return output.replace(/\u001b\[[0-9;]*m/g, "");
 }
 

@@ -38,7 +38,6 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
-import type { CompiledClientAssets } from "./compiled-shards";
 import {
     COMPILED_SHARDS_MODULE,
     DEV_DICTIONARY_PATH,
@@ -58,6 +57,7 @@ import {
 import {
     PACKED_CORPUS_PATH,
     SHARD_DICTIONARY_PATH,
+    type CompiledClientAssets,
 } from "./compiled-asset-inputs";
 
 /** The assets cut from the committed inputs — memoised on the inputs, so a

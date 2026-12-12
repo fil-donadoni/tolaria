@@ -556,7 +556,7 @@ describe("the duration is optional HERE and read when printed", () => {
     function durationOf(card: ReturnType<typeof oracleCard>) {
         const ops = compiled(card).activatedAbilities?.[0]?.effects?.[0];
         const mode = (ops as { modes?: { effects?: unknown[] }[] }).modes?.[0];
-        return (mode?.effects?.[0] as { duration?: unknown }).duration;
+        return (mode!.effects![0] as { duration?: unknown }).duration;
     }
 
     it("emits no duration field when the line prints none", () => {

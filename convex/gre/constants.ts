@@ -373,7 +373,7 @@ function hybridPipsEqual(
     const aCounts = countsOf(a);
     const bCounts = countsOf(b);
     if (aCounts.size !== bCounts.size) return false;
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [key, count] of aCounts) {
         if (bCounts.get(key) !== count) return false;
     }
@@ -1253,7 +1253,7 @@ function producibleColorsFromAbilities(
                 // CR 106.7 — a nested `"producesType"` descriptor (a
                 // Reflecting Pool read by a Fellwar Stone) can yield {C};
                 // a colour read still drops it (CR 106.1a).
-                // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+                // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
                 for (const c of resolveManaColorSource(ability.manaColorSource))
                     if (counts(c)) colors.add(c);
             }

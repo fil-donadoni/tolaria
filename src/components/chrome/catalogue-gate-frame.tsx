@@ -16,6 +16,6 @@ export default function CatalogueGateFrame({
     const CatalogueGate = use(loadCatalogueGate());
     // One module-level component for the whole document (the memoised chunk's
     // default export), never one made per render — what the rule guards.
-    // eslint-disable-next-line react-hooks/static-components
+    // oxlint-disable-next-line react/static-components
     return <CatalogueGate mode={mode}>{children}</CatalogueGate>;
 }

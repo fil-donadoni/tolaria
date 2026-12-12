@@ -29046,7 +29046,7 @@ export function isPrintedManaCostOnly(
         (cost.X ?? 0) + restrictedXPipCount(cost);
     if (genericTotal(printed) !== genericTotal(paidCost)) return false;
     const keys = new Set(Object.keys(printed).concat(Object.keys(paidCost)));
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const key of keys) {
         if (key === "X" || parseRestrictedXCostKey(key)) continue;
         if ((printed[key] ?? 0) !== (paidCost[key] ?? 0)) return false;

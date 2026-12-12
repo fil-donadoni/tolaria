@@ -44,7 +44,7 @@ function lastRequest(
     return calls[calls.length - 1][1] as ManualVerbRequest;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 const asPlayer = (id: string) => ({ id }) as any;
 
 describe("manual pile actions (#2169)", () => {

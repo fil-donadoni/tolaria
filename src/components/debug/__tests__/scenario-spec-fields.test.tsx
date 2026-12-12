@@ -179,7 +179,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         fireEvent.click(control("companion used"));
         fireEvent.click(screen.getByText("Save to DB"));
 
-        const saved = (mutationCalls.at(-1)?.args as { spec: ScenarioSpec })
+        const saved = (mutationCalls.at(-1)!.args as { spec: ScenarioSpec })
             .spec;
         expect(saved.life).toEqual({ me: 4, opp: 17 });
         expect(saved.experience).toEqual({ me: 2 });
@@ -214,7 +214,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         );
         expect(fieldText(control("phase"))).toBe("FIRST_STRIKE_DAMAGE");
         fireEvent.click(screen.getByText("Update"));
-        const saved = (mutationCalls.at(-1)?.args as { spec: ScenarioSpec })
+        const saved = (mutationCalls.at(-1)!.args as { spec: ScenarioSpec })
             .spec;
         expect(saved.phase).toBe("FIRST_STRIKE_DAMAGE");
     });
@@ -236,7 +236,7 @@ describe("the scenario form renders every form-owned spec field", () => {
             />
         );
         fireEvent.click(screen.getByText("Update"));
-        const saved = (mutationCalls.at(-1)?.args as { spec: ScenarioSpec })
+        const saved = (mutationCalls.at(-1)!.args as { spec: ScenarioSpec })
             .spec;
         expect(saved.companion).toEqual({
             name: "Lurrus of the Dream-Den",
@@ -267,7 +267,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         });
         fireEvent.click(screen.getByText("Update"));
 
-        const saved = (mutationCalls.at(-1)?.args as { spec: ScenarioSpec })
+        const saved = (mutationCalls.at(-1)!.args as { spec: ScenarioSpec })
             .spec;
         expect(saved.rngSeed).toBeUndefined();
         // Only the emptied SEAT goes; the other side of the pair stays.

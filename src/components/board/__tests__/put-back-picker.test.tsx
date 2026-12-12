@@ -129,7 +129,7 @@ describe("PutBackPicker (Brainstorm put-back, CR 401.4)", () => {
             pendingChoices: putBackChoice(),
         });
         const onConfirm = (
-            pickerSpy.mock.calls.at(-1)?.[0] as {
+            pickerSpy.mock.calls.at(-1)![0] as {
                 onConfirm: (top: string[]) => Promise<void>;
             }
         ).onConfirm;

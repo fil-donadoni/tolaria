@@ -130,11 +130,11 @@ function simulateBlocks(
 
 /** `better` is at least as good as `worse` for the defender on every axis. */
 function weaklyDominates(better: CombatOutcome, worse: CombatOutcome): boolean {
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, counters] of worse.defenderAlive) {
         if (better.defenderAlive.get(id) !== counters) return false;
     }
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, counters] of better.attackingSideAlive) {
         if (worse.attackingSideAlive.get(id) !== counters) return false;
     }

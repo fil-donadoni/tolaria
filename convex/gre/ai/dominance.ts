@@ -1323,7 +1323,7 @@ function compareTapStatus(
     if (a.restJson !== b.restJson && !deepEqual(a.rest, b.rest)) return 0;
     let aBetter = false;
     let bBetter = false;
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, aTapped] of a.tapped) {
         const bTapped = b.tapped.get(id);
         if (bTapped === undefined) return 0;
@@ -2319,7 +2319,7 @@ export function deepEqual(a: unknown, b: unknown): boolean {
     const ao = a as Record<string, unknown>;
     const bo = b as Record<string, unknown>;
     const keys = new Set(Object.keys(ao).concat(Object.keys(bo)));
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const key of keys) {
         if (ao[key] === undefined && bo[key] === undefined) continue;
         if (!deepEqual(ao[key], bo[key])) return false;

@@ -638,7 +638,7 @@ export type IndexedCardName =
  *  A scan, run only on a name the index does not know. */
 function meldBackNameIn(name: string): IndexedCardName | undefined {
     const key = name.toLowerCase();
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, names] of chooseableById) {
         const hit = names.find((n) => n.toLowerCase() === key);
         if (hit !== undefined) return { kind: "meld-back", id, name: hit };

@@ -143,7 +143,7 @@ interface ReadyRow {
     oracleId: string;
     name: string;
     state: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque JSON passthrough, shaped like CompiledDefinition
+    // oxlint-disable-next-line typescript/no-explicit-any -- opaque JSON passthrough, shaped like CompiledDefinition
     definition?: Record<string, any>;
 }
 

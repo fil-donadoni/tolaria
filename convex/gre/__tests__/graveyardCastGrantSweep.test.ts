@@ -95,7 +95,6 @@ describe("graveyard-cast grant sweeps (issue #10755)", () => {
     it("the index holds every catalogue definition declaring one of the three grants", () => {
         const missing: string[] = [];
         let declaring = 0;
-        // eslint-disable-next-line no-restricted-syntax -- a generator, not an array (issue #10126)
         for (const def of catalogueDefinitions()) {
             if (
                 !def.graveyardPlayPermission &&

@@ -691,7 +691,7 @@ describe("planLaneRetry — the queue lane's one re-run (issue #5640)", () => {
 
     it("never retries a command that is not a vitest run", () => {
         expect(planLaneRetry("bun run check:ts", FAIL)).toBeNull();
-        expect(planLaneRetry("bunx eslint src", FAIL)).toBeNull();
+        expect(planLaneRetry("bunx oxlint src", FAIL)).toBeNull();
     });
 
     it("never re-runs a crashed or summary-less run: unrun files would go green", () => {

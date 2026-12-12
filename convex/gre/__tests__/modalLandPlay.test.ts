@@ -71,7 +71,7 @@ describe("modal back face — plain entersTapped (CR 614.1d / 712.12, issue #946
                 (c) => c.id === card.id
             );
             expect(slim?.types).toEqual(["Land"]);
-            expect((slim?.card as { id: string }).id).toBe(
+            expect((slim!.card as { id: string }).id).toBe(
                 modalBackFaceDefinitionId(SINK_INTO_STUPOR)
             );
             // CR 614.1d — "This land enters tapped."

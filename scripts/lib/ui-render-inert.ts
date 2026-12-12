@@ -61,7 +61,7 @@
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
-import * as ts from "typescript";
+import * as ts from "@typescript/typescript6";
 import { ORIGIN_BASE } from "./branches.ts";
 import { zeroContextLines } from "./ui-stylesheet-scope.ts";
 import {
