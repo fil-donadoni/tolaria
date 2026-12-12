@@ -9,11 +9,16 @@
 // Also flags a silent queue stall (issue #9065): a pr-gate / owner-merge
 // `startup_failure`, or a queued PR with no `trusted-author` status.
 //
+// Also publishes this host's Host Load Report (ADR 0156
+// Amendment X): a `HOST_LOAD_<MACHINE>` Actions variable; `--dry-run`
+// prints it, a failed sample writes nothing.
+//
 // Writes the tick to ~/.cache/tolaria/heartbeat/last.json (`bun run runner status`
 // prints it). Exits 1 when a read or a dispatch
 // failed, so the service manager's status shows it; otherwise 0.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpus, loadavg, platform } from "node:os";
 import { dirname } from "node:path";
 import { BASE_BRANCH } from "./lib/branches";
 import { deploymentSizes, WEDGE_THRESHOLD_MS } from "./lib/convex-wedge";
@@ -36,6 +41,20 @@ import {
     type RunFact,
     type WorkflowClock,
 } from "./lib/heartbeat";
+import {
+    classifyHostLoad,
+    encodeHostLoad,
+    hostLoadVariable,
+    isCandidate,
+    parseMemoryPressureFree,
+    parseMeminfo,
+    parsePressureLevel,
+    parsePs,
+    parsePsiSome60,
+    parseSwapUsage,
+    type HostFacts,
+    type HostLoadReport,
+} from "./lib/host-load";
 import { primaryCheckout } from "./lib/primary-checkout";
 
 const root = primaryCheckout();
@@ -162,6 +181,114 @@ function convexTick(): ConvexOutcome {
     };
 }
 
+function out(cmd: string, args: string[]): string {
+    const r = spawnSync(cmd, args, {
+        encoding: "utf8",
+        timeout: 30_000,
+        maxBuffer: 64 * 1024 * 1024,
+    });
+    if (r.status !== 0)
+        throw new Error(`${cmd} failed (${r.status ?? r.error?.message})`);
+    return r.stdout;
+}
+
+const need = <T>(v: T | null, what: string): T => {
+    if (v === null) throw new Error(`host load: cannot read ${what}`);
+    return v;
+};
+
+/** This host's memory facts. THROWS on any unreadable one, so a
+ *  failed sample writes nothing (never a fake zero). macOS and Linux only. */
+function hostFacts(): HostFacts {
+    const base = {
+        load1: Math.round(loadavg()[0] * 100) / 100,
+        ncpu: cpus().length,
+    };
+    if (platform() === "darwin") {
+        const level = need(
+            parsePressureLevel(
+                out("sysctl", ["-n", "kern.memorystatus_vm_pressure_level"])
+            ),
+            "kern.memorystatus_vm_pressure_level"
+        );
+        return {
+            ...base,
+            memFreePct: need(
+                parseMemoryPressureFree(out("memory_pressure", [])),
+                "memory_pressure"
+            ),
+            swapUsedPct: need(
+                parseSwapUsage(out("sysctl", ["-n", "vm.swapusage"])),
+                "vm.swapusage"
+            ),
+            pressure: { source: "level", level },
+        };
+    }
+    if (platform() === "linux") {
+        const mem = need(
+            parseMeminfo(readFileSync("/proc/meminfo", "utf8")),
+            "/proc/meminfo"
+        );
+        return {
+            ...base,
+            ...mem,
+            pressure: {
+                source: "psi",
+                some60: need(
+                    parsePsiSome60(
+                        readFileSync("/proc/pressure/memory", "utf8")
+                    ),
+                    "/proc/pressure/memory"
+                ),
+            },
+        };
+    }
+    throw new Error(`host load: unsupported platform ${platform()}`);
+}
+
+/** A process's working directory (`lsof`, macOS and Linux); undefined when it
+ *  is gone or unreadable, which leaves the row classified by ancestry alone. */
+function cwdOf(pid: number): string | undefined {
+    const r = spawnSync("lsof", ["-a", "-d", "cwd", "-p", String(pid), "-Fn"], {
+        encoding: "utf8",
+        timeout: 10_000,
+    });
+    return /^n(.+)$/m.exec(r.stdout ?? "")?.[1];
+}
+
+function sampleHostLoad(): HostLoadReport {
+    const facts = hostFacts();
+    const ps = parsePs(out("ps", ["-axo", "pid=,ppid=,command="])).map((r) =>
+        isCandidate(r.command) ? { ...r, cwd: cwdOf(r.pid) } : r
+    );
+    if (ps.length === 0) throw new Error("host load: empty process table");
+    return classifyHostLoad({ ps, facts, now: Date.now() });
+}
+
+/** One Actions variable per host, `HOST_LOAD_<MACHINE>`, overwritten in place
+ *  (a commit status per tick would crowd the health verdict off the tip's
+ *  first status page). Update first; a missing variable is created. */
+function publishHostLoad(report: HostLoadReport): void {
+    const name = hostLoadVariable(machineName());
+    const fields = [
+        "-f",
+        `name=${name}`,
+        "-f",
+        `value=${encodeHostLoad(report)}`,
+    ];
+    try {
+        gh([
+            "api",
+            "-X",
+            "PATCH",
+            `repos/${repo}/actions/variables/${name}`,
+            ...fields,
+        ]);
+    } catch {
+        gh(["api", "-X", "POST", `repos/${repo}/actions/variables`, ...fields]);
+    }
+}
+
 function readEnvText(dir: string): string {
     try {
         return readFileSync(`${dir}/.env.local`, "utf8");
@@ -197,6 +324,8 @@ const state = tick({
     },
     queueGateFacts,
     convexTick,
+    sampleHostLoad,
+    publishHostLoad,
     // No `--ref`: the default branch, as afk-pass.yml dispatches it.
     dispatchAfk: () =>
         void gh(["workflow", "run", "afk-dispatch.yml", "--repo", repo]),
@@ -227,7 +356,8 @@ process.exit(
         state.afkDispatch.error ||
         state.health.error ||
         state.queueGate?.error ||
-        state.queueGate?.flags.length
+        state.queueGate?.flags.length ||
+        state.hostLoad?.error
         ? 1
         : 0
 );
