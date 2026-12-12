@@ -87,8 +87,11 @@ describe("forcedChoiceAnswer — a reorder-only look (issue #11094)", () => {
 
     it("an order-top that sends cards to a second zone stays the generator's", () => {
         const { state } = midLook("Ponder");
-        const head = { ...state.pendingChoices![0]!, destination: "graveyard" };
-        expect(forcedChoiceAnswer(state, head as typeof head)).toBeNull();
+        const head = {
+            ...state.pendingChoices![0]!,
+            destination: "graveyard" as const,
+        };
+        expect(forcedChoiceAnswer(state, head)).toBeNull();
     });
 
     it("the walk answers Ponder's reorder and stops at the may-shuffle, a real decision", () => {
