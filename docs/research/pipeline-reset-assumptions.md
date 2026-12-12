@@ -24,7 +24,7 @@ branch, so the first runs could not be dispatches):
 | --- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | 1   | Local Convex backend with seeded data on a hosted Linux runner, browser logs in | **Yes.** Functions live **12–18 s** after `convex dev --local` starts; sign-in, lobby and board walked green 2/2 |
 | 2   | Mergify batches on the current plan                                             | **Yes, by the owner's reading of the plan page; not yet proven by Mergify** (§ 2)                                |
-| 3   | `check:ui --all` completes on Linux Chromium                                    | **Yes, in 21–22 min.** Two Floors differ from macOS, both explained; one more not measured on macOS (§ 3)        |
+| 3   | `check:ui --all` completes on Linux Chromium                                    | **Yes, in 21–22 min.** No Floor differs because of Linux; one real defect found (§ 3)                            |
 | 4   | Full suite after a refit, sharded, on hosted runners                            | **Yes, all green.** Wall **25–39 min at 4 shards**; 8 shards is no faster (§ 4)                                  |
 
 ## 1. A local Convex backend with seeded data on a hosted runner
@@ -79,18 +79,17 @@ Whole job, checkout to verdict: 24–26 min.
 Verdict: 439 PASS, 5 FAIL, 2 UNWALKED, 2 surfaces declared unwalked (issue
 #3506). Against the macOS walks of the same day:
 
-| Surface               | Linux (hosted)                                               | macOS                                                                                                                                                                                 | Cause                                                                                                                                                     |
-| --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deck-detail`         | UNWALKED: no deck heading                                    | PASS, 6 viewports (`ui-batch` [48779567671](https://github.com/fil-donadoni/tolaria/actions/runs/48779567671), `macbook-lane-1`)                                                      | **Data, not the platform.** The walk opens `/decks/mono-red-burn`, a `presetDecks` row the long-lived deployments carry; no seed writes it on a fresh one |
-| `deck-builder-basics` | UNWALKED: no basic-lands sheet                               | UNWALKED, same run                                                                                                                                                                    | **Not Linux:** unreachable on macOS too                                                                                                                   |
-| `dlg-card-search`     | FAIL, 5 viewports: `axeCritical 1` (`aria-valid-attr-value`) | **Not measured.** No `ui-batch` walk of the last 60 reached it; two hand walks on the MacBook failed before the first cell (load average 42–65, account creation past its 10 s limit) | An attribute value in the DOM, read by the same Playwright Chromium build on both platforms: most likely not the platform, unconfirmed                    |
+| Surface               | Linux (hosted)                                               | macOS                                                                                                                            | Cause                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deck-detail`         | UNWALKED: no deck heading                                    | PASS, 6 viewports (`ui-batch` [48779567671](https://github.com/fil-donadoni/tolaria/actions/runs/48779567671), `macbook-lane-1`) | **Data, not the platform.** The walk opens `/decks/mono-red-burn`, a `presetDecks` row the long-lived deployments carry; no seed writes it on a fresh one |
+| `deck-builder-basics` | UNWALKED: no basic-lands sheet                               | UNWALKED, same run                                                                                                               | **Not Linux:** unreachable on macOS too                                                                                                                   |
+| `dlg-card-search`     | FAIL, 5 viewports: `axeCritical 1` (`aria-valid-attr-value`) | FAIL, same 5 viewports, same rule (hand walk on the MacBook at `b0118693c`, 2026-12-12, load 3.2)                                | **A real defect, not the platform:** the search input's `aria-controls` names a list the overlay renders only with rows (issue #12459)                    |
 
-So no Floor is shown to differ because of Linux. Two findings for **issue
-#12435** (nightly walk): the walk's fresh deployment must seed what the
-surfaces open (`mono-red-burn`, or the surface moves to a slug `seed:preset`
-writes), and `dlg-card-search`'s axe finding is a real defect or a Linux one,
-to settle with `bun run check:ui --surface=dlg-card-search` on an idle
-MacBook.
+So no Floor differs because of Linux. One finding for **issue #12435**
+(nightly walk): the walk's fresh deployment must seed what the surfaces open
+(`mono-red-burn`, or the surface moves to a slug `seed:preset` writes).
+`dlg-card-search` fails on macOS too, a defect of the overlay filed as issue
+#12459.
 
 ## 4. The full suite on hosted runners, sharded
 
