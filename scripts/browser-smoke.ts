@@ -586,7 +586,8 @@ async function commandRow(page: Page): Promise<string> {
             buttons.map((b) => {
                 const text = (b.textContent ?? "").trim();
                 const aria = b.getAttribute("aria-label");
-                const off = b.hasAttribute("disabled") ? " (disabled)" : "";
+                const off =
+                    b.getAttribute("disabled") !== null ? " (disabled)" : "";
                 return `${text || aria || "?"}${off}`;
             })
         )
