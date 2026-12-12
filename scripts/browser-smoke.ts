@@ -578,20 +578,28 @@ async function until(
 /** The controller's buttons as the player sees them — label, aria-label,
  *  disabled — for a red that has to say what the board offered. */
 async function commandRow(page: Page): Promise<string> {
-    const rows = await page
+    // Read through Playwright's own handles, never a page function: the
+    // scripts' type-check carries no DOM library to type its elements.
+    const buttons = await page
         .locator(
             "[data-controller-pod] button, [data-controller-command-row] button, [data-controller-landscape-strip] button"
         )
-        .evaluateAll((buttons) =>
-            buttons.map((b) => {
-                const text = (b.textContent ?? "").trim();
-                const aria = b.getAttribute("aria-label");
-                const off =
-                    b.getAttribute("disabled") !== null ? " (disabled)" : "";
-                return `${text || aria || "?"}${off}`;
-            })
-        )
-        .catch(() => [] as string[]);
+        .all()
+        .catch(() => []);
+    const rows: string[] = [];
+    for (const button of buttons) {
+        const read = { timeout: 1_000 };
+        const text = (
+            (await button.textContent(read).catch(() => null)) ?? ""
+        ).trim();
+        const aria = await button
+            .getAttribute("aria-label", read)
+            .catch(() => null);
+        const off = (await button.isDisabled(read).catch(() => false))
+            ? " (disabled)"
+            : "";
+        rows.push(`${text || aria || "?"}${off}`);
+    }
     return rows.length > 0 ? rows.join(" | ") : "no command row";
 }
 
