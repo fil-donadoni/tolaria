@@ -32,7 +32,7 @@ const ANNOUNCEMENT_KEYS = [
 
 /** A main phase where `me` bolted the opponent and cast a Walking Ballista
  *  for X = 1, both resolved, with an empty hand. The Ballista's mana value on
- *  the battlefield is 0 (CR 107.3), so the Bolt in the graveyard is the top
+ *  the battlefield is 0 (CR 107.3m), so the Bolt in the graveyard is the top
  *  of the curve the three-land base is developing toward. */
 function resolvedSpellsBoard(): { state: GameState; botId: string } {
     const state = buildBladeState({
