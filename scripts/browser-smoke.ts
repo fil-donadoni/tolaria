@@ -92,8 +92,10 @@ const STEP_TIMEOUT = 8_000;
 const SIGN_IN_TIMEOUT = 30_000;
 const START_TIMEOUT = 30_000;
 const BOARD_TIMEOUT = 60_000;
-/** The player's own turn, priority with them, Pass Turn enabled. */
-const OWN_TURN_TIMEOUT = 60_000;
+/** The player's own turn with priority. When the Bot won the toss this
+ *  waits out the Bot's whole first turn, each of its decisions a search:
+ *  15–50 s measured at load ~35 (2026-12-12). */
+const OWN_TURN_TIMEOUT = 90_000;
 /** The server took the player's move: the state version moved. */
 const MOVE_TIMEOUT = 15_000;
 /** The Bot's seat passed: the turn reached it. Far under the server's
@@ -497,6 +499,9 @@ interface TurnView {
     phase: string;
     activePlayerId: string;
     owed: readonly string[];
+    /** What the owed seat is asked for (`ExpectedInput["kind"]`). */
+    expected: string;
+    priorityPlayerId: string;
     gameOver: boolean;
 }
 
@@ -508,6 +513,8 @@ async function readTurn(seats: Seats): Promise<TurnView | null> {
             seq: number;
             phase: string;
             owedPlayerIds?: string[];
+            expectedInputKind?: string;
+            priorityPlayerId?: string;
             gameOver?: boolean;
         } | null>,
         seats.client.query(anyApi.game.getPublicState, {
@@ -522,6 +529,8 @@ async function readTurn(seats: Seats): Promise<TurnView | null> {
         phase: tick.phase,
         activePlayerId: view.activePlayerId,
         owed: tick.owedPlayerIds ?? [],
+        expected: tick.expectedInputKind ?? "none",
+        priorityPlayerId: tick.priorityPlayerId ?? "none",
         gameOver: tick.gameOver === true,
     };
 }
@@ -531,7 +540,7 @@ function describe(seats: Seats, v: TurnView | null): string {
     if (!v) return "no state read";
     const who = (id: string) =>
         id === seats.player ? "player" : id === seats.bot ? "Bot" : id;
-    return `seq ${v.seq}, turn ${v.turn} (${who(v.activePlayerId)}'s), ${v.phase}, owed: ${v.owed.map(who).join(", ") || "none"}`;
+    return `seq ${v.seq}, turn ${v.turn} (${who(v.activePlayerId)}'s), ${v.phase}, owed: ${v.owed.map(who).join(", ") || "none"} (${v.expected}), priority: ${who(v.priorityPlayerId)}`;
 }
 
 /** Poll until `done` holds, at most `timeoutMs`; a miss names the last
