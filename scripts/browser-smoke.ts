@@ -29,8 +29,9 @@
  *
  * Proofs of failure (issue #12426): deleting the sign-in call in
  * `src/components/auth/auth-form.tsx` reds the log-in step; the vs-AI driver
- * never seeing its seat owed (`src/hooks/useVsAiDriver.ts`) reds the Bot's
- * answer. `catalogue: "game"` → `"whole"` on the game route
+ * never seeing its seat owed (`botOwesInput`, `src/hooks/useVsAiDriver.ts`)
+ * reds the Bot's game at its board — the Bot never keeps its opening hand,
+ * its first answer. `catalogue: "game"` → `"whole"` on the game route
  * (`src/router.tsx`) reds both download lines (issue #5618).
  *
  * Needs the local deployment (`bun run convex:ensure`), seeded with the
@@ -85,7 +86,7 @@ import {
     confirmSetupStep,
     currentSetupStep,
 } from "./ui-gate/surfaces";
-import { classifyWalkFailure } from "./ui-gate/infra-verdict";
+import { classifyWalkFailure, standingVerdict } from "./ui-gate/infra-verdict";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STEP_TIMEOUT = 8_000;
@@ -109,6 +110,11 @@ const QUIET_MS = 5_000;
  *  never settles — the tree's fault, never waited out. */
 const SETTLE_DEADLINE_MS = 60_000;
 const POLL_MS = 250;
+/** At or over this 1-minute load average the machine is busy: `check:ui`'s
+ *  threshold, the CPU count unless `TOLARIA_UI_GATE_LOAD_THRESHOLD` says
+ *  otherwise (`scripts/ui-gate/index.ts`). */
+const LOAD_THRESHOLD =
+    Number(process.env.TOLARIA_UI_GATE_LOAD_THRESHOLD) || os.cpus().length;
 /** Console errors printed under a red step. */
 const CONSOLE_LINES = 20;
 
@@ -171,11 +177,12 @@ class ConsoleErrors {
  * Run one step: print its time, and turn a step that throws or outlives
  * `timeoutMs` into a red naming the step, with the console errors the page
  * logged during it. An environment failure (`FatalError`) passes through; so
- * does a step the DEPLOYMENT failed under — a function past its limit or a
- * server error, `check:ui`'s own `deployment` signature
- * (`classifyWalkFailure`, `ui-gate/infra-verdict.ts`) read off the step's
- * console alone: the local backend runs the primary checkout's functions,
- * never this tree's, and times them out at load (issue #6081).
+ * does a step the DEPLOYMENT failed under on a BUSY machine — a function past
+ * its limit or a server error, `check:ui`'s own `deployment` signature read
+ * off the step's console alone, judged by `check:ui`'s own load rule
+ * (`classifyWalkFailure`, `standingVerdict`, `ui-gate/infra-verdict.ts`). On
+ * a quiet machine a server error can be the tree's own function throwing —
+ * `release` serves the tree under test — so it stays red.
  */
 async function step<T>(
     name: string,
@@ -212,9 +219,13 @@ async function step<T>(
             message: "",
             consoleErrors: lines,
         });
-        if (byConsole.kind === "INFRA") {
+        const load = os.loadavg()[0];
+        if (
+            byConsole.kind === "INFRA" &&
+            standingVerdict(load, { loadThreshold: LOAD_THRESHOLD }) === "INFRA"
+        ) {
             throw new FatalError(
-                `the deployment failed under the step (${byConsole.signature}): ${what}`
+                `the deployment failed under the step (${byConsole.signature}, load ${load.toFixed(1)}): ${what}`
             );
         }
         throw new TreeFailure(what);

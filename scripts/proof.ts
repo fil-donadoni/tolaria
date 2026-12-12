@@ -17,7 +17,7 @@
  *
  * The test runs as `bunx vitest run <path> --passWithNoTests`: a filter that
  * matches nothing exits 0, so it reads as "does not guard", never as a red.
- * A `.ts` script that is not a test file is a guard in its own right — the
+ * A `scripts/*.ts` that is not a test file is a guard in its own right — the
  * browser smoke, `scripts/browser-smoke.ts` (issue #12426) — and runs as
  * `bun <path>`, its exit code the verdict (`testArgv`).
  * Exit 0 = receipt printed, 1 = refused (one line naming why), 2 = usage.
@@ -73,11 +73,12 @@ export function parseProofArgs(argv: readonly string[]): ProofArgs | null {
     };
 }
 
-/** The argv that runs `test`: a `.ts` script that is not a `*.test.ts(x)`
- *  file runs under `bun`; a test file, a directory or a filter under
- *  vitest. */
+/** The argv that runs `test`: a `.ts` script under `scripts/` that is not a
+ *  `*.test.ts` file runs under `bun`; anything else — a test file, a
+ *  directory, a filter, a source module (which must never be executed for
+ *  its side effects) — under vitest. */
 export function testArgv(test: string): string[] {
-    return /\.ts$/.test(test) && !/\.test\.tsx?$/.test(test)
+    return /^(?:\.\/)?scripts\/.*\.ts$/.test(test) && !/\.test\.ts$/.test(test)
         ? ["bun", test]
         : ["bunx", "vitest", "run", test, "--passWithNoTests"];
 }

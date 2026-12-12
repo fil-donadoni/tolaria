@@ -186,7 +186,7 @@ function scriptOf(step: string | undefined): string {
 }
 
 /** The scripts that drive a browser against the deployment: the browser
- *  smoke (issue #12426), which measures each game's card-data download on
+ *  smoke, which measures each game's card-data download on
  *  the way (issue #5618). It speaks `check:ui`'s exit contract —
  *  0 pass, 1 red, `WALK_FATAL_EXIT` / `DEPLOYMENT_DOWN_EXIT` the run could not
  *  measure — and runs only at `release`, off the heavy mutex, after the

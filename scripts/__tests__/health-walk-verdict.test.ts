@@ -2,8 +2,7 @@
 // is INFRA, never RED; one the tree failed is RED (the probation retired,
 // issue #5378); and the browser steps are cut away from the offline gates so
 // they run off the heavy mutex. `walkRunVerdict` reads `check:ui`'s receipt
-// shape, which `smoke:browser` — since issue #6143 the one browser
-// step — shares.
+// shape, which `smoke:browser` — the one browser step — shares.
 import { describe, expect, it } from "vitest";
 import { DEPLOYMENT_DOWN_EXIT } from "../lib/convex-reachable";
 import { healthRunInFlight } from "../lib/health-gate-skip";

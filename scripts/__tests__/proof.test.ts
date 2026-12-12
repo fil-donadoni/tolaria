@@ -186,12 +186,14 @@ describe("parseProofArgs", () => {
 });
 
 describe("testArgv — what runs the guard (issue #12426)", () => {
-    it("a test file, a directory or a filter runs under vitest", () => {
+    it("a test file, a directory, a filter or a source module runs under vitest", () => {
         for (const test of [
             "scripts/__tests__/proof.test.ts",
             "src/components/__tests__/x.test.tsx",
             "scripts/__tests__",
             "convex/gre/__tests__/combat",
+            "src/lib/matchSetup.ts",
+            "convex/gre/phases.ts",
         ])
             expect(testArgv(test), test).toEqual([
                 "bunx",
@@ -203,10 +205,11 @@ describe("testArgv — what runs the guard (issue #12426)", () => {
     });
 
     it("a script that is not a test file is the guard itself: bun runs it", () => {
-        expect(testArgv("scripts/browser-smoke.ts")).toEqual([
-            "bun",
+        for (const script of [
             "scripts/browser-smoke.ts",
-        ]);
+            "./scripts/browser-smoke.ts",
+        ])
+            expect(testArgv(script), script).toEqual(["bun", script]);
     });
 });
 
