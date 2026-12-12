@@ -195,6 +195,17 @@ export function buildSpeedIncreaseStackItem(
     };
 }
 
+/** CR 107.3m — whether the firing batch is `self` entering the battlefield:
+ *  the one trigger whose X is the X of the spell that became it. */
+function entersAsSelf(self: CardInstanceState, events: GameEvent[]): boolean {
+    for (let i = 0; i < events.length; i++) {
+        const event = events[i];
+        if (event.type === "PERMANENT_ENTERED" && event.instanceId === self.id)
+            return true;
+    }
+    return false;
+}
+
 /** Builds a StackItem representing a triggered ability on the stack.
  *  `events` is the firing batch (always at least one member); the first member
  *  rides `triggerEvent` for the singular-event paths, and — for a
@@ -230,6 +241,16 @@ export function buildTriggerItem(
         // trigger against a target that was never its own. Targeted triggers
         // set their own `targets` after this builder runs.
         targets: undefined,
+        // CR 107.3m — "if an object's enters-the-battlefield triggered ability
+        // … refers to X, and the spell that became that object as it resolved
+        // had a value of X chosen …, the value of X for that ability is the
+        // same as the value of X for that spell, although the value of X for
+        // that permanent is 0." So the X of the permanent's OWN enter trigger
+        // is the spell's, read off the typed `chosenXOnCast` snapshot (the
+        // spell's raw `chosenX` does not ride the object off the stack,
+        // `stripSpellAnnouncement`), and every other trigger it puts on the
+        // stack has none.
+        chosenX: entersAsSelf(self, events) ? self.chosenXOnCast : undefined,
         // CR 603.3c / 700.2b (issue #2461) — the SAME stale-spread hazard for
         // the MODE. A battlefield permanent legitimately carries an
         // instance-level `chosenModeId` (its own modal cast:
