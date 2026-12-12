@@ -17,6 +17,9 @@
  *
  * The test runs as `bunx vitest run <path> --passWithNoTests`: a filter that
  * matches nothing exits 0, so it reads as "does not guard", never as a red.
+ * A `scripts/*.ts` that is not a test file is a guard in its own right — the
+ * browser smoke, `scripts/browser-smoke.ts` (issue #12426) — and runs as
+ * `bun <path>`, its exit code the verdict (`testArgv`).
  * Exit 0 = receipt printed, 1 = refused (one line naming why), 2 = usage.
  */
 import { spawnSync } from "node:child_process";
@@ -68,6 +71,16 @@ export function parseProofArgs(argv: readonly string[]): ProofArgs | null {
         replacement: flag("--with") ?? "",
         test,
     };
+}
+
+/** The argv that runs `test`: a `.ts` script under `scripts/` that is not a
+ *  `*.test.ts` file runs under `bun`; anything else — a test file, a
+ *  directory, a filter, a source module (which must never be executed for
+ *  its side effects) — under vitest. */
+export function testArgv(test: string): string[] {
+    return /^(?:\.\/)?scripts\/.*\.ts$/.test(test) && !/\.test\.ts$/.test(test)
+        ? ["bun", test]
+        : ["bunx", "vitest", "run", test, "--passWithNoTests"];
 }
 
 function count(text: string, pattern: string): number {
@@ -172,12 +185,14 @@ function realDeps(cwd: string): ProofDeps {
         },
         read: (p) => readFileSync(resolve(cwd, p), "utf8"),
         write: (p, text) => writeFileSync(resolve(cwd, p), text),
-        runTest: (test) =>
-            spawnSync("bunx", ["vitest", "run", test, "--passWithNoTests"], {
+        runTest: (test) => {
+            const [cmd, ...rest] = testArgv(test);
+            return spawnSync(cmd, rest, {
                 cwd,
                 stdio: "inherit",
                 timeout: TEST_TIMEOUT_MS,
-            }).status,
+            }).status;
+        },
         log: console.log,
     };
 }

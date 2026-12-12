@@ -71,7 +71,7 @@ export const DEFAULT_LIVENESS_MS = 60_000;
  * The full gate, in series, stopping at the first red — the name of the
  * failing entry is what the RED verdict records as `failedStep`.
  *
- * `check:game-download` (issue #5618) is the one step that is not offline: it
+ * `smoke:browser` (issue #12426) is the one step that is not offline: it
  * needs the local deployment and a browser, which is why it is not in
  * `check:all`. It is LAST, after every offline verdict, and it is a RELEASE
  * step: `bun run release` (`--release`) runs it, batch health never does
@@ -122,7 +122,7 @@ export const HEALTH_SCRIPTS: readonly string[] = [
     "check:issue-log-comments",
     "check:duplicate-test-blocks",
     "test",
-    "check:game-download",
+    "smoke:browser",
 ];
 
 /**
@@ -142,15 +142,17 @@ export const LANE_COST_BUDGET_S = 10;
 export const HEALTH_ONLY_GUARDS: Readonly<
     Record<string, { measuredCostS: number; measured: string }>
 > = {
-    // A game's card-data download on a production build (issue #5618): a
-    // `vite build`, then a Solo and a Bot game in Chromium against the
-    // deployment — a browser step (`isBrowserStep`), offline `check:lane`
-    // cannot run it. `release` runs it (`--release`), never batch health: a
-    // regression waits on the base for the next release.
-    "check:game-download": {
-        measuredCostS: 34,
+    // The browser smoke (issue #12426, ADR 0191 §2): a `vite build`, then a
+    // Solo and a Bot game in Chromium against the deployment — log in, Start
+    // match, the board, one move, the Bot's answer — each game's card-data
+    // download measured on the way (issue #5618). A browser step
+    // (`isBrowserStep`), offline `check:lane` cannot run it. `release` runs it
+    // (`--release`), never batch health: a regression waits on the base for
+    // the next release.
+    "smoke:browser": {
+        measuredCostS: 149,
         measured:
-            "`bun run check:game-download` 28–35 s at load ~2 (2026-10-18; build 12 s, two games)",
+            "`bun run smoke:browser` 149 s at load ~29 (2026-12-12; build 42 s, two games, one move and the Bot's answer)",
     },
     // The client bundle build (ADR 0154 §3, issue #5464): a full `vite build`
     // every lane paid for the duplicate-import class, now health's

@@ -9,7 +9,7 @@
  * `check:gaps`, the Coverage Invariant `check:targets`, the test-suite
  * hygiene census `check:test-hygiene`, all three test suites, and — under
  * `--release`, which `release` passes, and only then — the browser step
- * `check:game-download`: a batch run owes none (issue #5378)) against the
+ * `smoke:browser`: a batch run owes none (issue #5378)) against the
  * merged tip, in a throwaway worktree. No run walks `check:ui --all` (issue
  * #6143): the every-surface walk is a command the owner runs by hand. It
  * leaves a durable verdict in `.claude/telemetry/health/`:
@@ -1054,7 +1054,7 @@ function finishGreen(
 }
 
 /**
- * The release-only browser steps (`check:game-download`, issue #6143), in
+ * The release-only browser steps (`smoke:browser`, issue #6143), in
  * their own worktree at the tip the offline gates proved, with no heavy-mutex
  * hold (issue #4962): each takes the browser lane itself. The verdict they
  * write is the run's ONE record — the offline half is already green when

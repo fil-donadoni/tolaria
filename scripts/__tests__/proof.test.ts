@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parseProofArgs, runProof, type ProofDeps } from "../proof";
+import { parseProofArgs, runProof, testArgv, type ProofDeps } from "../proof";
 import { scrubGitRepoEnv } from "../lib/git-repo-env";
 import {
     formatReceipt,
@@ -182,6 +182,34 @@ describe("parseProofArgs", () => {
             parseProofArgs(["--break", "a.ts", "--test", "t.ts"])
         ).toBeNull();
         expect(parseProofArgs(["--break", "a.ts:x"])).toBeNull();
+    });
+});
+
+describe("testArgv — what runs the guard (issue #12426)", () => {
+    it("a test file, a directory, a filter or a source module runs under vitest", () => {
+        for (const test of [
+            "scripts/__tests__/proof.test.ts",
+            "src/components/__tests__/x.test.tsx",
+            "scripts/__tests__",
+            "convex/gre/__tests__/combat",
+            "src/lib/matchSetup.ts",
+            "convex/gre/phases.ts",
+        ])
+            expect(testArgv(test), test).toEqual([
+                "bunx",
+                "vitest",
+                "run",
+                test,
+                "--passWithNoTests",
+            ]);
+    });
+
+    it("a script that is not a test file is the guard itself: bun runs it", () => {
+        for (const script of [
+            "scripts/browser-smoke.ts",
+            "./scripts/browser-smoke.ts",
+        ])
+            expect(testArgv(script), script).toEqual(["bun", script]);
     });
 });
 

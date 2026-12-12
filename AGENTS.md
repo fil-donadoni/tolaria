@@ -249,7 +249,7 @@ over two machines); the rest is batch health's.
   guards; an unreachable test is health's (ADR 0154 overturns ADR 0104).
 - **Guard tier = measured cost** (issue #4963): ≤ 10 s → lane (admitted by
   diff: `check:gaps`/`check:targets`/`check:test-hygiene`); above →
-  `HEALTH_ONLY_GUARDS` with its cost (`check:game-download`, bot fast lane =
+  `HEALTH_ONLY_GUARDS` with its cost (`smoke:browser`, bot fast lane =
   `test:bot`, `check:bundle`). A new guard's PR states its cost.
 - **`check:all` VERIFIES formatting**, never repairs: drift → `bun run format`,
   re-run (#1807).

@@ -120,7 +120,7 @@ not expect: only `delay` ones (NetworkManager, UPower, Omarchy's lock).
 
 ## Convex on the Huawei
 
-The Convex preflight of a health run that owes `check:game-download`, and any
+The Convex preflight of a health run that owes `smoke:browser`, and any
 `check:ui` walk run by hand there, sign in against a deployment on the Huawei
 (topology B', ADR 0154), so it runs there too, as a systemd **user** unit, and
 never depends on the MacBook (issue #5468). Scenario seeds stay on the
