@@ -372,6 +372,14 @@ export function reachIndex(
     return { tests, importsOf };
 }
 
+/** The node ids one changed path seeds: itself, its extension-less key (a
+ *  deletion) and its file name (a literal that names it). The one seeding
+ *  rule `relatedTests` and the Batch Gate's one-hop walk share
+ *  (`lib/gate-plan.ts`). */
+export function changeSeeds(p: string): string[] {
+    return [p, moduleKey(p), nameNode(path.posix.basename(p))];
+}
+
 /** The tests in `index` the `changed` (repo-relative) paths reach, per
  *  project. A changed path seeds itself, its extension-less key (a deletion)
  *  and its file name (a literal that names it). A declared census whose
@@ -405,11 +413,7 @@ function byProject<P extends string>(
     census: readonly CensusTest[],
     out: Record<P, string[]>
 ): Record<P, string[]> {
-    const seeds = changed.flatMap((p) => [
-        p,
-        moduleKey(p),
-        nameNode(path.posix.basename(p)),
-    ]);
+    const seeds = changed.flatMap(changeSeeds);
     const reached = new Set(
         reverseReach([...index.tests.keys()], index.importsOf, seeds)
     );
