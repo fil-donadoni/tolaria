@@ -22,6 +22,10 @@
 //            `claude` CLI it is drawn from the subscription, not billed)
 //   lower    turns each answer into an entry (the engine half)
 //   report   counts, usage, and the owner's reading sample
+//   paired   the Playbook in real games: the focus deck's
+//            games, each played without the Playbook and with it; the
+//            decisions it moved become the selection for render and judge
+//   paired-report  the paired round's aggregates and the owner's file
 import { spawn } from "node:child_process";
 import {
     appendFileSync,
@@ -92,6 +96,17 @@ import {
 } from "../src/lib/ai/selfplay/syntheticPositions";
 import { playbookSideOfGame } from "../convex/gre/ai/playbook/split";
 import { CLASS_OF_MOVE_KIND } from "../convex/gre/ai/verdicts/coverage";
+import { parseReviewFile } from "../convex/playbookReviewFile";
+import {
+    formatPairedReport,
+    isTimeout,
+    modelCall,
+    movedDecisions,
+    ownerCall,
+    pairedOwnerSample,
+    type JudgedMoved,
+    type PairedLine,
+} from "./lib/playbook-synthetic-paired";
 
 const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/playbook-synthetic.spec.ts";
 const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
@@ -410,6 +425,230 @@ function planOpeningHands(
     console.log(lines.join("\n"));
 }
 
+/** The paired games' directory (issue #12396). */
+const PAIRED_DIR = "paired";
+
+/** Every line `paired` wrote: the games of both arms, and the with arm's
+ *  moved positions. */
+function readPaired(run: string): {
+    lines: PairedLine[];
+    positions: SampledRow["position"][];
+} {
+    const dir = join(run, PAIRED_DIR);
+    const lines: PairedLine[] = [];
+    const positions: SampledRow["position"][] = [];
+    if (!existsSync(dir)) return { lines, positions };
+    for (const f of readdirSync(dir)
+        .filter((f) => /^game-\d+\.(with|without)\.jsonl$/.test(f))
+        .sort()) {
+        for (const line of readJsonLines<
+            { paired: PairedLine } | { position: SampledRow["position"] }
+        >(join(dir, f))) {
+            if ("paired" in line) lines.push(line.paired);
+            else positions.push(line.position);
+        }
+    }
+    return { lines, positions };
+}
+
+/** `paired` (issue #12396): the focus deck's games against its whole pool,
+ *  each played twice on its seed — without the Playbook and with it — one
+ *  process per game and arm. The with arm's moved decisions become the
+ *  run's selection, mapped to the Deck Primer, for `render` and `judge`. */
+async function runPaired(
+    root: string,
+    run: string,
+    args: ReturnType<typeof parsePlaybookSyntheticArgs>
+): Promise<void> {
+    const store = resolve(args.store as string);
+    const calibration = resolve(
+        args.calibration ?? store.replace(/\.jsonl$/, ".calibration.json")
+    );
+    const primer = resolve(args.primer as string);
+    for (const [flag, file] of [
+        ["--store", store],
+        ["--calibration", calibration],
+        ["--primer", primer],
+    ]) {
+        if (!existsSync(file)) throw new Error(`${flag} ${file}: no such file`);
+    }
+    const { decks, left } = population(root);
+    const focus = focusDeck(decks, left, args.focus) as SeatedDeck;
+    const games = planFocusedGames(focus, decks, {
+        games: args.games,
+        seed: args.seed,
+        iterations: args.iterations,
+    });
+    const dir = join(run, PAIRED_DIR);
+    mkdirSync(dir, { recursive: true });
+    const workers = Math.max(1, Math.min(args.workers, games.length * 2));
+    console.log(
+        `playbook:synthetic paired — ${focus.id} against its ${focus.pool} pool, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout}s a game; store ${store} → ${run}`
+    );
+    let failed = 0;
+    let finished = 0;
+    const jobs = games.flatMap((game, k) =>
+        (["without", "with"] as const).map((arm) => async () => {
+            const stem = join(dir, `game-${String(k).padStart(5, "0")}.${arm}`);
+            const out = `${stem}.jsonl`;
+            const text = JSON.stringify([game]);
+            if (existsSync(out) && statSync(out).size > 0) {
+                if (readFileSync(`${stem}.json`, "utf8") !== text) {
+                    throw new Error(
+                        `${stem}.json is another plan's game — use a fresh --run for a different seed, budget or population`
+                    );
+                }
+                return;
+            }
+            writeFileSync(`${stem}.json`, text);
+            const gameId = syntheticGameIdOf(game);
+            const side = playbookSideOfGame(gameId);
+            if (side === "exam") {
+                // Never played: the worker would only say so.
+                writeFileSync(
+                    out,
+                    JSON.stringify({
+                        paired: {
+                            gameId,
+                            arm,
+                            side,
+                            reason: "exam-side",
+                            focus: focus.id,
+                            decisions: [],
+                        },
+                    }) + "\n"
+                );
+                return;
+            }
+            const code = await runProcess(
+                root,
+                ["bun", WORKER, `${stem}.json`, out],
+                {
+                    PLAYBOOK_PAIRED_ARM: arm,
+                    PLAYBOOK_PAIRED_FOCUS: focus.id,
+                    PLAYBOOK_PAIRED_STORE: store,
+                    PLAYBOOK_PAIRED_CALIBRATION: calibration,
+                },
+                `${stem}.log`,
+                args.gameTimeout * 1000
+            );
+            if (code === TIMED_OUT) {
+                writeFileSync(
+                    out,
+                    JSON.stringify({
+                        paired: { gameId, arm, side, reason: "timeout" },
+                    }) + "\n"
+                );
+            } else if (code !== 0) {
+                failed++;
+                rmSync(out, { force: true });
+            }
+            if (++finished % 10 === 0) {
+                console.log(`  ${finished} game-arms played`);
+            }
+        })
+    );
+    await pool(jobs, workers);
+    const { lines, positions } = readPaired(run);
+    writeFileSync(
+        join(run, "selection.jsonl"),
+        positions.map((position) => JSON.stringify({ position })).join("\n") +
+            (positions.length > 0 ? "\n" : "")
+    );
+    writeFileSync(
+        join(run, GUIDANCE_MAP_FILE),
+        JSON.stringify(mulliganGuidanceMap(positions, primer), null, 2) + "\n"
+    );
+    const moved = movedDecisions(lines).length;
+    console.log(
+        `  ${lines.length} game-arms written (${lines.filter((l) => isTimeout(l)).length} timed out, ${lines.filter((l) => l.side === "exam").length} exam-side); ${moved} moved decisions, ${positions.length} lowered → ${join(run, "selection.jsonl")}`
+    );
+    if (failed > 0) {
+        throw new Error(
+            `${failed} game process(es) failed — logs ${join(dir, "*.log")}; re-run to retry them`
+        );
+    }
+}
+
+/** `paired-report` (issue #12396): the aggregates, read with the model's
+ *  answers and, once ruled, the owner's; and the owner's reading file. */
+function pairedReport(
+    run: string,
+    args: ReturnType<typeof parsePlaybookSyntheticArgs>
+): void {
+    const { lines } = readPaired(run);
+    const moved = movedDecisions(lines);
+    const judgedFile = join(run, "judged.jsonl");
+    const answers = new Map(
+        (existsSync(judgedFile) ? readJsonLines<JudgedRow>(judgedFile) : [])
+            .filter((r) => !r.error)
+            .map((r) => [r.position.positionId, r.answer.verdictIndexes])
+    );
+    const ruledFile = join(run, "owner-sample.ruled.md");
+    const rulings = existsSync(ruledFile)
+        ? parseReviewFile(readFileSync(ruledFile, "utf8")).rulings
+        : new Map();
+    const judged: JudgedMoved[] = moved
+        .filter(
+            (d) =>
+                d.playbook?.positionId !== undefined &&
+                d.playbook.playbookPickIndex !== undefined &&
+                d.playbook.ownPickIndex !== undefined
+        )
+        .map((d) => {
+            const pb = d.playbook!;
+            const id = pb.positionId as string;
+            const answer = answers.get(id);
+            const ruling = rulings.get(id);
+            return {
+                positionId: id,
+                decisionClass: d.decisionClass,
+                playbookPickIndex: pb.playbookPickIndex as number,
+                ownPickIndex: pb.ownPickIndex as number,
+                ...(answer
+                    ? {
+                          model: modelCall(
+                              answer,
+                              pb.playbookPickIndex as number,
+                              pb.ownPickIndex as number
+                          ),
+                      }
+                    : {}),
+                ...(ruling
+                    ? { owner: ownerCall(ruling, pb.ownPickIndex as number) }
+                    : {}),
+            };
+        });
+    const report = formatPairedReport({ lines, judged });
+    writeFileSync(join(run, "report.md"), report + "\n");
+    console.log(report);
+    const renderedFile = join(run, "rendered.jsonl");
+    if (!existsSync(renderedFile)) {
+        console.log(
+            "\nno rendered.jsonl: render the selection for the owner's file"
+        );
+        return;
+    }
+    const byId = new Map(moved.map((d) => [d.playbook?.positionId, d]));
+    const rows = readJsonLines<SampledRow>(renderedFile).flatMap((r) => {
+        const d = byId.get(r.position.positionId);
+        return d?.playbook?.playbookPickIndex === undefined
+            ? []
+            : [
+                  {
+                      ...r,
+                      playbookPickIndex: d.playbook.playbookPickIndex,
+                      distance: d.playbook.distance,
+                      pull: d.playbook.pull,
+                      notCaptured: d.playbook.notCaptured,
+                  },
+              ];
+    });
+    const samplePath = join(run, "owner-sample.md");
+    writeFileSync(samplePath, pairedOwnerSample(rows, args.sample, args.seed));
+    console.log(`\nowner's sample (private, never committed): ${samplePath}`);
+}
+
 async function main(): Promise<void> {
     const root = process.cwd();
     const args = parsePlaybookSyntheticArgs(process.argv.slice(2));
@@ -421,6 +660,15 @@ async function main(): Promise<void> {
     }
     mkdirSync(run, { recursive: true });
     const admitted = admittedClasses(ADMISSION_READING);
+
+    if (args.command === "paired") {
+        await runPaired(root, run, args);
+        return;
+    }
+    if (args.command === "paired-report") {
+        pairedReport(run, args);
+        return;
+    }
 
     if (args.command === "sample") {
         assertMoveKinds(args.kinds);

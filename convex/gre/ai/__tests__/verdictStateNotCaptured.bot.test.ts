@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBladeState } from "../blade/runner";
 import { candidateMoves } from "../verdicts/candidates";
-import { lowerDecision } from "../verdicts/lowering";
+import { lowerDecision, UNCAPTURED_NOTE_PREFIX } from "../verdicts/lowering";
 import { describeMove } from "../../describeMove";
 import type { GameState } from "../../state";
 
@@ -37,10 +37,14 @@ function mainPhaseBoard(): { state: GameState; botId: string } {
     return { state, botId: state.players[0].id };
 }
 
-function lower(state: GameState, botId: string) {
+function lower(
+    state: GameState,
+    botId: string,
+    options?: Parameters<typeof lowerDecision>[3]
+) {
     const live = candidateMoves(state, botId);
     expect(live.length).toBeGreaterThanOrEqual(2);
-    return lowerDecision(state, botId, describeMove(live[0], state));
+    return lowerDecision(state, botId, describeMove(live[0], state), options);
 }
 
 describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 615.1)", () => {
@@ -88,5 +92,25 @@ describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 61
                     note.includes("imagePrintId")
             )
         ).toEqual([]);
+    });
+
+    // The paired Playbook round's opt-in (issue #12396): the same field is
+    // dropped as a named note instead of refused, and only when asked.
+    it("drops it as a named note under uncapturedAsNotes, and only then", () => {
+        const { state, botId } = mainPhaseBoard();
+        state.preventAllCombatDamageThisTurn = true;
+
+        const outcome = lower(state, botId, { uncapturedAsNotes: true });
+
+        if (!outcome.ok) {
+            throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
+        }
+        expect(
+            outcome.lowered.dropped.filter((note) =>
+                note.startsWith(UNCAPTURED_NOTE_PREFIX)
+            )
+        ).toEqual([
+            `${UNCAPTURED_NOTE_PREFIX}preventAllCombatDamageThisTurn (game state)`,
+        ]);
     });
 });
