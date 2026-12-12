@@ -600,7 +600,7 @@ describe("startPairingMatch — human pairing (PRD #1628 stories 8/10, issue #16
         const deckRow = stub
             .rows("matchDecks")
             .find((r) => r.matchId === match._id && r.playerId === "alice");
-        expect((deckRow?.sideboard as unknown[]).length).toBeGreaterThan(0);
+        expect((deckRow!.sideboard as unknown[]).length).toBeGreaterThan(0);
     });
 
     it("the paired opponent accepts it with their own seat's deck", async () => {

@@ -2,17 +2,16 @@
  * Seeds a fresh worktree's per-tree build caches from the primary checkout
  * (issue #3776, ADR 0136 §9).
  *
- * WHY. Two of the lane's checks are incremental by design and cold by
- * accident. `tsc -b` keeps one `.tsbuildinfo` per project under
- * `node_modules/.tmp/` and eslint keeps its result cache under
- * `node_modules/.cache/` — both gitignored, so every `git worktree add` starts
- * from nothing. Measured over a fortnight: `tsc -b --noEmit` 56s over 365 runs
- * (5.7h), `eslint .` 69s over 42 runs, and the whole of it was the cold start.
- * Measured on 2026-09-17 at load ~15–20: `tsc -b --noEmit` 113.8s cold →
- * 66.0s seeded with a week-old primary file → 0.2s warm; `eslint .` 77.2s
- * cold → 2.3s seeded.
+ * WHY. The type-check is incremental by design and cold by accident:
+ * `tsc -b` keeps one `.tsbuildinfo` per project under `node_modules/.tmp/`,
+ * gitignored, so every `git worktree add` starts from nothing. Measured over a
+ * fortnight: `tsc -b --noEmit` 56s over 365 runs (5.7h), the whole of it the
+ * cold start. Measured on 2026-09-17 at load ~15–20 (TypeScript 5.9):
+ * `tsc -b --noEmit` 113.8s cold → 66.0s seeded with a week-old primary file →
+ * 0.2s warm. The linter keeps no cache to seed: Oxlint lints the whole tree
+ * in about two seconds.
  *
- * Both caches validate by CONTENT, so a stale seed is safe:
+ * The cache validates by CONTENT, so a stale seed is safe:
  *
  *   - `.tsbuildinfo` records a hash per source file and stores every path
  *     RELATIVE to itself, so the primary's file drops into the same relative
@@ -21,18 +20,9 @@
  *     PROVIDED tsc gets as far as the hashes: `tsc -b` first skips a project
  *     whose buildinfo is newer than its inputs, so the seed is stamped with
  *     the epoch (issue #5971).
- *   - eslint's cache (`file-entry-cache`) validates each entry by content hash
- *     under `--cache-strategy content` and by a hash of the resolved config —
- *     but it keys every entry by ABSOLUTE path, so a byte copy would never
- *     hit. The seed rewrites the primary's path prefix to this worktree's
- *     inside the JSON text (both prefixes JSON-escaped, so an odd character in
- *     a checkout path cannot corrupt the document) and validates the result
- *     parses before writing it. The `metadata` strategy would defeat the seed
- *     entirely: a fresh checkout's mtimes differ from the primary's on every
- *     file, so `package.json`'s `lint` must keep `--cache-strategy content`.
  *
- * The vitest results cache (`node_modules/.vite/vitest/<hash>/results.json`,
- * issue #4483) is the third: it records each test file's last duration, keyed
+ * The vitest results cache (`node_modules/.vite/vitest/<hash>/results.json`)
+ * is the second: it records each test file's last duration, keyed
  * by `<project>:<path RELATIVE to the root>`, so a byte copy hits in any
  * worktree. It is read ONLY by the sequencer (`scripts/lib/vitest-sequencer.ts`)
  * to start the longest project and file first — an order, never a selection,
@@ -50,9 +40,7 @@ import {
     existsSync,
     mkdirSync,
     readdirSync,
-    readFileSync,
     utimesSync,
-    writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -60,28 +48,11 @@ import { dirname, join } from "node:path";
 export const TSBUILDINFO_DIR = "node_modules/.tmp";
 
 /**
- * The eslint result cache. `package.json`'s `lint` passes this exact path as
- * `--cache-location`; `worktree-bootstrap.test.ts` pins the two together.
- * A FILE, not a directory, on purpose: given a directory eslint names the
- * cache file after a hash of the cwd, which differs per worktree and would
- * make the seed unreachable by construction.
- */
-export const ESLINT_CACHE_FILE = "node_modules/.cache/eslint.json";
-
-/**
- * Caches keyed by absolute path in a JSON document — the `file-entry-cache`
- * shape. Each is seeded by rewriting the primary's prefix to the worktree's.
- */
-/**
  * Vitest's cache root. One sub-directory per config, named by a hash of the
  * config's project name — copied whole-directory-by-directory rather than by a
  * hard-coded hash, so a config renaming itself cannot orphan the seed.
  */
 export const VITEST_CACHE_DIR = "node_modules/.vite/vitest";
-
-export const PATH_KEYED_CACHES = [
-    { label: "eslint cache", file: ESLINT_CACHE_FILE },
-] as const;
 
 export interface SeedReport {
     /** One line per seeded artifact, for the bootstrap receipt. */
@@ -100,16 +71,13 @@ export interface SeedOptions {
 }
 
 /**
- * Seeds `node_modules/.tmp/*.tsbuildinfo` and every path-keyed cache from the
- * primary checkout. Pure over the filesystem: no process state, no git.
+ * Seeds `node_modules/.tmp/*.tsbuildinfo` and the vitest results cache from
+ * the primary checkout. Pure over the filesystem: no process state, no git.
  */
 export function seedWorktreeCaches(opts: SeedOptions): SeedReport {
     const report: SeedReport = { done: [], skipped: [] };
     seedTsBuildInfo(opts, report);
     seedVitestResults(opts, report);
-    for (const cache of PATH_KEYED_CACHES) {
-        seedPathKeyedCache(opts, cache.label, cache.file, report);
-    }
     return report;
 }
 
@@ -187,50 +155,4 @@ function seedVitestResults(opts: SeedOptions, report: SeedReport): void {
         );
     }
     if (present > 0) report.skipped.push(`${label} (${present} present)`);
-}
-
-/**
- * The needle and its replacement are the JSON-ESCAPED forms of the two
- * prefixes, each with its trailing separator so `…/tolaria/` can never match
- * inside `…/tolaria-issue-N/`. Both `""` quotes of `JSON.stringify` are
- * stripped; the escaping of what is between them is what we want.
- */
-function jsonEscaped(s: string): string {
-    return JSON.stringify(s).slice(1, -1);
-}
-
-function seedPathKeyedCache(
-    opts: SeedOptions,
-    label: string,
-    relFile: string,
-    report: SeedReport
-): void {
-    const src = join(opts.primary, relFile);
-    const dst = join(opts.cwd, relFile);
-    if (!existsSync(src)) {
-        report.skipped.push(`${label} (primary has none — cold run)`);
-        return;
-    }
-    if (existsSync(dst) && !opts.force) {
-        report.skipped.push(`${label} (present)`);
-        return;
-    }
-    const from = jsonEscaped(`${opts.primary}/`);
-    const to = jsonEscaped(`${opts.cwd}/`);
-    const text = readFileSync(src, "utf8");
-    const parts = text.split(from);
-    const rewritten = parts.join(to);
-    try {
-        JSON.parse(rewritten);
-    } catch {
-        report.skipped.push(
-            `${label} (primary's ${relFile} is not valid JSON after the path rewrite — cold run)`
-        );
-        return;
-    }
-    mkdirSync(dirname(dst), { recursive: true });
-    writeFileSync(dst, rewritten);
-    report.done.push(
-        `${label} (seeded from primary, ${parts.length - 1} paths rewritten)`
-    );
 }

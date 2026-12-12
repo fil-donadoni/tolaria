@@ -6316,7 +6316,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // on an otherwise unsized board: another Op's assertor sizes its outcome
     // on the opponent's board, and a count set or sweep over the caster's
     // battlefield is sized without the seeded creature.
-    // eslint-disable-next-line no-restricted-syntax -- a Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Set with an early exit, which forEach cannot take (issue #10126)
     for (const slot of req.casterSlots) {
         if (
             (req.slotReads.get(slot) ?? 0) <= 1 &&
@@ -6441,7 +6441,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // A hand another Op of the same script also fills (a draw) holds more
     // than the seeded cards at the discard, and a redirected graveyard never
     // receives them: the predicted delta would be a guess.
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const pid of req.discardingPlayers) {
         if (!req.drawingPlayers.has(pid) && !req.redirectedPlayers.has(pid))
             continue;
@@ -6605,7 +6605,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         seedableSource(req) ?? (targetsSource ? STAND_IN_SOURCE : undefined);
     // A count the same script changes before reading it would resolve to the
     // seed plus whatever the Op put on — the static prediction reads the seed.
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const type of req.sourceCounterReads) {
         if (!req.sourceCounterWrites.has(type)) continue;
         return {
@@ -6810,7 +6810,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // (a destroyed pick lands there too), what leaves it would not be the
     // seeded cards alone.
     const exiledGraveyards: Record<string, readonly string[]> = {};
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const pid of req.exiledGraveyards) {
         const graveyard = pid === CASTER_ID ? p1Gy : p2Gy;
         if (

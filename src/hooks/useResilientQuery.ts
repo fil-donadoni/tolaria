@@ -132,7 +132,7 @@ export function useResilientQuery<Query extends FunctionReference<"query">>(
         // inline args object is new on every render, so identity deps would
         // re-subscribe on every render. Same reasoning (and the same
         // stringify) as `useQuery`'s own memo.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
         [argsKey, skipped, parked]
     );
     const raw = useQueries(request).query as Result | Error | undefined;

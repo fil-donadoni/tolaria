@@ -357,7 +357,7 @@ export function parseBladeMust(
     status: number | null,
     output: string
 ): BladeMustResult {
-    // eslint-disable-next-line no-control-regex
+    // oxlint-disable-next-line no-control-regex
     const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
     const summary = plain
         .split("\n")

@@ -86,7 +86,7 @@ import { setCardSupertypeLookup } from "./supertypeLookup";
 // ONLY definition-resolution path for the engine, game mutations, projections,
 // and the frontend (via `src/lib/card-utils.ts`'s public boundary). No
 // consumer imports `convex/cards/sets/*` directly — enforced by the
-// `no-restricted-imports` rule in `eslint.config.js` (CI-checked via
+// `no-restricted-imports` rule in `.oxlintrc.json` (CI-checked via
 // `bun run lint`). Today this wraps the in-code `registry` Map, built once
 // from the statically-imported set modules; later it can become a
 // cache + DB read (ADR 0046) without any consumer noticing, because the
@@ -935,7 +935,7 @@ export function* registeredDefinitions(): Generator<CardDefinition> {
     // compiled rows), once.
     const listed = new Set<string>();
     yield* walkSourceDefinitions(listed);
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, def] of registry) {
         if (id === def.id && !listed.has(id)) yield expandDefinition(def);
     }
@@ -966,7 +966,7 @@ function* walkSourceDefinitions(
     listed: Set<string>
 ): Generator<CardDefinition> {
     if (sourceIds === null) return;
-    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const id of sourceIds()) {
         listed.add(id);
         const def = resolveRaw(id);
@@ -989,7 +989,7 @@ function* walkSourceDefinitions(
  *  reads to prove that loading the catalogue made nothing resident (issue
  *  #4856), or that a request materialised only the cards it touched. */
 export function* residentDefinitionIds(): Generator<string> {
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, def] of registry) {
         if (id === def.id) yield id;
     }
@@ -1387,7 +1387,7 @@ function printedBackFaceTriggers(
         const triggers = owner && expandedBackFaceOf(owner)?.triggeredAbilities;
         if (triggers?.length) return triggers;
     }
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, def] of registry) {
         const backFace = expandedBackFaceOf(def);
         if (id !== def.id || !backFace?.triggeredAbilities?.length) continue;
@@ -1797,7 +1797,7 @@ function isNonmodalBackFaceDefinitionId(cardId: string): boolean {
     // Every synthesized back-face id is a token id (the content-derived codec).
     if (!cardId.startsWith("token:")) return false;
     if (printedBackFaceOwner?.(cardId) !== undefined) return true;
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, def] of registry) {
         const backFace = expandedBackFaceOf(def);
         if (id !== def.id || !backFace || !isTokenCodecBackFace(backFace)) {

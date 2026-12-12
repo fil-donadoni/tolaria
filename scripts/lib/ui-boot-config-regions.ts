@@ -34,7 +34,7 @@
  *     naming the DOM, a class or style, or a state setter (the handler rule's
  *     `RENDER_REACHING`) stays reaching, and so does an import no line reads.
  */
-import * as ts from "typescript";
+import * as ts from "@typescript/typescript6";
 
 /** The files whose boot-configuration regions this module reads. */
 export const BOOT_CONFIG_FILES: readonly string[] = [

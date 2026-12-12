@@ -258,7 +258,7 @@ describe("the ready gates demote", () => {
             definition: {
                 name: "X",
                 types: ["Instant"],
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                // oxlint-disable-next-line typescript/no-explicit-any
                 effects: [{ op: "notARealOp" } as any],
             },
         });
@@ -273,7 +273,7 @@ describe("the ready gates demote", () => {
             definition: {
                 name: "X",
                 types: ["Instant"],
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                // oxlint-disable-next-line typescript/no-explicit-any
                 effects: [{ op: "draw" } as any],
             },
         });
@@ -310,7 +310,7 @@ describe("the ready gates demote", () => {
             definition: {
                 name: "X",
                 types: ["Instant"],
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                // oxlint-disable-next-line typescript/no-explicit-any
                 entersTappedUnlessPay: (() => undefined) as any,
             },
         });
@@ -338,7 +338,7 @@ describe("gate helpers", () => {
             collectOps({
                 name: "X",
                 types: ["Instant"],
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                // oxlint-disable-next-line typescript/no-explicit-any
                 effects: [{ op: "draw", then: [{ op: "gainLife" }] } as any],
             })
         ).toEqual(["draw", "gainLife"]);

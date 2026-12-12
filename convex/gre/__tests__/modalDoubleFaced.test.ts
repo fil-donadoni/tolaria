@@ -118,7 +118,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
 
         const entered = player.battlefield.find((c) => c.id === instanceId);
         expect(entered?.types).toEqual(["Land"]);
-        expect((entered?.card as { id: string }).id).toBe(
+        expect((entered!.card as { id: string }).id).toBe(
             modalBackFaceDefinitionId(SINK_INTO_STUPOR)
         );
         // CR 614.12 — three life paid, so it enters untapped.
@@ -151,7 +151,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         // The projection strips `card` to `{ id }`, so the client resolves the
         // face through the SAME registry module — that id has to be the twin's
         // or the board renders the instant's art and name.
-        expect((slim?.card as { id: string }).id).toBe(
+        expect((slim!.card as { id: string }).id).toBe(
             modalBackFaceDefinitionId(WITCH_ENCHANTER)
         );
     });

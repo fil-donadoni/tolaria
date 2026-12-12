@@ -182,7 +182,7 @@ describe("announceCast of a FUSED split spell (CR 702.102)", () => {
         expect(bears?.damageMarked).toBe(2);
         // CR 709.4 — in the graveyard the card is the split card again.
         const card = after.players[0].graveyard.find((c) => c.id === "split");
-        expect((card?.card as { id?: string }).id).toBe(FUSED_SPLIT_PROBE_ID);
+        expect((card!.card as { id?: string }).id).toBe(FUSED_SPLIT_PROBE_ID);
     });
 
     it("a single half is still its own announcement beside the fused one", async () => {

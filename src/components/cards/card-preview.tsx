@@ -384,7 +384,7 @@ export default function CardPreview({
         // resolution on a tap toggle costs nothing and guards against this
         // effect silently going stale if a future ancestor DOES restructure
         // around tap state.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [
         longPress.handlers.onTouchStart,
         longPress.handlers.onTouchMove,

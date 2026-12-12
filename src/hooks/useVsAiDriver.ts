@@ -913,7 +913,7 @@ export function useVsAiDriver(
         // Genuinely stable — after the ref indirection this closes over NOTHING
         // render-scoped, which is what lets `escalate`'s frozen closure reach a
         // LIVE writer. Declared to the linter rather than asserted in a comment:
-        // an `eslint-disable` here would have silenced the one warning that
+        // a lint suppression here would have silenced the one warning that
         // names this exact hazard.
         []
     );
@@ -1722,7 +1722,7 @@ export function useVsAiDriver(
         return () => window.clearTimeout(timer);
         // `mutations` is rebuilt each render but its callables are stable; depend
         // on the state version (tick + the state it gates) and bot id only.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [
         gameId,
         botId,
@@ -1902,7 +1902,7 @@ export function useVsAiDriver(
         arm(escalateImmediately ? 0 : BOT_WATCHDOG_MS + pacedWaitMs);
         // NO cleanup: see the comment above. The timer is owned by the ref, not
         // by this effect run.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [gameId, botId, tick, botState, settleNonce, escalate, disarmWatchdog]);
 
     // The one place the watchdog is torn down by React: leaving the board.

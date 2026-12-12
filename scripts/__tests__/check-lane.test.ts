@@ -246,7 +246,8 @@ describe("check-lane — path classification (issue #2740)", () => {
             "tsconfig.json",
             "tsconfig.app.json",
             "convex/tsconfig.json",
-            "eslint.config.js",
+            ".oxlintrc.json",
+            "scripts/oxlint/tolaria-plugin.js",
             ".prettierrc",
         ]) {
             expect(classifyPath(p), p).toBe("full");
@@ -1464,7 +1465,7 @@ describe("check-lane — diff-scoped commands (issue #2740)", () => {
         expect(format.command).not.toContain(".svg");
     });
 
-    it("scopes eslint to the lintable paths only", () => {
+    it("scopes the linter to the lintable paths only", () => {
         const plan = classifyLane(["src/app.tsx", "src/index.css"]);
         const lint = plan.run.find((c) => c.id === "lint(diff)")!;
         expect(lint.command).toContain("src/app.tsx");

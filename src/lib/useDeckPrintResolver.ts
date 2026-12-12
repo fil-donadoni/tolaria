@@ -40,7 +40,7 @@ export function useDeckPrintResolver(
     const entriesKey = entries
         .map((e) => `${e.cardId}:${e.definitionId ?? ""}`)
         .join(",");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on content
+    // oxlint-disable-next-line react/exhaustive-deps -- keyed on content
     const stableEntries = useMemo(() => entries, [entriesKey]);
     const printIds = useMemo(
         () => [

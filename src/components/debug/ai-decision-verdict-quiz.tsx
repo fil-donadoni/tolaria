@@ -141,7 +141,7 @@ export default function AiDecisionVerdictQuiz({
             cancelled = true;
         };
         // `subject` is read only to name the decision in a report.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [feed]);
 
     function finish() {

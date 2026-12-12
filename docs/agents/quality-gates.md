@@ -167,7 +167,7 @@ What a lane runs now (issue #5464, `scripts/check-lane.ts` citing ADR 0154
 for `engine` and `skin`, as ONE `vitest(related)` run naming only the projects
 that hold a related file — exactly the reached files however many, split into
 `vitest(related) 1/N` runs only past the argument limit, never the bare
-project (ADR 0154 §15, issue #6992) — plus `tsc`, diff-scoped prettier/eslint, `cr:lint`,
+project (ADR 0154 §15, issue #6992) — plus `tsc`, diff-scoped prettier/oxlint, `cr:lint`,
 the cached drift guards (`check:index`, `check:stubs`, `check:oracle`),
 `check:convex-bundle` and the cheap guards (≤ 10 s, issue #4963). A test the
 diff cannot reach is health's job; the full suite stays in batch health as
@@ -309,7 +309,7 @@ fixed literal written into the lane definition (`skin`'s
 `node[src,scripts]` = `bunx vitest run --project node-engine --project
 node-tooling src/ scripts/`), with
 a paired skip entry recording what that excludes. The only diff-derived
-commands are `format(diff)` / `lint(diff)`, which are prettier and eslint,
+commands are `format(diff)` / `lint(diff)`, which are prettier and oxlint,
 not vitest projects. What a lane otherwise decides is whether a project runs
 **at all**: `skin` never runs the node project's `convex/**` half and admits
 each bot project only when the diff contains a path one of its tests can
@@ -1302,19 +1302,18 @@ cache is the larger saving, and it lands only where the whole-tree
 `format:check` runs (`check:pr`, `check:all`, `check:docs`); the lanes'
 diff-scoped `format(diff)` was already small.
 
-`lint` passes eslint's `--cache --cache-strategy content`, with the cache
-pinned to the FILE `node_modules/.cache/eslint.json` (a directory location
-makes eslint name the file after a hash of the cwd, unreachable from any other
-worktree). Unlike prettier's, this cache and tsc's `node_modules/.tmp/
-*.tsbuildinfo` do NOT stay cold per worktree: `bun run worktree:init` seeds
-both from the primary checkout (issue #3776, ADR 0136 §9,
-`scripts/lib/worktree-seed.ts`). Both validate by content, so a stale seed is
-safe — tsc stores paths relative to the buildinfo file and re-checks only the
-files whose hash moved; eslint keys by absolute path, so the seed rewrites the
-primary's prefix to the worktree's. Measured 2026-09-17 in a fresh worktree:
-`tsc -b --noEmit` 113.8s cold (load 12.3) → 66.0s seeded with a week-old
-primary file (load 15.7) → 0.2s warm; `eslint .` 77.2s cold (load 19.0) →
-2.3s seeded (load 14.4). Prettier's cache was tried the same way and gained
+`lint` is Oxlint over the whole tree (issue #12423, ADR 0191 §7): it keeps no
+cache because it needs none. tsc's `node_modules/.tmp/*.tsbuildinfo` does NOT
+stay cold per worktree: `bun run worktree:init` seeds it from the primary
+checkout (issue #3776, ADR 0136 §9, `scripts/lib/worktree-seed.ts`). It
+validates by content, so a stale seed is safe — tsc stores paths relative to
+the buildinfo file and re-checks only the files whose hash moved. Measured
+2026-09-17 in a fresh worktree on TypeScript 5.9: `tsc -b --noEmit` 113.8s cold
+(load 12.3) → 66.0s seeded with a week-old primary file (load 15.7) → 0.2s
+warm. Type-checking now runs on TypeScript 7 through `bun run tsc` — never a
+bare `bunx tsc`, which resolves to the TypeScript 6 binary that
+`@typescript/typescript6` (the compiler API the AST-walking scripts and tests
+import) hoists into `node_modules/.bin`. Prettier's cache was tried the same way and gained
 nothing (46.8s seeded vs 46.4s cold), so it is not seeded.
 
 ## Why the suites are three separate invocations
