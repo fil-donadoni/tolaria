@@ -60398,7 +60398,6 @@
         {"id":"712.21a","line":"/** CR 712.21a — each card goes to ITS owner's zone. */","sites":1,"status":"confirmed","ruleHash":"d6db3d1a4ed2a2fd"},
         {"id":"118.9","line":"// Bot REACHABILITY for a board cast permission (CR 601.3 / 118.9, issue #2706).","sites":1,"status":"baseline"},
         {"id":"613","line":"* (`permanentWorth` — CR 613 effective P/T, live board state) a","sites":1,"status":"baseline"},
-        {"id":"605.1a","line":"* therefore disqualify a match, which also rejects CR ids (`605.1a`),","sites":1,"status":"baseline"},
         {"id":"608.2h","line":"* CR 608.2c + CR 608.2h + CR 701.23h — a frame chain performed by every","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"702.116","line":"// Myriad (CR 702.116): the trigger off the live keyword multiset, printed or","sites":1,"status":"confirmed","ruleHash":"1cf1b149e9d541ca"},
         {"id":"702.47b","line":"it(\"CR 702.47b — several revealed cards COMPOSE, each paid separately, and each copy's text gets its OWN bindings\", () => {","sites":1,"status":"confirmed","ruleHash":"2b255bc5e765ca5f"},
