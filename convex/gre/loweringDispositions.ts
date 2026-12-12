@@ -78,7 +78,8 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const ENTRY_CHOICES = pending("issue #12469");
 /** Delayed triggers and turn-scoped trigger grants. */
 const DELAYED_TRIGGERS = pending("issue #12470");
-/** Type, colour, text and ability overlays. */
+/** Type, colour, text, control, P/T and ability overlays a continuous effect
+ *  left on the object. */
 const CHARACTERISTIC_OVERLAYS = pending("issue #12471");
 /** Mid-flight windows and queues. */
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
