@@ -312,10 +312,10 @@ function applyLoyaltyActivations(
 /** CR 608.2h / 603.10a / 400.7 — stamp a departed card's record: the counters
  *  it left the battlefield with (last known information a dies trigger reads,
  *  and which the trigger item spreads), its this-turn graveyard arrival stamp
- *  and its cast-spell graveyard record (CR 608.2n / 701.6a). Written exactly as lowered, in whatever zone the entry places the
- *  card, so a round trip is lossless; an empty counter record is the engine's
- *  own "none" (the departure funnel deletes it), so it leaves the field
- *  absent. */
+ *  and its cast-spell graveyard record (CR 608.2n / 701.6a). Written exactly
+ *  as lowered, in whatever zone the entry places the card, so a round trip is
+ *  lossless; an empty counter record is the engine's own "none" (the
+ *  departure funnel deletes it), so it leaves the field absent. */
 function applyDepartureRecord(
     card: CardInstanceState,
     entry: ScenarioCard
