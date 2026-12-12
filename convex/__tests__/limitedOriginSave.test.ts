@@ -9,7 +9,7 @@ import type { MutationCtx } from "../_generated/server";
 import { create, get, migrateLimitedOrigins, update } from "../userDecks";
 import { makeInMemoryDb } from "./fixtures/inMemoryDb.fixture";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 const run = (fn: unknown, ctx: MutationCtx, args: unknown): Promise<any> =>
     (fn as { _handler: (c: MutationCtx, a: unknown) => Promise<any> })._handler(
         ctx,

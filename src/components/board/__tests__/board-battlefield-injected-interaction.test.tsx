@@ -84,7 +84,7 @@ function makeStubResult(overlayLabel: string): BattlefieldInteractionResult {
         handleActivateAbility: () => {},
         isSelectingOnThisBoard: false,
         overlays: <div data-testid={overlayLabel} />,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
     } as any;
 }
 

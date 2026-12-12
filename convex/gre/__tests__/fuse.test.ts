@@ -284,7 +284,7 @@ describe("CR 702.102d / 608.2b — resolving a fused split spell", () => {
         expect(bears?.damageMarked).toBe(2);
         // CR 709.4 — off the stack it is the split card again.
         const card = state.players[0].graveyard.find((c) => c.id === "split");
-        expect((card?.card as { id: string }).id).toBe(FUSED_SPLIT_PROBE_ID);
+        expect((card!.card as { id: string }).id).toBe(FUSED_SPLIT_PROBE_ID);
         expect(card?.splitHalfOf).toBeUndefined();
     });
 

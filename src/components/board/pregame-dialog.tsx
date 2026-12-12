@@ -62,7 +62,7 @@ export default function PregameDialog({
             autoFired.current = true;
             void submit();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [choiceKind]);
 
     if (!match || choiceKind === undefined) {

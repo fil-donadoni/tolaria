@@ -566,7 +566,7 @@ export function enumerateDoomedManaFloatMoves(
             if (!settled) return false;
             const spend = spendKeys(settled, player.id, enumerate);
             if (!spend) return false;
-            // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+            // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
             for (const key of spend) if (!baseline.has(key)) return true;
             return false;
         });

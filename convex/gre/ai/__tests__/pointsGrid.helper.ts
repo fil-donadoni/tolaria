@@ -12,7 +12,7 @@
 // but 0, and a real change is at least a fitted weight's last digit, 1e-6.
 
 import { expect } from "vitest";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 
 const POINTS_DECIMALS_FACTOR = 1e9;
 

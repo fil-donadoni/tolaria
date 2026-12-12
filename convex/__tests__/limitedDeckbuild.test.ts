@@ -48,7 +48,7 @@ const ALICE = "user-alice";
 const BOB = "user-bob";
 const BOLT_PRINT = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 const run = (fn: unknown, ctx: MutationCtx, args: unknown): Promise<any> =>
     (fn as { _handler: (c: MutationCtx, a: unknown) => Promise<any> })._handler(
         ctx,

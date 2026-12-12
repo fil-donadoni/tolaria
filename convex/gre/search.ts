@@ -6247,7 +6247,7 @@ export function blockOutcomeDominates(
     a: BlockExchange,
     b: BlockExchange
 ): boolean {
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const id of b.killed) if (!a.killed.has(id)) return false;
     // Values are float sums in assignment order: equal within a rounding ulp.
     const VALUE_EPS = 1e-6;

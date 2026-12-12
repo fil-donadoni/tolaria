@@ -12,7 +12,7 @@ import { create, listMine } from "../userDecks";
 import type { MutationCtx } from "../_generated/server";
 import { makeInMemoryDb } from "./fixtures/inMemoryDb.fixture";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 const run = (fn: unknown, ctx: unknown, args: unknown): Promise<any> =>
     (fn as { _handler: (c: unknown, a: unknown) => Promise<any> })._handler(
         ctx,

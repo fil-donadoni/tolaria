@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
 import picomatch from "picomatch";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 import vitestConfig from "../../vitest.config";
 import bladeConfig from "../../vitest.blade.config";
 

@@ -9,7 +9,7 @@ import vitestConfig from "../../vitest.config";
  *
  * A test that asserts on ELAPSED WALL-CLOCK time is not a correctness test: it
  * measures the machine it runs on. In the general suites that machine is
- * running seven other vitest workers plus `tsc` plus eslint, so the assertion
+ * running seven other vitest workers plus `tsc` plus the linter, so the assertion
  * reds on correct code — health runs measured load average 21 on 8 cores, and
  * at that contention a second-scale ceiling is noise, not signal.
  *

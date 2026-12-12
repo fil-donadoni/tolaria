@@ -11,6 +11,18 @@
  * the dev middleware's first request.
  */
 
+/** Every file a client build serves for the compiled corpus, as text. Here
+ *  and not beside its encoder (`./compiled-shards`) because a TYPE import
+ *  type-checks too: the Vite config's `import type` of it from the encoder
+ *  pulled all of `convex/` (~1,650 files) into the `tsconfig.node.json`
+ *  program (issue #12423). */
+export interface CompiledClientAssets {
+    readonly dictionary: string;
+    readonly index: string;
+    /** Shard key → the shard's JSON. */
+    readonly shards: ReadonlyMap<string, string>;
+}
+
 /** The server's packed corpus — what the shards are cut from. */
 export const PACKED_CORPUS_PATH = "data/catalogue/packed-corpus.json";
 

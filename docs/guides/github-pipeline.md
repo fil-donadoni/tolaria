@@ -540,7 +540,7 @@ re-run once, narrowed to the failed projects and the failing test **files**.
   repository's logs and summaries are public.
 - **Red on the re-run**, or a failure the re-run cannot cover → red at once: a
   FAIL line with no project tag, an unhandled error or rejection, a process
-  killed by a signal, and every step that is not vitest (`tsc`, eslint, the
+  killed by a signal, and every step that is not vitest (`tsc`, oxlint, the
   guards are deterministic — a green second run would hide a real red).
 
 The hosted [`pr-check`](#pr-check) lane runs the same flags, so its summary

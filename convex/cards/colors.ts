@@ -231,7 +231,7 @@ export function deckColorsOfNonlands(
     cards: Iterable<{ isLand: boolean; colors: readonly string[] }>
 ): string[] {
     const set = new Set<string>();
-    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const card of cards) {
         if (card.isLand) continue;
         const cList = card.colors;

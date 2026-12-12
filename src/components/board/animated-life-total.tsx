@@ -45,7 +45,7 @@ export default function AnimatedLifeTotal({
             reduce ? 400 : 900
         );
         return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [tick]);
 
     return (

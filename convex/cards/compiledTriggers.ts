@@ -1174,7 +1174,7 @@ function controlsMore(
         const count = counts.get(id)!;
         if (condition.than === "you")
             return id !== self.controllerId && count > mine;
-        // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+        // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
         for (const [other, n] of counts)
             if (other !== id && n >= count) return false;
         return true;

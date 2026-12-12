@@ -12,7 +12,7 @@ import { listSeatableLimitedDecksAdmin } from "@convex/userDecks";
 import { toArchivedLobbyDeck, type LobbyDeck } from "../deckTypes";
 import { EMPTY_SETUP, startRequest, type MatchSetup } from "../matchSetup";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 const run = (fn: unknown, ctx: MutationCtx, args: unknown): Promise<any> =>
     (fn as { _handler: (c: MutationCtx, a: unknown) => Promise<any> })._handler(
         ctx,

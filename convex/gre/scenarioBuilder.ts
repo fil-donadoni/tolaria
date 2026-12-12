@@ -6586,7 +6586,7 @@ function affectedNames(
     ] as const;
     for (let i = 0; i < entries.length; i++) {
         const [seat, player] = entries[i];
-        // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+        // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
         for (const name of new Set(affected[seat] ?? [])) {
             const named = (affected[seat] ?? []).filter((n) => n === name);
             const onBoard = player.battlefield.filter(

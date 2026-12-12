@@ -9,7 +9,7 @@
  * included; only the head of an inferred closure is written as JSON.
  */
 
-import * as ts from "typescript";
+import * as ts from "@typescript/typescript6";
 import type { Candidate } from "./candidates";
 import { DERIVED_RAW_FIELDS } from "./candidates";
 

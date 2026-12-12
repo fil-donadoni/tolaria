@@ -44,6 +44,7 @@ import {
     type CompiledDefinitionIndex,
 } from "../../convex/cards/definitionIndex";
 import { decodeBase64 } from "../../convex/cards/packedCorpus";
+import type { CompiledClientAssets } from "./compiled-asset-inputs";
 import {
     packBlocks,
     sampleDictionary,
@@ -114,13 +115,9 @@ export const compiledIndexOf = (
     lookups: packed.lookups,
 });
 
-/** Every file a client build serves for the compiled corpus, as text. */
-export interface CompiledClientAssets {
-    readonly dictionary: string;
-    readonly index: string;
-    /** Shard key → the shard's JSON. */
-    readonly shards: ReadonlyMap<string, string>;
-}
+/** Every file a client build serves for the compiled corpus, as text —
+ *  declared in the leaf `./compiled-asset-inputs` (issue #12423). */
+export type { CompiledClientAssets };
 
 /** The client's compiled assets, cut from the committed server corpus and
  *  the committed shard dictionary (both as file text). */

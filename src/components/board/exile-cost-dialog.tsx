@@ -76,7 +76,7 @@ export default function ExileCostDialog({
                         (evidenceThreshold === undefined ||
                             canCollectEvidence(g.cards, evidenceThreshold))
                 ),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
         [
             allPlayers,
             choice.count,

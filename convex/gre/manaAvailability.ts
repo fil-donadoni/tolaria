@@ -103,7 +103,7 @@ function unitOfMask(mask: ColorMask): ReadonlySet<Color> {
 
 function maskOfColors(colors: Iterable<Color>): ColorMask {
     let mask = 0;
-    // eslint-disable-next-line no-restricted-syntax -- an iterable (a Set or an array), not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable (a Set or an array), not an array (issue #10126)
     for (const c of colors) mask |= COLOR_BIT[c] ?? 0;
     return mask;
 }

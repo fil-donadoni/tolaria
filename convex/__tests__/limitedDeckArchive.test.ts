@@ -16,7 +16,7 @@ import {
 } from "../userDecks";
 import { makeInMemoryDb } from "./fixtures/inMemoryDb.fixture";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 const run = (fn: unknown, ctx: QueryCtx, args: unknown): Promise<any> =>
     (fn as { _handler: (c: QueryCtx, a: unknown) => Promise<any> })._handler(
         ctx,

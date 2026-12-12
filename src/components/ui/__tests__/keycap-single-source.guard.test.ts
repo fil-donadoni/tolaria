@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 
 const REPO_ROOT = resolve(__dirname, "../../../..");
 const SRC = join(REPO_ROOT, "src");
