@@ -114,11 +114,49 @@ host.
 
 ## Child issues
 
-None is cut yet: every pending disposition still points at the umbrella, issue
-#11509. Issue #11513 is the attended pass that groups the fields into families,
-files one child per family and per non-field cause in this order, and re-points
-the rows. Issue #11504 (loyalty activations, the cast-timing flash grant)
-already exists and joins as a family child.
+Cut on 2026-12-12 by the attended pass of issue #11513, the owner approving
+the grouping: 18 field families and 5 non-field causes, in the order of this
+table, each a child of PRD issue #11509. Every pending disposition row now
+names its family's issue. The four families the sweep never met rank last.
+
+| Rank | Issue        | Kind   | What it lowers                                                                                                             |
+| ---- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 1    | issue #12461 | family | a spell that left the stack keeps stack-entry keys the Scenario Spec cannot carry                                          |
+| 2    | issue #12463 | family | per-turn player and game history ledgers round-trip through the Scenario Spec                                              |
+| 3    | issue #12464 | family | how a permanent was cast (timing, X, alternative-cost and entry riders) round-trips through the Scenario Spec              |
+| 4    | issue #12465 | family | per-card damage and action history (instance-keyed) round-trips through the Scenario Spec                                  |
+| 5    | issue #12466 | family | zone-change riders and linked exile round-trip through the Scenario Spec                                                   |
+| 6    | issue #12467 | cause  | a stack object's paid-cost snapshots round-trip through the Scenario Spec                                                  |
+| 7    | issue #12468 | cause  | a stack object whose source left the battlefield round-trips through the Scenario Spec                                     |
+| 8    | issue #12469 | family | choices made as a permanent entered (name, subtype, mode, bindings) round-trip through the Scenario Spec                   |
+| 9    | issue #12470 | family | delayed triggers and turn-scoped trigger grants round-trip through the Scenario Spec                                       |
+| 10   | issue #12471 | family | continuous-effect overlays on an object (type, colour, text, control, P/T, abilities) round-trip through the Scenario Spec |
+| 11   | issue #12472 | family | mid-flight windows and queues round-trip through the Scenario Spec                                                         |
+| 12   | issue #12473 | cause  | a stack object stopped mid-resolution round-trips through the Scenario Spec, or refuses by design                          |
+| 13   | issue #12474 | cause  | a face-down permanent has an identity the Scenario Spec can reference                                                      |
+| 14   | issue #12475 | family | copy, transform and multi-face overlays round-trip through the Scenario Spec                                               |
+| 15   | issue #12476 | family | prevention, redirection, regeneration and replacement shields round-trip through the Scenario Spec                         |
+| 16   | issue #12477 | family | emblems and player designations (monarch, city's blessing) round-trip through the Scenario Spec                            |
+| 17   | issue #12478 | family | turn-scoped player restrictions round-trip through the Scenario Spec                                                       |
+| 18   | issue #12479 | cause  | combat state the Scenario Spec does not capture (live-only fields, same-named permanents in different roles)               |
+| 19   | issue #12480 | family | client automation and preference fields get their final disposition                                                        |
+| 20   | issue #12481 | family | cast-from-zone permissions (exile, graveyard, foretell, plot) round-trip through the Scenario Spec                         |
+| 21   | issue #12482 | family | combat requirements and restrictions round-trip through the Scenario Spec                                                  |
+| 22   | issue #12483 | family | turn-scoped cost and mana modifiers round-trip through the Scenario Spec                                                   |
+| 23   | issue #12484 | family | turn-structure changes (extra turns, phases and combats, skipped steps) round-trip through the Scenario Spec               |
+
+The largest field, `castById`, and `targets`, `chosenX` and `notedManaSpent`
+beside it are stack-entry keys left on a card once it leaves the stack, not
+state fields: they have no disposition row, and issue #12461 owns them.
+
+No child, by decision: `different-decision` (3 decisions, undercounted while
+the kinds above it stand; read again on the re-run), `truncated-window` (never
+the first cause), `single-candidate` and `no-decision-owed` (nothing to judge),
+and the synthesized-token identity (it did not throw in this run; issue #11514
+is closed).
+
+Issue #12485 is the forcing function: a new state field or stack key owes its
+lowering in the PR that adds it. Issue #11504 was already a family child.
 
 ## The table
 
