@@ -13,7 +13,7 @@ import {
 
 /**
  * A game's card-data download is bounded by its own Manifest (issue #5618,
- * PRD #5602). `bun run check:game-download` measures it in a browser on a
+ * PRD #5602). `bun run smoke:browser` measures it in a browser on a
  * production build; this file pins its verdict over a fake `dist/`, so
  * "fetch the whole catalogue, watch red" is a permanent test.
  */

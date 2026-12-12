@@ -1,17 +1,17 @@
 /**
  * A game's card-data download, bounded by its own cards (issue #5618, PRD
- * #5602) — the pure half of `bun run check:game-download`: which emitted
+ * #5602) — the pure half of `bun run smoke:browser`: which emitted
  * assets are CARD DATA, which of them a game's Definition Manifest names, and
  * the verdict over what the browser actually fetched. No browser, no
  * deployment: `scripts/__tests__/game-download.test.ts` drives it over a fake
  * `dist/`.
  *
  * CARD DATA is what grows with the catalogue: the hand-written Set chunks
- * (`card-set-<code>-<hash>.js`, issue #5615), the compiled shards
- * (`compiled-shard-<code>-<hash>.json`, issue #5616), the compiled
+ * (`card-set-<code>-<hash>.js`), the compiled shards
+ * (`compiled-shard-<code>-<hash>.json`), the compiled
  * Definition Index, the shard dictionary — and the two catalogue-wide
  * assets no game may fetch: the whole compiled corpus (`packed-corpus-*`,
- * before issue #5616) and the Full Catalogue the deck builder searches
+ * before the shards) and the Full Catalogue the deck builder searches
  * (`full-catalogue-*.gz`, `src/lib/fullCatalogue.ts`), whose URL a chunk of
  * the game route's closure names. The app shell, the game route and the
  * engine are code — `check:bundle` bounds those.

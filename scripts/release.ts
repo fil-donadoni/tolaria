@@ -5,7 +5,7 @@
 // The base branch (`branches.base` in tolaria.config.json) collects landings
 // under the LANE gate only. This is the one place the FULL offline gate runs:
 // `health-main.ts` gates the `origin/<base>` tip under the heavy mutex, then
-// runs the release-only browser step `check:game-download` off it (a tip
+// runs the release-only browser step `smoke:browser` off it (a tip
 // batch health already proved runs only that), and only a GREEN verdict on
 // EXACTLY that sha, or an INFRA at that browser step (`skippedBrowserProof`),
 // lets the release branch move — by fast-forward, never by
@@ -443,7 +443,7 @@ function readVerdictFile(root: string): string | null {
 
 /**
  * `health-main`'s argv for a release: the base tip, and `--release` — the
- * offline gate plus the browser step `check:game-download`, never a
+ * offline gate plus the browser step `smoke:browser`, never a
  * `check:ui` walk (issue #6143).
  */
 export const HEALTH_GATE_ARGS: readonly string[] = [
@@ -660,7 +660,7 @@ async function main(): Promise<void> {
         );
         process.exit(2);
     }
-    // The browser step at the end of the gate (`check:game-download`) talks
+    // The browser step at the end of the gate (`smoke:browser`) talks
     // to the deployment `convex dev` pushes from the PRIMARY checkout (issue
     // #6132): off the base branch, it serves other code and the step could
     // only end INFRA — ~40 minutes of gates later. Refused here, in seconds.

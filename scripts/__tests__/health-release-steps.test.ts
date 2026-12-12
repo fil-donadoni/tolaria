@@ -13,13 +13,13 @@ import { fakeGh, type FakeGh } from "./fake-gh";
  * The health run, driven for real (issue #6143). No run walks `check:ui`:
  * batch health (`--under-lock`) runs no browser step at all (issue #5378),
  * and `--release` — what `release` passes — runs the offline gates and then
- * `check:game-download`, off the heavy mutex, holding only the browser lane;
+ * `smoke:browser`, off the heavy mutex, holding only the browser lane;
  * its verdict decides the run's ONE record. A tip whose offline
  * half already stands GREEN runs only the browser step.
  *
  * A scratch primary checkout whose `origin` is a local bare repo (the verdict
  * store is a fake `gh`, `fake-gh.ts`); its `package.json` stands in every
- * gate. `check:all` and `check:game-download` each record that they ran, and
+ * gate. `check:all` and `smoke:browser` each record that they ran, and
  * `check:ui` records that it was invoked at all.
  */
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -79,7 +79,7 @@ beforeEach(async () => {
                 "check:issue-log-comments": ok,
                 "check:duplicate-test-blocks": ok,
                 test: ok,
-                "check:game-download": "bun fake-download.ts",
+                "smoke:browser": "bun fake-download.ts",
                 "check:ui": "bun fake-ui.js",
             },
         })
@@ -204,7 +204,7 @@ const lines = (file: string) =>
               .split("\n")
               .filter(Boolean)
         : [];
-/** How many times `check:game-download` ran, and every `check:ui` argv. */
+/** How many times `smoke:browser` ran, and every `check:ui` argv. */
 const downloadRuns = () => lines("download-runs.txt").length;
 const uiRuns = () => lines("ui-runs.txt");
 const offlineRan = () => fs.existsSync(path.join(tmp, "offline-ran.txt"));
@@ -431,7 +431,7 @@ describe("browserStepsOwed — when --release runs only the browser steps (issue
                 browserStepsOwed({
                     last: null,
                     tip,
-                    stored: { sha: tip, status, step: "check:game-download" },
+                    stored: { sha: tip, status, step: "smoke:browser" },
                 }),
                 `${status} at the browser step`
             ).toBe(true);
@@ -451,7 +451,7 @@ describe("browserStepsOwed — when --release runs only the browser steps (issue
                 stored: {
                     sha: other,
                     status: "red",
-                    step: "check:game-download",
+                    step: "smoke:browser",
                 },
             })
         ).toBe(false);
@@ -491,7 +491,7 @@ describe("browserStepsOwed — when --release runs only the browser steps (issue
 });
 
 describe("batch health runs no browser step (issues #5378, #6143)", () => {
-    it("an --under-lock run runs neither check:ui nor check:game-download: GREEN, browser skipped", async () => {
+    it("an --under-lock run runs neither check:ui nor smoke:browser: GREEN, browser skipped", async () => {
         const r = await batch({ exit: 1 });
         expect(r.code, r.out).toBe(0);
         expect(offlineRan()).toBe(true);
@@ -505,7 +505,7 @@ describe("batch health runs no browser step (issues #5378, #6143)", () => {
     }, 120_000);
 });
 
-describe("release runs check:game-download, never a check:ui walk (issue #6143)", () => {
+describe("release runs smoke:browser, never a check:ui walk (issue #6143)", () => {
     it("--release gates the tip, then runs the download — GREEN", async () => {
         const r = await release({ exit: 0 });
         expect(r.code, r.out).toBe(0);
@@ -519,7 +519,7 @@ describe("release runs check:game-download, never a check:ui walk (issue #6143)"
         });
     }, 120_000);
 
-    it("--release on a tip batch health proved runs ONLY check:game-download", async () => {
+    it("--release on a tip batch health proved runs ONLY smoke:browser", async () => {
         const first = await batch({ exit: 0 });
         expect(first.code, first.out).toBe(0);
         fs.rmSync(path.join(tmp, "offline-ran.txt"));
@@ -532,7 +532,7 @@ describe("release runs check:game-download, never a check:ui walk (issue #6143)"
         expect(lastJson()).toMatchObject({ status: "green", browser: "green" });
     }, 180_000);
 
-    it("--release on a tip only the store holds GREEN (another machine's) runs ONLY check:game-download", async () => {
+    it("--release on a tip only the store holds GREEN (another machine's) runs ONLY smoke:browser", async () => {
         gh.seed(tipSha(), {
             state: "success",
             context: "health",
@@ -549,12 +549,12 @@ describe("release runs check:game-download, never a check:ui walk (issue #6143)"
         });
     }, 120_000);
 
-    it("a red check:game-download is RED, with the marker", async () => {
+    it("a red smoke:browser is RED, with the marker", async () => {
         const r = await release({ exit: 1, output: "over budget" });
         expect(r.code, r.out).toBe(1);
         expect(lastJson()).toMatchObject({
             status: "red",
-            failedStep: "check:game-download",
+            failedStep: "smoke:browser",
             offline: "green",
             browser: "red",
         });

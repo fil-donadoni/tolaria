@@ -261,7 +261,7 @@ describe("HEALTH_SCRIPTS — only the steps that prove the tree (issue #5458)", 
             ],
             // The per-game download (issue #5618), `release`'s only browser
             // step since the walk left (issue #6143).
-            browser: ["check:game-download"],
+            browser: ["smoke:browser"],
         });
     });
 

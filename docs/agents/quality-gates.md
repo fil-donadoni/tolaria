@@ -941,10 +941,12 @@ Any other diff owes nothing. ADR 0154 §3 adds the bot fast lane
 `check:convex-bundle` too, but at 2–4 s it rides the lane), and
 moves `check:convex-heap` (9–17 min per health run) out of `HEALTH_SCRIPTS`
 altogether, to a by-hand `maintenance` script (issue #5458). Issue #5618 adds
-`check:game-download` (28–35 s: a production build, then a Solo and a Bot game
-in Chromium), a browser step (`isBrowserStep`, `check:ui`'s exit contract)
-after the offline gates — so it runs on `release` (`health-main --release`),
-never in batch health. A guard in no place reds the census.
+`check:game-download` (a production build, then a Solo and a Bot game in
+Chromium), a browser step (`isBrowserStep`, `check:ui`'s exit contract) after
+the offline gates — so it runs on `release` (`health-main --release`), never in
+batch health. Issue #12426 folds it into `smoke:browser`, the browser smoke of
+ADR 0191 §2: the same two games, plus one move and the Bot's answer, every step
+timed. A guard in no place reds the census.
 
 ### No pre-PR gate — `land` pays the lane once (ADR 0136 §1–2)
 
@@ -1083,12 +1085,12 @@ queued behind it.
 So the full gate moved. `tolaria.config.json` names a **base** branch
 (`staging`) and a **release** branch (`main`):
 
-| Step              | Runs                                                                   | Where (ADR 0160)  | Cost                 |
-| ----------------- | ---------------------------------------------------------------------- | ----------------- | -------------------- |
-| merge queue       | rebase onto `origin/<base>` in a draft → scoped `check:lane` → merge   | the `lane` runner | ≤ 3 min budget       |
-| batch health      | `health` on the CURRENT `origin/<base>` tip, per batch (`health.yml`)  | the `lane` runner | ~13 min              |
-| `bun run release` | `health` + `check:game-download` on the `origin/<base>` tip → fast-fwd | the `lane` runner | ~13 min + 34 s, once |
-| `bun run health`  | the same full gate, by hand, on the base tip                           | either machine    | ~13 min              |
+| Step              | Runs                                                                  | Where (ADR 0160)  | Cost                    |
+| ----------------- | --------------------------------------------------------------------- | ----------------- | ----------------------- |
+| merge queue       | rebase onto `origin/<base>` in a draft → scoped `check:lane` → merge  | the `lane` runner | ≤ 3 min budget          |
+| batch health      | `health` on the CURRENT `origin/<base>` tip, per batch (`health.yml`) | the `lane` runner | ~13 min                 |
+| `bun run release` | `health` + `smoke:browser` on the `origin/<base>` tip → fast-fwd      | the `lane` runner | ~13 min + 2.5 min, once |
+| `bun run health`  | the same full gate, by hand, on the base tip                          | either machine    | ~13 min                 |
 
 A PR whose base is not the base branch is refused (the API merge lands
 wherever the PR points). `release` moves the release branch only on a record
@@ -1164,7 +1166,7 @@ days (green runs, range):
 | `check:targets`           | ~1 s                            | health, offline (and the lane)                                  |
 | `check:test-hygiene`      | 2–3 s                           | health, offline (and the lane)                                  |
 | `test`                    | 6 m 19 s – 18 m 47 s            | health, offline                                                 |
-| `check:game-download`     | 28–35 s                         | `release` only (`--release`, issue #6143)                       |
+| `smoke:browser`           | 149 s at load ~29               | `release` only (`--release`, issue #6143)                       |
 | `check:ui --all`          | 14 m 39 s green                 | by hand only — no automated run (issue #6143)                   |
 | `check:convex-heap`       | 4 m 45 s – 17 m 45 s            | `bun run maintenance`, by hand — never gated                    |
 | `bot:reach`               | 3 m 10 s – 4 m 40 s             | `bun run health:nightly`, when the Bot moved                    |
@@ -1481,7 +1483,7 @@ environment never makes it RED** (issues #4962, #6143). Of the walk's first ten 
 inside batch health, nine were RED and none was a product defect — a down
 backend, a sign-in the auth backend refused, rows that said `INFRA` at load
 7–12.5 — and every one raised the marker that stops the queue. The rules
-survive for `check:game-download`, which speaks `check:ui`'s exit contract:
+survive for `smoke:browser`, which speaks `check:ui`'s exit contract:
 
 1. **After the offline gates.** `health-main --release` runs the offline gates,
    then the browser step in its own worktree with any hold scrubbed. A tip whose
