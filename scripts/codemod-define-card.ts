@@ -23,7 +23,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 
 const ROOT = join(dirname(new URL(import.meta.url).pathname), "..");
 const SET_MODULE_RE = /^convex\/cards\/sets\/.+\.cards\.ts$/;

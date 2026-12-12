@@ -179,12 +179,12 @@ describe("manual battlefield interaction through the shared board (#2169)", () =
     it("the touch action sheet lists the manual verbs and dispatches the picked one", () => {
         const { dispatch, runtime } = build();
         const interaction = makeManualBattlefieldInteraction(runtime)(
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             {} as any
         );
         const abilities = interaction.getActivatable({
             id: "perm1",
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
         } as any);
         render(
             <ActivatableAbilityMenu

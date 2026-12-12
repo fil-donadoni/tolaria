@@ -137,7 +137,7 @@ function rowCures(row: FixRow, o: LaneOutcome): boolean {
     return files.length > 0 && files.every((f) => row.onlyFiles?.includes(f));
 }
 
-// eslint-disable-next-line no-control-regex -- stripping the ANSI colour codes
+// oxlint-disable-next-line no-control-regex -- stripping the ANSI colour codes
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 
 /** How a red landing or queue check is handled (issue #5955). */

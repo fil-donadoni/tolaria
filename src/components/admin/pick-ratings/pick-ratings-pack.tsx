@@ -51,7 +51,7 @@ export default function PickRatingsPack({
     // from the scope's size, then read back live by id.
     const packIds = useMemo(
         () => samplePackIds(all, card.cardId, roll),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
         [card.cardId, roll, all.length]
     );
     const pack = useMemo(() => {

@@ -359,7 +359,7 @@ function sameSplit(
 ): boolean {
     if (!b) return false;
     const keys = new Set(Object.keys(a).concat(Object.keys(b)));
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const k of keys) if ((a[k] ?? 0) !== (b[k] ?? 0)) return false;
     return true;
 }

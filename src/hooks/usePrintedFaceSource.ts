@@ -199,7 +199,7 @@ export default function usePrintedFaceSource<T extends HTMLElement>({
             handle.release();
         };
         // `bitmapKey` is a function of `artUrl` and `box`.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [bitmapKey]);
 
     const slot = floor ?? {

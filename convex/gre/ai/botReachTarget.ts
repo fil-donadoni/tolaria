@@ -283,7 +283,7 @@ function creatureFor(
     const cached = creatureCache.get(key);
     if (cached !== undefined) return cached;
     let found: { def: CardDefinition; rank: number } | null = null;
-    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const def of registeredDefinitions()) {
         if (def.id.startsWith(SWEEP_ID_PREFIX)) continue;
         // A synthesized token (`gen-source-…`, registered by a scenario
@@ -727,7 +727,7 @@ function firstPlainCreature(
     const cached = plainCreatureCache.get(key);
     if (cached !== undefined) return cached;
     let found: CardDefinition | null = null;
-    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const def of registeredDefinitions()) {
         if (def.id.startsWith(SWEEP_ID_PREFIX)) continue;
         if (tryGetCardByName(def.name)?.id !== def.id) continue;

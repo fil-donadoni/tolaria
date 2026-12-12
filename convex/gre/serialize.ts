@@ -3514,7 +3514,7 @@ function backfillLegacyStaticSeq(
     while (ready.length > 0) {
         const id = ready.shift()!;
         order.push(id);
-        // eslint-disable-next-line no-restricted-syntax -- a Set or an empty array, with an early exit (issue #10126)
+        // oxlint-disable-next-line tolaria/no-for-of -- a Set or an empty array, with an early exit (issue #10126)
         for (const next of dependents.get(id) ?? []) {
             const remaining = (inboundCount.get(next) ?? 0) - 1;
             inboundCount.set(next, remaining);

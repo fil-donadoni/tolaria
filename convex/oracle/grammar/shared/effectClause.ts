@@ -6074,101 +6074,108 @@ export function optionalHandDropSentenceRule(
  * open on the condition is the inner rule's to read or refuse.
  */
 export function kickedSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
-    return rule(`kicked ${inner.label}`, (span, ctx) => {
-        const comma = span.indexOf(", ");
-        const head = comma === -1 ? null : uncapitalise(span.slice(0, comma));
-        const condition =
-            head === null ? null : kickedConditionRule.run(head, ctx);
-        if (condition === null || !condition.ok) return inner.run(span, ctx);
-        // CR 608.2h — "If this spell was kicked, it deals …": the clause's
-        // own subject is the spell, the nearest antecedent the pronoun has
-        // (`bindSourcePronoun`), and a spell's source is the spell itself.
-        // Only a SPELL can be what "it" deals damage from; "…, it gains
-        // flying" names the creature an earlier sentence targeted, so any
-        // other verb behind a bound pronoun fails rather than granting the
-        // ability to the spell.
-        const budget = span.slice(comma + 2).match(KICKED_BUDGET_INSTEAD);
-        if (budget !== null)
-            return ok({
-                role: "kicked-budget-instead" as const,
-                kicked: condition.value,
-                amount: Number(budget[1]),
-            });
-        const bound = span.slice(comma + 2).match(KICKED_BOUND_INSTEAD);
-        if (bound !== null)
-            return ok({
-                role: "kicked-bound-instead" as const,
-                kicked: condition.value,
-                noun: bound[1]!,
-                manaValueAtMost: Number(bound[2]),
-            });
-        const tail = bindSourcePronoun(span.slice(comma + 2));
-        const parsed = inner.run(capitalise(tail.span), ctx);
-        if (!parsed.ok) {
-            // CR 702.33e + CR 608.2c — "If this spell was kicked, it deals 4
-            // damage to each creature with flying and each player instead":
-            // the replacement half of a `replace-if-kicked`, read only when
-            // the whole tail is no sentence of its own (a "… instead" the
-            // inner grammar reads, Prohibit's re-bounded counter, keeps that
-            // reading), and folded onto the effect in front of it by
-            // `assembleSentences` (`foldKickedInstead` decides which pairs
-            // are one form).
-            const instead = span.slice(comma + 2).match(SPELL_KICKED_INSTEAD);
-            if (instead !== null)
-                return spellKickedInstead(
+    return rule(
+        `kicked ${inner.label}`,
+        (span, ctx): RuleResult<SentenceIR> => {
+            const comma = span.indexOf(", ");
+            const head =
+                comma === -1 ? null : uncapitalise(span.slice(0, comma));
+            const condition =
+                head === null ? null : kickedConditionRule.run(head, ctx);
+            if (condition === null || !condition.ok)
+                return inner.run(span, ctx);
+            // CR 608.2h — "If this spell was kicked, it deals …": the clause's
+            // own subject is the spell, the nearest antecedent the pronoun has
+            // (`bindSourcePronoun`), and a spell's source is the spell itself.
+            // Only a SPELL can be what "it" deals damage from; "…, it gains
+            // flying" names the creature an earlier sentence targeted, so any
+            // other verb behind a bound pronoun fails rather than granting the
+            // ability to the spell.
+            const budget = span.slice(comma + 2).match(KICKED_BUDGET_INSTEAD);
+            if (budget !== null)
+                return ok({
+                    role: "kicked-budget-instead" as const,
+                    kicked: condition.value,
+                    amount: Number(budget[1]),
+                });
+            const bound = span.slice(comma + 2).match(KICKED_BOUND_INSTEAD);
+            if (bound !== null)
+                return ok({
+                    role: "kicked-bound-instead" as const,
+                    kicked: condition.value,
+                    noun: bound[1]!,
+                    manaValueAtMost: Number(bound[2]),
+                });
+            const tail = bindSourcePronoun(span.slice(comma + 2));
+            const parsed = inner.run(capitalise(tail.span), ctx);
+            if (!parsed.ok) {
+                // CR 702.33e + CR 608.2c — "If this spell was kicked, it deals 4
+                // damage to each creature with flying and each player instead":
+                // the replacement half of a `replace-if-kicked`, read only when
+                // the whole tail is no sentence of its own (a "… instead" the
+                // inner grammar reads, Prohibit's re-bounded counter, keeps that
+                // reading), and folded onto the effect in front of it by
+                // `assembleSentences` (`foldKickedInstead` decides which pairs
+                // are one form).
+                const instead = span
+                    .slice(comma + 2)
+                    .match(SPELL_KICKED_INSTEAD);
+                if (instead !== null)
+                    return spellKickedInstead(
+                        inner,
+                        instead[1]!,
+                        condition.value,
+                        span,
+                        ctx
+                    );
+                // CR 702.33e + CR 608.2c — "If this spell was kicked, instead
+                // search your library for …": the same replacement with
+                // "instead" leading. Read for a library search alone, the one
+                // replacement the corpus prints this way that
+                // `foldKickedInstead` pairs (`isOwnLibrarySearchChain`). Any
+                // other tail keeps the inner rule's own refusal of "Instead …",
+                // so its gap is attributed exactly as before.
+                const leading = span
+                    .slice(comma + 2)
+                    .match(SPELL_KICKED_LEADING_INSTEAD);
+                if (leading === null) return parsed;
+                const replaced = spellKickedInstead(
                     inner,
-                    instead[1]!,
+                    leading[1]!,
                     condition.value,
                     span,
                     ctx
                 );
-            // CR 702.33e + CR 608.2c — "If this spell was kicked, instead
-            // search your library for …": the same replacement with
-            // "instead" leading. Read for a library search alone, the one
-            // replacement the corpus prints this way that
-            // `foldKickedInstead` pairs (`isOwnLibrarySearchChain`). Any
-            // other tail keeps the inner rule's own refusal of "Instead …",
-            // so its gap is attributed exactly as before.
-            const leading = span
-                .slice(comma + 2)
-                .match(SPELL_KICKED_LEADING_INSTEAD);
-            if (leading === null) return parsed;
-            const replaced = spellKickedInstead(
-                inner,
-                leading[1]!,
-                condition.value,
-                span,
-                ctx
-            );
-            return replaced.ok &&
-                replaced.value.role === "kicked-instead" &&
-                isOwnLibrarySearchChain(replaced.value.replacement)
-                ? replaced
-                : parsed;
+                return replaced.ok &&
+                    replaced.value.role === "kicked-instead" &&
+                    isOwnLibrarySearchChain(replaced.value.replacement)
+                    ? replaced
+                    : parsed;
+            }
+            if (
+                tail.bound &&
+                (parsed.value.role !== "effect" ||
+                    parsed.value.effect.kind !== "deal-damage")
+            )
+                return fail(
+                    '"it" after a kicked condition is the spell only as a damage source',
+                    span
+                );
+            if (parsed.value.role !== "effect")
+                return fail(
+                    `a kicked condition gates an effect, not a ${parsed.value.role}`,
+                    span
+                );
+            return ok({
+                role: "effect" as const,
+                effect: {
+                    kind: "kicked" as const,
+                    kicked: condition.value,
+                    effect: parsed.value.effect,
+                },
+            });
         }
-        if (
-            tail.bound &&
-            (parsed.value.role !== "effect" ||
-                parsed.value.effect.kind !== "deal-damage")
-        )
-            return fail(
-                '"it" after a kicked condition is the spell only as a damage source',
-                span
-            );
-        if (parsed.value.role !== "effect")
-            return fail(
-                `a kicked condition gates an effect, not a ${parsed.value.role}`,
-                span
-            );
-        return ok({
-            role: "effect" as const,
-            effect: {
-                kind: "kicked" as const,
-                kicked: condition.value,
-                effect: parsed.value.effect,
-            },
-        });
-    });
+    );
 }
 
 /**
@@ -6300,27 +6307,31 @@ const EVIDENCE_GATE_HEAD = "If evidence was collected, ";
 export function evidenceGatedSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
-    return rule(`evidence gated ${inner.label}`, (span, ctx) => {
-        if (!span.startsWith(EVIDENCE_GATE_HEAD)) return inner.run(span, ctx);
-        const parsed = inner.run(
-            capitalise(span.slice(EVIDENCE_GATE_HEAD.length)),
-            ctx
-        );
-        if (!parsed.ok) return parsed;
-        if (parsed.value.role !== "effect")
-            return fail(
-                `an evidence condition gates an effect, not a ${parsed.value.role}`,
-                span
+    return rule(
+        `evidence gated ${inner.label}`,
+        (span, ctx): RuleResult<SentenceIR> => {
+            if (!span.startsWith(EVIDENCE_GATE_HEAD))
+                return inner.run(span, ctx);
+            const parsed = inner.run(
+                capitalise(span.slice(EVIDENCE_GATE_HEAD.length)),
+                ctx
             );
-        return ok({
-            role: "effect" as const,
-            effect: {
-                kind: "kicked" as const,
-                kicked: { kind: "evidence" as const },
-                effect: parsed.value.effect,
-            },
-        });
-    });
+            if (!parsed.ok) return parsed;
+            if (parsed.value.role !== "effect")
+                return fail(
+                    `an evidence condition gates an effect, not a ${parsed.value.role}`,
+                    span
+                );
+            return ok({
+                role: "effect" as const,
+                effect: {
+                    kind: "kicked" as const,
+                    kicked: { kind: "evidence" as const },
+                    effect: parsed.value.effect,
+                },
+            });
+        }
+    );
 }
 
 /**
@@ -6335,31 +6346,34 @@ export function evidenceGatedSentenceRule(
 export function comparativeSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
-    return rule(`comparative ${inner.label}`, (span, ctx) => {
-        const comma = span.indexOf(", ");
-        if (comma === -1 || !span.startsWith("If "))
-            return inner.run(span, ctx);
-        const head = span.slice("If ".length, comma);
-        if (!head.startsWith("an opponent controls more "))
-            return inner.run(span, ctx);
-        const condition = comparativeControlsRule.run(head, ctx);
-        if (!condition.ok) return condition;
-        const parsed = inner.run(capitalise(span.slice(comma + 2)), ctx);
-        if (!parsed.ok) return parsed;
-        if (parsed.value.role !== "effect")
-            return fail(
-                `a comparison gates an effect, not a ${parsed.value.role}`,
-                span
-            );
-        return ok({
-            role: "effect" as const,
-            effect: {
-                kind: "controls-more" as const,
-                condition: condition.value,
-                effect: parsed.value.effect,
-            },
-        });
-    });
+    return rule(
+        `comparative ${inner.label}`,
+        (span, ctx): RuleResult<SentenceIR> => {
+            const comma = span.indexOf(", ");
+            if (comma === -1 || !span.startsWith("If "))
+                return inner.run(span, ctx);
+            const head = span.slice("If ".length, comma);
+            if (!head.startsWith("an opponent controls more "))
+                return inner.run(span, ctx);
+            const condition = comparativeControlsRule.run(head, ctx);
+            if (!condition.ok) return condition;
+            const parsed = inner.run(capitalise(span.slice(comma + 2)), ctx);
+            if (!parsed.ok) return parsed;
+            if (parsed.value.role !== "effect")
+                return fail(
+                    `a comparison gates an effect, not a ${parsed.value.role}`,
+                    span
+                );
+            return ok({
+                role: "effect" as const,
+                effect: {
+                    kind: "controls-more" as const,
+                    condition: condition.value,
+                    effect: parsed.value.effect,
+                },
+            });
+        }
+    );
 }
 
 /**

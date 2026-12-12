@@ -11,7 +11,7 @@
  *     bun scripts/purge-identity-tests.ts --dry     # report, touch nothing
  *     bun scripts/purge-identity-tests.ts           # rewrite in place
  *
- * ── The dry run is repo-wide (issue #4489) ───────────────────────────────────
+ * ── The dry run is repo-wide ─────────────────────────────────────────────────
  * `--dry` scans EVERY tracked test file, not just the card sets, and reports
  * three classes, each counted per area (`set:<code>` for a card-set suite, the
  * first two path segments otherwise):
@@ -26,7 +26,7 @@
  * `--list <path>` also writes one TSV row per flagged block/line for that
  * review.
  *
- * ── The rewrite is repo-wide too (issue #4490) ───────────────────────────────
+ * ── The rewrite is repo-wide too ─────────────────────────────────────────────
  * Without `--dry` the script deletes, across EVERY tracked test file:
  *
  *   - identity blocks, minus the named allow-list;
@@ -42,8 +42,8 @@
  * The boundary is the classifier's rule: a block the sampled review disagrees
  * with is a classifier fix, never a hand exception here.
  *
- * `bun run check:test-hygiene` (a `check:lane` and `health` step, issue
- * #4963) is the census that keeps both classes at zero after the purge.
+ * `bun run check:test-hygiene` (a `check:lane` and `health` step) is the
+ * census that keeps both classes at zero after the purge.
  *
  * `--keep <file:line>` (repeatable) spares one block — used during the triage
  * pass for the handful of identity blocks that were CONVERTED to behaviour
@@ -53,7 +53,7 @@
  * The binding cleanup below is deliberately conservative — it drops MODULE-level
  * `const`s and import specifiers only, because an over-eager remover deletes a
  * binding something else still needs and the failure is a broken build, not a
- * lint warning. So a real run leaves three shapes behind, and ESLint names every
+ * lint warning. So a real run leaves three shapes behind, and the linter names every
  * one of them:
  *
  *   - a `const` inside a `describe` whose only reader was a deleted block
@@ -63,9 +63,9 @@
  *   - the import cascade those two release, one layer per round.
  *
  * The #2363 run left a handful of such errors across 6 files, cleared by hand
- * and by an eslint-driven loop over the unused-import cascade. Anyone
+ * and by a lint-driven loop over the unused-import cascade. Anyone
  * re-running this from the pre-purge tree should expect the same shapes and
- * finish the same way: `bunx eslint convex/cards/sets/` until it is silent.
+ * finish the same way: `bunx oxlint convex/cards/sets/` until it is silent.
  *
  * ── Fixed after review: the curried-`.each` over-deletion ────────────────────
  * The first #2363 run deleted 9 BEHAVIOURAL blocks, which the issue puts out of
@@ -80,7 +80,7 @@
  */
 import * as fs from "fs";
 import * as path from "path";
-import * as ts from "typescript";
+import * as ts from "@typescript/typescript6";
 import { execFileSync } from "child_process";
 import {
     classifyTestBlocks,

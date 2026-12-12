@@ -17,7 +17,7 @@ export default function NoticeRow({ item }: { item: NoticeItem }) {
         const timer = setTimeout(item.onDismiss, durationMs);
         return () => clearTimeout(timer);
         // onDismiss is a fresh closure every render; the timer is per notice.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [alarm, item.key, durationMs]);
 
     return (
