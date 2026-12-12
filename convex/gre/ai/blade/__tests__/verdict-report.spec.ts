@@ -19,7 +19,8 @@
 // the blade module pulls `convex/game.ts` (through `setup.ts`'s engine-real
 // steps) and with it `_generated/api` → `@auth/core` → preact → `lib.dom`,
 // which changes how the scripts project types `Response` and reds an
-// unrelated script (`telemetry-serve.ts`). Same reason `greedyReport.ts`
+// unrelated script (then `telemetry-serve.ts`, removed in issue #12424).
+// Same reason `greedyReport.ts`
 // lives next to the runner.
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../registry";

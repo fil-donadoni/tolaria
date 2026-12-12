@@ -1,7 +1,7 @@
 // Why a landing failed — ADR 0156 Amendment I § Failed landings: the
 // taxonomy `workflow-trends.ts` charges each `land-failed` episode to, and
-// the words the weekly report and the cockpit print for it. Its own module,
-// with no imports, because the cockpit's page bundles it.
+// the words it prints for it. Its own module, with no imports (the weekly
+// report and the cockpit that also read it were removed, issue #12424).
 
 /** Why a landing failed (ADR 0156 Amendment I § Failed landings). */
 export type LandingCause =

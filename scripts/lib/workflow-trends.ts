@@ -21,8 +21,8 @@
 //   latency           — the pass, the queue (`ready-to-land` → merged), and
 //                       each machine's `/next-ticket` session wall clock
 //
-// PURE — no clock, no network, no files: the cockpit (`scripts/cockpit.ts`)
-// renders the same trends, and the tests run it on recorded responses.
+// PURE — no clock, no network, no files: the tests run it on recorded
+// responses.
 
 import { emptyResumeCounts, type PassRecord } from "./afk-dispatch";
 import { decodeStatus } from "./health-verdict-store";

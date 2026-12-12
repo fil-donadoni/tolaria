@@ -1053,8 +1053,8 @@ export function breakResumes(
 }
 
 /** Empty resumes per issue over a window's records (issue #12065), most
- *  first — the weekly report's and the cockpit's count, so a new loop class
- *  shows in a day, not after hundreds of runs. Issues with none are left out. */
+ *  first, so a new loop class shows in a day, not after hundreds of runs.
+ *  Issues with none are left out. */
 export function emptyResumeCounts(
     records: readonly PassRecord[]
 ): { issue: number; empty: number; resumes: number }[] {
