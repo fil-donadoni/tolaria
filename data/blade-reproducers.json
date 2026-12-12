@@ -436,6 +436,86 @@
             "opp": 3
         }
     },
+    "cantrip: casts Ponder with nothing else to spend the mana on": {
+        "cards": [
+            {
+                "name": "Ponder",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "me",
+                "zone": "library",
+                "count": 18
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "library",
+                "count": 20
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 3,
+        "libraryCount": 0
+    },
+    "cantrip: casts Portent, whose draw waits for the next upkeep": {
+        "cards": [
+            {
+                "name": "Portent",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "me",
+                "zone": "library",
+                "count": 18
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "library",
+                "count": 20
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 3,
+        "libraryCount": 0
+    },
     "cast during resolution: Counterspell off Chandra counters the bigger spell": null,
     "cast during resolution: Plague Spores off Chandra aims its creature target at the Dragon": null,
     "cast during resolution: Plague Spores off Chandra aims its land target at the opponent's land": null,

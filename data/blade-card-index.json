@@ -1197,6 +1197,20 @@
             "needsSetup": true
         }
     ],
+    "Ponder": [
+        {
+            "label": "cantrip: casts Ponder with nothing else to spend the mana on",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Portent": [
+        {
+            "label": "cantrip: casts Portent, whose draw waits for the next upkeep",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Prismatic Ending": [
         {
             "label": "casts Prismatic Ending off Plains + Island to exile an MV-2 threat",
