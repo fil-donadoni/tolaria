@@ -9,9 +9,9 @@
  *
  *   - Solo: log in, Start match, reach the board;
  *   - against the Bot: log in, Start match, reach the board, make one move
- *     (Pass Turn on the player's own turn), see the Bot answer (the turn
- *     reaches the Bot: the step the player passed in cannot end until the
- *     Bot's seat passes too, CR 117.4).
+ *     (Pass Turn on the player's own turn), see the Bot answer: the step
+ *     the player passed in ends, which it cannot until the Bot's seat
+ *     passes too (CR 500.2).
  *
  * Every step prints its time. A step that does not complete inside its
  * timeout is a red, printed with the page's console errors.
@@ -24,7 +24,7 @@
  * card data at all (the measure went vacuous), is a red.
  *
  * The Bot answers within `BOT_ANSWER_TIMEOUT`, far under the server's own
- * deadline (`BOT_SERVER_DEADLINE_MS`, `convex/botDeadline.ts`): a turn the
+ * deadline (`BOT_SERVER_DEADLINE_MS`, `convex/botDeadline.ts`): a step the
  * server forced past a silent Bot is never read as an answer.
  *
  * Proofs of failure (issue #12426): deleting the sign-in call in
@@ -34,14 +34,15 @@
  * (`src/router.tsx`) reds both download lines (issue #5618).
  *
  * Needs the local deployment (`bun run convex:ensure`), seeded with the
- * preset decks, and Chromium; no secret, no deployed environment. Tier:
+ * smoke's preset deck (`SMOKE_DECK`), and Chromium; no secret, no deployed
+ * environment. Tier:
  * release (`HEALTH_ONLY_GUARDS` in `lib/health-step.ts`, with its measured
  * cost).
  *
  * Exit (`check:ui`'s contract, read by `walkRunVerdict`): 0 green; 1 the
  * TREE failed — a step, a budget, a build; 2 the environment kept the run
- * from playing (sign-up, preview, browser, an unseeded deployment); 3
- * `DEPLOYMENT_DOWN_EXIT`.
+ * from playing (sign-up, preview, browser, an unseeded deployment, a step
+ * the deployment failed under — `step`); 3 `DEPLOYMENT_DOWN_EXIT`.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
@@ -49,7 +50,7 @@ import { createServer } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Browser, BrowserContext, Page } from "playwright";
+import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
 import {
@@ -83,8 +84,8 @@ import {
     chooseSetup,
     confirmSetupStep,
     currentSetupStep,
-    pickPlayableDeck,
 } from "./ui-gate/surfaces";
+import { classifyWalkFailure } from "./ui-gate/infra-verdict";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STEP_TIMEOUT = 8_000;
@@ -112,6 +113,16 @@ const CONSOLE_LINES = 20;
 /** The Pass Turn control (`controller-command-row.tsx`): icon-only, named by
  *  its aria-label, always mounted, disabled when it cannot pass. */
 const PASS_TURN = 'button[aria-label="Pass Turn"]:not([disabled])';
+/** One priority pass: the controller's primary pill, in every layout,
+ *  while it reads `Pass` (a keycap may follow the label; Pass Turn and Pass
+ *  Until Action are other controls). */
+const PRIMARY_ACTION = '[data-controller-primary="action"]:not([disabled])';
+const PASS_LABEL = /^\s*Pass(?!\s*(?:Turn|Until))/;
+/** The deck both seats play (the Bot's seat on Mirror, the flow's default):
+ *  the freeform burn preset — no card in it asks its opponent for a choice,
+ *  so nothing but a priority pass is ever owed by the player. The smoke's
+ *  card coverage is this list (ADR 0191, Consequences). */
+const SMOKE_DECK = "Mono Red Burn";
 const BOARD_TEXT = "text=/Pass|YOUR GO|Untap|Upkeep|Library/i";
 
 type GameKind = "solo" | "bot";
@@ -145,15 +156,24 @@ class ConsoleErrors {
             this.lines.push(`uncaught: ${err.message}`)
         );
     }
-    tail(): string[] {
-        return this.lines.slice(-CONSOLE_LINES);
+    /** A mark to read the lines logged since. */
+    mark(): number {
+        return this.lines.length;
+    }
+    since(mark: number): string[] {
+        return this.lines.slice(mark);
     }
 }
 
 /**
  * Run one step: print its time, and turn a step that throws or outlives
- * `timeoutMs` into a red naming the step, with the page's console errors.
- * An environment failure (`FatalError`) passes through untouched.
+ * `timeoutMs` into a red naming the step, with the console errors the page
+ * logged during it. An environment failure (`FatalError`) passes through; so
+ * does a step the DEPLOYMENT failed under — a function past its limit or a
+ * server error, `check:ui`'s own `deployment` signature
+ * (`classifyWalkFailure`, `ui-gate/infra-verdict.ts`) read off the step's
+ * console alone: the local backend runs the primary checkout's functions,
+ * never this tree's, and times them out at load (issue #6081).
  */
 async function step<T>(
     name: string,
@@ -162,6 +182,7 @@ async function step<T>(
     run: () => Promise<T>
 ): Promise<T> {
     const t0 = Date.now();
+    const mark = errors.mark();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(
@@ -176,14 +197,25 @@ async function step<T>(
         return value;
     } catch (err) {
         if (err instanceof FatalError) throw err;
-        const lines = errors.tail();
+        const lines = errors.since(mark);
         const console_ =
             lines.length === 0
                 ? "  (no console errors)"
-                : lines.map((l) => `  console: ${l.slice(0, 400)}`).join("\n");
-        throw new TreeFailure(
-            `${name} — ${(err as Error).message} (after ${secs(Date.now() - t0)})\n${console_}`
-        );
+                : lines
+                      .slice(-CONSOLE_LINES)
+                      .map((l) => `  console: ${l.slice(0, 400)}`)
+                      .join("\n");
+        const what = `${name} — ${(err as Error).message} (after ${secs(Date.now() - t0)})\n${console_}`;
+        const byConsole = classifyWalkFailure({
+            message: "",
+            consoleErrors: lines,
+        });
+        if (byConsole.kind === "INFRA") {
+            throw new FatalError(
+                `the deployment failed under the step (${byConsole.signature}): ${what}`
+            );
+        }
+        throw new TreeFailure(what);
     } finally {
         clearTimeout(timer);
     }
@@ -300,8 +332,19 @@ async function signIn(
         .waitFor({ state: "detached", timeout: SIGN_IN_TIMEOUT });
 }
 
-/** Arena → Solo | Bot → Freeform → a preset deck → (the Bot's deck stays
- *  on its default) → Start match → `/game`. Answers whichever step the rail
+/** The smoke's deck, found through the grid's search and pressed by its
+ *  tile's accessible name (`deck-tile-shelf.tsx`). */
+async function pickSmokeDeck(page: Page): Promise<void> {
+    await page
+        .getByRole("searchbox", { name: "Search decks" })
+        .fill(SMOKE_DECK, { timeout: STEP_TIMEOUT });
+    await page
+        .getByRole("button", { name: `Select ${SMOKE_DECK}`, exact: true })
+        .click({ timeout: STEP_TIMEOUT });
+}
+
+/** Arena → Solo | Bot → Freeform → the smoke's deck → (the second seat
+ *  stays on Mirror) → Start match → `/game`. Answers whichever step the rail
  *  has open until Start match enables; a rail still rendering is waited for,
  *  never read as the end of the flow. */
 async function startMatch(
@@ -332,7 +375,7 @@ async function startMatch(
         else if (setupStep === "format") {
             await chooseSetup(page, "Freeform");
             await confirmSetupStep(page);
-        } else if (setupStep === "myDeck") await pickPlayableDeck(page);
+        } else if (setupStep === "myDeck") await pickSmokeDeck(page);
         else await page.waitForTimeout(POLL_MS);
     }
     throw new Error(
@@ -340,16 +383,16 @@ async function startMatch(
     );
 }
 
-/** The deployment carries the preset decks the Setup flow picks from — an
- *  unseeded one is the environment's fault, never the tree's. */
+/** The deployment carries the smoke's preset deck — an unseeded one is the
+ *  environment's fault, never the tree's. */
 async function assertSeeded(convexUrl: string): Promise<void> {
     const presets = (await new ConvexHttpClient(convexUrl).query(
         anyApi.decks.list,
         {}
-    )) as unknown[];
-    if (presets.length === 0) {
+    )) as { name: string }[];
+    if (!presets.some((p) => p.name === SMOKE_DECK)) {
         throw new FatalError(
-            "the deployment holds no preset decks — `bun run seed:preset --all`"
+            `the deployment holds no "${SMOKE_DECK}" preset — \`bun run seed:preset --all\``
         );
     }
 }
@@ -512,43 +555,99 @@ async function until(
     );
 }
 
+/** The controller's buttons as the player sees them — label, aria-label,
+ *  disabled — for a red that has to say what the board offered. */
+async function commandRow(page: Page): Promise<string> {
+    const rows = await page
+        .locator(
+            "[data-controller-pod] button, [data-controller-command-row] button, [data-controller-landscape-strip] button"
+        )
+        .evaluateAll((buttons) =>
+            buttons.map((b) => {
+                const text = (b.textContent ?? "").trim();
+                const aria = b.getAttribute("aria-label");
+                const off = b.hasAttribute("disabled") ? " (disabled)" : "";
+                return `${text || aria || "?"}${off}`;
+            })
+        )
+        .catch(() => [] as string[]);
+    return rows.length > 0 ? rows.join(" | ") : "no command row";
+}
+
 /**
  * The player's own turn with priority. The Bot may have won the toss: in its
  * turn the player is still asked for priority, and nothing answers for them —
- * Pass Turn does, once per state version (it is a toggle: a second click
- * while its intent stands would cancel it).
+ * a plain Pass does (`press`). Never Pass Turn here: it is a
+ * standing intent and a toggle, and one left over from the Bot's turn turns
+ * the move below into its cancellation.
  */
 async function reachOwnTurn(page: Page, seats: Seats): Promise<TurnView> {
     const deadline = Date.now() + OWN_TURN_TIMEOUT;
     let last: TurnView | null = null;
-    let passedAt = -1;
     while (Date.now() < deadline) {
         last = await readTurn(seats);
         if (last?.gameOver)
             throw new Error("the game ended before the smoke did");
         if (last?.owed.includes(seats.player)) {
             if (last.activePlayerId === seats.player) return last;
-            if (last.seq !== passedAt) {
-                passedAt = last.seq;
-                await page
-                    .locator(PASS_TURN)
-                    .first()
-                    .click({ timeout: STEP_TIMEOUT })
-                    .catch(() => {});
-            }
+            await press(
+                page.locator(PRIMARY_ACTION).filter({ hasText: PASS_LABEL }),
+                seats,
+                last.seq,
+                Math.max(0, deadline - Date.now())
+            ).catch(() => {});
         }
         await sleep(POLL_MS);
     }
     throw new Error(
-        `not reached within ${secs(OWN_TURN_TIMEOUT)} — last state: ${describe(seats, last)}`
+        `not reached within ${secs(OWN_TURN_TIMEOUT)} — last state: ${describe(seats, last)}; controls: ${await commandRow(page)}`
+    );
+}
+
+/** A click the server has not taken this long after is pressed again. */
+const CLICK_RETRY_MS = 3_000;
+
+/**
+ * Press `target` until the server takes it: the state version moves past
+ * `fromSeq`. The board can lag the state it was read from — a click that
+ * lands while the controller is still busy with the previous answer is
+ * dropped by the client — so a click the server never saw is repeated. A
+ * click still in flight is never doubled: the busy controller drops the
+ * repeat.
+ */
+async function press(
+    target: Locator,
+    seats: Seats,
+    fromSeq: number,
+    timeoutMs: number
+): Promise<TurnView> {
+    const deadline = Date.now() + timeoutMs;
+    let last: TurnView | null = null;
+    while (Date.now() < deadline) {
+        await target
+            .first()
+            .click({ timeout: STEP_TIMEOUT })
+            .catch(() => {});
+        const retryAt = Math.min(deadline, Date.now() + CLICK_RETRY_MS);
+        while (Date.now() < retryAt) {
+            last = await readTurn(seats);
+            if (last && last.seq > fromSeq) return last;
+            await sleep(POLL_MS);
+        }
+    }
+    throw new Error(
+        `the server never took it within ${secs(timeoutMs)} — last state: ${describe(seats, last)}`
     );
 }
 
 /**
  * One move and the Bot's answer. The player's own turn with priority (the
  * Bot may have won the toss and be playing its first turn), Pass Turn, the
- * server takes it; then the turn reaches the Bot — which needs the Bot's
- * seat to pass in the step the player passed in (CR 117.4).
+ * server takes it; then the step the player passed in ends — CR 500.2: a
+ * step in which players receive priority ends only once all players pass in
+ * succession with the stack empty, so it ends only after the Bot's seat
+ * answered. Not the turn reaching the Bot: the player's own cleanup may ask
+ * them to discard to hand size, and nothing answers that for them.
  */
 async function moveAndBotAnswer(
     page: Page,
@@ -562,17 +661,14 @@ async function moveAndBotAnswer(
         errors,
         () => reachOwnTurn(page, seats)
     );
-    await step(
-        "bot: move (Pass Turn)",
-        MOVE_TIMEOUT + margin,
-        errors,
-        async () => {
-            await page
-                .locator(PASS_TURN)
-                .first()
-                .click({ timeout: STEP_TIMEOUT });
-            return until(seats, MOVE_TIMEOUT, (v) => v.seq > own.seq);
-        }
+    await step("bot: move (Pass Turn)", MOVE_TIMEOUT + margin, errors, () =>
+        press(page.locator(PASS_TURN), seats, own.seq, MOVE_TIMEOUT).catch(
+            async (err: Error) => {
+                throw new Error(
+                    `${err.message}; controls: ${await commandRow(page)}`
+                );
+            }
+        )
     );
     await step(
         "bot: the Bot answers",
@@ -582,7 +678,7 @@ async function moveAndBotAnswer(
             until(
                 seats,
                 BOT_ANSWER_TIMEOUT,
-                (v) => v.turn > own.turn && v.activePlayerId === seats.bot
+                (v) => v.turn !== own.turn || v.phase !== own.phase
             )
     );
 }
