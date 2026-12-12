@@ -4732,13 +4732,28 @@ function spliceStripped(item: StackItem): StackItem {
     return item;
 }
 
-export function resetStackTransientState(item: StackItem): void {
+/** CR 400.7 / 601.2 — the spell's ANNOUNCEMENT: who put it on the stack, its
+ *  targets, its X and the mana noted on its payment. `StackItem` keys, not
+ *  `CardInstanceState` fields, so the save codec's card whitelist drops them
+ *  off any object outside the stack: a live object that kept them would
+ *  differ from the same position reloaded, and a trigger or activation spread
+ *  from it would inherit an announcement that was never its own. Stripped on
+ *  EVERY stack exit — `resetStackTransientState` for a card leaving to a
+ *  non-battlefield zone, and the permanent entry tail of
+ *  `finalizeSpellResolution`, after its last read (CR 107.3m's X lives on in
+ *  the typed `chosenXOnCast`, the noted mana in `notedManaSpentOnCast`). */
+export function stripSpellAnnouncement(item: StackItem): void {
     delete (item as { castById?: string }).castById;
     delete item.targets;
     // CR 608.2b (issue #2985) — the illegal-slot verdict indexes into
     // `targets`; it can never outlive the list it indexes.
     delete item.illegalTargetSlots;
     delete item.chosenX;
+    delete item.notedManaSpent;
+}
+
+export function resetStackTransientState(item: StackItem): void {
+    stripSpellAnnouncement(item);
     // CR 702.47e — "The spell loses any splice changes once it leaves the stack
     // for any reason." Left on, exactly the `buybackPaid` bug shape recurs and
     // worse: a spliced spell that resolved, was countered or was bounced
@@ -4753,7 +4768,6 @@ export function resetStackTransientState(item: StackItem): void {
     delete item.additionalSacrificeSnapshot;
     delete item.costTapped;
     delete item.castExiledCardIds;
-    delete item.notedManaSpent;
     delete item.restrictedXManaOwed;
     delete item.dynamicCantBeCountered;
     delete item.dynamicHasteFromMana;
@@ -5487,6 +5501,11 @@ function finalizeSpellResolution(
         // above into the event, and dropped so no ability or trigger cloned
         // from the permanent inherits it.
         delete item.castFromZone;
+        // CR 400.7 / 608.3 — the same for the spell's announcement (caster,
+        // targets, X, noted mana): every read of it ran above, and the ETB
+        // triggers the scan just queued are built from the permanent AFTER
+        // this returns, so none of them inherits it.
+        stripSpellAnnouncement(item);
     } else {
         // CR 702.131a (issue #1460) — the INSTANT/SORCERY form of Ascend is
         // NOT handled here: it is the spell's first spell ability and must
