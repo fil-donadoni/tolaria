@@ -258,6 +258,9 @@ export interface GatePlan {
     guards: { admitted: AdmittedGuard[]; refused: RefusedGuard[] };
     /** One line per reached test the gate leaves to Scheduled Health. */
     skipped: { file: string; reason: string }[];
+    /** Declared repairs naming no test file in the tree: a repair claim the
+     *  gate cannot require, so `batch:gate` reds on it. */
+    unknownRepairs: string[];
 }
 
 /** The product's type-check projects (test files excluded). */
@@ -331,6 +334,9 @@ export function planGate(input: GatePlanInput): GatePlan {
         const j = skipped.findIndex((s) => s.file === file);
         if (j !== -1) skipped.splice(j, 1);
     };
+    const unknownRepairs = input.repairs.filter(
+        (id) => projectOf(testFileOf(id)) === undefined
+    );
     for (const id of input.repairs) always(testFileOf(id), "repair");
     for (const file of input.sentinels) always(file, "sentinel");
 
@@ -392,6 +398,7 @@ export function planGate(input: GatePlanInput): GatePlan {
         bot,
         guards: admitGuards(input.present, input.guards ?? GUARD_TABLE),
         skipped,
+        unknownRepairs,
     };
 }
 

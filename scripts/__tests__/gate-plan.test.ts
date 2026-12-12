@@ -223,6 +223,22 @@ describe("planGate — owed tests and jobs", () => {
     });
 });
 
+describe("planGate — a declared repair the tree cannot hold", () => {
+    it("names a repair whose test file is not in the tree, and plans nothing for it", () => {
+        const plan = planGate(
+            input(["src/components/Board.tsx"], {
+                repairs: ["convex/gre/__tests__/typo.test.ts > x"],
+            })
+        );
+        expect(plan.unknownRepairs).toEqual([
+            "convex/gre/__tests__/typo.test.ts > x",
+        ]);
+        expect(files(plan)).toEqual([
+            "src/components/__tests__/Board.test.tsx",
+        ]);
+    });
+});
+
 describe("admitGuards — seconds, the diff's own paths, the product", () => {
     const row = (over: Partial<GuardRow>): GuardRow => ({
         id: "g",

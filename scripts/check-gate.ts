@@ -146,6 +146,8 @@ export function renderPlan(plan: GatePlan, head: string): string {
         out.push(`left to Scheduled Health: ${plan.skipped.length} file(s)`);
         for (const s of plan.skipped) out.push(`  ${s.file} — ${s.reason}`);
     }
+    for (const id of plan.unknownRepairs)
+        out.push(`declared repair names no test file: ${id}`);
     out.push(`total test files: ${plannedTestCount(plan)}`);
     out.push("steps:");
     for (const s of gateSteps(plan)) out.push(`  [${s.id}] ${s.command}`);
@@ -243,7 +245,8 @@ function main(): void {
         repairs,
         unattributed,
     });
-    const ok = stepRed === null && verdict.ok;
+    const ok =
+        stepRed === null && verdict.ok && plan.unknownRepairs.length === 0;
     const receipt = {
         head,
         ok,
@@ -259,6 +262,8 @@ function main(): void {
                 `  ${s.ok ? "PASS" : "FAIL"} ${s.id} (${(s.ms / 1000).toFixed(1)} s)`
             );
         if (stepRed) console.log(`  red: step ${stepRed}`);
+        for (const id of plan.unknownRepairs)
+            console.log(`  red: declared repair names no test file: ${id}`);
         for (const id of verdict.ignored)
             console.log(`  forgiven (red on the base): ${id}`);
         for (const id of verdict.counted) console.log(`  counted: ${id}`);
