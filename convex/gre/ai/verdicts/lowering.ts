@@ -162,6 +162,21 @@ export type LoweredDecision = {
     dropped: string[];
 };
 
+/** How `lowerDecision` treats a field it cannot carry. */
+export type LoweringOptions = {
+    /** Off by default, and off everywhere a Verdict is minted: an
+     *  `inexpressible` field (ADR 0189) is then dropped as a note prefixed
+     *  `UNCAPTURED_NOTE_PREFIX` instead of refused — the standard positions
+     *  were lowered under before PR #12301. One measurement reads with it on:
+     *  the paired Playbook round (issue #12396), which judges moved decisions
+     *  while PRD issue #11509 maps the fields, and lists every such note in
+     *  the owner's file. */
+    uncapturedAsNotes?: boolean;
+};
+
+/** The note an `uncapturedAsNotes` lowering drops a field as. */
+export const UNCAPTURED_NOTE_PREFIX = "not captured (ADR 0189): ";
+
 export type LoweringOutcome =
     | { ok: true; lowered: LoweredDecision }
     | {
@@ -242,7 +257,8 @@ export function formatStackBlocker(blocker: StackBlocker): string {
 export function lowerDecision(
     position: GameState,
     botId: string,
-    chosenDescription: string
+    chosenDescription: string,
+    options: LoweringOptions = {}
 ): LoweringOutcome {
     // Which seat a live player id is, in the spec's own frame: `specFromState`
     // is called with `mySeatId: botId`, so the Bot is `players[0]` = `"me"` in
@@ -407,7 +423,14 @@ export function lowerDecision(
     // which moves are legal (a Fog this turn leaves every attack legal, and the
     // rebuild without it is a board where the damage lands). The cause is
     // known without rebuilding, so it is checked first.
-    if (notCaptured.length > 0) {
+    if (notCaptured.length > 0 && options.uncapturedAsNotes) {
+        dropped = [
+            ...dropped,
+            ...notCaptured.map(
+                (f) => `${UNCAPTURED_NOTE_PREFIX}${formatUncapturedField(f)}`
+            ),
+        ];
+    } else if (notCaptured.length > 0) {
         return {
             ok: false,
             kind: "state-not-captured",
