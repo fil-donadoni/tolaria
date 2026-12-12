@@ -42,7 +42,17 @@ function expectControlsResolve() {
     const input = container.querySelector("input");
     const id = input?.getAttribute("aria-controls");
     expect(id).toBeTruthy();
-    expect(container.querySelector(`[id="${id}"]`)).not.toBeNull();
+    const list = container.querySelector(`[id="${id}"]`);
+    expect(list).not.toBeNull();
+    // A listbox may hold only options and groups (axe aria-required-children):
+    // any text outside its options is a state message in the wrong place.
+    const optionText = Array.from(
+        list?.querySelectorAll('[role="option"]') ?? []
+    )
+        .map((o) => o.textContent)
+        .join("");
+    expect(list?.textContent).toBe(optionText);
+    expect(list?.querySelector('[role="status"]')).toBeNull();
 }
 
 afterEach(cleanup);
