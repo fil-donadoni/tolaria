@@ -1,29 +1,12 @@
-// The Weight Fit (issue #3401, PRD #3397, ADR 0124 §3) — its contract, and
-// the reproducibility guard that ties the committed weights to the verdicts.
+// The Weight Fit (issue #3401, PRD #3397, ADR 0124 §3) — the corpus the fit
+// reads (registry, then the Verdict Lock) and the promotion step's walk.
 //
-// Two halves, and the second is the one with teeth (the first lives in
-// `weightFitContract.bot.test.ts`):
-//
-//  1. The CONTRACT of `fitWeights`, on hand-built pairs where the right answer
-//     is known by construction: determinism to the bit, the numeraire pinned,
-//     a pair moving only the weights it loads, a contradictory couple reported
-//     rather than resolved, the sign constraint and the declared bands held.
-//  2. The REPRODUCIBILITY GUARD (PRD #3397 story 7): re-run the whole pipeline
-//     — the blade registry lowered to verdicts, followed by the verdicts the
-//     committed Verdict Lock names (ADR 0128 §2, issue #3583), the Eval Pairs
-//     built at the hand-picked prior, the fit — and demand
-//     `DEFAULT_EVAL_WEIGHTS` exactly. This is the card-index lockfile
-//     discipline: a hand-edited weight, a new blade entry nobody refitted
-//     for, or a widened lock whose weights did not move with it, reds here
-//     and nowhere else.
-//
-// It lives in the BOT suite rather than the blade suite because it is a gate:
-// the blade suite's must tier is the search's metric, this is the weights'.
-// The whole pipeline rebuilds the positions and evaluates them — ~4 s on the
-// MacBook (2026-10-24) — and `check:lane` runs it alone as the
-// `eval-weights-fit` cheap guard. The locked
-// verdicts come from the machine pack cache, fetched once per lock on a miss
-// (ADR 0128 §10, `scripts/lib/verdict-pack-cache.ts`).
+// The reproducibility guard that tied the committed weights to the locked
+// corpus is gone (issue #12431, ADR 0191 §3): it needed the private Verdict
+// pack, which a test run no longer holds. `bun run bot:refit` — the pack's
+// only reader — writes the weights and fails loudly when the pack is
+// unreadable. The contract of `fitWeights` lives in
+// `weightFitContract.bot.test.ts`.
 import {
     mkdirSync,
     mkdtempSync,
@@ -45,11 +28,7 @@ import { createMemoryVerdictStore } from "../../../verdictStoreMemory";
 import { packVerdicts } from "../../../../scripts/lib/verdict-pack-cache";
 import { REFIT_ARTIFACT_PATHS } from "../../../../scripts/lib/bot-refit";
 import { runVerdictPromotionStep } from "../blade/verdictPromotion";
-import {
-    committedCorpusBudgetMs,
-    committedVerdictCorpus,
-    CORPUS_EXCLUDED,
-} from "./committedVerdictCorpus.fixture";
+import { committedVerdictCorpus } from "./committedVerdictCorpus.fixture";
 import { BLADE_SCENARIOS } from "../blade/registry";
 import { DEFAULT_EVAL_WEIGHTS, FIT_BASE_EVAL_WEIGHTS } from "../evalWeights";
 import {
@@ -100,48 +79,6 @@ function guardFit(corpus: RegistryVerdicts) {
         ),
     };
 }
-
-/** Reads the LOCKED corpus through this machine's store key: skipped on
- *  the hosted advisory lane only (issue #5675, `CORPUS_EXCLUDED`). */
-const describeLockedCorpus = describe.skipIf(CORPUS_EXCLUDED);
-
-describeLockedCorpus(
-    "the committed weights ARE the fit of the committed verdicts (issue #3401)",
-    () => {
-        it(
-            "re-running the fit over the registry and the lock reproduces DEFAULT_EVAL_WEIGHTS",
-            async () => {
-                const { errors, result } = guardFit(
-                    await committedVerdictCorpus()
-                );
-                // A verdict the engine can no longer rebuild yields no pairs and would
-                // shrink the corpus SILENTLY — the fit would still reproduce whatever
-                // the smaller corpus says. The lockfile has to pin the input too.
-                expect(
-                    errors,
-                    "a committed verdict no longer rebuilds — the corpus shrank"
-                ).toEqual([]);
-                expect(
-                    result.weights,
-                    "DEFAULT_EVAL_WEIGHTS is not the fit of the committed verdicts — " +
-                        "run `bun run bot:refit` (it writes the weights and re-records every " +
-                        "pin that derives from them; `fit:weights` only prints the block). " +
-                        "A new blade `moves` entry is a new verdict and obliges a refit; " +
-                        "a widened Verdict Lock moves the weights in the same change " +
-                        "(`bun run verdicts:promote` writes both)."
-                ).toEqual(DEFAULT_EVAL_WEIGHTS);
-                // What a promotion writes for this fit IS the committed file, byte for
-                // byte — so the literal it rewrites is the literal this guard reads.
-                const source = readFileSync(
-                    join(REPO, EVAL_WEIGHTS_PATH),
-                    "utf8"
-                );
-                expect(rewriteDefaultEvalWeights(source, result)).toBe(source);
-            },
-            committedCorpusBudgetMs(1)
-        );
-    }
-);
 
 describe("the guard's corpus is the registry, then the lock (issue #3583, ADR 0128 §2)", () => {
     it("carries every verdict a committed lock names, after the registry's", async () => {

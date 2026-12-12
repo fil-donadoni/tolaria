@@ -20,12 +20,12 @@
 # branch runs the same file from that branch, so the probe can be run (and
 # re-run) before it merges. Both are by hand; nothing fires on a schedule.
 #
-# The suite runs with TOLARIA_HOSTED_NO_VERDICT_CORPUS=1: a hosted runner
-# holds no reader key for the private Verdict pack, so the locked-corpus
-# tests skip and `bot:refit --derive` records the pins over the committed
-# weights without re-fitting them (scripts/lib/bot-refit.ts `refitPlan`).
-# ADR 0191 § 3 takes those blocks out of the suite, so the suite measured
-# here is the one Scheduled Health will run.
+# A hosted runner holds no reader key for the private Verdict pack, so
+# `bot:refit --derive` records the pins over the committed weights without
+# re-fitting them (scripts/lib/bot-refit.ts `refitPlan`), keyed on the
+# runner's own markers (scripts/lib/hosted-runner.ts). The locked-corpus
+# tests are gone (issue #12431, ADR 0191 § 3), so the suite measured here is
+# the one Scheduled Health will run.
 name: pipeline-probe
 
 on:
@@ -179,8 +179,6 @@ jobs:
             - uses: ./.github/actions/job-setup
             - name: bot:refit --derive
               shell: bash
-              env:
-                  TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1"
               run: bun run bot:refit --derive
             - name: Pack the refit's files
               shell: bash
@@ -227,7 +225,6 @@ jobs:
                     - { shards: 8, index: 7 }
                     - { shards: 8, index: 8 }
         env:
-            TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1"
             SHARD: ${{ matrix.index }}/${{ matrix.shards }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

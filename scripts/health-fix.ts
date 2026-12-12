@@ -132,10 +132,10 @@ import {
     verdictStore,
     type VerdictStore,
 } from "./lib/health-verdict-store";
-import { corpusExcluded } from "./lib/corpus-exclusion";
 import { pushMergesDeclaredRepair } from "./lib/health-repair-merge";
+import { onHostedRunner } from "./lib/hosted-runner";
 import {
-    fileReadsCorpus,
+    fileReadsFittedWeights,
     repairAmberDecision,
     repairProofRun,
 } from "./lib/repair-proof";
@@ -483,8 +483,8 @@ function amberMain(args: readonly string[], cwd: string): number {
             mergesRepair: () => pushMergesDeclaredRepair(cwd, sha),
             exists: (t) => existsSync(join(cwd, t)),
             unprovable: (tests) =>
-                corpusExcluded()
-                    ? tests.filter((t) => fileReadsCorpus(t, cwd))
+                onHostedRunner()
+                    ? tests.filter((t) => fileReadsFittedWeights(t, cwd))
                     : [],
             run: (tests) => repairProofRun(tests, cwd),
         });

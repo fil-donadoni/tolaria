@@ -23,7 +23,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROBUSTNESS_BASELINE } from "../convex/gre/ai/blade/robustnessBaseline";
-import { corpusExcluded } from "./lib/corpus-exclusion";
+import { onHostedRunner } from "./lib/hosted-runner";
 import { ORIGIN_BASE } from "./lib/branches";
 import { gh } from "./lib/gh";
 import {
@@ -48,7 +48,7 @@ import {
     safeSkinReceiptInvalid,
 } from "./lib/pr-refusals";
 import {
-    fileReadsCorpus,
+    fileReadsFittedWeights,
     repairProofOf,
     repairProofRun,
     type RepairProof,
@@ -74,11 +74,11 @@ export interface PrCheckContext {
     repairIssues?: () => number[];
     /** One exit code per test file, in order. */
     runTests?: (tests: readonly string[], cwd: string) => readonly number[];
-    /** Whether the hosted corpus exclusion is on (no reader key here). */
-    corpusExcluded?: () => boolean;
-    /** Whether a test file's verdict rests on the locked verdict corpus
-     *  (`fileReadsCorpus`). */
-    readsCorpus?: (file: string, cwd: string) => boolean;
+    /** Whether this runs on a GitHub-hosted runner (no reader key here). */
+    hosted?: () => boolean;
+    /** Whether a test file's verdict rests on the weights fitted from the
+     *  private pack (`fileReadsFittedWeights`). */
+    readsFittedWeights?: (file: string, cwd: string) => boolean;
 }
 
 /** A check's answer: null = pass, a string = the refusal, `note` = passed but
@@ -120,19 +120,19 @@ export function repairProofCheck(ctx: PrCheckContext): PrCheckResult {
             refusal: null,
             note: `repair proof: no failing test the RED verdict names exists here — unproved, the RED stands until health`,
         };
-    // Hosted, no reader key (issue #6563): a test over the locked corpus
-    // cannot be proved here, and a skip must not read as green — so it is
-    // not run at all, and named in the note. `land:ready`, or a keyed
+    // Hosted, no reader key (issue #6563): a test over the weights fitted
+    // from the private pack cannot be proved here, and a skip must not read
+    // as green — so it is not run at all, and named in the note. `land:ready`, or a keyed
     // self-hosted run, stays the authority on it.
-    const hosted = (ctx.corpusExcluded ?? corpusExcluded)();
-    const readsCorpus = ctx.readsCorpus ?? fileReadsCorpus;
+    const hosted = (ctx.hosted ?? onHostedRunner)();
+    const readsWeights = ctx.readsFittedWeights ?? fileReadsFittedWeights;
     const unprovable = hosted
-        ? tests.filter((t) => readsCorpus(t, ctx.cwd))
+        ? tests.filter((t) => readsWeights(t, ctx.cwd))
         : [];
     const provable = tests.filter((t) => !unprovable.includes(t));
     const unprovableNote =
         unprovable.length > 0
-            ? `repair proof: ${unprovable.join(", ")} read the locked verdict corpus or the weights fitted from it, and this check holds no reader key — not provable here; land:ready and health run them`
+            ? `repair proof: ${unprovable.join(", ")} read the weights fitted from the private Verdict pack, and this check holds no reader key — not provable here; land:ready and health run them`
             : undefined;
     if (provable.length === 0) return { refusal: null, note: unprovableNote };
     const status = (ctx.runTests ?? repairProofRun)(provable, ctx.cwd);

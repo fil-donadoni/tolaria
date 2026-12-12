@@ -4,8 +4,6 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { BASE_BRANCH } from "../lib/branches";
-import { withoutCorpusExclusion } from "../lib/corpus-exclusion";
-import { HOSTED_MACHINE_PREFIX } from "../lib/health-verdict-store";
 import { fakeGh, type FakeGh } from "./fake-gh";
 
 /**
@@ -123,12 +121,8 @@ process.exit(Number(process.env["FAKE_" + name.toUpperCase().replace(/[:-]/g, "_
         path.join(primary, FAILING_FILE),
         "// the RED's failing file, run by the fake bunx\n"
     );
-    // A test that reads the locked corpus (`readsLockedCorpus`): a hosted
-    // RED's run skipped it.
-    fs.writeFileSync(
-        path.join(primary, CORPUS_FILE),
-        'import "./committedVerdictCorpus.fixture";\n'
-    );
+    // A second failing file, the one the rename test deletes.
+    fs.writeFileSync(path.join(primary, CORPUS_FILE), "// a second file\n");
     git(["add", "-A"], primary);
     red = commit("culprit (#41)");
     tip = commit("Revert PR #41: the culprit (#42)");
@@ -175,7 +169,7 @@ const tipHealth = (sha = tip) =>
 
 function healthMain(args: string[], extra: NodeJS.ProcessEnv = {}) {
     const env: NodeJS.ProcessEnv = {
-        ...withoutCorpusExclusion(),
+        ...process.env,
         ...gh.env,
         PATH: `${path.join(tmp, "bin")}:${gh.env.PATH}`,
         STEP_RUNS: path.join(tmp, "step-runs.txt"),
@@ -267,21 +261,6 @@ describe("health-main — a declared repair's tip is GREEN on the RED's evidence
             infraCause: "gate-not-run",
         });
         expect(tipHealth()).toMatchObject({ state: "error" });
-    }, 120_000);
-
-    it("a RED a GitHub-hosted run wrote adds the corpus tests its run skipped", () => {
-        seedRed(`${HOSTED_MACHINE_PREFIX}runner-1`);
-        gh.seedPr(tip, 42, [7]);
-        const r = healthMain([]);
-        expect(r.status, r.stdout + r.stderr).toBe(0);
-        expect(vitestRuns()).toEqual([
-            `vitest run ${CORPUS_FILE} ${FAILING_FILE}`,
-        ]);
-        expect(lastJson()).toMatchObject({
-            status: "green",
-            repairNote:
-                "repair: failing files + corpus tests + 2 unreached steps green",
-        });
     }, 120_000);
 
     it("a failing file the repair renamed runs at its new path; one it deleted is not run", () => {

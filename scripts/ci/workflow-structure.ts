@@ -72,10 +72,6 @@
  *     `worktree:init` or that one on anything but
  *     `inputs.bootstrap != 'toolchain'` with `full` the input's default (a
  *     job opts OUT of the bootstrap, never out of the toolchain).
- *   - `corpus-exclusion-gating` — `TOLARIA_HOSTED_NO_VERDICT_CORPUS` (the
- *     hosted advisory lane's one recorded test exclusion) named
- *     in a workflow holding a self-hosted job, or in a shared action: a lane
- *     on the owner's machines gates, and a gate never skips the corpus.
  *   - `queue-entry` — a `.mergify.yml` queue rule whose entry conditions do not
  *     require `ready-to-land`, no `land-failed`, no red advisory lane,
  *     `trusted-author`, `base-health` and the exclusion of `.github/`
@@ -136,7 +132,6 @@
 import { parse } from "yaml";
 import { passRunIssue } from "../lib/afk-dispatch";
 import { CONTAINED_SNAPSHOT_ENV } from "../lib/contained-tolerance";
-import { CORPUS_EXCLUSION_ENV } from "../lib/corpus-exclusion";
 import { RUNNER_ROLES, type RunnerRole } from "../lib/github-runner";
 import {
     FAILED_LABEL,
@@ -182,7 +177,6 @@ export type RuleId =
     | "queue-refusal-hold"
     | "derived-role"
     | "draft-body-read"
-    | "corpus-exclusion-gating"
     | "dispatcher-serialised"
     | "queue-superseded"
     | "host-pinned"
@@ -705,13 +699,6 @@ function checkWorkflow(
     let anySelfHosted = false;
     for (const [id, job] of Object.entries(doc.jobs))
         if (checkJob(f.path, id, job, wf, out)) anySelfHosted = true;
-    if (anySelfHosted && f.text.includes(CORPUS_EXCLUSION_ENV))
-        out.push({
-            file: f.path,
-            job: null,
-            rule: "corpus-exclusion-gating",
-            message: `${CORPUS_EXCLUSION_ENV} in a workflow with a self-hosted job — only a hosted advisory lane may skip the corpus tests`,
-        });
     if (anySelfHosted && doc.concurrency !== undefined)
         out.push({
             file: f.path,
@@ -734,13 +721,6 @@ function checkAction(f: SourceFile, out: Violation[]): void {
         });
         return;
     }
-    if (f.text.includes(CORPUS_EXCLUSION_ENV))
-        out.push({
-            file: f.path,
-            job: null,
-            rule: "corpus-exclusion-gating",
-            message: `${CORPUS_EXCLUSION_ENV} in a shared action — every job, gating ones included, would skip the corpus tests`,
-        });
     const steps = isObj(doc) && isObj(doc.runs) ? asArray(doc.runs.steps) : [];
     steps.forEach((step, i) => {
         const uses = stepUses(step);

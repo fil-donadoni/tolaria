@@ -19,13 +19,7 @@ import {
     type Verdict,
 } from "../verdicts";
 import { sha256Hex } from "../verdicts/sha256";
-import { VERDICT_LOCK_PATH, parseVerdictLock } from "../verdicts/lockSource";
 import type { AttestedReading } from "../verdicts/reading";
-import {
-    committedCorpusBudgetMs,
-    committedVerdictCorpus,
-    CORPUS_EXCLUDED,
-} from "./committedVerdictCorpus.fixture";
 
 const BASE: Verdict = {
     id: "in-play:k17abc",
@@ -321,36 +315,6 @@ describe("the judge's reading is outside the verdict id (issue #10086)", () => {
         }
     });
 });
-
-describe.skipIf(CORPUS_EXCLUDED)(
-    "no verdict id in the committed corpus moves (issue #10086)",
-    () => {
-        it(
-            "every locked verdict still hashes to the id the lock names, with or without a reading beside it",
-            async () => {
-                const { verdicts } = await committedVerdictCorpus();
-                const lockFile = resolve(
-                    __dirname,
-                    "../../../..",
-                    VERDICT_LOCK_PATH
-                );
-                const lock = parseVerdictLock(readFileSync(lockFile, "utf8"));
-                const locked = verdicts.filter((v) => v.source === "store");
-                expect(locked.map((v) => v.id)).toEqual(lock.verdictIds);
-                for (const verdict of locked) {
-                    expect(verdictIdOf(verdict), verdict.id).toBe(verdict.id);
-                }
-                for (const verdict of verdicts) {
-                    expect(
-                        ids(withReading(verdict, READING)),
-                        verdict.id
-                    ).toEqual(ids(verdict));
-                }
-            },
-            committedCorpusBudgetMs(1)
-        );
-    }
-);
 
 describe("dependency boundary (issue #3575)", () => {
     // The id is computed in the Convex bundle, the browser engine and the

@@ -870,18 +870,10 @@ on purpose — with its own
 through `test:bot`. Without it, PR #6509 changed the rollout's land play,
 left the pins stale, and the base went RED.
 
-A sixth, `eval-weights-fit` (issue #6559), is the Weight Fit's
-reproducibility guard (`weightFit.bot.test.ts`): the committed
-`DEFAULT_EVAL_WEIGHTS` must be the fit of the blade registry plus the
-Verdict Lock. Admitted by every fit input — `search-cost`'s trees,
-`convex/verdictStore*.ts`, `data/verdicts.lock.json` and the corpus loaders
-(`scripts/lib/{verdict-pack-cache,verdict-store,corpus-exclusion}.ts`) — it runs that ONE test by name
-(`-t 'reproduces DEFAULT_EVAL_WEIGHTS'`), not the file's contract half.
-It reads the locked corpus through the machine pack cache, so it holds only
-on the self-hosted lane; the hosted advisory run skips it
-(`CORPUS_EXCLUDED`). Without it, PR #6509 moved the verdict features, the
-weights stopped being their fit, and it surfaced as a second RED
-(issue #6558).
+The Weight Fit has no guard in the lane or in the suite (ADR 0191 §3, issue
+#12431): `eval-weights-fit` and the locked-corpus test blocks are gone, so
+`bun run test:bot` needs no Verdict Store credential. `bot:refit` is the only
+reader of the private pack and fails loudly when it is unreadable.
 
 One row is a vitest file in `node-engine`, `bundle-budget` (issue #10048): the
 `card-set-` bundle budget's model test (`scripts/__tests__/bundle-budget.test.ts`).
@@ -903,8 +895,7 @@ most 8 s on a landing that admits all three, nothing on one that admits none.
 `search-cost`: 4.4 s wall at load ~6–8 on the MacBook (2026-10-23; 12.7 s on a
 fresh worktree's cold transform cache at load ~17), ~22 s wall warm on the
 Huawei — over the budget there by the owner's explicit exception (ADR 0154
-§12). `eval-weights-fit`: 9.8 s wall at load ~11 on the MacBook (2026-10-24;
-the fit 4.1 s, the whole file 12.4–16.2 s); Huawei not yet measured.
+§12).
 
 **Repo-wide scan guards** (issue #7012): a `*.guard.test.ts(x)` file is a
 census that reads its corpus through `fs` — `no-bare-100vh.guard.test.ts`

@@ -23,9 +23,7 @@
 # collapse into ONE pending run of the newest tip (a concurrency group keeps
 # one pending run and cancels the older pending one — the batching wanted
 # here, never on a self-hosted job: docs/guides/github-pipeline.md
-# § Serialising heavy work). Hosted only, so the corpus exclusion may appear
-# here (the structure guard's `corpus-exclusion-gating`). No secret: the
-# job's own token.
+# § Serialising heavy work). Hosted only. No secret: the job's own token.
 #
 # A push that merges a DECLARED REPAIR of the standing RED (issue #6553) is
 # the exception, decided by `classify` in seconds: the run of a superseded tip
@@ -128,7 +126,6 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
                   SHA: ${{ github.sha }}
-                  TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1"
               run: bun run health:fix amber "--sha=$SHA"
             - name: AMBER → re-gate the queue
               if: ${{ steps.amber.outputs.amber == 'true' }}
@@ -165,7 +162,6 @@ jobs:
               continue-on-error: true
               env:
                   GH_TOKEN: ${{ github.token }}
-                  TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1"
               run: bun run health --early
             - name: Read the run's record
               id: verdict

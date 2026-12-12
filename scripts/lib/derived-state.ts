@@ -9,8 +9,7 @@
  * every child of `check:lane` — `check:oracle`, the vitest workers — reads the
  * one answer.
  */
-
-import { corpusExcluded } from "./corpus-exclusion";
+import { onHostedRunner } from "./hosted-runner";
 
 export const TREE_ROLE_ENV = "TOLARIA_TREE_ROLE";
 
@@ -52,13 +51,12 @@ export interface DerivedFacts {
  * lockfile: everywhere that check is a gate (`land`, the queue's lane, on the
  * owner's machines where the corpus lives) its absence is a red. The hosted
  * advisory lane holds no corpus and gates nothing — the queue's lane judges
- * the rows before any merge — so there, and only there (`corpusExcluded`:
- * the variable AND a GitHub-hosted runner), it is a declared skip.
+ * the rows before any merge — so there, and only there, it is a declared skip.
  */
 export function draftWithoutCorpus(
     env: NodeJS.ProcessEnv = process.env
 ): "fail" | "skip" {
-    return corpusExcluded(env) ? "skip" : "fail";
+    return onHostedRunner(env) ? "skip" : "fail";
 }
 
 export function derivedProblems(role: TreeRole, facts: DerivedFacts): string[] {

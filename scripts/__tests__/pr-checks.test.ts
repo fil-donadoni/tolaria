@@ -5,7 +5,7 @@ import {
     runPrCheck,
     type PrCheckContext,
 } from "../pr-checks";
-import { fileReadsCorpus, repairProofRun } from "../lib/repair-proof";
+import { fileReadsFittedWeights, repairProofRun } from "../lib/repair-proof";
 import { DERIVED_PATHS } from "../lib/derive-sync";
 import type { Lineage } from "../lib/health-verdict-store";
 
@@ -79,11 +79,11 @@ function ctx(over: Partial<PrCheckContext>): PrCheckContext {
         lineage: () => redLineage(),
         repairIssues: () => [900],
         runTests: exitAll(0),
-        // Hermetic: never the ambient env's hosted corpus exclusion. On the
+        // Hermetic: never the ambient hosted runner. On the
         // hosted lane it is ON, and a real test file whose import closure
         // reaches the fitted weights (issue #7819) turned unprovable there,
         // so a case not about the corpus read a note it never asked for.
-        corpusExcluded: () => false,
+        hosted: () => false,
         ...over,
     };
 }
@@ -202,18 +202,18 @@ describe("repair-proof (issue #5462)", () => {
         expect(r.note).toContain("not provable here");
     });
 
-    describe("the locked corpus (issue #6563)", () => {
-        const CORPUS_TEST = "scripts/__tests__/corpus-exclusion.test.ts";
+    describe("the fitted weights on a hosted runner (issue #6563)", () => {
+        const CORPUS_TEST = "scripts/__tests__/repair-proof.test.ts";
         const both = () => redLineage([CORPUS_TEST, THIS_FILE]);
-        const readsCorpus = (f: string) => f === CORPUS_TEST;
+        const readsFittedWeights = (f: string) => f === CORPUS_TEST;
 
         it("hosted: passes with a note naming the unprovable file, never running it", () => {
             let ran: readonly string[] = [];
             const r = repairProofCheck(
                 ctx({
                     lineage: both,
-                    corpusExcluded: () => true,
-                    readsCorpus,
+                    hosted: () => true,
+                    readsFittedWeights,
                     runTests: (t) => {
                         ran = t;
                         return exitAll(0)(t);
@@ -230,8 +230,8 @@ describe("repair-proof (issue #5462)", () => {
             const r = repairProofCheck(
                 ctx({
                     lineage: both,
-                    corpusExcluded: () => true,
-                    readsCorpus,
+                    hosted: () => true,
+                    readsFittedWeights,
                     runTests: exitAll(1),
                 })
             );
@@ -244,8 +244,8 @@ describe("repair-proof (issue #5462)", () => {
             const r = repairProofCheck(
                 ctx({
                     lineage: () => redLineage([CORPUS_TEST]),
-                    corpusExcluded: () => true,
-                    readsCorpus,
+                    hosted: () => true,
+                    readsFittedWeights,
                     runTests: (t) => ((ran = true), exitAll(1)(t)),
                 })
             );
@@ -257,25 +257,27 @@ describe("repair-proof (issue #5462)", () => {
         // Issue #7819: a hosted `derive:regenerate` cannot refit the weights
         // (no reader key), so a floor test over them judged PR #7827's sound
         // repair against the base's weights and refused it.
-        it("a test whose import closure reaches the fitted weights rests on the corpus", () => {
+        it("a test whose import closure reaches the fitted weights rests on the private pack", () => {
             expect(
-                fileReadsCorpus(
+                fileReadsFittedWeights(
                     "convex/cards/__tests__/aiEffectsGuard.bot.test.ts",
                     process.cwd()
                 )
             ).toBe(true);
         });
 
-        it("a test reaching neither the corpus nor the fitted weights does not", () => {
-            expect(fileReadsCorpus(THIS_FILE, process.cwd())).toBe(false);
+        it("a test not reaching the fitted weights does not", () => {
+            expect(fileReadsFittedWeights(THIS_FILE, process.cwd())).toBe(
+                false
+            );
         });
 
         it("with the key: a corpus test that still fails refuses", () => {
             const r = repairProofCheck(
                 ctx({
                     lineage: both,
-                    corpusExcluded: () => false,
-                    readsCorpus,
+                    hosted: () => false,
+                    readsFittedWeights,
                     runTests: exitAll(1),
                 })
             );

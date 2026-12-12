@@ -11,10 +11,7 @@
  * reads are injected.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { FITTED_WEIGHTS_PATH } from "./bot-refit";
-import { readsLockedCorpus } from "./corpus-exclusion";
 import { DERIVED_PATHS } from "./derive-sync";
 import {
     lineageRedStands,
@@ -86,16 +83,14 @@ export function repairProofRun(
     }
 }
 
-/** Whether a test's verdict rests on the locked verdict corpus: it reads the
- *  corpus fixture itself, or its import closure reaches the fitted weights —
- *  fitted FROM the corpus, so a hosted `derive:regenerate` (no reader key)
- *  leaves them at their committed bytes instead of refitting them
- *  (`refitPlan`, issue #7819). Such a test, run there, judges the PR against
- *  the base's weights, not its own: a weight-floor test a repair turns green
- *  only through the refit reads red, and the proof refuses a sound repair. */
-export function fileReadsCorpus(file: string, cwd: string): boolean {
-    if (readsLockedCorpus(readFileSync(resolve(cwd, file), "utf8")))
-        return true;
+/** Whether a test's verdict rests on the weights fitted from the private
+ *  Verdict pack: its import closure reaches the fitted weights, so a hosted
+ *  `derive:regenerate` (no reader key) leaves them at their committed bytes
+ *  instead of refitting them (`refitPlan`, issue #7819). Such a test, run
+ *  there, judges the PR against the base's weights, not its own: a
+ *  weight-floor test a repair turns green only through the refit reads red,
+ *  and the proof refuses a sound repair. */
+export function fileReadsFittedWeights(file: string, cwd: string): boolean {
     const graph = createImportGraph({ root: cwd, aliases: TEST_ALIASES });
     return graph.closureOf(file).has(FITTED_WEIGHTS_PATH);
 }
@@ -133,7 +128,7 @@ export type RepairAmberDecision =
  *  - a RED the tip does not descend from: an AMBER older than its RED would
  *    read as a SECOND RED (`lineageOf`) and skip the ladder's rungs;
  *  - a cut file list (`testsMore`): "all named" is not "all failing";
- *  - a test this runner cannot judge: unproved, not proved.
+ *  - a test this runner cannot judge: unproved, not proved;
  */
 export function repairAmberDecision(f: RepairAmberFacts): RepairAmberDecision {
     const none = (why: string): RepairAmberDecision => ({ kind: "none", why });

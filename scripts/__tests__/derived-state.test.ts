@@ -60,9 +60,8 @@ describe("derivedProblems — the lane's decision", () => {
         expect(treeRole({ [TREE_ROLE_ENV]: "x" })).toBe("base");
     });
 
-    it("a draft without the corpus fails, except on the hosted advisory lane (issue #6338)", () => {
+    it("a draft without the corpus fails, except on a hosted runner (issue #6338)", () => {
         const hosted = {
-            TOLARIA_HOSTED_NO_VERDICT_CORPUS: "1",
             GITHUB_ACTIONS: "true",
             RUNNER_ENVIRONMENT: "github-hosted",
         };

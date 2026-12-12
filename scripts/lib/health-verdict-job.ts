@@ -34,21 +34,14 @@ export function healthRunMode(argv: readonly string[]): HealthRunMode {
 
 /**
  * Why an early run may not start, or null. Early runs only on a
- * GitHub-hosted runner, and only with the corpus exclusion set (`excluded`,
- * `corpusExcluded()`): without it the corpus tests run with no reader key
- * and fail, and an early run would write a RED the tree never earned.
+ * GitHub-hosted runner.
  */
-export function earlyRunRefusal(
-    env: NodeJS.ProcessEnv,
-    excluded: boolean
-): string | null {
+export function earlyRunRefusal(env: NodeJS.ProcessEnv): string | null {
     if (
         env.GITHUB_ACTIONS !== "true" ||
         env.RUNNER_ENVIRONMENT !== "github-hosted"
     )
         return "--early runs on a GitHub-hosted runner only (health-early.yml)";
-    if (!excluded)
-        return "--early needs TOLARIA_HOSTED_NO_VERDICT_CORPUS=1: a hosted runner holds no corpus reader key";
     return null;
 }
 

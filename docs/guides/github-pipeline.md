@@ -398,29 +398,14 @@ advisory check; `queue-lane` reads the pivot itself and decides the merge. The
 structure guard's `advisory-lane-token` row pins the order, the commands and the
 token's absence.
 
-**The one recorded exclusion (issue #5675, the owner's option 4).** The bot
-tests that read the LOCKED verdict corpus (`weightFit.bot.test.ts` "the
-committed weights ARE the fit…", `verdicts.bot.test.ts` "the incumbent is
-defended on the ORDERING…") need the Verdict Store reader key, which lives
-only on the owner's machines: the bucket is private and a PR job gets no
-secret. Before the exclusion they were red on every hosted run (`No Verdict
-Store read key at …`), and since `check:guards` runs the bot suite first and
-chains the app suites with `&&`, the app suites never ran there (a
-deliberately broken tooling test on PR #5676 never executed). `pr-check`
-now sets `TOLARIA_HOSTED_NO_VERDICT_CORPUS=1` on its lane step and those two
-`describe` blocks skip (they show as skipped, never as passed). It is held
-off every gate four ways:
-
-- it takes effect only on a GitHub-hosted runner (`GITHUB_ACTIONS=true` and
-  `RUNNER_ENVIRONMENT=github-hosted`, set by the runner): on the owner's
-  machines — a self-hosted job, a shell profile — it does nothing;
-
-- `land`, `health` (a gating run; `--status` only reads) and `release`
-  refuse to start with the variable set to anything
-  (`scripts/lib/corpus-exclusion.ts`);
-- the [structure guard](#g-structure-guard) refuses it in any workflow
-  holding a self-hosted job and in a shared action (`corpus-exclusion-gating`);
-- `land`'s lane, on the owner's machine, holds the key and runs them.
+**No recorded exclusion (issue #12431, ADR 0191 §3).** The bot tests that
+read the LOCKED verdict corpus, and the `TOLARIA_HOSTED_NO_VERDICT_CORPUS`
+switch that skipped them on the hosted lane, are deleted: a test run needs no
+Verdict Store key. The refit (`bot:refit`) is the pack's only reader. What
+still degrades on a hosted runner (no pack, no oracle corpus: `bot:refit
+--derive` drops the fit, a corpus-less draft skips the per-row diff, `repair-proof`
+does not run a test resting on the fitted weights) is keyed on the runner's own
+markers (`scripts/lib/hosted-runner.ts`), never on a variable anyone sets.
 
 Measured on the same commit (PR #5674, full lane): **hosted `ubuntu-24.04`
 491 s** (red only on the two corpus tests above) vs **MacBook `lane` runner
@@ -944,9 +929,8 @@ full GREEN, the proof tip inside the range. `scripts/lib/health-repair-proof.ts`
 **The early run** fills the two hours between: after a merge batch a free
 hosted runner runs the same offline gate on the new tip, so fewer PRs
 separate the last GREEN from a RED. A hosted runner holds no corpus reader
-key (issue #5675), so the run sets `TOLARIA_HOSTED_NO_VERDICT_CORPUS` and
-skips the committed-corpus tests — and a run that skipped tests proves no
-GREEN. **Only its RED reaches the store**; its GREEN and INFRA stay in the
+key and no test reads the private pack (issue #12431); a run that
+skipped tests proves no GREEN. **Only its RED reaches the store**; its GREEN and INFRA stay in the
 VM's record. The batch is a concurrency group without `cancel-in-progress`:
 one run at a time, and the pushes that land meanwhile collapse into one
 pending run of the newest tip (allowed because the workflow is hosted-only —
@@ -2247,7 +2231,6 @@ lane, issue #4963). Each line it prints names a rule:
 | `job-worktree`                 | a self-hosted job does not create the [job worktree](#g-job-worktree) first and remove it last `if: always()`, both under `shell: bash`                                                                                                                                                                                                                                                                           |
 | `claude-raw-output`            | a `run:` line calls `claude` (or `claude-code`) and is not one `scripts/ci/run-quiet.sh` call; a `claude-code` action is refused as `unpinned-uses`                                                                                                                                                                                                                                                               |
 | `job-setup-contract`           | the [job setup](#g-job-setup) lost its token mask, `setup-node.sh`, `setup-bun.sh` or `worktree:init`, or nests an action                                                                                                                                                                                                                                                                                         |
-| `corpus-exclusion-gating`      | `TOLARIA_HOSTED_NO_VERDICT_CORPUS` (the hosted lane's corpus exclusion) appears in a workflow holding a self-hosted job, or in a shared action                                                                                                                                                                                                                                                                    |
 | `queue-entry`                  | a `.mergify.yml` queue rule's `queue_conditions` lack `label=ready-to-land`, `-label=land-failed`, `-check-failure=check:lane (advisory)`, `trusted-author` and `base-health` green, `-files~=^\.github/` or `-files=.mergify.yml`; still require a marker label (`label=merge:manual`); or the job posting `check:lane (advisory)` runs on the queue's drafts                                                    |
 | `queue-merge`                  | a queue rule's `merge_conditions` are anything but `check-success=queue-lane` alone                                                                                                                                                                                                                                                                                                                               |
 | `queue-shape`                  | `merge_queue.max_parallel_checks` is not 1, or a queue rule's `batch_size` is not 1                                                                                                                                                                                                                                                                                                                               |

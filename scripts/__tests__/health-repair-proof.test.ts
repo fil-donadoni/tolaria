@@ -18,7 +18,6 @@ import {
     decodeStatus,
     DESCRIPTION_MAX,
     encodeDescription,
-    HOSTED_MACHINE_PREFIX,
     isRepairProofGreen,
     REPAIR_PROOF_MARK,
 } from "../lib/health-verdict-store";
@@ -34,7 +33,6 @@ const AFTER_TEST = OFFLINE.slice(OFFLINE.indexOf("test") + 1);
 const STEPS_BEFORE_TEST = OFFLINE.filter(
     (s) => s !== "worktree:init" && s !== "test"
 );
-const NO_CORPUS = () => [];
 
 const proofOf = (plan: RepairProofPlan): ProofPlan => {
     if (plan.kind !== "proof") throw new Error(`not a proof: ${plan.reason}`);
@@ -73,7 +71,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline: OFFLINE,
-                corpusTests: NO_CORPUS,
             })
         );
         expect(plan).toEqual({
@@ -85,7 +82,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
             projects: [],
             step: "test",
             unreached: ["test:bot", "test:blade", ...AFTER_TEST],
-            corpus: false,
         });
     });
 
@@ -110,7 +106,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline,
-                corpusTests: NO_CORPUS,
             })
         );
         // A retry note is stripped; files in test:bot leave only test:blade
@@ -139,7 +134,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline: ["worktree:init", "check:all", "test"],
-                corpusTests: NO_CORPUS,
             })
         );
         expect(plan.unreached).toEqual([]);
@@ -151,7 +145,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
         const plan = repairProofPlan({
             reds: [{ sha: "a".repeat(40), step: "check:all" }],
             offline: OFFLINE,
-            corpusTests: NO_CORPUS,
         });
         expect(plan.kind).toBe("full");
         expect(reasonOf(plan)).toMatch(
@@ -165,14 +158,12 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                 repairProofPlan({
                     reds: [{ sha: "a".repeat(40), step, tests: ["x.test.ts"] }],
                     offline: OFFLINE,
-                    corpusTests: NO_CORPUS,
                 }).kind
             ).toBe("full");
         expect(
             repairProofPlan({
                 reds: [],
                 offline: OFFLINE,
-                corpusTests: NO_CORPUS,
             })
         ).toEqual({ kind: "full", reason: "no RED stands" });
     });
@@ -197,21 +188,18 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline: OFFLINE,
-                corpusTests: NO_CORPUS,
             })
         );
         expect(plan.files).toEqual(["a.test.ts", "b.test.ts", "c.test.ts"]);
         const cut = repairProofPlan({
             reds: [{ ...red, evidence: null }],
             offline: OFFLINE,
-            corpusTests: NO_CORPUS,
         });
         expect(cut.kind).toBe("full");
         expect(reasonOf(cut)).toMatch(/2 more failing file/);
         const unreadable = repairProofPlan({
             reds: [{ ...red, testsMore: 0, evidenceUnreadable: true }],
             offline: OFFLINE,
-            corpusTests: NO_CORPUS,
         });
         expect(unreadable.kind).toBe("full");
         expect(reasonOf(unreadable)).toMatch(/could not read/);
@@ -220,7 +208,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
             repairProofPlan({
                 reds: [{ ...red, testsMore: undefined, evidence: null }],
                 offline: OFFLINE,
-                corpusTests: NO_CORPUS,
             }).kind
         ).toBe("proof");
     });
@@ -236,7 +223,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                 },
             ],
             offline: OFFLINE,
-            corpusTests: NO_CORPUS,
         });
         expect(plan.kind).toBe("full");
         expect(reasonOf(plan)).toMatch(/written by a repair proof/);
@@ -259,7 +245,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline: OFFLINE,
-                corpusTests: NO_CORPUS,
             })
         );
         expect(plan.projects).toEqual(["node-engine"]);
@@ -299,7 +284,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline,
-                corpusTests: NO_CORPUS,
             })
         );
         expect(plan.files).toEqual([
@@ -323,49 +307,8 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     },
                 ],
                 offline,
-                corpusTests: NO_CORPUS,
             }).kind
         ).toBe("full");
-    });
-
-    it("a RED a GitHub-hosted run wrote skipped the corpus tests: they join the files — and the scan is asked only then", () => {
-        const red = {
-            sha: "a".repeat(40),
-            step: "test",
-            tests: ["scripts/__tests__/x.test.ts"],
-        };
-        let scans = 0;
-        const corpusTests = () => {
-            scans += 1;
-            return ["convex/gre/ai/__tests__/corpus.bot.test.ts"];
-        };
-        const hosted = proofOf(
-            repairProofPlan({
-                reds: [{ ...red, machine: `${HOSTED_MACHINE_PREFIX}runner` }],
-                offline: OFFLINE,
-                corpusTests,
-            })
-        );
-        expect(hosted.corpus).toBe(true);
-        expect(hosted.files).toEqual([
-            "convex/gre/ai/__tests__/corpus.bot.test.ts",
-            "scripts/__tests__/x.test.ts",
-        ]);
-        expect(hosted.tests.map((t) => t.file)).toEqual([
-            "scripts/__tests__/x.test.ts",
-            "convex/gre/ai/__tests__/corpus.bot.test.ts",
-        ]);
-        expect(scans).toBe(1);
-        const own = proofOf(
-            repairProofPlan({
-                reds: [{ ...red, machine: "macbook" }],
-                offline: OFFLINE,
-                corpusTests,
-            })
-        );
-        expect(own.corpus).toBe(false);
-        expect(own.files).toEqual(["scripts/__tests__/x.test.ts"]);
-        expect(scans).toBe(1);
     });
 
     it("steps the RED's run passed are not in the plan", () => {
@@ -375,7 +318,6 @@ describe("repairProofPlan — the RED's record decides what the repair tip owes 
                     { sha: "a".repeat(40), step: "test", tests: ["x.test.ts"] },
                 ],
                 offline: OFFLINE,
-                corpusTests: NO_CORPUS,
             })
         );
         for (const passed of STEPS_BEFORE_TEST)
@@ -393,7 +335,6 @@ describe("repairProofNote — the GREEN's description (issue #7657)", () => {
         projects: [],
         step: "test",
         unreached: [],
-        corpus: false,
     };
     it("names the failing files and the unreached steps, the mark first", () => {
         expect(repairProofNote({ ...base, unreached: ["test:bot", "a"] })).toBe(
@@ -405,17 +346,11 @@ describe("repairProofNote — the GREEN's description (issue #7657)", () => {
         expect(repairProofNote({ ...base, unreached: [] })).toBe(
             `${REPAIR_PROOF_MARK}failing files green`
         );
-        expect(
-            repairProofNote({ ...base, corpus: true, unreached: ["a"] })
-        ).toBe(
-            `${REPAIR_PROOF_MARK}failing files + corpus tests + 1 unreached step green`
-        );
     });
 
     it("rides the commit status whole, and reads back as a repair-proof GREEN — a full GREEN or a flake GREEN does not", () => {
         const step = repairProofNote({
             ...base,
-            corpus: true,
             unreached: ["test:bot", "test:blade", "check:gaps"],
         });
         const sha = "c".repeat(40);
@@ -491,7 +426,6 @@ describe("runRepairProof — the flake path's order on the repair tip (issue #76
         projects: [],
         step: "test",
         unreached: ["test:bot", "check:gaps"],
-        corpus: false,
     };
 
     it("runs the files (default config and blade apart, exact paths), then each unreached step; all green is green", async () => {

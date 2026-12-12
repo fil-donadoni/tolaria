@@ -29,7 +29,6 @@ import {
     loadLockedVerdicts,
     verdictCacheDir,
 } from "../../../../scripts/lib/verdict-pack-cache";
-import { corpusExcluded } from "../../../../scripts/lib/corpus-exclusion";
 import { machineVerdictStoreReader } from "../../../../scripts/lib/verdict-store";
 import type { VerdictStoreReader } from "../../../verdictStore";
 import { BLADE_SCENARIOS } from "../blade/registry";
@@ -70,43 +69,4 @@ export async function committedVerdictCorpus(
         verdicts: [...registry.verdicts, ...verdicts],
         gaps: registry.gaps,
     };
-}
-
-/** The hosted advisory lane runs without the reader key (issue #5675): a
- *  test that reads the LOCKED corpus through the machine store skips there,
- *  by `describe.skipIf(CORPUS_EXCLUDED)`. Never set on a gating lane. */
-export const CORPUS_EXCLUDED = corpusExcluded();
-
-/** Wall-clock budget per verdict per full rebuild (`collectVerdictReport`
- *  over the corpus): measured 2026-12-02 at ~100 ms a verdict on the MacBook
- *  under load ~50 (682 verdicts, 68.6 s), with headroom for a heavier load. */
-const CORPUS_BUDGET_PER_VERDICT_MS = 250;
-
-/** What a hook or test pays before its first rebuild: reading the lock and
- *  the pack cache (5 s measured at the same load). */
-const CORPUS_BUDGET_BASE_MS = 30_000;
-
-/**
- * The timeout of a hook or test that rebuilds the committed corpus
- * `rebuilds` times — a function of the corpus, never a literal (issue
- * #11546). The corpus grows with every `verdicts:exam` and every blade entry;
- * a fixed budget set at one size (60 s at 104 locked verdicts) reds the gate
- * the day the corpus or the machine's load outgrows it. Read synchronously at
- * registration: the registry's verdict count plus the ids the committed lock
- * names (no pack read, no network).
- */
-export function committedCorpusBudgetMs(
-    rebuilds: number,
-    scenarios: readonly BladeScenario[] = BLADE_SCENARIOS,
-    root: string = MACHINE_CORPUS_SOURCE.root
-): number {
-    const lockFile = join(root, VERDICT_LOCK_PATH);
-    const locked = existsSync(lockFile)
-        ? parseVerdictLock(readFileSync(lockFile, "utf8")).verdictIds.length
-        : 0;
-    const verdicts = verdictsFromRegistry(scenarios).verdicts.length + locked;
-    return (
-        CORPUS_BUDGET_BASE_MS +
-        rebuilds * verdicts * CORPUS_BUDGET_PER_VERDICT_MS
-    );
 }

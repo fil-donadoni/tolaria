@@ -21,7 +21,6 @@ describe("bot:refit plan (issue #6690)", () => {
         expect(refitPlan([]).map((s) => s.id)).toEqual([
             "weights",
             "pins",
-            "weights-guard",
             "pins-guard",
         ]);
     });
@@ -90,14 +89,16 @@ describe("bot:refit --derive and the refit artefacts (issue #7653)", () => {
         expect(plan[1].env.RECORD_BOT_PINS).toBe("1");
     });
 
-    it("--derive with no Verdict Lock reader records the pins only — never a registry-only fit", () => {
+    it("--derive on a hosted runner (no Verdict Lock reader) records the pins only — never a registry-only fit", () => {
         expect(
-            refitPlan(["--derive"], { corpusExcluded: true }).map((s) => s.id)
+            refitPlan(["--derive"], { hosted: true }).map((s) => s.id)
         ).toEqual(["pins"]);
         // The full refit and the check are not the writers': unchanged.
-        expect(
-            refitPlan([], { corpusExcluded: true }).map((s) => s.id)
-        ).toEqual(["weights", "pins", "weights-guard", "pins-guard"]);
+        expect(refitPlan([], { hosted: true }).map((s) => s.id)).toEqual([
+            "weights",
+            "pins",
+            "pins-guard",
+        ]);
     });
 
     it("--check and --derive together are refused", () => {

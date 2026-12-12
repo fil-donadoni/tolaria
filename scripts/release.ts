@@ -75,7 +75,6 @@ import {
     verdictPath,
     type FixVerdict,
 } from "./health-fix";
-import { refuseCorpusExclusion } from "./lib/corpus-exclusion";
 import { inJobWorktree } from "./lib/health-verdict-job";
 import { primaryCheckout } from "./lib/primary-checkout";
 import {
@@ -629,8 +628,6 @@ async function awaitDeploy(sha: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    // A gating lane never skips the committed-corpus tests (issue #5675).
-    refuseCorpusExclusion("release");
     const cwd = process.cwd();
     const dryRun = process.argv.includes("--dry-run");
     // `release.yml`'s dry run: the gate, the verdict, the decision — no push.
