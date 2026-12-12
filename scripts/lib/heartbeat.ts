@@ -34,10 +34,15 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { sizesLine, type DeploymentSizes } from "./convex-wedge";
+import { hostLoadLine, type HostLoadReport } from "./host-load";
 
 /** The unit's period: launchd `StartInterval`, the systemd timer's
  *  `OnUnitActiveSec` (both read 600 s). */
 export const HEARTBEAT_INTERVAL_MS = 10 * 60 * 1000;
+
+/** A host load report older than this is stale: twice the heartbeat's period
+ *  (issue #12058). */
+export const HOST_LOAD_STALE_MS = 2 * HEARTBEAT_INTERVAL_MS;
 
 /** A heartbeat whose last tick is older than this is dead (three periods). */
 export const HEARTBEAT_DEAD_MS = 3 * HEARTBEAT_INTERVAL_MS;
@@ -256,6 +261,14 @@ export interface ConvexOutcome {
     sizes?: DeploymentSizes;
 }
 
+/** The host load report's tick (issue #12058): the sample, and whether it was
+ *  published. A failed sample carries `error` and NO report: never a fake zero. */
+export interface HostLoadOutcome {
+    report?: HostLoadReport;
+    published: boolean;
+    error?: string;
+}
+
 /** The last tick, as `HEARTBEAT_STATE` holds it. */
 export interface HeartbeatState {
     at: string;
@@ -266,6 +279,8 @@ export interface HeartbeatState {
     queueGate?: QueueGateOutcome;
     /** Absent in a state file written before issue #9227. */
     convex?: ConvexOutcome;
+    /** Absent in a state file written before issue #12058. */
+    hostLoad?: HostLoadOutcome;
 }
 
 /** The effects a tick needs — `scripts/heartbeat.ts` wires them to `gh`. */
@@ -275,6 +290,10 @@ export interface HeartbeatDeps {
     queueGateFacts(): QueueGateFacts;
     /** Probe the backend (restarting a wedged one) and read the sizes. */
     convexTick(): ConvexOutcome;
+    /** Sample this host (issue #12058); THROWS when a reading failed. */
+    sampleHostLoad?(): HostLoadReport;
+    /** Publish a sampled report to the verdict store. */
+    publishHostLoad?(report: HostLoadReport): void;
     dispatchAfk(): void;
     dispatchHealthGate(): void;
     now(): number;
@@ -326,6 +345,37 @@ function readConvex(deps: HeartbeatDeps): ConvexOutcome {
     }
 }
 
+function readHostLoadTick(deps: HeartbeatDeps): HostLoadOutcome | undefined {
+    if (!deps.sampleHostLoad) return undefined;
+    let report: HostLoadReport;
+    try {
+        report = deps.sampleHostLoad();
+    } catch (e) {
+        // Nothing is written: a failed sample is no reading, not a zero.
+        return { published: false, error: (e as Error).message.split("\n")[0] };
+    }
+    if (deps.dryRun || !deps.publishHostLoad)
+        return { report, published: false };
+    try {
+        deps.publishHostLoad(report);
+        return { report, published: true };
+    } catch (e) {
+        return {
+            report,
+            published: false,
+            error: (e as Error).message.split("\n")[0],
+        };
+    }
+}
+
+function hostLoadLines(h: HostLoadOutcome | undefined): string[] {
+    if (!h) return [];
+    const head = h.report
+        ? `    host load      ${h.published ? "PUBLISHED" : "sampled"} — ${hostLoadLine(h.report)}`
+        : "    host load      NOT SAMPLED";
+    return [head + (h.error ? ` (${h.error})` : "")];
+}
+
 function convexLines(c: ConvexOutcome | undefined): string[] {
     if (!c) return [];
     const head = `    convex         ${c.probe.toUpperCase()}${c.detail ? ` — ${c.detail}` : ""}`;
@@ -357,6 +407,7 @@ export function tick(deps: HeartbeatDeps): HeartbeatState {
         ),
         queueGate: readQueueGate(deps),
         convex: readConvex(deps),
+        hostLoad: readHostLoadTick(deps),
     };
 }
 
@@ -400,5 +451,6 @@ export function heartbeatLines(text: string | null, now: number): string[] {
         `    health gate    ${outcomeLine(s.health)}`,
         ...queueGateLines(s.queueGate),
         ...convexLines(s.convex),
+        ...hostLoadLines(s.hostLoad),
     ];
 }
