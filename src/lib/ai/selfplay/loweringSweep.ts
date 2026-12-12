@@ -38,6 +38,7 @@ import {
 } from "@convex/gre/scenarioBuilder";
 import {
     CARD_STATE_ALLOWLIST,
+    CARD_STATE_DISPOSITIONS,
     GAME_STATE_ALLOWLIST,
     GAME_STATE_DISPOSITIONS,
     PLAYER_STATE_ALLOWLIST,
@@ -389,11 +390,26 @@ export function refusalCauses(
  * never its own.
  */
 export function fieldFamily(field: string): string {
+    if (!DECLARED_STATE_FIELDS.has(field)) return STACK_ENTRY_KEY_FAMILY;
     for (const [family, pattern] of FIELD_FAMILY_RULES) {
         if (pattern.test(field)) return family;
     }
     return "other";
 }
+
+/** The family of an uncaptured key that is no field of the three state types:
+ *  a `StackItem` key (`castById`, `targets`, `chosenX`, …) left on an object
+ *  off the stack. Read off the disposition tables, never a name list, so a
+ *  stack key added tomorrow that leaks the same way files itself here too. */
+export const STACK_ENTRY_KEY_FAMILY = "stack-entry keys left off the stack";
+
+/** Every key the three disposition tables declare — the complement is what
+ *  {@link STACK_ENTRY_KEY_FAMILY} files. */
+const DECLARED_STATE_FIELDS: ReadonlySet<string> = new Set([
+    ...Object.keys(GAME_STATE_DISPOSITIONS),
+    ...Object.keys(PLAYER_STATE_DISPOSITIONS),
+    ...Object.keys(CARD_STATE_DISPOSITIONS),
+]);
 
 const FIELD_FAMILY_RULES: readonly (readonly [string, RegExp])[] = [
     [

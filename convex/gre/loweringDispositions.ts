@@ -64,8 +64,6 @@ function inert(reason: string): LoweringDisposition {
 // in the sweep's order. A row leaves its family only by becoming `lowered`,
 // `inert` or permanently out of scope.
 
-/** What a spell keeps once it leaves the stack. */
-const STACK_EXIT_RESIDUE = pending("issue #12461");
 /** Per-turn player and game history ledgers. */
 const TURN_HISTORY = pending("issue #12463");
 /** How a permanent was cast and its entry riders. */
@@ -748,7 +746,10 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     castFromGraveyardWithoutPayingManaCost: CAST_PERMISSIONS,
     castFromGraveyardExilesOnResolve: CAST_PERMISSIONS,
     entryGrantRiders: CAST_ROUTE,
-    castSpellInGraveyard: STACK_EXIT_RESIDUE,
+    // CR 608.2n / 701.6a — `ScenarioCard.castSpellInGraveyard`, read by the
+    // evaluator's mana-development term (a cast spell stays on its caster's
+    // curve): lowered in every zone the card carries it.
+    castSpellInGraveyard: LOWERED,
     // CR 400.7 — `ScenarioCard.putIntoGraveyardThisTurn`, read by a target
     // filter: lowered, never inert.
     putIntoGraveyardThisTurn: LOWERED,
