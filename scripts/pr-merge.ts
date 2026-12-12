@@ -152,14 +152,14 @@ export function mergeArgs(pr: number, head?: string, admin = false): string[] {
  *
  * This script only merges. `post-merge.yml` fires on every push to the base,
  * whoever merged, and owns the rest: primary-checkout fast-forward, worktree
- * teardown, telemetry ingest, preset-scenario seed, claim release,
+ * teardown, preset-scenario seed, claim release,
  * `gaps:sync` / `derive:sync`. Nothing is owed by hand, so the notice names
  * that pipeline and where its run is.
  */
 export function followUpNotice(pr: number): string[] {
     return [
         `pr-merge: merged — the post-merge steps (primary-checkout fast-forward, worktree teardown, ` +
-            `telemetry ingest, preset-scenario seed, claim release, gaps:sync / derive:sync) are ` +
+            `preset-scenario seed, claim release, gaps:sync / derive:sync) are ` +
             `post-merge.yml's, run by GitHub on this push to the base; nothing is left to run by hand.`,
         `pr-merge: a failed step is that run's: gh run list --workflow post-merge.yml --limit 5 ` +
             `(PR #${pr}'s merge commit is the run's head sha).`,
