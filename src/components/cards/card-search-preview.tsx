@@ -48,31 +48,45 @@ export default function CardSearchPreview({
         [query]
     );
     const { entries, idle, loading, error } = useCardSearch(filters);
+    // Every state renders inside the list: cmdk's input carries aria-controls
+    // naming it, and a missing target is an axe critical (issue #12459).
     const shown = entries.slice(0, CARD_SEARCH_PREVIEW_LIMIT);
 
     if (idle) {
         return (
-            <EmptyState
-                className="py-6"
-                message={`Type at least ${MIN_TEXT_QUERY_LENGTH} characters`}
-                description="Matches name, type and rules text"
-            />
+            <CommandList>
+                <EmptyState
+                    className="py-6"
+                    message={`Type at least ${MIN_TEXT_QUERY_LENGTH} characters`}
+                    description="Matches name, type and rules text"
+                />
+            </CommandList>
         );
     }
     if (error !== null) {
-        return <EmptyState className="py-6" message={error} />;
+        return (
+            <CommandList>
+                <EmptyState className="py-6" message={error} />
+            </CommandList>
+        );
     }
     if (loading) {
         return (
-            <LoadingState label="Loading cards" className="p-3">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-            </LoadingState>
+            <CommandList>
+                <LoadingState label="Loading cards" className="p-3">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                </LoadingState>
+            </CommandList>
         );
     }
     if (shown.length === 0) {
-        return <EmptyState className="py-6" message="No cards match" />;
+        return (
+            <CommandList>
+                <EmptyState className="py-6" message="No cards match" />
+            </CommandList>
+        );
     }
     return (
         <CommandList>
