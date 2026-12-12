@@ -43,7 +43,7 @@
 //
 // This module survives as the READ path for receipts on disk
 // (`readReceiptsFromDir` / `newestBatchDir` / `RECEIPTS_ROOT`; the dashboard
-// that rendered them was removed, issue #12424): receipts already on disk stay
+// that rendered them is gone): receipts already on disk stay
 // readable, and the surface degrades to "No batch has recorded receipts yet"
 // rather than breaking. `writeReceipt` stays with it on purpose — it is the
 // only sanctioned way to produce a well-formed receipt, so `receipt.test.ts`

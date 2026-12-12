@@ -19,7 +19,7 @@
  *      once the offline steps end, and appends `headroomLine` to the per-sha
  *      log — ADVISORY: the verdict is read from step exits, never from it.
  *   3. `headroomView` reads the finished runs back (the `telemetry:*` readers
- *      that rendered it were removed, issue #12424).
+ *      that rendered it are gone).
  *
  * Node builtins only: `health-main.ts`, the vitest config and the reporter
  * all import it.

@@ -721,7 +721,7 @@
     },
     {
         "file": "scripts/__tests__/tsconfig-incremental.test.ts",
-        "test": "root tsconfig references (sanity — pins the leaf-config list this guard walks) > has at least the five known leaf projects",
+        "test": "root tsconfig references (sanity — pins the leaf-config list this guard walks) > has at least the four known leaf projects",
         "reason": "Real tsconfig.json references drift-guarded against a hand-maintained leaf list"
     },
     {
