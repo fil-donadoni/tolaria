@@ -19,9 +19,10 @@
 //    permanent reason it never will be.
 //
 // The first classification FAILS CLOSED: a field whose inertness is in doubt is
-// inexpressible, tracked by the umbrella (`LOWERING_GAPS`) until its family's
-// own issue lowers it. Moving a field to `lowered` is that issue's work — a
-// spec field, the lowering, the builder seed, and the round-trip proof.
+// inexpressible, tracked by its field FAMILY's issue (one constant per family
+// below, named by mechanic) until that issue lowers it. Moving a field to
+// `lowered` is that issue's work — a spec field, the lowering, the builder
+// seed, and the round-trip proof.
 //
 // The residue allowlists `specFromState` and the lowering sweep read are
 // DERIVED from these tables (`capturedKeys`), never hand-written; the keys a
@@ -49,18 +50,56 @@ export type LoweringDisposition =
           readonly judgedAnyway?: string;
       };
 
-/** The umbrella every not-yet-lowered field is tracked by until its family's
- *  own child issue exists (PRD issue #11509). */
-export const LOWERING_GAPS = "issue #11509";
-
 const LOWERED: LoweringDisposition = { kind: "lowered" };
-const PENDING: LoweringDisposition = {
-    kind: "inexpressible",
-    trackedBy: LOWERING_GAPS,
-};
+/** An inexpressible field tracked by the issue that will lower it. */
+function pending(trackedBy: `issue #${number}`): LoweringDisposition {
+    return { kind: "inexpressible", trackedBy };
+}
 function inert(reason: string): LoweringDisposition {
     return { kind: "inert", reason };
 }
+
+// The field families of PRD issue #11509, cut from the modern sweep's ranking
+// (`docs/research/lowering-sweep-modern-round-robin.md`): one issue per family,
+// in the sweep's order. A row leaves its family only by becoming `lowered`,
+// `inert` or permanently out of scope.
+
+/** What a spell keeps once it leaves the stack. */
+const STACK_EXIT_RESIDUE = pending("issue #12461");
+/** Per-turn player and game history ledgers. */
+const TURN_HISTORY = pending("issue #12463");
+/** How a permanent was cast and its entry riders. */
+const CAST_ROUTE = pending("issue #12464");
+/** Per-card damage and action history, keyed by instance. */
+const CARD_HISTORY = pending("issue #12465");
+/** Zone-change riders and linked exile. */
+const ZONE_CHANGE_RIDERS = pending("issue #12466");
+/** Choices made as a permanent entered. */
+const ENTRY_CHOICES = pending("issue #12469");
+/** Delayed triggers and turn-scoped trigger grants. */
+const DELAYED_TRIGGERS = pending("issue #12470");
+/** Type, colour, text and ability overlays. */
+const CHARACTERISTIC_OVERLAYS = pending("issue #12471");
+/** Mid-flight windows and queues. */
+const MID_FLIGHT_WINDOWS = pending("issue #12472");
+/** Copy, transform and multi-face overlays. */
+const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
+/** Prevention, redirection, regeneration and replacement shields. */
+const DAMAGE_SHIELDS = pending("issue #12476");
+/** Emblems and player designations. */
+const PLAYER_DESIGNATIONS = pending("issue #12477");
+/** Turn-scoped player restrictions. */
+const PLAYER_RESTRICTIONS = pending("issue #12478");
+/** Client automation and preferences. */
+const CLIENT_AUTOMATION = pending("issue #12480");
+/** Cast-from-zone permissions. */
+const CAST_PERMISSIONS = pending("issue #12481");
+/** Combat requirements and restrictions. */
+const COMBAT_RULES = pending("issue #12482");
+/** Turn-scoped cost and mana modifiers. */
+const COST_AND_MANA_MODIFIERS = pending("issue #12483");
+/** Turn-structure changes. */
+const TURN_STRUCTURE = pending("issue #12484");
 
 const OUT_OF_SCOPE_GAME_OVER: LoweringDisposition = {
     kind: "inexpressible",
@@ -95,7 +134,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // `turnControl`; a pending one, and an extra turn scheduled after a
     // player's next turn, are turn-scheduling residue reported in `dropped`.
     turnControls: LOWERED,
-    scheduledExtraTurns: PENDING,
+    scheduledExtraTurns: TURN_STRUCTURE,
     // CR 702.40a (issue #3449) — lowered into `stormCount`, the Storm tally of
     // spells cast by any player this turn.
     spellsCastThisTurn: LOWERED,
@@ -128,10 +167,10 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // one, and refuses like any other inexpressible field. A payment
     // mid-flight and an unordered trigger batch refuse earlier still, as a
     // `stack-not-lowerable` blocker.
-    pendingCast: PENDING,
-    pendingActivation: PENDING,
-    fundedActivation: PENDING,
-    pendingCompanionPay: PENDING,
+    pendingCast: MID_FLIGHT_WINDOWS,
+    pendingActivation: MID_FLIGHT_WINDOWS,
+    fundedActivation: MID_FLIGHT_WINDOWS,
+    pendingCompanionPay: MID_FLIGHT_WINDOWS,
     // Rides only beside the announcement containers above, and
     // `saveGameState` re-derives it once the rebuilt game parks again.
     announcementLibraryTops: inert(
@@ -143,21 +182,21 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // CR 608.2 — lowered by `lowerStack` as the top object's resolution
     // checkpoint, or a `pendingChoices` stack blocker.
     pendingChoices: LOWERED,
-    pendingTriggerBatch: PENDING,
-    pendingReflexiveTriggers: PENDING,
-    madnessCastWindow: PENDING,
-    reboundCastWindow: PENDING,
-    delayedTriggers: PENDING,
-    emblems: PENDING,
+    pendingTriggerBatch: MID_FLIGHT_WINDOWS,
+    pendingReflexiveTriggers: MID_FLIGHT_WINDOWS,
+    madnessCastWindow: MID_FLIGHT_WINDOWS,
+    reboundCastWindow: MID_FLIGHT_WINDOWS,
+    delayedTriggers: DELAYED_TRIGGERS,
+    emblems: PLAYER_DESIGNATIONS,
     gameOver: OUT_OF_SCOPE_GAME_OVER,
-    extraTurns: PENDING,
-    extraPhases: PENDING,
-    extraCombatsThisTurn: PENDING,
-    autoPassPlayers: PENDING,
-    singleShotAutoPass: PENDING,
-    queuedEndTurn: PENDING,
-    passUntilAction: PENDING,
-    queuedPassUntilAction: PENDING,
+    extraTurns: TURN_STRUCTURE,
+    extraPhases: TURN_STRUCTURE,
+    extraCombatsThisTurn: TURN_STRUCTURE,
+    autoPassPlayers: CLIENT_AUTOMATION,
+    singleShotAutoPass: CLIENT_AUTOMATION,
+    queuedEndTurn: CLIENT_AUTOMATION,
+    passUntilAction: CLIENT_AUTOMATION,
+    queuedPassUntilAction: CLIENT_AUTOMATION,
     // Rebuild bookkeeping — internal id/seq allocators and derived caches
     // `buildStateFromScenario`/`saveGameState` always regenerate fresh from
     // the rebuilt board; their absolute value on the LIVE state carries no
@@ -239,84 +278,84 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     castTimingFlashGrants: LOWERED,
     // Not lowered, and not reported by a bespoke line: the generic
     // `game state: live-only state not captured (…)` line names them.
-    queuedCopyRetargets: PENDING,
-    pendingMeldArrangements: PENDING,
-    pendingGraveyardArrangements: PENDING,
-    priorityAfterTriggerAnnouncement: PENDING,
-    pendingReveals: PENDING,
+    queuedCopyRetargets: MID_FLIGHT_WINDOWS,
+    pendingMeldArrangements: MID_FLIGHT_WINDOWS,
+    pendingGraveyardArrangements: MID_FLIGHT_WINDOWS,
+    priorityAfterTriggerAnnouncement: MID_FLIGHT_WINDOWS,
+    pendingReveals: MID_FLIGHT_WINDOWS,
     nextRevealSeq: inert(
         "an id allocator for reveal announcements; the client dismisses by it, no rule reads it"
     ),
-    preventionEffects: PENDING,
+    preventionEffects: DAMAGE_SHIELDS,
     damageSourceLki: inert(
         "transient: set around one damage event and never present at a stable point"
     ),
-    targetPreventionShields: PENDING,
-    playerDamagePrevention: PENDING,
-    preventionTallies: PENDING,
-    controlChangedThisTurn: PENDING,
-    lifeLostThisTurn: PENDING,
-    damageRedirections: PENDING,
-    replacementOrderDecisions: PENDING,
-    suspendedCostPayment: PENDING,
-    combatBlockRestrictions: PENDING,
-    blocksPredeterminedThisCombat: PENDING,
-    blocksDeclaredByAttacker: PENDING,
-    playerPreferences: PENDING,
-    pendingUntapStep: PENDING,
-    pendingCleanupDiscard: PENDING,
-    pendingExtraCleanupStep: PENDING,
-    drawLookReplacements: PENDING,
-    landManaRidersThisTurn: PENDING,
-    landPlayLocked: PENDING,
-    preventAllCombatDamageThisTurn: PENDING,
-    damageUnpreventableThisTurn: PENDING,
-    sourcePreventionShields: PENDING,
-    recipientPreventionShields: PENDING,
-    cannotCastSpellsThisTurn: PENDING,
-    cannotActivateAbilitiesThisTurn: PENDING,
+    targetPreventionShields: DAMAGE_SHIELDS,
+    playerDamagePrevention: DAMAGE_SHIELDS,
+    preventionTallies: DAMAGE_SHIELDS,
+    controlChangedThisTurn: TURN_HISTORY,
+    lifeLostThisTurn: TURN_HISTORY,
+    damageRedirections: DAMAGE_SHIELDS,
+    replacementOrderDecisions: MID_FLIGHT_WINDOWS,
+    suspendedCostPayment: MID_FLIGHT_WINDOWS,
+    combatBlockRestrictions: COMBAT_RULES,
+    blocksPredeterminedThisCombat: COMBAT_RULES,
+    blocksDeclaredByAttacker: COMBAT_RULES,
+    playerPreferences: CLIENT_AUTOMATION,
+    pendingUntapStep: MID_FLIGHT_WINDOWS,
+    pendingCleanupDiscard: MID_FLIGHT_WINDOWS,
+    pendingExtraCleanupStep: MID_FLIGHT_WINDOWS,
+    drawLookReplacements: DAMAGE_SHIELDS,
+    landManaRidersThisTurn: COST_AND_MANA_MODIFIERS,
+    landPlayLocked: PLAYER_RESTRICTIONS,
+    preventAllCombatDamageThisTurn: DAMAGE_SHIELDS,
+    damageUnpreventableThisTurn: DAMAGE_SHIELDS,
+    sourcePreventionShields: DAMAGE_SHIELDS,
+    recipientPreventionShields: DAMAGE_SHIELDS,
+    cannotCastSpellsThisTurn: PLAYER_RESTRICTIONS,
+    cannotActivateAbilitiesThisTurn: PLAYER_RESTRICTIONS,
     // CR 305.2 / 305.1 — lowered into the spec's per-seat
     // `extraLandDropsThisTurn` / `cannotPlayLandsThisTurn` and rebuilt from
     // them, so a decision after Explore resolved is judged, not refused.
     cannotPlayLandsThisTurn: LOWERED,
     extraLandDropsThisTurn: LOWERED,
-    outsideGamePlaysThisTurn: PENDING,
-    skipDrawStepThisTurn: PENDING,
-    graveyardPlayPermissionThisTurn: PENDING,
-    graveyardPlayPermissionUsesThisTurn: PENDING,
-    combatDamageRedirectToPermanent: PENDING,
-    turnScopedTriggerGrants: PENDING,
-    damageCapShields: PENDING,
-    playerAttackRequirements: PENDING,
-    playerProtectionFromEverything: PENDING,
-    spellCounterImmunityThisTurn: PENDING,
-    playerRestrictions: PENDING,
-    spellCostReductionsThisTurn: PENDING,
-    spellCostReductionsUntilNextTurn: PENDING,
-    spellManaSubstitutionGrants: PENDING,
-    manaSubstitutionGrantsThisTurn: PENDING,
-    manaProductionColorThisTurn: PENDING,
-    allCreaturesMustAttack: PENDING,
-    cantAttackThisTurn: PENDING,
-    allCreaturesCantBlockThisTurn: PENDING,
-    destroyReplacementShields: PENDING,
-    graveyardBoundRedirectThisTurn: PENDING,
-    combatDamageImmunity: PENDING,
-    damageTriggeredLifegain: PENDING,
-    phasedOut: PENDING,
-    exileHeld: PENDING,
-    monarchId: PENDING,
-    monarchSourceCardId: PENDING,
-    monarchCrownings: PENDING,
-    monarchReturnWatch: PENDING,
-    cityBlessingIds: PENDING,
-    speedTriggeredOnTurn: PENDING,
-    stagedEntries: PENDING,
+    outsideGamePlaysThisTurn: CAST_PERMISSIONS,
+    skipDrawStepThisTurn: TURN_STRUCTURE,
+    graveyardPlayPermissionThisTurn: CAST_PERMISSIONS,
+    graveyardPlayPermissionUsesThisTurn: CAST_PERMISSIONS,
+    combatDamageRedirectToPermanent: DAMAGE_SHIELDS,
+    turnScopedTriggerGrants: DELAYED_TRIGGERS,
+    damageCapShields: DAMAGE_SHIELDS,
+    playerAttackRequirements: COMBAT_RULES,
+    playerProtectionFromEverything: PLAYER_RESTRICTIONS,
+    spellCounterImmunityThisTurn: PLAYER_RESTRICTIONS,
+    playerRestrictions: PLAYER_RESTRICTIONS,
+    spellCostReductionsThisTurn: COST_AND_MANA_MODIFIERS,
+    spellCostReductionsUntilNextTurn: COST_AND_MANA_MODIFIERS,
+    spellManaSubstitutionGrants: COST_AND_MANA_MODIFIERS,
+    manaSubstitutionGrantsThisTurn: COST_AND_MANA_MODIFIERS,
+    manaProductionColorThisTurn: COST_AND_MANA_MODIFIERS,
+    allCreaturesMustAttack: COMBAT_RULES,
+    cantAttackThisTurn: COMBAT_RULES,
+    allCreaturesCantBlockThisTurn: COMBAT_RULES,
+    destroyReplacementShields: DAMAGE_SHIELDS,
+    graveyardBoundRedirectThisTurn: DAMAGE_SHIELDS,
+    combatDamageImmunity: DAMAGE_SHIELDS,
+    damageTriggeredLifegain: DELAYED_TRIGGERS,
+    phasedOut: ZONE_CHANGE_RIDERS,
+    exileHeld: ZONE_CHANGE_RIDERS,
+    monarchId: PLAYER_DESIGNATIONS,
+    monarchSourceCardId: PLAYER_DESIGNATIONS,
+    monarchCrownings: PLAYER_DESIGNATIONS,
+    monarchReturnWatch: PLAYER_DESIGNATIONS,
+    cityBlessingIds: PLAYER_DESIGNATIONS,
+    speedTriggeredOnTurn: TURN_HISTORY,
+    stagedEntries: MID_FLIGHT_WINDOWS,
     deckColorKnowledge: inert(
         "search-only, stamped onto a determinized world by `determinize` and never persisted; the rebuilt position is searched the same way"
     ),
-    seatSkipPrefs: PENDING,
-    autoOrderSeatIds: PENDING,
+    seatSkipPrefs: CLIENT_AUTOMATION,
+    autoOrderSeatIds: CLIENT_AUTOMATION,
 };
 
 /** `PlayerState`, every key — the level that had no exhaustiveness guard
@@ -390,18 +429,18 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     drawnThisTurn: LOWERED,
     // Not lowered: the generic `live-only player state not captured` line
     // names them.
-    hasDrawnFromEmpty: PENDING,
-    spellTypesCastThisTurn: PENDING,
-    spellsWarpedThisTurn: PENDING,
-    equipActivationsThisTurn: PENDING,
-    manaSpentOnSpellsThisTurn: PENDING,
-    spellColorsCastThisTurn: PENDING,
-    keywordsUntilEndOfTurn: PENDING,
-    leftGraveyardThisTurn: PENDING,
-    nontokenCreaturesToGraveyardThisTurn: PENDING,
-    grantedAbilities: PENDING,
-    skipNextTurn: PENDING,
-    maxHandSizeOverride: PENDING,
+    hasDrawnFromEmpty: TURN_HISTORY,
+    spellTypesCastThisTurn: TURN_HISTORY,
+    spellsWarpedThisTurn: TURN_HISTORY,
+    equipActivationsThisTurn: TURN_HISTORY,
+    manaSpentOnSpellsThisTurn: TURN_HISTORY,
+    spellColorsCastThisTurn: TURN_HISTORY,
+    keywordsUntilEndOfTurn: CHARACTERISTIC_OVERLAYS,
+    leftGraveyardThisTurn: TURN_HISTORY,
+    nontokenCreaturesToGraveyardThisTurn: TURN_HISTORY,
+    grantedAbilities: CHARACTERISTIC_OVERLAYS,
+    skipNextTurn: TURN_STRUCTURE,
+    maxHandSizeOverride: PLAYER_RESTRICTIONS,
 };
 
 /** `CardInstanceState`, every key. A key below that is `inexpressible` can
@@ -613,125 +652,125 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     ),
     // Not lowered: the generic `live-only state not captured` line names
     // them.
-    chosenModeId: PENDING,
-    chosenName: PENDING,
-    echoPending: PENDING,
-    dealtDamageToOpponentThisTurn: PENDING,
-    dealtDeathtouchDamage: PENDING,
-    regenerationShields: PENDING,
-    damagedBySources: PENDING,
-    damagedPermanentsThisGame: PENDING,
-    grantedEnchantRestriction: PENDING,
-    controlChanges: PENDING,
-    animation: PENDING,
-    temporarySubtypeChange: PENDING,
-    entersAsTypeLine: PENDING,
-    indefiniteSubtypeSet: PENDING,
-    sourceTappedPTMods: PENDING,
-    untapLockedBy: PENDING,
-    skipNextUntap: PENDING,
-    returnToHandAtUntapOf: PENDING,
-    canAttackDespiteDefenderThisTurn: PENDING,
-    classLevel: PENDING,
-    monstrous: PENDING,
-    saddled: PENDING,
+    chosenModeId: ENTRY_CHOICES,
+    chosenName: ENTRY_CHOICES,
+    echoPending: CAST_ROUTE,
+    dealtDamageToOpponentThisTurn: CARD_HISTORY,
+    dealtDeathtouchDamage: CARD_HISTORY,
+    regenerationShields: DAMAGE_SHIELDS,
+    damagedBySources: CARD_HISTORY,
+    damagedPermanentsThisGame: CARD_HISTORY,
+    grantedEnchantRestriction: CHARACTERISTIC_OVERLAYS,
+    controlChanges: CHARACTERISTIC_OVERLAYS,
+    animation: CHARACTERISTIC_OVERLAYS,
+    temporarySubtypeChange: CHARACTERISTIC_OVERLAYS,
+    entersAsTypeLine: CHARACTERISTIC_OVERLAYS,
+    indefiniteSubtypeSet: CHARACTERISTIC_OVERLAYS,
+    sourceTappedPTMods: CHARACTERISTIC_OVERLAYS,
+    untapLockedBy: TURN_STRUCTURE,
+    skipNextUntap: TURN_STRUCTURE,
+    returnToHandAtUntapOf: ZONE_CHANGE_RIDERS,
+    canAttackDespiteDefenderThisTurn: COMBAT_RULES,
+    classLevel: CHARACTERISTIC_OVERLAYS,
+    monstrous: CHARACTERISTIC_OVERLAYS,
+    saddled: CHARACTERISTIC_OVERLAYS,
     // CR 608.2h / 603.10a — `ScenarioCard.countersAtLeave`, any zone.
     countersAtLeave: LOWERED,
-    keywordsAtLeave: PENDING,
-    abilitiesAtLeave: PENDING,
-    capturedBindings: PENDING,
-    worldSeq: PENDING,
-    zoneStaticSeq: PENDING,
-    exhaustedAbilities: PENDING,
-    triggersThisTurn: PENDING,
-    actionsTakenThisTurn: PENDING,
-    exileOnDeath: PENDING,
-    damageLockThisTurn: PENDING,
-    exileOnLeave: PENDING,
-    cantBeRegeneratedThisTurn: PENDING,
-    mustAttackThisTurn: PENDING,
-    grantedAttackRequirements: PENDING,
-    grantedColors: PENDING,
-    colorSet: PENDING,
-    grantedSupertypes: PENDING,
-    removedSupertypes: PENDING,
-    textChangeHolds: PENDING,
-    typeLineHolds: PENDING,
-    subtypeAddHolds: PENDING,
-    supertypeHolds: PENDING,
-    adventureOf: PENDING,
-    splitHalfOf: PENDING,
-    transformed: PENDING,
-    transformedFrom: PENDING,
-    meldedFrom: PENDING,
-    meldGroupId: PENDING,
-    transformedAtDelayedSeq: PENDING,
-    transformCount: PENDING,
-    pileLabel: PENDING,
-    canBlockAdditional: PENDING,
-    mustBlockAllThisTurn: PENDING,
-    mustBlockAttackersThisTurn: PENDING,
-    mustBlockAttackersThisCombat: PENDING,
-    cantBlockThisTurn: PENDING,
-    cantAttackThisTurn: PENDING,
-    cantBeBlockedThisTurn: PENDING,
-    cantBeBlockedBySubtypesThisTurn: PENDING,
-    cantBeBlockedExceptByThisTurn: PENDING,
-    chosenSubtypes: PENDING,
-    colorOverride: PENDING,
-    colorOverrideSeq: PENDING,
-    manaCostOverride: PENDING,
+    keywordsAtLeave: ZONE_CHANGE_RIDERS,
+    abilitiesAtLeave: ZONE_CHANGE_RIDERS,
+    capturedBindings: ENTRY_CHOICES,
+    worldSeq: CHARACTERISTIC_OVERLAYS,
+    zoneStaticSeq: CHARACTERISTIC_OVERLAYS,
+    exhaustedAbilities: CARD_HISTORY,
+    triggersThisTurn: CARD_HISTORY,
+    actionsTakenThisTurn: CARD_HISTORY,
+    exileOnDeath: ZONE_CHANGE_RIDERS,
+    damageLockThisTurn: DAMAGE_SHIELDS,
+    exileOnLeave: ZONE_CHANGE_RIDERS,
+    cantBeRegeneratedThisTurn: DAMAGE_SHIELDS,
+    mustAttackThisTurn: COMBAT_RULES,
+    grantedAttackRequirements: COMBAT_RULES,
+    grantedColors: CHARACTERISTIC_OVERLAYS,
+    colorSet: CHARACTERISTIC_OVERLAYS,
+    grantedSupertypes: CHARACTERISTIC_OVERLAYS,
+    removedSupertypes: CHARACTERISTIC_OVERLAYS,
+    textChangeHolds: CHARACTERISTIC_OVERLAYS,
+    typeLineHolds: CHARACTERISTIC_OVERLAYS,
+    subtypeAddHolds: CHARACTERISTIC_OVERLAYS,
+    supertypeHolds: CHARACTERISTIC_OVERLAYS,
+    adventureOf: COPY_AND_FACE_OVERLAYS,
+    splitHalfOf: COPY_AND_FACE_OVERLAYS,
+    transformed: COPY_AND_FACE_OVERLAYS,
+    transformedFrom: COPY_AND_FACE_OVERLAYS,
+    meldedFrom: COPY_AND_FACE_OVERLAYS,
+    meldGroupId: COPY_AND_FACE_OVERLAYS,
+    transformedAtDelayedSeq: COPY_AND_FACE_OVERLAYS,
+    transformCount: COPY_AND_FACE_OVERLAYS,
+    pileLabel: ENTRY_CHOICES,
+    canBlockAdditional: COMBAT_RULES,
+    mustBlockAllThisTurn: COMBAT_RULES,
+    mustBlockAttackersThisTurn: COMBAT_RULES,
+    mustBlockAttackersThisCombat: COMBAT_RULES,
+    cantBlockThisTurn: COMBAT_RULES,
+    cantAttackThisTurn: COMBAT_RULES,
+    cantBeBlockedThisTurn: COMBAT_RULES,
+    cantBeBlockedBySubtypesThisTurn: COMBAT_RULES,
+    cantBeBlockedExceptByThisTurn: COMBAT_RULES,
+    chosenSubtypes: ENTRY_CHOICES,
+    colorOverride: CHARACTERISTIC_OVERLAYS,
+    colorOverrideSeq: CHARACTERISTIC_OVERLAYS,
+    manaCostOverride: CHARACTERISTIC_OVERLAYS,
     imagePrintId: inert("a cosmetic print pin: no rule reads it"),
-    temporaryColorOverrides: PENDING,
-    copyExcept: PENDING,
-    copyOptions: PENDING,
-    fullTextAnchor: PENDING,
-    timedCopyEffects: PENDING,
-    createdBy: PENDING,
-    linkedTokenId: PENDING,
-    notedMana: PENDING,
-    castFromExileManaSubstitution: PENDING,
-    castFromExileCostIncrease: PENDING,
-    castFromExileAlternativeCost: PENDING,
-    castableFromExileCondition: PENDING,
-    castableFromExileUntilOwnTurn: PENDING,
-    castableFromExileUntilOwnUpkeep: PENDING,
-    plottedOnTurn: PENDING,
-    foretold: PENDING,
-    foretoldOnTurn: PENDING,
-    grantedForetellCost: PENDING,
-    castFromExileWithoutPayingManaCost: PENDING,
-    prepared: PENDING,
-    preparedCopyOf: PENDING,
-    castableFromGraveyardBy: PENDING,
-    castableFromGraveyardUntilTurn: PENDING,
-    castFromGraveyardWithoutPayingManaCost: PENDING,
-    castFromGraveyardExilesOnResolve: PENDING,
-    entryGrantRiders: PENDING,
-    castSpellInGraveyard: PENDING,
+    temporaryColorOverrides: CHARACTERISTIC_OVERLAYS,
+    copyExcept: COPY_AND_FACE_OVERLAYS,
+    copyOptions: COPY_AND_FACE_OVERLAYS,
+    fullTextAnchor: COPY_AND_FACE_OVERLAYS,
+    timedCopyEffects: COPY_AND_FACE_OVERLAYS,
+    createdBy: COPY_AND_FACE_OVERLAYS,
+    linkedTokenId: COPY_AND_FACE_OVERLAYS,
+    notedMana: COST_AND_MANA_MODIFIERS,
+    castFromExileManaSubstitution: CAST_PERMISSIONS,
+    castFromExileCostIncrease: CAST_PERMISSIONS,
+    castFromExileAlternativeCost: CAST_PERMISSIONS,
+    castableFromExileCondition: CAST_PERMISSIONS,
+    castableFromExileUntilOwnTurn: CAST_PERMISSIONS,
+    castableFromExileUntilOwnUpkeep: CAST_PERMISSIONS,
+    plottedOnTurn: CAST_PERMISSIONS,
+    foretold: CAST_PERMISSIONS,
+    foretoldOnTurn: CAST_PERMISSIONS,
+    grantedForetellCost: CAST_PERMISSIONS,
+    castFromExileWithoutPayingManaCost: CAST_PERMISSIONS,
+    prepared: CAST_PERMISSIONS,
+    preparedCopyOf: COPY_AND_FACE_OVERLAYS,
+    castableFromGraveyardBy: CAST_PERMISSIONS,
+    castableFromGraveyardUntilTurn: CAST_PERMISSIONS,
+    castFromGraveyardWithoutPayingManaCost: CAST_PERMISSIONS,
+    castFromGraveyardExilesOnResolve: CAST_PERMISSIONS,
+    entryGrantRiders: CAST_ROUTE,
+    castSpellInGraveyard: STACK_EXIT_RESIDUE,
     // CR 400.7 — `ScenarioCard.putIntoGraveyardThisTurn`, read by a target
     // filter: lowered, never inert.
     putIntoGraveyardThisTurn: LOWERED,
-    exiledBySourceId: PENDING,
-    encodedOn: PENDING,
-    castCopyOfCard: PENDING,
-    grantedFlashback: PENDING,
-    escaped: PENDING,
-    madnessTriggerPending: PENDING,
+    exiledBySourceId: ZONE_CHANGE_RIDERS,
+    encodedOn: ZONE_CHANGE_RIDERS,
+    castCopyOfCard: COPY_AND_FACE_OVERLAYS,
+    grantedFlashback: CAST_PERMISSIONS,
+    escaped: CAST_ROUTE,
+    madnessTriggerPending: CAST_ROUTE,
     // CR 702.74a — `ScenarioCard.evoked`: the evoke sacrifice trigger's
     // condition reads it on the permanent, and every trigger it puts on the
     // stack spreads it.
     evoked: LOWERED,
-    overloaded: PENDING,
-    dashed: PENDING,
-    impended: PENDING,
-    castDeclinedExileRoute: PENDING,
-    enterAttackingTarget: PENDING,
-    acceptedEntryCounters: PENDING,
-    declinedEntryKeywords: PENDING,
-    bestowed: PENDING,
-    castOffSorceryTiming: PENDING,
-    chosenXOnCast: PENDING,
+    overloaded: CAST_ROUTE,
+    dashed: CAST_ROUTE,
+    impended: CAST_ROUTE,
+    castDeclinedExileRoute: CAST_ROUTE,
+    enterAttackingTarget: CAST_ROUTE,
+    acceptedEntryCounters: CAST_ROUTE,
+    declinedEntryKeywords: CAST_ROUTE,
+    bestowed: CAST_ROUTE,
+    castOffSorceryTiming: CAST_ROUTE,
+    chosenXOnCast: CAST_ROUTE,
 };
 
 /** The wire-projection-only addition a PROJECTED client state
