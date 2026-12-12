@@ -219,8 +219,9 @@ calls plus one status read per queued PR. No owner notification: none exists
 for health REDs either.
 
 The tick also **publishes this host's Host Load Report** (issue #12058, ADR
-0156 Amendment X): a `HOST_LOAD_<MACHINE>` repository Actions variable, one
-per host, overwritten in place (a status per tick would crowd the health verdict
+0156 Amendment X): a `HOST_LOAD_<HOST>` repository Actions variable (`<HOST>` = the
+`machine.json` host the runners are labelled with, the OS hostname when none is
+installed), one per host, overwritten in place (a status per tick would crowd the health verdict
 off the tip's first status page), so the dispatcher can read each machine's load. Fields: `memFreePct`,
 `swapUsedPct`, `pressure` (macOS `kern.memorystatus_vm_pressure_level`; Linux
 PSI `some avg60`), `load1`, `ncpu`, `sampledAt`; `manualSessions` (`claude`

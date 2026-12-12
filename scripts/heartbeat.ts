@@ -18,7 +18,7 @@
 // failed, so the service manager's status shows it; otherwise 0.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { cpus, loadavg, platform } from "node:os";
+import { availableParallelism, homedir, loadavg, platform } from "node:os";
 import { dirname } from "node:path";
 import { BASE_BRANCH } from "./lib/branches";
 import { deploymentSizes, WEDGE_THRESHOLD_MS } from "./lib/convex-wedge";
@@ -202,7 +202,7 @@ const need = <T>(v: T | null, what: string): T => {
 function hostFacts(): HostFacts {
     const base = {
         load1: Math.round(loadavg()[0] * 100) / 100,
-        ncpu: cpus().length,
+        ncpu: availableParallelism(),
     };
     if (platform() === "darwin") {
         const level = need(
@@ -265,11 +265,27 @@ function sampleHostLoad(): HostLoadReport {
     return classifyHostLoad({ ps, facts, now: Date.now() });
 }
 
+/** The host the runners declare (`machine.json`, `host:<name>` label), so the
+ *  key matches what a dispatcher knows; null when none is installed. */
+function declaredHost(): string | null {
+    try {
+        const d = JSON.parse(
+            readFileSync(
+                `${homedir()}/.local/share/tolaria/actions-runner/machine.json`,
+                "utf8"
+            )
+        ) as { host?: unknown };
+        return typeof d.host === "string" && d.host !== "" ? d.host : null;
+    } catch {
+        return null;
+    }
+}
+
 /** One Actions variable per host, `HOST_LOAD_<MACHINE>`, overwritten in place
  *  (a commit status per tick would crowd the health verdict off the tip's
  *  first status page). Update first; a missing variable is created. */
 function publishHostLoad(report: HostLoadReport): void {
-    const name = hostLoadVariable(machineName());
+    const name = hostLoadVariable(declaredHost() ?? machineName());
     const fields = [
         "-f",
         `name=${name}`,
@@ -284,7 +300,9 @@ function publishHostLoad(report: HostLoadReport): void {
             `repos/${repo}/actions/variables/${name}`,
             ...fields,
         ]);
-    } catch {
+    } catch (e) {
+        // Only a missing variable is created; a 403 or 5xx keeps its cause.
+        if (!/404|Not Found/i.test(String(e))) throw e;
         gh(["api", "-X", "POST", `repos/${repo}/actions/variables`, ...fields]);
     }
 }
