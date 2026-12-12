@@ -50,29 +50,49 @@ export default function CardSearchPreview({
     const { entries, idle, loading, error } = useCardSearch(filters);
     const shown = entries.slice(0, CARD_SEARCH_PREVIEW_LIMIT);
 
+    // a11y (issue #12459): the input's aria-controls names the
+    // list, so it is always rendered; the state messages sit BESIDE an empty
+    // list, because a listbox may only hold options and groups.
+    const emptyList = <CommandList />;
     if (idle) {
         return (
-            <EmptyState
-                className="py-6"
-                message={`Type at least ${MIN_TEXT_QUERY_LENGTH} characters`}
-                description="Matches name, type and rules text"
-            />
+            <>
+                {emptyList}
+                <EmptyState
+                    className="py-6"
+                    message={`Type at least ${MIN_TEXT_QUERY_LENGTH} characters`}
+                    description="Matches name, type and rules text"
+                />
+            </>
         );
     }
     if (error !== null) {
-        return <EmptyState className="py-6" message={error} />;
+        return (
+            <>
+                {emptyList}
+                <EmptyState className="py-6" message={error} />
+            </>
+        );
     }
     if (loading) {
         return (
-            <LoadingState label="Loading cards" className="p-3">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-            </LoadingState>
+            <>
+                {emptyList}
+                <LoadingState label="Loading cards" className="p-3">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                </LoadingState>
+            </>
         );
     }
     if (shown.length === 0) {
-        return <EmptyState className="py-6" message="No cards match" />;
+        return (
+            <>
+                {emptyList}
+                <EmptyState className="py-6" message="No cards match" />
+            </>
+        );
     }
     return (
         <CommandList>
