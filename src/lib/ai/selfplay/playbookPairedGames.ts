@@ -36,7 +36,7 @@ import {
     type GameState,
     type Move,
 } from "@convex/gre";
-import { getCardByName } from "@convex/cards";
+import { getCardByName } from "@convex/cards/catalogue";
 import type { DeckKnowledgeBySeat } from "@convex/gre/deckKnowledge";
 import { describeMove } from "@convex/gre/describeMove";
 import {
