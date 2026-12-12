@@ -212,6 +212,6 @@ export function useDomAnchorPublisher(
         // Re-run only when the board ref, the anchored-element set (revision),
         // the kind list, or the extra-root selector changes — NOT on every
         // publish (publish/unpublish are stable).
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [boardRef, revision, kindsKey, extraRootSelector, publish, unpublish]);
 }

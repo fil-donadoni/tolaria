@@ -117,7 +117,7 @@ export function personsOf(
         if (ra < rb) parent.set(rb, ra);
         else parent.set(ra, rb);
     };
-    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const author of authors) find(author);
     for (let i = 0; i < aliases.length; i++) {
         const { authors: pair } = aliases[i];

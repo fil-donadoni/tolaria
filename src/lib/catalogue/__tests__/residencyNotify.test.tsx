@@ -29,7 +29,7 @@ function Reader({ onSeen }: { onSeen: (v: number) => void }) {
     useEffect(() => {
         // The hazard's shape, on purpose: an effect publishing state off the
         // new version is what leaves an update pending at each sync commit.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+        // oxlint-disable-next-line react/set-state-in-effect
         setSeen(version);
     }, [version]);
     useEffect(() => {

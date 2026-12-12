@@ -147,7 +147,7 @@ function inclusion(
     sub: Map<string, string>,
     sup: Map<string, string>
 ): 0 | 1 | undefined {
-    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const [id, counters] of sub) {
         if (sup.get(id) !== counters) return undefined;
     }
@@ -207,7 +207,7 @@ export function pruneDominatedTriggerTargets(
     return moves.filter((b) => {
         const ob = outcomes.get(b);
         if (!ob) return true;
-        // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+        // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
         for (const [a, oa] of outcomes) {
             if (a !== b && strictlyDominates(oa, ob)) return false;
         }

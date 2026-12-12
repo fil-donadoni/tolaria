@@ -58,7 +58,7 @@ export function leastCommittalGrade(
     grades: Iterable<VerdictGrade>
 ): VerdictGrade {
     let out: VerdictGrade = "clear";
-    // eslint-disable-next-line no-restricted-syntax -- an iterable or generator, not an array (issue #10126)
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const grade of grades) {
         if (COMMITMENT[grade] > COMMITMENT[out]) out = grade;
     }

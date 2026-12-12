@@ -163,7 +163,7 @@ describe("gameStates serialize round-trip", () => {
         const companion = expanded.players[0].companion;
         expect(companion).toBeDefined();
         expect(companion?.used).toBe(false);
-        expect((companion?.instance.card as { id?: string }).id).toBe(
+        expect((companion!.instance.card as { id?: string }).id).toBe(
             savannahLions().id
         );
         expect(companion?.instance.types).toEqual(["Creature"]);

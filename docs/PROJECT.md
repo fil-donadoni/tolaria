@@ -60,6 +60,8 @@ Ognuno ha il suo confine e le sue regole; il § 8 li tratta uno per uno.
 | Auth        | `@convex-dev/auth` (Password)         | email + password + nickname. **Non Clerk** (scelta rivista) |
 | Package mgr | bun                                   | mai `npx`: sempre `bunx`                                    |
 | Runtime     | Node 24 (pin in `.nvmrc`/`mise.toml`) | vitest, vite, Convex CLI; gli script girano su bun (#5305)  |
+| Type-check  | TypeScript 7 (compilatore nativo)     | `bun run tsc`, mai `bunx tsc` (#12423, ADR 0191 §7)         |
+| Lint        | Oxlint (`.oxlintrc.json`)             | sostituisce ESLint + typescript-eslint (#12423)             |
 | Test        | vitest 4                              | due suite separate (§ 9)                                    |
 
 ### Macchine supportate (issue #5305)
@@ -658,7 +660,7 @@ convex/cards/
 Regole non negoziabili:
 
 - **le carte si importano dal seam registry** (`getDefinition` / `tryGetDefinition`
-  da `convex/cards`), mai dai moduli di set. Una regola ESLint
+  da `convex/cards`), mai dai moduli di set. Una regola Oxlint
   `no-restricted-imports` lo impone; i test sono esenti;
 - **lo split per colore** (ADR 0043) esiste per rendere parallelizzabile il lavoro
   su un set senza conflitti di merge;

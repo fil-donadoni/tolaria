@@ -53,7 +53,7 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import * as ts from "typescript";
+import * as ts from "@typescript/typescript6";
 import { getAllCards } from "..";
 import { EFFECT_OP_REGISTRY } from "../mechanicsRegistry";
 import { PERSISTED_OPTIONAL_KEYS, TRANSIENT_KEYS } from "../../gre/serialize";

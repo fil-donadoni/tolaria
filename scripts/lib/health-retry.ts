@@ -401,7 +401,7 @@ export function laterFailureRefusal(
 // ── the queue lane's retry (issue #5640) ────────────────────────────────────
 
 /** The lane commands the retry covers: a vitest run, nothing else. `tsc`,
- *  eslint and the guards are deterministic — a green second run of one would
+ *  the linter and the guards are deterministic — a green second run of one would
  *  hide a real red. */
 const LANE_VITEST = /^bunx vitest run(\s|$)/;
 

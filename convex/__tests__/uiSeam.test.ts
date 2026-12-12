@@ -10,7 +10,7 @@
 //      function that skips the double gate reds here, not in production.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as uiSeam from "../uiSeam";
 import { laneAccountEmail } from "../lib/uiGateLaneAccount";

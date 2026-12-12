@@ -15,7 +15,7 @@ import {
 //    path — everything else (a card's raw fields) is reachable only through
 //    them, never via a direct `cards/sets/*` import in production code (that
 //    half of the guard is enforced statically by the `no-restricted-imports`
-//    rule in `eslint.config.js`, checked by `bun run lint`).
+//    rule in `.oxlintrc.json`, checked by `bun run lint`).
 // 2. The seam is, and must remain, fully SYNCHRONOUS: it returns a
 //    `CardDefinition` directly, never a `Promise`. The GRE relies on this —
 //    if the registry ever needs an async fetch (e.g. a future DB-backed

@@ -133,13 +133,13 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
         expect(tryGetPlaceableCardByName(full)?.id).toBe(SINK_INTO_STUPOR);
 
         const hand = place(full, "hand").players[0].hand;
-        expect((hand[0]?.card as { id: string }).id).toBe(SINK_INTO_STUPOR);
+        expect((hand[0]!.card as { id: string }).id).toBe(SINK_INTO_STUPOR);
         expect(hand[0]?.types).toEqual(["Instant"]);
     });
 
     it("places the FRONT face when the back face is named outside the battlefield (CR 712.8a)", () => {
         const card = place("Soporific Springs", "hand").players[0].hand[0];
-        expect((card?.card as { id: string }).id).toBe(SINK_INTO_STUPOR);
+        expect((card!.card as { id: string }).id).toBe(SINK_INTO_STUPOR);
         expect(card?.types).toEqual(["Instant"]);
         expect(card?.transformed).toBeUndefined();
     });
@@ -152,7 +152,7 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
         // The instant in hand is blue ({1}{U}{U}); the colourless land face
         // would have fallen back to Plains.
         const basic = battlefieldOf(state)[0];
-        expect(tryGetDefinition((basic?.card as { id: string }).id)?.name).toBe(
+        expect(tryGetDefinition((basic!.card as { id: string }).id)?.name).toBe(
             "Island"
         );
     });
@@ -254,7 +254,7 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
             try {
                 const placed = battlefieldOf(place(back.name))[0];
                 if (
-                    (placed?.card as { id?: string }).id !== back.id ||
+                    (placed!.card as { id?: string }).id !== back.id ||
                     placed?.transformedFrom !== front.id ||
                     placed?.transformed !== true
                 ) {

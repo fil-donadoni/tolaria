@@ -914,7 +914,7 @@ export function checkLegendRuleSBA(state: GameState): boolean {
             ids.push(card.id);
             byName.set(name, ids);
         }
-        // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+        // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
         for (const [name, ids] of byName) {
             if (ids.length < 2) continue;
             // Found a violation — enqueue a keep-one prompt for this

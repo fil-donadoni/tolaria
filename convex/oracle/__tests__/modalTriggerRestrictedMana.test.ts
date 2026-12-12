@@ -82,7 +82,7 @@ describe("modal triggered ability — the compile gate reads the modes", () => {
         if (outcome.state !== "ready") throw new Error("not ready");
         const definition = structuredClone(outcome.definition);
         const modes = definition.triggerDescriptors![0]!.modes!;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         (modes[0] as any).effects = [
             { op: "draw", player: { ref: "$nonexistent" }, count: 1 },
         ];

@@ -1226,9 +1226,9 @@ describe("specFromState (issue #2148)", () => {
         expect(rebuilt.players[0].landsPlayedThisTurn).toBe(1);
         expect(rebuilt.players[1].landsPlayedThisTurn).toBe(2);
         expect(
-            (rebuilt.players[0].companion?.instance.card as { id?: string }).id
+            (rebuilt.players[0].companion!.instance.card as { id?: string }).id
         ).toBe(
-            (state.players[0].companion?.instance.card as { id?: string }).id
+            (state.players[0].companion!.instance.card as { id?: string }).id
         );
         expect(rebuilt.players[0].companion?.used).toBe(
             state.players[0].companion?.used
@@ -3824,7 +3824,7 @@ describe("scenario spec — a hand of cards the Bot could not see (issue #3452)"
         const marked = mixed.players[0].hand.find(
             (c) => c.id === mixed.players[0].lastDrawnCardId
         );
-        expect((marked?.card as { id: string }).id).toBe(grizzlyBears().id);
+        expect((marked!.card as { id: string }).id).toBe(grizzlyBears().id);
     });
 
     it("omits the field when no hand holds an unknown card", () => {

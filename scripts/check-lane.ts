@@ -247,7 +247,8 @@ const FULL_PATTERNS: RegExp[] = [
     /(^|\/)vite\.config\.[cm]?[jt]s$/,
     /(^|\/)vitest[\w.]*\.config\.[cm]?[jt]s$/,
     /^vitest\.setup\.ts$/,
-    /(^|\/)eslint\.config\.[cm]?[jt]s$/,
+    /^\.oxlintrc\.json$/,
+    /^scripts\/oxlint\//,
     /(^|\/)\.prettierrc(\..*)?$/,
 ];
 
@@ -674,8 +675,8 @@ export interface BotReachSource {
 
 /** Extensions `prettier --check` has a parser for (see package.json § format). */
 const PRETTIER_EXTENSIONS = /\.(tsx?|jsx?|json|css|md)$/;
-/** Extensions the flat eslint config actually matches. */
-const ESLINT_EXTENSIONS = /\.([cm]?[jt]sx?)$/;
+/** Extensions oxlint lints (`.oxlintrc.json`). */
+const LINT_EXTENSIONS = /\.([cm]?[jt]sx?)$/;
 
 /** Single-quote a path so a space or a non-ASCII name survives the shell. */
 function shellQuote(path: string): string {
@@ -706,8 +707,8 @@ export function fullLaneSecondsSteps(presentPaths: string[]): PlannedCheck[] {
         ),
         scopedCheck(
             "lint(diff)",
-            "bunx eslint --no-warn-ignored",
-            presentPaths.filter((p) => ESLINT_EXTENSIONS.test(p))
+            "bunx oxlint --no-error-on-unmatched-pattern",
+            presentPaths.filter((p) => LINT_EXTENSIONS.test(p))
         ),
         { id: "tsc[all]", command: "bun run check:ts" },
         { id: "cr:lint", command: "bun run cr:lint" },
@@ -719,7 +720,7 @@ export function fullLaneSecondsSteps(presentPaths: string[]): PlannedCheck[] {
  *
  * `presentPaths` defaults to `changedPaths` and exists for one reason: a
  * DELETED file still decides the lane (a deleted `convex/**` file is an
- * engine change) but must never be handed to prettier or eslint, which fail
+ * engine change) but must never be handed to prettier or oxlint, which fail
  * on a path that no longer exists. The caller passes the surviving subset.
  */
 export function classifyLane(
@@ -831,7 +832,7 @@ export function classifyLane(
                 },
                 {
                     id: "lint(diff)",
-                    reason: "eslint has no parser for .md; prettier covers it inside check:docs",
+                    reason: "oxlint has no parser for .md; prettier covers it inside check:docs",
                 },
                 {
                     id: "dom",
@@ -852,8 +853,8 @@ export function classifyLane(
     );
     const lint = scopedCheck(
         "lint(diff)",
-        "bunx eslint --no-warn-ignored",
-        presentPaths.filter((p) => ESLINT_EXTENSIONS.test(p))
+        "bunx oxlint --no-error-on-unmatched-pattern",
+        presentPaths.filter((p) => LINT_EXTENSIONS.test(p))
     );
 
     const run: PlannedCheck[] = [];
@@ -875,7 +876,7 @@ export function classifyLane(
             {
                 id: "tsc[app,scripts]",
                 command:
-                    "bunx tsc -b tsconfig.app.json tsconfig.scripts.json --noEmit",
+                    "bun run tsc -b tsconfig.app.json tsconfig.scripts.json --noEmit --builders 2",
             },
             { id: "cr:lint", command: "bun run cr:lint" }
         );
@@ -934,7 +935,7 @@ export function classifyLane(
         run.push(
             // The card files are in the convex project; nothing in a cards
             // diff is in any other (ADR 0136 §4).
-            { id: "tsc[convex]", command: "bunx tsc -b convex --noEmit" },
+            { id: "tsc[convex]", command: "bun run tsc -b convex --noEmit" },
             { id: "check:index", command: "bun run check:index" },
             { id: "check:stubs", command: "bun run check:stubs" },
             { id: "check:oracle", command: "bun run check:oracle" },
@@ -1095,7 +1096,7 @@ function revertPlan(
     const shas = reverted.map((c) => c.slice(0, 12)).join(", ");
     const restored = `every changed path is byte-identical to the parent of the reverted commit (${shas})`;
     // Seconds each, and they judge the restored bytes against TODAY's
-    // prettier, eslint config and CR ledger, which may have moved since the
+    // prettier, oxlint config and CR ledger, which may have moved since the
     // culprit's parent landed.
     const run = [
         scopedCheck(
@@ -1105,8 +1106,8 @@ function revertPlan(
         ),
         scopedCheck(
             "lint(diff)",
-            "bunx eslint --no-warn-ignored",
-            presentPaths.filter((p) => ESLINT_EXTENSIONS.test(p))
+            "bunx oxlint --no-error-on-unmatched-pattern",
+            presentPaths.filter((p) => LINT_EXTENSIONS.test(p))
         ),
         { id: "tsc[all]", command: "bun run check:ts" },
         { id: "cr:lint", command: "bun run cr:lint" },

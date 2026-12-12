@@ -17,7 +17,7 @@ const VIEWPORT_MARGIN = 8;
  *  Shared by every anchored popover in the board, `ManaChoicePicker`
  *  (`board/mana-choice-picker.tsx`) included since issue #2920 folded its
  *  bespoke shell into this one. */
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export function clampToViewport(
     anchor: AnchorPoint,
     width: number,
@@ -36,7 +36,7 @@ export function clampToViewport(
  *  inside the viewport (`clampToViewport`). `sizeDep` is any value that
  *  changes the rendered box's size (row count, choice count, …) — it must be
  *  passed so a picker whose content grows/shrinks re-clamps. */
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export function useClampedPortalPosition(
     position: AnchorPoint,
     sizeDep: number
@@ -51,7 +51,7 @@ export function useClampedPortalPosition(
         // `position.x`/`position.y` (not the object) so a caller passing a
         // fresh `{x,y}` literal every render doesn't re-run this on every
         // paint; `sizeDep` covers a content-size change at the same anchor.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [position.x, position.y, sizeDep]);
     return { ref, style: clamped };
 }
@@ -59,7 +59,7 @@ export function useClampedPortalPosition(
 /** ESC closes the popover — the board-wide "ESC dismisses the open overlay"
  *  UX (see `data-slot="dialog-content"` below, which is what the board's
  *  global ESC handler keys off to skip opening the pause menu instead). */
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export function useEscapeToCancel(onCancel: () => void): void {
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
