@@ -76,6 +76,11 @@ export function makeTalisman(args: {
     };
 }
 
+/** "a Forest" / "an Island" — the Oracle phrasing of a subtype name. */
+function withIndefiniteArticle(subtype: string): string {
+    return `${/^[aeiou]/i.test(subtype) ? "an" : "a"} ${subtype}`;
+}
+
 /** Builds a DSK "Verge" cycle land (CR 605.1a — two `{T}` mana abilities on
  *  the printed Oracle text, e.g. "{T}: Add {R}. {T}: Add {U}. Activate only
  *  if you control an Island or a Mountain."). A card cannot carry two
@@ -103,9 +108,9 @@ export function makeVergeLand(args: {
 }): CardDefinition {
     const { primary, secondary, unlockedBy } = args;
     const slug = args.name.toLowerCase().replaceAll(/\s+/g, "-");
-    const oracleText = `{T}: Add {${primary}}.\n{T}: Add {${secondary}}. Activate only if you control a${
-        /^[aeiou]/i.test(unlockedBy[0]) ? "n" : ""
-    } ${unlockedBy[0]} or a ${unlockedBy[1]}.`;
+    const oracleText = `{T}: Add {${primary}}.\n{T}: Add {${secondary}}. Activate only if you control ${withIndefiniteArticle(
+        unlockedBy[0]
+    )} or ${withIndefiniteArticle(unlockedBy[1])}.`;
     return {
         id: args.id,
         name: args.name,
