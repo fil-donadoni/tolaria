@@ -581,6 +581,20 @@ export const EVENT_FIELD_REGISTRY: Record<
             family: "player",
             resolve: (e) => (e.type === "SPELL_CAST" ? e.casterId : undefined),
         },
+        // CR 202.3e — "that spell's mana value": the number snapshotted when
+        // the spell was cast (X counted at its announced value), a magnitude
+        // like `DAMAGE_DEALT.amount`. Read from the cast-time snapshot, not
+        // the stack, so the answer survives the spell leaving the stack.
+        // Undefined where the emitter cannot say, so the reading Op skips.
+        spellManaValue: {
+            family: "number",
+            resolve: (e) =>
+                e.type === "SPELL_CAST" &&
+                e.spellManaValue !== undefined &&
+                Number.isFinite(e.spellManaValue)
+                    ? String(e.spellManaValue)
+                    : undefined,
+        },
     },
     // CR 603.2b / 109.5 / issue #3303 — "whenever this creature becomes the
     // target of a spell, this creature deals 2 damage to THAT SPELL'S

@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 528;
+export const UNGUARDED_SMOKE_SITES_CEILING = 526;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -169,7 +169,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Equinox (840c6586-a7a9-4ae8-96be-a995a0693eb6) ability "equinox-counter-land-destruction"',
     'Errant Minion (61648ddb-6efb-43d0-b2b1-418cc957854c) ability "errant-minion-upkeep"',
     "Ertai's Trickery (544e3575-9fb6-41f7-a4e6-f8460dfae344)",
-    "Escape to the Wilds (3e26c10b-179f-4a6e-bc8d-3ec1d6783fb9)",
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-etb"',
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-transform"',
     "Exhume (a88b23ce-ce19-47da-b9f2-055a4d6bdc79)",
@@ -466,7 +465,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'The Brute (f9ffb265-872f-47b3-974c-92bcbebd557e) ability "the-brute-regenerate"',
     'The Fallen (f4a176e1-b22b-4f36-ba7b-c506cb4e1bed) ability "the-fallen-upkeep"',
     'The Fantasticar (ed0beb69-8441-4104-9990-81bd82f81f9a) ability "the-fantasticar-constructs"',
-    'The Legend of Roku (95f2f5af-d405-4534-8683-5a9001f997b4) ability "saga-chapter-1"',
     'The Legend of Roku (95f2f5af-d405-4534-8683-5a9001f997b4) ability "saga-chapter-3"',
     'The One Ring (d5806e68-1054-458e-866d-1f2470f682b2) ability "the-one-ring-draw"',
     'The Tabernacle at Pendrell Vale (64bc9b1d-5818-4d9e-b771-e49af4ff9a5c) ability "tabernacle-upkeep"',
