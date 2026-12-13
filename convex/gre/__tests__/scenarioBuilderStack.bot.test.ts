@@ -981,43 +981,13 @@ describe("a spell's flag-shaped cast mode (CR 601.2b, issue #10405)", () => {
         });
         expect(lowered.stack).toBeUndefined();
         const notes = dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX));
+        // Every flag-shaped cast mode is also a permanent's lowered field
+        // (`ScenarioCard.evoked` / `.warped` / `.castRoute`, issue #12464),
+        // so an ability item carrying one is a clone key compared against
+        // its source, which was never cast that way: refused as drift.
         expect(notes.join(" ")).toContain(
-            'the spec has no field for "impended"'
+            'drifted from the source permanent on "impended"'
         );
-    });
-
-    it("still REFUSES a cast-mode flag on a trigger item — a trigger is not cast", () => {
-        const live = buildBladeState({
-            label: "trigger cast-mode residue",
-            spec: OPP_TURN,
-            setup: [
-                {
-                    kind: "cast",
-                    card: lightningBolt().name,
-                    by: "opp",
-                    target: grizzlyBears().name,
-                },
-            ],
-            bot: "me",
-            budget: { iterations: 1 },
-            tier: "must",
-            expect: { moves: [] },
-        });
-        live.stack[0].triggeredAbilityId = "some-trigger";
-        live.stack[0].triggerEvent = {
-            type: "SPELL_CAST",
-        } as StackItem["triggerEvent"];
-        // `dashed`, not `evoked`: the evoke marker is a PERMANENT's lowered
-        // field (CR 702.74a), so a trigger spreading it is a clone key,
-        // compared against its source — pinned in the issue #12014 block.
-        live.stack[0].dashed = true;
-
-        const { spec: lowered, dropped } = specFromState(live, {
-            mySeatId: live.players[0].id,
-        });
-        expect(lowered.stack).toBeUndefined();
-        const notes = dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX));
-        expect(notes.join(" ")).toContain('the spec has no field for "dashed"');
     });
 
     it("the builder refuses an ability or trigger ENTRY declaring a cast-mode flag", () => {
@@ -1721,6 +1691,27 @@ describe("an evoked permanent and its enter triggers (CR 702.74a / 608.2h, issue
         expect(
             dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX)).join(" ")
         ).toContain('drifted from the source permanent on "evoked"');
+    });
+
+    it("refuses a trigger carrying a cast-mode flag its source was not cast with — a trigger is not cast (CR 601.2b)", () => {
+        // Every flag-shaped cast mode is a permanent's lowered field too
+        // (issue #12464), so the trigger's copy is compared against its
+        // source: a Grief that was never dashed cannot spread `dashed`.
+        const rebuilt = buildStateFromScenario(
+            buildBladeBaseState(),
+            normalizeScenarioSpec({
+                ...EVOKED_BOARD,
+                stack: [sacrificeTrigger],
+            })
+        );
+        rebuilt.stack[0].dashed = true;
+        const { spec, dropped } = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(spec.stack).toBeUndefined();
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX)).join(" ")
+        ).toContain('drifted from the source permanent on "dashed"');
     });
 
     it("a HARD-CAST Grief rebuilds with no evoke marker and no sacrifice trigger", () => {
