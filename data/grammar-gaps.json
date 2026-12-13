@@ -7416,6 +7416,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › numeric ref \"$source.chosenXOnCast\" — amount depends on a runtime snapshot",
+            "issue": 12586
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › numeric ref \"$that1.toughness\" — amount depends on a runtime snapshot",
             "issue": 5716
         },
