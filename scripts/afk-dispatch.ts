@@ -386,7 +386,7 @@ function provenance(
 /** Passes allowed per host now (`afk:slots`, issue #12429): the schedule and
  *  the override variable. Unreadable → the schedule alone, never a stall. */
 function hostCaps(): Record<string, number> {
-    let raw: string | null = process.env[SLOTS_VARIABLE] ?? null;
+    let raw: string | null = process.env[SLOTS_VARIABLE] || null;
     if (!raw) {
         try {
             raw = gh(["variable", "get", SLOTS_VARIABLE]).trim() || null;

@@ -1287,7 +1287,14 @@ export function passSlots(
         online: [
             ...new Set(pass.map(runnerHost).filter((h) => h !== null)),
         ] as string[],
-        ...(quarantined.length > 0 ? { pinned: true } : {}),
+        // A capped host must be named by every dispatch: an unpinned
+        // `runs-on: pass` could land on its idle runner past the cap.
+        ...(quarantined.length > 0 ||
+        pass.some(
+            (r) => runnerHost(r) !== null && (runnerHost(r) as string) in caps
+        )
+            ? { pinned: true }
+            : {}),
     };
 }
 

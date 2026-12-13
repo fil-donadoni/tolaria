@@ -96,6 +96,8 @@ describe("dispatcher admission", () => {
         const s = passSlots(rows, null, [], [], caps);
         expect(s.free.filter((h) => h === "macbook")).toHaveLength(0);
         expect(s.free.filter((h) => h === "huawei")).toHaveLength(2);
+        expect(s.pinned).toBe(true);
+        expect(passSlots(rows, null, [], [], {}).pinned).toBeUndefined();
         const night = capsOf(slotsNow(DEFAULT_SCHEDULE, [], NIGHT));
         expect(
             passSlots(rows, null, [], [], night).free.filter(

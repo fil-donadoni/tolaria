@@ -17,9 +17,16 @@ import {
     withOverride,
 } from "./lib/afk-slots";
 
-function gh(args: string[], input?: string): { ok: boolean; out: string } {
+function gh(
+    args: string[],
+    input?: string
+): { ok: boolean; out: string; err: string } {
     const r = spawnSync("gh", args, { encoding: "utf8", input });
-    return { ok: r.status === 0, out: (r.stdout ?? "").trim() };
+    return {
+        ok: r.status === 0,
+        out: (r.stdout ?? "").trim(),
+        err: (r.stderr ?? "").trim(),
+    };
 }
 
 function main(): void {
@@ -29,6 +36,12 @@ function main(): void {
     );
     const now = Date.now();
     const read = gh(["variable", "get", SLOTS_VARIABLE]);
+    if (!read.ok && !/not found|404/i.test(read.err)) {
+        console.error(
+            "could not read the repository variable; nothing changed"
+        );
+        process.exit(1);
+    }
     const current = parseOverrides(read.ok ? read.out : null);
 
     if (argv.length === 0) {
