@@ -1,7 +1,7 @@
 // msh red — Thor, God of Thunder: the cast trigger deals damage equal to the
 // cast spell's mana value (CR 202.3e, CR 603.2, CR 601.2i) and the ETB exiles
 // a graveyard Equipment/instant/sorcery with a play window (CR 406.1,
-// CR 205.3, CR 305.9).
+// CR 205.3).
 import { describe, it, expect } from "vitest";
 import {
     makeInstance,
