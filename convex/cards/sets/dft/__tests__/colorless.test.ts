@@ -7,6 +7,14 @@ import { makeInstance, makeState } from "../../../__tests__/setup.helper";
 import { getEffectiveManaChoices } from "../../../../gre/constants";
 import type { GameState, CardInstanceState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
+import { preloadDefinitions } from "../../../registry";
+import { resolveCardExport } from "../../../defineCard";
+import { willowrushVerge as willowrushVergeExport } from "../colorless.cards";
+
+// The PR head carries no `definition-index.json` row for the card (ADR 0157:
+// derived state is regenerated post-merge), so register the module's own
+// definition rather than depend on the lazy catalogue source.
+preloadDefinitions([resolveCardExport(willowrushVergeExport)!]);
 
 const riverpyreVerge = getDefinition("57a93a71-d77c-417f-85d0-cd420f573331");
 const bleachboneVerge = getDefinition("52dcdabd-a186-45fe-9fee-6c0f1afeaf16");
