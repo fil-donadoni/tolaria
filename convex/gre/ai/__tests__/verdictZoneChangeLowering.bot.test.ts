@@ -288,7 +288,7 @@ describe("zone-change riders and linked exile lower (issue #12466)", () => {
             spec.cards.find((c) => c.name === BOLT)?.zoneChange
         ).toBeUndefined();
         expect(dropped.filter((d) => d.includes("exiledBySourceId"))).toEqual([
-            `${BOLT} (opp, exile): its exiledBySourceId names an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card) — not lowered`,
+            `${BOLT} (opp, exile): its exiledBySourceId names an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card, a spell still on the stack) — not lowered`,
         ]);
     });
 

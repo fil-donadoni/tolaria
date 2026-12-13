@@ -580,7 +580,7 @@ function lowerZoneChange(
         const ref = lowerZoneObjectRef(state, card.exiledBySourceId, seatOf);
         if (ref === undefined || ref === "absent") {
             dropped.push(
-                `${label}: its exiledBySourceId names an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card) — not lowered`
+                `${label}: its exiledBySourceId names an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card, a spell still on the stack) — not lowered`
             );
         } else {
             out.exiledBy = ref;
