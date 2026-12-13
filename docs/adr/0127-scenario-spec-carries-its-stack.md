@@ -366,3 +366,37 @@ refused `stack-not-lowerable`.
 
 Still out: a delayed trigger not yet fired (`delayedTriggers`), and the cast
 window a resolved trigger opens (`reboundCastWindow` / `madnessCastWindow`).
+
+## Amendment: what an activation paid rides its entry (2026-12-14)
+
+Issue #12467. An activated ability remembers what its cost paid (CR 602.2b
+applies the casting steps, costs included, to an activation): the permanent
+sacrificed as an additional cost (CR 118.8), whose last known
+characteristics its resolution reads (CR 608.2h), and the one permanent a
+station-shaped `tapOtherFilter` leg tapped (CR 702.184a). Both sat on the
+item and nowhere in the spec, so every decision taken over such an ability
+was refused `stack-not-lowerable` — Arcbound Ravager's "Sacrifice an
+artifact", the largest cause row of the modern sweep.
+
+1. **An `ability` entry carries `additionalSacrificeSnapshot`**, the same
+   value shape a spell's carries, and the rebuild stamps it over the clone:
+   the ENTRY's snapshot is the item's, never the rebuilt source's (which
+   holds none). A `trigger` entry now carries its item's snapshot whenever it
+   has one, not only when its source has lost its own — the rebuilt source
+   never holds one, so comparing the two answered nothing.
+2. **An `ability` entry carries `costTapped`**: `card`, a zone reference, and
+   the last known `lkiPower` / `lkiToughness` once the permanent has left.
+   The resolution reads it live while it is on the battlefield, so a record
+   without last known values must name it there; with them, `card` is
+   identity only, omitted when the spec cannot place it, and the rebuild
+   mints an id no object answers to. Declared on any other kind, the
+   normalizer drops it and the builder throws.
+3. **Snapshot drift compares clone keys only.** The comparison between an
+   ability's or trigger's item and its source now reads only the keys the
+   source's own entry lowers (`STACK_ABILITY_CLONE_KEYS`) — the one fact the
+   spec has a single entry for. Any other key is the item's announcement
+   (carried by the entry) or residue the scan already refused by name, or the
+   source's own, which its lowering reports. Before this, an item-only key
+   such as `grantedSourceCardId` or `sourceLki` was counted twice, once bare
+   and once as `snapshot:<key>`. The bare blocker stands, under the issue
+   that lowers it.
