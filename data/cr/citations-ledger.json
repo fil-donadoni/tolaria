@@ -61408,6 +61408,7 @@
         {"id":"122.1","line":"// (CR 122.1).","sites":1,"status":"baseline"},
         {"id":"701.3a","line":"describe(\"compiled 'Whenever this Equipment becomes attached to a creature' (CR 701.3a + CR 608.2h)\", () => {","sites":1,"status":"confirmed","ruleHash":"429a0d4fcf8b1ed6"},
         {"id":"601.2f","line":"/** CR 601.2f / 601.2h — the cast's ONE permanent-cost selection, folding the","sites":1,"status":"baseline"},
+        {"id":"702.40b","line":"it(\"a printed-storm spell with the emblem out triggers twice (CR 702.40b)\", () => {","sites":1,"status":"confirmed","ruleHash":"895424ab2011e1de"},
         {"id":"106.10","line":"/** Noted-mana battery (CR 106.10). When true, the engine captures the TYPE","sites":1,"status":"baseline"},
         {"id":"701.67a","line":"// \"Waterbend {3}\" is `waterbendCost` (CR 701.67a). Scry composes shipped","sites":1,"status":"confirmed","ruleHash":"08ff70eb1f40719b"},
         {"id":"508.1a","line":"* arrows point at when no planeswalker target is chosen (CR 508.1a). */","sites":1,"status":"baseline"},
