@@ -19929,4 +19929,67 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
+    // CR 701.23a + CR 702.179f — a library search printed over two sentences
+    // ("Search your library for up to X basic land cards, where X is your
+    // speed. Put those cards onto the battlefield tapped, then shuffle."):
+    // the pair folds into one search chain whose ceiling is the controller's
+    // speed, read as the choice is raised — a computed count the canned smoke
+    // scenario does not size.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "0ffe9c8b-e0cb-4a29-bc14-649dbec5d1f3",
+            name: "Point the Way",
+            manaCost: "{G}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\n{3}{G}, Sacrifice this enchantment: Search your library for up to X basic land cards, where X is your speed. Put those cards onto the battlefield tapped, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Point the Way",
+            types: ["Enchantment"],
+            manaCost: { G: 1 },
+            oracleText:
+                "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\n{3}{G}, Sacrifice this enchantment: Search your library for up to X basic land cards, where X is your speed. Put those cards onto the battlefield tapped, then shuffle.",
+            staticAbilities: ["start your engines!"],
+            activatedAbilities: [
+                {
+                    id: "point-the-way-ability",
+                    oracleText:
+                        "{3}{G}, Sacrifice this enchantment: Search your library for up to X basic land cards, where X is your speed. Put those cards onto the battlefield tapped, then shuffle.",
+                    cost: { mana: { X: 3, G: 1 }, sacrifice: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: {
+                                min: 0,
+                                max: { speed: { of: "controller" } },
+                            },
+                            prompt: "Search your library for up to X basic land cards.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
