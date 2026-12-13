@@ -1,0 +1,104 @@
+===== bun run worktree:init (exit 0) =====
+bun install v1.3.9 (cf6cdbbb)
+
++ @ai-hero/sandcastle@0.5.11
+===== bun run check:all (exit 0) =====
+Checking formatting...
+All matched files use Prettier code style!
+
+===== bun run check:gaps (exit 0) =====
+✓ gaps: 143 implemented Ops — 141 grammar-covered, 2 allowlisted, 1 not grammar-emittable; shrink verified against the allowlist's previous revision
+✓ gaps: 30 Bot Gap key(s) a ranked Target card carries — every one filed
+✓ gaps: every `hand-tail:` marker names its `hand-tail` claim's issue
+===== bun run check:targets (exit 0) =====
+reported  premodern-metagame: 310 cards, 0 unclaimed, 0 migrable hand-tail
+reported  vintage-cube: 540 cards, 21 unclaimed, 3 migrable hand-tail
+enforced  modern-metagame: 188 cards, 0 unclaimed, 0 migrable hand-tail
+===== bun run check:cube-ratings (exit 0) =====
+✓ cube ratings (1866 hand-written card(s) scanned; every one on the Vintage Cube list is rated)
+$ bun scripts/check-cube-ratings.ts
+
+===== bun run check:test-hygiene (exit 0) =====
+▶ check:test-hygiene: ran (b24b6322e605) — cache bypassed (TOLARIA_GUARD_CACHE=off)
+✓ check:test-hygiene: 3654 test files, 42337 blocks — identity 0 (+215 allow-listed), Op-only 0, definition-read lines 331 (reported, not gated)
+$ bun scripts/check-test-hygiene.ts
+===== bun run check:issue-log-comments (exit 0) =====
+✓ check:issue-log-comments: 282 legacy block(s) in 7606 files, none new
+$ bun scripts/check-issue-log-comments.ts
+
+===== bun run check:duplicate-test-blocks (exit 0) =====
+✓ check:duplicate-test-blocks: 3654 test files, 41506 blocks, no duplicates
+$ bun scripts/check-duplicate-test-blocks.ts
+
+===== bun run test (exit 1) =====
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[46m dom-shared \u001b[49m\u001b[39m src/routes/__tests__/router-root-preferences-effect.test.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+
+\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m2962 passed\u001b[39m\u001b[22m\u001b[90m (2962)\u001b[39m
+\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m43125 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m6 skipped\u001b[39m\u001b[90m (43131)\u001b[39m
+\u001b[2m   Start at \u001b[22m 22:23:11
+\u001b[2m   Duration \u001b[22m 323.63s\u001b[2m (transform 130.00s, setup 114.03s, import 380.46s, tests 688.54s, environment 89.13s)\u001b[22m
+
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[45m bot-dom \u001b[49m\u001b[39m src/components/debug/__tests__/ai-trace-seam.bot.test.tsx \u001b[2m(\u001b[22m\u001b[2m5 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 194\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[45m bot-dom \u001b[49m\u001b[39m src/lib/ai/__tests__/brain-worker-residency.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m8 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 1647\u001b[2mms\u001b[22m\u001b[39m
+     \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m installs nothing at module load — no whole-catalogue hydration, ever \u001b[33m 972\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[45m bot-dom \u001b[49m\u001b[39m src/components/debug/__tests__/ai-decision-trace-box.bot.test.tsx \u001b[2m(\u001b[22m\u001b[2m5 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 24\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[45m bot-dom \u001b[49m\u001b[39m src/lib/ai/__tests__/brain-client-timeout.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m6 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 6\u001b[2mms\u001b[22m\u001b[39m
+
+\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m688 passed\u001b[39m\u001b[22m\u001b[90m (689)\u001b[39m
+\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7439 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m3 skipped\u001b[39m\u001b[90m (7443)\u001b[39m
+\u001b[2m   Start at \u001b[22m 22:28:39
+\u001b[2m   Duration \u001b[22m 289.07s\u001b[2m (transform 49.49s, setup 28.35s, import 70.37s, tests 1047.11s, environment 4.05s)\u001b[22m
+
+
+\u001b[90mstderr\u001b[2m | src/hooks/__tests__/useVsAiDriver-liveness.bot.test.ts\u001b[2m > \u001b[22m\u001b[2ma player who LEAVES the game is not a Bot fault (issue #10006)\u001b[2m > \u001b[22m\u001b[2ma rejected exit report is swallowed
+\u001b[22m\u001b[39m[vs-AI] bot decided "none" while the engine's Expected Input names it for a "priority" window (ADR 0047 / issue #2284). Escalating.
+
+
+\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m
+
+\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/gre/__tests__/dreadnought-stifle.bot.test.ts\u001b[2m > \u001b[22mchoice nodes — Stifle + Phyrexian Dreadnought (issue #1425)\u001b[2m > \u001b[22ma PROTECTED Dreadnought (Stifle in hand) is valued far above a naked one
+\u001b[31m\u001b[1mAssertionError\u001b[22m: expected 5.736943500000042 to be greater than 229.51305649999995\u001b[39m
+\u001b[36m \u001b[2m❯\u001b[22m convex/gre/__tests__/dreadnought-stifle.bot.test.ts:\u001b[2m191:28\u001b[22m\u001b[39m
+    \u001b[90m189|\u001b[39m             \u001b[32m"cast Phyrexian Dreadnought"\u001b[39m
+    \u001b[90m190|\u001b[39m         )\u001b[33m;\u001b[39m
+    \u001b[90m191|\u001b[39m         \u001b[34mexpect\u001b[39m(mProtected)\u001b[33m.\u001b[39m\u001b[34mtoBeGreaterThan\u001b[39m(mNaked \u001b[33m+\u001b[39m \u001b[34m200\u001b[39m)\u001b[33m;\u001b[39m
+    \u001b[90m   |\u001b[39m                            \u001b[31m^\u001b[39m
+    \u001b[90m192|\u001b[39m     })\u001b[33m;\u001b[39m
+    \u001b[90m193|\u001b[39m })\u001b[33m;\u001b[39m
+
+\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m
+
+error: script "test:bot" exited with code 1
+error: script "test" exited with code 1
+
+===== bun scripts/gate.ts heavy bunx vitest run --project bot-node (exit 1) =====
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/cards/sets/fin/__tests__/multicolor.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/gre/ai/__tests__/botReachDevoid.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/cards/__tests__/etbAbilityCensus.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m4 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/cards/sets/bng/__tests__/green.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/gre/ai/__tests__/creatureAiValueCalibration.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m4 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m src/lib/ai/__tests__/gre-bridge.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/gre/ai/__tests__/forEachTimesValuation.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m src/lib/ai/__tests__/eval-term-labels.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+ \u001b[32m✓\u001b[39m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m scripts/__tests__/health-robustness-drift.bot.test.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 1\u001b[2mms\u001b[22m\u001b[39m
+
+\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m659 passed\u001b[39m\u001b[22m\u001b[90m (660)\u001b[39m
+\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6974 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m3 skipped\u001b[39m\u001b[90m (6978)\u001b[39m
+\u001b[2m   Start at \u001b[22m 22:33:31
+\u001b[2m   Duration \u001b[22m 256.54s\u001b[2m (transform 27.28s, setup 24.74s, import 26.00s, tests 973.26s, environment 34ms)\u001b[22m
+
+
+\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m
+
+\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m \u001b[30m\u001b[43m bot-node \u001b[49m\u001b[39m convex/gre/__tests__/dreadnought-stifle.bot.test.ts\u001b[2m > \u001b[22mchoice nodes — Stifle + Phyrexian Dreadnought (issue #1425)\u001b[2m > \u001b[22ma PROTECTED Dreadnought (Stifle in hand) is valued far above a naked one
+\u001b[31m\u001b[1mAssertionError\u001b[22m: expected 5.736943500000042 to be greater than 229.51305649999995\u001b[39m
+\u001b[36m \u001b[2m❯\u001b[22m convex/gre/__tests__/dreadnought-stifle.bot.test.ts:\u001b[2m191:28\u001b[22m\u001b[39m
+    \u001b[90m189|\u001b[39m             \u001b[32m"cast Phyrexian Dreadnought"\u001b[39m
+    \u001b[90m190|\u001b[39m         )\u001b[33m;\u001b[39m
+    \u001b[90m191|\u001b[39m         \u001b[34mexpect\u001b[39m(mProtected)\u001b[33m.\u001b[39m\u001b[34mtoBeGreaterThan\u001b[39m(mNaked \u001b[33m+\u001b[39m \u001b[34m200\u001b[39m)\u001b[33m;\u001b[39m
+    \u001b[90m   |\u001b[39m                            \u001b[31m^\u001b[39m
+    \u001b[90m192|\u001b[39m     })\u001b[33m;\u001b[39m
+    \u001b[90m193|\u001b[39m })\u001b[33m;\u001b[39m
+
+\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m
+
