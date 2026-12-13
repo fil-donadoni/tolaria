@@ -3,12 +3,22 @@
 // pin that derives from them, in one step (issue #6690, ADR 0158 §3).
 // The plan and its rationale: `scripts/lib/bot-refit.ts`.
 import { spawnSync } from "node:child_process";
-import { refitPlan } from "./lib/bot-refit";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { fitUnreadable, refitPlan } from "./lib/bot-refit";
 import { onHostedRunner } from "./lib/hosted-runner";
+import { verdictStoreReadKeyPath } from "./lib/verdict-store";
 
 function main(): number {
     const args = process.argv.slice(2);
-    const plan = refitPlan(args, { hosted: onHostedRunner() });
+    const plan = refitPlan(args, {
+        hosted: fitUnreadable({
+            hosted: onHostedRunner(),
+            readKey: existsSync(
+                verdictStoreReadKeyPath(process.env, homedir())
+            ),
+        }),
+    });
     // `--check` reports EVERY lagging guard in one run; a refit stops at the
     // first failed step, since the next one reads what that step wrote.
     const keepGoing = args.includes("--check");

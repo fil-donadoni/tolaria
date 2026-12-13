@@ -2,7 +2,8 @@
 # conflicts with or touches, with the merge drivers and the generated-artefact
 # resolver GitHub and Mergify do not run (ADR 0156 Amendment I, issue #5638).
 # A conflict outside generated files labels the PR `land-failed` (a repair
-# pick). Pushes go out under the OWNER's credentials, never the workflow
+# pick). GitHub-hosted since the cut (ADR 0191 §2, issue #12433). Pushes go
+# out under the OWNER's credentials (`STAGING_PUSH_TOKEN`), never the workflow
 # token — a push made with GITHUB_TOKEN does not trigger the PR's checks.
 #
 # ONE run live at a time, the newest base tip's the one that follows: a job-level
@@ -32,31 +33,31 @@ permissions:
 jobs:
     refresh:
         name: refresh queued PRs
-        # NOT `maint` (issue #10721, rule `derive-slot`): the Bot-play replay held
-        # the one online `maint` runner for hours while a conflicting PR waited.
-        runs-on: [self-hosted, derive]
+        runs-on: ubuntu-24.04
         timeout-minutes: 60
         concurrency:
             group: pr-refresh
             cancel-in-progress: false
         steps:
-            - name: Job worktree
-              shell: bash
-              working-directory: ${{ runner.temp }}
-              run: |
-                  git -C "$TOLARIA_PRIMARY_CHECKOUT" fetch --no-tags --no-write-fetch-head --quiet origin "$GITHUB_SHA"
-                  git -C "$TOLARIA_PRIMARY_CHECKOUT" show "$GITHUB_SHA:scripts/ci/job-worktree.sh" | bash -s -- create
+            # The owner's token, persisted for the force-pushes to the PRs'
+            # branches. A push to the base, the clock or a dispatch fires
+            # this job; it runs the base's code, never a PR's.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  token: ${{ secrets.STAGING_PUSH_TOKEN }}
             - uses: ./.github/actions/job-setup
+            - name: Commit identity
+              shell: bash
+              run: |
+                  git config --global user.name "tolaria-pipeline"
+                  git config --global user.email "tolaria-pipeline@users.noreply.github.com"
             - name: pr-refresh
               env:
                   BEFORE: ${{ github.event.before }}
+                  GH_TOKEN: ${{ secrets.STAGING_PUSH_TOKEN }}
               # Off a push there is no range, and GITHUB_SHA is the default
               # branch's: the run then refreshes by conflict alone.
               run: |
                   if [ "$GITHUB_EVENT_NAME" = "push" ]; then set -- --before "$BEFORE" --after "$GITHUB_SHA"; else set --; fi
                   bun run pr-refresh -- "$@"
-            - name: Remove the job worktree
-              if: always()
-              shell: bash
-              working-directory: ${{ runner.temp }}
-              run: git -C "$TOLARIA_PRIMARY_CHECKOUT" show "$GITHUB_SHA:scripts/ci/job-worktree.sh" | bash -s -- remove

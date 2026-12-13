@@ -20,45 +20,27 @@ resident indexes are `.claude/rules/frontend-components.md` and
 
 ## After changes
 
-- Targeted `bunx vitest run <paths touched>` (`dom` is outside the light gate); no pre-PR `check:all` — `land`'s `check:lane` pays lint + type-check (ADR 0136)
-- **`bun run check:ui`** when a walk is OWED (§ below)
+- Targeted `bunx vitest run <paths touched>`; `land:ready` runs `tsc`, the gate the rest (ADR 0191)
+- `bun run check:ui --surface=<ids>` when you want to SEE the change — a tool, never owed (§ below)
 
 ## Browser verification
 
-**A change that can alter what a user SEES is not done until a real browser
-has shown it.** happy-dom has no layout engine (no viewport, paint or stacking;
-`getBoundingClientRect()` is zeroes), so "the card is in the document" passes
-with the card in a 24px-tall container.
+**No PR owes a browser walk** (ADR 0191 §5, §6, since the cut, issue
+#12433): no receipt, no `check:ui:` line, no `ui-owed` label; `land:ready`
+reads none. A layout regression is found after the merge (the nightly walk,
+issue #12435) and repaired forward. What follows is how to LOOK at a change
+when you want to — and happy-dom cannot do it for you: it has no layout engine
+(no viewport, paint or stacking; `getBoundingClientRect()` is zeroes), so "the
+card is in the document" passes with the card in a 24px-tall container.
 
-**OWED predicate** (issue #5459, `uiWalkOwed`, `scripts/lib/ui-scope.ts`;
-`check:ui -- --scope-only` prints it). Owed iff the diff touches a
-stylesheet, `index.html`, public asset or design tokens; the shell /
-`components/chrome/`; a `*layout*`, `components/ui/`, overlay-family
-or viewport module; or a changed line adding/removing a
-`z-index`, scroll container or `@media`/`matchMedia`/`useViewport*`. Judged
-per HUNK (issue #10393, `ui-render-inert.ts`): a module whose every changed
-line is a comment, user-event handler body or handler-only import owes
-nothing. Leaf components, copy, tests: not. Not owed → PR line
-`check:ui: no walk owed (<reason>)` replaces the receipt; owed + no receipt →
-`land` refuses. `--all`: the full proof, by hand only (#6143).
-
-**Undecided / full scope** (issue #6144): `check:ui` exits 5, no browser;
-attended → ask the owner, encode the answer as a scoper rule; AFK → PR line
-`check:ui: scope undecided, not walked (<reasons>)` (`browser-verification.md`).
-
-**Run `bun run check:ui` first** (#2580). It owns its own Vite + headless
-Chrome, signs in, walks the runbook surfaces at all six viewports, probes and
-runs axe, and fails on any broken Floor (`scripts/ui-gate/floors.ts`, ADR
-0132). Its output IS the receipt — paste it. A surface it could not reach prints `UNWALKED` and reds
-the run; that is a coverage failure, not a pass. Drive CDP by hand only for
-what the lane does not cover, or to diagnose what it flagged.
-
-**Paste it byte-exact** (#2760): `land:ready` re-derives the verdict block
-and refuses a mismatch or a non-`PASS` line; the diagnostic block is never read
-(`bun run verify:ui-receipt <PR#>` by hand). `RECEIPT`/`SCOPED`/`BATCH` (`--batch=`),
-never `DIAGNOSTIC`; never reflow a line.
-
-**Owed walk → label `ui-owed`**; `bun run check:ui:batch` walks all in one batch (#9122).
+**`bun run check:ui --surface=<ids>`** (#2580) owns its own Vite + headless
+Chrome, signs in, walks the named runbook surfaces at all six viewports,
+probes and runs axe, and fails on any broken Floor (`scripts/ui-gate/floors.ts`,
+ADR 0132). A surface it could not reach prints `UNWALKED` and reds the run:
+a coverage failure, not a pass. `check:ui -- --scope-only` still prints which
+surfaces a diff reaches (`uiWalkOwed`, `scripts/lib/ui-scope.ts`) — a hint for
+what to look at, no longer a debt. Drive CDP by hand only for what the lane
+does not cover, or to diagnose what it flagged.
 
 **Six viewports per surface touched** (ADR 0101, ADR 0168), via `emulate`:
 desktop `1440x900x2` (and `1440x900x1`, DPR 1 in the full Chromium, on a

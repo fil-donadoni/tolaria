@@ -18,6 +18,8 @@ past it" is reversed — a late Bot state is reported on the GREEN verdict
 and filed as an issue past the grace, never held or redded; the replay
 runs on the fast host and its push retries.
 
+Superseded by ADR 0191 (2026-12-13, the cut, issue #12433): the landing, health and release model this record describes was replaced; it is kept as history.
+
 ## Context
 
 ### What the report measured (77.7 h, both machines)

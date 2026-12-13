@@ -1,3 +1,9 @@
+# SWITCHED OFF at the cut (ADR 0191, issue #12433): this workflow keeps a
+# manual trigger only, so the cut can be rolled back by restoring its `on:`
+# block (docs/guides/github-pipeline.md § Rolling the cut back). Issue #12440
+# deletes it a week after the cut. What follows describes the pipeline it
+# served.
+#
 # ui-batch — the check:ui batch collector on its own (issue #9264, issue
 # #9122). A PR whose diff owes a browser walk wears `ui-owed` and `land:ready`
 # refuses it; `bun run check:ui:batch` walks every such PR in ONE batch, lands
@@ -29,8 +35,6 @@
 name: ui-batch
 
 on:
-    schedule:
-        - cron: "25,55 * * * *"
     workflow_dispatch:
 
 permissions:

@@ -19,6 +19,8 @@ is 20 landings / 8 h and the verdict is shared across machines as a commit
 status; §7's cap is 5 per machine; the health-only guard list grows by cost
 (bot byte-identity pins, `check:bundle`, `check:convex-bundle`).
 
+Superseded by ADR 0191 (2026-12-13, the cut, issue #12433): the landing, health and release model this record describes was replaced; it is kept as history.
+
 ## Context
 
 The pipeline of ADR 0110 was measured again over 2026-09-03 → 2026-09-17

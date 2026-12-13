@@ -313,12 +313,6 @@ Gold: <no new divergence | adjudication>.
 ## Bot reachability
 
 <seam walk over the graduates' Ops — `enumerateMoves`, the choice surface, `OP_VALUERS` + `OP_BENEFICENCE`>.
-
-## Preset scenario
-
-```json
-{ "label": "<rule> — <graduated card>", "spec": { "cards": [ … ] } }
-```
 ````
 
 A graduated card is a new card in the catalogue, so the scenario is owed

@@ -15,7 +15,6 @@ import {
 import { ORIGIN_BASE } from "../lib/branches";
 import { containedTolerance } from "../lib/contained-tolerance";
 import { lineageOf, type Lineage } from "../lib/health-verdict-store";
-import { SKIN_RECEIPT_REFUSAL } from "../lib/pr-refusals";
 import {
     EXCLUDED_FROM_PRE_QUEUE,
     PRE_QUEUE_BUDGET_S,
@@ -486,24 +485,35 @@ describe("landRefusals — land's refusals before the PR is queued", () => {
             () => undefined
         );
 
-    it("a DOM-reaching PR with no check:ui receipt is refused in the check's words", () => {
-        const r = refusalsOf(["src/components/game/Thing.tsx"], "Closes #1");
-        expect(r).toEqual([`land:ready: refusing — ${SKIN_RECEIPT_REFUSAL}`]);
-    });
-
-    it("a convex/gre PR with no preset scenario is refused", () => {
-        const r = refusalsOf(["convex/gre/thing.ts"], "Closes #1");
-        expect(r).toHaveLength(1);
-        expect(r[0]).toMatch(/^land:ready: refusing — .*[Pp]reset scenario/);
-    });
-
-    it("a PR that passes every refusal yields none", () => {
+    it("owes no check:ui receipt and no preset scenario since the cut (ADR 0191 §5)", () => {
         expect(
-            refusalsOf(
-                ["convex/gre/thing.ts"],
-                "## Preset scenario\n\nnone owed — a refactor."
-            )
+            refusalsOf(["src/components/game/Thing.tsx"], "Closes #1")
         ).toEqual([]);
+        expect(refusalsOf(["convex/gre/thing.ts"], "Closes #1")).toEqual([]);
+    });
+
+    it("asks only the checks a session still owes, each through the injected runner", () => {
+        const asked: string[] = [];
+        const r = landRefusals(
+            {
+                cwd: prRepo(["convex/gre/thing.ts"]),
+                prBody: "",
+                lineage: noRed,
+            },
+            () => undefined,
+            (name) => {
+                asked.push(name);
+                return name === "draft-audit"
+                    ? { refusal: "no audit line" }
+                    : { refusal: null };
+            }
+        );
+        expect(asked).toEqual([
+            "retired-rows",
+            "robustness-baseline",
+            "draft-audit",
+        ]);
+        expect(r).toEqual(["land:ready: refusing — no audit line"]);
     });
 });
 

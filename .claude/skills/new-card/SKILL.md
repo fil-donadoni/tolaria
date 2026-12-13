@@ -358,12 +358,12 @@ Guard C reds without the §6a marker, and the baseline is **closed to new
 entries** — a new card is never parked in
 `convex/cards/__tests__/compilerRoundTrip.baseline.ts`.
 
-A `convex/cards/sets/**` diff owes a **`## Preset scenario`** ```json fence
-(ADR 0044) — `land` refuses the merge without one and seeds it post-merge.
+No `## Preset scenario` block is owed (ADR 0191 §5): to play the card, seed
+one by hand with `bun run seed:scenario`.
 
 ## 7. The PR body
 
-````markdown
+```markdown
 Closes #<issue>
 
 ## Compile state
@@ -383,13 +383,7 @@ Coverage state (`oracle:report --targets`): <before> → <after>.
 ## Bot reachability
 
 <three-seam walk over the card's Ops — `enumerateMoves`, the choice surface, `OP_VALUERS` + `OP_BENEFICENCE`>.
-
-## Preset scenario
-
-```json
-{ "label": "<card> — <what it shows>", "spec": { "cards": [ … ] } }
 ```
-````
 
 "none owed" in that last section for an artefact-only diff (§3) — it is what
 `land` reads, and the reason must be there, not implied.

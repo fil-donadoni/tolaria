@@ -1,0 +1,226 @@
+# gate — the Batch Gate (ADR 0191 §2, issue #12433): the one check a merge
+# waits on. It runs on every PR head, so a session sees its own result, and on
+# every draft the Mergify queue cuts for a batch (`mergify/merge-queue/**`, a
+# PR like any other), where the browser smoke joins. Every job is on a
+# GitHub-hosted runner: no pipeline job reaches the owner's machines.
+#
+# The jobs run in parallel, each planning the same diff (`bun run batch:gate
+# --job=<name>`, scripts/lib/gate-plan.ts):
+#
+#   - `types`  — `tsc` on product code, the admitted guards;
+#   - `tests`  — the tests one import hop from the diff, the lane sentinels;
+#   - `bot`    — owed only when the diff touches the Bot: refit in the tree,
+#                re-record the pins, the reached Bot tests under their budget;
+#   - `engine smoke`  — one capped headless game;
+#   - `browser smoke` — on a batch only: log in, start a match, reach the
+#                board, make one move, see the Bot answer, against a local
+#                backend with seeded data.
+#
+# `gate` is the last job and the status context the queue and the ruleset
+# require: green when no job failed (a skipped job is no failure).
+#
+# A test already red on the base does not count against a PR (unless its body
+# declares `Repairs: <test>`): the red list is Scheduled Health's `red-tests`
+# artifact, read by an inline step BEFORE any line of the PR's code runs.
+#
+# The Bot job reads the private Verdict pack through `VERDICT_STORE_READER_KEY`,
+# a read-only secret GitHub withholds from a fork's PR: there the refit
+# records the pins over the committed weights (`fitUnreadable`).
+#
+# Rollback: docs/guides/github-pipeline.md § Rolling the cut back.
+name: gate
+
+on:
+    # No `edited`: Mergify edits its drafts, and an edit would restart a
+    # batch's gate. A `Repairs:` line added to a body after the last push
+    # takes effect on the next push or a re-run.
+    pull_request:
+        types: [opened, synchronize, reopened]
+
+permissions:
+    contents: read
+    # The `red-tests` artifact of the last Scheduled Health run.
+    actions: read
+
+# A newer push supersedes the gate of the older head.
+concurrency:
+    group: gate-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+env:
+    # A hosted runner has 4 vCPU and nothing else to do.
+    TOLARIA_VITEST_WORKERS: "3"
+
+jobs:
+    types:
+        name: types
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: batch:gate (types)
+              shell: bash
+              run: bun run batch:gate --job=types
+
+    tests:
+        name: tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            # Holds the job's token, so it runs before the checkout: inline
+            # `gh`, nothing of the PR. Any failure leaves no file, and the
+            # gate then forgives nothing.
+            - name: Tests red on the base
+              continue-on-error: true
+              timeout-minutes: 2
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              shell: bash
+              run: |
+                  id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=red-tests&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .id')"
+                  [ -n "$id" ] || { echo "no red-tests artifact: nothing is forgiven"; exit 0; }
+                  gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/red-tests.zip"
+                  unzip -o -q "$RUNNER_TEMP/red-tests.zip" red-tests.json -d "$RUNNER_TEMP"
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: batch:gate (tests)
+              env:
+                  # A draft's body is Mergify's batch description: no repair
+                  # is declared there, and the batch forgives what the base
+                  # already carries red.
+                  PR_BODY: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.body || '' }}
+              shell: bash
+              run: |
+                  printf '%s' "$PR_BODY" >"$RUNNER_TEMP/pr-body.md"
+                  set -- --job=tests "--pr-body=$RUNNER_TEMP/pr-body.md"
+                  [ -f "$RUNNER_TEMP/red-tests.json" ] && set -- "$@" "--red-on-base=$RUNNER_TEMP/red-tests.json"
+                  bun run batch:gate "$@"
+
+    bot:
+        name: bot
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - name: Tests red on the base
+              continue-on-error: true
+              timeout-minutes: 2
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              shell: bash
+              run: |
+                  id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=red-tests&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .id')"
+                  [ -n "$id" ] || { echo "no red-tests artifact: nothing is forgiven"; exit 0; }
+                  gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/red-tests.zip"
+                  unzip -o -q "$RUNNER_TEMP/red-tests.zip" red-tests.json -d "$RUNNER_TEMP"
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            # The read key of the private Verdict pack, outside the checkout
+            # (scripts/lib/verdict-store.ts). Empty on a fork's PR: no file,
+            # and the refit records the pins only.
+            - name: Verdict pack read key
+              env:
+                  VERDICT_STORE_READER_KEY: ${{ secrets.VERDICT_STORE_READER_KEY }}
+              shell: bash
+              run: |
+                  [ -n "$VERDICT_STORE_READER_KEY" ] || { echo "no read key here: the refit records the pins over the committed weights"; exit 0; }
+                  mkdir -p "$HOME/.config/tolaria"
+                  printf '%s' "$VERDICT_STORE_READER_KEY" >"$HOME/.config/tolaria/verdict-store-reader.json"
+                  chmod 600 "$HOME/.config/tolaria/verdict-store-reader.json"
+            - name: batch:gate (bot)
+              env:
+                  PR_BODY: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.body || '' }}
+              shell: bash
+              run: |
+                  printf '%s' "$PR_BODY" >"$RUNNER_TEMP/pr-body.md"
+                  set -- --job=bot "--pr-body=$RUNNER_TEMP/pr-body.md"
+                  [ -f "$RUNNER_TEMP/red-tests.json" ] && set -- "$@" "--red-on-base=$RUNNER_TEMP/red-tests.json"
+                  bun run batch:gate "$@"
+
+    engine-smoke:
+        name: engine smoke
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: smoke:engine
+              shell: bash
+              run: bun run smoke:engine
+
+    browser-smoke:
+        name: browser smoke
+        # The batch only (ADR 0191 §2): the queue's draft is the tree that
+        # merges.
+        if: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: Playwright Chromium
+              shell: bash
+              run: bunx playwright install --with-deps chromium
+            - name: Local backend, auth keys, Preset Decks
+              shell: bash
+              run: scripts/ci/local-backend.sh
+            # Exit 2 or 3 is the environment (sign-up, preview, browser, the
+            # deployment), never the tree: one more try before it is a red.
+            - name: smoke:browser
+              shell: bash
+              run: |
+                  code=0
+                  bun run smoke:browser || code=$?
+                  if [ "$code" = 2 ] || [ "$code" = 3 ]; then
+                      echo "smoke:browser: exit $code is the environment — one more try"
+                      code=0
+                      bun run smoke:browser || code=$?
+                  fi
+                  exit "$code"
+            - name: Keep the logs
+              if: ${{ failure() }}
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: browser-smoke-logs
+                  path: |
+                      ${{ runner.temp }}/convex-dev.log
+                      ${{ runner.temp }}/seed-preset.log
+                  if-no-files-found: ignore
+                  retention-days: 7
+
+    gate:
+        name: gate
+        if: ${{ always() }}
+        needs: [types, tests, bot, engine-smoke, browser-smoke]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+              with:
+                  bootstrap: toolchain
+            - name: Verdict
+              env:
+                  RESULTS: ${{ join(needs.*.result, ' ') }}
+              shell: bash
+              run: |
+                  echo "jobs: $RESULTS"
+                  case " $RESULTS " in
+                      *" failure "* | *" cancelled "*) echo "gate: RED"; exit 1 ;;
+                  esac
+                  echo "gate: GREEN"

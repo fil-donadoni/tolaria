@@ -73,14 +73,15 @@
  *     `inputs.bootstrap != 'toolchain'` with `full` the input's default (a
  *     job opts OUT of the bootstrap, never out of the toolchain).
  *   - `queue-entry` — a `.mergify.yml` queue rule whose entry conditions do not
- *     require `ready-to-land`, no `land-failed`, no red advisory lane,
- *     `trusted-author`, `base-health` and the exclusion of `.github/`
- *     and `.mergify.yml` (ADR 0156 §8 barriers 3–4); one that still requires
- *     a marker label such as `merge:manual` (the queue admits by status, not by label); or an advisory
- *     lane job that runs on the queue's drafts.
+ *     require `ready-to-land`, no `land-failed`, a green `gate` on the PR's
+ *     own head, `trusted-author` and the exclusion of `.github/` and
+ *     `.mergify.yml` (ADR 0156 §8 barriers 3–4); one that still requires a
+ *     marker label such as `merge:manual` (the queue admits by status, not by
+ *     label); or an advisory lane job that runs on the queue's drafts.
  *   - `queue-merge` — a queue rule whose merge conditions are anything but
- *     the queue lane alone (Amendment I: the entry gates were proven on the
- *     PR, and `pr-gate` posts both green on Mergify's draft).
+ *     the Batch Gate alone (`check-success=gate`, ADR 0191 §2), or one that
+ *     lets a PR be checked in place: the browser smoke runs on the batch's
+ *     draft only.
  *   - `lane-role` — a self-hosted job outside `LANE_JOBS` whose `runs-on`
  *     carries the `lane` role (or a whole-label expression that could
  *     resolve to it): the `lane` runner serves the gates a merge or a verdict
@@ -94,25 +95,14 @@
  *     runner takes one job at a time, so a duty sharing the slot with an
  *     hour-long job queues behind it until the tip is derived-stale past the
  *     grace and health reds the base.
- *   - `queue-shape` — `merge_queue.max_parallel_checks` other than 1, or a
- *     queue rule with a `batch_size` other than 1 (ADR 0156 §3, ADR 0160).
  *   - `queue-dequeue` — no `pull_request_rules` entry relabelling a PR the
  *     queue dequeued on `checks-failed`/`checks-timeout` from `ready-to-land`
  *     to `land-failed` with a comment carrying a link: the label is the
- *     repair pick's trigger, and `-label=land-failed` keeps the PR out. The
- *     rule must also carry a top-level `-check-failure=base-health`: a
- *     dequeue under a RED is a hold, not a repair pick. And every check the
- *     queue's entry reads (a required green, a refused red), bar
- *     `base-health` and `trusted-author`, owes a rule labelling a
- *     `ready-to-land` PR with that check red `land-failed`: a red entry
- *     check keeps the PR out of the queue, so no dequeue ever names it.
- *   - `queue-refusal-hold` — a `pull_request_rules` entry that adds
- *     `land-failed` without the same top-level hold exemption, or no entry
- *     labelling `queue:held` a PR whose advisory lane is red while
- *     `base-health` is red. A RED reds every PR's lane (the lane tests the
- *     PR merged with the broken base): that red is the base's, so it holds
- *     the PR; `pr-refresh` rebases it on the next base push (a fresh lane) and
- *     `pr-gate`'s GREEN requeues it.
+ *     repair pick's trigger, and `-label=land-failed` keeps the PR out. And
+ *     every check the queue's entry reads (a required green, a refused red),
+ *     bar `trusted-author`, owes a rule labelling a `ready-to-land` PR with
+ *     that check red `land-failed`: a red entry check keeps the PR out of
+ *     the queue, so no dequeue ever names it.
  *   - `derived-role` — a `check:lane` run in a job that tests a PR merged
  *     with the base (the job posting the advisory lane, a `DRAFT_LANE_JOBS`
  *     job) without `--regenerate-derived`. ADR 0157 keeps the lockfile
@@ -122,6 +112,12 @@
  *   - `draft-body-read` — a job reading `github.event.pull_request.body`
  *     that runs on the queue's drafts: there the body is Mergify's batch
  *     description, not the queued PR's, so a check judging it reds falsely.
+ *     A read guarded in its own expression (`!startsWith(github.head_ref,
+ *     'mergify/merge-queue/') && …body`) is empty there, and passes.
+ *   - `pipeline-hosted` — a self-hosted job in a `HOSTED_PIPELINE_WORKFLOWS`
+ *     workflow or a `HOSTED_PIPELINE_JOBS` job: every pipeline job runs on a
+ *     GitHub-hosted runner, the owner's machines run agent passes only
+ *     (ADR 0191 §2).
  *   - `advisory-lane-token` — the hosted lane reads a Contained RED's names
  *     off a snapshot. The step holding the token must be inline
  *     `gh`, fail open to "nothing tolerated", and precede every line of PR
@@ -133,12 +129,7 @@ import { parse } from "yaml";
 import { passRunIssue } from "../lib/afk-dispatch";
 import { CONTAINED_SNAPSHOT_ENV } from "../lib/contained-tolerance";
 import { RUNNER_ROLES, type RunnerRole } from "../lib/github-runner";
-import {
-    FAILED_LABEL,
-    HELD_LABEL,
-    READY_LABEL,
-    MANUAL_LABEL,
-} from "../lib/land-labels";
+import { FAILED_LABEL, READY_LABEL, MANUAL_LABEL } from "../lib/land-labels";
 import {
     HEALTH_CONTEXT,
     HISTORY_DEPTH,
@@ -172,9 +163,7 @@ export type RuleId =
     | "job-setup-contract"
     | "queue-entry"
     | "queue-merge"
-    | "queue-shape"
     | "queue-dequeue"
-    | "queue-refusal-hold"
     | "derived-role"
     | "draft-body-read"
     | "dispatcher-serialised"
@@ -186,6 +175,7 @@ export type RuleId =
     | "pass-setup-record"
     | "owner-merge-trigger"
     | "health-verdict-contained"
+    | "pipeline-hosted"
     | "advisory-lane-token"
     | "local-action-unscanned"
     | "unparseable";
@@ -286,22 +276,31 @@ export function mayHoldLane(runsOn: unknown): boolean {
  *  job on a one-slot machine. `<workflow path>#<job id>` → what waits on it. */
 export const DERIVE_JOBS: ReadonlyMap<string, string> = new Map([
     [
-        ".github/workflows/post-merge.yml#housekeeping",
-        "health's derived-tip verdict (ADR 0157): the derive commit",
-    ],
-    [
         ".github/workflows/post-merge.yml#repair-watch",
         "the owner's notice of a stalled repair",
-    ],
-    [
-        ".github/workflows/pr-refresh.yml#refresh",
-        "a queued PR in conflict (out of the merge queue until rebased)",
     ],
     [
         ".github/workflows/pr-fixup.yml#fixup",
         "a queue PR red on a stale generated artefact",
     ],
 ]);
+
+/** The pipeline of ADR 0191 §2 (rule `pipeline-hosted`, issue #12433): the
+ *  gate, Scheduled Health and the refresh of queued PRs wholly, and the one
+ *  commit that regenerates derived state on the base. None may name a
+ *  self-hosted runner. */
+export const HOSTED_PIPELINE_WORKFLOWS: ReadonlySet<string> = new Set([
+    ".github/workflows/gate.yml",
+    ".github/workflows/scheduled-health.yml",
+    ".github/workflows/pr-refresh.yml",
+]);
+export const HOSTED_PIPELINE_JOBS: ReadonlySet<string> = new Set([
+    ".github/workflows/post-merge.yml#housekeeping",
+]);
+
+/** The gate's step that reads Scheduled Health's `red-tests` artifact before
+ *  the checkout (`gate.yml`). */
+export const RED_TESTS_STEP = "Tests red on the base";
 
 /** The jobs that hold a runner for an hour or more and may never share the
  *  `derive` role (rule `derive-slot`). */
@@ -552,6 +551,16 @@ function checkJob(
             `\`runs-on\` reaches a \`${LANE_ROLE}\` runner — only the gates a merge or a verdict waits on run there; maintenance runs on \`maint\` (ADR 0160, issue #6653)`
         );
 
+    if (
+        selfHosted &&
+        (HOSTED_PIPELINE_WORKFLOWS.has(file) ||
+            HOSTED_PIPELINE_JOBS.has(`${file}#${id}`))
+    )
+        v(
+            "pipeline-hosted",
+            "a pipeline job must run on a GitHub-hosted runner — the owner's machines run agent passes only (ADR 0191 §2)"
+        );
+
     if (selfHosted) {
         const roles = literalRoles(job["runs-on"]);
         const key = `${file}#${id}`;
@@ -581,8 +590,19 @@ function checkJob(
         job.name === ADVISORY_LANE_CHECK &&
         isObj(s) &&
         s.name === CONTAINED_SNAPSHOT_STEP;
+    // And the Batch Gate's read of the tests red on the base: it holds the
+    // job's token, so it runs before the checkout — inline `gh`, never a
+    // script of the PR's tree.
+    const redTestsStep = (s: unknown) =>
+        isObj(s) &&
+        s.name === RED_TESTS_STEP &&
+        !RUNS_CHECKOUT_CODE.test(stepRun(s) ?? "");
     const runIdx = steps.findIndex(
-        (s, i) => stepRun(s) !== null && !worktreeStep(i) && !snapshotStep(s)
+        (s, i) =>
+            stepRun(s) !== null &&
+            !worktreeStep(i) &&
+            !snapshotStep(s) &&
+            !redTestsStep(s)
     );
     const setupIdx = steps.findIndex((s) => stepUses(s) === JOB_SETUP);
     if (runIdx !== -1 && (setupIdx === -1 || setupIdx > runIdx))
@@ -804,13 +824,19 @@ const QUEUE_DRAFT_PREFIX = "mergify/merge-queue/";
 const SKIPS_QUEUE_DRAFTS =
     /!\s*startsWith\(\s*github\.head_ref\s*,\s*'mergify\/merge-queue\/'\s*\)/;
 
+/** The Batch Gate's status context (`gate.yml`'s last job): the one check a
+ *  merge waits on (ADR 0191 §2). */
+export const GATE_CHECK = "gate";
+/** The ONE merge condition: the batch's draft owes the gate. */
+const QUEUE_MERGE = /^(check|status)-success\s*=\s*gate$/;
+
 /** Mergify condition strings that must stand at the top level (AND) of
  *  every queue rule's entry conditions. */
 const QUEUE_ENTRY: { what: string; re: RegExp }[] = [
     { what: `label=${READY_LABEL}`, re: labelCondition(READY_LABEL) },
     {
-        what: `-check-failure=${ADVISORY_LANE_CHECK} (a PR whose own lane is red, issue #5643)`,
-        re: /^-check-failure\s*=\s*check:lane \(advisory\)$/,
+        what: `check-success=${GATE_CHECK} (the Batch Gate on the PR's own head, ADR 0191 §2)`,
+        re: QUEUE_MERGE,
     },
     {
         what: `-label=${FAILED_LABEL} (a rejected PR re-enters only through a repair)`,
@@ -819,10 +845,6 @@ const QUEUE_ENTRY: { what: string; re: RegExp }[] = [
     {
         what: "trusted-author green",
         re: /^(check|status)-success\s*=\s*trusted-author$/,
-    },
-    {
-        what: "base-health green",
-        re: /^(check|status)-success\s*=\s*base-health$/,
     },
     {
         what: "no change under .github/",
@@ -839,19 +861,8 @@ function labelCondition(label: string, sign = ""): RegExp {
     return new RegExp(`^${sign === "-" ? "-" : ""}label\\s*=\\s*${escaped}$`);
 }
 
-/** The ONE merge condition: the queue's draft owes only the lane. */
-const QUEUE_MERGE = /^(check|status)-success\s*=\s*queue-lane$/;
-/** One check at a time on the one `lane` runner (ADR 0160, overturning ADR
- *  0156 §3's two): a second draft contains the first, so a second runner 4–5×
- *  slower set the queue's pace instead of doubling it. */
-export const QUEUE_PARALLEL_CHECKS = 1;
 /** The dequeue reasons that make a PR a repair pick: its check went red. */
 const DEQUEUE_REASONS = ["checks-failed", "checks-timeout"];
-/** A dequeue under a red `base-health` is a hold (issue #6110). */
-const HOLD_EXEMPT = [
-    /^-check-failure\s*=\s*base-health$/,
-    labelCondition(HELD_LABEL, "-"),
-];
 
 const strings = (v: unknown): string[] =>
     asArray(v)
@@ -875,11 +886,6 @@ function flatConditions(conds: unknown): string[] {
 function relabelsDequeue(rule: unknown): boolean {
     if (!isObj(rule) || !isObj(rule.actions)) return false;
     const conds = flatConditions(rule.conditions);
-    // A RED on the base is a hold, not the PR's red (issue #6110): the rule
-    // must stand down when `base-health` failed, at the top level (an `or:`
-    // branch would only widen it).
-    const top = strings(rule.conditions);
-    if (!HOLD_EXEMPT.every((re) => top.some((c) => re.test(c)))) return false;
     const label = isObj(rule.actions.label) ? rule.actions.label : {};
     const comment = isObj(rule.actions.comment) ? rule.actions.comment : {};
     return (
@@ -896,9 +902,9 @@ function relabelsDequeue(rule: unknown): boolean {
 }
 
 /** Checks a queue rule's entry reads that are no PR's own red, so no repair
- *  rule owes them: a red `base-health` is the base's (a hold, issue #6110),
- *  and an untrusted author is the owner's call, never a pass's repair. */
-const ENTRY_CHECKS_NO_REPAIR = new Set(["base-health", "trusted-author"]);
+ *  rule owes them: an untrusted author is the owner's call, never a pass's
+ *  repair. */
+const ENTRY_CHECKS_NO_REPAIR = new Set(["trusted-author"]);
 
 /** The check names a queue rule's entry conditions read: a required green
  *  (`check-success=X`, `status-success=X`) or a refused red
@@ -912,11 +918,11 @@ function entryChecks(conds: string[]): string[] {
 }
 
 /** A rule that turns a red `check` on a `ready-to-land` PR into
- *  `land-failed` (dropping `ready-to-land`), unless held. Without one, a PR
+ *  `land-failed` (dropping `ready-to-land`). Without one, a PR
  *  whose entry check is red never enters the queue, is never dequeued, and is
  *  no repair pick: it strands (issue #10633). */
 function repairsEntryCheck(rule: unknown, check: string): boolean {
-    if (!addsFailed(rule) || !holdExempt(rule)) return false;
+    if (!addsFailed(rule)) return false;
     const actions = rule.actions as Record<string, unknown>;
     const relabel = isObj(actions.label) ? actions.label : {};
     const escaped = check.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -930,12 +936,6 @@ function repairsEntryCheck(rule: unknown, check: string): boolean {
     );
 }
 
-/** Top-level conditions carry the hold exemption: a RED stands it down. */
-function holdExempt(rule: Record<string, unknown>): boolean {
-    const top = strings(rule.conditions);
-    return HOLD_EXEMPT.every((re) => top.some((c) => re.test(c)));
-}
-
 /** A rule that labels a PR `land-failed`. */
 function addsFailed(rule: unknown): rule is Record<string, unknown> {
     return (
@@ -943,21 +943,6 @@ function addsFailed(rule: unknown): rule is Record<string, unknown> {
         isObj(rule.actions) &&
         isObj(rule.actions.label) &&
         strings(rule.actions.label.add).includes(FAILED_LABEL)
-    );
-}
-
-/** A rule that holds a PR whose advisory lane went red under a RED. */
-function holdsRefusal(rule: unknown): boolean {
-    if (!isObj(rule) || !isObj(rule.actions)) return false;
-    const label = isObj(rule.actions.label) ? rule.actions.label : {};
-    const top = strings(rule.conditions);
-    const lane = new RegExp(
-        `^check-failure\\s*=\\s*${ADVISORY_LANE_CHECK.replace(/[()]/g, "\\$&")}$`
-    );
-    return (
-        strings(label.add).includes(HELD_LABEL) &&
-        top.some((c) => /^check-failure\s*=\s*base-health$/.test(c)) &&
-        flatConditions(rule.conditions).some((c) => lane.test(c))
     );
 }
 
@@ -1006,26 +991,21 @@ function checkMergify(f: SourceFile, out: Violation[]): void {
         )
             v(
                 "queue-merge",
-                `queue rule \`${name}\`: merge_conditions must be exactly \`check-success=queue-lane\``
+                `queue rule \`${name}\`: merge_conditions must be exactly \`check-success=${GATE_CHECK}\``
             );
-        const batch = isObj(rule) ? rule.batch_size : undefined;
-        if (batch !== undefined && batch !== 1)
+        // The browser smoke runs on drafts only: a PR checked in place
+        // would merge on its head's gate, which never walked the browser.
+        if (isObj(rule) && rule.allow_inplace_checks !== false)
             v(
-                "queue-shape",
-                `queue rule \`${name}\`: batch_size must be 1 (no batches)`
+                "queue-merge",
+                `queue rule \`${name}\`: allow_inplace_checks must be false — the browser smoke runs on the batch's draft only (ADR 0191 §2)`
             );
     });
-    const mq = isObj(doc) && isObj(doc.merge_queue) ? doc.merge_queue : {};
-    if (mq.max_parallel_checks !== QUEUE_PARALLEL_CHECKS)
-        v(
-            "queue-shape",
-            `merge_queue.max_parallel_checks must be ${QUEUE_PARALLEL_CHECKS} (one per \`lane\` runner, ADR 0160)`
-        );
     const prRules = isObj(doc) ? asArray(doc.pull_request_rules) : [];
     if (!prRules.some(relabelsDequeue))
         v(
             "queue-dequeue",
-            `no pull_request_rule labels a PR dequeued on ${DEQUEUE_REASONS.join("/")} \`${FAILED_LABEL}\` (removing \`${READY_LABEL}\`) with a comment carrying a link, unless held (\`-check-failure=base-health\` and \`-label=${HELD_LABEL}\`: a RED is a hold, issue #6110)`
+            `no pull_request_rule labels a PR dequeued on ${DEQUEUE_REASONS.join("/")} \`${FAILED_LABEL}\` (removing \`${READY_LABEL}\`) with a comment carrying a link`
         );
     const entry = new Set(
         rules.flatMap((rule) =>
@@ -1037,21 +1017,9 @@ function checkMergify(f: SourceFile, out: Violation[]): void {
         if (!prRules.some((rule) => repairsEntryCheck(rule, check)))
             v(
                 "queue-dequeue",
-                `queue entry reads \`${check}\`, but no pull_request_rule labels a \`${READY_LABEL}\` PR with \`check-failure=${check}\` \`${FAILED_LABEL}\` (removing \`${READY_LABEL}\`, unless held): a PR whose entry check is red never enters the queue and is no repair pick (issue #10633)`
+                `queue entry reads \`${check}\`, but no pull_request_rule labels a \`${READY_LABEL}\` PR with \`check-failure=${check}\` \`${FAILED_LABEL}\` (removing \`${READY_LABEL}\`): a PR whose entry check is red never enters the queue and is no repair pick (issue #10633)`
             );
     }
-    prRules.forEach((rule, i) => {
-        if (addsFailed(rule) && !holdExempt(rule))
-            v(
-                "queue-refusal-hold",
-                `pull_request_rule \`${String(rule.name ?? i + 1)}\` adds \`${FAILED_LABEL}\` without top-level \`-check-failure=base-health\` and \`-label=${HELD_LABEL}\`: under a RED every PR's lane is red, and that red is the base's (issue #6256)`
-            );
-    });
-    if (!prRules.some(holdsRefusal))
-        v(
-            "queue-refusal-hold",
-            `no pull_request_rule labels \`${HELD_LABEL}\` a PR whose \`${ADVISORY_LANE_CHECK}\` is red while \`base-health\` is red (issue #6256)`
-        );
 }
 
 export const PASS_WORKFLOW_FILE = ".github/workflows/afk-pass.yml";
@@ -1368,6 +1336,10 @@ function checkAdvisoryLaneToken(
 /** The expression a job reads the PR body through. */
 const PR_BODY_EXPR = /\bgithub\.event\.pull_request\.body\b/;
 
+/** The same read, empty on a queue draft by its own expression. */
+const GUARDED_PR_BODY =
+    /!\s*startsWith\(\s*github\.head_ref\s*,\s*'mergify\/merge-queue\/'\s*\)\s*&&\s*github\.event\.pull_request\.body\b/g;
+
 /** On a queue draft the PR body is Mergify's batch description: a job judging
  *  it there refuses a PR whose own body passes (issue #6404). So a job that
  *  reads the body must skip the queue's drafts — the refusals already ran on
@@ -1385,8 +1357,11 @@ function checkBodyReadersSkipDrafts(
         }
         const jobs = isObj(doc) && isObj(doc.jobs) ? doc.jobs : {};
         for (const [id, job] of Object.entries(jobs)) {
-            if (!isObj(job) || !PR_BODY_EXPR.test(JSON.stringify(job)))
-                continue;
+            // A read guarded in its own expression is empty on a draft.
+            const unguarded = isObj(job)
+                ? JSON.stringify(job).replace(GUARDED_PR_BODY, "")
+                : "";
+            if (!isObj(job) || !PR_BODY_EXPR.test(unguarded)) continue;
             if (!SKIPS_QUEUE_DRAFTS.test(String(job.if ?? "")))
                 out.push({
                     file: f.path,

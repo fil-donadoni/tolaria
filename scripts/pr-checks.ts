@@ -64,6 +64,22 @@ export const PR_CHECK_NAMES = [
 ] as const;
 export type PrCheckName = (typeof PR_CHECK_NAMES)[number];
 
+/** The checks a session no longer owes since the cut (ADR 0191 §5, issue
+ *  #12433): no verified receipt of any kind, no preset scenario, and no RED
+ *  whose repair must be proven. They stay runnable by name until issue
+ *  #12440 deletes them. */
+export const RETIRED_AT_THE_CUT: readonly PrCheckName[] = [
+    "ui-receipt",
+    "scenario",
+    "repair-proof",
+];
+
+/** What `land:ready` still refuses on: the guards issue #12436 has yet to
+ *  place (gate, Scheduled Health, or deleted). */
+export const LAND_CHECK_NAMES: readonly PrCheckName[] = PR_CHECK_NAMES.filter(
+    (n) => !RETIRED_AT_THE_CUT.includes(n)
+);
+
 /** What a check needs besides the tree: the PR body and, for the repair
  *  proof, the two impure reads and the test runner (injected in tests). */
 export interface PrCheckContext {

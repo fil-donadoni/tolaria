@@ -9,16 +9,89 @@ The split follows the residency finding in `context-residency-audit.md`:
 CLAUDE.md is resident in every session and every subagent, so a token there is
 paid a few thousand times; a token here is paid when someone asks why.
 
-**The stack today (ADR 0156, PRD #5620).** The GitHub-native pipeline runs
-everything after the PR: `docs/guides/github-pipeline.md` is its manual, and what
-runs is what that guide says. The home-built orchestration it replaced — the
-land-runner, the AFK loop driver (`loop:afk`, `loop:drain`, `loop:doctor`), the
-gate mutex, machine and session admission, the health cadence — is gone. Where a
-section below names those pieces it is recording the measurement that shaped a
-rule, in the past tense or under a `Retired` note: history, not an instruction.
-`land` itself is retired too (issue #7990): a RED repair goes through the queue.
-A RED holds the queue unless the bisect made it a Contained RED, which stops the
-release only (ADR 0163; `docs/guides/github-pipeline.md` § RED ladder).
+**The stack today (ADR 0191, in effect since the cut, issue #12433).** What
+runs is in `docs/guides/github-pipeline.md`; the section right below says why
+it is shaped that way. Everything after it — `check:pr`, the lanes, the
+batch cadence, the RED ladder, `check:ui`'s receipt, `land`'s preflight, the
+latency and budget baselines — is the record of the pipeline ADR 0191
+replaced: the measurements that shaped the old rules, kept because the same
+numbers argue for the new ones. Read it as history, never as an instruction.
+`check:lane`, `check:pr`, `check:all` and `bun run test` remain runnable
+commands; no merge waits on them.
+
+## The pipeline since the cut — a gate of minutes, the rest on a schedule
+
+**What a merge waits on is a Blocking Break, and nothing else** (ADR 0191
+§0): the app does not compile or deploy, a user cannot log in or reach the
+board, a game hangs. The old model asked every landing to prove the base
+stayed whole, and paid for it on every PR: a lane of tens of minutes on one
+self-hosted machine, one PR per draft, a RED that held the queue for the hours
+a revert-and-repair took. The measurements under § Latency per issue and
+§ The batch cadence are that cost. The owner's ruling (grill of 2026-12-11) is
+that the base may be red for hours: a card that crashes its own game, a
+layout regression, a ratchet, a census are found after the merge and
+repaired forward.
+
+**The Batch Gate** (`gate.yml`, planner `scripts/lib/gate-plan.ts`, `bun run
+batch:gate --plan`). Four things in parallel, on GitHub-hosted runners:
+
+| Job             | What it runs                                                                         | Why it is in the gate                                                           |
+| --------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `types`         | `tsc` on product code, the guards the diff admits                                    | a tree that does not compile is a Blocking Break by definition                  |
+| `tests`         | the tests one import hop from the diff, plus the lane sentinels                      | the cheapest evidence that the diff did not break what it touches               |
+| `bot`           | only on a Bot diff: refit, re-recorded pins, the reached Bot tests under a budget    | a Bot diff with a stale fit reds tests it did not break; the refit removes that |
+| `engine-smoke`  | a scripted game: no throw, priority advances, the state reloads                      | "a game hangs", caught without a browser                                        |
+| `browser-smoke` | batch drafts only: log in, start a match, reach the board, one move, the Bot answers | "cannot log in", "cannot reach the board" — once per batch, not per PR          |
+
+One hop, not the whole import closure: ADR 0154's reach ran everything a
+diff could touch, which on `convex/gre/**` was most of the suite. The tests
+beyond one hop are Scheduled Health's — the planner prints them as `left to
+Scheduled Health`, and the §4 reviewer is asked which of them the diff can
+break.
+
+**A test already red on the base is forgiven.** The gate downloads the
+`red-tests` artifact of the last Scheduled Health run; a test listed there
+does not count against a PR. Without this, one red test on the base would
+block every PR that reaches it — the hold the cut removes, coming back
+through the gate. A PR declares `Repairs: <test>` to be held to it.
+
+**Batches.** Mergify takes up to ten green PRs, rebases them into one draft
+and runs the gate once. A red batch is split until the culprit is alone; the
+rest merge. At the ~15 % red rate that made `batch_size: 1` right before the
+cut, batching was a loss because the check cost tens of minutes; with a gate
+of minutes, and every PR already green on its own head, a split is cheap and
+rare.
+
+**Scheduled Health** (`scheduled-health.yml`). Every three hours, only when
+the base moved, after a refit: the full vitest suite in four shards, each
+file retried once. It opens one issue per failure family, comments while it
+stays red, closes it when green, and uploads the red-test list. It holds
+nothing: `queue:plan` and the dispatcher no longer read a verdict (the RED
+refusal and the `Contained RED` distinction of ADR 0163 have no reader). No
+revert, no bisect — the issue carries the commits since the last green run,
+and its repair is an ordinary pick at the top band.
+
+**What a session owes** (ADR 0191 §5): the test first and seen failing; a
+mutation run on each new test (`bun run proof`, as a tool — its receipt is
+read by nothing); the targeted tests green; `tsc` green locally (`land:ready`
+runs `batch:gate --job=types`); a short PR; the wait for `gate` on its head
+(`bun run gate:wait`). Gone: the `check:ui` walk and its receipt, the
+`proof-receipt` lines, the `## Preset scenario` block, `check:lane`'s plan
+as the arbiter of the debt, the `ui-owed` label. `pr:body-check` asks for the
+`review:` line, the `Docs:` line, the `Convex I/O:` line and the
+`draft:audit:` lines, and nothing else.
+
+**Derived state.** The lockfile header and `data/catalogue/*` never ride a PR
+(ADR 0157). The gate regenerates them in its own tree without committing;
+`post-merge`'s `housekeeping`, on a hosted runner, commits them once on the
+base after each batch.
+
+**Not yet moved** (each a ticket of PRD issue #12421): release as a deploy
+(issue #12434 — `release.yml` still runs the full gate on the `lane` runner);
+the nightly UI walk (issue #12435); where each guard outside vitest runs
+(issue #12436); the repairs-only threshold (issue #12437); formatting out of
+the gates (issue #12438); the Bot's scheduled work (issue #12439); deleting
+the switched-off workflows (issue #12440).
 
 ## Why `check:pr` may never be hand-picked
 

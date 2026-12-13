@@ -7,7 +7,9 @@ disable-model-invocation: true
 # /next-ticket — one context closes one issue
 
 One session, one issue, no orchestrator, no implement subagents (ADR 0110).
-Target and baseline: `docs/agents/quality-gates.md` § Latency per issue.
+A session owes (ADR 0191 §5): the test first and seen failing, a mutation
+run on each new test, targeted tests and `tsc` green, a short PR, the wait
+for its gate. No UI walk, no receipt, no preset scenario.
 Each step below ends on a **Done when** line;
 a pass that picks, implements, reviews and hands off without incident reads
 this file and nothing else.
@@ -19,8 +21,9 @@ this file and nothing else.
   Read it when: this issue cannot land in this pass — never end the pass with
   only a suggestion in chat.
 - → `land-failures.md` — a REPAIR pick: the queue labelled the PR
-  `land-failed` (a red lane, a regenerable-artefact red, a RED refusal, a
-  wrong base). Read it when: the pick is `repair`, or `land:ready` refuses.
+  `land-failed` (a red gate, a batch that isolated it, a conflict, a wrong
+  base). Read it when: the pick is `repair`, `land:ready` refuses, or
+  `gate:wait` exits 1.
 - → `filing.md` — the band-inheritance procedure for an issue you file by
   hand. Read it when: you are about to run `gh issue create`.
 - → `gap-holes.md` — each hole has an issue, parent, band. Read it when: a
@@ -44,7 +47,7 @@ Every token a tool result adds is re-read by every later turn.
 2. **Noisy stdout goes to a file; the verdict comes back**:
 
     ```bash
-    L="$SCRATCHPAD/check-lane.log"   # session scratchpad — NEVER a shared /tmp
+    L="$SCRATCHPAD/vitest.log"   # session scratchpad — NEVER a shared /tmp
     bunx vitest run <path> >"$L" 2>&1; echo "exit=$?"; grep -E 'Tests|FAIL|✗' "$L"
     ```
 
@@ -77,10 +80,11 @@ with the turn and takes the gate's verdict with it.
 <!-- <<<END GATE-RULE>>> -->
 
 **A pass never ends its turn waiting** (issue #4763) — at ANY point: on a
-gate, a regenerator (`oracle:compile`), a test suite or the merge queue.
-Whatever the pass needs the result of runs in the FOREGROUND (`gate:run`, or
-a foreground call with `timeout` up to 600000ms); the turn ends only on a
-verdict — handed off, or a failure reported as a failure.
+gate, a regenerator (`oracle:compile`) or a test suite. Whatever the pass
+needs the result of runs in the FOREGROUND (`gate:run`, `gate:wait`, or a
+foreground call with `timeout` up to 600000ms); the turn ends only on a
+verdict — the PR-head gate green, or a failure reported as a failure. The
+merge queue's batch is NOT the pass's to wait for.
 
 ## 0. Pick
 
@@ -93,8 +97,8 @@ replace §§ 0–2's commands.
   umbrella's when it carries one; a `priorityBand` echo names it. "Finish PRD #N" is `--lineage <N>`,
   never a hand-picked batch (non-umbrella or childless target → non-zero exit,
   no fallback to the whole queue).
-- `queue:plan` refuses on a **RED** health marker (exit: `bun run
-health:fix` instead of a pick).
+- Health holds nothing (ADR 0191 §3): a red base never refuses a pick. A
+  `health-red` issue is a pick like any other, at the top band.
 - Read the issue and its comments IN FULL. Its `Target files:` section (one
   path per line) is the blast radius: scope reading and the §4 review by it;
   fix a missing or comma-joined section in the issue. A `tolaria-playbook/`
@@ -142,46 +146,36 @@ the issue's worktree (fresh, or the dead pass's branch on `--resume`).
 
 ## 3. Implement — in THIS context
 
-**The DIFF's LANE decides what this section owes** (ADR 0136 §8). Commit,
-then `bun run check:lane --plan` (prints the lane, runs nothing):
-
-- **`cards`** (only `convex/cards/sets/**` + regenerated `data/**`, prose
-  may ride along): the SHORT PATH — definition, `## Preset scenario` JSON,
-  regenerated artefacts, CR lines confirmed (`bun run cr <id>`, then
-  `bun run cr:ledger confirm <file>:<line>`).
-  No hand-written test, no proof-of-failure, no bot or frontend seam walk.
-  Tripwire: writing a test for a `cards` diff means an unexercised Op —
-  stop, file it per `/new-op`.
-- **any other lane** (`engine`, `skin`, `full`): everything below.
-
-The short path is keyed on the LANE, never on how simple the card reads.
-
+- **Test first, and see it fail** (ADR 0191 §5): write the test that names
+  the behaviour, run it red, then make it green. A diff of only
+  `convex/cards/sets/**` on already-exercised Ops owes no hand-written test —
+  writing one there means an unexercised Op: stop, file it per `/new-op`.
+- **A mutation run on each new test**: `bun run proof --break
+<file>:<pattern> --test <path>` breaks the code, sees the test red, reverts.
+  It is a tool: its output goes nowhere, and no receipt is owed.
 - Path rules apply unchanged (`.claude/rules/gre-development.md`,
   `frontend-components.md`, `bot-development.md`).
 - Iterate with targeted `bunx vitest run <path>`; card variants via
-  `withTemporaryDefinition`.
-- Added or retitled a test that pins a constant or asserts identity → run
-  `bun run check:test-hygiene` before the PR (a block missing from
-  `scripts/lib/identity-test-allowlist.json` is refused by `land`'s lane).
-- A new guard's tier is its MEASURED cost (≤ 10 s → `check:lane`, else
-  `HEALTH_ONLY_GUARDS`); the PR states the number.
+  `withTemporaryDefinition`. `bun run batch:gate --plan` prints the tests the
+  gate will run for the diff (one import hop): run the ones you did not.
+- A test that pins a constant or asserts identity → `bun run
+check:test-hygiene` (`scripts/lib/identity-test-allowlist.json`).
+- CR lines: `bun run cr <id>`, then `bun run cr:ledger confirm
+<file>:<line>`.
 - Touching the Bot (`convex/gre/{search,evaluate,moves,applyMove,ai}`,
   `src/lib/ai/`, `convex/limited/botDrafter`) → `/bot-change` FIRST, find
   your row in its Seams table.
 - **Rebase first, verify after** (issue #6647): targeted tests green →
-  commit → `bun run base:drift --rebase` BEFORE the §4 review,
-  `oracle:compile` or `check:ui`. Exit 0: current or rebased (a pushed
-  branch: `git push --force-with-lease`); exit 4: overlap — rebase by
-  hand, run the regenerators it names, re-run the touched tests. Queued PRs
-  it names sharing files: say so in the PR, prefer waiting for them.
-- **Proof-of-failure** =
-  `bun run proof --break <file>:<pattern> --test <path>` (issue #7655):
-  refuses a dirty tree, asserts the patch applied, red then green, prints a
-  `proof-receipt` naming the head. Re-run after the LAST commit.
+  commit → `bun run base:drift --rebase` BEFORE the §4 review or
+  `oracle:compile`. Exit 0: current or rebased (a pushed branch: `git push
+--force-with-lease`); exit 4: overlap — rebase by hand, run the
+  regenerators it names, re-run the touched tests.
+- A PR that repairs a test already red on the base declares `Repairs: <test
+file> [> suite > test]` in its body: the gate then requires it to pass.
 
-**Done when:** the work is committed, targeted tests pass, `base:drift`
-exited 0 on the committed head, and every new guarding test has been seen
-red.
+**Done when:** the work is committed, every new test was seen red first and
+survived its mutation run, the targeted tests pass, and `base:drift` exited 0
+on the committed head.
 
 ## 4. Review — ONE round, routed by risk
 
@@ -191,10 +185,10 @@ red.
 | docs/markdown only | no review                |
 
 One reviewer subagent (`description: "review PR …"`, `model: opus`), briefed
-from `review-brief.md`: the diff, the `proof-receipt`, and the
-lane plan's skip list (`bun run check:lane --plan --skips`, ten lines at most)
-with one mechanical question — which skipped file can this diff break? Run the
-files it names before hand-off. Fix blocking findings HERE, re-run the targeted
+from `review-brief.md`: the diff and the gate plan's left-to-health list
+(`bun run batch:gate --plan`, its `left to Scheduled Health` lines, ten at
+most) with one mechanical question — which of those files can this diff
+break? Run the files it names before hand-off. Fix blocking findings HERE, re-run the targeted
 tests, answer in the PR thread. No hunt, no re-review round.
 
 The review ends with ONE PR-body line, `review: <level> · <model> · blocking N ·
@@ -205,36 +199,38 @@ issue, per §1.
 **Done when:** every blocking finding is fixed and committed, or the row
 says no review.
 
-## 5. Hand off — push + `ready-to-land`
+## 5. Hand off — push, `ready-to-land`, the gate on your head
 
-The pass ENDS here: the Mergify queue lands it (a PR it refuses, `.github/` or
-`.mergify.yml`, the owner merges: `owner-merge` emails them). Never run `land`
-nor wait.
+The Mergify queue lands the PR in a batch (a PR it refuses, `.github/` or
+`.mergify.yml`, the owner merges: `owner-merge` emails them). Never run
+`land`, never wait for the batch.
 
-- **No pre-PR gate** (ADR 0136 §1): targeted runs + §4 review, then commit,
-  push, open the PR (base: the base branch).
+- Commit, push, open the PR (base: the base branch). **A short PR**: what
+  changed and why, in a few lines.
 - PR body: a FILE at an absolute path; `bun run pr:body-check --body-file
 <path>` names every owed line missing, then `gh pr create --body-file
 <path>` (`deny-guard` § 9 re-checks and denies an unchecked body, issue
-  #10394). It asks for: the `review:` line (code PRs); a `proof-receipt` per guarding test or
-  `proof: none owed (<reason>)` (code lanes); `Docs: <files>` /
-  `Docs: none (<why>)`; `Convex I/O: …` / `none (<why>)`
-  on a Convex-data diff (ADR 0188); `## Preset scenario` (a `json` fence `{ "label",
-"spec" }`, or "none owed" under it; ADR 0044); `check:ui: no walk owed
-(<reason>)` when not owed — `owed` → label `ui-owed`, no walk (issue
-  #9122), exit 5 → `src/CLAUDE.md`; `draft:audit:` lines (issue #8895).
-- Hand off: `bun run land:ready <PR#>` (step 0 = the preflight: behind →
-  rebases for you, overlap → refuses) — PR labelled `ready-to-land`, claim
-  `pr-open` (stands; released at merge).
+  #10394). It asks for: the `review:` line (code PRs); `Docs: <files>` /
+  `Docs: none (<why>)`; `Convex I/O: …` / `none (<why>)` on a Convex-data
+  diff (ADR 0188); `draft:audit:` lines (issue #8895). Nothing else: no
+  proof receipt, no `check:ui` line, no `## Preset scenario`.
+- Hand off: `bun run land:ready <PR#>` — it puts the derived state back,
+  runs `tsc` locally (`batch:gate --job=types`), labels the PR
+  `ready-to-land`, claim `pr-open` (stands; released at merge).
   Refused → `land-failures.md`.
+- **Wait for the gate on your head**: `bun run gate:wait <PR#>`, the Bash
+  tool's `timeout` at 600000ms. Exit 75 = still running: re-run the IDENTICAL
+  command. Exit 0 = green: the pass ends. Exit 1 = red, yours:
+  read the job it names (`gh run view --job <id> --log-failed`), fix, commit,
+  push, `land:ready` again, wait again.
 - **Gap issue**: `gap-holes.md` before the report.
 
-**Done when:** the PR is open and pushed, and `land:ready` reported it
-labelled `ready-to-land`.
+**Done when:** the PR is open and pushed, `land:ready` reported it labelled
+`ready-to-land`, and `gate:wait` exited 0 on its head.
 
 ## 6. Report
 
-Five lines, no more: issue, PR (handed off `ready-to-land`), what changed,
+Five lines, no more: issue, PR (handed off `ready-to-land`, gate green), what changed,
 what the review caught (or "clean"), anything flagged for the user. Then STOP — one issue per
 invocation; the user (or the AFK driver) decides on a next one.
 

@@ -5,10 +5,10 @@
 // Run by `.github/workflows/afk-dispatch.yml`, one run at a time (its
 // concurrency group), on a `pass` runner as the owner's user. It gathers the
 // facts — the queue, the runners, the `afk-pass` and `afk-dispatch` runs, the
-// passes' records, this machine's transcripts, the health verdict — and
+// passes' records, this machine's transcripts — and
 // `lib/afk-dispatch.ts` decides; this file only reads and acts:
 //
-//   1. a HOLD (no pass workflow, failure streak, RED, usage limit, budget, no
+//   1. a HOLD (no pass workflow, failure streak, usage limit, budget, no
 //      free runner) dispatches nothing and exits 0 — "nothing to do"; the
 //      first run that sees a failure streak exits 1, once, for the email —
 //      and so does the first that sees a repair pick (a `land-failed` PR)
@@ -35,7 +35,6 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { gh } from "./lib/gh";
 import { repairDispatchables, repairPicks } from "./lib/repair-dispatchables";
-import { primaryCheckout } from "./lib/primary-checkout";
 import { sanitizeHost } from "./lib/github-runner";
 import {
     SLOTS_VARIABLE,
@@ -74,7 +73,6 @@ import {
     openPrFiles,
     readReadyQueue,
 } from "./queue-plan";
-import { readVerdictLineage, verdictStore } from "./lib/health-verdict-store";
 import { readUsageWindow, DEFAULT_PROJECTS_DIR } from "./usage-window";
 import { CONFIG_PATH, ORIGIN_BASE } from "./lib/branches";
 import {
@@ -92,7 +90,6 @@ import {
     quarantineToNotify,
     holdAdmitsRepairs,
     holdFor,
-    redHoldOf,
     type HoldInput,
     holdReleases,
     idleDispatchLine,
@@ -664,8 +661,10 @@ async function main(): Promise<void> {
         : {};
     const quarantined = quarantinedHosts(streaks);
     const quarantine = quarantineLine(streaks);
-    const lineage = readVerdictLineage(() => verdictStore(primaryCheckout()));
-    const red = redHoldOf(lineage);
+    // No RED hold (ADR 0191 §3, issue #12433): the old health verdict is no
+    // longer read, so neither a RED nor an unreadable store holds a pass.
+    // `holdFor` keeps both kinds until issue #12440 deletes them.
+    const red = null;
     const local = active
         ? (await readUsageWindow(DEFAULT_PROJECTS_DIR, sinceMs)).models
         : {};
@@ -679,7 +678,7 @@ async function main(): Promise<void> {
     const holdInput: HoldInput = {
         dispatcherActive,
         passWorkflowActive: active,
-        healthError: lineage.error ?? null,
+        healthError: null,
         missingRecords: missing,
         streaks,
         onlineHosts,

@@ -11,7 +11,7 @@ here changes it. A job differs in five places, and ONLY these:
 | § 1 Model check     | read the `model:*` label and stop on a lower tier     | The dispatcher chose the tier from the label and launched this session on it. Say the tier in one line and go on; a label above the running tier is the dispatcher's defect: abort (below) and say so.                                 |
 | § 2 Claim, worktree | `gh issue edit N --add-label in-progress`, `wt:new N` | The claim is the `in-progress` label the dispatcher set: read it back (`gh issue view N --json labels --jq '[.labels[].name]'`), never set it. The [job worktree](#the-worktree) is the shell's directory. No claim edit, no `wt:new`. |
 | § 3 Implement       | commit when the work is a unit                        | Commit **and push early and often** (below): a killed job is resumed from its pushed branch.                                                                                                                                           |
-| § 5 Hand off        | `land:ready <PR#>`                                    | The same: `bun run land:ready <PR#>`. It labels the PR `ready-to-land` and the pass ends.                                                                                                                                              |
+| § 5 Hand off        | `land:ready <PR#>`                                    | The same: `bun run land:ready <PR#>`, then `bun run gate:wait <PR#>` until it is not exit 75. The pass ends on the gate's verdict.                                                                                                     |
 
 ## The worktree
 
@@ -29,13 +29,6 @@ A **resume** (the dispatcher re-fired the issue because its claim has no live
 run) finds the branch on `origin` instead: `git fetch origin feat/issue-N` (or
 `fix/`), `git switch feat/issue-N`, `git status`. An open PR → read it against
 the issue and go to § 5; a branch and no PR → finish § 3–§ 4, open the PR.
-
-## An undecided `check:ui` scope
-
-`check:ui` exiting 5 (`UNDECIDED` / `FULL`) in a job: walk nothing, ask nobody.
-The PR body carries one line, `check:ui: scope undecided, not walked
-(<reasons>)`, with the reasons it printed (issue #6144). `land` accepts it only
-against an undecided or full re-derived scope, never a decided one.
 
 ## Push early
 
@@ -64,8 +57,7 @@ gh run view <run-id> --log-failed >"$SCRATCHPAD/failed.log" 2>&1; grep -nE 'FAIL
 ```
 
 `<run-id>` is the number in the check's link (`…/actions/runs/<run-id>/…`).
-Then follow `land-failures.md` for what each failure asks of the repair; its
-"the full log is on the MacBook" does not apply here.
+Then follow `land-failures.md` for what each failure asks of the repair.
 
 ## Abort
 
@@ -75,5 +67,6 @@ one act (`--remove-label in-progress --remove-assignee @me`, label and
 assignee together, as `deny-guard` § 6b requires).
 
 **Done when:** the claim was read back, never set; the branch is on `origin`
-and every commit is pushed; `land:ready` labelled the PR `ready-to-land` (or the claim
-is released with the abort's comment) and nothing printed a secret.
+and every commit is pushed; `land:ready` labelled the PR `ready-to-land` and
+`gate:wait` exited 0 (or the claim is released with the abort's comment), and
+nothing printed a secret.

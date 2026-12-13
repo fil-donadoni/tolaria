@@ -467,6 +467,35 @@ export function gateSteps(plan: GatePlan): GateStep[] {
     return steps;
 }
 
+/** The workflow's parallel jobs over one plan (`gate.yml`, ADR 0191 §2). */
+export const GATE_JOBS = ["types", "tests", "bot"] as const;
+export type GateJob = (typeof GATE_JOBS)[number];
+
+/**
+ * The steps ONE job of the gate workflow runs, so the jobs together run the
+ * whole plan and each runs alone on its own runner:
+ *
+ *   - `types` — the type-check and the admitted guards;
+ *   - `tests` — the general tests, and the bot tests the diff itself changed
+ *     when no Bot job is owed (they read the committed weights);
+ *   - `bot` — the Bot job when owed: the refit, then EVERY bot test of the
+ *     plan, so none reads weights the refit is still writing elsewhere.
+ *
+ * Each job regenerates the derived state first, in its own tree; a job with
+ * nothing else to run runs nothing.
+ */
+export function jobSteps(plan: GatePlan, job: GateJob): GateStep[] {
+    const mine = gateSteps(plan).filter((s) => {
+        if (s.id === "derived") return false;
+        const bot = s.id === "bot:refit" || s.id.startsWith("vitest(bot)");
+        if (bot) return job === (plan.bot.owed ? "bot" : "tests");
+        if (s.tests) return job === "tests";
+        return job === "types";
+    });
+    if (mine.length === 0) return [];
+    return [{ id: "derived", command: DERIVED_COMMAND, tests: false }, ...mine];
+}
+
 /** How many test files the plan runs, Bot job included. */
 export function plannedTestCount(plan: GatePlan): number {
     return plan.tests.length + (plan.bot.owed ? plan.bot.tests.length : 0);
@@ -489,10 +518,19 @@ export function parseRepairs(body: string): string[] {
     return [...out];
 }
 
-/** The red-on-base list: a JSON array of ids, or one id per line (`#`
- *  comments and blank lines ignored). */
+/** The red-on-base list: Scheduled Health's red-tests file (its `red` ids,
+ *  `lib/health-issues.ts` `RedTestsFile`), a JSON array of ids, or one id per
+ *  line (`#` comments and blank lines ignored). */
 export function parseRedList(text: string): string[] {
     const trimmed = text.trim();
+    if (trimmed.startsWith("{")) {
+        const red = (JSON.parse(trimmed) as { red?: unknown }).red;
+        if (!Array.isArray(red) || red.some((x) => typeof x !== "string"))
+            throw new Error(
+                "the red-tests file must carry `red`, an array of strings"
+            );
+        return red as string[];
+    }
     if (trimmed.startsWith("[")) {
         const parsed: unknown = JSON.parse(trimmed);
         if (!Array.isArray(parsed) || parsed.some((x) => typeof x !== "string"))

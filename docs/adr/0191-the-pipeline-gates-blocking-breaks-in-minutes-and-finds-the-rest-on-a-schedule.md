@@ -2,17 +2,22 @@
 
 ## Status
 
-accepted as a direction (2026-12-11, owner grill). It replaces the landing,
-health and release model of [ADR 0116][adr-0116], [ADR 0136][adr-0136],
-[ADR 0154][adr-0154], [ADR 0156][adr-0156], [ADR 0158][adr-0158] and
-[ADR 0163][adr-0163], and changes who regenerates derived state in
-[ADR 0157][adr-0157].
+accepted (2026-12-11, owner grill), **in effect since the cut of 2026-12-13**
+(issue #12433). It replaces the landing, health and release model of
+[ADR 0116][adr-0116], [ADR 0136][adr-0136], [ADR 0154][adr-0154],
+[ADR 0156][adr-0156], [ADR 0158][adr-0158] and [ADR 0163][adr-0163], and
+changes who regenerates derived state in [ADR 0157][adr-0157].
 
-**It takes effect at the cut, not at this record's landing.** Until the cut
-those records describe the pipeline that is running, their index rows stay
-`active`, and `CLAUDE.md` keeps citing them. The change that performs the cut
-sets their rows and status lines and rewrites the resident rules in the same
-change. A session reading this record before the cut follows the old rules.
+**What the cut put in place:** the Batch Gate on GitHub-hosted runners
+(`gate.yml`), Mergify in batches, Scheduled Health with issues
+(`scheduled-health.yml`), the derived-state commit and the refresh of queued
+PRs on hosted runners, the RED hold off, the slimmed hand-off and
+`/next-ticket`. The old workflows are switched off, not deleted, for a week
+(issue #12440). **What still follows as tickets:** release as a deploy (§ 4,
+issue #12434), the nightly UI walk (§ 6, issue #12435), the guard table
+(issue #12436), the repairs-only threshold (issue #12437), formatting out of
+the gates (issue #12438), the Bot's scheduled work (issue #12439). Until each
+lands, the tool it replaces keeps running as it was.
 
 ## Context
 

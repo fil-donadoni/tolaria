@@ -1,3 +1,9 @@
+# SWITCHED OFF at the cut (ADR 0191, issue #12433): this workflow keeps a
+# manual trigger only, so the cut can be rolled back by restoring its `on:`
+# block (docs/guides/github-pipeline.md § Rolling the cut back). Issue #12440
+# deletes it a week after the cut. What follows describes the pipeline it
+# served.
+#
 # queue-lane — the check Mergify's queue runs: `check:lane` on the queue's
 # draft branch (the PR rebased onto the tip), on one of the owner's `lane`
 # runners (ADR 0156 Amendment I, issue #5640). A failed vitest command is
@@ -19,8 +25,7 @@
 name: queue-lane
 
 on:
-    push:
-        branches: ["mergify/merge-queue/**"]
+    workflow_dispatch:
 
 permissions:
     contents: read

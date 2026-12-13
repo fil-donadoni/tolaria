@@ -131,13 +131,14 @@ test (interpreter unit + one wire-format assertion through
 
 - Every new function/behavior change needs tests in `convex/gre/__tests__/`.
 - Tests reference their CR section (`describe("lands (CR 305.2)")`).
-- `bun run test` zero failures after any change.
+- Targeted `bunx vitest run <paths touched>` green before the PR; the full
+  suite is Scheduled Health's (ADR 0191).
 
 ## Proof-of-failure (mandatory for every new guarding test)
 
-**A test you have never seen fail is not evidence.** Break the code it
-guards, watch it go red, revert, and state what you broke (PR description;
-receipt if a subagent). The asymmetry it defends against: a test failing
+**A test you have never seen fail is not evidence.** Write it first and see
+it fail; then break the code it guards, watch it go red, revert (`bun run
+proof` does the three). No receipt is owed (ADR 0191 §5): the run is a tool. The asymmetry it defends against: a test failing
 wrongly is loud and fixed in minutes; a test passing wrongly is silent
 forever — nothing else in the workflow distinguishes a load-bearing assertion
 from a vacuous one.

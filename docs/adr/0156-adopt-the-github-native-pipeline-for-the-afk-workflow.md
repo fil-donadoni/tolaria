@@ -21,6 +21,8 @@ what runs TODAY until the migration phase that retires it lands.
 
 Amended by ADR 0158, ADR 0160, ADR 0163 (index Status, issue #8699; see `docs/research/adr-audit-2026-11-07.md`).
 
+Superseded by ADR 0191 (2026-12-13, the cut, issue #12433): the landing, health and release model this record describes was replaced; it is kept as history.
+
 ## Context
 
 ### The ask

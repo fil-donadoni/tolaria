@@ -16,8 +16,8 @@ loop — read `headless.md` beside this file first: every **grill** below is
 `stuck`.
 
 You were spawned because the full offline gate (ADR 0116) failed on that tip
-and everything downstream is blocked: `release` refuses, the queue holds, the
-AFK dispatcher holds. Your deliverable is a fix handed to the queue **plus a
+and `release` refuses (since ADR 0191 nothing else holds: outside a release
+a red test is a `health-red` issue). Your deliverable is a fix handed to the queue **plus a
 test that closes the class of the failure**, and a verdict file saying which.
 
 ## The four prohibitions — contract, not advice

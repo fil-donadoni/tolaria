@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
-    advisoryRedRefusal,
-    latestAdvisoryLane,
+    gateRedRefusal,
+    gateWait,
+    latestGateRun,
     manualMergeVerdict,
     type CheckRunView,
     type ManualMergeInput,
 } from "../lib/merge-manual";
 
 // Issue #6238: PR #6218 (a `merge:manual` PR) was rebased onto a new guard
-// and merged by hand 80 s later, its advisory lane still running; the lane
+// and merged by hand 80 s later, its lane still running; the lane
 // went red on that guard and the base tip went RED. The manual merge is
 // admitted only on a green lane over the up-to-date head.
 
 const HEAD = "5758b50b79706e45df368a5eed4f7954b8d64f80";
 const lane = (over: Partial<CheckRunView> = {}): CheckRunView => ({
     id: 1,
-    name: "check:lane (advisory)",
+    name: "gate",
     headSha: HEAD,
     status: "completed",
     conclusion: "success",
@@ -78,7 +79,7 @@ describe("merge-manual — manualMergeVerdict", () => {
     });
 });
 
-describe("merge-manual — latestAdvisoryLane", () => {
+describe("merge-manual — latestGateRun", () => {
     it("a re-run supersedes the earlier run on the same head", () => {
         const runs = [
             lane({ id: 7, conclusion: "failure" }),
@@ -86,7 +87,7 @@ describe("merge-manual — latestAdvisoryLane", () => {
             lane({ id: 8, conclusion: "failure" }),
             lane({ id: 99, name: "scenario" }),
         ];
-        expect(latestAdvisoryLane(runs, HEAD)?.id).toBe(9);
+        expect(latestGateRun(runs, HEAD)?.id).toBe(9);
         expect(manualMergeVerdict(input({ checkRuns: runs })).kind).toBe(
             "merge"
         );
@@ -101,10 +102,10 @@ describe("merge-manual — latestAdvisoryLane", () => {
 });
 
 // Issue #8181: PR #8151 and PR #8157 were labelled `ready-to-land` with the
-// advisory lane already red on the handed-off head; Mergify bounced both.
-describe("advisoryRedRefusal", () => {
-    it("refuses a head whose advisory lane concluded failure, naming the run", () => {
-        const r = advisoryRedRefusal(
+// lane already red on the handed-off head; Mergify bounced both.
+describe("gateRedRefusal", () => {
+    it("refuses a head whose gate concluded failure, naming the run", () => {
+        const r = gateRedRefusal(
             [lane({ id: 77, conclusion: "failure" })],
             HEAD
         );
@@ -113,21 +114,21 @@ describe("advisoryRedRefusal", () => {
     });
     it("does not refuse a lane still running, green, or absent on the head", () => {
         expect(
-            advisoryRedRefusal(
+            gateRedRefusal(
                 [lane({ status: "in_progress", conclusion: null })],
                 HEAD
             )
         ).toBeNull();
-        expect(advisoryRedRefusal([lane()], HEAD)).toBeNull();
-        expect(advisoryRedRefusal([], HEAD)).toBeNull();
+        expect(gateRedRefusal([lane()], HEAD)).toBeNull();
+        expect(gateRedRefusal([], HEAD)).toBeNull();
     });
     it("does not refuse a head moved past the red run (restoreDerivedState)", () => {
         const red = lane({ conclusion: "failure" });
-        expect(advisoryRedRefusal([red], "f".repeat(40))).toBeNull();
+        expect(gateRedRefusal([red], "f".repeat(40))).toBeNull();
     });
     it("a re-run that went green supersedes the red one", () => {
         expect(
-            advisoryRedRefusal(
+            gateRedRefusal(
                 [
                     lane({ id: 1, conclusion: "failure" }),
                     lane({ id: 2, conclusion: "success" }),
@@ -135,5 +136,46 @@ describe("advisoryRedRefusal", () => {
                 HEAD
             )
         ).toBeNull();
+    });
+});
+
+// ADR 0191 §5, issue #12433 — a session waits for the gate on its PR head.
+describe("gateWait — the Batch Gate's verdict on a PR head", () => {
+    it("is green or red only on a completed gate run of that head", () => {
+        expect(gateWait([lane({ id: 4 })], HEAD)).toEqual({
+            kind: "green",
+            run: 4,
+        });
+        expect(
+            gateWait([lane({ id: 5, conclusion: "failure" })], HEAD)
+        ).toEqual({ kind: "red", run: 5, conclusion: "failure" });
+        expect(
+            gateWait([lane({ id: 6, conclusion: "timed_out" })], HEAD).kind
+        ).toBe("red");
+    });
+
+    it("keeps waiting on no run, a run still going, another head's run and a superseded (cancelled) run", () => {
+        expect(gateWait([], HEAD).kind).toBe("running");
+        expect(
+            gateWait([lane({ status: "in_progress", conclusion: null })], HEAD)
+                .kind
+        ).toBe("running");
+        expect(gateWait([lane()], "f".repeat(40)).kind).toBe("running");
+        expect(gateWait([lane({ conclusion: "cancelled" })], HEAD).kind).toBe(
+            "running"
+        );
+    });
+
+    it("reads the latest run: a green re-run supersedes a red one, and another job's red is not the gate's", () => {
+        expect(
+            gateWait(
+                [
+                    lane({ id: 1, conclusion: "failure" }),
+                    lane({ id: 2 }),
+                    lane({ id: 3, name: "tests", conclusion: "failure" }),
+                ],
+                HEAD
+            )
+        ).toEqual({ kind: "green", run: 2 });
     });
 });

@@ -10,6 +10,8 @@ accepted (reshapes ADR 0110's post-merge health gate; issue #3124; retired names
 
 Amended by ADR 0136, ADR 0156, ADR 0163 (index Status, issue #8699; see `docs/research/adr-audit-2026-11-07.md`).
 
+Superseded by ADR 0191 (2026-12-13, the cut, issue #12433): the landing, health and release model this record describes was replaced; it is kept as history.
+
 ## Context
 
 Under ADR 0110 every landing on `main` paid two things on the machine-wide

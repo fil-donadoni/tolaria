@@ -354,12 +354,11 @@ describe("next-ticket consumes the planner (issue #2184, re-homed by ADR 0110)",
         expect(body()).toMatch(/wt:new N --resume/);
     });
 
-    it("§3's cards short path is keyed on the LANE, not on how simple the card reads (ADR 0136 §8, issue #3781)", () => {
-        // The failure this guards: a session deciding by eye that a card is
-        // "simple enough" to skip its test. The lane is the only thing that
-        // knows what really rode along in the diff — a `data/**` artefact, a
-        // file under `convex/gre/`. So §3 must name the classifier, and the
-        // command it names must accept the flag it is invoked with.
+    it("§3 puts the test first, a mutation run on each new test, and no test on a cards-only diff (ADR 0191 §5, issue #12433)", () => {
+        // What a session owes is five things, and §3 holds the first three.
+        // The failure this guards: a §3 that grows a receipt back, or loses
+        // the tripwire — a hand-written test on a cards-only diff means an
+        // unexercised Op.
         const text = body();
         const impl = text.indexOf("## 3. Implement");
         const review = text.indexOf("## 4. Review");
@@ -367,26 +366,24 @@ describe("next-ticket consumes the planner (issue #2184, re-homed by ADR 0110)",
         expect(review).toBeGreaterThan(impl);
         const section = text.slice(impl, review);
 
-        expect(section).toMatch(/bun run check:lane --plan/);
-        expect(section).toMatch(/`cards`/);
-        expect(section).toMatch(/keyed on the LANE/);
-        // …and the short path's three exemptions are stated, not implied.
-        expect(section).toMatch(
-            /No hand-written test, no proof-of-failure, no bot or frontend seam walk/
-        );
-        // The tripwire: a test on a cards diff means an unexercised Op.
+        expect(section).toMatch(/Test first, and see it fail/);
+        expect(section).toMatch(/bun run proof --break/);
+        expect(section).toMatch(/no receipt is owed/);
+        expect(section).not.toMatch(/proof-receipt|check:ui|Preset scenario/);
         expect(section).toMatch(/unexercised Op/);
         expect(section).toMatch(/\/new-op/);
-
+        // The plan it names is a command that exists and takes the flag.
+        expect(section).toMatch(/bun run batch:gate --plan/);
         const pkg = JSON.parse(
             fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
         ) as { scripts: Record<string, string> };
-        expect(pkg.scripts["check:lane"]).toBeTruthy();
-        const laneSrc = fs.readFileSync(
-            path.join(REPO_ROOT, "scripts", "check-lane.ts"),
+        expect(pkg.scripts["batch:gate"]).toBeTruthy();
+        expect(pkg.scripts.proof).toBeTruthy();
+        const gateSrc = fs.readFileSync(
+            path.join(REPO_ROOT, "scripts", "check-gate.ts"),
             "utf8"
         );
-        expect(laneSrc).toContain('"--plan"');
+        expect(gateSrc).toContain('"--plan"');
     });
 
     it("§6 reports the handed-off PR, never a lane receipt (ADR 0136 §2, issues #3781, #5469)", () => {
@@ -467,22 +464,29 @@ describe("next-ticket consumes the planner (issue #2184, re-homed by ADR 0110)",
         expect(pointers.get("abort.md")).toMatch(/cannot land/);
     });
 
-    it("§5 runs no lane gate before the PR — `land` pays it once (ADR 0136 §1, issue #3779)", () => {
-        // The pre-PR `check:lane` certified a tree that never landed: at
-        // 2.5 PR/h the base moved during it, and `land` paid the lane again
-        // on the rebased tip anyway. A §5 that names `check:lane` ahead of
-        // the PR step is that gate coming back. §5 is the hand-off since
-        // issue #5469; the land-runner's `land` pays the lane.
+    it("§5 is a short PR, the hand-off and the wait for the gate on the PR head (ADR 0191 §5, issue #12433)", () => {
+        // The session waits for ITS gate — minutes, on its own head — and
+        // never for the batch. A §5 that asks the body for a receipt or a
+        // preset scenario, or that ends before the gate's verdict, is the
+        // old hand-off coming back.
         const text = body();
         const land = text.indexOf("## 5. Hand off");
         const report = text.indexOf("## 6. Report");
         expect(land).toBeGreaterThan(-1);
         expect(report).toBeGreaterThan(land);
         const section = text.slice(land, report);
-        const prStep = section.indexOf("- PR body:");
-        expect(prStep, "§5 no longer has its PR body step").toBeGreaterThan(-1);
-        expect(section.slice(0, prStep)).not.toMatch(/check:lane/);
-        expect(section).toMatch(/No pre-PR gate/);
+        expect(section).toMatch(/- PR body:/);
+        expect(section).toMatch(/A short PR/);
+        expect(section).toMatch(/bun run gate:wait <PR#>/);
+        expect(section.indexOf("bun run land:ready <PR#>")).toBeLessThan(
+            section.indexOf("bun run gate:wait <PR#>")
+        );
+        expect(section).toMatch(/Exit 75/);
+        expect(section).not.toMatch(/check:lane/);
+        const pkg = JSON.parse(
+            fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
+        ) as { scripts: Record<string, string> };
+        expect(pkg.scripts["gate:wait"]).toBeTruthy();
     });
 });
 

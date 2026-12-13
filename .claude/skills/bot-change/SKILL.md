@@ -230,9 +230,9 @@ No pre-PR lane gate (ADR 0136 §1). In order:
 - Iterating: `bunx vitest run <bot tests touched>`; trust a NEW one only green
   beside a neighbour file (`isolate: false`).
 - Before the PR, green: the bot tests the diff reaches (Bot globs:
-  `bunx vitest run --project bot-node --project bot-dom`; `check:lane --plan`
-  after issue #6149) and **`bun run test:blade`** — no `land` runs blade, an
-  `engine`-lane one no bot test (ADR 0154 §3).
+  `bunx vitest run --project bot-node --project bot-dom`; `batch:gate --plan`
+  lists the gate's) and **`bun run test:blade`** — the gate runs no blade,
+  Scheduled Health does (ADR 0191).
 - **A blade `moves` entry or a weight change runs `bun run bot:refit`
   locally** (issue #6690); `--check` names laggards. The PR never carries
   its output: base-owned (ADR 0157 Amendment II).
