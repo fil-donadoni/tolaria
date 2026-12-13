@@ -37,6 +37,14 @@ import { gh } from "./lib/gh";
 import { repairDispatchables, repairPicks } from "./lib/repair-dispatchables";
 import { primaryCheckout } from "./lib/primary-checkout";
 import { sanitizeHost } from "./lib/github-runner";
+import {
+    SLOTS_VARIABLE,
+    capsOf,
+    excessToStop,
+    parseOverrides,
+    parseSlotsSchedule,
+    slotsNow,
+} from "./lib/afk-slots";
 import { releaseEditArgs, CLAIM_LABEL } from "./lib/claim-labels";
 import { pick, type IssueProvenance, type JudgedClaim } from "./lib/picker";
 import {
@@ -375,6 +383,62 @@ function provenance(
     return out;
 }
 
+/** Passes allowed per host now (`afk:slots`, issue #12429): the schedule and
+ *  the override variable. Unreadable → the schedule alone, never a stall. */
+function hostCaps(): Record<string, number> {
+    let raw: string | null = process.env[SLOTS_VARIABLE] || null;
+    if (!raw) {
+        try {
+            raw = gh(["variable", "get", SLOTS_VARIABLE]).trim() || null;
+        } catch {
+            raw = null;
+        }
+    }
+    let doc: unknown = null;
+    try {
+        doc = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
+    } catch {
+        /* defaults */
+    }
+    return capsOf(
+        slotsNow(parseSlotsSchedule(doc), parseOverrides(raw), Date.now())
+    );
+}
+
+/** `--now` overrides (issue #12429): cancel the newest running passes on a
+ *  host beyond its override count. A drain override cancels nothing. */
+function stopExcessPasses(
+    slug: string,
+    passRuns: readonly WorkflowRun[]
+): void {
+    const now = Date.now();
+    const stop = parseOverrides(
+        process.env[SLOTS_VARIABLE] ?? safeVariable()
+    ).filter((o) => o.now && o.until > now);
+    for (const o of stop) {
+        const running = passRuns
+            .filter((r) => r.status === "in_progress")
+            .filter((r) => hostOfRun(slug, r.id) === o.host)
+            .map((r) => ({ id: r.id, startedAt: Date.parse(r.createdAt) }));
+        for (const r of excessToStop(running, o.slots)) {
+            try {
+                gh(["run", "cancel", String(r.id)]);
+                say(`--now override: cancelled pass run ${r.id}`);
+            } catch {
+                /* the next run retries */
+            }
+        }
+    }
+}
+
+function safeVariable(): string | null {
+    try {
+        return gh(["variable", "get", SLOTS_VARIABLE]).trim() || null;
+    } catch {
+        return null;
+    }
+}
+
 /** The host of a dead pass's last run, from the runner that ran its job. */
 function hostOfRun(slug: string, runId: number): string | null {
     try {
@@ -477,7 +541,8 @@ function repairsUnderHold(
             runners(slug),
             process.env.RUNNER_NAME ?? null,
             passRuns,
-            quarantined
+            quarantined,
+            hostCaps()
         );
         if (slots.free.length === 0) {
             say("repairs under hold: no free pass runner");
@@ -739,8 +804,10 @@ async function main(): Promise<void> {
         runnerRows ?? runners(slug),
         selfRunner,
         passRuns,
-        quarantined
+        quarantined,
+        hostCaps()
     );
+    if (!DRY_RUN) stopExcessPasses(slug, passRuns);
     if (slots.free.length === 0) {
         say("nothing to do: no free pass runner");
         summary([

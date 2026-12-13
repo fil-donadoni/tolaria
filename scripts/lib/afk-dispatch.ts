@@ -1253,7 +1253,11 @@ export function passSlots(
     runners: readonly RunnerRow[],
     selfName: string | null,
     passRuns: readonly WorkflowRun[],
-    quarantined: readonly string[] = []
+    quarantined: readonly string[] = [],
+    /** Passes allowed per host (`afk:slots`, issue #12429): a host named here
+     *  never runs more than its count, busy runners included; an unnamed host
+     *  is not capped. */
+    caps: Readonly<Record<string, number>> = {}
 ): Slots {
     const pass = runners.filter((r) => {
         if (!r.labels.includes(PASS_LABEL) || r.status !== "online")
@@ -1262,18 +1266,35 @@ export function passSlots(
         return host === null || !quarantined.includes(host);
     });
     const free: string[] = [];
+    const busyOn = new Map<string, number>();
     for (const r of pass) {
         const host = runnerHost(r);
         if (host === null) continue;
         if (!r.busy || r.name === selfName) free.push(host);
+        else busyOn.set(host, (busyOn.get(host) ?? 0) + 1);
     }
+    const room = new Map<string, number>();
+    const capped = free.filter((host) => {
+        if (!(host in caps)) return true;
+        const left = room.get(host) ?? caps[host] - (busyOn.get(host) ?? 0);
+        room.set(host, left - 1);
+        return left > 0;
+    });
+    free.splice(0, free.length, ...capped);
     const waiting = passRuns.filter(isWaiting).length;
     return {
         free: free.slice(0, Math.max(0, free.length - waiting)),
         online: [
             ...new Set(pass.map(runnerHost).filter((h) => h !== null)),
         ] as string[],
-        ...(quarantined.length > 0 ? { pinned: true } : {}),
+        // A capped host must be named by every dispatch: an unpinned
+        // `runs-on: pass` could land on its idle runner past the cap.
+        ...(quarantined.length > 0 ||
+        pass.some(
+            (r) => runnerHost(r) !== null && (runnerHost(r) as string) in caps
+        )
+            ? { pinned: true }
+            : {}),
     };
 }
 
