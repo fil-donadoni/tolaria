@@ -176,6 +176,14 @@ const STORED: Required<ScenarioSpec> = {
     // CR 601.3b — a curated row captured after Teferi, Time Raveler's +1
     // resolved. `preserved`, so this exercises the carry-through path.
     castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
+    // CR 610.3 (issue #12466) — an exile-and-return record, `preserved`: its
+    // objects cross-reference the card list.
+    exileHeld: [
+        {
+            source: { zone: "battlefield", name: "Psychatog", seat: "me" },
+            host: { zone: "exile", name: "Grizzly Bears", seat: "opp" },
+        },
+    ],
     // CR 611.2a / 613.4c (issue #3488) — a curated row captured after a pump
     // resolved: the spell has left, so nothing on the board could re-derive
     // this. `preserved`, and its affected names resolve against the assembled
