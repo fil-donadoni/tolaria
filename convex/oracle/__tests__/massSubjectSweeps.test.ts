@@ -111,6 +111,36 @@ const SIMOON_DEFINITION: CompiledDefinition = {
     targetRequirement: { type: "player", count: 1, controller: "opponent" },
 };
 
+const BLAZING_VOLLEY: OracleCard = {
+    oracleId: "3656338d-ca08-465b-b09a-d8d8d1196eec",
+    name: "Blazing Volley",
+    manaCost: "{R}",
+    typeLine: "Instant",
+    oracleText:
+        "Blazing Volley deals 1 damage to each creature your opponents control.",
+    layout: "normal",
+};
+
+const BLAZING_VOLLEY_DEFINITION: CompiledDefinition = {
+    name: "Blazing Volley",
+    types: ["Instant"],
+    manaCost: { R: 1 },
+    oracleText:
+        "Blazing Volley deals 1 damage to each creature your opponents control.",
+    effects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                controller: "opponent",
+            },
+            effects: [{ op: "dealDamage", amount: 1, to: { ref: "$each" } }],
+        },
+    ],
+};
+
 const EARTHQUAKE: OracleCard = {
     oracleId: "9a40614b-50a3-422c-849e-53c8b7d3d204",
     name: "Earthquake",
@@ -539,6 +569,32 @@ describe("mass subjects (issue #4557) — goldens", () => {
         expect(sortKeys(compiled(SIMOON))).toEqual(sortKeys(SIMOON_DEFINITION));
     });
 
+    // CR 109.5 + CR 120.3 — the opponents' battlefield, no announced player.
+    it("Blazing Volley: damage to 'each creature your opponents control'", () => {
+        expect(sortKeys(compiled(BLAZING_VOLLEY))).toEqual(
+            sortKeys(BLAZING_VOLLEY_DEFINITION)
+        );
+    });
+
+    it("Iroh's Demonstration: the same sweep as one mode of a modal sorcery", () => {
+        const definition = compiled(
+            oracleCard({
+                oracleId: "8dd2e73a-d1b4-4d26-857f-9eb8e384c8ff",
+                name: "Iroh's Demonstration",
+                manaCost: "{1}{R}",
+                typeLine: "Sorcery — Lesson",
+                oracleText:
+                    "Choose one —\n• Iroh's Demonstration deals 1 damage to each creature your opponents control.\n• Iroh's Demonstration deals 4 damage to target creature.",
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        expect(definition.modes).toHaveLength(2);
+        expect(sortKeys(definition.modes![0]!.effects)).toEqual(
+            sortKeys(BLAZING_VOLLEY_DEFINITION.effects)
+        );
+    });
+
     it("Earthquake: damage to 'each creature without flying and each player'", () => {
         expect(sortKeys(compiled(EARTHQUAKE))).toEqual(
             sortKeys(EARTHQUAKE_DEFINITION)
@@ -647,6 +703,14 @@ describe("mass subjects — refusals stay fail-closed", () => {
         [
             "an announced opponent's creatures joined to 'each player'",
             "Refusal Probe deals 1 damage to each creature target opponent controls and each player.",
+        ],
+        [
+            "the opponents' creatures joined to 'each player'",
+            "Refusal Probe deals 1 damage to each creature your opponents control and each player.",
+        ],
+        [
+            "a keyword requirement on the opponents' sweep",
+            "Refusal Probe deals 1 damage to each creature with flying your opponents control.",
         ],
         ["several colours on a sweep", "Destroy all white or black creatures."],
         ["stacked colours on a sweep", "Destroy all white black creatures."],
