@@ -34,7 +34,7 @@ import { removePermanentTo, resolveTopOfStack } from "../../state";
 import { CHARGE_COUNTER } from "../../../cards/abilities/station";
 import { normalizeScenarioSpec } from "../../../debugScenarioSpec";
 import { getCardByName } from "../../../cards";
-import type { GameState, StackItem } from "../../state";
+import type { CardInstanceState, GameState, StackItem } from "../../state";
 
 const SUPPLICANT = "Freyalise Supplicant";
 const DRAGON = "Shivan Dragon";
@@ -52,8 +52,8 @@ function seatsOf(state: GameState, botId: string): SeatOf {
 }
 
 /** A built state's cards carry the definition id only, never its name. */
-function isNamed(card: { card: { id: string } }, name: string): boolean {
-    return card.card.id === getCardByName(name).id;
+function isNamed(card: CardInstanceState, name: string): boolean {
+    return (card.card as { id?: string }).id === getCardByName(name).id;
 }
 
 function named(state: GameState, name: string) {
