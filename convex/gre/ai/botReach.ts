@@ -117,6 +117,7 @@ import { delayedPaymentLands } from "./botReachDelayedPayment";
 import { outsideGamePose } from "./botReachOutsideGame";
 import { costAlternativesPose } from "./botReachCostAlternatives";
 import { handRefillSpell } from "./botReachHandRefill";
+import { looksIntoHand } from "./botReachLookIntoHand";
 import { targetDiscardSpell } from "./botReachTargetDiscard";
 import { targetLibraryPose } from "./botReachTargetLibrary";
 import { discardsFromEachPlayer } from "./botReachEachPlayerDiscard";
@@ -1230,7 +1231,11 @@ export function botReachSpec(
             count: LIBRARY_FILLER,
         });
     cards.push(...targetLibrary.cards);
-    if (drawsForHolder(def) || handRefillSpell(def))
+    if (
+        drawsForHolder(def) ||
+        handRefillSpell(def) ||
+        looksIntoHand(def, DRAWN_SPELL)
+    )
         cards.push({
             name: DRAWN_SPELL,
             owner: "me",
