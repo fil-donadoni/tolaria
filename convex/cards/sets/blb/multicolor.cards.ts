@@ -16,7 +16,7 @@ import { OTTER_TOKEN } from "../../sharedTokens";
 // spell you cast" (CR 601.2i); `counters` with `counter: "loyalty"` writes the
 // field every `−N` cost and the 0-loyalty SBA read (CR 306.5b, 704.5i).
 // +1 — the shared Otter token (`sharedTokens.ts`), prowess on the spec.
-// −3 — the standard looter template: draw three (CR 121.6), then a
+// −3 — the standard looter template: draw three, then a
 // `choose-hand-card` pick of two and a `discard` (CR 701.9); the interpreter
 // runs each Op once, so the draw never repeats when the pick suspends.
 // −10 — draw three, then the `emblem` Op naming the registered emblem
