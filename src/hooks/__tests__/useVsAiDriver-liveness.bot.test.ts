@@ -1959,7 +1959,7 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
     });
 
     it("a page that leaves with the Bot's move already sent says so — the version that move saves is never rendered (issue #12564)", async () => {
-        // CR 117 — the Bot holds priority at seq 5 and passes; the server
+        // The Bot holds priority at seq 5 and passes; the server
         // saves 6, but the page goes away before 6 arrives.
         stubDecideNone = false;
         publish(priorityBoard(), 5);
@@ -1979,7 +1979,7 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
 
     it("a version reported before its driver moved on it is reported again once the move is under way (issue #12564)", async () => {
         try {
-            // CR 305.2 — a land window, so the decision goes to the Brain,
+            // A land window, so the decision goes to the Brain,
             // whose consult on 5 is held open.
             deferConsult = true;
             landWindow(5);

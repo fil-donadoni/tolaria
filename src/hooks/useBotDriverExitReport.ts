@@ -20,7 +20,9 @@
 // and an exit at an older version says nothing to the deadline — except the
 // one its own move saves: a report made with the Bot's move on that version
 // under way (consulting or submitted) carries `botMoved`, since the page can
-// be suspended before the version that move saves ever arrives. Known limits:
+// be suspended before the version that move saves ever arrives (the flag
+// rides the next render: a hidden page suspended between a move's start and
+// its settle keeps the unflagged report). Known limits:
 // a player who comes back to the SAME version and finds the driver dead gets
 // the advance unreported; and with the same game open in two tabs, the hidden
 // one reports every owed version, so a driver dying in the VISIBLE tab is

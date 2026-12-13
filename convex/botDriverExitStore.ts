@@ -29,13 +29,15 @@
 //
 // The driver's own move from the version it left covers the next one too
 // (`botMoved`). A page that goes away with the Bot's move under way reports
-// the version it last RENDERED, while the move it has sent or still sends saves
-// `seq + 1`, a version no client looked at: a suspended page (a phone's app
-// switch) never receives it, so never reports it, and a Bot owed again there
-// is the same player gone, not a dead driver. One version only: every save
-// is `seq + 1`, and any later version is one a live page would have rendered
-// and reported itself. Same cost as the carry: a player back on `seq + 1` to
-// a dead driver goes unreported.
+// the version it last RENDERED, while that move saves `seq + 1`, a version
+// the page never reports: a suspended page (a phone's app switch) never
+// receives it. A Bot owed again there is the same player gone, not a dead
+// driver. The rule reads only "a version this page never reported", not who
+// saved it: anything else saving `seq + 1` is the server's own advance (which
+// carries and drops the flag) or a player who is back. One version only:
+// every save is `seq + 1`, and any later version is one a live page would
+// have rendered and reported itself. Same cost as the carry: a player back on
+// `seq + 1` to a dead driver goes unreported.
 //
 // ONE row per game, patched in place; no consent-gated payload (the seq and a
 // timestamp, both the server's own coordinates). Deleted with its game by
