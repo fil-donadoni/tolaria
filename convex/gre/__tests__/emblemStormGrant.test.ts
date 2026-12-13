@@ -16,6 +16,8 @@ import { RAL_CRACKLING_WIT_EMBLEM_ID } from "../../cards/emblems";
 const grizzlyBears = () =>
     getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
+const brainFreeze = () => getDefinition("59a43ef5-08f0-44fc-802d-b6cfd56b7d1f");
+
 function emblem(ownerId: string, n = 1) {
     return {
         id: `emblem-${ownerId}-${n}`,
@@ -68,9 +70,13 @@ describe("emblem-granted storm (CR 702.40, 114.4)", () => {
         // First cast: storm count 0 still triggers (CR 702.40a); second: 1.
         expect(triggers.map((t) => t.castCopiesRemaining)).toEqual([0, 1]);
         resolveTopOfStack(state);
+        // The top trigger (the second bolt's, count 1) resolves into ONE copy.
         expect(
-            state.stack.filter((s) => s.card?.id === lightningBolt().id).length
-        ).toBeGreaterThan(2);
+            state.stack.filter(
+                (s) =>
+                    !s.triggeredAbilityId && s.card?.id === lightningBolt().id
+            )
+        ).toHaveLength(3);
     });
 
     it("does not reach the opponent's spells, nor a creature spell", () => {
@@ -90,6 +96,17 @@ describe("emblem-granted storm (CR 702.40, 114.4)", () => {
         emitSpellCastEvent(
             state,
             pushSpell(state, lightningBolt().id, "p1", [
+                { type: "player", id: "p2" },
+            ])
+        );
+        expect(stormTriggers(state)).toHaveLength(2);
+    });
+
+    it("a printed-storm spell with the emblem out triggers twice (CR 702.40b)", () => {
+        const state = setup([emblem("p1")]);
+        emitSpellCastEvent(
+            state,
+            pushSpell(state, brainFreeze().id, "p1", [
                 { type: "player", id: "p2" },
             ])
         );
