@@ -1355,6 +1355,26 @@ the worst case is one extra pass queued for a runner, never a double claim.
 The log and summary print counts and issue numbers only — no host names on a
 public log.
 
+**Passes per machine (issue #12429, ADR 0191 §8).** A host never runs more
+passes than its count, busy runners included: `tolaria.config.json`
+`afkSlots` is the schedule (the MacBook one by day and three at night, from
+08:00 / 22:00 Europe/Rome; the second machine three always), and one command
+overrides it:
+
+```bash
+bun run afk:slots                          # schedule, override, when it ends
+bun run afk:slots macbook 0 --for 3h       # no passes on the MacBook for 3 h
+bun run afk:slots macbook 2 --until 23:30  # until the next 23:30 Rome
+bun run afk:slots macbook 0 --for 3h --now # also cancel the excess running passes
+```
+
+The override is the repository variable `AFK_SLOTS_OVERRIDE` (one entry per
+host, so an override for one host leaves the other's count unchanged), read by
+every machine's dispatcher; it ends by itself and an expired one is ignored
+and printed as expired. Without `--now` running passes drain; with it the
+dispatcher cancels the newest excess ones. Default duration: 3 h. An unreadable
+variable falls back to the schedule.
+
 **What it picks** — through the picker (`scripts/lib/picker.ts`, the
 `queue:plan` order and admission, [trusted authors](#g-trusted-authors) only,
 HITL excluded):

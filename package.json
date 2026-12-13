@@ -9,6 +9,7 @@
     "scripts": {
         "afk:dispatch": "bun scripts/afk-dispatch.ts",
         "afk:pass": "bun scripts/afk-pass.ts",
+        "afk:slots": "bun scripts/afk-slots.ts",
         "agents:build": "bun scripts/build-agents-md.ts",
         "ai:allowlist": "bun scripts/ai-effects-allowlist.ts",
         "build": "bun run catalogue:ensure && bun run tsc -b --builders 5 && vite build",

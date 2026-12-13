@@ -11,6 +11,15 @@
         "idleHours": 4,
         "zombieResumes": 3
     },
+    "afkSlots": {
+        "timeZone": "Europe/Rome",
+        "dayFrom": "08:00",
+        "nightFrom": "22:00",
+        "hosts": {
+            "macbook": { "day": 1, "night": 3 },
+            "huawei": { "day": 3, "night": 3 }
+        }
+    },
     "laneSentinels": {
         "capS": 5,
         "windowDays": 30
