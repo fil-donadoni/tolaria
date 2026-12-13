@@ -422,7 +422,13 @@ describe("health:report reads a recorded health log (issue #12428)", () => {
 
     let dir: string | null = null;
     afterEach(() => {
-        if (dir) rmSync(dir, { recursive: true, force: true });
+        if (dir)
+            rmSync(dir, {
+                recursive: true,
+                force: true,
+                maxRetries: 10,
+                retryDelay: 100,
+            });
         dir = null;
     });
 
