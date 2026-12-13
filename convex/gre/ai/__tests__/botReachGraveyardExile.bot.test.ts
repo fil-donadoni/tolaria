@@ -66,6 +66,10 @@ describe("graveyardExilePose", () => {
         expect(graveyardExilePose(EXILE_OWN_GRAVEYARD)).toEqual([]);
     });
 
+    it("poses nothing for a reanimation that exiles the creatures it bound", () => {
+        expect(graveyardExilePose(getCardByName("Living Death")!)).toEqual([]);
+    });
+
     it("poses nothing for a spell that leaves graveyards alone", () => {
         expect(graveyardExilePose(getCardByName("Lightning Bolt")!)).toEqual(
             []

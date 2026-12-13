@@ -94,6 +94,7 @@ function exilesOtherGraveyard(node: unknown): boolean {
     if (
         rec.op === "moveZone" &&
         rec.to === "exile" &&
+        rec.player !== undefined &&
         rec.player !== "controller"
     ) {
         const from = rec.fromZones;
