@@ -325,6 +325,15 @@ describe("zone-change riders and linked exile lower (issue #12466)", () => {
         );
     });
 
+    it("a spec naming no exile-and-return record rebuilds none, even over a loaded game that holds one (CR 610.3)", () => {
+        const { state, botId } = linkedExileBoard();
+        const { spec } = specFromState(state, { mySeatId: botId });
+        delete spec.exileHeld;
+        expect(state.exileHeld).toHaveLength(1);
+        const rebuilt = buildStateFromScenario(state, spec);
+        expect(rebuilt.exileHeld).toBeUndefined();
+    });
+
     it("a new turn clears the turn-scoped rider and keeps what lasts as long as the object (CR 514.2)", () => {
         const card: ScenarioCard = {
             name: VALGAVOTH,
