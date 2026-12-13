@@ -1135,7 +1135,7 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
     // CR 701.22a scry / CR 701.29a fateseal — the selection is worth what it
     // is to whoever DECIDES the order, so an opponent reordering the caster's
     // library takes away exactly what the caster reordering theirs gives.
-    describe("scryReorder (CR 701.22a / 701.29a) — signed by who decides", () => {
+    describe("scryReorder (scry CR 701.22a / fateseal CR 701.29a) — signed by who decides", () => {
         const scry: EffectOp = {
             op: "scryReorder",
             player: "controller",
