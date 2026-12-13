@@ -10346,6 +10346,29 @@ const OP_ASSERTORS: AssertorTable = {
                 },
             };
         }
+        // CR 603.2 / 611.2a — the INDEFINITE triggered grant (`grantedTriggeredId`)
+        // lands as an entry on the target's `grantedTriggeredAbilities`.
+        if (op.grantedTriggeredId !== undefined) {
+            const templateId = op.grantedTriggeredId;
+            return {
+                label: `grant triggered ability "${templateId}" to permanent ${permId}`,
+                check: (post) => {
+                    const perm = post.players
+                        .flatMap((p) => p.battlefield)
+                        .find((c) => c.id === permId);
+                    const has =
+                        perm?.grantedTriggeredAbilities?.some(
+                            (g) => g.abilityId === templateId
+                        ) === true;
+                    return {
+                        ok: has,
+                        detail: has
+                            ? `has granted trigger "${templateId}"`
+                            : `missing granted trigger "${templateId}"`,
+                    };
+                },
+            };
+        }
         if (op.ability === undefined) return null;
         const ability = op.ability;
         return {
@@ -11033,6 +11056,42 @@ function flattenSacrificeGates(
     });
 }
 
+/**
+ * "If this land isn't a creature, <body>" (CR 608.2c — the instruction reads
+ * the permanent as it is when the ability resolves): a top-level `if` whose
+ * predicate asks whether `$source` lacks a card type (`objectMatchesFilter`
+ * over `$source` with only `excludeType`) and which has no `else`. The canned
+ * scenario seeds the source with the host's own type line
+ * (`SmokeSourceSpec.types`), so the predicate is decided by what the card is
+ * printed as: when that line lacks every excluded type the gate always holds
+ * and is replaced by its `then` body. The sweep still runs the ORIGINAL
+ * script, so the interpreter's own `if` takes the branch the body's
+ * assertions describe. Any other `if` is left for the ordinary analysis to
+ * skip.
+ */
+function flattenSourceKindGates(
+    effects: readonly EffectOp[],
+    host: SmokeHost
+): readonly EffectOp[] {
+    if (host.site !== "ability" || !host.source.onBattlefieldAtResolution)
+        return effects;
+    const types: readonly string[] = host.source.types;
+    return effects.flatMap((op) => {
+        if (op.op !== "if" || op.else !== undefined) return [op];
+        const p = op.predicate;
+        if (
+            !("objectMatchesFilter" in p) ||
+            !holdsOnlyKeys(p, ["objectMatchesFilter", "filter"]) ||
+            !isSourceRef(p.objectMatchesFilter) ||
+            !holdsOnlyKeys(p.filter, ["excludeType"]) ||
+            p.filter.excludeType === undefined
+        )
+            return [op];
+        const excluded = [p.filter.excludeType].flat();
+        return excluded.some((t) => types.includes(t)) ? [op] : op.then;
+    });
+}
+
 function planWith(
     authored: readonly EffectOp[],
     host: SmokeHost,
@@ -11054,10 +11113,12 @@ function planWith(
     // The Ops analysed and asserted: the authored script with every
     // "if you do" gate over a source sacrifice replaced by its body.
     const sacrificed = soleSourceSacrifice(authored);
-    const effects =
+    const effects = flattenSourceKindGates(
         sacrificed === null
             ? authored
-            : flattenSacrificeGates(authored, sacrificed);
+            : flattenSacrificeGates(authored, sacrificed),
+        host
+    );
     const req = emptyRequirements(
         host,
         slotZone,

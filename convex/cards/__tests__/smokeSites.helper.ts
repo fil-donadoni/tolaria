@@ -26,6 +26,29 @@ import {
  *  on is a non-creature Equipment on the battlefield (CR 301.5c), which is
  *  what the planner seeds. */
 function grantTemplateHost(effects: EffectOp[] | undefined): SmokeHost {
+    // CR 208.1 — only a creature has power and toughness, and `pump`'s
+    // primitive refuses any other permanent, so the one grantee a script made
+    // only of `$source` pumps can act on is a creature on the battlefield
+    // (Great Hall of the Biblioplex's granted "this creature gets +1/+0").
+    const pumpsSource =
+        effects !== undefined &&
+        effects.length > 0 &&
+        effects.every(
+            (op) =>
+                op.op === "pump" &&
+                "ref" in op.target &&
+                op.target.ref === "$source"
+        );
+    if (pumpsSource)
+        return Object.freeze({
+            site: "ability" as const,
+            source: {
+                types: ["Creature" as const],
+                subtypes: [],
+                onBattlefieldAtResolution: true,
+            },
+            xAnnounced: false,
+        });
     const attachesSource =
         effects !== undefined &&
         effects.length > 0 &&
@@ -142,7 +165,7 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
             })),
             ...(card.triggeredGrantTemplates ?? []).map((ability) => ({
                 ability,
-                host: GRANTED_ABILITY_HOST,
+                host: grantTemplateHost(ability.effects),
             })),
         ];
         for (const { ability, host } of own) {
