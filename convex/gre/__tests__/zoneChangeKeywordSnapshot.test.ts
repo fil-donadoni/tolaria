@@ -461,6 +461,12 @@ describe('"this creature or another … with flying": the source is exempt from 
         expect(fired(state)).toBe(1);
     });
 
+    it("an opponent's creature with flying entering does NOT fire (scope gates before the exemption)", () => {
+        const state = boardWith([OR_SELF_WATCHER]);
+        createTokenPermanents(state, FLYER_TOKEN, "p2", 1);
+        expect(fired(state)).toBe(0);
+    });
+
     it("the source's own death fires though it had no flying", () => {
         const state = boardWith([OR_SELF_WATCHER]);
         removePermanentTo(state, "p1-0", "graveyard");
