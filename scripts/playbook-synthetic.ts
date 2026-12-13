@@ -38,7 +38,6 @@ import {
     writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { PRESET_DECKS } from "../convex/deckPresets";
 import { JUDGE_PROMPT_VERSION } from "../convex/gre/ai/verdicts/judgePosition";
 import { isInsideCheckout } from "./lib/playbook-export";
 import {
@@ -68,21 +67,9 @@ import {
     type LowerSummary,
     type SampledRow,
 } from "./lib/playbook-synthetic";
-import {
-    VINTAGE_CUBE_DECKS,
-    planOfDeck,
-    seatNamedDeck,
-    type SeatedDeck,
-} from "./lib/playbook-synthetic-decks";
+import { type SeatedDeck } from "./lib/playbook-synthetic-decks";
+import { syntheticPopulation } from "./lib/playbook-synthetic-population";
 import { parsePlaybookSyntheticArgs } from "./lib/playbook-synthetic-args";
-import { isFullyPlayable } from "./lib/tier1-decks";
-import { parseLockfile } from "./lib/oracle-lockfile";
-import { poolOracleIds } from "./oracle-compile";
-import {
-    PRESET_SOURCES,
-    resolveListName,
-    sourcedDecks,
-} from "./seed-preset-deck";
 import { claudeCliModel } from "./lib/verdict-judge-model";
 import { readGuidanceMap } from "./lib/verdict-judge";
 import {
@@ -116,55 +103,6 @@ function readJsonLines<T>(path: string): T[] {
         .split("\n")
         .filter((l) => l.trim().length > 0)
         .map((l) => JSON.parse(l) as T);
-}
-
-/** The population: every in-code preset, every fully playable list of the
- *  Preset Deck sweep, and the `[VC]` lists. */
-function population(root: string): { decks: SeatedDeck[]; left: string[] } {
-    const resolveName = (name: string) => {
-        const def = resolveListName(name);
-        return def ? { id: def.id, name: def.name } : null;
-    };
-    const decks: SeatedDeck[] = PRESET_DECKS.map((p) => ({
-        id: p.presetId,
-        name: p.name,
-        pool: "classic",
-        format: p.format,
-        plan: planOfDeck(p.presetId),
-        cards: p.cards.map((c) => ({ cardId: c.cardId, cardName: c.cardName })),
-    }));
-    const left: string[] = [];
-    const lock = parseLockfile(
-        readFileSync(join(root, "data", "oracle-compiled.json"), "utf8")
-    );
-    const files = PRESET_SOURCES.map((source) => ({
-        source,
-        file: source.read(root),
-    }));
-    for (const sourced of sourcedDecks(files, lock, poolOracleIds())) {
-        if (sourced.refusal || !isFullyPlayable(sourced.playability)) {
-            left.push(`${sourced.deck.slug} (not fully playable)`);
-            continue;
-        }
-        const seated = seatNamedDeck(
-            {
-                id: sourced.deck.slug,
-                name: sourced.deck.name,
-                pool: sourced.source.format,
-                entries: [...sourced.deck.main],
-            },
-            sourced.source.format,
-            resolveName
-        );
-        if ("deck" in seated) decks.push(seated.deck);
-        else left.push(`${sourced.deck.slug}: ${seated.unresolved.join(", ")}`);
-    }
-    for (const vc of VINTAGE_CUBE_DECKS) {
-        const seated = seatNamedDeck(vc, "freeform", resolveName);
-        if ("deck" in seated) decks.push(seated.deck);
-        else left.push(`${vc.id}: ${seated.unresolved.join(", ")}`);
-    }
-    return { decks, left };
 }
 
 const WORKER = "scripts/playbook-synthetic-worker.ts";
@@ -375,7 +313,7 @@ function planOpeningHands(
     run: string,
     args: ReturnType<typeof parsePlaybookSyntheticArgs>
 ): void {
-    const { decks } = population(root);
+    const { decks } = syntheticPopulation(root);
     const deck = decks.find((d) => d.id === args.deck);
     if (!deck) {
         throw new Error(
@@ -472,7 +410,7 @@ async function runPaired(
     ]) {
         if (!existsSync(file)) throw new Error(`${flag} ${file}: no such file`);
     }
-    const { decks, left } = population(root);
+    const { decks, left } = syntheticPopulation(root);
     const focus = focusDeck(decks, left, args.focus) as SeatedDeck;
     const games = planFocusedGames(focus, decks, {
         games: args.games,
@@ -672,7 +610,7 @@ async function main(): Promise<void> {
 
     if (args.command === "sample") {
         assertMoveKinds(args.kinds);
-        const { decks, left } = population(root);
+        const { decks, left } = syntheticPopulation(root);
         const focus = focusDeck(decks, left, args.focus);
         const planFor = (games: number) =>
             focus

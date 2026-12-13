@@ -289,6 +289,35 @@ bun run playbook:exam-export -- --out ~/playbook-runs/exam.jsonl \
 - **Outside the checkout.** The output path is refused inside it. Without
   `--out` the file goes to the system temp directory. Never commit it.
 
+The third deck-identity variant reads a fingerprint computed from each
+decklist. `playbook:deck-fingerprint` writes one row per deck:
+
+```bash
+bun run playbook:deck-fingerprint -- --out ~/playbook-runs/deck-fingerprints.jsonl
+bun run playbook:deck-fingerprint -- --deck <deck id>[,…] --out <rows.jsonl>
+```
+
+- **The decks** are the population `playbook:synthetic` plays (§ The rules it
+  keeps), so every deck an entry names has a row. `--deck` takes some of
+  them. An id outside the population is refused by name, and so is a deck the
+  population left out, with the reason.
+- **A row** is `deckId`, `list` (`[card name, copies]`, sorted by name) and
+  `columns`, the non-zero columns sorted by name. The columns are the Generated
+  Vector read on one position: the seat holds its whole list in hand, and its
+  Deck Knowledge is that list. A column is named `deck.` plus the vector's
+  name without its zone and side, so `op.dealDamage.spell.hand.self` becomes
+  `deck.op.dealDamage.spell`.
+- **What the columns hold.** The card columns are Ops by carrier, keywords,
+  types, mana symbols, mana value and activation-cost legs, each summed over
+  the list. `deck.cards` is the list's size. The `deck.need.*` columns are the
+  Deck Needs measures as the engine reads them today: the requirements the
+  list states, how far each one is with every piece in hand, and the searches
+  the list holds. No card is left unseen in the library, so the measures of
+  what a search could fetch are zero. No column is written by hand.
+- **One list, one row.** The same list gives byte-identical rows, whatever
+  order its cards come in. The lists are public, so a row holds nothing of
+  the Playbook. Without `--out` the file goes to the system temp directory.
+
 ## Revising a guidance text from the owner's rulings
 
 How a ruled sample turns into a better [guidance text](#g-guidance-text),
