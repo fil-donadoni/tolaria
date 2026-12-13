@@ -1111,6 +1111,13 @@ function projectGraveyardCard(
     // label it differently later, though both currently render the same
     // "Cast" affordance.
     if (isOwnGraveyard && card.castableFromGraveyardBy === player.id) {
+        // CR 305.1 / 305.9 — a LAND under a land-inclusive per-card grant
+        // ("you may PLAY that card", `hasGraveyardLandPlayGrant`) is PLAYED,
+        // never cast: no `castKind`, so the client renders the graveyard
+        // land Play affordance, gated by the same `legalActions`.
+        if (card.types.includes("Land")) {
+            return { ...slim, legalActions: legalActionsFor() };
+        }
         return {
             ...slim,
             legalActions: legalActionsFor(),

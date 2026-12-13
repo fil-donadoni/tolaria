@@ -19161,6 +19161,12 @@ export function buildSpellContext(
                  *  `withoutPayingManaCost` — a grant can carry either, both or
                  *  neither. */
                 exilesOnResolve?: boolean;
+                /** CR 305.1 / 116.2a — the grant says "PLAY that card", so a
+                 *  LAND under it may be played from the graveyard (Tablet of
+                 *  Discovery: "Mill a card. You may play that card this
+                 *  turn."), stamping {@link
+                 *  CardInstanceState.castableFromGraveyardIncludesLand}. */
+                includesLand?: boolean;
             }
         ): void {
             // CR 601.3 / 118.9 (issue #1344) — mark a card in
@@ -19174,10 +19180,13 @@ export function buildSpellContext(
             // CR 116.2a — a LAND is PLAYED, never CAST; a "cast" permission is
             // inherently meaningless for one (also the explicit Malcolm
             // ruling: "You may not play land cards discarded with Malcolm,
-            // Alluring Scoundrel's last ability"). No-op for a land — general
-            // to the primitive, not special-cased per card, mirroring how the
-            // exile primitive's land-play companion (`applyPlayLandFromExile`)
-            // is a SEPARATE mechanism this Op deliberately doesn't grow.
+            // Alluring Scoundrel's last ability"). No-op for a land under a
+            // cast-only grant. A grant whose Oracle text says "PLAY that
+            // card" (`includesLand`, Tablet of Discovery) also licenses
+            // playing it as a land (CR 305.1 / 116.2a — the special action
+            // from the zone it is in), stamped
+            // `castableFromGraveyardIncludesLand`, the graveyard twin of the
+            // exile primitive's `castableFromExileIncludesLand`.
             //
             // CR 514.2 / 608.2g — `window` picks the expiry semantics, same
             // shape as the exile primitive:
@@ -19192,8 +19201,14 @@ export function buildSpellContext(
             //     above.
             const owner = getPlayer(state, playerId);
             const card = owner.graveyard.find((c) => c.id === cardInstanceId);
-            if (!card || card.types.includes("Land")) return;
+            if (!card) return;
+            if (card.types.includes("Land") && !opts?.includesLand) return;
             card.castableFromGraveyardBy = playerId;
+            if (opts?.includesLand) {
+                card.castableFromGraveyardIncludesLand = true;
+            } else {
+                delete card.castableFromGraveyardIncludesLand;
+            }
             if (window === "this-turn") {
                 card.castableFromGraveyardUntilTurn = state.turn;
             } else if (window === "until-next-end-step") {
@@ -26382,6 +26397,7 @@ export function removeFromZone(
     // marker, mirroring the exile grant's cleanup above.
     delete card.castableFromGraveyardBy;
     delete card.castableFromGraveyardUntilTurn;
+    delete card.castableFromGraveyardIncludesLand;
     delete card.castFromGraveyardWithoutPayingManaCost;
     delete card.castFromGraveyardExilesOnResolve;
     // CR 122.1 / 400.7 — a card put onto the stack is a NEW object with no
