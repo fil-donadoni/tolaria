@@ -507,6 +507,14 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // CR 603.3d — a fact about the declared stack, captured with it.
     triggerTargetAnnouncement:
         "a target announcement belongs to a captured stack's trigger — captured with that stack, never generated",
+    // Issue #12463 — the turn-history ledgers have to cohere with the turn
+    // that produced them the way `restrictedMana` coheres with its sources:
+    // a colour list per spell cast, a per-type split of the cast total, an
+    // expend tally that must match the mana those spells cost. A model handed
+    // them would invent histories no sequence of plays could leave; the
+    // per-type record is also a keyed record structured output cannot type.
+    turnHistory:
+        "a turn's history must cohere with the plays that made it — captured, never generated",
 } as const satisfies Partial<Record<keyof ScenarioSpec, string>>;
 
 /** Signature of the injected LLM call: given a system prompt and the user's

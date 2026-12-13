@@ -131,6 +131,9 @@ export const PER_TURN_SPEC_KEYS = [
     "landfall",
     "extraLandDropsThisTurn",
     "cannotPlayLandsThisTurn",
+    // Issue #12463 — the turn-history ledgers; its speed stamp names the
+    // ended turn, which no later turn's check can equal (CR 702.179d).
+    "turnHistory",
 ] as const satisfies readonly (keyof ScenarioSpec)[];
 
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
@@ -187,6 +190,9 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         delete card.abilityResolutions;
         // CR 606.3 — the loyalty allowance is per turn too.
         delete card.loyaltyActivations;
+        // CR 302.6 — the control-change break ledger resets as a turn
+        // begins: the new turn's controller has held it since then.
+        delete card.controlChangedThisTurn;
     }
 }
 

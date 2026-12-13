@@ -164,6 +164,11 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // scalar input kind here has the shape of. Hand-written in a preset or
     // captured (`specFromState`), and carried through untouched by an edit.
     outsideGame: "preserved",
+    // Issue #12463 — the per-turn history ledgers: a nested per-seat block
+    // holding a colour list per spell and a per-type record, which no input
+    // kind here has the shape of. Captured (`specFromState`) or hand-written,
+    // and carried through untouched by an edit, like `restrictedMana`.
+    turnHistory: "preserved",
 } as const satisfies Record<keyof ScenarioSpec, ScenarioSpecFieldOwner>;
 
 /** The spec keys the form cannot edit — derived from the table above, never

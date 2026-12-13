@@ -28,6 +28,7 @@ import {
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
+    scenarioTurnHistoryValidator,
 } from "./debugScenarioSpec";
 import {
     type CardInstanceState,
@@ -16024,6 +16025,9 @@ export const debugSetupScenario = mutation({
                 // CR 608.2n / 701.6a — a cast spell's graveyard record; see
                 // `scenarioCardValidator`.
                 castSpellInGraveyard: v.optional(v.boolean()),
+                // CR 302.6 / 400.7 — the control-change break ledger's
+                // entry; see `scenarioCardValidator`.
+                controlChangedThisTurn: v.optional(v.boolean()),
                 // CR 702.74a — the evoked permanent's marker; see
                 // `scenarioCardValidator`.
                 evoked: v.optional(v.boolean()),
@@ -16270,6 +16274,9 @@ export const debugSetupScenario = mutation({
                 opp: v.optional(v.boolean()),
             })
         ),
+        /** Issue #12463 — the per-turn history ledgers; see
+         *  `scenarioSpecValidator`. */
+        turnHistory: v.optional(scenarioTurnHistoryValidator),
         /** CR 102.1 / 117.1 / 117.4 (issue #3454) — the turn holder, the
          *  priority holder and the passes already banked. `activePlayer:
          *  "opp"` with `priority: "me"` places an instant-speed decision on
