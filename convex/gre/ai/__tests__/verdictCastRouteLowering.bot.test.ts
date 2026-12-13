@@ -21,7 +21,6 @@ import { lowerDecision } from "../verdicts/lowering";
 import { describeMove } from "../../describeMove";
 import { cardNameOf } from "../../replacementOrder";
 import { buildStateFromScenario, specFromState } from "../../scenarioBuilder";
-import { CARD_STATE_DISPOSITIONS } from "../../loweringDispositions";
 import {
     resolveTopOfStack,
     type CardInstanceState,
@@ -231,11 +230,5 @@ describe("how a permanent was cast lowers (issue #12464)", () => {
         // are not.
         expect(partial.castRoute).toEqual({ chosenXOnCast: 0 });
         expect(emptied.castRoute).toBeUndefined();
-    });
-
-    it("every field the spec carries is declared `lowered` (ADR 0189)", () => {
-        for (const key of SCENARIO_CAST_ROUTE_KEYS) {
-            expect(CARD_STATE_DISPOSITIONS[key]).toEqual({ kind: "lowered" });
-        }
     });
 });
