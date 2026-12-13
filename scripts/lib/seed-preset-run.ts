@@ -282,13 +282,24 @@ export function readPresetSeedDigest(target: SeedTarget): {
         {}
     );
     if (res.error !== undefined) return { digest: undefined, error: res.error };
+    return parsePresetSeedDigest(res.stdout ?? "");
+}
+
+/**
+ * `convex run`'s stdout for `decks:presetSeedDigest`. The CLI prints nothing
+ * for a `null` result, so empty output is "never recorded" (a fresh
+ * deployment), never an unreadable answer.
+ */
+export function parsePresetSeedDigest(stdout: string): {
+    digest: string | null | undefined;
+    error?: string;
+} {
+    if (stdout.trim() === "") return { digest: null };
     try {
-        const parsed = JSON.parse(res.stdout ?? "") as unknown;
-        return {
-            digest: typeof parsed === "string" ? parsed : null,
-        };
+        const parsed = JSON.parse(stdout) as unknown;
+        return { digest: typeof parsed === "string" ? parsed : null };
     } catch {
-        return { digest: undefined, error: `unreadable: ${res.stdout}` };
+        return { digest: undefined, error: `unreadable: ${stdout}` };
     }
 }
 

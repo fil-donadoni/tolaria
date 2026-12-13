@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { readFileSync } from "node:fs";
 import {
     DEPLOY_KEY_ENV_VARS,
+    parsePresetSeedDigest,
     presetSeedOwed,
     presetSetDigest,
     resolveSeedTarget,
@@ -220,6 +221,12 @@ describe("presetSeedOwed — seed only when a preset changed (issue #12432)", ()
         expect(presetSeedOwed(digest, presetSetDigest(set.slice(0, 1)))).toBe(
             true
         );
+    });
+
+    it("reads the CLI's empty output for a null result as never recorded", () => {
+        expect(parsePresetSeedDigest("")).toEqual({ digest: null });
+        expect(parsePresetSeedDigest('"abc"\n')).toEqual({ digest: "abc" });
+        expect(parsePresetSeedDigest("garbage").digest).toBeUndefined();
     });
 
     it("owes a seed when nothing was recorded or the read failed", () => {
