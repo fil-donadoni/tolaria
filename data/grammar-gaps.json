@@ -636,6 +636,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery target:player › scryReorder",
+            "issue": 12526
+        },
+        {
+            "kind": "bot",
             "key": "never-chosen › Sorcery › (no Ops)",
             "issue": 4831
         },
@@ -758,6 +763,11 @@
             "kind": "bot",
             "key": "never-chosen › Sorcery › moveZone",
             "issue": 11816
+        },
+        {
+            "kind": "bot",
+            "key": "never-chosen › Sorcery › scryReorder",
+            "issue": 12527
         },
         {
             "kind": "bot",
