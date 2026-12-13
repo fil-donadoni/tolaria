@@ -725,17 +725,6 @@ export function useVsAiDriver(
             }),
         []
     );
-    // The player LEAVING the board while the Bot is owed — navigation, a game
-    // swap, a closed or hidden tab: the server deadline advances that window
-    // either way, and files no Bot fault for a version the player left
-    // (`useBotDriverExitReport`). The owed version is the tick's (`null` when
-    // the Bot is not owed, or no tick row yet).
-    useBotDriverExitReport(
-        gameId,
-        botId,
-        botOwesInput && tick ? tick.seq : null
-    );
-
     const directMutations: DirectMutations = {
         setDamageAssignment,
         autoTapForAttackTax,
@@ -769,6 +758,18 @@ export function useVsAiDriver(
     }, [botState]);
     const lastSignature = useRef<string | null>(null);
     const lastGameId = useRef<Id<"games"> | null>(null);
+    // The player LEAVING the board while the Bot is owed — navigation, a game
+    // swap, a closed or hidden tab: the server deadline advances that window
+    // either way, and files no Bot fault for a version the player left
+    // (`useBotDriverExitReport`). The owed version is the tick's (`null` when
+    // the Bot is not owed, or no tick row yet); "already moved on it" is the
+    // decision path's own dedupe signature for that version.
+    useBotDriverExitReport(
+        gameId,
+        botId,
+        botOwesInput && tick ? tick.seq : null,
+        (seq) => lastSignature.current === `${gameId}:${seq}`
+    );
     // issue #2284 — the escalation bookkeeping, all keyed to the state version
     // the driver is stuck on so a state that advances resets everything.
     const escalationSignature = useRef<string | null>(null);

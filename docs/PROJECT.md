@@ -392,7 +392,11 @@ LASCIATO proprio quel `seq` — navigazione, tab chiusa (`pagehide`) o nascosta
 avviene comunque ma senza report: un giocatore uscito non è un fault del Bot.
 Quell'avanzamento silenzioso porta l'uscita al `seq` che salva (nessun client
 ha agito, issue #11331): se il Bot torna in debito subito dopo — l'umano passa
-finché non può agire — anche quella finestra si chiude senza report. È il pattern di **cancellazione basata su seq**:
+finché non può agire — anche quella finestra si chiude senza report. Allo
+stesso modo, un'uscita segnalata con la mossa del Bot già avviata dal driver
+(`botMoved`) copre anche il `seq` successivo, quello che quella mossa salva:
+una pagina sospesa non lo riceve mai, quindi non può segnalarlo (issue
+#12564). È il pattern di **cancellazione basata su seq**:
 Convex non ha una cancellazione economica dei job schedulati, quindi il job
 confronta il `seq` catturato alla schedulazione con quello vivo (lo riusa
 identico l'Auto-Pick del draft, con `pickSeq`).

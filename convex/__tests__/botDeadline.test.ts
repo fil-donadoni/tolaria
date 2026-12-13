@@ -319,10 +319,15 @@ describe("botLiveness.checkDeadline (issue #9004)", () => {
 });
 
 describe("a player who LEFT the position is not a Bot fault (issue #10006)", () => {
-    function exit(stub: MutationStub, seq: number): Promise<null> {
+    function exit(
+        stub: MutationStub,
+        seq: number,
+        botMoved?: true
+    ): Promise<null> {
         return runMutation(reportDriverExit, stub.ctx as MutationCtx, {
             gameId: GAME,
             seq,
+            ...(botMoved ? { botMoved } : {}),
         });
     }
 
@@ -386,6 +391,41 @@ describe("a player who LEFT the position is not a Bot fault (issue #10006)", () 
         expect(systemRows(stub)[0]).toMatchObject({
             fault: { origin: "server-deadline" },
         });
+    });
+
+    it("the driver's own move from the LEFT version covers the version it saves: the Bot owed there files nothing (issue #12564)", async () => {
+        // The page left at 7 with the Bot's move already under way; that move
+        // saved 8, the Bot owed again, and the suspended page never saw 8.
+        const stub = makeMutationCtx(USER, seeds(priorityBoard(BOT)));
+        await exit(stub, 7, true);
+        await save(stub, 8, priorityBoard(BOT));
+        vi.setSystemTime(T0 + BOT_SERVER_DEADLINE_MS);
+
+        await runCheck(stub, 8);
+        expect(stub.doc("gs-1").seq).toBe(9);
+        expect(systemRows(stub)).toHaveLength(0);
+        // The carry moves the exit to the server's own version and drops the
+        // flag: no driver moved on 9.
+        expect(exitRows(stub)[0]).toMatchObject({ seq: 9 });
+        expect(exitRows(stub)[0].botMoved).toBeUndefined();
+    });
+
+    it("a moved exit covers ONE version only: two versions past it still files", async () => {
+        const stub = makeMutationCtx(USER, seeds(priorityBoard(BOT)));
+        await exit(stub, 6, true);
+        await save(stub, 8, priorityBoard(BOT));
+        vi.setSystemTime(T0 + BOT_SERVER_DEADLINE_MS);
+
+        await runCheck(stub, 8);
+        expect(systemRows(stub)).toHaveLength(1);
+    });
+
+    it("a later exit without the flag clears an earlier one's", async () => {
+        const stub = makeMutationCtx(USER, seeds(priorityBoard(BOT)));
+        await exit(stub, 6, true);
+        await exit(stub, 7);
+        expect(exitRows(stub)[0]).toMatchObject({ seq: 7 });
+        expect(exitRows(stub)[0].botMoved).toBeUndefined();
     });
 
     it("keeps ONE row per game, patched to the latest exit", async () => {
