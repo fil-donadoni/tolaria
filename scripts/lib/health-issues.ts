@@ -15,9 +15,11 @@
  * An open issue is found again by its fingerprint first, then by a shared
  * failing test (or, for a testless family, the same step): a family whose set
  * grew or shrank keeps its issue, which the comment updates. An open issue no
- * family claims is closed only when its step was JUDGED by the run — ran to a
- * verdict that names every failure — so a run cut short never closes an issue
- * it could not see.
+ * family claims is closed only when the run SAW it green — its test file
+ * printed as passing, or its step (a testless or smoke family) run to a
+ * verdict — so a run cut short never closes an issue it could not see:
+ * `bun run test` stops at its first red suite, and the suites after it said
+ * nothing.
  *
  * Everything here is pure: `scripts/health-report.ts` reads the log and the
  * tracker and applies what `planHealthReport` returns.
@@ -31,7 +33,6 @@ import {
     failingTestNames,
     stripAnsi,
     UNHANDLED_ERROR_LINE,
-    unattributedFailure,
     VITEST_FAIL_LINE,
 } from "./health-evidence";
 
@@ -141,24 +142,30 @@ export interface StepFailure {
 export interface RunFailures {
     tests: FailedTest[];
     steps: StepFailure[];
-    /** Steps whose verdict names every failure: an issue of theirs no
-     *  failure claims is green again. */
+    /** Steps that ran to a verdict: a step-level or smoke family of theirs
+     *  that no failure claims is green again. A vitest step is judged only
+     *  when it passed — `bun run test` chains its suites and stops at the
+     *  first red one, so a red step says nothing of the suites after it. */
     judged: string[];
+    /** Test files the run printed as passing (`✓ <file> (N tests)`): a test
+     *  family's issue is green again only when its file is here. */
+    passedFiles: string[];
 }
 
 const EXCERPT_LINES = 6;
 const TAIL_LINES = 15;
 
-/** The lines under each vitest FAIL line, keyed by `file > name`: the
- *  failure's own error, up to the next block. First occurrence with a body. */
+/** The lines under each vitest FAIL line, keyed by `file > name` (by `file`
+ *  for a file that failed to load): the failure's own error, up to the next
+ *  block. First occurrence with a body. */
 function vitestExcerpts(plain: string): Map<string, string> {
     const lines = plain.split("\n");
     const one = new RegExp(VITEST_FAIL_LINE.source);
     const out = new Map<string, string>();
     for (let i = 0; i < lines.length; i++) {
         const m = one.exec(lines[i]);
-        if (!m || m[4] === undefined) continue;
-        const key = `${m[3]} > ${m[4].trim()}`;
+        if (!m) continue;
+        const key = m[4] === undefined ? m[3] : `${m[3]} > ${m[4].trim()}`;
         if (out.has(key)) continue;
         const body: string[] = [];
         for (
@@ -183,6 +190,19 @@ function tail(plain: string, n: number): string {
         .join("\n");
 }
 
+/** A vitest file result that passed: ` ✓  proj  file (N tests) 12ms`. */
+const PASSED_FILE =
+    /^\s*✓\s+(?:\|[^|\n]+\|\s+|[\w@.:/-]+\s+(?=\S+\.(?:test|spec)\.[cm]?[jt]sx?\s))?(\S+\.(?:test|spec)\.[cm]?[jt]sx?)\s+\(/gm;
+
+/** The test files a vitest output prints as passing. */
+export function passedTestFiles(output: string): string[] {
+    return [
+        ...new Set(
+            [...stripAnsi(output).matchAll(PASSED_FILE)].map((m) => m[1])
+        ),
+    ].sort();
+}
+
 /** The Bot smoke's FREEZE rows (`lib/tier1-smoke.ts` `smokeRow`). */
 function smokeFreezes(plain: string): { name: string; row: string }[] {
     const out: { name: string; row: string }[] = [];
@@ -205,12 +225,15 @@ export function runFailures(steps: readonly StepRun[]): RunFailures {
     const tests: FailedTest[] = [];
     const failedSteps: StepFailure[] = [];
     const judged: string[] = [];
+    const passed = new Set<string>();
     const greenRetries = new Set(
         steps
             .filter((s) => s.step.startsWith("retry:") && s.exit === 0)
             .map((s) => s.step.slice("retry:".length))
     );
     for (const s of steps) {
+        if (isVitestStep(s))
+            for (const f of passedTestFiles(s.output)) passed.add(f);
         if (s.step.startsWith("retry:")) continue;
         const plain = stripAnsi(s.output);
         if (s.exit === 0) {
@@ -244,9 +267,11 @@ export function runFailures(steps: readonly StepRun[]): RunFailures {
         }
         const excerpts = vitestExcerpts(plain);
         const cleared = new Set<string>();
+        const unloaded = new Set<string>();
         for (const m of plain.matchAll(VITEST_FAIL_LINE)) {
             const project = (m[1] ?? m[2])?.trim();
-            if (project && greenRetries.has(project) && m[4] !== undefined)
+            if (m[4] === undefined) unloaded.add(m[3]);
+            else if (project && greenRetries.has(project))
                 cleared.add(`${m[3]} > ${m[4].trim()}`);
         }
         const names = failingTestNames(plain).filter((n) => !cleared.has(n));
@@ -257,19 +282,32 @@ export function runFailures(steps: readonly StepRun[]): RunFailures {
                 group: name.slice(0, name.indexOf(" > ")),
                 excerpt: excerpts.get(name) ?? "",
             });
+        // A file that failed to load names no test: the file is the failure.
+        for (const file of [...unloaded].sort())
+            if (!names.some((n) => n.startsWith(`${file} > `)))
+                tests.push({
+                    step: s.step,
+                    name: file,
+                    group: file,
+                    excerpt: excerpts.get(file) ?? "",
+                });
         const crash =
             CRASH_LINE.exec(plain) ?? UNHANDLED_ERROR_LINE.exec(plain);
-        const everyFailureCleared =
-            names.length === 0 && cleared.size > 0 && !crash;
-        if (unattributedFailure(plain) === null || everyFailureCleared)
-            judged.push(s.step);
-        if (crash || (names.length === 0 && !everyFailureCleared))
+        const named = tests.some((t) => t.step === s.step);
+        const everyFailureCleared = !named && cleared.size > 0 && !crash;
+        if (everyFailureCleared) judged.push(s.step);
+        if (crash || (!named && !everyFailureCleared))
             failedSteps.push({
                 step: s.step,
                 excerpt: crash ? crash[0].trim() : tail(plain, TAIL_LINES),
             });
     }
-    return { tests, steps: failedSteps, judged };
+    return {
+        tests,
+        steps: failedSteps,
+        judged,
+        passedFiles: [...passed].sort(),
+    };
 }
 
 // ─── Families ──────────────────────────────────────────────────────────────
@@ -398,7 +436,7 @@ export function renderMarker(m: FamilyMarker): string {
 }
 
 export function parseMarker(body: string): FamilyMarker | null {
-    const line = body.split("\n").find((l) => l.startsWith(MARKER_PREFIX));
+    const line = body.split(/\r?\n/).find((l) => l.startsWith(MARKER_PREFIX));
     if (!line || !line.endsWith(" -->")) return null;
     try {
         const m = JSON.parse(
@@ -547,7 +585,9 @@ export type HealthAction =
           issue: number;
           family: FailureFamily;
           comment: string;
-          /** The body with the marker moved to this run. */
+          /** The title and body for the family as this run sees it, the
+           *  marker moved to this run. */
+          title: string;
           body: string;
       }
     | { kind: "close"; issue: number; comment: string };
@@ -580,6 +620,14 @@ function matches(issue: OpenHealthIssue, f: FailureFamily): boolean {
     if (f.tests.length === 0 || m.tests.length === 0)
         return f.tests.length === 0 && m.tests.length === 0;
     return intersects(m.tests, f.tests);
+}
+
+/** Whether the run saw an unclaimed family green: its test file printed as
+ *  passing, or — for a step-level or smoke family — its step judged. */
+function seenGreen(m: FamilyMarker, failures: RunFailures): boolean {
+    return m.tests.length > 0 && m.group !== m.step
+        ? failures.passedFiles.includes(m.group)
+        : failures.judged.includes(m.step);
 }
 
 function stillRedComment(
@@ -645,12 +693,13 @@ export function planHealthReport(input: {
             issue: issue.number,
             family: f,
             comment: stillRedComment(issue, f, ctx),
+            title: issueTitle(f),
             body: issueBody(f, ctx),
         });
     }
     for (const issue of open) {
         if (used.has(issue.number)) continue;
-        if (!failures.judged.includes(issue.marker.step)) continue;
+        if (!seenGreen(issue.marker, failures)) continue;
         actions.push({
             kind: "close",
             issue: issue.number,
@@ -706,7 +755,10 @@ export function redTestsFile(input: {
         ),
     ].sort();
     const redSteps = [...new Set(failures.steps.map((s) => s.step))].sort();
-    const green = red.length === 0 && redSteps.length === 0;
+    // A run red only on known reds is green for the commit range: the range
+    // must start somewhere while a tracked red stands.
+    const isKnown = new Set(input.known.map((k) => `${k.step} > ${k.name}`));
+    const green = red.every((t) => isKnown.has(t)) && redSteps.length === 0;
     return {
         sha: ctx.sha,
         at: ctx.at,

@@ -38,7 +38,15 @@ function ctx(
 }
 
 /** A vitest `test` step that failed with `names` (FAIL blocks + summary). */
-function testStep(names: readonly string[]): StepRun {
+/** A vitest `test` step that failed with `names` (FAIL blocks + summary),
+ *  printing each of `passing` as a passed file. */
+function testStep(
+    names: readonly string[],
+    passing: readonly string[] = []
+): StepRun {
+    const passed = passing
+        .map((f) => ` ✓  node  ${f} (3 tests) 12ms\n`)
+        .join("");
     const blocks = names
         .map(
             (n) =>
@@ -49,12 +57,15 @@ function testStep(names: readonly string[]): StepRun {
         step: "test",
         command: "bun run test",
         exit: names.length > 0 ? 1 : 0,
-        output: `⎯⎯⎯ Failed Tests ${names.length} ⎯⎯⎯\n\n${blocks}\n Test Files  ${names.length} failed | 9 passed (10)\n      Tests  ${names.length} failed | 90 passed (99)\n`,
+        output: `${passed}\n⎯⎯⎯ Failed Tests ${names.length} ⎯⎯⎯\n\n${blocks}\n Test Files  ${names.length} failed | 9 passed (10)\n      Tests  ${names.length} failed | 90 passed (99)\n`,
     };
 }
 
-function failuresOf(names: readonly string[]): RunFailures {
-    return runFailures([testStep(names)]);
+function failuresOf(
+    names: readonly string[],
+    passing: readonly string[] = []
+): RunFailures {
+    return runFailures([testStep(names, passing)]);
 }
 
 /** The open issue a `create` action becomes on the tracker. */
@@ -170,7 +181,7 @@ describe("health:report plans tracker actions from a run (issue #12428)", () => 
         );
         const plan = planHealthReport({
             ctx: ctx("444444444444", "2026-12-13T09:00:00Z"),
-            failures: failuresOf([A, A2]),
+            failures: failuresOf([A, A2], ["src/lib/__tests__/b.test.ts"]),
             open: [a, b],
             openKnown: new Set(),
         });
@@ -281,6 +292,65 @@ describe("health:report plans tracker actions from a run (issue #12428)", () => 
         expect(closed.report).toMatchObject({ count: 4, known: [] });
     });
 
+    it("an issue whose test file the run never printed as passing stays open", () => {
+        const open = filed(
+            planHealthReport({
+                ctx: ctx("111111111111", "2026-12-12T09:00:00Z"),
+                failures: failuresOf([B]),
+                open: [],
+                openKnown: new Set(),
+            }).actions[0],
+            8,
+            "2026-12-12T09:05:00Z"
+        );
+        // `bun run test` stopped at a red suite before B's: B said nothing.
+        const cut = planHealthReport({
+            ctx: ctx("999999999999", "2026-12-13T09:00:00Z"),
+            failures: failuresOf([A]),
+            open: [open],
+            openKnown: new Set(),
+        });
+        expect(kinds(cut.actions)).toEqual(["create"]);
+        const seen = planHealthReport({
+            ctx: ctx("999999999999", "2026-12-13T09:00:00Z"),
+            failures: failuresOf([A], ["src/lib/__tests__/b.test.ts"]),
+            open: [open],
+            openKnown: new Set(),
+        });
+        expect(kinds(seen.actions)).toEqual(["create", "close #8"]);
+    });
+
+    it("a file that failed to load is a failure of its own, beside a named one", () => {
+        const step = testStep([A]);
+        step.output += `\n⎯⎯⎯ Failed Suites 1 ⎯⎯⎯\n\n FAIL  |node| src/lib/__tests__/c.test.ts [ src/lib/__tests__/c.test.ts ]\nError: Cannot find module './gone'\n`;
+        const failures = runFailures([step]);
+        expect(failures.tests.map((t) => t.name)).toEqual([
+            A,
+            "src/lib/__tests__/c.test.ts",
+        ]);
+        const plan = planHealthReport({
+            ctx: ctx("aaaaaaaaaaab", "2026-12-13T09:00:00Z"),
+            failures,
+            open: [],
+            openKnown: new Set(),
+        });
+        expect(kinds(plan.actions)).toEqual(["create", "create"]);
+        expect((plan.actions[1] as { body: string }).body).toContain(
+            "Error: Cannot find module './gone'"
+        );
+    });
+
+    it("a marker survives a body saved with CRLF line endings", () => {
+        const [a] = planHealthReport({
+            ctx: ctx("111111111111", "2026-12-12T09:00:00Z"),
+            failures: failuresOf([A]),
+            open: [],
+            openKnown: new Set(),
+        }).actions;
+        const body = (a as { body: string }).body.replace(/\n/g, "\r\n");
+        expect(parseMarker(body)?.tests).toEqual([A]);
+    });
+
     it("the red list names every red test, known ones included, and carries the last green forward", () => {
         const red = redTestsFile({
             ctx: ctx("777777777777", "2026-12-13T09:00:00Z"),
@@ -306,6 +376,35 @@ describe("health:report plans tracker actions from a run (issue #12428)", () => 
         expect(green).toMatchObject({
             red: [],
             lastGreen: { sha: "888888888888" },
+        });
+        // Red only on a known red: listed red, yet green for the range.
+        const knownOnly = redTestsFile({
+            ctx: ctx("999999999999", "2026-12-13T15:00:00Z"),
+            failures: {
+                tests: [
+                    {
+                        step: "smoke:tier1",
+                        name: "aluren vs landstill",
+                        group: "smoke:tier1",
+                        excerpt: "",
+                    },
+                ],
+                steps: [],
+                judged: [],
+                passedFiles: [],
+            },
+            known: [
+                {
+                    step: "smoke:tier1",
+                    name: "aluren vs landstill",
+                    issue: 3590,
+                },
+            ],
+            previous: green,
+        });
+        expect(knownOnly).toMatchObject({
+            red: ["smoke:tier1 > aluren vs landstill"],
+            lastGreen: { sha: "999999999999" },
         });
     });
 });
