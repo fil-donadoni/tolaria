@@ -115,7 +115,7 @@ const BLAZING_VOLLEY: OracleCard = {
     oracleId: "3656338d-ca08-465b-b09a-d8d8d1196eec",
     name: "Blazing Volley",
     manaCost: "{R}",
-    typeLine: "Instant",
+    typeLine: "Sorcery",
     oracleText:
         "Blazing Volley deals 1 damage to each creature your opponents control.",
     layout: "normal",
@@ -123,7 +123,7 @@ const BLAZING_VOLLEY: OracleCard = {
 
 const BLAZING_VOLLEY_DEFINITION: CompiledDefinition = {
     name: "Blazing Volley",
-    types: ["Instant"],
+    types: ["Sorcery"],
     manaCost: { R: 1 },
     oracleText:
         "Blazing Volley deals 1 damage to each creature your opponents control.",

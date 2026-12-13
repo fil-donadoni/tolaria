@@ -5812,7 +5812,7 @@ function sweepRecipient(
         mass.select.controller !== undefined
     )
         return fail(
-            "a creature sweep joined to every player names no announced opponent or bound",
+            "a creature sweep joined to every player names no announced opponent, controller or bound",
             "each player"
         );
     // CR 120.3 — the creature half is a CREATURE sweep: "each creature and
