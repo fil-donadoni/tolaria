@@ -375,8 +375,10 @@ sacrificed as an additional cost (CR 118.8), whose last known
 characteristics its resolution reads (CR 608.2h), and the one permanent a
 station-shaped `tapOtherFilter` leg tapped (CR 702.184a). Both sat on the
 item and nowhere in the spec, so every decision taken over such an ability
-was refused `stack-not-lowerable` — Arcbound Ravager's "Sacrifice an
-artifact", the largest cause row of the modern sweep.
+was refused `stack-not-lowerable` — every "Sacrifice a …:" activation whose
+source stays on the battlefield (Arcbound Ravager, Freyalise Supplicant).
+`additionalSacrificeSnapshot` was the largest cause row behind that kind in
+the modern sweep (`docs/research/lowering-sweep-modern-round-robin.md`).
 
 1. **An `ability` entry carries `additionalSacrificeSnapshot`**, the same
    value shape a spell's carries, and the rebuild stamps it over the clone:
