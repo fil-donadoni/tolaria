@@ -439,6 +439,10 @@ export type TriggerHead =
           readonly kind: "entered";
           readonly scope: PermanentScope;
           readonly filter?: PermanentFilter;
+          /** CR 201.5 — "this <object> or another <filtered subject>": the
+           *  source's own entry is not held to `filter` (`enteredTrigger`'s
+           *  `orSelf`). */
+          readonly orSelf?: true;
           /** CR 603.6a + CR 603.2c — "whenever ONE OR MORE <permanents>
            *  enter": one event that puts several permanents onto the
            *  battlefield triggers the ability once, not once per permanent
@@ -450,6 +454,10 @@ export type TriggerHead =
           readonly kind: "died";
           readonly scope: PermanentScope;
           readonly filter?: PermanentFilter;
+          /** CR 201.5 — "this creature or another <filtered subject> dies":
+           *  the source's own death is not held to `filter` (`diedTrigger`'s
+           *  `orSelf`). */
+          readonly orSelf?: true;
           /** CR 603.2c — "whenever one or more creatures die": one firing per
            *  event batch (`diedTrigger`'s `oncePerEventBatch`). */
           readonly oncePerEventBatch?: true;
@@ -1597,6 +1605,7 @@ function resolveTriggerHead(
                     : {}),
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.orSelf === true ? { orSelf: true } : {}),
                 ...(head.oncePerEventBatch === true
                     ? { oncePerEventBatch: true }
                     : {}),
@@ -1639,6 +1648,7 @@ function resolveTriggerHead(
                 ...common,
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.orSelf === true ? { orSelf: true } : {}),
                 ...(head.oncePerEventBatch === true
                     ? { oncePerEventBatch: true }
                     : {}),

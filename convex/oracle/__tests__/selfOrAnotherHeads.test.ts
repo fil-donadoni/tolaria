@@ -4,7 +4,8 @@
 //
 //  1. GOLDEN fixtures — a real corpus card compiled whole, one per accepted
 //     form: another creature enters, another <creature type> enters, another
-//     creature leaves the battlefield without dying, enters-and-sacrificed.
+//     creature leaves the battlefield without dying, enters-and-sacrificed,
+//     another creature with a keyword enters / dies (issue #11027, CR 702.1d).
 //  2. REFUSALS — the neighbours the rule must not read (fail-closed).
 //  3. LOWERING invariant — the "this or another X" collapse to "an X of
 //     yours" holds only for a card printed as an X.
@@ -269,12 +270,142 @@ describe("self-or-another trigger heads — golden fixtures (CR 201.5, CR 109.2)
     });
 });
 
+const SELF = { id: "src", controllerId: "p1" } as PermanentView;
+
+const PLUMECREED_MENTOR = oracleCard({
+    name: "Plumecreed Mentor",
+    manaCost: "{1}{W}{U}",
+    typeLine: "Creature — Bird Scout",
+    oracleText:
+        "Flying\nWhenever this creature or another creature you control with flying enters, put a +1/+1 counter on target creature you control without flying.",
+    power: "2",
+    toughness: "3",
+});
+
+const JACKDAW_SAVIOR = oracleCard({
+    name: "Jackdaw Savior",
+    manaCost: "{2}{W}",
+    typeLine: "Creature — Bird Cleric",
+    oracleText:
+        "Flying\nWhenever this creature or another creature you control with flying dies, return another target creature card with lesser mana value from your graveyard to the battlefield.",
+    power: "3",
+    toughness: "1",
+});
+
+describe("self-or-another trigger heads with a keyword — golden fixtures (CR 201.5, CR 702.1d)", () => {
+    it("another creature with flying enters (CR 603.6a): Plumecreed Mentor", () => {
+        const text =
+            "Whenever this creature or another creature you control with flying enters, put a +1/+1 counter on target creature you control without flying.";
+        expect(sortKeys(compiled(PLUMECREED_MENTOR))).toEqual(
+            sortKeys({
+                name: "Plumecreed Mentor",
+                types: ["Creature"],
+                subtypes: ["Bird", "Scout"],
+                manaCost: { X: 1, W: 1, U: 1 },
+                power: 2,
+                toughness: 3,
+                oracleText: PLUMECREED_MENTOR.oracleText,
+                staticAbilities: ["flying"],
+                triggerDescriptors: [
+                    {
+                        id: "plumecreed-mentor-trigger",
+                        oracleText: text,
+                        head: {
+                            kind: "entered",
+                            scope: "yours",
+                            filter: {
+                                types: ["Creature"],
+                                requireAbility: "flying",
+                            },
+                            orSelf: true,
+                        },
+                        targetRequirement: {
+                            type: "Creature",
+                            count: 1,
+                            excludeAbility: "flying",
+                            controller: "you",
+                        },
+                        effects: [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: "+1/+1",
+                                target: { target: 0 },
+                                count: 1,
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    it("another creature with flying dies (CR 700.4): Jackdaw Savior's head", () => {
+        expect(
+            matchSelfOrAnotherHead(
+                "Whenever this creature or another creature you control with flying dies"
+            )
+        ).toEqual({
+            kind: "dies",
+            scope: "yours",
+            filter: { requireAbility: "flying" },
+            orSelf: true,
+        });
+    });
+
+    it("Jackdaw Savior stops on its body, not its head", () => {
+        const outcome = compileCard(JACKDAW_SAVIOR);
+        expect(outcome.state).toBe("unparsed");
+        const paths =
+            outcome.state === "unparsed"
+                ? outcome.gaps.map((g) => g.attribution?.path ?? [])
+                : [];
+        expect(paths).toEqual([
+            ["effect clause", "target filter", "object descriptor"],
+        ]);
+    });
+});
+
+describe("self-or-another trigger heads with a keyword — the rebuilt ability exempts the source (CR 201.5)", () => {
+    const entered = (instanceId: string, keywords?: string[]): GameEvent => ({
+        type: "PERMANENT_ENTERED",
+        instanceId,
+        controllerId: "p1",
+        cardId: "x",
+        types: ["Creature"],
+        ...(keywords !== undefined ? { keywords } : {}),
+    });
+    const ability = resolveCompiledTrigger({
+        id: "or-self-keyword-probe",
+        oracleText:
+            "Whenever this creature or another creature you control with flying enters, draw a card.",
+        head: {
+            kind: "entered",
+            scope: "yours",
+            filter: { types: ["Creature"], requireAbility: "flying" },
+            orSelf: true,
+        },
+        effects: [{ op: "draw", player: "controller", count: 1 }],
+    });
+
+    it("fires on the source's own entry, flying or not", () => {
+        expect(ability.matches!(entered("src"), SELF)).toBe(true);
+        expect(ability.matches!(entered("src", ["flying"]), SELF)).toBe(true);
+    });
+
+    it("fires on another creature of yours only when it has flying", () => {
+        expect(ability.matches!(entered("other", ["flying"]), SELF)).toBe(true);
+        expect(ability.matches!(entered("other"), SELF)).toBe(false);
+        expect(ability.matches!(entered("other", ["reach"]), SELF)).toBe(false);
+    });
+});
+
 describe("self-or-another trigger heads — refused neighbours (fail-closed)", () => {
     it.each([
-        // CR 702.9a — no zone-change event carries the moving permanent's
-        // keywords, so a `requireAbility` filter there would never match.
-        "Whenever this creature or another creature you control with flying enters",
-        "Whenever this creature or another creature you control with flying dies",
+        // CR 702.1d — one keyword, never an "or" list of them.
+        "Whenever this creature or another creature you control with flash or haste dies",
+        // A keyword on the verb no zone-change snapshot reaches.
+        "Whenever this creature or another creature you control with flying attacks",
         // No filter field compares a permanent's toughness with its power.
         "Whenever this creature or another creature you control with toughness greater than its power enters",
         // The leaves-without-dying head filters on the creature type alone,
@@ -298,26 +429,6 @@ describe("self-or-another trigger heads — refused neighbours (fail-closed)", (
         "Whenever this artifact enters and when you sacrifice it",
     ])("refuses the enters-and-sacrificed neighbour %j", (span) => {
         expect(matchSelfHead(span)).toBeNull();
-    });
-
-    it("Plumecreed Mentor's gap stays its head", () => {
-        const outcome = compileCard(
-            oracleCard({
-                name: "Plumecreed Mentor",
-                manaCost: "{1}{W}{U}",
-                typeLine: "Creature — Bird Scout",
-                oracleText:
-                    "Flying\nWhenever this creature or another creature you control with flying enters, put a +1/+1 counter on target creature you control without flying.",
-                power: "2",
-                toughness: "3",
-            })
-        );
-        expect(outcome.state).toBe("unparsed");
-        const paths =
-            outcome.state === "unparsed"
-                ? outcome.gaps.map((g) => g.attribution?.path ?? [])
-                : [];
-        expect(paths.some((p) => p.includes("trigger head"))).toBe(true);
     });
 });
 
@@ -346,8 +457,6 @@ describe("self-or-another trigger heads — the printed source (CR 201.5)", () =
         );
     });
 });
-
-const SELF = { id: "src", controllerId: "p1" } as PermanentView;
 
 function left(
     instanceId: string,

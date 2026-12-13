@@ -125,6 +125,7 @@ export const EVENT_FIELD_KINDS: {
         creatureOwnerId: "player",
         creatureTypes: "scalar",
         creatureSubtypes: "scalar",
+        creatureKeywords: "scalar",
         damagedBySources: "objectList",
         creaturePower: "scalar",
         creatureToughness: "scalar",
@@ -139,6 +140,7 @@ export const EVENT_FIELD_KINDS: {
         cardId: "scalar",
         types: "scalar",
         subtypes: "scalar",
+        keywords: "scalar",
         wasCast: "scalar",
         wasPlayed: "scalar",
         enteredFromGraveyard: "scalar",
@@ -157,6 +159,7 @@ export const EVENT_FIELD_KINDS: {
         cardId: "scalar",
         types: "scalar",
         subtypes: "scalar",
+        keywords: "scalar",
         wasAura: "scalar",
         // CR 603.10a (issue #1372) — a plain counter-kind → count map.
         countersBeforeLeave: "scalar",

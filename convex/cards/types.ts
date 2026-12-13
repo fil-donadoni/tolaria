@@ -13343,6 +13343,15 @@ export interface CreatureDiedEvent {
      *  (Ajani, Nacatl Pariah, issue #3719). Optional so older event fixtures
      *  and serialized logs without the field deserialize as "no subtypes". */
     creatureSubtypes?: ReadonlyArray<string>;
+    /** Keyword abilities at the moment of death (CR 603.10a — the game looks
+     *  back in time; CR 613.1f — layer 6 applied, so a granted flying counts
+     *  and a removed one does not). The `PermanentLeftEvent.keywords` twin,
+     *  from the same departure-funnel snapshot. Read by `diedTrigger`'s
+     *  `requireAbility` / `excludeAbility` filter ("whenever another creature
+     *  you control with flying dies"). Omitted when it had none, so an older
+     *  serialized event reads as "no keywords" and `requireAbility` fails
+     *  CLOSED on it. */
+    creatureKeywords?: ReadonlyArray<string>;
     /** Instance ids of sources that dealt damage to this creature this turn. */
     damagedBySources: readonly string[];
     /** Effective power of the dying creature snapshotted at the moment it
@@ -13397,6 +13406,13 @@ export interface PermanentEnteredEvent {
      *  Frog or Rabbit you control enters", "a Forest you control"). Absent when
      *  it has none, so a subtype filter fails CLOSED on it. */
     subtypes?: ReadonlyArray<string>;
+    /** CR 603.10 + CR 613.1f — the entering permanent's keyword abilities as
+     *  it stands on the battlefield immediately after the event, layer 6
+     *  applied (an anthem granting flying counts). Read by `enteredTrigger`'s
+     *  `requireAbility` / `excludeAbility` filter ("whenever another creature
+     *  you control with flying enters"). Omitted when it has none, so a
+     *  `requireAbility` filter fails CLOSED on an event without it. */
+    keywords?: ReadonlyArray<string>;
     /** CR 601.2i — true only when this permanent entered by resolving as a
      *  CAST spell (`finalizeSpellResolution`). Every non-cast zone change onto
      *  the battlefield (reanimation, tutor-to-battlefield, hand-cheat, a land
@@ -13505,6 +13521,12 @@ export interface PermanentLeftEvent {
      *  deserialize as "no subtypes" (a `filter.subtypes` match then simply
      *  fails, fail-closed). */
     subtypes?: ReadonlyArray<string>;
+    /** Keyword abilities snapshotted at the moment of departure (CR 603.10a —
+     *  a leaves-the-battlefield ability looks back in time; CR 613.1f — layer
+     *  6 applied). Read by `leftTrigger`'s `requireAbility` / `excludeAbility`
+     *  filter. Omitted when it had none; an older serialized event reads as
+     *  "no keywords". */
+    keywords?: ReadonlyArray<string>;
     /** Whether the leaving permanent was an Aura (CR 303.4). */
     wasAura: boolean;
     /** The counters the permanent had at the moment it left the battlefield

@@ -57,11 +57,16 @@ export interface EnteredTriggerArgs {
      *  with `scope: "self"` — a card in a graveyard is not the one entering. */
     zone?: "graveyard";
     /** Optional structural filter over the entering permanent (CR 603.6a —
-     *  "whenever a creature with X enters"). Matches the event's `types` and
-     *  controller-relation fields; subtype / static-ability constraints are
-     *  not supported because the event payload doesn't carry that
-     *  information at emit time. */
+     *  "whenever a creature with X enters"). Matches what the event snapshots:
+     *  types, subtypes, keywords (`requireAbility` / `excludeAbility`), P/T,
+     *  mana value, token-ness, tapped status and the controller relation. */
     filter?: PermanentFilter;
+    /** CR 201.5 — "whenever THIS creature or another creature you control
+     *  with flying enters": the source's own entry triggers whatever `filter`
+     *  says, because "this creature" refers to the object itself and the
+     *  narrowing describes only the OTHER permanents. Every other entrant is
+     *  still gated by `scope` and `filter`. */
+    orSelf?: boolean;
     /** CR 603.3d (issue #1193) — announcement-time target requirement for a
      *  TARGETED ETB trigger (Fury's "deals 4 damage divided among target
      *  creatures/planeswalkers", Subtlety's "target creature or planeswalker
@@ -251,14 +256,19 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
             };
             if (!matchesPermanentScope(args.scope, identity, self))
                 return false;
-            if (args.filter !== undefined) {
+            const ownEntry =
+                args.orSelf === true && event.instanceId === self.id;
+            if (args.filter !== undefined && !ownEntry) {
                 const subject: MatchablePermanent = {
                     id: event.instanceId,
                     types: event.types,
                     // CR 205.3 — snapshotted by `emitPermanentEntered`; an
                     // event without it matches no subtype filter.
                     subtypes: event.subtypes ? event.subtypes.slice() : [],
-                    staticAbilities: [],
+                    // CR 603.10 + CR 613.1f — the keywords it has as it
+                    // entered, layer 6 applied (`emitPermanentEntered`); an
+                    // event without them matches no `requireAbility` filter.
+                    staticAbilities: event.keywords ?? [],
                     controllerId: event.controllerId,
                     // CR 603.2 / 613.4 — the entering permanent's EFFECTIVE
                     // power/toughness, snapshotted by `emitPermanentEntered`

@@ -181,8 +181,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     SubjectVerb
 >([
     // CR 603.6a — the entering permanent, by its type line, token status
-    // (CR 111.1), power (CR 208.1) and mana value (CR 202.3), as
-    // `emitPermanentEntered` snapshots them.
+    // (CR 111.1), power (CR 208.1), mana value (CR 202.3) and keywords
+    // (CR 702.1d), as `emitPermanentEntered` snapshots them.
     [
         "enters",
         {
@@ -194,6 +194,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "powerAtMost",
                 "manaValueAtLeast",
                 "manaValueAtMost",
+                "requireAbility",
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: false,
@@ -216,8 +217,9 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
         },
     ],
     // CR 700.4 + CR 603.6c — "dies": the engine's event is `CREATURE_DIED`,
-    // which snapshots the creature's types, subtypes and power; the creature
-    // type is the event's own, so it is dropped from the filter.
+    // which snapshots the creature's types, subtypes, power and keywords
+    // (CR 603.10a); the creature type is the event's own, so it is dropped
+    // from the filter.
     [
         "dies",
         {
@@ -226,6 +228,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "subtypes",
                 "powerAtLeast",
                 "powerAtMost",
+                "requireAbility",
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: true,
