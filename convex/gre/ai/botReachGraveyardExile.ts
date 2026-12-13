@@ -32,6 +32,11 @@
  * target cards from a single graveyard") meets the same filler and the same
  * zero: the pose is the same two recursive bodies, now its targets.
  *
+ * NO TARGET. A spell exiling every graveyard, or each opponent's, with no
+ * target ("Exile all graveyards.") meets the same zero: the pose is the same
+ * two bodies in the opposing graveyard. The caster's own graveyard keeps its
+ * filler, which nothing reaches, so the sweep costs the caster nothing there.
+ *
  * Lives beside `botReach.ts` for the same reason as its siblings: it decides
  * what the position CONTAINS, so it is a verdict input and sits inside the Bot
  * hash (`scripts/lib/oracle-bot-reach.ts`).
@@ -78,12 +83,35 @@ function exilesTarget(node: unknown): boolean {
     return Object.values(rec).some(exilesTarget);
 }
 
+/** A `moveZone` to exile that reads from the graveyard of a player other
+ *  than the caster ("exile all graveyards", "each opponent's graveyard"), at
+ *  any depth of the script: the filter-driven sweep (`fromZones`) or the
+ *  whole-zone shape (`from`). */
+function exilesOtherGraveyard(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(exilesOtherGraveyard);
+    if (node === null || typeof node !== "object") return false;
+    const rec = node as Record<string, unknown>;
+    if (
+        rec.op === "moveZone" &&
+        rec.to === "exile" &&
+        rec.player !== undefined &&
+        rec.player !== "controller"
+    ) {
+        const from = rec.fromZones;
+        if (Array.isArray(from) && from.includes("graveyard")) return true;
+        if (rec.from === "graveyard") return true;
+    }
+    return Object.values(rec).some(exilesOtherGraveyard);
+}
+
 /** Does the spell exile a graveyard's cards: a whole graveyard of a target
- *  player, or target cards chosen in a graveyard? */
+ *  player, target cards chosen in a graveyard, or, untargeted, the graveyard
+ *  of every player or of the caster's opponents? */
 function exilesFromGraveyard(def: CardDefinition): boolean {
     const req = def.targetRequirement;
-    if (!req || Array.isArray(req)) return false;
     const effects = def.effects ?? [];
+    if (!req) return exilesOtherGraveyard(effects);
+    if (Array.isArray(req)) return false;
     if (req.type === "player") return exilesGraveyard(effects);
     if (req.type === "card" && req.zone === "graveyard")
         return exilesTarget(effects);
