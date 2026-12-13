@@ -15676,6 +15676,16 @@ export interface EmblemDefinition {
      *  `collectRetraceGrants` (`convex/gre/retrace.ts`) alongside the
      *  battlefield-permanent producer of the identical {@link RetraceGrant}. */
     grantsRetraceToOwnGraveyard?: RetraceGrant;
+    /** CR 702.40 / 114.4 — a continuous grant of Storm to the spells the emblem's
+     *  OWNER casts ("Instant and sorcery spells you cast have storm"). Not a
+     *  `staticEffects[]` entry: the cast-copy trigger is synthesised at the cast
+     *  choke point (`collectCastTriggers`, `gre/state.ts`) from the cast card's
+     *  own definition, and a spell on the stack carries no layered ability list
+     *  for a layer-6 grant to land on. `cardTypes` is fail-closed: the cast
+     *  spell must have at least ONE of them; omitted = every spell. Each emblem
+     *  carrying the grant adds one more storm instance, and CR 702.40b makes
+     *  every instance trigger separately. */
+    grantsStormToOwnSpells?: { cardTypes?: CardType[] };
 }
 
 /** A command-zone emblem object (CR 114) as it lives in `GameState.emblems`.

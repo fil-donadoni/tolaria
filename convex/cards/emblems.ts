@@ -511,3 +511,22 @@ registerEmblemDefinition({
         },
     ],
 });
+
+/** Ral, Crackling Wit −10 emblem (BLB). "Instant and sorcery spells you cast
+ *  have storm." — a continuous GRANT of Storm (CR 702.40) to the emblem
+ *  owner's casts, declared as `grantsStormToOwnSpells` rather than a
+ *  `staticEffects[]` row: the storm copy trigger is synthesised at the cast
+ *  choke point from the spell, which no layer-6 grant reaches. Instant and
+ *  sorcery only (fail-closed on `cardTypes`); the count is the spells cast
+ *  before it this turn (CR 702.40a), exactly as for a printed storm. */
+export const RAL_CRACKLING_WIT_EMBLEM_ID = "ral-crackling-wit-emblem";
+
+registerEmblemDefinition({
+    id: RAL_CRACKLING_WIT_EMBLEM_ID,
+    name: "Ral, Crackling Wit emblem",
+    text: "Instant and sorcery spells you cast have storm.",
+    // Scryfall print of the emblem card (set `tblb`, layout `emblem`) — the
+    // BLB-era emblem printing matching Ral's own set.
+    imagePrintId: "2c4c9934-fe82-4560-b0bf-0ebc863ff0d1",
+    grantsStormToOwnSpells: { cardTypes: ["Instant", "Sorcery"] },
+});
