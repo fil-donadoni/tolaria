@@ -35,8 +35,8 @@
  *   --deploy      write to the deployment CONVEX_DEPLOY_KEY selects instead
  *                 of the local one (`bun run prints:sync:deploy`, run by
  *                 the scheduled `.github/workflows/prints-sync.yml` on
- *                 the release branch's tree — issue #12432; it left the
- *                 Vercel build, ADR 0191 § 4).
+ *                 the release branch's tree, outside the Vercel build —
+ *                 ADR 0191 § 4).
  *   --prod        write to the production deployment through the Convex CLI
  *                 login (`seed:preset --prod`'s target) — the by-hand repair.
  *   --warn-only   a failure prints loudly and exits 0, for chains a red exit
