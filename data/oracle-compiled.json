@@ -27085,7 +27085,6 @@
         {"key":"never-chosen › Sorcery › forEach+mill","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › gainLife+libraryLook+moveZone","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery › scryReorder","outcome":"ignored","cards":1},
         {"key":"position-unmodelled › Artifact [flash]","outcome":"ignored","cards":1},
         {"key":"position-unmodelled › Creature","outcome":"ignored","cards":1},
         {"key":"position-unmodelled › Creature [deathtouch,flash]","outcome":"ignored","cards":1},
@@ -53775,7 +53774,7 @@
 
         {"oracleId":"613a8774-165e-4cf6-ad43-124f9ffc9980","name":"Nautiloid Ship","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["ad4c3e4ee7e0"]},
 
-        {"oracleId":"613b824e-39d1-4c6e-a19c-c915abdc860b","name":"Index","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["scryReorder"],"definition":{"name":"Index","types":["Sorcery"],"manaCost":{"U":1},"oracleText":"Look at the top five cards of your library, then put them back in any order.","effects":[{"op":"scryReorder","player":"controller","count":5,"destination":"none"}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › scryReorder"},
+        {"oracleId":"613b824e-39d1-4c6e-a19c-c915abdc860b","name":"Index","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["scryReorder"],"definition":{"name":"Index","types":["Sorcery"],"manaCost":{"U":1},"oracleText":"Look at the top five cards of your library, then put them back in any order.","effects":[{"op":"scryReorder","player":"controller","count":5,"destination":"none"}]},"botReach":"played"},
 
         {"oracleId":"613d1a33-9fe5-48db-8277-955a055a787e","name":"Street Sweeper","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["9528206b79f5"]},
 
