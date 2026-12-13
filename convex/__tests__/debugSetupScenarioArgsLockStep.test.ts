@@ -188,6 +188,13 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             manaPool: { me: { R: 1 } },
             restrictedMana: { me: [{ amount: 1, color: "R" }] },
             castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
+            exileHeld: [
+                {
+                    source: { zone: "battlefield", name: "Plains", seat: "me" },
+                    host: { zone: "exile", name: "Plains", seat: "opp" },
+                    returnTapped: true,
+                },
+            ],
             continuousEffects: [
                 {
                     layer: 7,

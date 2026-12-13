@@ -159,6 +159,24 @@ export function clearTurnScopedHistory(card: ScenarioCard): void {
     if (Object.keys(history).length === 0) delete card.history;
 }
 
+/** Issue #12466 — the keys of `ScenarioCard.zoneChange` that last a turn:
+ *  an exile-instead-of-dying rider ends at cleanup (CR 514.2). The rest of
+ *  the block lasts as long as the object does. */
+export const TURN_SCOPED_ZONE_CHANGE_KEYS = [
+    "exileOnDeath",
+] as const satisfies readonly (keyof NonNullable<ScenarioCard["zoneChange"]>)[];
+
+/** A new turn clears `card`'s turn-scoped zone-change riders, and the block
+ *  with them when nothing lasting is left. */
+export function clearTurnScopedZoneChange(card: ScenarioCard): void {
+    const zoneChange = card.zoneChange;
+    if (!zoneChange) return;
+    for (let i = 0; i < TURN_SCOPED_ZONE_CHANGE_KEYS.length; i++) {
+        delete zoneChange[TURN_SCOPED_ZONE_CHANGE_KEYS[i]];
+    }
+    if (Object.keys(zoneChange).length === 0) delete card.zoneChange;
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -217,6 +235,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         // begins: the new turn's controller has held it since then.
         delete card.controlChangedThisTurn;
         clearTurnScopedHistory(card);
+        clearTurnScopedZoneChange(card);
     }
 }
 
