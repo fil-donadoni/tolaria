@@ -769,6 +769,49 @@ describe("a combat trick is posed in a declared combat once the main phases pass
     });
 });
 
+// CR 615.7 — a shield on "any target" absorbs only damage about to be dealt:
+// a main phase holds none, so it is posed in the trick's declared combat.
+describe("a damage shield on any target is posed in a declared combat (issue #11925)", () => {
+    const SHIELD: EffectOp[] = [
+        {
+            op: "preventDamage",
+            mode: "next-n",
+            to: { target: 0 },
+            amount: 4,
+            duration: { phase: "end-of-turn" },
+        },
+    ];
+
+    it("an any-target shield gets the trick's combat", () => {
+        const shield = instant(
+            "any-shield",
+            { type: "any" },
+            { effects: SHIELD }
+        );
+        expect(combatTrickPosition(shield)?.phase).toBe("DECLARE_BLOCKERS");
+    });
+
+    it("a creature-target shield gets it too", () => {
+        const shield = instant("creature-shield", {}, { effects: SHIELD });
+        expect(combatTrickPosition(shield)?.phase).toBe("DECLARE_BLOCKERS");
+    });
+
+    it("a player-only shield gets no combat", () => {
+        const shield = instant(
+            "player-shield",
+            { type: "player" },
+            { effects: SHIELD }
+        );
+        expect(combatTrickPosition(shield)).toBeNull();
+    });
+
+    it("the Bot casts Sunfire Balm in that combat", () => {
+        expect(playBotReach(getCardByName("Sunfire Balm")!)).toEqual({
+            outcome: "played",
+        });
+    });
+});
+
 // Issue #5816 — a shield on the opponent's attacker (Warning, CR 615.1a) is
 // worth a card only once the attacker is blocked by a creature it would kill.
 describe("an answer to the opponent's attacker is posed after blocks once earlier windows passed it over (issue #5816)", () => {

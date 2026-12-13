@@ -22318,6 +22318,54 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #5816, Bot Gap `never-chosen › Instant target:Creature › preventDamage`. CR 615.1a + CR 510.1: the opponent's 3/3 is blocked by the holder's 2/2, so preventing the attacker's combat damage saves the blocker. The Bot-play sweep's `BLOCKED_ATTACK` window poses this board; before blocks the Bot rightly holds the shield.",
     },
     {
+        label: "damage shield: casts Sunfire Balm on its own blocker, not the 1-point cycling shield",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "the holder's creature does not block the attacker",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Sunfire Balm", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                {
+                    name: "Hill Giant",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "DECLARE_BLOCKERS",
+            activePlayer: "opp",
+            priority: "me",
+            combat: {
+                attackers: ["Hill Giant"],
+                confirmed: true,
+                blockers: [{ blocker: "Grizzly Bears", blocking: [0] }],
+                blockersConfirmed: true,
+            },
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "cast-spell",
+                    card: "Sunfire Balm",
+                    target: "Grizzly Bears",
+                },
+            ],
+        },
+        note: "Issue #11925, Bot Gap `never-chosen › Instant target:any › draw+if+mayPay+preventDamage`. CR 615.7: the shield on the holder's 2/2 absorbs all 3 of the blocked 3/3's combat damage and saves it; cycling's 1-point shield would leave 2 and lose it. The Bot-play sweep's trick window poses a declared combat for a damage shield; in a main phase nothing is about to be dealt damage and the Bot rightly holds it.",
+    },
+    {
         // ISSUE #5496 — the Bot pointed its own kicked Thunderscape
         // Battlemage's "target player discards two cards" at ITSELF. A
         // trigger's targets are answered by a standalone `submit-target`
