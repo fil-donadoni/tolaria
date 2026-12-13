@@ -1452,8 +1452,11 @@ function removesAndGrows(ops: readonly EffectOp[]): boolean {
  * `null` when `def` announces fewer than two creatures, a range or an X
  * count ("up to two" may announce one), or splits nothing.
  */
-function pairSplitPose(def: CardDefinition): TargetPose | null {
-    const count = def.targetRequirement?.count;
+function pairSplitPose(
+    def: CardDefinition,
+    req: TargetRequirement | null
+): TargetPose | null {
+    const count = req?.count;
     if (typeof count !== "number" || count < 2) return null;
     if (!removesAndGrows(def.effects ?? [])) return null;
     return {
@@ -1538,7 +1541,9 @@ function requirementPose(
     if (!req || !narrows(req))
         return (
             (modeId === undefined
-                ? (untapPose(def) ?? exchangePose(def) ?? pairSplitPose(def))
+                ? (untapPose(def) ??
+                  exchangePose(def) ??
+                  pairSplitPose(def, req))
                 : null) ?? NO_POSE
         );
     const owner = favoursItsTarget(def, req, modeId, slot) ? "me" : "opp";

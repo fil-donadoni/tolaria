@@ -87,6 +87,28 @@ describe("botReachSpec — a pair split poses an opposing body worth removing", 
         ).toEqual(BASE_OPPOSING);
     });
 
+    it("seats nothing more for a range count (up to two may announce one)", () => {
+        expect(
+            opposingBattlefield(
+                sorcery([CHOOSE_ONE, EXILE_CHOSEN, GROW_OTHER], {
+                    ...SAME_CONTROLLER_PAIR,
+                    count: { min: 0, max: 2 },
+                })
+            )
+        ).toEqual(BASE_OPPOSING);
+    });
+
+    it("seats nothing more for a pair of non-creature targets", () => {
+        expect(
+            opposingBattlefield(
+                sorcery([CHOOSE_ONE, EXILE_CHOSEN, GROW_OTHER], {
+                    type: "Artifact",
+                    count: 2,
+                })
+            )
+        ).toEqual(BASE_OPPOSING);
+    });
+
     it("seats nothing more for a single target", () => {
         expect(
             opposingBattlefield(
