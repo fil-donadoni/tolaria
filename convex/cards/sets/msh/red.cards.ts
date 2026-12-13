@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Hex Magic — {2}{R} Sorcery — Arcane. "Exile all the cards from your hand,
 // then draw that many cards. Until the end of your next turn, you may play
@@ -72,12 +70,14 @@ export const thorGodOfThunder = defineCard(() => ({
     toughness: 5,
     // CR 702.9 Flying.
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    // ADR 0182 §1 — both triggers are Trigger Descriptors; the expander derives
+    // `matches` from the head.
+    triggerDescriptors: [
+        {
             id: "thor-god-of-thunder-exile",
             oracleText:
                 "When Thor enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "card",
                 count: 1,
@@ -103,13 +103,16 @@ export const thorGodOfThunder = defineCard(() => ({
                     includesLand: true,
                 },
             ],
-        }),
-        spellCastTrigger({
+        },
+        {
             id: "thor-god-of-thunder-damage",
             oracleText:
                 "Whenever you cast a noncreature spell, Thor deals damage equal to that spell's mana value to any target.",
-            scope: "you",
-            filter: { excludeTypes: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: "Creature" },
+            },
             targetRequirement: { type: "any", count: 1 },
             effects: [
                 {
@@ -118,6 +121,6 @@ export const thorGodOfThunder = defineCard(() => ({
                     to: { target: 0 },
                 },
             ],
-        }),
+        },
     ],
 }));
