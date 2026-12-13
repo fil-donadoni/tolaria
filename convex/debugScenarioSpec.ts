@@ -288,6 +288,57 @@ export const scenarioCardHistoryValidator = v.object({
     ),
 });
 
+/**
+ * Issue #12466 — what ties a card to where it goes next or to what put it
+ * where it is (`ScenarioCard.zoneChange`). Each key but `exiledBy` is the
+ * `CardInstanceState` field of the same name, carried verbatim.
+ *
+ *  - `exiledBy` — the `exiledBySourceId` link: the object that exiled this
+ *    card "with it" (CR 607.2a), named by zone, name, seat and `nth` because
+ *    the rebuild reassigns every instance id. Usually a permanent still on
+ *    the battlefield; an ability already on the stack can still read the
+ *    pile of a source that has since left (CR 608.2h), so any zone the spec
+ *    places cards in.
+ *  - `keywordsAtLeave` — CR 603.10a last-known information: the keywords
+ *    the card had as it left the battlefield, read by a look-back trigger.
+ *  - `exileOnDeath` — CR 614.1a: the lethal-damage state-based action exiles
+ *    this creature instead of putting it into a graveyard; lasts the turn.
+ *  - `exileOnLeave` — CR 614.1a: it is exiled instead of going to any other
+ *    zone if it would leave the battlefield; lasts as long as the object.
+ */
+export const scenarioZoneChangeValidator = v.object({
+    exiledBy: v.optional(scenarioZoneObjectRefValidator),
+    keywordsAtLeave: v.optional(v.array(v.string())),
+    exileOnDeath: v.optional(v.boolean()),
+    exileOnLeave: v.optional(v.boolean()),
+});
+
+/**
+ * CR 610.3 / 603.7a (issue #12466) — ONE exile-and-return holding record
+ * (`GameState.exileHeld`): a permanent exiled "until" its source leaves the
+ * battlefield (or, for a coffin, becomes untapped), returned when the
+ * source's trigger resolves. Every object is a spec reference, because the
+ * rebuild reassigns every instance id:
+ *
+ *  - `source` — the holding permanent (the bundle's `sourceId`); after it has
+ *    left, the card it left as, which its waiting return trigger names.
+ *  - `host` — the exiled permanent; its owner is the seat of the exile zone
+ *    it sits in, the zone it returns from under its owner's control.
+ *  - `attached` — the Auras exiled with it, in attachment order (CR 303.4).
+ *  - `meldPartners` — the other card of a melded host (CR 712.21c).
+ *  - `counters` — the counters noted on it as it was exiled (CR 122);
+ *    omitted means none were noted.
+ *  - `returnTapped` — it returns tapped.
+ */
+export const scenarioExileHeldValidator = v.object({
+    source: scenarioZoneObjectRefValidator,
+    host: scenarioZoneObjectRefValidator,
+    attached: v.optional(v.array(scenarioZoneObjectRefValidator)),
+    meldPartners: v.optional(v.array(scenarioZoneObjectRefValidator)),
+    counters: v.optional(v.record(v.string(), v.number())),
+    returnTapped: v.optional(v.boolean()),
+});
+
 /** A single card placement — mirrors the `cards[]` entry of
  *  `debugSetupScenario` (`convex/game.ts`). */
 export const scenarioCardValidator = v.object({
@@ -456,6 +507,9 @@ export const scenarioCardValidator = v.object({
     // Issue #12465 — the damage and once-only history the card keeps about
     // itself; see `scenarioCardHistoryValidator`.
     history: v.optional(scenarioCardHistoryValidator),
+    // Issue #12466 — the card's linked exile and zone-change riders; see
+    // `scenarioZoneChangeValidator`.
+    zoneChange: v.optional(scenarioZoneChangeValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -1580,6 +1634,10 @@ export const scenarioSpecValidator = v.object({
     castTimingFlashGrants: v.optional(
         v.array(scenarioCastTimingFlashGrantValidator)
     ),
+    // CR 610.3 / 603.7a (issue #12466) — the exile-and-return records in
+    // force, in the engine's order, the shape `scenarioExileHeldValidator`
+    // documents. Omitted means none.
+    exileHeld: v.optional(v.array(scenarioExileHeldValidator)),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -1738,6 +1796,9 @@ export type ScenarioCard = {
     /** Issue #12465 — its damage and once-only history. See
      *  `scenarioCardHistoryValidator`. */
     history?: ScenarioCardHistory;
+    /** Issue #12466 — its linked exile and zone-change riders. See
+     *  `scenarioZoneChangeValidator`. */
+    zoneChange?: ScenarioZoneChange;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -2127,6 +2188,80 @@ export type ScenarioCardHistoryValidatorLock = [
     >,
 ];
 
+/** Issue #12466 — the `CardInstanceState` fields `ScenarioCard.zoneChange`
+ *  carries verbatim, in the engine's own shapes. */
+export const SCENARIO_ZONE_CHANGE_VALUE_KEYS = [
+    "keywordsAtLeave",
+    "exileOnDeath",
+    "exileOnLeave",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/** Issue #12466 — one card's linked exile and zone-change riders. See
+ *  `scenarioZoneChangeValidator`. */
+export type ScenarioZoneChange = Pick<
+    CardInstanceState,
+    (typeof SCENARIO_ZONE_CHANGE_VALUE_KEYS)[number]
+> & {
+    exiledBy?: ScenarioZoneObjectRef;
+};
+
+/** CR 610.3 / 603.7a (issue #12466) — one exile-and-return record. See
+ *  `scenarioExileHeldValidator`. */
+export type ScenarioExileHeld = {
+    source: ScenarioZoneObjectRef;
+    host: ScenarioZoneObjectRef;
+    attached?: ScenarioZoneObjectRef[];
+    meldPartners?: ScenarioZoneObjectRef[];
+    counters?: Record<string, number>;
+    returnTapped?: boolean;
+};
+
+/** What the two validators accept on the write path. */
+type ScenarioZoneChangeValidated = Infer<typeof scenarioZoneChangeValidator>;
+type ScenarioExileHeldValidated = Infer<typeof scenarioExileHeldValidator>;
+
+/** Compile-time lock between the two validators and their types, both
+ *  directions (the cast-route lock's reason). */
+export type ScenarioZoneChangeValidatorLock = [
+    AssertTrue<
+        ScenarioZoneChangeValidated extends ScenarioZoneChange ? true : false
+    >,
+    AssertTrue<
+        ScenarioZoneChange extends ScenarioZoneChangeValidated ? true : false
+    >,
+    AssertTrue<
+        [
+            | Exclude<
+                  keyof ScenarioZoneChangeValidated,
+                  keyof ScenarioZoneChange
+              >
+            | Exclude<
+                  keyof ScenarioZoneChange,
+                  keyof ScenarioZoneChangeValidated
+              >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+    AssertTrue<
+        ScenarioExileHeldValidated extends ScenarioExileHeld ? true : false
+    >,
+    AssertTrue<
+        ScenarioExileHeld extends ScenarioExileHeldValidated ? true : false
+    >,
+    AssertTrue<
+        [
+            | Exclude<keyof ScenarioExileHeldValidated, keyof ScenarioExileHeld>
+            | Exclude<
+                  keyof ScenarioExileHeld,
+                  keyof ScenarioExileHeldValidated
+              >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
+
 /**
  * CR 601.2b (issue #10405) — how the declared stack treats each marker of
  * `CastModeMarkers`, the cast commit's own list of what an announced cast
@@ -2425,6 +2560,9 @@ export type ScenarioSpec = {
     /** CR 601.3b — the cast-timing flash grants in force, grantee by seat.
      *  Omitted means none, and the builder seeds nothing. */
     castTimingFlashGrants?: ScenarioCastTimingFlashGrant[];
+    /** CR 610.3 / 603.7a — the exile-and-return records in force. See
+     *  `scenarioExileHeldValidator`. */
+    exileHeld?: ScenarioExileHeld[];
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -3126,6 +3264,52 @@ function normalizeCardHistory(raw: unknown): ScenarioCardHistory | undefined {
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** Issue #12466 — the stored zone-change block: each flag kept only as
+ *  `true`, the keyword list for its strings, the exile link for a zone
+ *  reference (a stack reference or a malformed one is dropped, never guessed
+ *  at). A block with nothing left is an absence. */
+function normalizeZoneChange(raw: unknown): ScenarioZoneChange | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioZoneChange = {};
+    const exiledBy = normalizeZoneRef(raw.exiledBy);
+    if (exiledBy) out.exiledBy = exiledBy;
+    set(out, "keywordsAtLeave", pickStringArray(raw.keywordsAtLeave));
+    if (raw.exileOnDeath === true) out.exileOnDeath = true;
+    if (raw.exileOnLeave === true) out.exileOnLeave = true;
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** A stored reference that names a card in a zone, never a stack index. */
+function normalizeZoneRef(raw: unknown): ScenarioZoneObjectRef | undefined {
+    const ref = normalizeObjectRef(raw);
+    return ref && ref.zone !== "stack" ? ref : undefined;
+}
+
+/** CR 610.3 (issue #12466) — one stored exile-and-return record: dropped
+ *  whole when its source or host is not a zone reference; a malformed
+ *  attached or partner reference is dropped on its own. */
+function normalizeExileHeld(raw: unknown): ScenarioExileHeld | undefined {
+    if (!isRecord(raw)) return undefined;
+    const source = normalizeZoneRef(raw.source);
+    const host = normalizeZoneRef(raw.host);
+    if (!source || !host) return undefined;
+    const out: ScenarioExileHeld = { source, host };
+    const refsOf = (list: unknown) =>
+        Array.isArray(list)
+            ? list.flatMap((entry) => {
+                  const ref = normalizeZoneRef(entry);
+                  return ref ? [ref] : [];
+              })
+            : [];
+    const attached = refsOf(raw.attached);
+    if (attached.length > 0) out.attached = attached;
+    const partners = refsOf(raw.meldPartners);
+    if (partners.length > 0) out.meldPartners = partners;
+    set(out, "counters", pickCountRecord(raw.counters));
+    if (raw.returnTapped === true) out.returnTapped = true;
+    return out;
+}
+
 /** CR 400.7d — the stored cast-route facts, each field kept only when it
  *  reads as its own shape; a block with nothing left is an absence. */
 function normalizeCastRoute(raw: unknown): ScenarioCastRoute | undefined {
@@ -3244,6 +3428,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     // CR 400.7d — the cast-route facts, each field read on its own.
     set(card, "castRoute", normalizeCastRoute(raw.castRoute));
     set(card, "history", normalizeCardHistory(raw.history));
+    set(card, "zoneChange", normalizeZoneChange(raw.zoneChange));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -4155,6 +4340,14 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             .map((entry) => normalizeCastTimingFlashGrant(entry))
             .filter((entry): entry is ScenarioCastTimingFlashGrant => !!entry);
         if (grants.length > 0) spec.castTimingFlashGrants = grants;
+    }
+    // CR 610.3 (issue #12466) — the exile-and-return records, each kept or
+    // dropped whole.
+    if (Array.isArray(raw.exileHeld)) {
+        const held = raw.exileHeld
+            .map((entry) => normalizeExileHeld(entry))
+            .filter((entry): entry is ScenarioExileHeld => !!entry);
+        if (held.length > 0) spec.exileHeld = held;
     }
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is

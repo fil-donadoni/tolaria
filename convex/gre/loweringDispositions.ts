@@ -344,7 +344,10 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     combatDamageImmunity: DAMAGE_SHIELDS,
     damageTriggeredLifegain: DELAYED_TRIGGERS,
     phasedOut: ZONE_CHANGE_RIDERS,
-    exileHeld: ZONE_CHANGE_RIDERS,
+    // CR 610.3 / 603.7a (issue #12466) — `ScenarioSpec.exileHeld`, each
+    // object a spec reference resolved to its rebuilt instance; a record
+    // naming an object the spec cannot place refuses the position.
+    exileHeld: LOWERED,
     monarchId: PLAYER_DESIGNATIONS,
     monarchSourceCardId: PLAYER_DESIGNATIONS,
     monarchCrownings: PLAYER_DESIGNATIONS,
@@ -694,7 +697,8 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     saddled: CHARACTERISTIC_OVERLAYS,
     // CR 608.2h / 603.10a — `ScenarioCard.countersAtLeave`, any zone.
     countersAtLeave: LOWERED,
-    keywordsAtLeave: ZONE_CHANGE_RIDERS,
+    // CR 603.10a (issue #12466) — `ScenarioCard.zoneChange`, any zone.
+    keywordsAtLeave: LOWERED,
     abilitiesAtLeave: ZONE_CHANGE_RIDERS,
     capturedBindings: ENTRY_CHOICES,
     worldSeq: CHARACTERISTIC_OVERLAYS,
@@ -705,9 +709,11 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     exhaustedAbilities: LOWERED,
     triggersThisTurn: LOWERED,
     actionsTakenThisTurn: LOWERED,
-    exileOnDeath: ZONE_CHANGE_RIDERS,
+    // CR 614.1a (issue #12466) — `ScenarioCard.zoneChange`: the two
+    // exile-instead replacements, the turn's and the object's.
+    exileOnDeath: LOWERED,
     damageLockThisTurn: DAMAGE_SHIELDS,
-    exileOnLeave: ZONE_CHANGE_RIDERS,
+    exileOnLeave: LOWERED,
     cantBeRegeneratedThisTurn: DAMAGE_SHIELDS,
     mustAttackThisTurn: COMBAT_RULES,
     grantedAttackRequirements: COMBAT_RULES,
@@ -774,7 +780,10 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // CR 400.7 — `ScenarioCard.putIntoGraveyardThisTurn`, read by a target
     // filter: lowered, never inert.
     putIntoGraveyardThisTurn: LOWERED,
-    exiledBySourceId: ZONE_CHANGE_RIDERS,
+    // CR 607.2a (issue #12466) — `ScenarioCard.zoneChange.exiledBy`, the
+    // source lowered as a zone reference and resolved to the rebuilt id once
+    // the board is placed. A source the spec cannot place is a `dropped` line.
+    exiledBySourceId: LOWERED,
     encodedOn: ZONE_CHANGE_RIDERS,
     castCopyOfCard: COPY_AND_FACE_OVERLAYS,
     grantedFlashback: CAST_PERMISSIONS,

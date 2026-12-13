@@ -445,6 +445,14 @@ describe("scenario spec field ownership", () => {
             castSpellInGraveyard: true,
             controlChangedThisTurn: true,
             castRoute: { escaped: true, chosenXOnCast: 3 },
+            zoneChange: {
+                exiledBy: {
+                    zone: "battlefield" as const,
+                    name: "Banishing Light",
+                    seat: "opp" as const,
+                },
+                keywordsAtLeave: ["flying"],
+            },
             history: {
                 exhaustedAbilities: ["exhaust"],
                 damagedBySources: [

@@ -149,6 +149,9 @@ import {
     SCENARIO_CAST_ROUTE_KEYS,
     SCENARIO_CARD_HISTORY_REF_KEYS,
     SCENARIO_CARD_HISTORY_VALUE_KEYS,
+    SCENARIO_ZONE_CHANGE_VALUE_KEYS,
+    type ScenarioExileHeld,
+    type ScenarioZoneChange,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
     castRouteValueCarried,
     type ScenarioCardHistory,
@@ -163,6 +166,7 @@ import {
 import { raiseTriggerTargetSelection } from "./rules";
 import {
     type CardInstanceState,
+    type ExileReturnBundle,
     type Duration,
     type GameState,
     type PlayerState,
@@ -416,22 +420,228 @@ function seedCardHistoryRefs(
             const key = SCENARIO_CARD_HISTORY_REF_KEYS[j];
             const refs = history[key];
             if (!refs || refs.length === 0) continue;
-            card[key] = refs.map((ref) => {
-                const player = state.players.find((p) =>
-                    ref.seat === "me" ? p.id === mySeatId : p.id !== mySeatId
-                )!;
-                const defId = combatDefId(ref.name);
-                const found = zoneRefPool(player, ref.zone).filter(
-                    (c) => (c.card as { id?: string }).id === defId
-                )[ref.nth ?? 0];
-                if (!found) {
-                    throw new Error(
-                        `buildStateFromScenario: a card's ${key} names "${ref.name}" (nth ${ref.nth ?? 0}) in ${ref.seat}'s ${ref.zone}, but that zone holds no such object.`
-                    );
-                }
-                return found.id;
-            });
+            card[key] = refs.map(
+                (ref) =>
+                    resolveScenarioZoneRef(
+                        state,
+                        ref,
+                        mySeatId,
+                        `a card's ${key}`
+                    ).id
+            );
         }
+    }
+}
+
+/** CR 400.1 — the rebuilt object a {@link ScenarioZoneObjectRef} names:
+ *  matched on PRESENTED definition id among the same-named objects of that
+ *  seat's zone, exactly as a stack event's reference is. A reference the board
+ *  does not hold THROWS, as every other spec reference does: `what` names the
+ *  field that holds it. */
+function resolveScenarioZoneRef(
+    state: GameState,
+    ref: ScenarioZoneObjectRef,
+    mySeatId: string,
+    what: string
+): CardInstanceState {
+    const player = state.players.find((p) =>
+        ref.seat === "me" ? p.id === mySeatId : p.id !== mySeatId
+    )!;
+    const defId = combatDefId(ref.name);
+    const found = zoneRefPool(player, ref.zone).filter(
+        (c) => (c.card as { id?: string }).id === defId
+    )[ref.nth ?? 0];
+    if (!found) {
+        throw new Error(
+            `buildStateFromScenario: ${what} names "${ref.name}" (nth ${ref.nth ?? 0}) in ${ref.seat}'s ${ref.zone}, but that zone holds no such object.`
+        );
+    }
+    return found;
+}
+
+/** Issue #12466 — stamp the zone-change riders a card carries
+ *  (`ScenarioCard.zoneChange`, its verbatim half), each onto the engine field
+ *  of the same name: the look-back keywords it left the battlefield with
+ *  (CR 603.10a), and the two exile-instead replacements (CR 614.1a). The
+ *  rebuild places a card rather than playing out what put them there, so
+ *  nothing else writes them: a Disintegrated creature would die to the
+ *  graveyard. The exile link waits for every card to be placed
+ *  ({@link seedZoneChangeRefs}). */
+function applyZoneChangeValues(
+    card: CardInstanceState,
+    entry: ScenarioCard
+): void {
+    const zoneChange = entry.zoneChange;
+    if (!zoneChange) return;
+    for (let i = 0; i < SCENARIO_ZONE_CHANGE_VALUE_KEYS.length; i++) {
+        const key = SCENARIO_ZONE_CHANGE_VALUE_KEYS[i];
+        const value = zoneChange[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        (card as Record<string, unknown>)[key] = structuredClone(value);
+    }
+}
+
+/** One placed card whose zone-change block names its exiling source,
+ *  resolved once every card is placed ({@link seedZoneChangeRefs}). */
+type PendingZoneChangeRef = {
+    card: CardInstanceState;
+    zoneChange: ScenarioZoneChange;
+};
+
+/** CR 607.2a (issue #12466) — the exile link of each placed card: the
+ *  instance id of the object it was exiled "with", resolved on the finished
+ *  board because the source can be listed later in `spec.cards`. */
+function seedZoneChangeRefs(
+    state: GameState,
+    pending: PendingZoneChangeRef[],
+    mySeatId: string
+): void {
+    for (let i = 0; i < pending.length; i++) {
+        const { card, zoneChange } = pending[i];
+        if (!zoneChange.exiledBy) continue;
+        card.exiledBySourceId = resolveScenarioZoneRef(
+            state,
+            zoneChange.exiledBy,
+            mySeatId,
+            "a card's exiledBy"
+        ).id;
+    }
+}
+
+/** CR 610.3 / 603.7a (issue #12466) — the exile-and-return records
+ *  (`spec.exileHeld`), each object resolved to its rebuilt instance on the
+ *  finished board, in the declared order (the order a source holding two
+ *  returns them in). The host returns to its owner, the seat of the exile it
+ *  sits in. Each record gets a fresh bundle id, as the engine's own exile
+ *  does. */
+function seedExileHeld(
+    state: GameState,
+    held: readonly ScenarioExileHeld[] | undefined,
+    mySeatId: string
+): void {
+    if (!held || held.length === 0) return;
+    const bundles: ExileReturnBundle[] = [];
+    for (let i = 0; i < held.length; i++) {
+        const entry = held[i];
+        const resolve = (ref: ScenarioZoneObjectRef, role: string) =>
+            resolveScenarioZoneRef(
+                state,
+                ref,
+                mySeatId,
+                `exileHeld[${i}].${role}`
+            );
+        const linked = (
+            refs: ScenarioZoneObjectRef[] | undefined,
+            role: string
+        ) =>
+            (refs ?? []).map((ref) => {
+                const card = resolve(ref, role);
+                return { id: card.id, ownerId: card.ownerId };
+            });
+        const host = resolve(entry.host, "host");
+        const meldPartners = linked(entry.meldPartners, "meldPartners");
+        bundles.push({
+            id: allocInstanceId(state),
+            sourceId: resolve(entry.source, "source").id,
+            hostId: host.id,
+            hostOwnerId: host.ownerId,
+            attached: linked(entry.attached, "attached"),
+            ...(meldPartners.length > 0 ? { meldPartners } : {}),
+            counters: { ...(entry.counters ?? {}) },
+            returnTapped: entry.returnTapped === true,
+        });
+    }
+    state.exileHeld = bundles;
+}
+
+/** Issue #12466 — the inverse of {@link applyZoneChangeValues} and
+ *  {@link seedZoneChangeRefs}: the zone-change block a card carries, or
+ *  `undefined` when it carries none. An exile link naming an object the spec
+ *  cannot place — a source token that ceased to exist (CR 111.7), a source
+ *  shuffled into a library, a face-down card — is left out and said so in
+ *  `dropped`: only that source's own pile reader (CR 607.2a) or an ability it
+ *  already put on the stack (CR 608.2h) reads the link, and neither survives
+ *  the source being unplaceable. */
+function lowerZoneChange(
+    state: GameState,
+    card: CardInstanceState,
+    seatOf: (playerId: string) => "me" | "opp",
+    label: string,
+    dropped: string[]
+): ScenarioZoneChange | undefined {
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < SCENARIO_ZONE_CHANGE_VALUE_KEYS.length; i++) {
+        const key = SCENARIO_ZONE_CHANGE_VALUE_KEYS[i];
+        const value = card[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        out[key] = structuredClone(value);
+    }
+    if (card.exiledBySourceId !== undefined) {
+        const ref = lowerZoneObjectRef(state, card.exiledBySourceId, seatOf);
+        if (ref === undefined || ref === "absent") {
+            dropped.push(
+                `${label}: its exiledBySourceId names an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card) — not lowered`
+            );
+        } else {
+            out.exiledBy = ref;
+        }
+    }
+    return Object.keys(out).length > 0
+        ? (out as ScenarioZoneChange)
+        : undefined;
+}
+
+/** CR 610.3 / 603.7a (issue #12466) — the inverse of {@link seedExileHeld}.
+ *  A record naming any object the spec cannot place (a host token, a
+ *  face-down card, a source that ceased to exist) is not lowered, and the
+ *  position REFUSES on it: the record is what makes the source's return
+ *  trigger fire at all (`holdsExileBundle`), so dropping it would rebuild a
+ *  source whose leaving returns nothing. */
+function lowerExileHeld(
+    state: GameState,
+    spec: ScenarioSpec,
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): void {
+    const held = state.exileHeld ?? [];
+    if (held.length === 0) return;
+    const seatOf = (playerId: string): "me" | "opp" =>
+        playerId === mySeatId ? "me" : "opp";
+    const lowered: ScenarioExileHeld[] = [];
+    let refused = 0;
+    for (let i = 0; i < held.length; i++) {
+        const bundle = held[i];
+        let unnamed = false;
+        const ref = (id: string): ScenarioZoneObjectRef => {
+            const out = lowerZoneObjectRef(state, id, seatOf);
+            if (out === undefined || out === "absent") {
+                unnamed = true;
+                return { zone: "exile", name: "", seat: "me" };
+            }
+            return out;
+        };
+        const entry: ScenarioExileHeld = {
+            source: ref(bundle.sourceId),
+            host: ref(bundle.hostId),
+        };
+        const attached = bundle.attached.map((a) => ref(a.id));
+        if (attached.length > 0) entry.attached = attached;
+        const partners = (bundle.meldPartners ?? []).map((p) => ref(p.id));
+        if (partners.length > 0) entry.meldPartners = partners;
+        if (Object.keys(bundle.counters).length > 0) {
+            entry.counters = { ...bundle.counters };
+        }
+        if (bundle.returnTapped) entry.returnTapped = true;
+        if (unnamed) refused++;
+        else lowered.push(entry);
+    }
+    if (lowered.length > 0) spec.exileHeld = lowered;
+    if (refused > 0) {
+        dropped.push(
+            `exileHeld: ${refused} exile-and-return record(s) name an object in no zone the scenario spec can place (a token, a library card, a face-down or hidden card) — not lowered`
+        );
+        notCaptured.push({ where: "game state", field: "exileHeld" });
     }
 }
 
@@ -770,6 +980,8 @@ function placeScenarioTokens(
         applyCastRoute(token, entry);
         // Issue #12465 — a token keeps its own damage and once-only history.
         applyCardHistoryValues(token, entry);
+        // Issue #12466 — and its own zone-change riders.
+        applyZoneChangeValues(token, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
         // seeded (the scenario is staging a specific board); no counters in the
         // spec leaves the token's own entry counters in place.
@@ -1107,6 +1319,11 @@ export function buildStateFromScenario(
     // from the loaded game would make a sorcery castable at instant speed on a
     // board whose spec names no grant.
     state.castTimingFlashGrants = undefined;
+    // CR 610.3 (issue #12466) — the exile-and-return records are re-seeded
+    // from `spec.exileHeld` once the board is placed; one inherited from the
+    // loaded game would arm a return trigger on a source the spec never
+    // linked to anything.
+    state.exileHeld = undefined;
 
     // CR 508.1c (issue #3450) — Arboria's turn history joins the per-turn
     // family above, and the frozen LAST-turn flag with it: a scenario places
@@ -1317,6 +1534,8 @@ export function buildStateFromScenario(
     const basePendingEvents = state.pendingEvents;
     /** Issue #12465 — placed cards whose history names other objects. */
     const pendingHistoryRefs: PendingHistoryRefs[] = [];
+    /** Issue #12466 — placed cards whose exile link names their source. */
+    const pendingZoneChangeRefs: PendingZoneChangeRef[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -1337,6 +1556,12 @@ export function buildStateFromScenario(
                     pendingHistoryRefs.push({
                         card: token,
                         history: entry.history,
+                    });
+                }
+                if (entry.zoneChange) {
+                    pendingZoneChangeRefs.push({
+                        card: token,
+                        zoneChange: entry.zoneChange,
                     });
                 }
                 if (entry.attachedTo) {
@@ -1403,6 +1628,15 @@ export function buildStateFromScenario(
                 pendingHistoryRefs.push({
                     card: instance as CardInstanceState,
                     history: entry.history,
+                });
+            }
+            // Issue #12466 — its zone-change riders now, its exile link once
+            // the whole board is placed.
+            applyZoneChangeValues(instance as CardInstanceState, entry);
+            if (entry.zoneChange) {
+                pendingZoneChangeRefs.push({
+                    card: instance as CardInstanceState,
+                    zoneChange: entry.zoneChange,
                 });
             }
             if (zone === "hand") {
@@ -2413,6 +2647,10 @@ export function buildStateFromScenario(
     // resolved on the finished board and BEFORE the stack: an `ability` or
     // `trigger` entry clones its source, history included.
     seedCardHistoryRefs(state, pendingHistoryRefs, mySeatId);
+    // CR 607.2a / 610.3 (issue #12466) — the exile links and the
+    // exile-and-return records, on the finished board for the same reason.
+    seedZoneChangeRefs(state, pendingZoneChangeRefs, mySeatId);
+    seedExileHeld(state, spec.exileHeld, mySeatId);
 
     // CR 508.1 / 509.1 (issue #3458) — a combat that has already been
     // declared, seeded LAST so the turn holder (`spec.activePlayer`) and every
@@ -4393,6 +4631,18 @@ function lowerCard(
         dropped
     );
     if (history) entry.history = history;
+    // Issue #12466 — the riders on where it goes next (CR 603.10a / 614.1a)
+    // and the exile link to what put it here (CR 607.2a), in every zone the
+    // engine leaves them on the card.
+    const zoneChange = lowerZoneChange(
+        state,
+        card,
+        (playerId) =>
+            playerId === player.id ? owner : owner === "me" ? "opp" : "me",
+        label,
+        dropped
+    );
+    if (zoneChange) entry.zoneChange = zoneChange;
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;
@@ -7696,6 +7946,7 @@ export function specFromState(
     // touches.
     lowerContinuousEffects(state, spec, dropped, me, opp);
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
+    lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {
         dropped.push(
             `pendingCast: a spell payment is mid-flight — not lowered`

@@ -101,6 +101,9 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the card's damage and once-only
      *  history (issue #12465), written by `specFromState`. */
     history?: ScenarioCard["history"];
+    /** Carried opaquely like `castRoute`: the card's linked exile and
+     *  zone-change riders (issue #12466), written by `specFromState`. */
+    zoneChange?: ScenarioCard["zoneChange"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -176,6 +179,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         controlChangedThisTurn: card.controlChangedThisTurn,
         castRoute: card.castRoute,
         history: card.history,
+        zoneChange: card.zoneChange,
     };
 }
 
@@ -254,6 +258,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.castRoute) card.castRoute = draft.castRoute;
     // Re-emitted exactly as it was inflated — see `CardDraft.history`.
     if (draft.history) card.history = draft.history;
+    // Re-emitted exactly as it was inflated — see `CardDraft.zoneChange`.
+    if (draft.zoneChange) card.zoneChange = draft.zoneChange;
 
     return card;
 }

@@ -28,6 +28,8 @@ import {
     scenarioCopyExceptValidator,
     scenarioCastRouteValidator,
     scenarioCardHistoryValidator,
+    scenarioZoneChangeValidator,
+    scenarioExileHeldValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
@@ -16038,6 +16040,9 @@ export const debugSetupScenario = mutation({
                 // Issue #12465 — the card's damage and once-only history;
                 // see `scenarioCardHistoryValidator`.
                 history: v.optional(scenarioCardHistoryValidator),
+                // Issue #12466 — the card's linked exile and zone-change
+                // riders; see `scenarioZoneChangeValidator`.
+                zoneChange: v.optional(scenarioZoneChangeValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in
@@ -16367,6 +16372,9 @@ export const debugSetupScenario = mutation({
         castTimingFlashGrants: v.optional(
             v.array(scenarioCastTimingFlashGrantValidator)
         ),
+        /** CR 610.3 / 603.7a (issue #12466) — the exile-and-return records
+         *  in force; see `scenarioExileHeldValidator`. */
+        exileHeld: v.optional(v.array(scenarioExileHeldValidator)),
         /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry
          *  entries a RESOLVED spell or ability left behind (a "+3/+3 until end
          *  of turn", a "gains flying until end of turn"): the one provenance

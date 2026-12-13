@@ -37,6 +37,7 @@ import type { Discriminant } from "./types";
 import {
     PER_TURN_SPEC_KEYS,
     clearTurnScopedHistory,
+    clearTurnScopedZoneChange,
     type PairPosition,
 } from "./pairDerivation";
 
@@ -227,6 +228,7 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
                 }
                 // Issue #12465 — its turn-scoped history too.
                 clearTurnScopedHistory(card);
+                clearTurnScopedZoneChange(card);
             }
         }
     }
