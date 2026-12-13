@@ -254,6 +254,31 @@ describe("per-card damage and action history lowers (issue #12465)", () => {
         expect(describedMoves(rebuilt, rebuilt.players[0].id)).toEqual(live);
     });
 
+    it("an exhaust ability on the stack lowers: its item, cloned before the exhaust was recorded, is not drift from its source (CR 702.177a)", () => {
+        const { state, botId } = combatBoard();
+        const activate = enumerateMoves(state, botId).find(
+            (move) => describeMove(move, state) === `activate ${MERFOLK} (X=0)`
+        );
+        if (!activate) throw new Error("no exhaust activation on offer");
+        applyMoveInSearch(state, botId, activate);
+        expect(state.stack).toHaveLength(1);
+        expect(named(state, MERFOLK).exhaustedAbilities).toEqual([
+            "mindspring-merfolk-ability",
+        ]);
+        expect(state.stack[0].exhaustedAbilities).toBeUndefined();
+
+        const { spec, stackBlockers } = specFromState(state, {
+            mySeatId: botId,
+        });
+        expect(stackBlockers).toEqual([]);
+        expect(spec.stack).toHaveLength(1);
+        const rebuilt = buildStateFromScenario(state, spec);
+        expect(named(rebuilt, MERFOLK).exhaustedAbilities).toEqual([
+            "mindspring-merfolk-ability",
+        ]);
+        expect(rebuilt.stack).toHaveLength(1);
+    });
+
     it.each(SCENARIO_CARD_HISTORY_REF_KEYS)(
         "`%s` survives specFromState → buildStateFromScenario as the same objects, in order, candidates unchanged",
         (field) => {
@@ -307,7 +332,7 @@ describe("per-card damage and action history lowers (issue #12465)", () => {
                 ?.damagedBySources
         ).toEqual([{ zone: "battlefield", name: SENGIR, seat: "me" }]);
         expect(dropped.filter((d) => d.includes("damagedBySources"))).toEqual([
-            `${BODYGUARD} (opp): 2 of its damagedBySources entries name an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card, an object on the stack) — not lowered`,
+            `${BODYGUARD} (opp): 2 of its damagedBySources entries name an object in no zone the scenario spec can place (a resolved trigger's own item, a token that ceased to exist, a library card, a face-down or hidden card, an object on the stack) — not lowered`,
         ]);
     });
 

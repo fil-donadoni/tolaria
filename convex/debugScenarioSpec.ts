@@ -3091,8 +3091,6 @@ function normalizeCopyExcept(raw: unknown): CopyExcept | undefined {
 
 const ZONES = ["hand", "battlefield", "library", "graveyard", "exile"] as const;
 
-/** CR 400.7d — the stored cast-route facts, each field kept only when it
- *  reads as its own shape; a block with nothing left is an absence. */
 /** Issue #12465 — the stored history block: each flag kept only as `true`,
  *  each list of ability ids and each tally kept for its well-formed entries,
  *  each reference list for its zone references (a stack reference or a
@@ -3128,6 +3126,8 @@ function normalizeCardHistory(raw: unknown): ScenarioCardHistory | undefined {
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** CR 400.7d — the stored cast-route facts, each field kept only when it
+ *  reads as its own shape; a block with nothing left is an absence. */
 function normalizeCastRoute(raw: unknown): ScenarioCastRoute | undefined {
     if (!isRecord(raw)) return undefined;
     const out: Record<string, unknown> = {};

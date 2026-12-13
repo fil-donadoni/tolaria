@@ -469,7 +469,7 @@ function lowerCardHistory(
         }
         if (unnamed > 0) {
             dropped.push(
-                `${label}: ${unnamed} of its ${key} entries name an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card, an object on the stack) — not lowered`
+                `${label}: ${unnamed} of its ${key} entries name an object in no zone the scenario spec can place (a resolved trigger's own item, a token that ceased to exist, a library card, a face-down or hidden card, an object on the stack) — not lowered`
             );
         }
         if (refs.length > 0) out[key] = refs;
@@ -2408,6 +2408,12 @@ export function buildStateFromScenario(
     // legality), which would then miss it. `makeInstance` above aliases
     // `types` straight to the shared `CardDefinition.types` array; the sweep
     // ASSIGNS fresh arrays, so it cannot corrupt the registry.
+
+    // CR 120.1 (issue #12465) — the instance ids a card's history names,
+    // resolved on the finished board and BEFORE the stack: an `ability` or
+    // `trigger` entry clones its source, history included.
+    seedCardHistoryRefs(state, pendingHistoryRefs, mySeatId);
+
     // CR 508.1 / 509.1 (issue #3458) — a combat that has already been
     // declared, seeded LAST so the turn holder (`spec.activePlayer`) and every
     // permanent it names are final.
@@ -2417,11 +2423,6 @@ export function buildStateFromScenario(
     // reads a permanent's CHARACTERISTICS (`validateDeclaredBlockers`), and it
     // must read the ones the captured position had rather than the printed
     // ones. Nothing here needs the combat.
-    // CR 120.1 (issue #12465) — the instance ids a card's history names,
-    // resolved on the finished board and BEFORE the stack: an `ability` or
-    // `trigger` entry clones its source, history included.
-    seedCardHistoryRefs(state, pendingHistoryRefs, mySeatId);
-
     seedContinuousEffects(state, spec, mySeatId);
 
     seedDeclaredCombat(state, spec, mySeatId);
@@ -5606,6 +5607,16 @@ const STACK_CLONE_DIVERGENCE_IGNORED = new Set<string>([
     // same reason: `loyaltyActivationsExhausted` reads the permanent being
     // activated, never a stack item's snapshot of it.
     "loyaltyActivationsThisTurn",
+    // Issue #12465 — the three ability-keyed once-only records, inert on a
+    // clone for the same reason. Exhaust (CR 702.177a) is recorded by
+    // `recordActivation`, after the clone, so the live item is always one
+    // exhaust behind its source; a capped trigger's tally (CR 603.2) and a
+    // once-each-turn action (CR 603.2h) grow on the permanent while an earlier
+    // item waits. Their readers (`exhaustGateOpen`, `collectTriggers`,
+    // `cappedInstructionSource`) all read the permanent, never the item.
+    "exhaustedAbilities",
+    "triggersThisTurn",
+    "actionsTakenThisTurn",
     ...Object.keys(wireOnlyDerivedKeys()),
     ...LAYER_DERIVED_INSTANCE_KEYS,
 ]);
