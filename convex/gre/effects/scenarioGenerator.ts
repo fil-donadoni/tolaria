@@ -1664,17 +1664,24 @@ function analyseValue(
         );
         return;
     }
-    // plus (issue #12359): `value` plus `add`. Same reason as `difference`
-    // above — the predictor sizes exactly one count set, and an addend on
-    // top of it is a magnitude its fixed COUNT_SET_SIZE contract does not
-    // cover. Skip-with-reason; the member's own interpreter test is the
-    // behavioural guarantor (new-grammar-member regime).
+    // plus (issue #12359): `value` plus `add`, both TERMINALS. A literal plus
+    // ONE count set is modelled: the count operand is analysed as the amount
+    // itself (the filler seeds its set) and `predictAmount` adds the literal
+    // to its size. Two counts would need two independently sized sets, which
+    // the one-set COUNT_SET_SIZE contract does not cover — skip-with-reason;
+    // the member's own interpreter test is the behavioural guarantor.
     if ("plus" in value) {
-        skipBecause(
-            req,
-            "runtime-amount",
-            `amount is a sum of two values — the canned predictor sizes exactly one count set, not an arithmetic combination`
-        );
+        const { value: left, add: right } = value.plus;
+        const counts = [left, right].filter((v) => typeof v !== "number");
+        if (counts.length > 1) {
+            skipBecause(
+                req,
+                "runtime-amount",
+                `amount is a sum of two counts — the canned predictor sizes exactly one count set`
+            );
+            return;
+        }
+        counts.forEach((operand) => analyseValue(operand, req, eachIsPlayer));
         return;
     }
     // scaled (issue #2366): a fixed multiplier times a terminal — X, a
@@ -8946,7 +8953,12 @@ function predictAmount(
     if ("speed" in value) return scenario.controllerSpeed ?? null;
     if ("playerCounters" in value) return null; // skipped earlier — defensive
     if ("difference" in value) return null; // skipped earlier — defensive
-    if ("plus" in value) return null; // skipped earlier — defensive
+    if ("plus" in value) {
+        // Literal + at most one count (two counts skipped earlier).
+        const left = predictAmount(value.plus.value, scenario, eachPlayer);
+        const right = predictAmount(value.plus.add, scenario, eachPlayer);
+        return left === null || right === null ? null : left + right;
+    }
     if ("scaled" in value) return null; // skipped earlier — defensive
     if ("divide" in value) return null; // skipped earlier — defensive
     if (!("count" in value)) return null; // skipped earlier — defensive
