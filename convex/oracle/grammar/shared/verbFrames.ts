@@ -1776,9 +1776,6 @@ function readChosenQuantity(
 ): { readonly count: ChosenCount; readonly noun: string } | string {
     const upTo = phrase.match(/^up to (\S+) (.+)$/);
     if (upTo !== null) {
-        // CR 107.3 — "up to X": a range whose ceiling is X, the source's
-        // announced X or the one a "where X is …" tail defines.
-        if (upTo[1] === "X") return { count: "X", upTo: true, noun: upTo[2]! };
         const n = readNumberWord(upTo[1]!);
         if (n === null || n < 1)
             return `"up to ${upTo[1]}" is not a count the moveZone frame reads`;
