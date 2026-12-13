@@ -1443,17 +1443,18 @@ function removesAndGrows(ops: readonly EffectOp[]): boolean {
 }
 
 /**
- * A spell that announces two or more creature targets, removes one
+ * A spell that announces a fixed two or more creature targets, removes one
  * and grows another ("exile one of those creatures and put two +1/+1 counters
  * on the other") splits the pair between a loss and a gain. Against the
  * position's two plain fillers the split trades the opponent a body for a
  * bigger one, and passing is the right play; the pose gives the opponent a
  * creature worth more than the growth, the thing the split is cast to remove.
- * `null` when `def` announces fewer than two creatures or splits nothing.
+ * `null` when `def` announces fewer than two creatures, a range or an X
+ * count ("up to two" may announce one), or splits nothing.
  */
 function pairSplitPose(def: CardDefinition): TargetPose | null {
-    const req = def.targetRequirement;
-    if (req === undefined || (req.count ?? 1) < 2) return null;
+    const count = def.targetRequirement?.count;
+    if (typeof count !== "number" || count < 2) return null;
     if (!removesAndGrows(def.effects ?? [])) return null;
     return {
         cards: [{ name: SPLIT_PRIZE, owner: "opp", zone: "battlefield" }],
