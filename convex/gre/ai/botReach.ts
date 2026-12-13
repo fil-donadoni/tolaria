@@ -103,6 +103,7 @@ import { subtypeSweepPose } from "./botReachSubtypeSweep";
 import { untapLockPose } from "./botReachUntapLock";
 import { landTapPose } from "./botReachLandTap";
 import { nonbasicBurnPose } from "./botReachNonbasicBurn";
+import { sacrificesCreature, sorceryBodyBurnRace } from "./botReachBodyBurn";
 import { graveyardExilePose } from "./botReachGraveyardExile";
 import { countedReturnPose } from "./botReachCountedReturn";
 import { countedAmountPose } from "./botReachCountedAmount";
@@ -646,21 +647,6 @@ function discardsFromTarget(def: CardDefinition): boolean {
  *  spells for it to take. */
 function opponentDiscards(def: CardDefinition): boolean {
     return discardsFromTarget(def) || discardsFromEachPlayer(def);
-}
-
-/**
- * CR 118.8 / 701.21a — does the SPELL's additional cost sacrifice a creature?
- * The generated position's bodies are a Grizzly Bears and an Ornithopter,
- * worth more to the evaluator than the cards a sacrifice-for-cards spell
- * returns, so the Bot rightly keeps them. The pose adds the cheapest body
- * ({@link FILLER_SMALL_CREATURE}) the cost can spend, the way a player
- * holding a spare 1/1 casts it.
- */
-function sacrificesCreature(def: CardDefinition): boolean {
-    const filter = def.additionalCosts?.sacrificeFilter;
-    return (
-        filter !== undefined && (filter.types?.includes("Creature") ?? false)
-    );
 }
 
 /**
@@ -1266,6 +1252,10 @@ export function botReachSpec(
         // and stripping them buys nothing.
         cards.push(...opponentCastingLands(held));
     }
+    // The generated position's bodies are a Grizzly Bears and an Ornithopter,
+    // worth more to the evaluator than the cards a sacrifice-for-cards spell
+    // returns, so the Bot rightly keeps them: the cost spends the cheapest
+    // body, the way a player holding a spare 1/1 casts it.
     if (sacrificesCreature(def))
         cards.push({
             name: FILLER_SMALL_CREATURE,
@@ -1278,7 +1268,8 @@ export function botReachSpec(
         sorceryLifeGainRace(def) ??
         // The opposing bodies every position seeds: what a tap sweep must
         // tap for the holder's attacker to go unblocked.
-        sorceryTapSweepRace(def, [FILLER_CREATURE, FILLER_ARTIFACT]);
+        sorceryTapSweepRace(def, [FILLER_CREATURE, FILLER_ARTIFACT]) ??
+        sorceryBodyBurnRace(def);
     // The holder's lands so far — the mana a tutored card is cast with.
     const holderLands = cards.flatMap((c) =>
         c.owner === "me" &&
