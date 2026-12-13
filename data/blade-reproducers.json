@@ -6291,6 +6291,53 @@
             }
         ]
     },
+    "reorder: casts Index to put a flier over the land draws": {
+        "cards": [
+            {
+                "name": "Index",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Air Elemental",
+                "owner": "me",
+                "zone": "library",
+                "count": 8
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "library",
+                "count": 20
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "library",
+                "count": 20
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 3,
+        "libraryCount": 0
+    },
     "replacement pricing: Disenchant takes the Solitary Confinement shielding the opponent from three Hill Giants, not the 2-MV artifact (issue #5362)": {
         "cards": [
             {
