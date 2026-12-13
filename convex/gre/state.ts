@@ -10304,6 +10304,19 @@ function collectCastTriggers(
             event.priorSpellCount ?? 0
         );
     }
+    // CR 702.40a / 702.40b / 114.4 — storm GRANTED by an emblem the caster owns
+    // ("Instant and sorcery spells you cast have storm"). Each emblem is one
+    // more instance, and each instance triggers separately (CR 702.40b).
+    const grantedStorms = countGrantedStorms(state, castSpell);
+    for (let i = 0; i < grantedStorms; i++) {
+        pushCastCopyTrigger(
+            state,
+            castSpell,
+            event,
+            STORM_TRIGGER_ID,
+            event.priorSpellCount ?? 0
+        );
+    }
     // CR 702.69b — each instance of gravestorm triggers separately. Like storm,
     // no intervening if: a zero count still goes on the stack.
     const gravestormInstances = (def?.staticAbilities ?? []).filter(
@@ -10332,6 +10345,27 @@ function collectCastTriggers(
         if (times <= 0) continue;
         pushCastCopyTrigger(state, castSpell, event, keyword, times);
     }
+}
+
+/** How many storm instances the emblems owned by `castSpell`'s caster grant it
+ *  (CR 114.4 — an emblem's abilities function in the command zone). A grant
+ *  with `cardTypes` reaches only a spell having one of them; a spell copy never
+ *  reaches the cast choke point, so it is never counted (CR 707.10). */
+function countGrantedStorms(state: GameState, castSpell: StackItem): number {
+    let count = 0;
+    const emblemList = state.emblems ?? [];
+    for (let i = 0; i < emblemList.length; i++) {
+        const emblem = emblemList[i];
+        if (emblem.ownerId !== castSpell.castById) continue;
+        const grant = tryGetEmblemDefinition(
+            emblem.emblemId
+        )?.grantsStormToOwnSpells;
+        if (!grant) continue;
+        const types = grant.cardTypes;
+        if (types && !types.some((t) => castSpell.types.includes(t))) continue;
+        count++;
+    }
+    return count;
 }
 
 /** Pushes ONE cast-copy trigger for `castSpell` (ADR 0052), whose count
