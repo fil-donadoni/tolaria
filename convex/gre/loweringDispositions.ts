@@ -667,7 +667,6 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // them.
     chosenModeId: ENTRY_CHOICES,
     chosenName: ENTRY_CHOICES,
-    echoPending: CAST_ROUTE,
     dealtDamageToOpponentThisTurn: CARD_HISTORY,
     dealtDeathtouchDamage: CARD_HISTORY,
     regenerationShields: DAMAGE_SHIELDS,
@@ -759,7 +758,6 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     castableFromGraveyardUntilTurn: CAST_PERMISSIONS,
     castFromGraveyardWithoutPayingManaCost: CAST_PERMISSIONS,
     castFromGraveyardExilesOnResolve: CAST_PERMISSIONS,
-    entryGrantRiders: CAST_ROUTE,
     // CR 608.2n / 701.6a — `ScenarioCard.castSpellInGraveyard`, read by the
     // evaluator's mana-development term (a cast spell stays on its caster's
     // curve): lowered in every zone the card carries it.
@@ -771,22 +769,27 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     encodedOn: ZONE_CHANGE_RIDERS,
     castCopyOfCard: COPY_AND_FACE_OVERLAYS,
     grantedFlashback: CAST_PERMISSIONS,
-    escaped: CAST_ROUTE,
-    madnessTriggerPending: CAST_ROUTE,
     // CR 702.74a — `ScenarioCard.evoked`: the evoke sacrifice trigger's
     // condition reads it on the permanent, and every trigger it puts on the
     // stack spreads it.
     evoked: LOWERED,
-    overloaded: CAST_ROUTE,
-    dashed: CAST_ROUTE,
-    impended: CAST_ROUTE,
-    castDeclinedExileRoute: CAST_ROUTE,
     enterAttackingTarget: CAST_ROUTE,
-    acceptedEntryCounters: CAST_ROUTE,
-    declinedEntryKeywords: CAST_ROUTE,
+    // CR 400.7d / 107.3m — the cast-route facts, lowered verbatim into
+    // `ScenarioCard.castRoute` in every zone the card carries them (one
+    // table, `SCENARIO_CAST_ROUTE_FIELDS`).
+    castOffSorceryTiming: LOWERED,
+    chosenXOnCast: LOWERED,
+    overloaded: LOWERED,
+    dashed: LOWERED,
+    impended: LOWERED,
+    escaped: LOWERED,
+    echoPending: LOWERED,
+    madnessTriggerPending: LOWERED,
+    castDeclinedExileRoute: LOWERED,
+    acceptedEntryCounters: LOWERED,
+    declinedEntryKeywords: LOWERED,
+    entryGrantRiders: LOWERED,
     bestowed: CAST_ROUTE,
-    castOffSorceryTiming: CAST_ROUTE,
-    chosenXOnCast: CAST_ROUTE,
 };
 
 /** The wire-projection-only addition a PROJECTED client state
