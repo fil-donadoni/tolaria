@@ -1407,6 +1407,61 @@ function exchangePose(def: CardDefinition): TargetPose | null {
     };
 }
 
+/** The opposing creature a pair-split spell is posed against: a 6/4 with
+ *  nothing else to it, worth more than the growth the split hands the pair's
+ *  other member, so removing it is an outcome the holder can want. */
+const SPLIT_PRIZE = "Craw Wurm";
+
+/** Does `ops` (or any script nested in it) both take a permanent off the
+ *  battlefield (a `destroy`, an `exile`, a `moveZone` anywhere else) and grow
+ *  a creature (`+1/+1` counters added, or a literal raise)? */
+function removesAndGrows(ops: readonly EffectOp[]): boolean {
+    let removes = false;
+    let grows = false;
+    const walk = (list: readonly EffectOp[]): void => {
+        for (let i = 0; i < list.length; i++) {
+            const op = list[i];
+            if (
+                op.op === "destroy" ||
+                op.op === "exile" ||
+                (op.op === "moveZone" && op.to !== "battlefield")
+            )
+                removes = true;
+            if (
+                (op.op === "counters" &&
+                    op.action === "add" &&
+                    op.counter === "+1/+1") ||
+                raisesStats(op)
+            )
+                grows = true;
+            const childList = childOpArrays(op);
+            for (let j = 0; j < childList.length; j++) walk(childList[j]);
+        }
+    };
+    walk(ops);
+    return removes && grows;
+}
+
+/**
+ * A spell that announces two or more creature targets, removes one
+ * and grows another ("exile one of those creatures and put two +1/+1 counters
+ * on the other") splits the pair between a loss and a gain. Against the
+ * position's two plain fillers the split trades the opponent a body for a
+ * bigger one, and passing is the right play; the pose gives the opponent a
+ * creature worth more than the growth, the thing the split is cast to remove.
+ * `null` when `def` announces fewer than two creatures or splits nothing.
+ */
+function pairSplitPose(def: CardDefinition): TargetPose | null {
+    const req = def.targetRequirement;
+    if (req === undefined || (req.count ?? 1) < 2) return null;
+    if (!removesAndGrows(def.effects ?? [])) return null;
+    return {
+        cards: [{ name: SPLIT_PRIZE, owner: "opp", zone: "battlefield" }],
+        omitToughnessBoost: false,
+        position: {},
+    };
+}
+
 /** The card a recursion spell returns, by the card type its requirement names
  *  — an artifact (alone, or with enchantment), a sorcery, a land, or an instant
  *  or sorcery (the two spell types together). */
@@ -1482,7 +1537,7 @@ function requirementPose(
     if (!req || !narrows(req))
         return (
             (modeId === undefined
-                ? (untapPose(def) ?? exchangePose(def))
+                ? (untapPose(def) ?? exchangePose(def) ?? pairSplitPose(def))
                 : null) ?? NO_POSE
         );
     const owner = favoursItsTarget(def, req, modeId, slot) ? "me" : "opp";
