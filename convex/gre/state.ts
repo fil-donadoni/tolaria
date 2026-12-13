@@ -27092,6 +27092,11 @@ export function restrictionAllowsSpell(
         case "artifact-spell":
         case "not-nonartifact-spell":
             return spellTypes.includes("Artifact");
+        case "instant-or-sorcery-spell":
+            // CR 106.6 — "an instant or sorcery spell": either card type.
+            return (
+                spellTypes.includes("Instant") || spellTypes.includes("Sorcery")
+            );
         case "cumulative-upkeep":
             // CR 702.24 / ADR 0042 — cumulative-upkeep mana is never spendable
             // on a spell; it is eligible only for the CU `may-pay` payment.
@@ -27218,6 +27223,7 @@ export function restrictionAllowsAbility(
         case "cumulative-upkeep":
         case "legendary-spell":
         case "chosen-type-creature-spell":
+        case "instant-or-sorcery-spell":
             // CR 106.6 (issue #1559) — a SPELL-cast restriction, like
             // creature-spell/artifact-spell, never permits an ACTIVATION.
             return false;

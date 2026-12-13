@@ -444,7 +444,8 @@ export type ManaRestriction =
     | "legendary-spell"
     | "not-nonartifact-spell"
     | "colorless-eldrazi"
-    | "chosen-type-creature-spell";
+    | "chosen-type-creature-spell"
+    | "instant-or-sorcery-spell";
 /** The characteristics a mana restriction keyed on COLOUR or SUBTYPE reads off
  *  the spell being cast or the source whose ability is being activated
  *  (CR 106.6). Colour and subtype are not on the type line the older
