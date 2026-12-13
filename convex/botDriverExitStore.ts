@@ -27,6 +27,16 @@
 // dead, gets the advance unreported (a lost report, never a lost move; the
 // chain ends at the first advance that leaves the Bot not owed).
 //
+// The driver's own move from the version it left covers the next one too
+// (`botMoved`). A page that goes away with the Bot's move under way reports
+// the version it last RENDERED, while the move it has sent or still sends saves
+// `seq + 1`, a version no client looked at: a suspended page (a phone's app
+// switch) never receives it, so never reports it, and a Bot owed again there
+// is the same player gone, not a dead driver. One version only: every save
+// is `seq + 1`, and any later version is one a live page would have rendered
+// and reported itself. Same cost as the carry: a player back on `seq + 1` to
+// a dead driver goes unreported.
+//
 // ONE row per game, patched in place; no consent-gated payload (the seq and a
 // timestamp, both the server's own coordinates). Deleted with its game by
 // `deleteGameCascade` (`matches.ts`). A plain module, read by `botLiveness`
@@ -42,6 +52,9 @@ export const driverExitFields = {
     /** The state version the driver last saw with the Bot owed. */
     seq: v.number(),
     at: v.number(),
+    /** The driver's move for the Bot on `seq` was under way (consulting or
+     *  submitted) when the player left: the version it saves is left too. */
+    botMoved: v.optional(v.boolean()),
 };
 
 /** The stored exit for a game, if its driver ever reported one. */
@@ -56,23 +69,26 @@ export async function readDriverExit(
 }
 
 /** Whether the deadline at `seq` is a player who left that position rather
- *  than a driver that died on it: an exit recorded at exactly that version.
- *  An exit at an OLDER seq says nothing — the game moved after it, so a
- *  driver was back. Pure. */
+ *  than a driver that died on it: an exit recorded at exactly that version,
+ *  or at the one before when the driver's move for the Bot was under way there
+ *  (`botMoved`) — that move saved `seq`. Any other OLDER exit says
+ *  nothing: the game moved after it, so a driver was back. Pure. */
 export function playerLeftAtSeq(
-    exit: Pick<Doc<"botDriverExits">, "seq"> | null,
+    exit: Pick<Doc<"botDriverExits">, "seq" | "botMoved"> | null,
     seq: number
 ): boolean {
-    return exit !== null && exit.seq === seq;
+    if (exit === null) return false;
+    if (exit.seq === seq) return true;
+    return exit.botMoved === true && exit.seq + 1 === seq;
 }
 
 /** The server advanced a position the player LEFT to `seq` with no client
  *  acting: the player is gone from `seq` too. `at` keeps the driver's own
- *  exit instant. */
+ *  exit instant; `botMoved` is dropped — no driver moved on `seq`. */
 export async function carryDriverExitForward(
     ctx: Pick<MutationCtx, "db">,
     exit: Pick<Doc<"botDriverExits">, "_id">,
     seq: number
 ): Promise<void> {
-    await ctx.db.patch(exit._id, { seq });
+    await ctx.db.patch(exit._id, { seq, botMoved: undefined });
 }

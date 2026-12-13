@@ -17,7 +17,10 @@
 //   While the page STAYS hidden, every new owed version is reported too.
 //
 // A hidden driver that still acts moves the game past the reported version,
-// and an exit at an older version says nothing to the deadline. Known limits:
+// and an exit at an older version says nothing to the deadline — except the
+// one its own move saves: a report made with the Bot's move on that version
+// under way (consulting or submitted) carries `botMoved`, since the page can
+// be suspended before the version that move saves ever arrives. Known limits:
 // a player who comes back to the SAME version and finds the driver dead gets
 // the advance unreported; and with the same game open in two tabs, the hidden
 // one reports every owed version, so a driver dying in the VISIBLE tab is
@@ -31,9 +34,14 @@ import type { Id } from "@convex/_generated/dataModel";
 type ReportExit = (args: {
     gameId: Id<"games">;
     seq: number;
+    botMoved?: true;
 }) => Promise<unknown>;
 
-type Reported = { gameId: string; seq: number } | null;
+/** Whether the driver's move for the Bot on version `seq` is under way —
+ *  consulting or submitted. */
+export type BotMovedOn = (seq: number) => boolean;
+
+type Reported = { gameId: string; seq: number; botMoved: boolean } | null;
 
 function pageHidden(): boolean {
     return (
@@ -41,40 +49,57 @@ function pageHidden(): boolean {
     );
 }
 
-/** Send one exit report unless this game's version was already reported.
- *  Fire-and-forget: a rejection or a throw is swallowed. */
+/** Send one exit report unless this game's version was already reported
+ *  as it stands — a version reported before the driver moved on it is sent
+ *  once more with `botMoved`. Fire-and-forget: a rejection or a throw is
+ *  swallowed. */
 function sendExit(
     report: ReportExit,
     reported: { current: Reported },
     gameId: Id<"games">,
-    seq: number | null
+    seq: number | null,
+    botMovedOn: BotMovedOn
 ): void {
     if (seq === null) return;
+    const botMoved = botMovedOn(seq);
     const last = reported.current;
-    if (last && last.gameId === gameId && last.seq === seq) return;
-    reported.current = { gameId, seq };
+    if (
+        last &&
+        last.gameId === gameId &&
+        last.seq === seq &&
+        last.botMoved === botMoved
+    ) {
+        return;
+    }
+    reported.current = { gameId, seq, botMoved };
     try {
-        void report({ gameId, seq }).catch(() => {});
+        void report({ gameId, seq, ...(botMoved ? { botMoved } : {}) }).catch(
+            () => {}
+        );
     } catch {
         // A lost exit costs one noisy report, never a move.
     }
 }
 
 /** Report, at most once per state version, that the player left the board
- *  while the Bot was owed `botOwedSeq` (`null` when the Bot is not owed). */
+ *  while the Bot was owed `botOwedSeq` (`null` when the Bot is not owed).
+ *  `botMovedOn` is read at send time. */
 export function useBotDriverExitReport(
     gameId: Id<"games">,
     botId: string | null,
-    botOwedSeq: number | null
+    botOwedSeq: number | null,
+    botMovedOn: BotMovedOn
 ): void {
     const reportDriverExit = useMutation(api.botLiveness.reportDriverExit);
     const reportRef = useRef<ReportExit>(reportDriverExit);
     const owedSeqRef = useRef<number | null>(null);
+    const botMovedOnRef = useRef<BotMovedOn>(botMovedOn);
     // The version last reported, per game: the dedupe for every path.
     const reportedRef = useRef<Reported>(null);
 
     useEffect(() => {
         reportRef.current = reportDriverExit;
+        botMovedOnRef.current = botMovedOn;
         owedSeqRef.current = botId ? botOwedSeq : null;
         // Still hidden, and the Bot owes a NEW version: the player is still
         // away from it.
@@ -83,7 +108,8 @@ export function useBotDriverExitReport(
                 reportRef.current,
                 reportedRef,
                 gameId,
-                owedSeqRef.current
+                owedSeqRef.current,
+                botMovedOnRef.current
             );
         }
     });
@@ -95,7 +121,8 @@ export function useBotDriverExitReport(
                 reportRef.current,
                 reportedRef,
                 gameId,
-                owedSeqRef.current
+                owedSeqRef.current,
+                botMovedOnRef.current
             );
         const onVisibility = () => {
             if (pageHidden()) send();
