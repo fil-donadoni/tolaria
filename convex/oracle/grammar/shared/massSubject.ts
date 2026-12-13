@@ -400,6 +400,9 @@ export const massSubjectRule: Rule<MassSubjectIR> = subGrammar(
 const EACH_CREATURE_AND_EACH_PLANESWALKER =
     "each creature and each planeswalker";
 
+const EACH_CREATURE_YOUR_OPPONENTS_CONTROL =
+    "each creature your opponents control";
+
 /** " target opponent controls" — the announced-opponent controller qualifier. */
 const TARGET_OPPONENT_CONTROLS = / target opponent controls$/;
 
@@ -436,6 +439,24 @@ export const creatureSweepRecipientRule: Rule<MassSubjectIR> = subGrammar(
                     filter: {
                         type: ["Creature", "Planeswalker"] satisfies CardType[],
                     },
+                },
+                manaValueAtMostX: false,
+            });
+        // CR 109.5 + CR 102.2 + CR 120.3 — "each creature your opponents
+        // control" (Blazing Volley, Iroh's Demonstration): the creature sweep
+        // over the opponents' battlefield. "Your" is the ability's controller
+        // and its opponents are the other seats, so the selector is the plain
+        // creature sweep with `controller: "opponent"` — no announced
+        // opponent, unlike "each creature target opponent controls". Read as
+        // one exact phrase: a keyword qualifier beside it is a scope no
+        // fixture answers and stays refused.
+        if (span === EACH_CREATURE_YOUR_OPPONENTS_CONTROL)
+            return ok({
+                select: {
+                    set: "permanents" as const,
+                    zone: "battlefield" as const,
+                    filter: { type: "Creature" as const },
+                    controller: "opponent" as const,
                 },
                 manaValueAtMostX: false,
             });

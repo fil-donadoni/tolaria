@@ -9876,6 +9876,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Blazing Volley",
+        "scryfallId": "ba450179-4591-4e8a-b6ca-66cbef1817f2",
+        "oracleId": "3656338d-ca08-465b-b09a-d8d8d1196eec",
+        "firstSet": "akh",
+        "firstPrintId": "ba450179-4591-4e8a-b6ca-66cbef1817f2",
+        "firstPrintSet": "akh",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bleachbone Verge",
         "scryfallId": "52dcdabd-a186-45fe-9fee-6c0f1afeaf16",
         "oracleId": "2b8144a0-08d2-4c28-9fd7-5d90f90105e4",
@@ -41904,6 +41914,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Glóin the Mighty // Easy Pickings",
+        "scryfallId": "5793b8eb-2fc5-454d-8fa2-20346fef167a",
+        "oracleId": "6505a53b-00db-44c4-8eaa-09a1a01451a4",
+        "firstSet": "hob",
+        "firstPrintId": "5793b8eb-2fc5-454d-8fa2-20346fef167a",
+        "firstPrintSet": "hob",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Gloom",
         "scryfallId": "a8d10bc7-daeb-4c0d-9e4a-8eae8d11699f",
         "oracleId": "4d022f53-b1fb-4071-afcc-0af3214fe604",
@@ -52394,6 +52414,16 @@
         "firstSet": "ori",
         "firstPrintId": "c0441583-c9d5-47a1-8754-c9162cec64bc",
         "firstPrintSet": "ori",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Iroh's Demonstration",
+        "scryfallId": "18d15fed-1f8f-4407-a221-a47ce75001a8",
+        "oracleId": "8dd2e73a-d1b4-4d26-857f-9eb8e384c8ff",
+        "firstSet": "tla",
+        "firstPrintId": "18d15fed-1f8f-4407-a221-a47ce75001a8",
+        "firstPrintSet": "tla",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -79169,6 +79199,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ral, Caller of Storms",
+        "scryfallId": "c44f0c60-5732-4c25-9ba9-4829f1891762",
+        "oracleId": "d7b10518-b6dc-4a39-881a-edd346034f28",
+        "firstSet": "grn",
+        "firstPrintId": "c44f0c60-5732-4c25-9ba9-4829f1891762",
+        "firstPrintSet": "grn",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Ral, Monsoon Mage",
         "scryfallId": "438d8a26-ddc9-4829-8aff-22d6af6575cf",
         "oracleId": "16d40f56-691b-42a7-a5ab-157568921e03",
@@ -87389,6 +87429,16 @@
         "source": "compiled"
     },
     {
+        "name": "Scouring Sands",
+        "scryfallId": "273f25fc-9c9f-4b73-a28b-1461d8fcd443",
+        "oracleId": "f7f32fec-b384-4021-a69f-2dc9220ebc64",
+        "firstSet": "bng",
+        "firstPrintId": "273f25fc-9c9f-4b73-a28b-1461d8fcd443",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Scout the Borders",
         "scryfallId": "eb15c6c7-8fe6-496c-9977-3e7942b920c4",
         "oracleId": "08781f2a-0d43-495c-aac8-7ff7a2e5752f",
@@ -94299,6 +94349,16 @@
         "firstSet": "apc",
         "firstPrintId": "4a6c869c-74c2-42b6-bb23-a2f481c4b673",
         "firstPrintSet": "apc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Smash to Dust",
+        "scryfallId": "747881c7-3788-4dd6-b78d-b2a5ded20e14",
+        "oracleId": "c13955b8-bad3-4f79-ad9f-11e214a1cab2",
+        "firstSet": "dmu",
+        "firstPrintId": "747881c7-3788-4dd6-b78d-b2a5ded20e14",
+        "firstPrintSet": "dmu",
         "rarity": "common",
         "source": "compiled"
     },

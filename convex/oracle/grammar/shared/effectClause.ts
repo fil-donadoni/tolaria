@@ -5804,9 +5804,15 @@ function sweepRecipient(
 ): RuleResult<SubjectIR> {
     if (!withPlayers)
         return ok({ kind: "mass" as const, ...mass } as SubjectIR);
-    if (mass.targetOpponentControls === true || mass.manaValueAtMostX)
+    // CR 109.5 — "each creature your opponents control and each player" would
+    // pair the opponents' creatures with every player, a scope nobody prints.
+    if (
+        mass.targetOpponentControls === true ||
+        mass.manaValueAtMostX ||
+        mass.select.controller !== undefined
+    )
         return fail(
-            "a creature sweep joined to every player names no announced opponent or bound",
+            "a creature sweep joined to every player names no announced opponent, controller or bound",
             "each player"
         );
     // CR 120.3 — the creature half is a CREATURE sweep: "each creature and
