@@ -248,3 +248,44 @@ export const firebendingLesson = defineCard(() => ({
         },
     ],
 }));
+
+// Combustion Technique — {1}{R} Instant — Lesson, TLA. "Combustion Technique
+// deals damage equal to 2 plus the number of Lesson cards in your graveyard to
+// target creature. If that creature would die this turn, exile it instead."
+//
+// CR 614.1a: the exile-instead replacement is armed (`exileOnDeath`, the
+// Disintegrate seam) BEFORE the damage, so the damage's state-based death
+// check exiles rather than destroys. CR 608.2b: the damage is read as the spell
+// resolves, while it is still on the stack, so it never counts toward its own
+// Lesson total. CR 107.1b: `plus` of a literal and a count is non-negative.
+// hand-tail: Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature. (#11561)
+export const combustionTechnique = defineCard(() => ({
+    id: "fdcca576-2ef2-44cc-9944-a92bd146444a",
+    name: "Combustion Technique",
+    rarity: "uncommon",
+    oracleText:
+        "Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature. If that creature would die this turn, exile it instead.",
+    manaCost: { R: 1, X: 1 },
+    types: ["Instant"],
+    subtypes: ["Lesson"],
+    targetRequirement: { type: "Creature", count: 1 },
+    effects: [
+        { op: "exileOnDeath", target: { target: 0 } },
+        {
+            op: "dealDamage",
+            amount: {
+                plus: {
+                    value: 2,
+                    add: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { subtype: "Lesson" },
+                        },
+                    },
+                },
+            },
+            to: { target: 0 },
+        },
+    ],
+}));
