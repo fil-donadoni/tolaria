@@ -18,7 +18,7 @@ import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 //   Creature on top of Land (CR 205.1b) and sets base 2/4, then
 //   `grantAbility { grantedTriggeredId }` hands it the template below
 //   (CR 603.2). The `if` reads the land's CURRENT types, so a second
-//   activation while it is already a creature does nothing (CR 608.2b).
+//   activation while it is already a creature does nothing.
 // hand-tail: {5}: If this land isn't a creature, it becomes a 2/4 Wizard creature with "Whenever you cast an instant or sorcery spell, this creature gets +1/+0 until end of turn." It's still a land. (#11566)
 export const greatHallOfTheBiblioplex = defineCard(() => ({
     id: "42d92674-2664-411c-b9c5-b04da7c845f4",
