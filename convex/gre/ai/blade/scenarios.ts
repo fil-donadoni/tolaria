@@ -22366,6 +22366,48 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #11925, Bot Gap `never-chosen › Instant target:any › draw+if+mayPay+preventDamage`. CR 615.7: the shield on the holder's 2/2 absorbs all 3 of the blocked 3/3's combat damage and saves it; cycling's 1-point shield would leave 2 and lose it. The Bot-play sweep's trick window poses a declared combat for a damage shield; in a main phase nothing is about to be dealt damage and the Bot rightly holds it.",
     },
     {
+        label: "mirrored reorder: discards Tahngarth's Glare to Mind Rot, keeping Shock",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a hand card worth less than a mirrored look-and-reorder of both libraries",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Tahngarth's Glare", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "hand" },
+                { name: "Shock", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 5,
+                },
+                { name: "Mind Rot", owner: "opp", zone: "hand" },
+                { name: "Swamp", owner: "opp", zone: "battlefield", count: 3 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "opp",
+            priority: "opp",
+            turn: 5,
+            libraryCount: 20,
+        },
+        setup: [
+            { kind: "cast", card: "Mind Rot", by: "opp", target: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Tahngarth's Glare" }],
+        },
+        note: "Issue #12526, Bot Gap `never-chosen › Sorcery target:player › scryReorder`. CR 701.22a / 701.29a: the Glare reorders the opponent's top three for the Bot, then hands the opponent the same reorder of the Bot's library, so it nets nothing. The `scryReorder` valuer credited both halves, pricing the card in hand at two scries (60), above Shock (45) and a sixth Mountain; Mind Rot's discard sheds the least valuable cards first (CR 701.9b), so it kept the Glare. Signed by who decides the order, the Glare reads zero and goes with the spare land. Five lands in play keep the Mountain off the land-light floor.",
+    },
+    {
         // ISSUE #5496 — the Bot pointed its own kicked Thunderscape
         // Battlemage's "target player discards two cards" at ITSELF. A
         // trigger's targets are answered by a standalone `submit-target`
