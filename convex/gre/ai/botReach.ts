@@ -119,6 +119,7 @@ import { outsideGamePose } from "./botReachOutsideGame";
 import { costAlternativesPose } from "./botReachCostAlternatives";
 import { handRefillSpell } from "./botReachHandRefill";
 import { looksIntoHand } from "./botReachLookIntoHand";
+import { reordersOwnLibrary } from "./botReachLibraryReorder";
 import { targetDiscardSpell } from "./botReachTargetDiscard";
 import { targetLibraryPose } from "./botReachTargetLibrary";
 import { discardsFromEachPlayer } from "./botReachEachPlayerDiscard";
@@ -938,16 +939,18 @@ function kickerLands(def: CardDefinition): string[] {
  *  creatures alive through a -4/-4 sweep and read as a bad cast). */
 const SWEEP_SURPLUS = 3;
 
-/** The opponent's lands for a discard pose: the colours and the mana value of
- *  `held`, the spell its hand is dealt from, so that hand is castable now. */
-function opponentCastingLands(held: string): ScenarioCard[] {
+/** `owner`'s extra lands that cast `held` now: its colours and its mana value.
+ *  The opponent's for a discard pose (the spell its hand is dealt from), the
+ *  holder's for a reorder of its own library (the spell the reorder puts on
+ *  top). */
+function castingLands(held: string, owner: "me" | "opp"): ScenarioCard[] {
     const cost = tryGetCardByName(held)?.manaCost ?? {};
     const cycle = basicLandsForColors(getColorsFromCost(cost));
     const lands: ScenarioCard[] = [];
     for (let i = 0; i < manaValue(cost); i++)
         lands.push({
             name: cycle[i % cycle.length]!,
-            owner: "opp",
+            owner,
             zone: "battlefield",
         });
     return lands;
@@ -1206,6 +1209,7 @@ export function botReachSpec(
         });
     }
     const wholeLibrary = paysBodyForDraw(def);
+    const reorders = reordersOwnLibrary(def);
     const targetLibrary = targetLibraryPose(def, cycle[0]!);
     if (targetLibrary.ownsLibraries)
         // The pose sizes the opponent's library itself; `libraryCount` would
@@ -1220,7 +1224,8 @@ export function botReachSpec(
     if (
         drawsForHolder(def) ||
         handRefillSpell(def) ||
-        looksIntoHand(def, DRAWN_SPELL)
+        looksIntoHand(def, DRAWN_SPELL) ||
+        reorders
     )
         cards.push({
             name: DRAWN_SPELL,
@@ -1229,6 +1234,7 @@ export function botReachSpec(
             position: 1,
             count: wholeLibrary ? DRAWN_SPELLS + LIBRARY_FILLER : DRAWN_SPELLS,
         });
+    if (reorders) cards.push(...castingLands(DRAWN_SPELL, "me"));
     if (wholeLibrary)
         // `libraryCount` fills BOTH libraries, so the pose that keeps the
         // filler out of the holder's seeds the opponent's pile by hand.
@@ -1250,7 +1256,7 @@ export function botReachSpec(
         // Issue #11473 — the opponent's base casts what it holds: a hand its
         // base never casts reads as dead cards (the hand term's lone wait),
         // and stripping them buys nothing.
-        cards.push(...opponentCastingLands(held));
+        cards.push(...castingLands(held, "opp"));
     }
     // The generated position's bodies are a Grizzly Bears and an Ornithopter,
     // worth more to the evaluator than the cards a sacrifice-for-cards spell

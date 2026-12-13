@@ -1661,6 +1661,37 @@ function isReorderOnlyLook(choice: PendingChoice): boolean {
     );
 }
 
+/** A reorder-only look's cards in the order the chooser wants them drawn:
+ *  the best on top of the chooser's own library, the worst on top of another
+ *  player's (a fateseal: the polarity `orderTopCandidates` flips the same
+ *  way). Each card is priced as the next draw by its LIBRARY OWNER
+ *  (`libraryTargetWorth`, the pricing `orderTopCandidates` keeps by); ties keep
+ *  the stable card identity, so the answer is the same in every world. A card
+ *  the owner's library no longer holds leaves the engine's order standing. */
+function reorderBestFirst(state: GameState, choice: PendingChoice): string[] {
+    const ids = (choice.candidateIds ?? []).slice();
+    const ownerId = choice.zoneOwnerId ?? choice.playerId;
+    const library = getPlayer(state, ownerId).library;
+    const cards: CardInstanceState[] = [];
+    for (let i = 0; i < ids.length; i++) {
+        const card = library.find((c) => c.id === ids[i]);
+        if (card === undefined) return ids;
+        cards.push(card);
+    }
+    const sign = ownerId === choice.playerId ? 1 : -1;
+    const ranked = cards.map((card) => ({
+        card,
+        worth: sign * libraryTargetWorth(state, ownerId, card),
+        key: stableCardIdentity(card),
+    }));
+    ranked.sort((a, b) => {
+        const delta = b.worth - a.worth;
+        if (delta !== 0) return delta;
+        return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    });
+    return ranked.map((r) => r.card.id);
+}
+
 /** Issue #4896 — the ONE answer the search gives a choice it does not branch
  *  on, or `null` when it has none and must stop there as before. An as-enters
  *  `name-card` head is answered by `nameCardAnswer`; the rest of
@@ -1705,20 +1736,23 @@ export function forcedChoiceAnswer(
     // Issue #11094 — a reorder-only look ("put them back in any order": an
     // `order-top` with `destination: "none"` — Ponder, Index — or a
     // `reorder-library` permutation) is no in-tree node either
-    // (`orderTopIsSearchable`): every looked-at card stays on top and the
-    // evaluation reads a library's contents, never its order. Without an
+    // (`orderTopIsSearchable`): every looked-at card stays on top, so the
+    // ORDER is all it decides, and the order has one right answer. Without an
     // answer the 1-ply probe's settle and the tree walk stopped THERE, one Op
     // into the resolution, and scored the spell spent with its draw still
     // queued: the cast read as a card thrown away. The forced answer is the
-    // live fallback's shape (`brain.ts`): keep every card, nothing to a
-    // second zone, in the engine's order.
+    // live fallback's (`brain.ts`): keep every card, nothing to a second
+    // zone, best first (`reorderBestFirst`). Answered in the engine's order
+    // instead, the rollouts that follow drew the same cards as if the spell
+    // had never resolved, and a spell that only reorders read as a card spent
+    // for nothing (issue #12527).
     if (isReorderOnlyLook(choice)) {
         return {
             kind: "resolution-choice",
             stackItemId: choice.stackItemId,
             step: choice.step,
             choiceId: choice.choiceId,
-            cardInstanceIds: (choice.candidateIds ?? []).slice(),
+            cardInstanceIds: reorderBestFirst(state, choice),
         };
     }
     // Only the as-enters name (CR 614.1c): a mid-resolution name sought in a
