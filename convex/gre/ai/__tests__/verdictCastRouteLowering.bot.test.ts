@@ -196,6 +196,26 @@ describe("how a permanent was cast lowers (issue #12464)", () => {
         expect(rebuiltExiled?.madnessExiled).toBe(true);
     });
 
+    it("a token keeps its facts through the token placement path (CR 702.30a)", () => {
+        const { state, botId } = wanBoard();
+        const { spec } = specFromState(state, { mySeatId: botId });
+        spec.cards.push({
+            name: "Wasp",
+            owner: "me",
+            token: true,
+            castRoute: { echoPending: true },
+        });
+        const rebuilt = buildStateFromScenario(state, spec);
+        const wasp = rebuilt.players[0].battlefield.find((c) => c.isToken);
+        expect(wasp?.echoPending).toBe(true);
+        const again = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        }).spec;
+        expect(again.cards.find((c) => c.token)?.castRoute).toEqual({
+            echoPending: true,
+        });
+    });
+
     it("a card that carries none of the facts lowers no block, and a spec without one rebuilds none", () => {
         const { state, botId } = wanBoard();
         const card = wan(state);

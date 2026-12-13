@@ -5209,6 +5209,7 @@
         {"id":"400.11","line":"// CR 400.11 — outside the game is not a zone: the pool card is","sites":1,"status":"confirmed","ruleHash":"6406cd94ec7a1cda"},
         {"id":"603.2b","line":"// CR 603.2b (issue #1265) — a DEFERRED-payment targeted ability locks its","sites":1,"status":"baseline"},
         {"id":"509.1a","line":"// (CR 509.1a), and two same-named creatures render as the same","sites":1,"status":"baseline"},
+        {"id":"702.30a","line":"it(\"a token keeps its facts through the token placement path (CR 702.30a)\", () => {","sites":1,"status":"confirmed","ruleHash":"05312a9da07a03a9"},
         {"id":"606.3","line":"/** CR 606.3's timing clause, with its one escape. Open when the controller is","sites":1,"status":"confirmed","ruleHash":"6a42f010cbbce206"},
         {"id":"102.1","line":"it(\"Norritt's full requirement (CR 102.1 + 302.6): the ACTIVE player's continuously-held non-Wall creature only\", () => {","sites":1,"status":"baseline"},
         {"id":"115.4","line":"describe(\"Thorn Thallid — spore payoff ping (CR 115.4)\", () => {","sites":1,"status":"baseline"},

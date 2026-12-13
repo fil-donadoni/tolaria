@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { ManaRestriction } from "./gre/types";
 import type {
     AnimateSpec,
@@ -1961,6 +1961,40 @@ export const SCENARIO_CAST_ROUTE_KEYS = Object.keys(
 /** CR 400.7d — the cast-route facts of one card, in the engine's own field
  *  names and shapes. See `scenarioCastRouteValidator`. */
 export type ScenarioCastRoute = Pick<CardInstanceState, ScenarioCastRouteKey>;
+
+/** What `scenarioCastRouteValidator` accepts on the write path. */
+type ScenarioCastRouteValidated = Infer<typeof scenarioCastRouteValidator>;
+
+/**
+ * Compile-time lock between `scenarioCastRouteValidator` and
+ * {@link SCENARIO_CAST_ROUTE_FIELDS}: the same keys, the same value shapes, in
+ * both directions. A row added to the table and not the validator would pass
+ * every round trip, then throw at the `debugSetupScenario` / save boundary;
+ * this reds `tsc` instead.
+ */
+export type ScenarioCastRouteValidatorLock = [
+    AssertTrue<
+        ScenarioCastRouteValidated extends ScenarioCastRoute ? true : false
+    >,
+    AssertTrue<
+        ScenarioCastRoute extends ScenarioCastRouteValidated ? true : false
+    >,
+    AssertTrue<
+        [
+            Exclude<keyof ScenarioCastRouteValidated, ScenarioCastRouteKey>,
+        ] extends [never]
+            ? true
+            : false
+    >,
+    AssertTrue<
+        [
+            Exclude<ScenarioCastRouteKey, keyof ScenarioCastRouteValidated>,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
+type AssertTrue<T extends true> = T;
 
 /** Whether a cast-route value says anything: `true`, a number (X = 0 is a
  *  value), a non-empty record or list. What it does not say is left out of
