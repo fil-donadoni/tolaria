@@ -56,9 +56,9 @@ export interface DiedTriggerArgs {
      *  creature with X"). Matches the LKI fields carried on the event:
      *  types, subtypes (CR 603.10a — the last-known subtypes, so "whenever
      *  another Cat you control dies" sees a creature type a continuous
-     *  effect granted, issue #3719), controller, power and toughness.
-     *  Static-ability constraints are not supported because the event
-     *  payload doesn't carry keywords. */
+     *  effect granted), keywords (CR 613.1f — `requireAbility` /
+     *  `excludeAbility`, "another creature you control with flying"),
+     *  controller, power and toughness. */
     filter?: PermanentFilter;
     /** CR 603.2c — "whenever ONE OR MORE ... die" (Ajani, Nacatl Pariah).
      *  A board wipe kills several creatures in one event, emitting one
@@ -149,7 +149,8 @@ export function diedTrigger(args: DiedTriggerArgs): TriggeredAbility {
                     id: event.creatureInstanceId,
                     types: event.creatureTypes,
                     subtypes: event.creatureSubtypes ?? [],
-                    staticAbilities: [],
+                    // CR 603.10a — the keywords it died with.
+                    staticAbilities: event.creatureKeywords ?? [],
                     controllerId: event.creatureControllerId,
                     power: event.creaturePower,
                     toughness: event.creatureToughness,

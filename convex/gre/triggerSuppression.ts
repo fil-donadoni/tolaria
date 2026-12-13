@@ -150,7 +150,7 @@ function diedAsMatchable(ev: CreatureDiedEvent): MatchablePermanent {
         id: ev.creatureInstanceId,
         types: ev.creatureTypes,
         subtypes: ev.creatureSubtypes ?? [],
-        staticAbilities: [],
+        staticAbilities: ev.creatureKeywords ?? [],
         controllerId: ev.creatureControllerId,
     };
 }

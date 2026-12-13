@@ -5853,6 +5853,17 @@ export function emitPermanentEntered(
     const entered = findOnBattlefield(state, card.id)?.card;
     const manaValueOnEntry =
         entered !== undefined ? permanentManaValue(entered) : undefined;
+    // CR 603.10 + CR 613.1f — the keywords the entering permanent has
+    // immediately after the event, continuous effects applied: derived from
+    // the layer-6 registry rather than read off `staticAbilities`, which only
+    // reflects a grant once a sync has run over the new arrival.
+    const keywordsOnEntry =
+        entered !== undefined
+            ? deriveLayer6(
+                  state as unknown as LayerStateView,
+                  entered as unknown as PermanentView
+              ).staticAbilities
+            : [];
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {
@@ -5865,6 +5876,9 @@ export function emitPermanentEntered(
             // battlefield, read off the same instance as the snapshots above.
             ...(entered !== undefined && entered.subtypes.length > 0
                 ? { subtypes: entered.subtypes.slice() }
+                : {}),
+            ...(keywordsOnEntry.length > 0
+                ? { keywords: keywordsOnEntry.slice() }
                 : {}),
             ...(opts?.wasCast ? { wasCast: true } : {}),
             ...(opts?.wasPlayed ? { wasPlayed: true } : {}),
@@ -9363,6 +9377,10 @@ export function removePermanentTo(
                 // CR 603.10a (issue #3719) — the same subtype snapshot
                 // PERMANENT_LEFT carries, for subtype-filtered death triggers.
                 creatureSubtypes: lkiSubtypes,
+                // CR 603.10a — the keywords it died with (layer 6 applied).
+                ...(lkiKeywords.length > 0
+                    ? { creatureKeywords: lkiKeywords.slice() }
+                    : {}),
                 damagedBySources: snapshotDamagedBy,
                 creaturePower: snapshotPower,
                 creatureToughness: snapshotToughness,
@@ -9419,6 +9437,10 @@ export function removePermanentTo(
             cardId: lkiCardId,
             types: lkiTypes,
             subtypes: lkiSubtypes,
+            // CR 603.10a — the keywords it left with (layer 6 applied).
+            ...(lkiKeywords.length > 0
+                ? { keywords: lkiKeywords.slice() }
+                : {}),
             wasAura: lkiWasAura,
             // CR 603.10a / 702.79a — the counters it left with (Persist), to
             // any zone (issue #11428).
