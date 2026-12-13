@@ -445,6 +445,16 @@ describe("scenario spec field ownership", () => {
             castSpellInGraveyard: true,
             controlChangedThisTurn: true,
             castRoute: { escaped: true, chosenXOnCast: 3 },
+            history: {
+                exhaustedAbilities: ["exhaust"],
+                damagedBySources: [
+                    {
+                        zone: "battlefield" as const,
+                        name: "Grizzly Bears",
+                        seat: "opp" as const,
+                    },
+                ],
+            },
         };
         expect(draftToCard(cardToDraft(departed))).toEqual(departed);
     });

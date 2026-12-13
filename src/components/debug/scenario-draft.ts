@@ -98,6 +98,9 @@ export type CardDraft = {
     /** Carried opaquely like the four above: how the card was cast and what
      *  its entry still owes (CR 400.7d), written by `specFromState`. */
     castRoute?: ScenarioCard["castRoute"];
+    /** Carried opaquely like `castRoute`: the card's damage and once-only
+     *  history (issue #12465), written by `specFromState`. */
+    history?: ScenarioCard["history"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -172,6 +175,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         castSpellInGraveyard: card.castSpellInGraveyard,
         controlChangedThisTurn: card.controlChangedThisTurn,
         castRoute: card.castRoute,
+        history: card.history,
     };
 }
 
@@ -248,6 +252,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.controlChangedThisTurn) card.controlChangedThisTurn = true;
     // Re-emitted exactly as it was inflated — see `CardDraft.castRoute`.
     if (draft.castRoute) card.castRoute = draft.castRoute;
+    // Re-emitted exactly as it was inflated — see `CardDraft.history`.
+    if (draft.history) card.history = draft.history;
 
     return card;
 }

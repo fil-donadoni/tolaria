@@ -147,8 +147,11 @@ import {
     KEYWORD_TRIGGER_SUBJECT_ZONE,
     SCENARIO_CAST_MODE_FLAGS,
     SCENARIO_CAST_ROUTE_KEYS,
+    SCENARIO_CARD_HISTORY_REF_KEYS,
+    SCENARIO_CARD_HISTORY_VALUE_KEYS,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
     castRouteValueCarried,
+    type ScenarioCardHistory,
     copyCastRouteValue,
     type ScenarioCastRoute,
     type ScenarioSpellDepartureFlag,
@@ -363,6 +366,117 @@ function lowerCastRoute(
         out[key] = copyCastRouteValue(value);
     }
     return Object.keys(out).length > 0 ? (out as ScenarioCastRoute) : undefined;
+}
+
+/** Issue #12465 — stamp the history values a card keeps about itself
+ *  (`ScenarioCard.history`, the scalar and ability-keyed half), each copied
+ *  verbatim onto the engine field of the same name. The rebuild places a card
+ *  rather than playing its history out, so nothing else writes them: a spent
+ *  exhaust ability (CR 702.177a) would be offered again, a creature dealt
+ *  deathtouch damage (CR 702.2b) would survive the next state-based action
+ *  check. Any zone, as `lowerCardHistory` found them. The reference half waits
+ *  for every card to be placed ({@link seedCardHistoryRefs}). */
+function applyCardHistoryValues(
+    card: CardInstanceState,
+    entry: ScenarioCard
+): void {
+    const history = entry.history;
+    if (!history) return;
+    for (let i = 0; i < SCENARIO_CARD_HISTORY_VALUE_KEYS.length; i++) {
+        const key = SCENARIO_CARD_HISTORY_VALUE_KEYS[i];
+        const value = history[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        (card as Record<string, unknown>)[key] = structuredClone(value);
+    }
+}
+
+/** One placed card whose history names other objects, resolved once every
+ *  card is placed ({@link seedCardHistoryRefs}). */
+type PendingHistoryRefs = {
+    card: CardInstanceState;
+    history: ScenarioCardHistory;
+};
+
+/** CR 120.1 (issue #12465) — the reference half of a placed card's history:
+ *  each zone reference resolved to the rebuilt object's instance id, in the
+ *  declared order, matched on PRESENTED definition id among the same-named
+ *  objects of that seat's zone exactly as a stack event's reference is. Run
+ *  after the whole board is placed, since a reference can name a card listed
+ *  later in `spec.cards`. A reference the board does not hold THROWS, as every
+ *  other spec reference does: a creature whose damage source the rebuild
+ *  cannot find is a different position under the same label. */
+function seedCardHistoryRefs(
+    state: GameState,
+    pending: PendingHistoryRefs[],
+    mySeatId: string
+): void {
+    for (let i = 0; i < pending.length; i++) {
+        const { card, history } = pending[i];
+        for (let j = 0; j < SCENARIO_CARD_HISTORY_REF_KEYS.length; j++) {
+            const key = SCENARIO_CARD_HISTORY_REF_KEYS[j];
+            const refs = history[key];
+            if (!refs || refs.length === 0) continue;
+            card[key] = refs.map((ref) => {
+                const player = state.players.find((p) =>
+                    ref.seat === "me" ? p.id === mySeatId : p.id !== mySeatId
+                )!;
+                const defId = combatDefId(ref.name);
+                const found = zoneRefPool(player, ref.zone).filter(
+                    (c) => (c.card as { id?: string }).id === defId
+                )[ref.nth ?? 0];
+                if (!found) {
+                    throw new Error(
+                        `buildStateFromScenario: a card's ${key} names "${ref.name}" (nth ${ref.nth ?? 0}) in ${ref.seat}'s ${ref.zone}, but that zone holds no such object.`
+                    );
+                }
+                return found.id;
+            });
+        }
+    }
+}
+
+/** Issue #12465 — the inverse of {@link applyCardHistoryValues} and
+ *  {@link seedCardHistoryRefs}: the history a card carries, or `undefined`
+ *  when it carries none. An instance id in a reference list is lowered to the
+ *  spec's zone reference (CR 400.1, `lowerZoneObjectRef`); one naming an
+ *  object the spec cannot place — a token that ceased to exist (CR 111.7), a
+ *  card in a library, a face-down or hidden card, an object still on the
+ *  stack — is left out and said so in `dropped`, never silently lost. */
+function lowerCardHistory(
+    state: GameState,
+    card: CardInstanceState,
+    seatOf: (playerId: string) => "me" | "opp",
+    label: string,
+    dropped: string[]
+): ScenarioCardHistory | undefined {
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < SCENARIO_CARD_HISTORY_VALUE_KEYS.length; i++) {
+        const key = SCENARIO_CARD_HISTORY_VALUE_KEYS[i];
+        const value = card[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        out[key] = structuredClone(value);
+    }
+    for (let i = 0; i < SCENARIO_CARD_HISTORY_REF_KEYS.length; i++) {
+        const key = SCENARIO_CARD_HISTORY_REF_KEYS[i];
+        const ids = card[key];
+        if (!ids || ids.length === 0) continue;
+        const refs: ScenarioZoneObjectRef[] = [];
+        let unnamed = 0;
+        for (let j = 0; j < ids.length; j++) {
+            const ref = lowerZoneObjectRef(state, ids[j], seatOf);
+            if (ref === undefined || ref === "absent") unnamed++;
+            else refs.push(ref);
+        }
+        if (unnamed > 0) {
+            dropped.push(
+                `${label}: ${unnamed} of its ${key} entries name an object in no zone the scenario spec can place (a token that ceased to exist, a library card, a face-down or hidden card, an object on the stack) — not lowered`
+            );
+        }
+        if (refs.length > 0) out[key] = refs;
+    }
+    return Object.keys(out).length > 0
+        ? (out as ScenarioCardHistory)
+        : undefined;
 }
 
 /** CR 302.6 / 400.7 — re-key the control-change break ledger onto the
@@ -654,6 +768,8 @@ function placeScenarioTokens(
         seedControlChange(state, token.id, entry);
         // CR 400.7d — a token can owe echo or carry an entry's riders too.
         applyCastRoute(token, entry);
+        // Issue #12465 — a token keeps its own damage and once-only history.
+        applyCardHistoryValues(token, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
         // seeded (the scenario is staging a specific board); no counters in the
         // spec leaves the token's own entry counters in place.
@@ -1199,6 +1315,8 @@ export function buildStateFromScenario(
     // Non-token placement below is a raw `battlefield.push` that emits nothing,
     // so the span only ever has token entries to swallow.
     const basePendingEvents = state.pendingEvents;
+    /** Issue #12465 — placed cards whose history names other objects. */
+    const pendingHistoryRefs: PendingHistoryRefs[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -1215,6 +1333,12 @@ export function buildStateFromScenario(
             const tokenList = placeScenarioTokens(state, entry, player);
             for (let k = 0; k < tokenList.length; k++) {
                 const token = tokenList[k];
+                if (entry.history) {
+                    pendingHistoryRefs.push({
+                        card: token,
+                        history: entry.history,
+                    });
+                }
                 if (entry.attachedTo) {
                     pendingAttach.push({
                         aura: token,
@@ -1272,6 +1396,15 @@ export function buildStateFromScenario(
             // CR 400.7d / 107.3m — how the card was cast and what its entry
             // still owes, in whatever zone `lowerCard` found them.
             applyCastRoute(instance as CardInstanceState, entry);
+            // Issue #12465 — its history's values now, its references once
+            // the whole board is placed.
+            applyCardHistoryValues(instance as CardInstanceState, entry);
+            if (entry.history) {
+                pendingHistoryRefs.push({
+                    card: instance as CardInstanceState,
+                    history: entry.history,
+                });
+            }
             if (zone === "hand") {
                 player.hand.push(instance);
             } else if (zone === "library") {
@@ -2284,6 +2417,11 @@ export function buildStateFromScenario(
     // reads a permanent's CHARACTERISTICS (`validateDeclaredBlockers`), and it
     // must read the ones the captured position had rather than the printed
     // ones. Nothing here needs the combat.
+    // CR 120.1 (issue #12465) — the instance ids a card's history names,
+    // resolved on the finished board and BEFORE the stack: an `ability` or
+    // `trigger` entry clones its source, history included.
+    seedCardHistoryRefs(state, pendingHistoryRefs, mySeatId);
+
     seedContinuousEffects(state, spec, mySeatId);
 
     seedDeclaredCombat(state, spec, mySeatId);
@@ -4241,6 +4379,19 @@ function lowerCard(
     // every zone the engine leaves them on it.
     const castRoute = lowerCastRoute(card);
     if (castRoute) entry.castRoute = castRoute;
+    // Issue #12465 — the damage and once-only history the card keeps about
+    // itself (CR 120.1 / 120.3 / 702.2b / 603.2 / 603.2h), in every zone the
+    // engine leaves it on the card. Its references name the OTHER objects by
+    // their seat, relative to this card's owner.
+    const history = lowerCardHistory(
+        state,
+        card,
+        (playerId) =>
+            playerId === player.id ? owner : owner === "me" ? "opp" : "me",
+        label,
+        dropped
+    );
+    if (history) entry.history = history;
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;

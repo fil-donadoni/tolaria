@@ -170,6 +170,35 @@ export const scenarioCopyExceptValidator = v.object({
 });
 
 /**
+ * CR 400.1 (issue #3516, PRD #3397) — ONE object an event names, in the spec's
+ * own vocabulary. The wider cousin of `scenarioStackTargetValidator`: an
+ * announced TARGET can only be a permanent, a player, a graveyard card or
+ * another object on the stack, but a firing EVENT names objects in every zone
+ * the spec places cards in — the creature that just died (its owner's
+ * graveyard), the card that was discarded, the spell that was cast (the
+ * stack).
+ *
+ * `nth` reads exactly as a target's does: the 0-based position among the
+ * same-named cards in that zone, in the order `cards` places them. Omitted
+ * means 0.
+ *
+ * A LIBRARY is deliberately not a zone here: the spec places no library card
+ * by name (`libraryCount` fills it with basics), so an event naming one cannot
+ * be rebuilt and is refused instead.
+ */
+export const scenarioZoneObjectRefValidator = v.object({
+    zone: v.union(
+        v.literal("battlefield"),
+        v.literal("graveyard"),
+        v.literal("exile"),
+        v.literal("hand")
+    ),
+    name: v.string(),
+    seat: v.union(v.literal("me"), v.literal("opp")),
+    nth: v.optional(v.number()),
+});
+
+/**
  * CR 400.7d / 107.3m — the facts stamped on a card by the WAY it was cast or
  * entered, read later by its own abilities or by the engine
  * (`ScenarioCard.castRoute`). Each key is the `CardInstanceState` field of the
@@ -213,6 +242,49 @@ export const scenarioCastRouteValidator = v.object({
     declinedEntryKeywords: v.optional(v.array(v.string())),
     entryGrantRiders: v.optional(
         v.array(v.object({ sourceCardId: v.string(), abilityId: v.string() }))
+    ),
+});
+
+/**
+ * Issue #12465 — the history a card keeps about ITSELF: what it has dealt
+ * damage to, what has dealt damage to it, which of its once-only abilities
+ * are spent (`ScenarioCard.history`). Each key is the `CardInstanceState`
+ * field of the same name. The scalar and ability-keyed ones are carried
+ * verbatim (an ability id is a definition's, never an instance's); the two
+ * lists of OTHER objects are carried as spec references, because the rebuild
+ * reassigns every instance id.
+ *
+ *  - `dealtDamageToOpponentThisTurn` (CR 120.3) — it dealt damage to a player
+ *    other than its controller this turn: an end-step "if it dealt damage to
+ *    an opponent this turn" reads it.
+ *  - `dealtDeathtouchDamage` — CR 702.2b, the marker the CR 704.5h
+ *    state-based action destroys the creature on.
+ *  - `exhaustedAbilities` — CR 702.177a, the abilities it has activated that
+ *    may be activated only once.
+ *  - `triggersThisTurn` (CR 603.2) — per triggered-ability id, how often a
+ *    capped ability ("triggers only twice each turn") fired this turn.
+ *  - `actionsTakenThisTurn` (CR 603.2h) — the abilities whose "do this only
+ *    once each turn" action its controller has taken.
+ *  - `damagedBySources` (CR 120.1) — the sources that dealt it damage this
+ *    turn, each by zone, name, seat and `nth`
+ *    (`scenarioZoneObjectRefValidator`), in the engine's order.
+ *  - `damagedPermanentsThisGame` (CR 120.1) — the permanents it has dealt
+ *    damage to since it entered, likewise.
+ *
+ * A reference names an object in a zone the spec places cards in; one that
+ * left them all (a token that ceased to exist, a card in a library) is not
+ * lowered and `specFromState` says so in `dropped`. Any zone: each rides the
+ * card exactly where the engine leaves it.
+ */
+export const scenarioCardHistoryValidator = v.object({
+    dealtDamageToOpponentThisTurn: v.optional(v.boolean()),
+    dealtDeathtouchDamage: v.optional(v.boolean()),
+    exhaustedAbilities: v.optional(v.array(v.string())),
+    triggersThisTurn: v.optional(v.record(v.string(), v.number())),
+    actionsTakenThisTurn: v.optional(v.array(v.string())),
+    damagedBySources: v.optional(v.array(scenarioZoneObjectRefValidator)),
+    damagedPermanentsThisGame: v.optional(
+        v.array(scenarioZoneObjectRefValidator)
     ),
 });
 
@@ -381,6 +453,9 @@ export const scenarioCardValidator = v.object({
     // CR 400.7d — how the card was cast and what its entry still owes; see
     // `scenarioCastRouteValidator`.
     castRoute: v.optional(scenarioCastRouteValidator),
+    // Issue #12465 — the damage and once-only history the card keeps about
+    // itself; see `scenarioCardHistoryValidator`.
+    history: v.optional(scenarioCardHistoryValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -695,35 +770,6 @@ export const scenarioStackTargetValidator = v.union(
         nth: v.optional(v.number()),
     })
 );
-
-/**
- * CR 400.1 (issue #3516, PRD #3397) — ONE object an event names, in the spec's
- * own vocabulary. The wider cousin of `scenarioStackTargetValidator`: an
- * announced TARGET can only be a permanent, a player, a graveyard card or
- * another object on the stack, but a firing EVENT names objects in every zone
- * the spec places cards in — the creature that just died (its owner's
- * graveyard), the card that was discarded, the spell that was cast (the
- * stack).
- *
- * `nth` reads exactly as a target's does: the 0-based position among the
- * same-named cards in that zone, in the order `cards` places them. Omitted
- * means 0.
- *
- * A LIBRARY is deliberately not a zone here: the spec places no library card
- * by name (`libraryCount` fills it with basics), so an event naming one cannot
- * be rebuilt and is refused instead.
- */
-export const scenarioZoneObjectRefValidator = v.object({
-    zone: v.union(
-        v.literal("battlefield"),
-        v.literal("graveyard"),
-        v.literal("exile"),
-        v.literal("hand")
-    ),
-    name: v.string(),
-    seat: v.union(v.literal("me"), v.literal("opp")),
-    nth: v.optional(v.number()),
-});
 
 export const scenarioObjectRefValidator = v.union(
     scenarioZoneObjectRefValidator,
@@ -1689,6 +1735,9 @@ export type ScenarioCard = {
     /** CR 400.7d — how the card was cast and what its entry still owes. See
      *  `scenarioCastRouteValidator`. */
     castRoute?: ScenarioCastRoute;
+    /** Issue #12465 — its damage and once-only history. See
+     *  `scenarioCardHistoryValidator`. */
+    history?: ScenarioCardHistory;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -2013,6 +2062,70 @@ export function copyCastRouteValue<K extends ScenarioCastRouteKey>(
 ): NonNullable<ScenarioCastRoute[K]> {
     return structuredClone(value);
 }
+
+/** Issue #12465 — the `CardInstanceState` fields `ScenarioCard.history`
+ *  carries verbatim, in the engine's own shapes. */
+export const SCENARIO_CARD_HISTORY_VALUE_KEYS = [
+    "dealtDamageToOpponentThisTurn",
+    "dealtDeathtouchDamage",
+    "exhaustedAbilities",
+    "triggersThisTurn",
+    "actionsTakenThisTurn",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/** Issue #12465 — the `CardInstanceState` fields `ScenarioCard.history`
+ *  carries as spec references: lists of OTHER objects' instance ids. */
+export const SCENARIO_CARD_HISTORY_REF_KEYS = [
+    "damagedBySources",
+    "damagedPermanentsThisGame",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/** A key of {@link SCENARIO_CARD_HISTORY_REF_KEYS}. */
+export type ScenarioCardHistoryRefKey =
+    (typeof SCENARIO_CARD_HISTORY_REF_KEYS)[number];
+
+/** Issue #12465 — one card's history. See `scenarioCardHistoryValidator`. */
+export type ScenarioCardHistory = Pick<
+    CardInstanceState,
+    (typeof SCENARIO_CARD_HISTORY_VALUE_KEYS)[number]
+> & {
+    [K in ScenarioCardHistoryRefKey]?: ScenarioZoneObjectRef[];
+};
+
+/** What `scenarioCardHistoryValidator` accepts on the write path. */
+type ScenarioCardHistoryValidated = Infer<typeof scenarioCardHistoryValidator>;
+
+/** Compile-time lock between `scenarioCardHistoryValidator` and
+ *  {@link ScenarioCardHistory}, both directions (the cast-route lock's
+ *  reason). */
+export type ScenarioCardHistoryValidatorLock = [
+    AssertTrue<
+        ScenarioCardHistoryValidated extends ScenarioCardHistory ? true : false
+    >,
+    AssertTrue<
+        ScenarioCardHistory extends ScenarioCardHistoryValidated ? true : false
+    >,
+    AssertTrue<
+        [
+            Exclude<
+                keyof ScenarioCardHistoryValidated,
+                keyof ScenarioCardHistory
+            >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+    AssertTrue<
+        [
+            Exclude<
+                keyof ScenarioCardHistory,
+                keyof ScenarioCardHistoryValidated
+            >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
 
 /**
  * CR 601.2b (issue #10405) — how the declared stack treats each marker of
@@ -2980,6 +3093,41 @@ const ZONES = ["hand", "battlefield", "library", "graveyard", "exile"] as const;
 
 /** CR 400.7d — the stored cast-route facts, each field kept only when it
  *  reads as its own shape; a block with nothing left is an absence. */
+/** Issue #12465 — the stored history block: each flag kept only as `true`,
+ *  each list of ability ids and each tally kept for its well-formed entries,
+ *  each reference list for its zone references (a stack reference or a
+ *  malformed one is dropped, never guessed at). A block with nothing left is
+ *  an absence. */
+function normalizeCardHistory(raw: unknown): ScenarioCardHistory | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCardHistory = {};
+    if (raw.dealtDamageToOpponentThisTurn === true) {
+        out.dealtDamageToOpponentThisTurn = true;
+    }
+    if (raw.dealtDeathtouchDamage === true) out.dealtDeathtouchDamage = true;
+    set(out, "exhaustedAbilities", pickStringArray(raw.exhaustedAbilities));
+    set(out, "actionsTakenThisTurn", pickStringArray(raw.actionsTakenThisTurn));
+    if (isRecord(raw.triggersThisTurn)) {
+        const tally: Record<string, number> = {};
+        for (const [abilityId, count] of Object.entries(raw.triggersThisTurn)) {
+            const n = pickNumber(count);
+            if (n !== undefined && n > 0) tally[abilityId] = n;
+        }
+        if (Object.keys(tally).length > 0) out.triggersThisTurn = tally;
+    }
+    for (let i = 0; i < SCENARIO_CARD_HISTORY_REF_KEYS.length; i++) {
+        const key = SCENARIO_CARD_HISTORY_REF_KEYS[i];
+        const list = raw[key];
+        if (!Array.isArray(list)) continue;
+        const refs = list.flatMap((entry) => {
+            const ref = normalizeObjectRef(entry);
+            return ref && ref.zone !== "stack" ? [ref] : [];
+        });
+        if (refs.length > 0) out[key] = refs;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function normalizeCastRoute(raw: unknown): ScenarioCastRoute | undefined {
     if (!isRecord(raw)) return undefined;
     const out: Record<string, unknown> = {};
@@ -3095,6 +3243,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "evoked", pickBoolean(raw.evoked));
     // CR 400.7d — the cast-route facts, each field read on its own.
     set(card, "castRoute", normalizeCastRoute(raw.castRoute));
+    set(card, "history", normalizeCardHistory(raw.history));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
