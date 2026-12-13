@@ -1861,7 +1861,10 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
 
         unmount();
         expect(exits()).toEqual([
-            { ref: "reportDriverExit", args: { gameId: GAME, seq: 180 } },
+            {
+                ref: "reportDriverExit",
+                args: { gameId: GAME, seq: 180, botMoved: true },
+            },
         ]);
     });
 
@@ -1876,7 +1879,10 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
         publish(priorityBoard(), 1);
         rerender();
         expect(exits()).toEqual([
-            { ref: "reportDriverExit", args: { gameId: GAME, seq: 12 } },
+            {
+                ref: "reportDriverExit",
+                args: { gameId: GAME, seq: 12, botMoved: true },
+            },
         ]);
     });
 
@@ -1899,7 +1905,10 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
 
         window.dispatchEvent(new Event("pagehide"));
         expect(exits()).toEqual([
-            { ref: "reportDriverExit", args: { gameId: GAME, seq: 82 } },
+            {
+                ref: "reportDriverExit",
+                args: { gameId: GAME, seq: 82, botMoved: true },
+            },
         ]);
         // The same version is never reported twice.
         unmount();
@@ -1915,7 +1924,10 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
 
             setVisibility("hidden");
             expect(exits()).toEqual([
-                { ref: "reportDriverExit", args: { gameId: GAME, seq: 82 } },
+                {
+                    ref: "reportDriverExit",
+                    args: { gameId: GAME, seq: 82, botMoved: true },
+                },
             ]);
 
             // A throttled driver still moved the game: the Bot owes seq 83.
@@ -1923,8 +1935,16 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
             rerender();
             await advance(50);
             expect(exits()).toEqual([
-                { ref: "reportDriverExit", args: { gameId: GAME, seq: 82 } },
+                {
+                    ref: "reportDriverExit",
+                    args: { gameId: GAME, seq: 82, botMoved: true },
+                },
                 { ref: "reportDriverExit", args: { gameId: GAME, seq: 83 } },
+                // …and moves on 83 too (issue #12564).
+                {
+                    ref: "reportDriverExit",
+                    args: { gameId: GAME, seq: 83, botMoved: true },
+                },
             ]);
 
             // Back on the page: a new owed version is not an exit.
@@ -1932,7 +1952,60 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
             publish(priorityBoard(), 84);
             rerender();
             await advance(50);
-            expect(exits()).toHaveLength(2);
+            expect(exits()).toHaveLength(3);
+        } finally {
+            setVisibility("visible");
+        }
+    });
+
+    it("a page that leaves with the Bot's move already sent says so — the version that move saves is never rendered (issue #12564)", async () => {
+        // The Bot holds priority at seq 5 and passes; the server
+        // saves 6, but the page goes away before 6 arrives.
+        stubDecideNone = false;
+        publish(priorityBoard(), 5);
+        renderHook(() => useVsAiDriver(GAME, BOT));
+        await advance(300);
+        await advance(10);
+        expect(calls.map((c) => c.ref)).toContain("passPriority");
+
+        window.dispatchEvent(new Event("pagehide"));
+        expect(exits()).toEqual([
+            {
+                ref: "reportDriverExit",
+                args: { gameId: GAME, seq: 5, botMoved: true },
+            },
+        ]);
+    });
+
+    it("a version reported before its driver moved on it is reported again once the move is under way (issue #12564)", async () => {
+        try {
+            // A land window, so the decision goes to the Brain,
+            // whose consult on 5 is held open.
+            deferConsult = true;
+            landWindow(5);
+            const { rerender } = renderHook(() => useVsAiDriver(GAME, BOT));
+            await advance(500);
+            expect(releaseConsult).toBeDefined();
+
+            setVisibility("hidden");
+            // The Bot owes 6 while the driver is still busy on 5: nothing is
+            // under way on 6 yet.
+            landWindow(6);
+            rerender();
+            await advance(50);
+            expect(exits().map((c) => c.args)).toEqual([
+                { gameId: GAME, seq: 5, botMoved: true },
+                { gameId: GAME, seq: 6 },
+            ]);
+
+            // The consult on 5 settles; the hidden driver takes up 6.
+            releaseConsult!({ move: null, trace: null });
+            await advance(500);
+            expect(exits().map((c) => c.args)).toEqual([
+                { gameId: GAME, seq: 5, botMoved: true },
+                { gameId: GAME, seq: 6 },
+                { gameId: GAME, seq: 6, botMoved: true },
+            ]);
         } finally {
             setVisibility("visible");
         }

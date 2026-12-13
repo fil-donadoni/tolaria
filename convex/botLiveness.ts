@@ -429,13 +429,18 @@ export const reportConsultFailure = mutation({
 /**
  * The human's vs-AI driver LEFT the game (issue #10006): the player navigated
  * away, swapped games, closed or hid the tab (`useBotDriverExitReport`) while
- * the Bot was owed at state version `seq`. Records nothing else and advances nothing; the
- * server deadline reads it to file no fault for a player who left
+ * the Bot was owed at state version `seq` — `botMoved` when its driver's move for
+ * the Bot was already under way there. Records nothing else and advances
+ * nothing; the server deadline reads it to file no fault for a player who left
  * (`botDriverExitStore.ts`). Same authorization as `reportConsultFailure`: the
  * caller is the human of this vs-AI game. Sent fire-and-forget.
  */
 export const reportDriverExit = mutation({
-    args: { gameId: v.id("games"), seq: v.number() },
+    args: {
+        gameId: v.id("games"),
+        seq: v.number(),
+        botMoved: v.optional(v.boolean()),
+    },
     returns: v.null(),
     handler: async (ctx, args): Promise<null> => {
         const userId = await getCurrentUserId(ctx);
@@ -443,10 +448,16 @@ export const reportDriverExit = mutation({
         if (!game) throw new ConvexError("Game not found.");
         vsAiBotSeat(game, userId);
 
-        const exit = { seq: args.seq, at: Date.now() };
+        const exit = {
+            seq: args.seq,
+            at: Date.now(),
+            ...(args.botMoved === true ? { botMoved: true } : {}),
+        };
         const row = await readDriverExit(ctx, args.gameId);
         if (row) {
-            await ctx.db.patch(row._id, exit);
+            // A replace, not a merge: an exit without the flag clears the
+            // previous one's.
+            await ctx.db.patch(row._id, { botMoved: undefined, ...exit });
         } else {
             await ctx.db.insert("botDriverExits", {
                 gameId: args.gameId,
