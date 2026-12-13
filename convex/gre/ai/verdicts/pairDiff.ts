@@ -119,6 +119,8 @@ const NEW_TURN_CARD_KEYS = [
     "activations",
     "abilityResolutions",
     "loyaltyActivations",
+    // CR 302.6 — the control-change break ledger (issue #12463).
+    "controlChangedThisTurn",
 ] as const;
 
 /** A copy of `position` with `keys` erased from its spec. */

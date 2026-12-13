@@ -213,6 +213,30 @@ describe("per-turn history ledgers lower (issue #12463)", () => {
         ).toBeUndefined();
     });
 
+    it("a past turn's speed stamp is not lowered: it reads as none, on both boards (CR 702.179d)", () => {
+        const { state, botId, oppId } = boltedBoard();
+        state.players[0].speed = 1;
+        state.speedTriggeredOnTurn = state.turn - 2;
+        expect(speedTriggerController(state, oppId)).toBe(botId);
+        const { spec } = specFromState(state, { mySeatId: botId });
+        expect(spec.turnHistory?.speedTriggeredOnTurn).toBeUndefined();
+        const rebuilt = buildStateFromScenario(state, spec);
+        expect(speedTriggerController(rebuilt, rebuilt.players[1].id)).toBe(
+            rebuilt.players[0].id
+        );
+    });
+
+    it("`hasDrawnFromEmpty` survives: the rebuilt seat still loses at its next SBA check (CR 704.5b)", () => {
+        const { state, botId } = boltedBoard();
+        state.players[1].hasDrawnFromEmpty = true;
+        const { spec } = specFromState(state, { mySeatId: botId });
+        expect(spec.turnHistory?.opp?.hasDrawnFromEmpty).toBe(true);
+        expect(spec.turnHistory?.me?.hasDrawnFromEmpty).toBeUndefined();
+        const rebuilt = buildStateFromScenario(state, spec);
+        expect(rebuilt.players[1].hasDrawnFromEmpty).toBe(true);
+        expect(rebuilt.players[0].hasDrawnFromEmpty).toBeUndefined();
+    });
+
     it("`controlChangedThisTurn` survives as the card's flag: the rebuilt Sharpshooter still has not been controlled since the turn began (CR 302.6 / 400.7)", () => {
         const { state, botId } = boltedBoard();
         const shooter = sharpshooter(state);
@@ -277,6 +301,7 @@ describe("per-turn history ledgers lower (issue #12463)", () => {
                       : 1;
         }
         recordControlChangeThisTurn(state, sharpshooter(state).id);
+        state.players[0].hasDrawnFromEmpty = true;
         const { notCaptured } = specFromState(state, { mySeatId: botId });
         const fields = notCaptured.map((entry) => entry.field);
         for (const field of [
@@ -284,6 +309,7 @@ describe("per-turn history ledgers lower (issue #12463)", () => {
             "lifeLostThisTurn",
             "speedTriggeredOnTurn",
             "controlChangedThisTurn",
+            "hasDrawnFromEmpty",
         ]) {
             expect(fields).not.toContain(field);
         }

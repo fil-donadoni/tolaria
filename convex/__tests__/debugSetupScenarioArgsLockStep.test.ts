@@ -176,6 +176,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     equipActivationsThisTurn: 1,
                     spellsWarpedThisTurn: 1,
                     manaSpentOnSpellsThisTurn: 2,
+                    hasDrawnFromEmpty: true,
                 },
                 speedTriggeredOnTurn: 3,
             },

@@ -1010,6 +1010,10 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     spellsWarpedThisTurn: v.optional(v.number()),
     // CR 700.14 — mana this seat spent to cast spells this turn (expend).
     manaSpentOnSpellsThisTurn: v.optional(v.number()),
+    // CR 704.5b — this seat attempted to draw from an empty library since
+    // state-based actions were last checked (a choice pending inside the
+    // resolution that drew it); the next SBA check reads it.
+    hasDrawnFromEmpty: v.optional(v.boolean()),
 });
 
 /** The turn-history block (issue #12463): both seats' slices plus the one
@@ -1951,6 +1955,7 @@ export type ScenarioSeatTurnHistory = {
     equipActivationsThisTurn?: number;
     spellsWarpedThisTurn?: number;
     manaSpentOnSpellsThisTurn?: number;
+    hasDrawnFromEmpty?: boolean;
 };
 
 /** `ScenarioSpec.turnHistory` (issue #12463). See
@@ -2456,6 +2461,8 @@ function normalizeSeatTurnHistory(
     ] as const) {
         set(seat, key, pickNumber(raw[key]));
     }
+    // CR 704.5b — only `true` is a claim; the engine's unset is "no".
+    if (raw.hasDrawnFromEmpty === true) seat.hasDrawnFromEmpty = true;
     return Object.keys(seat).length > 0 ? seat : undefined;
 }
 

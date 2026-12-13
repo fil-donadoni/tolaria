@@ -386,6 +386,8 @@ function seedSeatTurnHistory(
     player.manaSpentOnSpellsThisTurn = positive(
         history.manaSpentOnSpellsThisTurn
     );
+    // CR 704.5b — the next SBA check reads it.
+    if (history.hasDrawnFromEmpty) player.hasDrawnFromEmpty = true;
     return positive(history.lifeLostThisTurn);
 }
 
@@ -424,6 +426,8 @@ function lowerSeatTurnHistory(
     if (player.manaSpentOnSpellsThisTurn) {
         seat.manaSpentOnSpellsThisTurn = player.manaSpentOnSpellsThisTurn;
     }
+    // CR 704.5b — present only inside the resolution that drew it.
+    if (player.hasDrawnFromEmpty) seat.hasDrawnFromEmpty = true;
     return Object.keys(seat).length > 0 ? seat : undefined;
 }
 
@@ -854,6 +858,10 @@ export function buildStateFromScenario(
     p2.spellsWarpedThisTurn = undefined;
     p1.manaSpentOnSpellsThisTurn = undefined;
     p2.manaSpentOnSpellsThisTurn = undefined;
+    // CR 704.5b — the empty-library draw flag, the same "since the last SBA
+    // check" window: re-seeded from `spec.turnHistory`, never inherited.
+    p1.hasDrawnFromEmpty = undefined;
+    p2.hasDrawnFromEmpty = undefined;
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
@@ -7359,16 +7367,19 @@ export function specFromState(
     }
     // Issue #12463 — the turn-history ledgers, omitted when empty like
     // `landsPlayed`: the builder clears every one, so an absence round-trips.
-    // The speed stamp is lowered as the turn number it is; only its equality
-    // with `turn` is ever read (CR 702.179d).
+    // The speed stamp is never reset and its only reader compares it with
+    // `turn` (CR 702.179d), so it is lowered only when it names THIS turn: a
+    // past turn's stamp reads exactly as none, and writing it would split
+    // two identical positions into two specs.
     const meHistory = lowerSeatTurnHistory(state, me);
     const oppHistory = lowerSeatTurnHistory(state, opp);
-    if (meHistory || oppHistory || state.speedTriggeredOnTurn !== undefined) {
+    const speedThisTurn = state.speedTriggeredOnTurn === state.turn;
+    if (meHistory || oppHistory || speedThisTurn) {
         spec.turnHistory = {};
         if (meHistory) spec.turnHistory.me = meHistory;
         if (oppHistory) spec.turnHistory.opp = oppHistory;
-        if (state.speedTriggeredOnTurn !== undefined) {
-            spec.turnHistory.speedTriggeredOnTurn = state.speedTriggeredOnTurn;
+        if (speedThisTurn) {
+            spec.turnHistory.speedTriggeredOnTurn = state.turn;
         }
     }
 

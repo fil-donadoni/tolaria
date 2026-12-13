@@ -352,8 +352,9 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     monarchCrownings: PLAYER_DESIGNATIONS,
     monarchReturnWatch: PLAYER_DESIGNATIONS,
     cityBlessingIds: PLAYER_DESIGNATIONS,
-    // CR 702.179d (issue #12463) — lowered into `turnHistory` as the turn
-    // number it is.
+    // CR 702.179d (issue #12463) — lowered into `turnHistory` when it names
+    // the current turn; an older stamp reads as none (its only reader compares
+    // it with `turn`), so it is left out.
     speedTriggeredOnTurn: LOWERED,
     stagedEntries: MID_FLIGHT_WINDOWS,
     deckColorKnowledge: inert(
@@ -433,14 +434,12 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     // silently swallow "you drew seven cards this turn".
     drawnThisTurn: LOWERED,
     // CR 704.5b (issue #12463) — an EVENT window "since the last time
-    // state-based actions were checked", and `checkStateBasedActions` closes
-    // it before any player gets priority (CR 117.5): the player loses, ending
-    // the two-player game, or a loss replacement survives it and the SBA
-    // deletes the flag (`gre/sba.ts`). Its only reader is that SBA, so no
-    // position a decision is taken at carries it.
-    hasDrawnFromEmpty: inert(
-        "CR 704.5b: consumed by the SBA check before any priority (game over, or cleared by a surviving loss replacement); its only reader is that SBA"
-    ),
+    // state-based actions were checked". The SBA check closes it before any
+    // player gets priority (CR 117.5), but a choice pending inside the
+    // resolution that drew from the empty library comes before that check, so
+    // it is lowered into the seat's `turnHistory` slice rather than called
+    // inert: the rebuilt game must still lose at its next SBA check.
+    hasDrawnFromEmpty: LOWERED,
     // CR 601.2i / 202.2 / 205.2b / 702.185c / 702.6a / 700.14 / 400.7 / 700.4
     // (issue #12463) — the per-seat turn-history ledgers, lowered into the
     // spec's `turnHistory` block under their own names and rebuilt from it.
