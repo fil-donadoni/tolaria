@@ -255,9 +255,10 @@ export const firebendingLesson = defineCard(() => ({
 //
 // CR 614.1a: the exile-instead replacement is armed (`exileOnDeath`, the
 // Disintegrate seam) BEFORE the damage, so the damage's state-based death
-// check exiles rather than destroys. CR 608.2b: the damage is read as the spell
-// resolves, while it is still on the stack, so it never counts toward its own
-// Lesson total. CR 107.1b: `plus` of a literal and a count is non-negative.
+// check exiles rather than destroys. CR 608.2n: the spell goes to the
+// graveyard only as the final part of its resolution, so it never counts toward
+// its own Lesson total. CR 107.1b: `plus` of a literal and a count is
+// non-negative.
 // hand-tail: Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature. (#11561)
 export const combustionTechnique = defineCard(() => ({
     id: "fdcca576-2ef2-44cc-9944-a92bd146444a",
