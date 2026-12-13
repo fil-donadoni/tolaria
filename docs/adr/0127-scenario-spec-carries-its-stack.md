@@ -402,3 +402,7 @@ the modern sweep (`docs/research/lowering-sweep-modern-round-robin.md`).
    such as `grantedSourceCardId` or `sourceLki` was counted twice, once bare
    and once as `snapshot:<key>`. The bare blocker stands, under the issue
    that lowers it.
+
+Still out: drift on a real clone key while the ability waits — a counter put
+on the source, its graveyard-arrival flag — stays a `snapshot:<key>` refusal
+until issue #12593 shows each key inert or keeps it by design.
