@@ -3838,11 +3838,20 @@ const selectAtRandom: Valuer<"selectAtRandom"> = () => ZERO_OP_VALUE;
 // `chooser` is by the field's contract NOT the owner: a literal seat names the
 // decider outright, and an announced `chooser` slot is the seat other than
 // the resolved owner, so it needs no reading of its own.
+//
+// HOW MUCH selection depends on where the rest go. A scry or a surveil sends
+// the unwanted cards away, so every looked-at card is a card of selection. A
+// reorder-only look (`destination: "none"`, "put them back in any order")
+// keeps every one of them on top: it draws the same cards, only sooner or
+// later, so it is worth ONE card of selection — the best of them brought to
+// the next draw — however many it looks at. Priced per card it read as more
+// than a drawn card in hand, and holding it outranked casting it.
 const scryReorder: Valuer<"scryReorder"> = (op, ctx) => {
     const { amount, scaling } = ctx.value(op.count);
+    const selected = op.destination === "none" ? Math.min(amount, 1) : amount;
     return {
         points:
-            amount *
+            selected *
             SCRY_PER_CARD_VALUE *
             (casterDecidesOrder(op, ctx) ? 1 : -1),
         tags: tagScaling(scaling, "cardAdvantage"),
