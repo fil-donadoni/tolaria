@@ -392,6 +392,7 @@ const MANA_RESTRICTION_PRESENCE = {
     "not-nonartifact-spell": true,
     "colorless-eldrazi": true,
     "chosen-type-creature-spell": true,
+    "instant-or-sorcery-spell": true,
 } satisfies Record<ManaRestriction, true>;
 
 /** The restriction members a spec may name, derived from the mirror above. */

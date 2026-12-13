@@ -417,6 +417,14 @@ const NOT_NONARTIFACT_RIDER =
 const CREATURE_SPELL_RIDER = "Spend this mana only to cast a creature spell";
 
 /**
+ * CR 106.6 — "Spend this mana only to cast an instant or sorcery spell." after
+ * a fixed production or "one mana of any color": a permission for instant and
+ * sorcery spells only, so the mana pays for no ability either.
+ */
+const INSTANT_OR_SORCERY_SPELL_RIDER =
+    "Spend this mana only to cast an instant or sorcery spell";
+
+/**
  * CR 122.1 / 701.21a — "If there are no depletion counters on this land,
  * sacrifice it", the Mercadian Masques depletion lands' second sentence
  * (`sacrificesSourceWhenNoCountersRemain`). The counter kind is read, not
@@ -459,6 +467,11 @@ function readManaRider(
             (head.kind === "fixed" || head.kind === "choice")
         )
             return { kind: "creature-spells-only" };
+        if (
+            span === INSTANT_OR_SORCERY_SPELL_RIDER &&
+            (head.kind === "fixed" || head.kind === "choice")
+        )
+            return { kind: "instant-or-sorcery-spells-only" };
         if (span === NEXT_UNTAP_RETURN_RIDER)
             return { kind: "return-source-at-next-untap" };
         const sacrifice = NO_COUNTERS_SACRIFICE_RIDER.exec(span);
