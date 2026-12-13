@@ -175,6 +175,7 @@
         "verdicts:testers": "bun scripts/verdicts-testers.ts",
         "verdicts:gate1": "bun scripts/verdicts-gate1.ts",
         "verdicts:judge": "bun scripts/verdicts-judge.ts",
+        "playbook:deck-fingerprint": "bun scripts/playbook-deck-fingerprint.ts",
         "playbook:exam-export": "bun scripts/playbook-exam-export.ts",
         "playbook:export": "bun scripts/playbook-export.ts",
         "playbook:holes": "bun scripts/playbook-holes.ts",
