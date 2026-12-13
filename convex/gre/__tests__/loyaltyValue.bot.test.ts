@@ -36,6 +36,8 @@ import type { ScenarioSpec } from "../../debugScenarioSpec";
  *  starting loyalty and the printed loyalty costs — NOT from the formula in
  *  `loyaltyValue.ts`. `ceiling = max(startingLoyalty, biggest -N) + 1`. */
 const EXPECTED_CEILING: Record<string, number> = {
+    // start 4, spends 3/10 → max(4,10)+1
+    "Ral, Crackling Wit": 11,
     // start 4, spends 3/7 → max(4,7)+1
     "Chandra, Torch of Defiance": 8,
     // start 5, spends 1/0/3 — the starting count is the larger bound
