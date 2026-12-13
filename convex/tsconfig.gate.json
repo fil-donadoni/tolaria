@@ -1,0 +1,10 @@
+{
+    // The Batch Gate's type-check of the engine (ADR 0191 §2, issue #12427):
+    // `convex/tsconfig.json` without its test files, which Scheduled Health
+    // type-checks through `check:ts`.
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.convex.gate.tsbuildinfo"
+    },
+    "exclude": ["./_generated", "./**/*.test.ts", "./**/__tests__/**"]
+}
