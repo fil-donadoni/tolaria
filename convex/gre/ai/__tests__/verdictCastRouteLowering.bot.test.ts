@@ -2,10 +2,10 @@
 // HOW it was cast lowers with that memory instead of refusing
 // `state-not-captured`. CR 400.7d: an ability of a permanent can reference the
 // spell that became it — cast when a sorcery couldn't have been (CR 307.1), the
-// X it was cast with (CR 107.3m), the alternative cost paid (CR 702.96a /
-// 702.109a / 702.176a / 702.138c) — and an entry can still owe something
-// (CR 702.30a echo, CR 702.35a madness, CR 614.1c / 702.136a as-enters
-// answers, CR 400.7a entry grant riders, CR 601.2b an exile-cast route).
+// X it was cast with (CR 107.3m), the alternative cost paid — and an entry can
+// still owe something: an Echo upkeep (CR 702.30a), a Madness cast trigger
+// (CR 702.35a), an as-enters answer (CR 614.1c), an entry grant rider
+// (CR 400.7a), an exile-cast route (CR 601.2b).
 //
 // The live position is a blade-built combat step whose Wan Shi Tong,
 // Librarian was cast for X = 2 through the real engine and resolved, its enter

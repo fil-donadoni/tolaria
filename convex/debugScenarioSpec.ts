@@ -180,16 +180,20 @@ export const scenarioCopyExceptValidator = v.object({
  *    not have been: Necromancy's cleanup sacrifice reads it.
  *  - `chosenXOnCast` (CR 107.3m) — the X its spell was cast with, read by an
  *    enter trigger's `$source.chosenXOnCast` and by Ravenous.
- *  - `overloaded` / `dashed` / `impended` / `escaped` (CR 702.96a /
- *    702.109a / 702.176a / 702.138c) — the alternative cost paid: Dash's
- *    end-step return, impending's counters and type removal, "escapes with".
- *  - `echoPending` (CR 702.30a) — echo still owed at its next upkeep.
- *  - `madnessTriggerPending` (CR 702.35a) — EXILE: the madness cast trigger
+ *  - `overloaded` — CR 702.96a, its Overload cost was paid.
+ *  - `dashed` — CR 702.109a, its Dash cost was paid: the end-step return.
+ *  - `impended` — CR 702.176a, its Impending cost was paid: the time
+ *    counters and the type removal.
+ *  - `escaped` — CR 702.138b, it was cast with Escape ("escapes with").
+ *  - `echoPending` — CR 702.30a, Echo still owed at its next upkeep.
+ *  - `madnessTriggerPending` — CR 702.35a, EXILE: the Madness cast trigger
  *    not yet put on the stack.
  *  - `castDeclinedExileRoute` (CR 601.2b) — the exile-cast route an
  *    announcement took.
- *  - `acceptedEntryCounters` / `declinedEntryKeywords` (CR 614.1c /
- *    702.136a) — what an as-enters answer owes the object as it enters.
+ *  - `acceptedEntryCounters` (CR 614.1c) — the counters an accepted
+ *    as-enters answer owes the object as it enters.
+ *  - `declinedEntryKeywords` — CR 702.136a, the Riot keyword (haste) a
+ *    declined answer owes it instead.
  *  - `entryGrantRiders` (CR 400.7a) — triggered-ability grants waiting for the
  *    permanent this card becomes, keyed by definition id (never an instance).
  *
