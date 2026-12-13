@@ -67,6 +67,12 @@ import {
     type ActedOnControllersSearchIR,
     type ThosePlayersChainIR,
 } from "./actedOnControllers";
+import {
+    foldLibrarySearchPair,
+    readLibrarySearchPairSentence,
+    type FindChainIR,
+    type LoneLibrarySearchIR,
+} from "./librarySearchPair";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { readQuotedAbilityOf } from "./quotedAbilityReader";
 import type { QuotedAbilityIR } from "./staticClause";
@@ -2731,6 +2737,10 @@ export type SentenceIR =
     /** CR 608.2c — the per-controller tail of a removal (`actedOnControllers.ts`). */
     | ActedOnControllersSearchIR
     | ThosePlayersChainIR
+    /** CR 701.23a — a library search printed over two sentences
+     *  (`librarySearchPair.ts`). */
+    | LoneLibrarySearchIR
+    | FindChainIR
     | {
           readonly role: "restriction";
           readonly restrictions: readonly RestrictionIR[];
@@ -3449,6 +3459,9 @@ export function assembleSentences(
     // CR 608.2c — "For each <noun> exiled this way, its controller searches
     // …" waits for the "Those players …" sentence that finishes its chain.
     let actedOnSearch: ActedOnControllersSearchIR | null = null;
+    // CR 701.23a — a lone library search waits for the sentence that puts
+    // its find somewhere.
+    let loneSearch: LoneLibrarySearchIR | null = null;
     const gated = foldLeadingGates(sentences, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
     for (const sentence of gated) {
@@ -3503,6 +3516,27 @@ export function assembleSentences(
             actedOnSearch = sentence;
             continue;
         }
+        if (loneSearch !== null) {
+            if (sentence.role !== "find-chain")
+                return {
+                    ok: false,
+                    reason: '"Search your library for …" is followed by no sentence that puts the find anywhere',
+                };
+            const folded = foldLibrarySearchPair(loneSearch, sentence);
+            if (!folded.ok) return folded;
+            effects.push(folded.effect);
+            loneSearch = null;
+            continue;
+        }
+        if (sentence.role === "lone-library-search") {
+            loneSearch = sentence;
+            continue;
+        }
+        if (sentence.role === "find-chain")
+            return {
+                ok: false,
+                reason: '"Put those cards …" follows no library search',
+            };
         if (sentence.role === "those-players-chain")
             return {
                 ok: false,
@@ -5324,6 +5358,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: '"…, its controller searches their library for …" is the last sentence and puts the find nowhere',
+        };
+    if (loneSearch !== null)
+        return {
+            ok: false,
+            reason: '"Search your library for …" is the last sentence and puts the find nowhere',
         };
     // CR 118.12 — a payment is a cost whose consequence the next sentence
     // states; one left without it pays for nothing.
@@ -8527,6 +8566,10 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         }
         const { result: whole, frameOpened } = wholeSentence(span, ctx);
         if (whole.ok) return whole;
+        // CR 701.23a — a search whose find the NEXT sentence moves: asked
+        // only once no reader read the sentence whole.
+        const searchPair = readLibrarySearchPairSentence(span, ctx);
+        if (searchPair !== null && searchPair.ok) return searchPair;
         const continued = readThenSentence(span, ctx);
         if (continued !== null) return continued;
         // CR 608.2c — ", then" opens after ANY head, a frame chain included

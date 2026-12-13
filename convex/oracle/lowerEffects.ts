@@ -6818,18 +6818,24 @@ function lowerFrameChain(
                         ? { ...frame.filter, name: site.selfName }
                         : frame.filter;
                 const statedQuality = Object.keys(filter).length > 0;
-                // CR 107.3 — "X cards": the X the source announced, an exact
-                // computed count (clamped to the library when no quality is
-                // stated, CR 609.3).
+                // CR 107.3 — "X cards": the X the source announced (or the
+                // one a "where X is …" tail defines), an exact computed count
+                // (clamped to the library when no quality is stated, CR
+                // 609.3); "up to X" is a range whose ceiling is that X,
+                // resolved as the choice is raised.
                 let count: EffectChoiceCount;
                 if (frame.count === "X") {
-                    const amount = lowerAmount({ kind: "x" }, site);
+                    const amount = lowerAmount(
+                        frame.xIs ?? { kind: "x" },
+                        site
+                    );
                     if (!amount.ok) return amount;
-                    if (statedQuality)
+                    if (frame.upTo) count = { min: 0, max: amount.value };
+                    else if (statedQuality)
                         return unlowerable(
                             'a search for "X" cards that states a quality is a range up to X, which no Op count reads'
                         );
-                    count = amount.value;
+                    else count = amount.value;
                 } else {
                     count =
                         statedQuality || frame.upTo
