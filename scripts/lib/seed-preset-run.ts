@@ -30,6 +30,7 @@
 // the card registry are git-tracked and read from wherever the caller runs.
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { convexRunErrorMessage } from "./convex-run-error";
 import { primaryCheckout } from "./primary-checkout";
 import type { PresetPayload } from "./preset-deck-seed";
@@ -185,4 +186,132 @@ export function seedPreset(
         // reported failure — same tolerance as `seedScenario`.
         return { action: "written" };
     }
+}
+
+// ── Seed only what changed (issue #12432, ADR 0191 § 4) ───────────────────
+//
+// The deploy-time sweep used to write every seedable list on every release:
+// one `convex run` per list, on a build that shipped no preset change at all.
+// The sweep now digests the set of lists it WOULD write — slug and payload,
+// after every offline check — and compares that with the digest the last
+// sweep recorded on the deployment (`presetSeedState`). Equal: no mutation
+// runs. The payload carries every input that moves a published list (the
+// canonical files, a card that brings a list to 75/75, a Card ID, the code
+// banlist seed), so "a preset changed since the last deploy" is exactly "the
+// digest moved".
+//
+// What the digest cannot see: a change on the DEPLOYMENT side — the live
+// banlist (synced from Scryfall) or an Admin edit to a canonical slug. Those
+// wait for the next change to the set, or for `seed:preset:prod` by hand.
+
+/** One list the sweep would write, as the digest reads it. */
+export interface SeedableEntry {
+    readonly slug: string;
+    readonly payload: PresetPayload;
+}
+
+/** Key order fixed, so the digest depends on the data, never on how an
+ *  object literal happened to be built. */
+function canonicalJson(value: unknown): string {
+    if (Array.isArray(value)) {
+        return `[${value.map(canonicalJson).join(",")}]`;
+    }
+    if (value !== null && typeof value === "object") {
+        const entries = Object.entries(value as Record<string, unknown>)
+            .filter(([, v]) => v !== undefined)
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+        return `{${entries
+            .map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`)
+            .join(",")}}`;
+    }
+    return JSON.stringify(value);
+}
+
+/** The digest of a set of seedable lists, independent of sweep order. */
+export function presetSetDigest(entries: readonly SeedableEntry[]): string {
+    const sorted = [...entries].sort((a, b) =>
+        a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0
+    );
+    return createHash("sha256")
+        .update(canonicalJson(sorted.map((e) => [e.slug, e.payload])))
+        .digest("hex");
+}
+
+/**
+ * Whether the sweep owes its writes: the deployment recorded no digest (a
+ * fresh deployment, a sweep that never finished cleanly, functions that
+ * predate this table — `undefined`, the read failed), or a different one.
+ * Fails open: when in doubt the sweep runs, which is what it did before.
+ */
+export function presetSeedOwed(
+    stored: string | null | undefined,
+    current: string
+): boolean {
+    return stored !== current;
+}
+
+function convexRunJson(
+    plan: SeedTargetPlan,
+    fn: string,
+    args: Record<string, unknown>
+): { stdout?: string; error?: string } {
+    if (plan.error || !plan.cwd) {
+        return { error: plan.error ?? "no deployment selected" };
+    }
+    const res = spawnSync(
+        "npx",
+        ["convex", "run", ...(plan.flags ?? []), fn, JSON.stringify(args)],
+        { cwd: plan.cwd, encoding: "utf8", timeout: 120_000 }
+    );
+    if (res.error || res.status !== 0) {
+        const out = `${res.stderr ?? ""}${res.stdout ?? ""}`.trim();
+        return { error: res.error?.message ?? convexRunErrorMessage(out) };
+    }
+    return { stdout: (res.stdout ?? "").trim() };
+}
+
+/** The digest the deployment recorded: a string, `null` when none was ever
+ *  recorded, `undefined` when it could not be read (see `presetSeedOwed`). */
+export function readPresetSeedDigest(target: SeedTarget): {
+    digest: string | null | undefined;
+    error?: string;
+} {
+    const res = convexRunJson(
+        resolveSeedTarget(target),
+        "decks:presetSeedDigest",
+        {}
+    );
+    if (res.error !== undefined) return { digest: undefined, error: res.error };
+    return parsePresetSeedDigest(res.stdout ?? "");
+}
+
+/**
+ * `convex run`'s stdout for `decks:presetSeedDigest`. The CLI prints nothing
+ * for a `null` result, so empty output is "never recorded" (a fresh
+ * deployment), never an unreadable answer.
+ */
+export function parsePresetSeedDigest(stdout: string): {
+    digest: string | null | undefined;
+    error?: string;
+} {
+    if (stdout.trim() === "") return { digest: null };
+    try {
+        const parsed = JSON.parse(stdout) as unknown;
+        return { digest: typeof parsed === "string" ? parsed : null };
+    } catch {
+        return { digest: undefined, error: `unreadable: ${stdout}` };
+    }
+}
+
+/** Records the digest of the set a clean sweep just wrote. */
+export function recordPresetSeedDigest(
+    target: SeedTarget,
+    digest: string
+): { error?: string } {
+    const res = convexRunJson(
+        resolveSeedTarget(target),
+        "decks:recordPresetSeed",
+        { digest }
+    );
+    return res.error !== undefined ? { error: res.error } : {};
 }

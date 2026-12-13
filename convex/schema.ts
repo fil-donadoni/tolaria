@@ -495,6 +495,15 @@ export default defineSchema({
         // printing); not part of legality (ADR 0036).
         featuredCardId: v.optional(v.string()),
     }).index("by_slug", ["slug"]),
+    // The digest of the Preset Deck set the last deploy-time sweep wrote
+    // (issue #12432, ADR 0191 § 4): `seed:preset --if-changed` compares it with
+    // the set the build's checkout yields and skips the sweep when they match.
+    // One row, patched in place by `decks:recordPresetSeed` only, after a
+    // sweep with no failed write.
+    presetSeedState: defineTable({
+        digest: v.string(),
+        seededAt: v.number(),
+    }),
     // A Match (ADR 0029 / PRD #387) is a best-of-N set of Games. The single
     // create/join/solo paths build a `bestOf: 1` Match whose first Game is the
     // existing init path. The Match owns the cross-game state: running score,

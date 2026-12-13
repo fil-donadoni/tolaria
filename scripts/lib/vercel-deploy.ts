@@ -2,8 +2,8 @@
 //
 // `bun run release` used to end at the fast-forward push: the run went green
 // while Vercel was still building the release branch (`vercel.json`'s
-// `buildCommand`: `convex deploy` + `bun run build` + seeds), ~15 minutes on
-// 2026-12-01 — the owner opened production on a green release and the feature
+// `buildCommand` then: `convex deploy` + `bun run build` + seeds), ~15 minutes on
+// 2026-12-01 (issue #12432 cut the build to what a deploy needs) — the owner opened production on a green release and the feature
 // it shipped was not there, and a failed build would never have turned the run
 // red at all. The release is complete only when production serves the sha.
 //
