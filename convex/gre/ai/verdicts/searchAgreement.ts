@@ -53,6 +53,9 @@ export type VerdictSearchRow = {
     seeds: number;
     /** What the search picked on each seed, as the describer reads it. */
     picks: string[];
+    /** The same picks as the verdict candidate each one is, `-1` for a move
+     *  that is none of them. Set on every searched row. */
+    pickIndexes?: number[];
     /** Set when the verdict could not be searched at all. */
     error?: string;
     /** Set when the verdict is graded Indifferent (`grade.ts`): it carries no
@@ -133,6 +136,7 @@ export function searchVerdict(
     let agreed = 0;
     let searchMs = 0;
     const picks: string[] = [];
+    const pickIndexes: number[] = [];
     const seedList = budget.seeds;
     for (let i = 0; i < seedList.length; i++) {
         const seed = seedList[i];
@@ -172,6 +176,7 @@ export function searchVerdict(
         searchMs += performance.now() - started;
         picks.push(move ? describeMove(move, state) : "(no move)");
         const index = move ? candidateIndexOf(state, resolved.moves, move) : -1;
+        pickIndexes.push(index);
         if (index >= 0 && agreesWithVerdict(verdict, index)) agreed++;
         if (reading) {
             reading.pickIsProposal.push(
@@ -186,6 +191,7 @@ export function searchVerdict(
         timing,
         agreed,
         picks,
+        pickIndexes,
         searchMs: Math.round(searchMs),
         ...(reading ? { playbook: reading } : {}),
     };
