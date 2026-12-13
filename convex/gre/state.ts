@@ -5854,16 +5854,10 @@ export function emitPermanentEntered(
     const manaValueOnEntry =
         entered !== undefined ? permanentManaValue(entered) : undefined;
     // CR 603.10 + CR 613.1f — the keywords the entering permanent has
-    // immediately after the event, continuous effects applied: derived from
-    // the layer-6 registry rather than read off `staticAbilities`, which only
-    // reflects a grant once a sync has run over the new arrival.
-    const keywordsOnEntry =
-        entered !== undefined
-            ? deriveLayer6(
-                  state as unknown as LayerStateView,
-                  entered as unknown as PermanentView
-              ).staticAbilities
-            : [];
+    // immediately after the event, continuous effects applied: every entry
+    // path has run `applyExistingGrantsTo` (whose `syncLayer6` composes layer
+    // 6 over the new arrival) before this emit, as for the P/T above.
+    const keywordsOnEntry: readonly string[] = entered?.staticAbilities ?? [];
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {
