@@ -23254,6 +23254,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dauthi Ghoul",
+        "scryfallId": "0a70778e-8171-4d97-b86c-d4d92b7e7f06",
+        "oracleId": "5bf39f9e-4f06-4637-b0fc-5d21b926f6f4",
+        "firstSet": "tmp",
+        "firstPrintId": "0a70778e-8171-4d97-b86c-d4d92b7e7f06",
+        "firstPrintSet": "tmp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dauthi Horror",
         "scryfallId": "c5a8bb3a-3a84-442f-8e31-8af2f04408ab",
         "oracleId": "07c20708-c305-46e7-a98e-c99f54aeafec",
@@ -75733,6 +75743,16 @@
         "source": "compiled"
     },
     {
+        "name": "Plumecreed Mentor",
+        "scryfallId": "b1aa988f-547e-449a-9f1a-296c01d68d96",
+        "oracleId": "0eb8983e-4e44-4bfe-81dd-ddb41007a166",
+        "firstSet": "blb",
+        "firstPrintId": "b1aa988f-547e-449a-9f1a-296c01d68d96",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Plumeveil",
         "scryfallId": "aad6c9c6-53db-4f6f-a20b-16dcbae42d0c",
         "oracleId": "14fa0771-cf2b-4563-98b2-ff4ee24bce21",
@@ -79478,6 +79498,16 @@
         "firstPrintId": "a9dd8043-4099-42bb-9d54-4efc8b38fe18",
         "firstPrintSet": "mir",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Rampart Architect",
+        "scryfallId": "20f533fc-51d0-49bd-afcc-81b8b3ff9749",
+        "oracleId": "b0edba6f-8f54-4dc4-b952-20b57a797d60",
+        "firstSet": "tdc",
+        "firstPrintId": "20f533fc-51d0-49bd-afcc-81b8b3ff9749",
+        "firstPrintSet": "tdc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -89797,6 +89827,16 @@
         "source": "compiled"
     },
     {
+        "name": "Shadewing Laureate",
+        "scryfallId": "64795a8b-8cf2-436e-8f95-9e8bb40c0d7d",
+        "oracleId": "53a17d4f-cdbc-4669-a30e-5d5a334cc3c0",
+        "firstSet": "stx",
+        "firstPrintId": "64795a8b-8cf2-436e-8f95-9e8bb40c0d7d",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Shadow Glider",
         "scryfallId": "b4ffaf62-2e12-4b1d-a590-f63aacb4a30b",
         "oracleId": "b92e0156-ea0f-4b13-b3bc-7e84a31445fc",
@@ -95898,6 +95938,16 @@
         "firstPrintId": "dce1b1d3-9602-42bf-b341-d96976ff1e60",
         "firstPrintSet": "avr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Soulcatcher",
+        "scryfallId": "14d24d2f-699b-46d8-9353-45e6a67f99d2",
+        "oracleId": "2480e56e-365c-4656-9364-25408e896ac4",
+        "firstSet": "ody",
+        "firstPrintId": "14d24d2f-699b-46d8-9353-45e6a67f99d2",
+        "firstPrintSet": "ody",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -117196,6 +117246,16 @@
         "firstPrintId": "debf7aac-4d31-49b4-955b-79036258df69",
         "firstPrintSet": "snc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Waterkin Shaman",
+        "scryfallId": "184bfbc4-1c9b-44f7-b4a7-068290db3bac",
+        "oracleId": "64e0c580-0e55-4f42-8594-11ccb584d633",
+        "firstSet": "m20",
+        "firstPrintId": "184bfbc4-1c9b-44f7-b4a7-068290db3bac",
+        "firstPrintSet": "m20",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

@@ -76,8 +76,8 @@ export interface SubjectFilterIR {
     readonly powerAtMost?: number;
     readonly manaValueAtLeast?: number;
     readonly manaValueAtMost?: number;
-    /** CR 702.1d — "a creature with flying": one keyword ability, by the
-     *  name the Mechanics Registry spells it. */
+    /** CR 702.1d — an object "with [keyword ability]": one keyword, by
+     *  the name the Mechanics Registry spells it. */
     readonly requireAbility?: string;
 }
 
@@ -386,9 +386,9 @@ const SELF_OR_ANOTHER = /^(.+?) or (another .+)$/;
  * without "another" ("an Ally you control"), which is the same set exactly
  * when the source is itself one of them — a fact of the card's printed type
  * line the lowering checks (`lower.ts`, `selfOrAnotherRefusal`), never this
- * grammar. A keyword narrows the OTHER half alone ("this creature or another
- * creature you control with flying", CR 702.1d): the head carries it with the
- * source exempt from it (CR 201.5, the engine head's `orSelf`). Nothing else
+ * grammar. A keyword narrows the OTHER half alone (CR 702.1d, an object
+ * "with [keyword ability]"): the head carries it with the source exempt from
+ * it (CR 201.5, the engine head's `orSelf`). Nothing else
  * may narrow the phrase: a token flag, a colour or a power bound would narrow
  * the other half alone too, and no head exempts the source from those yet,
  * so the phrase is refused.
