@@ -1116,6 +1116,7 @@ export const PIPELINE_TOOLING_TESTS: readonly string[] = [
     "check-lane",
     "contained-tolerance",
     "gate",
+    "gate-plan",
     "gate-rule-parity",
     "gate-run",
     "health-bisect",
