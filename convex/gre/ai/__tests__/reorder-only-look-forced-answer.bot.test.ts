@@ -10,7 +10,10 @@
  * choice, one Op into the resolution, and scored the cantrip spent with its
  * draw still queued — the cast read as a card thrown away, and the Bot never
  * cast it. Both kinds now get the live fallback's answer (`brain.ts`): every
- * card kept on top.
+ * card kept on top, best first for the chooser (issue #12527) — answered in
+ * the engine's order, the rollouts after the cast drew what they would have
+ * drawn without it, and a spell that only reorders read as a card spent for
+ * nothing.
  */
 
 import { describe, expect, it } from "vitest";
@@ -111,4 +114,82 @@ describe("forcedChoiceAnswer — a reorder-only look (issue #11094)", () => {
             expect(probed.stack).toHaveLength(0);
         }
     );
+});
+
+/** `card` in hand on six lands, cast at `seat`'s library, resolved up to its
+ *  reorder. That library's top three are a Swamp, a Swamp and an Air
+ *  Elemental: six lands down on either side, the flier is the better next
+ *  draw for whoever owns it. */
+function midLookOverMixedTop(
+    card: string,
+    seat: "me" | "opp"
+): { state: GameState; me: string; flier: string } {
+    const top = (position: number, name: string) =>
+        ({ name, owner: seat, zone: "library", position }) as const;
+    const state = buildPositionFromSpec({
+        phase: "PRECOMBAT_MAIN",
+        turn: 3,
+        libraryCount: 0,
+        cards: [
+            { name: card, owner: "me", zone: "hand" },
+            { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+            { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
+            { name: "Swamp", owner: "me", zone: "library", count: 15 },
+            { name: "Forest", owner: "opp", zone: "battlefield", count: 6 },
+            { name: "Swamp", owner: "opp", zone: "library", count: 15 },
+            top(1, "Swamp"),
+            top(2, "Swamp"),
+            top(3, "Air Elemental"),
+        ],
+    });
+    const me = state.activePlayerId;
+    const owner = state.players.find((p) => (seat === "me") === (p.id === me))!;
+    const flier = owner.library[2]!.id;
+    const id = state.players.find((p) => p.id === me)!.hand[0]!.id;
+    const cast = enumerateMoves(state, me).find(
+        (m) =>
+            m.kind === "cast-spell" &&
+            m.cardInstanceId === id &&
+            m.targets.every((t) => t.type !== "player" || t.id === owner.id)
+    );
+    if (!cast) throw new Error(`no cast of ${card}`);
+    applyMoveInSearch(state, me, cast);
+    resolveTopOfStack(state);
+    return { state, me, flier };
+}
+
+function answerIds(state: GameState): string[] {
+    const answer = forcedChoiceAnswer(state, state.pendingChoices![0]!);
+    return answer?.kind === "resolution-choice" ? answer.cardInstanceIds : [];
+}
+
+describe("forcedChoiceAnswer — the order of a reorder-only look (issue #12527)", () => {
+    it.each([
+        ["Ponder", "order-top"],
+        ["Portent", "reorder-library"],
+    ])(
+        "%s's %s over the caster's own library puts the best card on top",
+        (card, kind) => {
+            const { state, flier } = midLookOverMixedTop(card, "me");
+            expect(state.pendingChoices?.[0]?.kind).toBe(kind);
+            // The engine order has the flier third: the answer is not it.
+            expect(state.pendingChoices![0]!.candidateIds![2]).toBe(flier);
+            expect(answerIds(state)[0]).toBe(flier);
+        }
+    );
+
+    it("Portent over the opponent's library puts the best card at the bottom of the three", () => {
+        const { state, me, flier } = midLookOverMixedTop("Portent", "opp");
+        const head = state.pendingChoices![0]!;
+        expect(head.kind).toBe("reorder-library");
+        expect(head.playerId).toBe(me);
+        expect(head.zoneOwnerId).not.toBe(me);
+        // Engine order would leave the flier third too, so move it on top of
+        // the library first: the answer must still bury it.
+        const owner = state.players.find((p) => p.id === head.zoneOwnerId)!;
+        const [a, b, c] = owner.library.splice(0, 3);
+        owner.library.unshift(c!, a!, b!);
+        head.candidateIds = [c!.id, a!.id, b!.id];
+        expect(answerIds(state)[2]).toBe(flier);
+    });
 });

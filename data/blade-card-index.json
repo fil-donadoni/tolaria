@@ -748,6 +748,13 @@
             "needsSetup": false
         }
     ],
+    "Index": [
+        {
+            "label": "reorder: casts Index to put a flier over the land draws",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Iron-Shield Elf": [
         {
             "label": "activation payoff: Iron-Shield Elf saves itself from removal on the stack",

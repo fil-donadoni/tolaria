@@ -13431,6 +13431,41 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Portent" }] },
         note: "Issue #11094. Two holes on one card: Portent's `reorder-library` permutation had no forced answer (the walk stopped there, as Ponder's did), and its draw is a delayed trigger (CR 603.7a), so even a settled resolution left a leaf with one card fewer in hand and nothing to show for it until the next upkeep. `evaluate`'s hand term now credits a queued draw at its library's mean latent worth (`pendingDrawsWorth`). At 48 iterations (the Bot-play sweep's budget) the credit is what decides it. Proof-of-failure: zeroing `pendingDrawCount` in `pendingDrawsWorth` reds this on 4 of 5 seeds; removing the reorder-only branch of `forcedChoiceAnswer` reds it on every seed.",
     },
+    // Issue #12527 — a spell that only reorders the top of its caster's
+    // library is worth the draws it improves, and the forced answer that
+    // settles the reorder in the search is where that worth is decided.
+    {
+        label: "reorder: casts Index to put a flier over the land draws",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Index", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
+                // A deck mostly of lands: a blind draw is a Swamp, and the
+                // five Index looks at hold an Air Elemental more often than
+                // not. Six lands down, the castable flier is the better draw.
+                {
+                    name: "Air Elemental",
+                    owner: "me",
+                    zone: "library",
+                    count: 8,
+                },
+                { name: "Swamp", owner: "me", zone: "library", count: 20 },
+                { name: "Forest", owner: "opp", zone: "battlefield" },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 48 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Index" }] },
+        note: "Issue #12527. Index's `scryReorder` raises an `order-top` with `destination: \"none\"`, settled in the search by `forcedChoiceAnswer` with no tree node. It answered in the engine's order, so the rollouts after the cast drew exactly what they would have drawn without it, and Index read as a card spent for nothing: pass. The forced answer now puts the looked-at cards back best-first (`reorderBestFirst`), the order the live fallback (`brain.ts`) already submits, so an Air Elemental among the five is the next draw instead of a Swamp. Six lands down, so the flier is priced above the next land (`libraryTargetWorth`): on four lands the land is the better draw and best-first rightly buries the flier. Proof-of-failure: returning the engine's order from `reorderBestFirst` reds this at every own seed (0/5).",
+    },
     {
         label: "scry: keeps two bombs on top of a deck of blanks",
         classification: {
