@@ -19,6 +19,7 @@ import {
 import type { CardDefinition } from "../cards/types";
 import { computeExpectedInput } from "../gre/expectedInput";
 import { getPlayer, type GameState } from "../gre/state";
+import { placePriorityAfterStackPush } from "../gre/stackPushPriority";
 import type { Id } from "../_generated/dataModel";
 import {
     gameStateSeed,
@@ -112,5 +113,19 @@ describe("a cast inside an open attack declaration (CR 508.1, CR 117.3c)", () =>
         const resolved = harness.state();
         expect(resolved.stack).toHaveLength(0);
         expect(getPlayer(resolved, ME).life).toBe(23);
+    });
+
+    // The mutations refuse the non-active seat here (the Expected Input is the
+    // declarer's), but a loaded position can put an object on the stack for
+    // it (the Blade's `activateAbilityOnState`). Keeping priority with THAT
+    // seat would park the game the same way with the seats swapped: the
+    // hand-off already lands on the declarer.
+    it("a non-active player's object hands priority to the declarer", () => {
+        const state = openDeclaration();
+        state.priorityPlayerId = OPP;
+        placePriorityAfterStackPush(state, OPP, false);
+        expect(state.priorityPlayerId).toBe(ME);
+        expect(state.singleShotAutoPass).toBe(OPP);
+        expect(state.passCount).toBe(0);
     });
 });

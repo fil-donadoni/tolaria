@@ -15,16 +15,17 @@ import type { GameState } from "./state";
  *  declaration is confirmed (`passPriorityOnState`), and only the active
  *  player holding priority may confirm it (`confirmAttackers`). Handing the
  *  window to the opponent there parks the game — the opponent cannot pass and
- *  the declarer does not hold priority. So the player keeps priority with no
- *  auto-pass parked; confirming the declaration reopens the round from the
- *  active player with the object still on the stack. */
+ *  the declarer does not hold priority. So the declarer keeps priority with no
+ *  auto-pass parked; confirming reopens the round with the object still on
+ *  the stack. A non-active player acting there keeps the hand-off, which
+ *  already lands on the declarer. */
 export function placePriorityAfterStackPush(
     state: GameState,
     playerId: string,
     keepPriority: boolean | undefined
 ): void {
     state.passCount = 0;
-    if (isAttackDeclarationOpen(state)) {
+    if (playerId === state.activePlayerId && isAttackDeclarationOpen(state)) {
         state.priorityPlayerId = playerId;
         state.singleShotAutoPass = undefined;
         return;
