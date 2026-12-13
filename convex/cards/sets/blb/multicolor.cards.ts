@@ -1,7 +1,6 @@
 // blb — multicolor cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { RAL_CRACKLING_WIT_EMBLEM_ID } from "../../emblems";
 import { OTTER_TOKEN } from "../../sharedTokens";
 
@@ -34,13 +33,18 @@ export const ralCracklingWit = defineCard(() => ({
     supertypes: ["Legendary"],
     subtypes: ["Ral"],
     loyalty: 4,
-    triggeredAbilities: [
-        spellCastTrigger({
+    // ADR 0182 §1 — the trigger is a Trigger Descriptor; the expander derives
+    // `matches` from the head.
+    triggerDescriptors: [
+        {
             id: "ral-crackling-wit-noncreature-loyalty",
             oracleText:
                 "Whenever you cast a noncreature spell, put a loyalty counter on Ral.",
-            scope: "you",
-            filter: { excludeTypes: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: "Creature" },
+            },
             effects: [
                 {
                     op: "counters",
@@ -50,7 +54,7 @@ export const ralCracklingWit = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -83,7 +87,6 @@ export const ralCracklingWit = defineCard(() => ({
                     count: 2,
                     prompt: "Discard two cards.",
                     bind: "$discard",
-                    id: "ral-crackling-wit-discard",
                 },
                 {
                     op: "discard",
