@@ -80,13 +80,6 @@ const TYPE_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
     "subtypes",
 ]);
 
-/** The type line and, CR 702.1d + CR 603.10a, the keywords the departure
- *  event snapshots as last known information. */
-const DEPARTURE_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
-    ...TYPE_FIELDS,
-    "requireAbility",
-]);
-
 /** The filter without its creature type, when the event already is one. */
 function withoutCreatureType(filter: SubjectFilterIR): SubjectFilterIR {
     if (filter.types === undefined) return filter;
@@ -254,11 +247,11 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
         },
     ],
     // CR 603.6c + CR 603.10a — any exit from the battlefield, read off the
-    // `PERMANENT_LEFT` snapshot (types, subtypes and keywords).
+    // `PERMANENT_LEFT` snapshot (types and subtypes).
     [
         "leaves the battlefield",
         {
-            fields: DEPARTURE_FIELDS,
+            fields: TYPE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => ({
@@ -273,7 +266,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     [
         "is put into a graveyard from the battlefield",
         {
-            fields: DEPARTURE_FIELDS,
+            fields: TYPE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => ({

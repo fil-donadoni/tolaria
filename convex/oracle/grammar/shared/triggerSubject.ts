@@ -249,12 +249,17 @@ export function readTriggerSubject(phrase: string): TriggerSubjectIR | null {
 export function readOneOrMoreSubject(phrase: string): TriggerSubjectIR | null {
     const m = ONE_OR_MORE.exec(phrase);
     if (m === null) return null;
-    return readNarrowedSubject(
+    const subject = readNarrowedSubject(
         m[2]!,
         m[1] !== undefined,
         PLURAL_CONTROLLERS,
         readPluralNoun
     );
+    // CR 702.1d — a keyword narrowing is read on the singular subject only:
+    // no plural form the corpus prints pairs one with a verb whose head can
+    // carry it ("one or more creatures you control with flying deal combat
+    // damage" — the damage head reads no keyword), so none is accepted.
+    return subject?.filter.requireAbility === undefined ? subject : null;
 }
 
 /** Everything after the determiner: bound, controller, "nontoken", colour,
