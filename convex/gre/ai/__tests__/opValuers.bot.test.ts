@@ -1174,6 +1174,16 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
                 expect(valueOp(fatesealedByOpp, ctx).points).toBe(
                     -valueOp(scry, ctx).points
                 );
+                // A literal opponent chooser names the decider outright,
+                // whoever the announced library owner turns out to be.
+                const namedOpp: EffectOp = {
+                    ...fatesealedByOpp,
+                    player: { target: 0 },
+                    chooser: "opponent",
+                };
+                expect(valueOp(namedOpp, ctx).points).toBe(
+                    -valueOp(scry, ctx).points
+                );
             }
         });
 

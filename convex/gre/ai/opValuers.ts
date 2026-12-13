@@ -3835,9 +3835,9 @@ const selectAtRandom: Valuer<"selectAtRandom"> = () => ZERO_OP_VALUE;
 // its own scry, or a fateseal of the opponent — is worth the selection; the
 // opponent deciding — its own scry, or a fateseal of the caster's library —
 // is the same selection handed across the table, worth as much less. A set
-// `chooser` is by the field's contract NOT the owner, so with the owner
-// resolved the decider is the other seat (an announced `chooser` slot needs
-// no reading of its own).
+// `chooser` is by the field's contract NOT the owner: a literal seat names the
+// decider outright, and an announced `chooser` slot is the seat other than
+// the resolved owner, so it needs no reading of its own.
 const scryReorder: Valuer<"scryReorder"> = (op, ctx) => {
     const { amount, scaling } = ctx.value(op.count);
     return {
@@ -3855,6 +3855,7 @@ function casterDecidesOrder(
 ): boolean {
     if (op.chooser === undefined) return ctx.isSelf(op.player, "self");
     if (op.chooser === "controller") return true;
+    if (op.chooser === "opponent") return false;
     return !ctx.isSelf(op.player, "opponent");
 }
 
