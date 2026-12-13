@@ -76,8 +76,9 @@ reads them.
 
 ## Secrets
 
-Two repository secrets (Settings → Secrets and variables → Actions), created
-by the owner. A workflow from a fork never receives a secret, and both are
+The cut adds two repository secrets (Settings → Secrets and variables →
+Actions), created by the owner; [`prints-sync`](#prints-sync) reads a third,
+`CONVEX_DEPLOY_KEY`, described in its section. A workflow from a fork never receives a secret, and both are
 read only by jobs that run this repository's own code.
 
 | Secret                     | What it is                                                                                                                                               | Read by                                                                                                                                                                                                         | Missing                                                                                                                      |
@@ -2374,8 +2375,8 @@ in the repository's Settings; a slice that needs a new one adds its row here.
       `AFK_BUDGET_MAX_PCT`, `AFK_BUDGET_HOURS`) before the
       [dispatcher](#g-dispatcher) is meant to start passes
       ([§ afk-dispatch](#afk-dispatch)); unset, it holds.
-- [ ] **The two secrets of [§ Secrets](#secrets)** exist. No other secret is
-      read by a workflow: Claude's and `gh`'s credentials stay on the
+- [ ] **The secrets of [§ Secrets](#secrets)** exist. No workflow reads any
+      other: Claude's and `gh`'s credentials stay on the
       machines, in the owner's user.
 - [ ] **Rules → the base branch's ruleset → Require status checks:**
       `gate` and `trusted-author`. Admin bypass stays on (the derived-state
