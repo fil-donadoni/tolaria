@@ -29,6 +29,7 @@ import {
 } from "../../state";
 import {
     SCENARIO_CAST_ROUTE_KEYS,
+    normalizeScenarioSpec,
     type ScenarioCastRoute,
     type ScenarioCastRouteKey,
 } from "../../../debugScenarioSpec";
@@ -206,6 +207,30 @@ describe("how a permanent was cast lowers (issue #12464)", () => {
         for (const key of SCENARIO_CAST_ROUTE_KEYS) {
             expect(wan(rebuilt)[key]).toBeUndefined();
         }
+    });
+
+    it("a stored row keeps every well-formed field and drops a malformed one (ADR 0044 tolerant load)", () => {
+        const stored = {
+            cards: [
+                { name: WAN, owner: "me", castRoute: SAMPLE },
+                {
+                    name: "Hill Giant",
+                    owner: "opp",
+                    castRoute: {
+                        dashed: "yes",
+                        chosenXOnCast: 0,
+                        entryGrantRiders: [{ sourceCardId: 7 }],
+                    },
+                },
+                { name: "Island", owner: "me", castRoute: { escaped: 1 } },
+            ],
+        };
+        const [kept, partial, emptied] = normalizeScenarioSpec(stored).cards;
+        expect(kept.castRoute).toEqual(SAMPLE);
+        // X = 0 is a value; a non-boolean flag and a rider without its pair
+        // are not.
+        expect(partial.castRoute).toEqual({ chosenXOnCast: 0 });
+        expect(emptied.castRoute).toBeUndefined();
     });
 
     it("every field the spec carries is declared `lowered` (ADR 0189)", () => {
