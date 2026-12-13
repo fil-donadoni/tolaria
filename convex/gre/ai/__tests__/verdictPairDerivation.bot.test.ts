@@ -460,7 +460,12 @@ describe("the implied state and the edges of each prefill (issue #4795, review)"
             ...MAIN_PHASE,
             cards: MAIN_PHASE.cards.map((c) =>
                 c.name === "Hill Giant"
-                    ? { ...c, damageMarked: 2, activations: { a: 1 } }
+                    ? {
+                          ...c,
+                          damageMarked: 2,
+                          activations: { a: 1 },
+                          controlChangedThisTurn: true,
+                      }
                     : c
             ),
             turnsTaken: { me: 3, opp: 2 },
@@ -468,6 +473,10 @@ describe("the implied state and the edges of each prefill (issue #4795, review)"
             landfall: { me: true },
             extraLandDropsThisTurn: { me: 1 },
             cannotPlayLandsThisTurn: { opp: true },
+            turnHistory: {
+                me: { lifeLostThisTurn: 2 },
+                speedTriggeredOnTurn: 1,
+            },
             restrictedMana: { me: [{ color: "R", amount: 1 }] },
         };
         const half = deriveRightHalfPosition(
@@ -478,11 +487,13 @@ describe("the implied state and the edges of each prefill (issue #4795, review)"
         const giant = half.cards.find((c) => c.name === "Hill Giant")!;
         expect(giant.damageMarked).toBeUndefined();
         expect(giant.activations).toBeUndefined();
+        expect(giant.controlChangedThisTurn).toBeUndefined();
         expect(half.turnsTaken).toEqual({ me: 3, opp: 3 });
         expect(half.qualifyingActionThisTurn).toBeUndefined();
         expect(half.landfall).toBeUndefined();
         expect(half.extraLandDropsThisTurn).toBeUndefined();
         expect(half.cannotPlayLandsThisTurn).toBeUndefined();
+        expect(half.turnHistory).toBeUndefined();
         expect(half.qualifyingActionLastTurn).toEqual({ me: true });
         expect(half.restrictedMana).toBeUndefined();
     });

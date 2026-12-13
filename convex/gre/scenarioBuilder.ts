@@ -133,6 +133,7 @@ import {
     type ScenarioRestrictedMana,
     type ScenarioResolutionCheckpoint,
     type ScenarioSpec,
+    type ScenarioSeatTurnHistory,
     type ScenarioCastTimingFlashGrant,
     type ScenarioStackItem,
     type ScenarioStackTarget,
@@ -328,6 +329,108 @@ function applyDepartureRecord(
     if (entry.castSpellInGraveyard) card.castSpellInGraveyard = true;
 }
 
+/** CR 302.6 / 400.7 — re-key the control-change break ledger onto the
+ *  rebuilt instance: the entry's flag says this object's controller changed
+ *  this turn, and the ledger is the game's list of such instance ids
+ *  (`recordControlChangeThisTurn`'s shape, in placement order). */
+function seedControlChange(
+    state: GameState,
+    instanceId: string,
+    entry: ScenarioCard
+): void {
+    if (!entry.controlChangedThisTurn) return;
+    state.controlChangedThisTurn = [
+        ...(state.controlChangedThisTurn ?? []),
+        instanceId,
+    ];
+}
+
+/** Issue #12463 — seed one seat's turn-history slice in the engine's own
+ *  shapes: each count `> 0` (zero is the engine's unset default, the
+ *  `seedSeatTally` rule), the per-type record without its zero keys, the
+ *  colour list copied entry by entry. Returns the seat's life-loss tally,
+ *  which lives on the game rather than the player. */
+function seedSeatTurnHistory(
+    player: PlayerState,
+    history: ScenarioSeatTurnHistory | undefined
+): number | undefined {
+    if (!history) return undefined;
+    const positive = (n: number | undefined) =>
+        n !== undefined && n > 0 ? n : undefined;
+    if (history.spellColorsCastThisTurn) {
+        player.spellColorsCastThisTurn = history.spellColorsCastThisTurn.map(
+            (colors) => [...colors]
+        );
+    }
+    if (history.spellTypesCastThisTurn) {
+        const types: Partial<Record<CardType, number>> = {};
+        const entries = Object.entries(history.spellTypesCastThisTurn);
+        for (let i = 0; i < entries.length; i++) {
+            const [type, count] = entries[i];
+            if (count !== undefined && count > 0) {
+                types[type as CardType] = count;
+            }
+        }
+        if (Object.keys(types).length > 0) {
+            player.spellTypesCastThisTurn = types;
+        }
+    }
+    player.nontokenCreaturesToGraveyardThisTurn = positive(
+        history.nontokenCreaturesToGraveyardThisTurn
+    );
+    player.leftGraveyardThisTurn = positive(history.leftGraveyardThisTurn);
+    player.equipActivationsThisTurn = positive(
+        history.equipActivationsThisTurn
+    );
+    player.spellsWarpedThisTurn = positive(history.spellsWarpedThisTurn);
+    player.manaSpentOnSpellsThisTurn = positive(
+        history.manaSpentOnSpellsThisTurn
+    );
+    // CR 704.5b — the next SBA check reads it.
+    if (history.hasDrawnFromEmpty) player.hasDrawnFromEmpty = true;
+    return positive(history.lifeLostThisTurn);
+}
+
+/** Issue #12463 — lower one seat's turn-history slice: every ledger the
+ *  seat carries, zero and empty omitted (the builder clears every one, so an
+ *  absence round-trips). Undefined when the seat carries none. */
+function lowerSeatTurnHistory(
+    state: GameState,
+    player: PlayerState
+): ScenarioSeatTurnHistory | undefined {
+    const seat: ScenarioSeatTurnHistory = {};
+    if (player.spellColorsCastThisTurn?.length) {
+        seat.spellColorsCastThisTurn = player.spellColorsCastThisTurn.map(
+            (colors) => [...colors]
+        );
+    }
+    const types = player.spellTypesCastThisTurn;
+    if (types && Object.values(types).some((n) => (n ?? 0) > 0)) {
+        seat.spellTypesCastThisTurn = { ...types };
+    }
+    const lifeLost = state.lifeLostThisTurn?.[player.id];
+    if (lifeLost) seat.lifeLostThisTurn = lifeLost;
+    if (player.nontokenCreaturesToGraveyardThisTurn) {
+        seat.nontokenCreaturesToGraveyardThisTurn =
+            player.nontokenCreaturesToGraveyardThisTurn;
+    }
+    if (player.leftGraveyardThisTurn) {
+        seat.leftGraveyardThisTurn = player.leftGraveyardThisTurn;
+    }
+    if (player.equipActivationsThisTurn) {
+        seat.equipActivationsThisTurn = player.equipActivationsThisTurn;
+    }
+    if (player.spellsWarpedThisTurn) {
+        seat.spellsWarpedThisTurn = player.spellsWarpedThisTurn;
+    }
+    if (player.manaSpentOnSpellsThisTurn) {
+        seat.manaSpentOnSpellsThisTurn = player.manaSpentOnSpellsThisTurn;
+    }
+    // CR 704.5b — present only inside the resolution that drew it.
+    if (player.hasDrawnFromEmpty) seat.hasDrawnFromEmpty = true;
+    return Object.keys(seat).length > 0 ? seat : undefined;
+}
+
 /** CR 601.3b — seed `spec.castTimingFlashGrants` onto the game, grantee seat
  *  resolved to the rebuilt player id. Each grant gets its own `cardTypes`
  *  copy, so a later edit of the live state never writes back into the spec. */
@@ -511,6 +614,8 @@ function placeScenarioTokens(
         // escalating per-turn tally of its own (a copy of Scythecat Cub), so
         // the token branch re-keys it exactly as the card branch does.
         seedAbilityResolutions(state, token.id, entry.abilityResolutions);
+        // CR 302.6 / 400.7 — a token whose controller changed this turn.
+        seedControlChange(state, token.id, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
         // seeded (the scenario is staging a specific board); no counters in the
         // spec leaves the token's own entry counters in place.
@@ -742,6 +847,21 @@ export function buildStateFromScenario(
     p2.leftGraveyardThisTurn = undefined;
     p1.nontokenCreaturesToGraveyardThisTurn = undefined;
     p2.nontokenCreaturesToGraveyardThisTurn = undefined;
+    // Issue #12463 — the rest of the per-seat turn-history ledgers, cleared
+    // for the same reason and re-seeded from `spec.turnHistory` below. The
+    // per-type and per-colour cast records are NOT cleared here: they split
+    // the `spellsCastThisTurn` total, which an omitted field leaves unchanged
+    // (issue #3449), so they go with that total where it is seeded.
+    p1.equipActivationsThisTurn = undefined;
+    p2.equipActivationsThisTurn = undefined;
+    p1.spellsWarpedThisTurn = undefined;
+    p2.spellsWarpedThisTurn = undefined;
+    p1.manaSpentOnSpellsThisTurn = undefined;
+    p2.manaSpentOnSpellsThisTurn = undefined;
+    // CR 704.5b — the empty-library draw flag, the same "since the last SBA
+    // check" window: re-seeded from `spec.turnHistory`, never inherited.
+    p1.hasDrawnFromEmpty = undefined;
+    p2.hasDrawnFromEmpty = undefined;
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
@@ -784,9 +904,16 @@ export function buildStateFromScenario(
     state.damageDealtToPlayerThisTurn = undefined;
     state.artifactDamageToPlayerThisTurn = undefined;
     state.lifeGainedThisTurn = undefined;
-    // Its life-loss twin (issue #3237) has no spec field yet, so it is only
-    // ever cleared here — a stale tally must not leak into a loaded position.
+    // Its life-loss twin (issue #3237), re-seeded from `spec.turnHistory`.
     state.lifeLostThisTurn = undefined;
+    // CR 702.179d — the speed trigger's once-each-turn stamp, re-seeded from
+    // `spec.turnHistory`: one inherited from the loaded game and equal to the
+    // rebuilt turn number would switch the trigger off.
+    state.speedTriggeredOnTurn = undefined;
+    // CR 302.6 / 400.7 — the control-change break ledger names instance ids,
+    // and the placement loop below reassigns every one: re-seeded per card
+    // from `ScenarioCard.controlChangedThisTurn` as each is placed.
+    state.controlChangedThisTurn = undefined;
     state.abilityResolutionCounts = undefined;
     // The end-of-game record describes the game that reached a position, which
     // a scenario does not replay (`gre/gameRecord.ts`): the counts start from
@@ -1101,6 +1228,9 @@ export function buildStateFromScenario(
                 entry.abilityResolutions
             );
             applyDepartureRecord(instance as CardInstanceState, entry);
+            // CR 302.6 / 400.7 — the control-change ledger, re-keyed onto
+            // the rebuilt id in whatever zone `lowerCard` found it.
+            seedControlChange(state, instance.id, entry);
             if (zone === "hand") {
                 player.hand.push(instance);
             } else if (zone === "library") {
@@ -2004,6 +2134,22 @@ export function buildStateFromScenario(
     seedSeatTally(spec.lifeGainedThisTurn, (t) => {
         state.lifeGainedThisTurn = t;
     });
+    // Issue #12463 — the turn-history block, per seat: the cast records
+    // (CR 601.2i / 202.2 / 205.2b), after the `spellsCastThisTurn` total
+    // above, which clears the split it re-seeds; life lost (CR 119.3); the
+    // nontoken deaths (CR 700.4); graveyard departures (CR 400.7); and the
+    // activation, alternative-cost and mana tallies (CR 702.6a, 702.185c,
+    // 700.14). Then the game-level turn stamp (CR 702.179d).
+    if (spec.turnHistory) {
+        const meLost = seedSeatTurnHistory(p1, spec.turnHistory.me);
+        const oppLost = seedSeatTurnHistory(p2, spec.turnHistory.opp);
+        seedSeatTally({ me: meLost, opp: oppLost }, (t) => {
+            state.lifeLostThisTurn = t;
+        });
+        if (spec.turnHistory.speedTriggeredOnTurn !== undefined) {
+            state.speedTriggeredOnTurn = spec.turnHistory.speedTriggeredOnTurn;
+        }
+    }
     if (spec.deathsThisTurn !== undefined) {
         state.deathsThisTurn =
             spec.deathsThisTurn > 0 ? spec.deathsThisTurn : undefined;
@@ -4042,6 +4188,12 @@ function lowerCard(
     // keeps it on its caster's curve, where a milled or discarded card lowers
     // the demand instead. The record rides the card into later zones.
     if (card.castSpellInGraveyard) entry.castSpellInGraveyard = true;
+    // CR 302.6 / 400.7 — the control-change break ledger names this card's
+    // instance id, which the rebuild reassigns: lowered as the card's own
+    // flag, in every zone the ledger can still name it in.
+    if (state.controlChangedThisTurn?.includes(card.id)) {
+        entry.controlChangedThisTurn = true;
+    }
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;
@@ -7212,6 +7364,23 @@ export function specFromState(
         spec.cannotPlayLandsThisTurn = {};
         if (meLocked) spec.cannotPlayLandsThisTurn.me = true;
         if (oppLocked) spec.cannotPlayLandsThisTurn.opp = true;
+    }
+    // Issue #12463 — the turn-history ledgers, omitted when empty like
+    // `landsPlayed`: the builder clears every one, so an absence round-trips.
+    // The speed stamp is never reset and its only reader compares it with
+    // `turn` (CR 702.179d), so it is lowered only when it names THIS turn: a
+    // past turn's stamp reads exactly as none, and writing it would split
+    // two identical positions into two specs.
+    const meHistory = lowerSeatTurnHistory(state, me);
+    const oppHistory = lowerSeatTurnHistory(state, opp);
+    const speedThisTurn = state.speedTriggeredOnTurn === state.turn;
+    if (meHistory || oppHistory || speedThisTurn) {
+        spec.turnHistory = {};
+        if (meHistory) spec.turnHistory.me = meHistory;
+        if (oppHistory) spec.turnHistory.opp = oppHistory;
+        if (speedThisTurn) {
+            spec.turnHistory.speedTriggeredOnTurn = state.turn;
+        }
     }
 
     // CR 508.1c / 207.2c (issue #3450) — the three FLAGS, omitted when
