@@ -27074,7 +27074,6 @@
         {"key":"never-chosen › Sorcery target:Creature › forEach+grantAbility","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Land › destroy+if","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Planeswalker|player › dealDamage+gainLife","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery target:any › dealDamage","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player [conspire] › mill","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player [storm] › gainLife+loseLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › choice+discard+forEach","outcome":"ignored","cards":1},
@@ -94113,7 +94112,7 @@
 
         {"oracleId":"f24d0138-c3d9-48ba-9031-6249808b220b","name":"Grave Choice","state":"unparsed","gaps":["278d1a2547f6"]},
 
-        {"oracleId":"f24d5187-0f80-4528-bf44-03ae146f3551","name":"Reckless Abandon","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Reckless Abandon","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"As an additional cost to cast this spell, sacrifice a creature.\nReckless Abandon deals 4 damage to any target.","effects":[{"op":"dealDamage","amount":4,"to":{"target":0}}],"targetRequirement":{"type":"any","count":1},"additionalCosts":{"sacrificeFilter":{"types":["Creature"]}}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:any › dealDamage"},
+        {"oracleId":"f24d5187-0f80-4528-bf44-03ae146f3551","name":"Reckless Abandon","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Reckless Abandon","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"As an additional cost to cast this spell, sacrifice a creature.\nReckless Abandon deals 4 damage to any target.","effects":[{"op":"dealDamage","amount":4,"to":{"target":0}}],"targetRequirement":{"type":"any","count":1},"additionalCosts":{"sacrificeFilter":{"types":["Creature"]}}},"botReach":"played"},
 
         {"oracleId":"f24efc60-fdac-4a5d-bcbc-784ec5ae6d96","name":"Aerial Doombot","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["e8379b511a4d"]},
 
