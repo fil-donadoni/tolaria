@@ -134,7 +134,6 @@ import {
     getAbilityManaSubstitutions,
     getCastManaSubstitutions,
     getCostModifiers,
-    getOpponentId,
     getPlayer,
     getStaticAdditionalSacrifices,
     grantKnowledgeToAll,
@@ -179,6 +178,7 @@ import {
 } from "./state";
 import type { ManaRiders, SpellManaRiders } from "./state";
 import { canPayTapOtherCost, singleCostTappedId } from "./tapOtherCost";
+import { placePriorityAfterStackPush } from "./stackPushPriority";
 import type { ManaRestriction, RestrictionSubject } from "./types";
 import { ConvexError } from "convex/values";
 
@@ -1547,11 +1547,8 @@ function commitPendingActivationNow(
     announceChosenX(state, stackItem);
     recordActivation(state, card, pa.abilityId, !!pa.tapSource);
 
-    const keepPriority = pa.keepPriority;
     state.pendingActivation = undefined;
-    state.passCount = 0;
-    state.priorityPlayerId = getOpponentId(state, playerId);
-    state.singleShotAutoPass = keepPriority ? undefined : playerId;
+    placePriorityAfterStackPush(state, playerId, pa.keepPriority);
 
     // CR 603.2b (issue #1265) — a DEFERRED-payment targeted ability locks its
     // targets as it finally reaches the stack; fire "becomes the target of an
@@ -3343,9 +3340,7 @@ export function activateAbilityOnState(
     state.stack.push(stackItem);
     announceChosenX(state, stackItem);
     recordActivation(state, card, args.abilityId, !!ability.cost.tap);
-    state.passCount = 0;
-    state.priorityPlayerId = getOpponentId(state, args.playerId);
-    state.singleShotAutoPass = args.keepPriority ? undefined : args.playerId;
+    placePriorityAfterStackPush(state, args.playerId, args.keepPriority);
     // CR 603.3 — flush ABILITY_ACTIVATED queued by recordActivation so the
     // "non-tap ability activated" punisher lands on top of the freshly
     // pushed ability (resolves first). No-op for {T} abilities. Runs BEFORE

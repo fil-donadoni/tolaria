@@ -27,6 +27,7 @@
 // answered makes the commit STALE (`null`, nothing reaches the stack), which is
 // the caller's vanished-card policy to act on.
 
+import { placePriorityAfterStackPush } from "./stackPushPriority";
 import { getPermanentManaValueCost } from "../cards";
 import type {
     CardDefinition,
@@ -72,7 +73,6 @@ import {
     costCardSnapshot,
     emitSpellCastEvent,
     getCastManaSubstitutions,
-    getOpponentId,
     getPlayer,
     grantKnowledgeToAll,
     manaRiderStackStamps,
@@ -669,13 +669,9 @@ export function commitCast(
 
     state.stack.push(stackItem);
     announceChosenX(state, stackItem);
-    // CR 117.3c — the caster receives priority after casting. Unless asked to
-    // keep it, a single auto-pass hands the response window to the opponent.
-    state.passCount = 0;
-    state.priorityPlayerId = getOpponentId(state, plan.casterId);
-    state.singleShotAutoPass = placement.keepPriority
-        ? undefined
-        : plan.casterId;
+    // CR 117.3c — the caster receives priority after casting
+    // (`placePriorityAfterStackPush`).
+    placePriorityAfterStackPush(state, plan.casterId, placement.keepPriority);
     // CR 601.2i / 603.3 — the spell is now on the stack. Emit SPELL_CAST and
     // run the trigger pass BEFORE draining auto-passes: cast triggers
     // (Verduran Enchantress, the sphere cycle, Ledger Shredder's connive) must
