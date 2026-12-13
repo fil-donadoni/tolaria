@@ -9,7 +9,8 @@ import {
     makeState,
 } from "../../../__tests__/setup.helper";
 import { preloadDefinitions } from "../../../registry";
-import { getCardByName } from "../../../index";
+import { armageddon } from "../../lea/white.cards";
+import { grizzlyBears } from "../../lea/green.cards";
 import { thorGodOfThunder } from "../red.cards";
 import {
     finalizeTargetSelection,
@@ -21,10 +22,10 @@ import { collectTriggers } from "../../../../gre/triggers";
 import type { GameEvent } from "../../../types";
 import type { GameState } from "../../../../gre/state";
 
-preloadDefinitions([thorGodOfThunder()]);
+preloadDefinitions([thorGodOfThunder(), armageddon(), grizzlyBears()]);
 const THOR = thorGodOfThunder().id;
-const DIVINATION = getCardByName("Divination").id; // {2}{U} sorcery, MV 3
-const GRIZZLY_BEARS = getCardByName("Grizzly Bears").id; // creature
+const SORCERY = armageddon().id; // {3}{W} sorcery, MV 4
+const GRIZZLY_BEARS = grizzlyBears().id; // creature
 
 function castState(spellDef: string, manaCost: Record<string, number>) {
     const thor = makeInstance(THOR, {
@@ -43,7 +44,7 @@ function castState(spellDef: string, manaCost: Record<string, number>) {
             makePlayer("p1", {
                 battlefield: [thor],
                 hand: [spell],
-                manaPool: { W: 0, U: 2, B: 0, R: 0, G: 2, C: 2 },
+                manaPool: { W: 2, U: 0, B: 0, R: 0, G: 2, C: 2 },
             }),
             makePlayer("p2"),
         ],
@@ -60,7 +61,7 @@ function castState(spellDef: string, manaCost: Record<string, number>) {
 
 describe("Thor, God of Thunder — cast trigger (CR 202.3e)", () => {
     it("deals damage equal to the noncreature spell's mana value to the chosen target", () => {
-        const state = castState(DIVINATION, { U: 1, generic: 2 });
+        const state = castState(SORCERY, { W: 1, generic: 3 });
         const before = state.players[1].life;
         tryAutoCommitPendingCast(state, "p1");
         raiseTriggerTargetSelection(state);
@@ -69,7 +70,7 @@ describe("Thor, God of Thunder — cast trigger (CR 202.3e)", () => {
         pt.selected = [{ type: "player", id: "p2" }];
         finalizeTargetSelection(state, pt, "p1");
         resolveTopOfStack(state); // Thor's trigger, above the spell
-        expect(state.players[1].life).toBe(before - 3);
+        expect(state.players[1].life).toBe(before - 4);
     });
 
     it("does not trigger on a creature spell", () => {
@@ -82,7 +83,7 @@ describe("Thor, God of Thunder — cast trigger (CR 202.3e)", () => {
 
 describe("Thor, God of Thunder — enters (CR 406.1, CR 205.3)", () => {
     it("exiles the targeted graveyard sorcery and grants a play window", () => {
-        const sorcery = makeInstance(DIVINATION, {
+        const sorcery = makeInstance(SORCERY, {
             id: "gy-sorcery",
             controllerId: "p1",
             ownerId: "p1",
