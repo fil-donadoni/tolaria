@@ -362,10 +362,26 @@ describe("search frame — quantity classes and the reveal argument", () => {
         ]);
     });
 
-    it("refuses the quantity classes still undeclared: 'exactly two' (Burning-Rune Demon), 'up to X' (Boundless Realms), 'up to one'", () => {
+    it("reads 'up to X' as a range up to the announced X (CR 107.3a)", () => {
+        const outcome = compileCard(
+            sorcery(
+                "Probe",
+                "{X}{G}",
+                "Search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle."
+            )
+        );
+        expect(outcome.state).not.toBe("unparsed");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.effects?.[0]).toMatchObject({
+            op: "choice",
+            kind: "search-library",
+            count: { min: 0, max: { X: true } },
+        });
+    });
+
+    it("refuses the quantity classes still undeclared: 'exactly two' (Burning-Rune Demon), 'up to one'", () => {
         for (const text of [
             "Search your library for exactly two cards not named Probe that have different names, put them into your hand, then shuffle.",
-            "Search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle.",
             "Search your library for up to one land card, put it into your hand, then shuffle.",
         ]) {
             const outcome = compileCard(sorcery("Probe", "{X}{U}", text));

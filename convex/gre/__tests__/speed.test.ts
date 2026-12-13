@@ -26,7 +26,7 @@ import { compactState, expandState } from "../serialize";
 import { hasMaxSpeed, speedOf } from "../speed";
 import { collectTriggers } from "../triggers";
 import { applyAllCombatDamage } from "../phases";
-import { getEffectiveToughness } from "../layers";
+import { getEffectivePower, getEffectiveToughness } from "../layers";
 
 function permanent(
     id: string,
@@ -655,5 +655,87 @@ describe("a speed-sized cost reduction (CR 702.179f, CR 601.2f)", () => {
 
     it("reads the controller's speed, not whose battlefield holds it", () => {
         expect(reduction({ p1Speed: 1, p2Speed: 3, controller: "p2" })).toBe(3);
+    });
+});
+
+describe("a speed-sized anthem (CR 702.179f, CR 613.4c)", () => {
+    // Samut, the Driving Force's anthem line, alone: its cost line is the
+    // describe above.
+    const outcome = compileCard({
+        oracleId: "ee89c719-5ae8-4316-bfd0-cfe3684b5859",
+        name: "Samut, the Driving Force",
+        manaCost: "{3}{R}{G}{W}",
+        typeLine: "Legendary Creature — Human Warrior Cleric",
+        oracleText:
+            "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\nOther creatures you control get +X/+0, where X is your speed.",
+        power: "4",
+        toughness: "5",
+        layout: "normal",
+    });
+    if (outcome.state !== "ready")
+        throw new Error("Samut's anthem line compiles");
+    const definition = {
+        ...outcome.definition,
+        id: "test-9611-samut",
+    } as CardDefinition;
+
+    /** The power of p1's Samut, p1's bear and p2's bear, server-side and
+     *  after the wire projection. */
+    function powers(
+        p1Speed: number | undefined,
+        p2Speed?: number
+    ): { server: number[]; wire: number[] } {
+        return withTemporaryDefinition(definition, () => {
+            const state = board(p1Speed, p2Speed);
+            state.players[0]!.battlefield = [
+                makeInstance(definition.id, {
+                    id: "samut",
+                    controllerId: "p1",
+                }),
+                makeInstance(GRIZZLY_BEARS, { id: "bear", controllerId: "p1" }),
+            ];
+            state.players[1]!.battlefield = [
+                makeInstance(GRIZZLY_BEARS, {
+                    id: "their-bear",
+                    controllerId: "p2",
+                }),
+            ];
+            const samut = state.players[0]!.battlefield[0]!;
+            beginApplyingStaticEffects(state, samut);
+            const cards = [
+                samut,
+                state.players[0]!.battlefield[1]!,
+                state.players[1]!.battlefield[0]!,
+            ];
+            const wire = projectPublicState(state, 1, "p1");
+            const slim = [
+                wire.players[0]!.battlefield[0]!,
+                wire.players[0]!.battlefield[1]!,
+                wire.players[1]!.battlefield[0]!,
+            ];
+            return {
+                server: cards.map((c) => getEffectivePower(state, c)),
+                wire: slim.map((c) =>
+                    getEffectivePower(wire as never, c as never)
+                ),
+            };
+        });
+    }
+
+    it("gives its controller's other creatures +1/+0 per point of speed", () => {
+        expect(powers(3)).toEqual({ server: [4, 5, 2], wire: [4, 5, 2] });
+    });
+
+    it("gives nothing for a player with no speed", () => {
+        expect(powers(undefined).server).toEqual([4, 2, 2]);
+    });
+
+    it("follows the speed at every read", () => {
+        expect(powers(1).server[1]).toBe(3);
+        expect(powers(4).server[1]).toBe(6);
+    });
+
+    it("reads its controller's speed, not an opponent's", () => {
+        expect(powers(1, 4).server).toEqual([4, 3, 2]);
     });
 });

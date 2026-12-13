@@ -434,6 +434,14 @@ export function lowerStaticClause(
                             filter: clause.filter,
                             power: clause.power,
                             toughness: clause.toughness,
+                            // CR 702.179f — the buff is per point of speed.
+                            ...(clause.perYourSpeed === true
+                                ? {
+                                      count: {
+                                          kind: "controller-speed" as const,
+                                      },
+                                  }
+                                : {}),
                         },
                     ],
                 },

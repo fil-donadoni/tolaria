@@ -41,7 +41,7 @@ import {
     untapRestriction,
 } from "./abilities/static/untapRestriction";
 import { getCardsExiledWith } from "../gre/exileLinks";
-import { hasMaxSpeed } from "../gre/speed";
+import { hasMaxSpeed, speedOf } from "../gre/speed";
 import { hasEnduringStory } from "../gre/enduringStory";
 import { opponentsCantCastDuringYourTurn } from "./tokenStaticEffects";
 import { matchesPermanentFilter } from "./filters";
@@ -302,24 +302,25 @@ export type CompiledCdaCount =
      *  power / toughness of the cards exiled with the source (CR 607.2a). */
     | { readonly kind: "exiled-with-source-totals" };
 
-/**
- * CR 613.4c — what multiplies a compiled `pt-buff`'s amount ("+N/+N for each
- * …"). Each member is read at every stat read, so the buff follows the count
- * (CR 611.3a).
- */
-export type CompiledPtBuffCount =
-    /** "<type> card in your graveyard": the graveyard of the source's CURRENT
-     *  controller (CR 109.5), so a stolen permanent reads its new controller's. */
-    {
-        readonly kind: "controller-graveyard-cards";
-        readonly types: readonly CardType[];
-    };
-
 /** CR 702.179f — "where X is your speed": the speed of the source's CURRENT
  *  controller (CR 109.5), 0 for a player with no speed. */
 export type CompiledControllerSpeedCount = {
     readonly kind: "controller-speed";
 };
+
+/**
+ * CR 613.4c — what multiplies a compiled `pt-buff`'s amount ("+N/+N for each
+ * …", "+X/+0, where X is your speed"). Each member is read at every stat
+ * read, so the buff follows the count (CR 611.3a).
+ */
+export type CompiledPtBuffCount =
+    /** "<type> card in your graveyard": the graveyard of the source's CURRENT
+     *  controller (CR 109.5), so a stolen permanent reads its new controller's. */
+    | {
+          readonly kind: "controller-graveyard-cards";
+          readonly types: readonly CardType[];
+      }
+    | CompiledControllerSpeedCount;
 
 /** The continuous static effects the compiler can emit (CR 611). Closed.
  *
@@ -892,6 +893,16 @@ function generic(amount: number): ManaCost {
     return { X: amount };
 }
 
+/** CR 702.179f — the speed of `source`'s current controller (CR 109.5), 0 for
+ *  a player with no speed. */
+function controllerSpeed(
+    source: PermanentView,
+    state: StaticEffectStateView
+): number {
+    const controller = state.players.find((p) => p.id === source.controllerId);
+    return controller === undefined ? 0 : speedOf(controller);
+}
+
 /** CR 404.1 — the cards of `types` in the graveyard of `source`'s controller. */
 function countControllerGraveyardCards(
     types: readonly CardType[],
@@ -914,7 +925,10 @@ function ptBuffAmount(
     if (count === undefined) return { power, toughness };
     return {
         computeFor: (source, state) => {
-            const n = countControllerGraveyardCards(count.types, source, state);
+            const n =
+                count.kind === "controller-speed"
+                    ? controllerSpeed(source, state)
+                    : countControllerGraveyardCards(count.types, source, state);
             return { power: power * n, toughness: toughness * n };
         },
     };

@@ -207,6 +207,9 @@ export type StaticClauseIR =
           readonly filter: PermanentFilter;
           readonly power: number;
           readonly toughness: number;
+          /** CR 702.179f — "+X/+0, where X is your speed": `power` and
+           *  `toughness` are the amount PER point of the controller's speed. */
+          readonly perYourSpeed?: true;
       }
     /** CR 613.1f layer 6 — a keyword granted to a matching set. */
     | {
@@ -1030,13 +1033,25 @@ function uniqueSplit<T>(
 // ── Frame: anthem / lord P/T (CR 613.4c) ───────────────────────────────────
 
 const PT_MODIFIER = /^([+-]\d+)\/([+-]\d+)$/;
+/** CR 107.3 + CR 702.179f — "+X/+0, where X is your speed": each side is X
+ *  (one per point of speed) or a printed 0. */
+const PT_SPEED_MODIFIER = new RegExp(
+    `^([+-])(X|0)\\/([+-])(X|0), where X is ${YOUR_SPEED}$`
+);
+
+/** One side of a speed-sized modifier, per point of speed. */
+function perSpeedSide(sign: string, value: string): number {
+    return value === "X" ? (sign === "-" ? -1 : 1) : 0;
+}
 
 export const anthemRule: Rule<StaticClauseIR> = rule(
     "anthem",
     (span): RuleResult<StaticClauseIR> =>
         uniqueSplit("anthem", span, " get ", (subject, modifier) => {
             const pt = modifier.match(PT_MODIFIER);
-            if (pt === null) return null;
+            const perSpeed =
+                pt === null ? modifier.match(PT_SPEED_MODIFIER) : null;
+            if (pt === null && perSpeed === null) return null;
             // CR 613.4c — "Other Merfolk you control get +1/+1": the set
             // without the source itself (`excludeSource`), read by the helper
             // the keyword-grant frame shares; every other subject may name
@@ -1047,11 +1062,28 @@ export const anthemRule: Rule<StaticClauseIR> = rule(
                 ? readOtherSubject(subject, "recomputed", "admitted")
                 : readSubjectOfEitherSide(subject, "recomputed");
             if (!filter.ok) return filter;
+            if (perSpeed !== null) {
+                // CR 702.179f — the buff follows the controller's speed, read
+                // at every stat read; a modifier with no X has nothing for
+                // the tail to define.
+                if (perSpeed[2] !== "X" && perSpeed[4] !== "X")
+                    return fail(
+                        '"where X is your speed" defines an X the modifier does not print',
+                        modifier
+                    );
+                return ok({
+                    kind: "pt-buff" as const,
+                    filter: filter.value,
+                    power: perSpeedSide(perSpeed[1]!, perSpeed[2]!),
+                    toughness: perSpeedSide(perSpeed[3]!, perSpeed[4]!),
+                    perYourSpeed: true as const,
+                });
+            }
             return ok({
                 kind: "pt-buff" as const,
                 filter: filter.value,
-                power: signedModifier(pt[1]!),
-                toughness: signedModifier(pt[2]!),
+                power: signedModifier(pt![1]!),
+                toughness: signedModifier(pt![2]!),
             });
         })
 );

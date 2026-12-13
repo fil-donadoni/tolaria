@@ -322,9 +322,14 @@ export type FrameIR =
           /** The quantity and description as printed, kept for the prompt. */
           readonly phrase: string;
           /** How many cards the quantity names ("a" = 1, "three" = 3,
-           *  "up to N" = N; "any number of" = {@link ANY_NUMBER}; "X" = the
-           *  X the source announced, CR 107.3). */
+           *  "up to N" = N; "any number of" = {@link ANY_NUMBER}; "X" / "up
+           *  to X" = the X the source announced, CR 107.3, unless `xIs`
+           *  defines it). */
           readonly count: number | "X";
+          /** CR 107.3 — the amount a "where X is …" tail defines for a
+           *  `count` of "X" ("up to X basic land cards, where X is your
+           *  speed"). Absent = the X the source announced. */
+          readonly xIs?: AmountIR;
           /** "up to N" / "any number of": the quantity itself is a range,
            *  so the find is never compelled, whatever the description. A
            *  printed count ("three cards") is exact, clamped by what the
@@ -2544,6 +2549,9 @@ function readSearchQuantity(rest: string):
     if (one !== null) return { count: 1, upTo: false, noun: one[2]! };
     const upTo = rest.match(SEARCH_UP_TO);
     if (upTo !== null) {
+        // CR 107.3 — "up to X": a range whose ceiling is X, the source's
+        // announced X or the one a "where X is …" tail defines.
+        if (upTo[1] === "X") return { count: "X", upTo: true, noun: upTo[2]! };
         const n = readNumberWord(upTo[1]!);
         if (n === null || n < 2)
             return {
