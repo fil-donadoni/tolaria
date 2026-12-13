@@ -444,6 +444,7 @@ describe("scenario spec field ownership", () => {
             putIntoGraveyardThisTurn: true,
             castSpellInGraveyard: true,
             controlChangedThisTurn: true,
+            castRoute: { escaped: true, chosenXOnCast: 3 },
         };
         expect(draftToCard(cardToDraft(departed))).toEqual(departed);
     });

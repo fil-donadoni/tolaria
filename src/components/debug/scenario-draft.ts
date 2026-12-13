@@ -95,6 +95,9 @@ export type CardDraft = {
     /** Carried opaquely like the three above: the control-change break
      *  ledger's entry (CR 302.6 / 400.7). */
     controlChangedThisTurn?: boolean;
+    /** Carried opaquely like the four above: how the card was cast and what
+     *  its entry still owes (CR 400.7d), written by `specFromState`. */
+    castRoute?: ScenarioCard["castRoute"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -168,6 +171,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         putIntoGraveyardThisTurn: card.putIntoGraveyardThisTurn,
         castSpellInGraveyard: card.castSpellInGraveyard,
         controlChangedThisTurn: card.controlChangedThisTurn,
+        castRoute: card.castRoute,
     };
 }
 
@@ -242,6 +246,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
     if (draft.castSpellInGraveyard) card.castSpellInGraveyard = true;
     if (draft.controlChangedThisTurn) card.controlChangedThisTurn = true;
+    // Re-emitted exactly as it was inflated — see `CardDraft.castRoute`.
+    if (draft.castRoute) card.castRoute = draft.castRoute;
 
     return card;
 }
