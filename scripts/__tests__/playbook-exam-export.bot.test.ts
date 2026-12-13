@@ -91,7 +91,7 @@ describe("an exam Verdict as a row (PRD issue #12502)", () => {
             refused:
                 "a store-side Verdict: the exam export holds the Exam Side only",
         });
-    }, 240_000);
+    });
 });
 
 describe("playbook:exam-export flags", () => {
@@ -151,7 +151,7 @@ describe("playbook:exam-export report", () => {
             "abc",
             "/tmp/rows.jsonl"
         );
-        expect(text).toContain("exam Verdicts 3: rows 2, refused 1");
+        expect(text).toContain("exam split 3 Verdicts: rows 2, refused 1");
         expect(text).toContain("    store:x: indifferent");
         expect(text).toContain(
             "Brain alone at 400 iterations × 5 seeds: strict 1/2 (50.0%), seeds 6/10"

@@ -68,7 +68,9 @@ export function parsePlaybookExamExportArgs(
 
 /** What the engine half writes beside the rows. */
 export type PlaybookExamExportSummary = {
-    /** Verdicts of the exam split. */
+    /** Verdicts of the exam split (`heldOutVerdicts`) — a game-named one on
+     *  the store side among them is refused, so the Exam Side is `rows`
+     *  plus the refusals that are not store-side. */
     exam: number;
     rows: number;
     refusals: { verdictId: string; refused: string }[];
@@ -90,7 +92,7 @@ export function formatPlaybookExamExport(
         n === 0 ? "—" : `${a}/${n} (${((100 * a) / n).toFixed(1)}%)`;
     const lines = [
         `playbook:exam-export — catalogue ${catalogueVersion}`,
-        `  exam Verdicts ${summary.exam}: rows ${summary.rows}, refused ${summary.refusals.length}`,
+        `  exam split ${summary.exam} Verdicts: rows ${summary.rows}, refused ${summary.refusals.length}`,
         ...summary.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`),
         `  Brain alone at ${summary.iterations} iterations × ${summary.seeds} seeds: strict ${pct(summary.brain.strict, summary.rows)}, seeds ${summary.brain.seedsAgreed}/${summary.brain.seeds}`,
     ];
