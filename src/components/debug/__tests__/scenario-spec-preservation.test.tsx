@@ -431,6 +431,7 @@ describe("scenario spec field ownership", () => {
             zone: "graveyard" as const,
             countersAtLeave: { "+1/+1": 2 },
             putIntoGraveyardThisTurn: true,
+            castSpellInGraveyard: true,
         };
         expect(draftToCard(cardToDraft(departed))).toEqual(departed);
     });
