@@ -255,6 +255,40 @@ bun run playbook:synthetic paired-report --run $RUN   # again, with the owner's 
   with a Wilson interval, and the wall-clock per decision in each arm. The
   measurement's own second search is not counted in either arm.
 
+## The exam for the Playbook Policy
+
+The Playbook Policy experiment (PRD issue #12502) fits a model on the store's
+entries in the private repository and reads it on the owner's exam Verdicts.
+`playbook:exam-export` writes that exam file: every Verdict of the exam split
+as one row in the entries' shape.
+
+```bash
+bun run playbook:exam-export -- --out ~/playbook-runs/exam.jsonl \
+    --store <store>/entries.jsonl --calibration <store>/entries.calibration.json
+```
+
+- **A row** is a Playbook entry (`id`, `verdictId`, `position`, `candidates`,
+  `rightIndexes`, `decisionClass`, `vectors`: the position's Generated Vector
+  and each candidate's) plus `side: "exam"`, `brain` and, with `--store`,
+  `likeness`.
+- **`brain`** is the Brain alone, searched as `verdicts:pick-agreement`
+  searches a locked Verdict: `--iterations` (default 400) on the blade's five
+  seeds, under the shipped weights. `picks` holds one Verdict candidate index
+  per seed (`null`: a move that is none of them), `agreed` the seeds that
+  agree with the Verdict. Hours of search for the whole exam.
+- **`likeness`** is the store's first proposal read by likeness, with no
+  search behind it (`proposed`, `agrees`, `nearestDistance`, `support`,
+  `confidence`, `pull`). The store is read beside the search and never steers
+  it. Name the store's curve with `--calibration`, as the first reading did:
+  it sets the neighbour count the store answers at and each proposal's pull.
+  Without it the store answers at the default count and pulls nothing.
+- **The Exam Side only.** A store-side Verdict is refused, and so is an
+  Indifferent one (it proposes no move). The report lists each refusal and
+  prints both picks' agreement over the rows, to set beside the last reading
+  in `docs/research/playbook-first-reading.md`.
+- **Outside the checkout.** The output path is refused inside it. Without
+  `--out` the file goes to the system temp directory. Never commit it.
+
 ## Revising a guidance text from the owner's rulings
 
 How a ruled sample turns into a better [guidance text](#g-guidance-text),
