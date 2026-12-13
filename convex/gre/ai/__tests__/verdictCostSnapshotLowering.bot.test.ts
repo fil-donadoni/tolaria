@@ -14,7 +14,8 @@
 //
 // Each live position is built by the ENGINE: the opponent's activation is a
 // move the production enumerator offered, applied through the search's own
-// `applyMoveInSearch`; the Bot then holds priority over it (CR 117.3c).
+// `applyMoveInSearch`; the opponent receives priority after activating
+// (CR 117.3c) and passes it, so the Bot decides with the ability waiting.
 
 import { describe, expect, it } from "vitest";
 import { withoutUncapturedState } from "../../__tests__/withoutUncapturedState.helper";
