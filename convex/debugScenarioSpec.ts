@@ -314,6 +314,12 @@ export const scenarioCardValidator = v.object({
     // (`CardInstanceState.putIntoGraveyardThisTurn`), the stamp a "card put
     // into a graveyard this turn" target filter reads.
     putIntoGraveyardThisTurn: v.optional(v.boolean()),
+    // CR 608.2n / 701.6a — the card reached its graveyard off the stack as a
+    // CAST spell, resolved or countered (`CardInstanceState.
+    // castSpellInGraveyard`): the evaluator keeps its mana value on its
+    // caster's curve. Rides the card into any later zone until it next leaves
+    // the stack, so it is lowered wherever the card carries it.
+    castSpellInGraveyard: v.optional(v.boolean()),
     // CR 702.74a — BATTLEFIELD: the permanent's evoke cost was paid
     // (`CardInstanceState.evoked`), the marker its evoke sacrifice trigger's
     // condition reads, spread onto every trigger it puts on the stack.
@@ -1539,6 +1545,9 @@ export type ScenarioCard = {
     /** CR 400.7 — graveyard: put there this turn. See the validator's own
      *  note. */
     putIntoGraveyardThisTurn?: boolean;
+    /** CR 608.2n / 701.6a — it reached a graveyard off the stack as a cast
+     *  spell. See the validator's own note. */
+    castSpellInGraveyard?: boolean;
     /** CR 702.74a — battlefield: its evoke cost was paid. See the validator's
      *  own note. */
     evoked?: boolean;
@@ -2721,6 +2730,8 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
         "putIntoGraveyardThisTurn",
         pickBoolean(raw.putIntoGraveyardThisTurn)
     );
+    // CR 608.2n / 701.6a — the cast spell's graveyard record.
+    set(card, "castSpellInGraveyard", pickBoolean(raw.castSpellInGraveyard));
     // CR 702.74a — the evoked permanent's marker.
     set(card, "evoked", pickBoolean(raw.evoked));
     set(card, "copyOf", pickString(raw.copyOf));

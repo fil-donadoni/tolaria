@@ -89,6 +89,9 @@ export type CardDraft = {
      *  written by `specFromState` for a captured position. */
     countersAtLeave?: Record<string, number>;
     putIntoGraveyardThisTurn?: boolean;
+    /** Carried opaquely like the two above: a cast spell's graveyard record
+     *  (CR 608.2n / 701.6a), read by the evaluator's curve term. */
+    castSpellInGraveyard?: boolean;
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -160,6 +163,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         transformed: card.transformed,
         countersAtLeave: card.countersAtLeave,
         putIntoGraveyardThisTurn: card.putIntoGraveyardThisTurn,
+        castSpellInGraveyard: card.castSpellInGraveyard,
     };
 }
 
@@ -232,6 +236,7 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     // Re-emitted exactly as they were inflated — see `CardDraft.countersAtLeave`.
     if (draft.countersAtLeave) card.countersAtLeave = draft.countersAtLeave;
     if (draft.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
+    if (draft.castSpellInGraveyard) card.castSpellInGraveyard = true;
 
     return card;
 }

@@ -16021,6 +16021,9 @@ export const debugSetupScenario = mutation({
                 // graveyard stamp; see `scenarioCardValidator`.
                 countersAtLeave: v.optional(v.record(v.string(), v.number())),
                 putIntoGraveyardThisTurn: v.optional(v.boolean()),
+                // CR 608.2n / 701.6a — a cast spell's graveyard record; see
+                // `scenarioCardValidator`.
+                castSpellInGraveyard: v.optional(v.boolean()),
                 // CR 702.74a — the evoked permanent's marker; see
                 // `scenarioCardValidator`.
                 evoked: v.optional(v.boolean()),

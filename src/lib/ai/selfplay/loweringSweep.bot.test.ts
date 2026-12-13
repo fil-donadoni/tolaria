@@ -27,6 +27,7 @@ import {
     refusalCauses,
     roundRobinPairings,
     runLoweringSweep,
+    STACK_ENTRY_KEY_FAMILY,
     type DecisionObservation,
     type LoweringSweepConfig,
     type LoweringSweepReport,
@@ -536,6 +537,26 @@ describe("lowering sweep: modern round-robin (issue #11511)", () => {
         expect(inexpressible.length).toBeGreaterThan(0);
         expect(inexpressible.filter((f) => fieldFamily(f) === "other")).toEqual(
             []
+        );
+    });
+
+    it("files a stack-entry key left off the stack under its own family, never `other` (CR 400.7)", () => {
+        // `castById`, `targets`, `chosenX`, `notedManaSpent` are `StackItem`
+        // keys no state type declares: a card off the stack that still holds
+        // one ranks here, read off the tables rather than a name list.
+        for (const key of [
+            "castById",
+            "targets",
+            "chosenX",
+            "notedManaSpent",
+        ]) {
+            expect(fieldFamily(key)).toBe(STACK_ENTRY_KEY_FAMILY);
+        }
+        // A declared field keeps its mechanic family, even one whose name a
+        // stack key resembles.
+        expect(fieldFamily("chosenXOnCast")).not.toBe(STACK_ENTRY_KEY_FAMILY);
+        expect(fieldFamily("castSpellInGraveyard")).not.toBe(
+            STACK_ENTRY_KEY_FAMILY
         );
     });
 });
