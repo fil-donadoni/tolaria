@@ -39,6 +39,7 @@
         "check:test-hygiene": "bun scripts/check-test-hygiene.ts",
         "check:weight-noise": "bun scripts/check-weight-noise.ts",
         "backlog:triage": "bun scripts/backlog-triage.ts",
+        "batch:gate": "bun scripts/check-gate.ts",
         "bot:reach": "bun scripts/gate.ts job 'bun scripts/target-bot-reach.ts'",
         "blade:audit-census": "bun scripts/blade-audit-census.ts",
         "blade:census": "bun scripts/blade-census.ts",
