@@ -2126,16 +2126,12 @@ export function buildStateFromScenario(
     seedSeatTally(spec.lifeGainedThisTurn, (t) => {
         state.lifeGainedThisTurn = t;
     });
-    // Issue #12463 — the turn-history block, per seat:
-    //  - the cast records (CR 601.2i / 202.2 / 205.2b), after the
-    //    `spellsCastThisTurn` total above, which clears the split it re-seeds;
-    //  - life lost (CR 119.3);
-    //  - the nontoken deaths (CR 700.4);
-    //  - graveyard departures (CR 400.7);
-    //  - Equip activations (CR 702.6a);
-    //  - Warp casts (CR 702.185c);
-    //  - mana expended (CR 700.14);
-    // and the speed trigger's turn (CR 702.179d).
+    // Issue #12463 — the turn-history block, per seat: the cast records
+    // (CR 601.2i / 202.2 / 205.2b), after the `spellsCastThisTurn` total
+    // above, which clears the split it re-seeds; life lost (CR 119.3); the
+    // nontoken deaths (CR 700.4); graveyard departures (CR 400.7); and the
+    // activation, alternative-cost and mana tallies (CR 702.6a, 702.185c,
+    // 700.14). Then the game-level turn stamp (CR 702.179d).
     if (spec.turnHistory) {
         const meLost = seedSeatTurnHistory(p1, spec.turnHistory.me);
         const oppLost = seedSeatTurnHistory(p2, spec.turnHistory.opp);

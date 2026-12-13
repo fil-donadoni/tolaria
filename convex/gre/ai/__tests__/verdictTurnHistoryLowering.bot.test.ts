@@ -1,15 +1,10 @@
 // Issue #12463 — a Bot decision taken after something already HAPPENED this
 // turn lowers with that history instead of refusing `state-not-captured`. The
-// per-turn player and game ledgers:
-//  - spells cast by colour and by type (CR 601.2i / 202.2 / 205.2b);
-//  - life lost (CR 119.3);
-//  - nontoken creatures died (CR 700.4);
-//  - graveyard departures (CR 400.7);
-//  - Equip activations (CR 702.6a);
-//  - Warp casts (CR 702.185c);
-//  - mana expended (CR 700.14);
-//  - the speed trigger's turn (CR 702.179d);
-// and the control-change break ledger (CR 302.6 / 400.7).
+// per-turn player and game ledgers: spells cast by colour and by type (CR
+// 601.2i / 202.2 / 205.2b), life lost (CR 119.3), nontoken creatures died (CR
+// 700.4), graveyard departures (CR 400.7), the activation, alternative-cost
+// and mana tallies (CR 702.6a, 702.185c, 700.14), the speed trigger's turn
+// (CR 702.179d), and the control-change break ledger (CR 302.6 / 400.7).
 //
 // The live position is a blade-built main phase whose Lightning Bolt was cast
 // and resolved through the real engine, so the cast ledgers are in exactly the
