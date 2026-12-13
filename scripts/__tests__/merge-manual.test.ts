@@ -161,6 +161,9 @@ describe("gateWait — the Batch Gate's verdict on a PR head", () => {
                 .kind
         ).toBe("running");
         expect(gateWait([lane()], "f".repeat(40)).kind).toBe("running");
+        expect(gateWait([lane({ conclusion: "skipped" })], HEAD).kind).toBe(
+            "running"
+        );
         expect(gateWait([lane({ conclusion: "cancelled" })], HEAD).kind).toBe(
             "running"
         );

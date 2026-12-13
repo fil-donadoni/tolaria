@@ -79,9 +79,17 @@ jobs:
               timeout-minutes: 2
               env:
                   GH_TOKEN: ${{ github.token }}
+                  BASE_BRANCH: ${{ github.event.repository.default_branch }}
               shell: bash
               run: |
-                  id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=red-tests&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .id')"
+                  # Only a Scheduled Health run of this repository, on the base, started
+                  # by the clock or a dispatch: a PR run can upload an artifact of any name.
+                  id=""
+                  runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/scheduled-health.yml/runs?branch=$BASE_BRANCH&per_page=20" --jq '.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch") | .id' || true)"
+                  for run in $runs; do
+                      id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '[.artifacts[] | select(.name == "red-tests" and .expired == false)][0].id // empty' || true)"
+                      [ -z "$id" ] || break
+                  done
                   [ -n "$id" ] || { echo "no red-tests artifact: nothing is forgiven"; exit 0; }
                   gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/red-tests.zip"
                   unzip -o -q "$RUNNER_TEMP/red-tests.zip" red-tests.json -d "$RUNNER_TEMP"
@@ -113,9 +121,17 @@ jobs:
               timeout-minutes: 2
               env:
                   GH_TOKEN: ${{ github.token }}
+                  BASE_BRANCH: ${{ github.event.repository.default_branch }}
               shell: bash
               run: |
-                  id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=red-tests&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .id')"
+                  # Only a Scheduled Health run of this repository, on the base, started
+                  # by the clock or a dispatch: a PR run can upload an artifact of any name.
+                  id=""
+                  runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/scheduled-health.yml/runs?branch=$BASE_BRANCH&per_page=20" --jq '.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch") | .id' || true)"
+                  for run in $runs; do
+                      id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '[.artifacts[] | select(.name == "red-tests" and .expired == false)][0].id // empty' || true)"
+                      [ -z "$id" ] || break
+                  done
                   [ -n "$id" ] || { echo "no red-tests artifact: nothing is forgiven"; exit 0; }
                   gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/red-tests.zip"
                   unzip -o -q "$RUNNER_TEMP/red-tests.zip" red-tests.json -d "$RUNNER_TEMP"
@@ -203,7 +219,9 @@ jobs:
 
     gate:
         name: gate
-        if: ${{ always() }}
+        # Not on a cancelled run: a superseded run must not post a red `gate`
+        # on a head whose new run is still going.
+        if: ${{ !cancelled() }}
         needs: [types, tests, bot, engine-smoke, browser-smoke]
         runs-on: ubuntu-24.04
         timeout-minutes: 5

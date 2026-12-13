@@ -121,7 +121,12 @@ export function gateWait(
     headSha: string
 ): GateWait {
     const gate = latestGateRun(runs, headSha);
-    if (!gate || gate.status !== "completed" || gate.conclusion === "cancelled")
+    if (
+        !gate ||
+        gate.status !== "completed" ||
+        gate.conclusion === "cancelled" ||
+        gate.conclusion === "skipped"
+    )
         return { kind: "running" };
     return gate.conclusion === "success"
         ? { kind: "green", run: gate.id }

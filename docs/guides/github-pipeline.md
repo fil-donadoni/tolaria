@@ -32,6 +32,10 @@ the full suite on the tip and files what it finds. A PR the queue refuses
 (`.github/`, `.mergify.yml`) goes to the owner's `bun run merge:manual <PR#>`
 ([`owner-merge`](#owner-merge)). Release is unchanged until issue #12434.
 
+**At the cut, an open PR has no `gate` run** — the trigger does not fire
+retroactively, so a PR already `ready-to-land` waits forever and `gate:wait`
+answers 75. One push, or close and reopen, starts it.
+
 **Switched off at the cut, not deleted** (issue #12440 deletes them after a
 week): [`queue-lane`](#queue-lane), [`pr-check`](#pr-check),
 [`health`](#health) and `health-early`, [`health-fix`](#health-fix),
@@ -46,30 +50,32 @@ alone (issue #5942).
 The cut is one squashed commit on the base plus two settings the owner
 changed by hand. To go back to the pipeline of before it, in this order:
 
-1. **Revert the commit**: `git revert <the cut's sha>` on a branch, PR, merged
-   by the owner by hand (`bun run merge:manual <PR#>`; it touches `.github/`
-   and `.mergify.yml`, so the queue never takes it). That one revert restores
-   everything in the repository: the `on:` triggers of `queue-lane.yml`,
-   `pr-check.yml`, `health.yml`, `health-early.yml`, `ui-batch.yml` and of
-   `post-merge.yml`'s `seed`, `bot-replay`, `nightly` and `repair-watch` jobs;
-   the self-hosted `derive` runner of `housekeeping` and `pr-refresh`; the old
-   `.mergify.yml` (one PR per draft, `queue-lane` the merge condition, the RED
-   ladder's priorities and holds); the RED hold in `queue:plan` and the
-   dispatcher; the old `land:ready`, `pr:body-check`, skill and docs.
-2. **A partial rollback, without the revert** — re-enable one old workflow:
+1. **Ruleset first** (Settings → Rules → the base branch's ruleset): the
+   required status checks go back to what they were before the cut
+   (`trusted-author` only; `gate` removed). The revert deletes `gate.yml`,
+   so no `gate` check can ever appear on the revert's own head.
+2. **Revert the commit**: `git revert <the cut's sha>` on a branch, PR, merged
+   by the owner by hand with the hatch (`TOLARIA_ALLOW_MANUAL_MERGE=1 gh pr
+merge <PR#> --squash --admin`; `merge:manual` refuses a head with no
+   `gate` run, and the queue never takes a `.github/` PR). That one revert
+   restores everything in the repository: the `on:` triggers of
+   `queue-lane.yml`, `pr-check.yml`, `health.yml`, `health-early.yml`,
+   `ui-batch.yml` and of `post-merge.yml`'s `seed`, `bot-replay`, `nightly`
+   and `repair-watch` jobs; the self-hosted `derive` runner of `housekeeping`
+   and `pr-refresh`; the old `.mergify.yml` (one PR per draft, `queue-lane`
+   the merge condition, the RED ladder's priorities and holds); the RED hold
+   in `queue:plan` and the dispatcher; the old `land:ready`, `pr:body-check`,
+   skill and docs.
+3. **A partial rollback, without the revert** — re-enable one old workflow:
    restore its `on:` block from `git show <the cut's sha>^:.github/workflows/<file>`;
    the queue alone: `git checkout <the cut's sha>^ -- .mergify.yml`. Either
    is a `.github/`/`.mergify.yml` PR the owner merges by hand.
-3. **Ruleset** (Settings → Rules → the base branch's ruleset): the required
-   status checks go back to what they were before the cut (`trusted-author`
-   only; `gate` removed).
-4. **Mergify dashboard**: nothing to undo if only the file was reverted — the
-   batch settings live in `.mergify.yml`.
-5. **Runners**: `bun run runner status` on both machines must list the `lane`
+4. **Runners**: `bun run runner status` on both machines must list the `lane`
    and `derive` runners online before the reverted workflows fire; they were
    never uninstalled by the cut.
-6. **Health**: dispatch `health` once (`gh workflow run health.yml -f
-mode=gate`) so a verdict exists on the tip — `base-health` reads it.
+5. **Health**: dispatch `health` once (`gh workflow run health.yml -f
+job=gate`) so a verdict exists on the tip — `base-health` reads it.
+6. **Open PRs** get the old checks at their next push.
 
 The secrets of [§ Secrets](#secrets) can stay: nothing of the old pipeline
 reads them.
@@ -81,10 +87,10 @@ Actions), created by the owner; [`prints-sync`](#prints-sync) reads a third,
 `CONVEX_DEPLOY_KEY`, described in its section. A workflow from a fork never receives a secret, and both are
 read only by jobs that run this repository's own code.
 
-| Secret                     | What it is                                                                                                                                               | Read by                                                                                                                                                                                                         | Missing                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `VERDICT_STORE_READER_KEY` | the JSON of the Verdict Store's **read-only** service account key (`~/.config/tolaria/verdict-store-reader.json` on the owner's machines)                | `gate`'s `bot` job and `scheduled-health`'s `refit`: they pull the Verdict pack to refit the Bot's coefficients                                                                                                 | the refit is skipped with a printed notice (a fork PR, always): the reached Bot tests run on the committed fit               |
-| `STAGING_PUSH_TOKEN`       | a **classic** personal access token of the admin account, scopes `repo` + `project` (a fine-grained one cannot write the board, which is a user project) | `post-merge` `housekeeping` (pushes the derived-state commit to the base, bypassing the ruleset as admin), `pr-refresh` (force-pushes rebased PRs), `scheduled-health` `report` (files issues, sets their band) | `housekeeping` and `pr-refresh` fail at checkout; `report` falls back to the job token and files issues without a board band |
+| Secret                     | What it is                                                                                                                                               | Read by                                                                                                                                                                                                         | Missing                                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VERDICT_STORE_READER_KEY` | the JSON of the Verdict Store's **read-only** service account key (`~/.config/tolaria/verdict-store-reader.json` on the owner's machines)                | `gate`'s `bot` job and `scheduled-health`'s `refit`: they pull the Verdict pack to refit the Bot's coefficients                                                                                                 | the weight fit is dropped with a printed notice (a fork PR, always): the pins are re-recorded over the committed weights and the reached Bot tests run on them |
+| `STAGING_PUSH_TOKEN`       | a **classic** personal access token of the admin account, scopes `repo` + `project` (a fine-grained one cannot write the board, which is a user project) | `post-merge` `housekeeping` (pushes the derived-state commit to the base, bypassing the ruleset as admin), `pr-refresh` (force-pushes rebased PRs), `scheduled-health` `report` (files issues, sets their band) | `housekeeping` and `pr-refresh` fail at checkout; `report` falls back to the job token and files issues without a board band                                   |
 
 A push made with `GITHUB_TOKEN` does not start workflows; one made with the
 PAT does, which is what lets a refreshed PR's `gate` run again.
@@ -439,7 +445,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`bot-costs-refresh`](#bot-costs-refresh)                                                                                                       | daily 04:30 UTC, dispatch                                                            | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                 |
 | [`prints-sync`](#prints-sync)                                                                                                                   | daily 03:17 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                    |
 | [`blade-census`](#blade-census)                                                                                                                 | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)              | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines — a report, never a gate                                           |
-| [`blade-robustness`](#blade-robustness)                                                                                                         | `pull_request` (opened, synchronize, reopened)                                       | GitHub-hosted `ubuntu-24.04`, plan + 8 parts                        | the robustness audit on a Bot diff before landing — a queue condition (`check-success=blade-robustness`)                  |
+| [`blade-robustness`](#blade-robustness)                                                                                                         | `pull_request` (opened, synchronize, reopened)                                       | GitHub-hosted `ubuntu-24.04`, plan + 8 parts                        | the robustness audit on a Bot diff — a report on the PR since the cut, no longer a queue condition                        |
 | [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix), [`ui-batch`](#ui-batch) | dispatch only — **switched off at the cut**                                          | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                        |
 
 ### gate
@@ -453,14 +459,14 @@ trigger, on the draft PR Mergify opens for a batch (head
 `scripts/lib/gate-plan.ts`; `bun run batch:gate --plan` prints it locally and
 `--job=<types|tests|bot>` runs one job's share.
 
-| Job             | Runs on        | Does                                                                                                                                                                                                                                               |
-| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types`         | head and draft | regenerates derived state in its own tree (never commits), then `tsc` on product code and the guards the planner admits for the diff                                                                                                               |
-| `tests`         | head and draft | the tests ONE import hop from the diff plus the lane sentinels                                                                                                                                                                                     |
-| `bot`           | head and draft | only when the diff touches the Bot: writes the Verdict Store reader key ([§ Secrets](#secrets)), refits, re-records the pinned artefacts, runs the reached Bot tests under their budget. A fork PR has no key: the refit prints why and is skipped |
-| `engine-smoke`  | head and draft | `bun run smoke:engine`: the engine throws nothing, priority advances, the state reloads                                                                                                                                                            |
-| `browser-smoke` | draft only     | a local Convex deployment (`scripts/ci/local-backend.sh`), headless Chrome: log in, start a match, reach the board, one move, the Bot answers. Retried once on its infra exits (2, 3)                                                              |
-| `gate`          | always         | the verdict: red when any job above failed or was cancelled. Its context, `gate`, is the required check and the queue's condition                                                                                                                  |
+| Job             | Runs on        | Does                                                                                                                                                                                                                                                                               |
+| --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types`         | head and draft | regenerates derived state in its own tree (never commits), then `tsc` on product code and the guards the planner admits for the diff                                                                                                                                               |
+| `tests`         | head and draft | the tests ONE import hop from the diff plus the lane sentinels                                                                                                                                                                                                                     |
+| `bot`           | head and draft | only when the diff touches the Bot: writes the Verdict Store reader key ([§ Secrets](#secrets)), refits, re-records the pinned artefacts, runs the reached Bot tests under their budget. A fork PR has no key: the fit is dropped, the pins re-recorded over the committed weights |
+| `engine-smoke`  | head and draft | `bun run smoke:engine`: the engine throws nothing, priority advances, the state reloads                                                                                                                                                                                            |
+| `browser-smoke` | draft only     | a local Convex deployment (`scripts/ci/local-backend.sh`), headless Chrome: log in, start a match, reach the board, one move, the Bot answers. Retried once on its infra exits (2, 3)                                                                                              |
+| `gate`          | always         | the verdict: red when any job above failed or was cancelled. Its context, `gate`, is the required check and the queue's condition                                                                                                                                                  |
 
 **A test already red on the base does not count** (ADR 0191 §1). `tests` and
 `bot` begin with the step `Tests red on the base`: it downloads the

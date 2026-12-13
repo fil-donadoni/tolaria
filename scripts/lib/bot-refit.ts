@@ -113,17 +113,6 @@ export const VERIFY_STEPS: readonly RefitStep[] = [
 ];
 
 /**
- * The steps `bot:refit` runs for `args`: `--check` verifies only; `--derive`
- * writes only — the derived-state writers' mode (issue #7653): a recorded pin
- * is its own assertion, so the verify half would re-run what was just
- * written. The weight fit reads the Verdict Lock's pack
- * and fails loudly when it is unreadable — the refit is the pack's only
- * reader (ADR 0191 §3). `hosted` is `fitUnreadable`'s answer — a hosted
- * runner the read key did not reach (a fork's PR): `--derive` there drops the
- * fit (it would fit the registry alone and write a vector the lock disowns),
- * so the pins are recorded over the committed weights.
- */
-/**
  * Can this run NOT read the Verdict Lock's pack? Only a GitHub-hosted runner
  * without the read key: the Batch Gate's Bot job and Scheduled Health write
  * the key from a secret GitHub withholds from a fork's PR (ADR 0191 §2). The
@@ -136,6 +125,17 @@ export function fitUnreadable(facts: {
     return facts.hosted && !facts.readKey;
 }
 
+/**
+ * The steps `bot:refit` runs for `args`: `--check` verifies only; `--derive`
+ * writes only — the derived-state writers' mode (issue #7653): a recorded pin
+ * is its own assertion, so the verify half would re-run what was just
+ * written. The weight fit reads the Verdict Lock's pack
+ * and fails loudly when it is unreadable — the refit is the pack's only
+ * reader (ADR 0191 §3). `hosted` is `fitUnreadable`'s answer — a hosted
+ * runner the read key did not reach (a fork's PR): `--derive` there drops the
+ * fit (it would fit the registry alone and write a vector the lock disowns),
+ * so the pins are recorded over the committed weights.
+ */
 export function refitPlan(
     args: readonly string[],
     opts: { readonly hosted?: boolean } = {}
