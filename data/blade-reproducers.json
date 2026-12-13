@@ -1407,6 +1407,52 @@
     "counterspell: Force of Will pitches against a lethal Lightning Bolt": null,
     "counterspell: Mana Drain counters the Craw Wurm": null,
     "counterspell: Mana Drain counters the Craw Wurm with an Angel in play": null,
+    "damage shield: casts Sunfire Balm on its own blocker, not the 1-point cycling shield": {
+        "cards": [
+            {
+                "name": "Sunfire Balm",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "opp",
+                "zone": "battlefield",
+                "summoningSick": false
+            }
+        ],
+        "phase": "DECLARE_BLOCKERS",
+        "activePlayer": "opp",
+        "priority": "me",
+        "combat": {
+            "attackers": [
+                "Hill Giant"
+            ],
+            "confirmed": true,
+            "blockers": [
+                {
+                    "blocker": "Grizzly Bears",
+                    "blocking": [
+                        0
+                    ]
+                }
+            ],
+            "blockersConfirmed": true
+        },
+        "turn": 3,
+        "libraryCount": 20
+    },
     "damage sweep: casts Pyroclasm when the opponent holds the bodies it kills and the Bot a survivor": {
         "cards": [
             {

@@ -542,16 +542,43 @@ function raisesStats(node: unknown): boolean {
     );
 }
 
-/** Is the spell an instant that raises its one target creature's stats — a
- *  combat trick? Its value lies in a declared combat, so a main phase with no
- *  combat in it never poses the question and the Bot rightly passes: the
- *  verdict read `never-chosen` about a timing the position did not offer
- *  (issue #4264). */
+/** CR 615.7 — does the script put a damage shield on its first target
+ *  ("prevent the next N damage that would be dealt to any target")? The shield
+ *  absorbs only damage that is about to be dealt, so like a pump it is worth
+ *  something in a declared combat and nothing in a main phase. */
+function shieldsFirstTarget(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(shieldsFirstTarget);
+    if (node === null || typeof node !== "object") return false;
+    const record = node as Record<string, unknown>;
+    return (
+        (record.op === "preventDamage" &&
+            (record.to as { target?: unknown } | undefined)?.target === 0) ||
+        Object.values(record).some(shieldsFirstTarget)
+    );
+}
+
+/** The requirement a combat trick is posed with: a creature spell's, or a
+ *  single "any target" one — CR 115.4: a creature is among what it can
+ *  name, and the shield's holder names its own blocked attacker. */
+function trickRequirement(
+    req: CardDefinition["targetRequirement"]
+): TargetRequirement | null {
+    const creature = creatureRequirement(req);
+    if (creature) return creature;
+    if (!req || Array.isArray(req)) return null;
+    return asList(req.type).includes("any") ? req : null;
+}
+
+/** Is the spell an instant that raises its one target creature's stats, or
+ *  shields it from damage — a combat trick? Its value lies in a declared
+ *  combat, so a main phase with no combat in it never poses the question and
+ *  the Bot rightly passes: the verdict read `never-chosen` about a timing the
+ *  position did not offer. */
 function isCombatTrick(def: CardDefinition, req: TargetRequirement): boolean {
     return (
         def.types.includes("Instant") &&
         favoursItsTarget(def, req) &&
-        raisesStats(def.effects)
+        (raisesStats(def.effects) || shieldsFirstTarget(def.effects))
     );
 }
 
@@ -580,7 +607,7 @@ const TRICK_COMBAT: TargetPose["position"] = {
 export function combatTrickPosition(
     def: CardDefinition
 ): TargetPose["position"] | null {
-    const req = creatureRequirement(def.targetRequirement);
+    const req = trickRequirement(def.targetRequirement);
     if (req && !narrows(req) && isCombatTrick(def, req)) return TRICK_COMBAT;
     return massPumpTrickPose(def)?.position ?? null;
 }

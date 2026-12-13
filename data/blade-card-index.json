@@ -1620,6 +1620,13 @@
             "needsSetup": false
         }
     ],
+    "Sunfire Balm": [
+        {
+            "label": "damage shield: casts Sunfire Balm on its own blocker, not the 1-point cycling shield",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Swamp": [
         {
             "label": "charter: fetches the land that makes its removal castable",
