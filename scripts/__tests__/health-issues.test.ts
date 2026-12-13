@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -24,6 +24,12 @@ import { smokeRow, type SmokeResult } from "../lib/tier1-smoke";
 
 const ROOT = join(__dirname, "..", "..");
 const FIXTURE = join(__dirname, "fixtures", "health-red-2f011fe524f8.log");
+/** The recorded log keeps vitest's colours, written as the text `\u001b`:
+ *  a raw ESC byte makes the file binary to grep (source-control-bytes.test.ts,
+ *  issue #2221). Decoded here, so the parser still reads a coloured log. */
+function recordedLog(): string {
+    return readFileSync(FIXTURE, "utf8").replaceAll("\\u001b", "\u001b");
+}
 
 const A = "convex/gre/__tests__/a.test.ts > suite > fails";
 const A2 = "convex/gre/__tests__/a.test.ts > suite > also fails";
@@ -411,7 +417,7 @@ describe("health:report plans tracker actions from a run (issue #12428)", () => 
 
 describe("health:report reads a recorded health log (issue #12428)", () => {
     it("takes the last run's steps and its failing test", () => {
-        const steps = parseHealthLog(readFileSync(FIXTURE, "utf8"));
+        const steps = parseHealthLog(recordedLog());
         expect(steps.map((s) => `${s.step}:${s.exit}`)).toContain("test:1");
         const f = runFailures(steps);
         expect(f.tests.map((t) => t.name)).toEqual([
@@ -435,12 +441,14 @@ describe("health:report reads a recorded health log (issue #12428)", () => {
     it("--dry-run prints the issue it would file and writes nothing", () => {
         dir = mkdtempSync(join(tmpdir(), "health-report-test-"));
         const out = join(dir, "red-tests.json");
+        const log = join(dir, "health.log");
+        writeFileSync(log, recordedLog());
         const r = spawnSync(
             "bun",
             [
                 "scripts/health-report.ts",
                 "--log",
-                FIXTURE,
+                log,
                 "--sha",
                 "2f011fe524f8",
                 "--at",
