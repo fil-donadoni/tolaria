@@ -3830,13 +3830,34 @@ const lookHand: Valuer<"lookHand"> = () => ZERO_OP_VALUE;
 // reading the binding), which its own valuer prices.
 const selectAtRandom: Valuer<"selectAtRandom"> = () => ZERO_OP_VALUE;
 
+// The selection belongs to whoever DECIDES the order: the library's owner on
+// a CR 701.22 scry, `chooser` on a CR 701.29 fateseal. The caster deciding —
+// its own scry, or a fateseal of the opponent — is worth the selection; the
+// opponent deciding — its own scry, or a fateseal of the caster's library —
+// is the same selection handed across the table, worth as much less. A set
+// `chooser` is by the field's contract NOT the owner: a literal seat names the
+// decider outright, and an announced `chooser` slot is the seat other than
+// the resolved owner, so it needs no reading of its own.
 const scryReorder: Valuer<"scryReorder"> = (op, ctx) => {
     const { amount, scaling } = ctx.value(op.count);
     return {
-        points: amount * SCRY_PER_CARD_VALUE,
+        points:
+            amount *
+            SCRY_PER_CARD_VALUE *
+            (casterDecidesOrder(op, ctx) ? 1 : -1),
         tags: tagScaling(scaling, "cardAdvantage"),
     };
 };
+
+function casterDecidesOrder(
+    op: OpOf<"scryReorder">,
+    ctx: GroundingContext
+): boolean {
+    if (op.chooser === undefined) return ctx.isSelf(op.player, "self");
+    if (op.chooser === "controller") return true;
+    if (op.chooser === "opponent") return false;
+    return !ctx.isSelf(op.player, "opponent");
+}
 
 const setColor: Valuer<"setColor"> = () => ZERO_OP_VALUE;
 
@@ -4969,8 +4990,10 @@ export function opBeneficence(
             // That closes off a legitimate — if rarely correct — line, and it
             // is the price of a board-free sign. And, as with `choice` above,
             // `announcedSlotsIn` stamps every `{ target: n }` in the Op: a
-            // future card announcing its `chooser` would get the sign on the
-            // CHOOSER's slot, backwards. No shipped card does.
+            // card announcing its `chooser` gets the sign on the CHOOSER's
+            // slot, backwards. Tahngarth's Glare is the one that does, and it
+            // fateseals that same slot in its other Op, under a requirement
+            // that admits only an opponent — the stamp moves no choice there.
             return op.chooser ? "harmful" : "beneficial";
         case "restrictCombat":
             // CR 508.1c (issue #2002) — "cant-attack-all" has no target and is
