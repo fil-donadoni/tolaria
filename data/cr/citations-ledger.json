@@ -38535,6 +38535,7 @@
         {"id":"401.4","line":"// and it preserves PICK order (CR 401.4). Mystical Tutor (`mir/blue.ts`) is","sites":1,"status":"baseline"},
         {"id":"702.139d","line":"/** CR 702.139d — Lutri, the Spellchaser's condition, MODERN Oracle wording","sites":1,"status":"baseline"},
         {"id":"702.24","line":"// upkeep (CR 702.24, post-LEA) is a distinct mechanic","sites":1,"status":"confirmed","ruleHash":"1bbb4e3746974d08"},
+        {"id":"107.3a","line":"it(\"reads 'up to X' as a range up to the announced X (CR 107.3a)\", () => {","sites":1,"status":"confirmed","ruleHash":"b464699bc7c5003b"},
         {"id":"702.131b","line":"/** Has-city's-blessing predicate (Ascend, CR 702.131b — issue #1460): true iff","sites":1,"status":"baseline"},
         {"id":"615","line":"// (CR 615). Mana ability? No — it has no mana and uses the stack (CR 605.1a).","sites":1,"status":"baseline"},
         {"id":"613.1a","line":"* the printed card, or the object a copy effect made it (CR 613.1a).","sites":1,"status":"confirmed","ruleHash":"b49f010358f10394"},
