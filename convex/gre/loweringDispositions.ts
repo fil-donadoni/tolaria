@@ -64,8 +64,6 @@ function inert(reason: string): LoweringDisposition {
 // in the sweep's order. A row leaves its family only by becoming `lowered`,
 // `inert` or permanently out of scope.
 
-/** Per-turn player and game history ledgers. */
-const TURN_HISTORY = pending("issue #12463");
 /** How a permanent was cast and its entry riders. */
 const CAST_ROUTE = pending("issue #12464");
 /** Per-card damage and action history, keyed by instance. */
@@ -292,8 +290,14 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     targetPreventionShields: DAMAGE_SHIELDS,
     playerDamagePrevention: DAMAGE_SHIELDS,
     preventionTallies: DAMAGE_SHIELDS,
-    controlChangedThisTurn: TURN_HISTORY,
-    lifeLostThisTurn: TURN_HISTORY,
+    // CR 302.6 / 400.7 (issue #12463) — the control-change break ledger,
+    // lowered as each named card's own `controlChangedThisTurn` flag (the
+    // rebuild reassigns instance ids) and re-keyed as the card is placed. An
+    // id naming no lowered card — one now in a library — names no object
+    // `hasControlledSinceTurnStart` can be asked about.
+    controlChangedThisTurn: LOWERED,
+    // CR 119.3 (issue #12463) — lowered into each seat's `turnHistory` slice.
+    lifeLostThisTurn: LOWERED,
     damageRedirections: DAMAGE_SHIELDS,
     replacementOrderDecisions: MID_FLIGHT_WINDOWS,
     suspendedCostPayment: MID_FLIGHT_WINDOWS,
@@ -348,7 +352,9 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     monarchCrownings: PLAYER_DESIGNATIONS,
     monarchReturnWatch: PLAYER_DESIGNATIONS,
     cityBlessingIds: PLAYER_DESIGNATIONS,
-    speedTriggeredOnTurn: TURN_HISTORY,
+    // CR 702.179d (issue #12463) — lowered into `turnHistory` as the turn
+    // number it is.
+    speedTriggeredOnTurn: LOWERED,
     stagedEntries: MID_FLIGHT_WINDOWS,
     deckColorKnowledge: inert(
         "search-only, stamped onto a determinized world by `determinize` and never persisted; the rebuilt position is searched the same way"
@@ -426,17 +432,26 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     // `reportPlayerStateResidue`, because a blanket allowlist entry would
     // silently swallow "you drew seven cards this turn".
     drawnThisTurn: LOWERED,
-    // Not lowered: the generic `live-only player state not captured` line
-    // names them.
-    hasDrawnFromEmpty: TURN_HISTORY,
-    spellTypesCastThisTurn: TURN_HISTORY,
-    spellsWarpedThisTurn: TURN_HISTORY,
-    equipActivationsThisTurn: TURN_HISTORY,
-    manaSpentOnSpellsThisTurn: TURN_HISTORY,
-    spellColorsCastThisTurn: TURN_HISTORY,
+    // CR 704.5b (issue #12463) — an EVENT window "since the last time
+    // state-based actions were checked", and `checkStateBasedActions` closes
+    // it before any player gets priority (CR 117.5): the player loses, ending
+    // the two-player game, or a loss replacement survives it and the SBA
+    // deletes the flag (`gre/sba.ts`). Its only reader is that SBA, so no
+    // position a decision is taken at carries it.
+    hasDrawnFromEmpty: inert(
+        "CR 704.5b: consumed by the SBA check before any priority (game over, or cleared by a surviving loss replacement); its only reader is that SBA"
+    ),
+    // CR 601.2i / 202.2 / 205.2b / 702.185c / 702.6a / 700.14 / 400.7 / 700.4
+    // (issue #12463) — the per-seat turn-history ledgers, lowered into the
+    // spec's `turnHistory` block under their own names and rebuilt from it.
+    spellTypesCastThisTurn: LOWERED,
+    spellsWarpedThisTurn: LOWERED,
+    equipActivationsThisTurn: LOWERED,
+    manaSpentOnSpellsThisTurn: LOWERED,
+    spellColorsCastThisTurn: LOWERED,
     keywordsUntilEndOfTurn: CHARACTERISTIC_OVERLAYS,
-    leftGraveyardThisTurn: TURN_HISTORY,
-    nontokenCreaturesToGraveyardThisTurn: TURN_HISTORY,
+    leftGraveyardThisTurn: LOWERED,
+    nontokenCreaturesToGraveyardThisTurn: LOWERED,
     grantedAbilities: CHARACTERISTIC_OVERLAYS,
     skipNextTurn: TURN_STRUCTURE,
     maxHandSizeOverride: PLAYER_RESTRICTIONS,

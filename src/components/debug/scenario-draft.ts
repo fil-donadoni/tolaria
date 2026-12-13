@@ -92,6 +92,9 @@ export type CardDraft = {
     /** Carried opaquely like the two above: a cast spell's graveyard record
      *  (CR 608.2n / 701.6a), read by the evaluator's curve term. */
     castSpellInGraveyard?: boolean;
+    /** Carried opaquely like the three above: the control-change break
+     *  ledger's entry (CR 302.6 / 400.7). */
+    controlChangedThisTurn?: boolean;
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -164,6 +167,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         countersAtLeave: card.countersAtLeave,
         putIntoGraveyardThisTurn: card.putIntoGraveyardThisTurn,
         castSpellInGraveyard: card.castSpellInGraveyard,
+        controlChangedThisTurn: card.controlChangedThisTurn,
     };
 }
 
@@ -237,6 +241,7 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.countersAtLeave) card.countersAtLeave = draft.countersAtLeave;
     if (draft.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
     if (draft.castSpellInGraveyard) card.castSpellInGraveyard = true;
+    if (draft.controlChangedThisTurn) card.controlChangedThisTurn = true;
 
     return card;
 }

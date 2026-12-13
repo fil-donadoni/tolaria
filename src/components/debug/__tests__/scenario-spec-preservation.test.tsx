@@ -219,6 +219,17 @@ const STORED: Required<ScenarioSpec> = {
     companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },
     // CR 400.11a — a seat's cards outside the game (the Wish pool).
     outsideGame: [{ name: "Lightning Bolt", owner: "me" }],
+    // Issue #12463 — the turn-history block: a blue-black spell and a
+    // colourless one cast, the opponent's life lost, the speed stamp.
+    turnHistory: {
+        me: {
+            spellColorsCastThisTurn: [["U", "B"], []],
+            spellTypesCastThisTurn: { Instant: 1, Artifact: 1 },
+            manaSpentOnSpellsThisTurn: 4,
+        },
+        opp: { lifeLostThisTurn: 3, leftGraveyardThisTurn: 1 },
+        speedTriggeredOnTurn: 5,
+    },
 };
 
 /** What the form itself would assemble after the admin edits a card — only the
@@ -432,6 +443,7 @@ describe("scenario spec field ownership", () => {
             countersAtLeave: { "+1/+1": 2 },
             putIntoGraveyardThisTurn: true,
             castSpellInGraveyard: true,
+            controlChangedThisTurn: true,
         };
         expect(draftToCard(cardToDraft(departed))).toEqual(departed);
     });

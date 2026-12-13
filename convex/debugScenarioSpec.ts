@@ -320,6 +320,13 @@ export const scenarioCardValidator = v.object({
     // caster's curve. Rides the card into any later zone until it next leaves
     // the stack, so it is lowered wherever the card carries it.
     castSpellInGraveyard: v.optional(v.boolean()),
+    // CR 302.6 / 400.7 — the permanent's CONTROLLER changed at some point this
+    // turn (`GameState.controlChangedThisTurn`, the break ledger
+    // `hasControlledSinceTurnStart` reads beside the `enteredOnTurn` stamp):
+    // neither its old nor its new controller has controlled it continuously
+    // since the turn began, so its tap abilities and its attack wait. The
+    // rebuild reassigns every instance id, so the ledger rides the card.
+    controlChangedThisTurn: v.optional(v.boolean()),
     // CR 702.74a — BATTLEFIELD: the permanent's evoke cost was paid
     // (`CardInstanceState.evoked`), the marker its evoke sacrifice trigger's
     // condition reads, spread onto every trigger it puts on the stack.
@@ -952,6 +959,69 @@ export const scenarioStackItemValidator = v.object({
     resolution: v.optional(scenarioResolutionCheckpointValidator),
 });
 
+/** One seat's slice of the turn-history block (issue #12463): the per-turn
+ *  ledgers of what already HAPPENED this turn that carry no instance id —
+ *  plain counts, a colour list, a per-type record — named exactly as the
+ *  engine fields they lower (`PlayerState.*`, and `GameState.
+ *  lifeLostThisTurn`'s entry for this seat). */
+export const scenarioSeatTurnHistoryValidator = v.object({
+    // CR 601.2i / 202.2 — the colours of each spell this seat cast this turn,
+    // one entry per spell, `[]` for a colourless one. The `Color` union
+    // spelled out, as `scenarioAnimationValidator` does.
+    spellColorsCastThisTurn: v.optional(
+        v.array(
+            v.array(
+                v.union(
+                    v.literal("W"),
+                    v.literal("U"),
+                    v.literal("B"),
+                    v.literal("R"),
+                    v.literal("G"),
+                    v.literal("C")
+                )
+            )
+        )
+    ),
+    // CR 601.2i / 205.2b — spells this seat cast this turn, per card type:
+    // one optional count per member of the `CardType` union.
+    spellTypesCastThisTurn: v.optional(
+        v.object({
+            Creature: v.optional(v.number()),
+            Planeswalker: v.optional(v.number()),
+            Instant: v.optional(v.number()),
+            Sorcery: v.optional(v.number()),
+            Artifact: v.optional(v.number()),
+            Enchantment: v.optional(v.number()),
+            Land: v.optional(v.number()),
+            Battle: v.optional(v.number()),
+            Kindred: v.optional(v.number()),
+        })
+    ),
+    // CR 119.3 — life this seat lost this turn.
+    lifeLostThisTurn: v.optional(v.number()),
+    // CR 700.4 — nontoken creatures put into this seat's graveyard from the
+    // battlefield this turn.
+    nontokenCreaturesToGraveyardThisTurn: v.optional(v.number()),
+    // CR 400.7 — cards that left this seat's graveyard this turn.
+    leftGraveyardThisTurn: v.optional(v.number()),
+    // CR 702.6a — Equip abilities this seat activated this turn.
+    equipActivationsThisTurn: v.optional(v.number()),
+    // CR 702.185c — spells this seat cast for their warp cost this turn.
+    spellsWarpedThisTurn: v.optional(v.number()),
+    // CR 700.14 — mana this seat spent to cast spells this turn (expend).
+    manaSpentOnSpellsThisTurn: v.optional(v.number()),
+});
+
+/** The turn-history block (issue #12463): both seats' slices plus the one
+ *  game-level turn stamp of the family. */
+export const scenarioTurnHistoryValidator = v.object({
+    me: v.optional(scenarioSeatTurnHistoryValidator),
+    opp: v.optional(scenarioSeatTurnHistoryValidator),
+    // CR 702.179d — the turn on which the inherent speed trigger last
+    // triggered ("only once each turn"), compared against `turn`.
+    speedTriggeredOnTurn: v.optional(v.number()),
+});
+
 export const scenarioSpecValidator = v.object({
     cards: v.array(scenarioCardValidator),
     phase: v.optional(v.string()),
@@ -1211,6 +1281,13 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.boolean()),
         })
     ),
+    // Issue #12463 — the per-turn history ledgers a spell cast, a life loss, a
+    // death, a graveyard departure, an Equip activation or a speed trigger
+    // leaves for the rest of the turn: a second-spell or colour-cast
+    // condition, an expend trigger, "each opponent who lost life this turn".
+    // One block, per seat, in the engine's own field names; omitted means
+    // nothing happened (the builder clears every field of it).
+    turnHistory: v.optional(scenarioTurnHistoryValidator),
     // CR 102.1 / 117.1 (issue #3454) — the TURN HOLDER and the PRIORITY
     // holder, the two facts that decide WHICH decision a rebuilt position
     // poses. Without them every position captured with priority on the
@@ -1548,6 +1625,9 @@ export type ScenarioCard = {
     /** CR 608.2n / 701.6a — it reached a graveyard off the stack as a cast
      *  spell. See the validator's own note. */
     castSpellInGraveyard?: boolean;
+    /** CR 302.6 / 400.7 — its controller changed this turn. See the
+     *  validator's own note. */
+    controlChangedThisTurn?: boolean;
     /** CR 702.74a — battlefield: its evoke cost was paid. See the validator's
      *  own note. */
     evoked?: boolean;
@@ -1860,6 +1940,27 @@ export const SCENARIO_SPELL_DEPARTURE_FLAGS = [
 export type ScenarioSpellDepartureFlag =
     (typeof SCENARIO_SPELL_DEPARTURE_FLAGS)[number];
 
+/** One seat's slice of `ScenarioSpec.turnHistory` (issue #12463). See
+ *  `scenarioSeatTurnHistoryValidator`. */
+export type ScenarioSeatTurnHistory = {
+    spellColorsCastThisTurn?: Color[][];
+    spellTypesCastThisTurn?: Partial<Record<CardType, number>>;
+    lifeLostThisTurn?: number;
+    nontokenCreaturesToGraveyardThisTurn?: number;
+    leftGraveyardThisTurn?: number;
+    equipActivationsThisTurn?: number;
+    spellsWarpedThisTurn?: number;
+    manaSpentOnSpellsThisTurn?: number;
+};
+
+/** `ScenarioSpec.turnHistory` (issue #12463). See
+ *  `scenarioTurnHistoryValidator`. */
+export type ScenarioTurnHistory = {
+    me?: ScenarioSeatTurnHistory;
+    opp?: ScenarioSeatTurnHistory;
+    speedTriggeredOnTurn?: number;
+};
+
 export type ScenarioSpec = {
     cards: ScenarioCard[];
     phase?: string;
@@ -1986,6 +2087,11 @@ export type ScenarioSpec = {
      *  `landEnteredThisTurn` predicate. Cleared by the builder after
      *  placement, so omitted means "no land has entered". */
     landfall?: { me?: boolean; opp?: boolean };
+    /** Issue #12463 — the per-turn history ledgers (spells cast by colour and
+     *  type, life lost, nontoken creatures died, graveyard departures, Equip
+     *  activations, warped spells, mana expended, the speed trigger's turn).
+     *  See the validator's own note. */
+    turnHistory?: ScenarioTurnHistory;
     /** CR 102.1 (issue #3454) — whose turn the position is. Omitted leaves the
      *  base state's turn holder untouched, which is what every spec written
      *  before this field meant. */
@@ -2307,6 +2413,61 @@ export function selectRetirableScenarioIds<Id>(
 }
 
 // ---- Tolerant load helpers -------------------------------------------------
+
+/** Issue #12463 — the tolerant read of one seat's turn history: every count
+ *  a finite number, every colour and card type one the engine knows (an
+ *  unknown one is dropped, never passed through to a reader that would
+ *  match nothing). Undefined when nothing survives. */
+function normalizeSeatTurnHistory(
+    raw: unknown
+): ScenarioSeatTurnHistory | undefined {
+    if (!isRecord(raw)) return undefined;
+    const seat: ScenarioSeatTurnHistory = {};
+    if (Array.isArray(raw.spellColorsCastThisTurn)) {
+        const known = new Set<string>(MANA_COLORS);
+        seat.spellColorsCastThisTurn = raw.spellColorsCastThisTurn
+            .filter((entry): entry is unknown[] => Array.isArray(entry))
+            .map((entry) =>
+                entry.filter(
+                    (c): c is Color => typeof c === "string" && known.has(c)
+                )
+            );
+    }
+    if (isRecord(raw.spellTypesCastThisTurn)) {
+        const known = new Set<string>(CARD_TYPES);
+        const types: Partial<Record<CardType, number>> = {};
+        for (const [type, count] of Object.entries(
+            raw.spellTypesCastThisTurn
+        )) {
+            const n = pickNumber(count);
+            if (known.has(type) && n !== undefined) {
+                types[type as CardType] = n;
+            }
+        }
+        seat.spellTypesCastThisTurn = types;
+    }
+    for (const key of [
+        "lifeLostThisTurn",
+        "nontokenCreaturesToGraveyardThisTurn",
+        "leftGraveyardThisTurn",
+        "equipActivationsThisTurn",
+        "spellsWarpedThisTurn",
+        "manaSpentOnSpellsThisTurn",
+    ] as const) {
+        set(seat, key, pickNumber(raw[key]));
+    }
+    return Object.keys(seat).length > 0 ? seat : undefined;
+}
+
+/** Issue #12463 — the tolerant read of `turnHistory`. */
+function normalizeTurnHistory(raw: unknown): ScenarioTurnHistory | undefined {
+    if (!isRecord(raw)) return undefined;
+    const history: ScenarioTurnHistory = {};
+    set(history, "me", normalizeSeatTurnHistory(raw.me));
+    set(history, "opp", normalizeSeatTurnHistory(raw.opp));
+    set(history, "speedTriggeredOnTurn", pickNumber(raw.speedTriggeredOnTurn));
+    return Object.keys(history).length > 0 ? history : undefined;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -2732,6 +2893,12 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     );
     // CR 608.2n / 701.6a — the cast spell's graveyard record.
     set(card, "castSpellInGraveyard", pickBoolean(raw.castSpellInGraveyard));
+    // CR 302.6 / 400.7 — the control-change break ledger's entry.
+    set(
+        card,
+        "controlChangedThisTurn",
+        pickBoolean(raw.controlChangedThisTurn)
+    );
     // CR 702.74a — the evoked permanent's marker.
     set(card, "evoked", pickBoolean(raw.evoked));
     set(card, "copyOf", pickString(raw.copyOf));
@@ -3566,6 +3733,8 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         set(pair, "opp", pickNumber(raw.turnsTaken.opp));
         spec.turnsTaken = pair;
     }
+    const turnHistory = normalizeTurnHistory(raw.turnHistory);
+    if (turnHistory) spec.turnHistory = turnHistory;
     const activePlayer = pickString(raw.activePlayer);
     if (activePlayer === "me" || activePlayer === "opp") {
         spec.activePlayer = activePlayer;
