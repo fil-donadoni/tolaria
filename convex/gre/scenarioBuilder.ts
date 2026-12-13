@@ -146,7 +146,11 @@ import {
     type ScenarioExiledCardRef,
     KEYWORD_TRIGGER_SUBJECT_ZONE,
     SCENARIO_CAST_MODE_FLAGS,
+    SCENARIO_CAST_ROUTE_KEYS,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
+    castRouteValueCarried,
+    copyCastRouteValue,
+    type ScenarioCastRoute,
     type ScenarioSpellDepartureFlag,
 } from "../debugScenarioSpec";
 import {
@@ -327,6 +331,38 @@ function applyDepartureRecord(
     }
     if (entry.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
     if (entry.castSpellInGraveyard) card.castSpellInGraveyard = true;
+}
+
+/** CR 400.7d / 107.3m — stamp the facts the card kept from the way it was
+ *  cast or entered (`ScenarioCard.castRoute`), each copied verbatim onto the
+ *  engine field of the same name. The rebuild places a card instead of
+ *  casting it, so nothing else writes them: a dashed creature that is not
+ *  `dashed` never returns, an X creature without `chosenXOnCast` reads X as 0.
+ *  Any zone, as `lowerCastRoute` found them. */
+function applyCastRoute(card: CardInstanceState, entry: ScenarioCard): void {
+    const route = entry.castRoute;
+    if (!route) return;
+    for (let i = 0; i < SCENARIO_CAST_ROUTE_KEYS.length; i++) {
+        const key = SCENARIO_CAST_ROUTE_KEYS[i];
+        const value = route[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        (card as Record<string, unknown>)[key] = copyCastRouteValue(value);
+    }
+}
+
+/** CR 400.7d — the inverse of {@link applyCastRoute}: the cast-route facts a
+ *  card carries, or `undefined` when it carries none. */
+function lowerCastRoute(
+    card: CardInstanceState
+): ScenarioCastRoute | undefined {
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < SCENARIO_CAST_ROUTE_KEYS.length; i++) {
+        const key = SCENARIO_CAST_ROUTE_KEYS[i];
+        const value = card[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        out[key] = copyCastRouteValue(value);
+    }
+    return Object.keys(out).length > 0 ? (out as ScenarioCastRoute) : undefined;
 }
 
 /** CR 302.6 / 400.7 — re-key the control-change break ledger onto the
@@ -616,6 +652,8 @@ function placeScenarioTokens(
         seedAbilityResolutions(state, token.id, entry.abilityResolutions);
         // CR 302.6 / 400.7 — a token whose controller changed this turn.
         seedControlChange(state, token.id, entry);
+        // CR 400.7d — a token can owe echo or carry an entry's riders too.
+        applyCastRoute(token, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
         // seeded (the scenario is staging a specific board); no counters in the
         // spec leaves the token's own entry counters in place.
@@ -1231,6 +1269,9 @@ export function buildStateFromScenario(
             // CR 302.6 / 400.7 — the control-change ledger, re-keyed onto
             // the rebuilt id in whatever zone `lowerCard` found it.
             seedControlChange(state, instance.id, entry);
+            // CR 400.7d / 107.3m — how the card was cast and what its entry
+            // still owes, in whatever zone `lowerCard` found them.
+            applyCastRoute(instance as CardInstanceState, entry);
             if (zone === "hand") {
                 player.hand.push(instance);
             } else if (zone === "library") {
@@ -4194,6 +4235,12 @@ function lowerCard(
     if (state.controlChangedThisTurn?.includes(card.id)) {
         entry.controlChangedThisTurn = true;
     }
+    // CR 400.7d / 107.3m — the facts the way it was cast or entered left on
+    // the card (cast off sorcery timing, X, an alternative cost, an entry
+    // still owed): read later by its own abilities or by the engine, and in
+    // every zone the engine leaves them on it.
+    const castRoute = lowerCastRoute(card);
+    if (castRoute) entry.castRoute = castRoute;
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;

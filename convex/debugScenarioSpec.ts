@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { ManaRestriction } from "./gre/types";
 import type {
     AnimateSpec,
@@ -15,7 +15,7 @@ import {
     CARD_TYPES,
     PERMANENT_TYPES,
 } from "./cards/types";
-import type { Duration } from "./gre/state";
+import type { CardInstanceState, Duration } from "./gre/state";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
     ContinuousEffectInlinePayload,
@@ -167,6 +167,53 @@ export const scenarioCopyExceptValidator = v.object({
         v.array(v.object({ sourceCardId: v.string(), abilityId: v.string() }))
     ),
     noManaCost: v.optional(v.boolean()),
+});
+
+/**
+ * CR 400.7d / 107.3m — the facts stamped on a card by the WAY it was cast or
+ * entered, read later by its own abilities or by the engine
+ * (`ScenarioCard.castRoute`). Each key is the `CardInstanceState` field of the
+ * same name, carried verbatim; `SCENARIO_CAST_ROUTE_FIELDS` is the one table
+ * the lowering, the rebuild and the normalizer iterate.
+ *
+ *  - `castOffSorceryTiming` (CR 307.1 / 117.1a) — cast when a sorcery could
+ *    not have been: Necromancy's cleanup sacrifice reads it.
+ *  - `chosenXOnCast` (CR 107.3m) — the X its spell was cast with, read by an
+ *    enter trigger's `$source.chosenXOnCast` and by Ravenous.
+ *  - `overloaded` — CR 702.96a, its Overload cost was paid.
+ *  - `dashed` — CR 702.109a, its Dash cost was paid: the end-step return.
+ *  - `impended` — CR 702.176a, its Impending cost was paid: the time
+ *    counters and the type removal.
+ *  - `escaped` — CR 702.138b, it was cast with Escape ("escapes with").
+ *  - `echoPending` — CR 702.30a, Echo still owed at its next upkeep.
+ *  - `madnessTriggerPending` — CR 702.35a, EXILE: the Madness cast trigger
+ *    not yet put on the stack.
+ *  - `castDeclinedExileRoute` (CR 601.2b) — the exile-cast route an
+ *    announcement took.
+ *  - `acceptedEntryCounters` (CR 614.1c) — the counters an accepted
+ *    as-enters answer owes the object as it enters.
+ *  - `declinedEntryKeywords` — CR 702.136a, the Riot keyword (haste) a
+ *    declined answer owes it instead.
+ *  - `entryGrantRiders` (CR 400.7a) — triggered-ability grants waiting for the
+ *    permanent this card becomes, keyed by definition id (never an instance).
+ *
+ * Any zone: each rides the card exactly where the engine leaves it.
+ */
+export const scenarioCastRouteValidator = v.object({
+    castOffSorceryTiming: v.optional(v.boolean()),
+    chosenXOnCast: v.optional(v.number()),
+    overloaded: v.optional(v.boolean()),
+    dashed: v.optional(v.boolean()),
+    impended: v.optional(v.boolean()),
+    escaped: v.optional(v.boolean()),
+    echoPending: v.optional(v.boolean()),
+    madnessTriggerPending: v.optional(v.boolean()),
+    castDeclinedExileRoute: v.optional(v.boolean()),
+    acceptedEntryCounters: v.optional(v.record(v.string(), v.number())),
+    declinedEntryKeywords: v.optional(v.array(v.string())),
+    entryGrantRiders: v.optional(
+        v.array(v.object({ sourceCardId: v.string(), abilityId: v.string() }))
+    ),
 });
 
 /** A single card placement — mirrors the `cards[]` entry of
@@ -331,6 +378,9 @@ export const scenarioCardValidator = v.object({
     // (`CardInstanceState.evoked`), the marker its evoke sacrifice trigger's
     // condition reads, spread onto every trigger it puts on the stack.
     evoked: v.optional(v.boolean()),
+    // CR 400.7d — how the card was cast and what its entry still owes; see
+    // `scenarioCastRouteValidator`.
+    castRoute: v.optional(scenarioCastRouteValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -1636,6 +1686,9 @@ export type ScenarioCard = {
     /** CR 702.74a — battlefield: its evoke cost was paid. See the validator's
      *  own note. */
     evoked?: boolean;
+    /** CR 400.7d — how the card was cast and what its entry still owes. See
+     *  `scenarioCastRouteValidator`. */
+    castRoute?: ScenarioCastRoute;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -1872,6 +1925,94 @@ export type ScenarioCostSnapshot = {
     types?: string[];
     supertypes?: string[];
 };
+
+/** The value shape of each cast-route field (`scenarioCastRouteValidator`). */
+type CastRouteFieldShape = "flag" | "number" | "counts" | "strings" | "riders";
+
+/**
+ * CR 400.7d — every field `ScenarioCard.castRoute` carries, by the shape of its
+ * value: the one list the lowering, the rebuild and the normalizer iterate.
+ */
+export const SCENARIO_CAST_ROUTE_FIELDS = {
+    castOffSorceryTiming: "flag",
+    chosenXOnCast: "number",
+    overloaded: "flag",
+    dashed: "flag",
+    impended: "flag",
+    escaped: "flag",
+    echoPending: "flag",
+    madnessTriggerPending: "flag",
+    castDeclinedExileRoute: "flag",
+    acceptedEntryCounters: "counts",
+    declinedEntryKeywords: "strings",
+    entryGrantRiders: "riders",
+} as const satisfies Partial<
+    Record<keyof CardInstanceState, CastRouteFieldShape>
+>;
+
+/** A key of {@link SCENARIO_CAST_ROUTE_FIELDS}. */
+export type ScenarioCastRouteKey = keyof typeof SCENARIO_CAST_ROUTE_FIELDS;
+
+/** Every {@link ScenarioCastRouteKey}, in the table's order. */
+export const SCENARIO_CAST_ROUTE_KEYS = Object.keys(
+    SCENARIO_CAST_ROUTE_FIELDS
+) as ScenarioCastRouteKey[];
+
+/** CR 400.7d — the cast-route facts of one card, in the engine's own field
+ *  names and shapes. See `scenarioCastRouteValidator`. */
+export type ScenarioCastRoute = Pick<CardInstanceState, ScenarioCastRouteKey>;
+
+/** What `scenarioCastRouteValidator` accepts on the write path. */
+type ScenarioCastRouteValidated = Infer<typeof scenarioCastRouteValidator>;
+
+/**
+ * Compile-time lock between `scenarioCastRouteValidator` and
+ * {@link SCENARIO_CAST_ROUTE_FIELDS}: the same keys, the same value shapes, in
+ * both directions. A row added to the table and not the validator would pass
+ * every round trip, then throw at the `debugSetupScenario` / save boundary;
+ * this reds `tsc` instead.
+ */
+export type ScenarioCastRouteValidatorLock = [
+    AssertTrue<
+        ScenarioCastRouteValidated extends ScenarioCastRoute ? true : false
+    >,
+    AssertTrue<
+        ScenarioCastRoute extends ScenarioCastRouteValidated ? true : false
+    >,
+    AssertTrue<
+        [
+            Exclude<keyof ScenarioCastRouteValidated, ScenarioCastRouteKey>,
+        ] extends [never]
+            ? true
+            : false
+    >,
+    AssertTrue<
+        [
+            Exclude<ScenarioCastRouteKey, keyof ScenarioCastRouteValidated>,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
+type AssertTrue<T extends true> = T;
+
+/** Whether a cast-route value says anything: `true`, a number (X = 0 is a
+ *  value), a non-empty record or list. What it does not say is left out of
+ *  the spec, as the engine leaves the field out of the card. */
+export function castRouteValueCarried(value: unknown): boolean {
+    if (value === undefined || value === null || value === false) return false;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === "object") return Object.keys(value).length > 0;
+    return true;
+}
+
+/** A copy of one cast-route value, so neither side of a round trip writes
+ *  into the other. */
+export function copyCastRouteValue<K extends ScenarioCastRouteKey>(
+    value: NonNullable<ScenarioCastRoute[K]>
+): NonNullable<ScenarioCastRoute[K]> {
+    return structuredClone(value);
+}
 
 /**
  * CR 601.2b (issue #10405) — how the declared stack treats each marker of
@@ -2837,6 +2978,49 @@ function normalizeCopyExcept(raw: unknown): CopyExcept | undefined {
 
 const ZONES = ["hand", "battlefield", "library", "graveyard", "exile"] as const;
 
+/** CR 400.7d — the stored cast-route facts, each field kept only when it
+ *  reads as its own shape; a block with nothing left is an absence. */
+function normalizeCastRoute(raw: unknown): ScenarioCastRoute | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < SCENARIO_CAST_ROUTE_KEYS.length; i++) {
+        const key = SCENARIO_CAST_ROUTE_KEYS[i];
+        const value = pickCastRouteValue(
+            SCENARIO_CAST_ROUTE_FIELDS[key],
+            raw[key]
+        );
+        if (castRouteValueCarried(value)) out[key] = value;
+    }
+    return Object.keys(out).length > 0 ? (out as ScenarioCastRoute) : undefined;
+}
+
+function pickCastRouteValue(
+    shape: CastRouteFieldShape,
+    value: unknown
+): unknown {
+    switch (shape) {
+        case "flag":
+            return pickBoolean(value);
+        case "number":
+            return pickNumber(value);
+        case "counts":
+            return pickCountRecord(value);
+        case "strings":
+            return pickStringArray(value);
+        case "riders": {
+            if (!Array.isArray(value)) return undefined;
+            return value.flatMap((entry) => {
+                if (!isRecord(entry)) return [];
+                const sourceCardId = pickString(entry.sourceCardId);
+                const abilityId = pickString(entry.abilityId);
+                return sourceCardId !== undefined && abilityId !== undefined
+                    ? [{ sourceCardId, abilityId }]
+                    : [];
+            });
+        }
+    }
+}
+
 function normalizeCard(raw: unknown): ScenarioCard | null {
     if (!isRecord(raw)) return null;
     const name = pickString(raw.name);
@@ -2909,6 +3093,8 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     );
     // CR 702.74a — the evoked permanent's marker.
     set(card, "evoked", pickBoolean(raw.evoked));
+    // CR 400.7d — the cast-route facts, each field read on its own.
+    set(card, "castRoute", normalizeCastRoute(raw.castRoute));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;

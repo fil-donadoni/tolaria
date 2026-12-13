@@ -25,6 +25,7 @@ import {
     scenarioContinuousEffectValidator,
     scenarioCastTimingFlashGrantValidator,
     scenarioCopyExceptValidator,
+    scenarioCastRouteValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
@@ -16031,6 +16032,9 @@ export const debugSetupScenario = mutation({
                 // CR 702.74a — the evoked permanent's marker; see
                 // `scenarioCardValidator`.
                 evoked: v.optional(v.boolean()),
+                // CR 400.7d — the cast-route facts; see
+                // `scenarioCastRouteValidator`.
+                castRoute: v.optional(scenarioCastRouteValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in
