@@ -2110,6 +2110,20 @@ const EVENT_AMOUNT_BUILDERS: Partial<
             isCombat: false,
         }),
     },
+    // CR 202.3e — "that spell's mana value": the number snapshotted on the cast
+    // event. The spell is an id on no stack, as `EVENT_SPELL_ID` names it.
+    SPELL_CAST: {
+        spellManaValue: (amount) => ({
+            type: "SPELL_CAST",
+            casterId: CASTER_ID,
+            spellInstanceId: EVENT_SPELL_ID,
+            spellCardId: EVENT_SPELL_ID,
+            spellTypes: ["Sorcery"],
+            spellSubtypes: [],
+            spellColors: [],
+            spellManaValue: amount,
+        }),
+    },
 };
 
 /** The event amount the scenario seeds for `ref`, when it is a NUMBER
@@ -5438,6 +5452,23 @@ function subtypesAfterSet(
 }
 
 function analyseOp(op: EffectOp, req: Requirements): void {
+    // CR 607.2a — `grantCastFromExile { exiledWithSource }` reads the linked
+    // exile pile a preceding `moveZone { linkToSource }` filled, not a choice's
+    // picks: the canned run builds no such pile, so the grant reaches nothing
+    // it can assert. The Op's interpreter tests own the outcome; this form is
+    // op-covered, unlike the choice-binding form the Op's table row names.
+    if (
+        op.op === "grantCastFromExile" &&
+        op.card !== undefined &&
+        "exiledWithSource" in op.card
+    ) {
+        skipBecause(
+            req,
+            "op-own-tests",
+            `Op "grantCastFromExile" reads the linked exile of its source (CR 607.2a), a pile the canned run never fills — covered by the Op's interpreter tests`
+        );
+        return;
+    }
     if (isScenarioSkipped(op)) {
         const row: ScenarioSkipRow = SCENARIO_SKIPS[op.op];
         skipBecause(req, row.code, row.reason);

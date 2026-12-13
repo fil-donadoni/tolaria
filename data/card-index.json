@@ -105893,6 +105893,14 @@
         "source": "compiled"
     },
     {
+        "name": "Thor, God of Thunder",
+        "scryfallId": "cddd314c-c271-475a-b076-01a8599c8015",
+        "oracleId": "2842217a-173e-4879-8b25-fefe2fc1123f",
+        "firstSet": "msh",
+        "firstPrintId": "cddd314c-c271-475a-b076-01a8599c8015",
+        "firstPrintSet": "msh"
+    },
+    {
         "name": "Thorin's Last Stand",
         "scryfallId": "127367b6-9cfe-4516-9bfd-5b951468a25c",
         "oracleId": "3c4da169-1e50-4790-abdc-214e7b8a2ad5",
