@@ -286,7 +286,8 @@ describe('"+X/+0, where X is your speed" (CR 613.4c, CR 702.179f)', () => {
     });
 });
 
-describe("a library search over two sentences (CR 701.23a, CR 702.179f)", () => {
+describe("a library search over two sentences (CR 701.23a)", () => {
+    // CR 702.179f — the ceiling read here is the controller's speed.
     // Point the Way whole is a golden fixture (`grammar/fixtures.ts`).
     function ability(line: string) {
         const outcome = compileCard(

@@ -19929,12 +19929,12 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
-    // CR 701.23a + CR 702.179f — a library search printed over two sentences
-    // ("Search your library for up to X basic land cards, where X is your
-    // speed. Put those cards onto the battlefield tapped, then shuffle."):
-    // the pair folds into one search chain whose ceiling is the controller's
-    // speed, read as the choice is raised — a computed count the canned smoke
-    // scenario does not size.
+    // CR 701.23a — a library search printed over two sentences ("Search your
+    // library for up to X basic land cards, where X is your speed. Put those
+    // cards onto the battlefield tapped, then shuffle."): the pair folds into
+    // one chain.
+    // CR 702.179f — its ceiling is the controller's speed, read as the choice
+    // is raised: a computed count the canned smoke scenario does not size.
     {
         rule: "verb frame",
         card: {
