@@ -27080,7 +27080,6 @@
         {"key":"never-chosen › Sorcery target:player › choice+moveZone+reveal","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › controlNextTurn+exileSelf","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › draw+gainLife","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery target:player › scryReorder","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › addMana+createToken+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+libraryLook+moveZone+reveal","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+mill+moveZone","outcome":"ignored","cards":1},
@@ -42690,7 +42689,7 @@
 
         {"oracleId":"390b862a-2a85-44bd-832c-f5bbd3eb4ea0","name":"Rise from the Tides","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["fafe7c743cfc"]},
 
-        {"oracleId":"390cbc61-6291-4e7d-b262-4de57c827702","name":"Tahngarth's Glare","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["scryReorder"],"definition":{"name":"Tahngarth's Glare","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"Look at the top three cards of target opponent's library, then put them back in any order. That player looks at the top three cards of your library, then puts them back in any order.","effects":[{"op":"scryReorder","player":{"target":0},"chooser":"controller","count":3,"destination":"none"},{"op":"scryReorder","player":"controller","chooser":{"target":0},"count":3,"destination":"none"}],"targetRequirement":{"type":"player","count":1,"controller":"opponent"}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:player › scryReorder"},
+        {"oracleId":"390cbc61-6291-4e7d-b262-4de57c827702","name":"Tahngarth's Glare","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["scryReorder"],"definition":{"name":"Tahngarth's Glare","types":["Sorcery"],"manaCost":{"R":1},"oracleText":"Look at the top three cards of target opponent's library, then put them back in any order. That player looks at the top three cards of your library, then puts them back in any order.","effects":[{"op":"scryReorder","player":{"target":0},"chooser":"controller","count":3,"destination":"none"},{"op":"scryReorder","player":"controller","chooser":{"target":0},"count":3,"destination":"none"}],"targetRequirement":{"type":"player","count":1,"controller":"opponent"}},"botReach":"played"},
 
         {"oracleId":"390f1b56-264e-4336-83be-dc1fe79bfdcf","name":"Smoldering Marsh","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["adeef5b894f4"]},
 

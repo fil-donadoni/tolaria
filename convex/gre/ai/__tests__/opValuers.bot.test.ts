@@ -1132,6 +1132,68 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
         });
     });
 
+    // CR 701.22a scry / CR 701.29a fateseal — the selection is worth what it
+    // is to whoever DECIDES the order, so an opponent reordering the caster's
+    // library takes away exactly what the caster reordering theirs gives.
+    describe("scryReorder (scry CR 701.22a / fateseal CR 701.29a) — signed by who decides", () => {
+        const scry: EffectOp = {
+            op: "scryReorder",
+            player: "controller",
+            count: 3,
+            destination: "none",
+        };
+        const fatesealOpp: EffectOp = {
+            op: "scryReorder",
+            player: { target: 0 },
+            chooser: "controller",
+            count: 3,
+            destination: "none",
+        };
+        const fatesealedByOpp: EffectOp = {
+            op: "scryReorder",
+            player: "controller",
+            chooser: { target: 0 },
+            count: 3,
+            destination: "none",
+        };
+
+        it("credits the caster's own scry and its fateseal of the opponent", () => {
+            expect(valueOp(scry, cf).points).toBeGreaterThan(0);
+            expect(valueOp(fatesealOpp, cf).points).toBe(
+                valueOp(scry, cf).points
+            );
+        });
+
+        it("debits the opponent deciding the caster's library, in both grounding modes", () => {
+            const aware = contextAwareGrounding({
+                resolveValue: () => 3,
+                resolveIsSelf: (ref) => ref !== "opponent",
+                resolveForEachCount: () => 0,
+            });
+            for (const ctx of [cf, aware]) {
+                expect(valueOp(fatesealedByOpp, ctx).points).toBe(
+                    -valueOp(scry, ctx).points
+                );
+                // A literal opponent chooser names the decider outright,
+                // whoever the announced library owner turns out to be.
+                const namedOpp: EffectOp = {
+                    ...fatesealedByOpp,
+                    player: { target: 0 },
+                    chooser: "opponent",
+                };
+                expect(valueOp(namedOpp, ctx).points).toBe(
+                    -valueOp(scry, ctx).points
+                );
+            }
+        });
+
+        it("nets a mirrored look-and-reorder of both libraries to nothing", () => {
+            expect(
+                valueEffectScript([fatesealOpp, fatesealedByOpp], cf).points
+            ).toBe(0);
+        });
+    });
+
     describe("setColor / nameCard — near-zero enablers", () => {
         it("setColor carries no intrinsic material", () => {
             const op: EffectOp = {

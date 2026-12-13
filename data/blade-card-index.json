@@ -1665,6 +1665,13 @@
             "needsSetup": false
         }
     ],
+    "Tahngarth's Glare": [
+        {
+            "label": "mirrored reorder: discards Tahngarth's Glare to Mind Rot, keeping Shock",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
     "Tamiyo's Safekeeping": [
         {
             "label": "keep mana open: casts Tamiyo's Safekeeping in response to removal aimed at its creature",
