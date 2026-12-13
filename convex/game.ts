@@ -26,6 +26,7 @@ import {
     scenarioCastTimingFlashGrantValidator,
     scenarioCopyExceptValidator,
     scenarioCastRouteValidator,
+    scenarioCardHistoryValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
@@ -16035,6 +16036,9 @@ export const debugSetupScenario = mutation({
                 // CR 400.7d — the cast-route facts; see
                 // `scenarioCastRouteValidator`.
                 castRoute: v.optional(scenarioCastRouteValidator),
+                // Issue #12465 — the card's damage and once-only history;
+                // see `scenarioCardHistoryValidator`.
+                history: v.optional(scenarioCardHistoryValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in

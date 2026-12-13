@@ -34,7 +34,11 @@
 
 import type { ScenarioCard, ScenarioSpec } from "../../../debugScenarioSpec";
 import type { Discriminant } from "./types";
-import { PER_TURN_SPEC_KEYS, type PairPosition } from "./pairDerivation";
+import {
+    PER_TURN_SPEC_KEYS,
+    clearTurnScopedHistory,
+    type PairPosition,
+} from "./pairDerivation";
 
 type Json = unknown;
 
@@ -221,6 +225,8 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
                     const key = NEW_TURN_CARD_KEYS[k];
                     delete card[key];
                 }
+                // Issue #12465 — its turn-scoped history too.
+                clearTurnScopedHistory(card);
             }
         }
     }
