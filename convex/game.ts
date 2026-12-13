@@ -2,6 +2,7 @@ import { concludeEventMembers } from "./limitedEventMemberStore";
 import { scheduleBotSideboarding } from "./botSideboarding";
 import { ConvexError, v, type GenericId, type Infer } from "convex/values";
 import { findOutsideGamePlayable } from "./gre/outsideGame";
+import { placePriorityAfterStackPush } from "./gre/stackPushPriority";
 import type { GenericMutationCtx } from "convex/server";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { assertIsAdmin, getCurrentUser, isAdminUser } from "./auth";
@@ -5587,9 +5588,7 @@ export function finalizeTargetSelection(
         });
         state.stack.push(stackItem);
         recordActivation(state, card, abilityId, !!ability.cost.tap);
-        state.passCount = 0;
-        state.priorityPlayerId = getOpponentId(state, playerId);
-        state.singleShotAutoPass = keepPriority ? undefined : playerId;
+        placePriorityAfterStackPush(state, playerId, keepPriority);
         // CR 603.2b (issue #1265) — the ability's targets are locked onto its
         // stack item; fire "becomes the target of an ability" triggers
         // (Leovold) alongside the ABILITY_ACTIVATED flush below.
@@ -15660,11 +15659,11 @@ export const activatePlayerAbility = mutation({
                 abilityId: instance.abilityId,
             };
             state.stack.push(stackItem);
-            state.passCount = 0;
-            state.priorityPlayerId = getOpponentId(state, args.playerId);
-            state.singleShotAutoPass = args.keepPriority
-                ? undefined
-                : args.playerId;
+            placePriorityAfterStackPush(
+                state,
+                args.playerId,
+                args.keepPriority
+            );
             drainAutoPasses(state);
         }
 
