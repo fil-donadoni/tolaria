@@ -44456,6 +44456,14 @@
         "source": "compiled"
     },
     {
+        "name": "Great Hall of the Biblioplex",
+        "scryfallId": "42d92674-2664-411c-b9c5-b04da7c845f4",
+        "oracleId": "a8c70dab-1e27-4a9c-bd2d-910d5720d02d",
+        "firstSet": "sos",
+        "firstPrintId": "42d92674-2664-411c-b9c5-b04da7c845f4",
+        "firstPrintSet": "sos"
+    },
+    {
         "name": "Great Hart",
         "scryfallId": "70cd7d2b-e9c4-4900-89a0-f6eb0c6cb22b",
         "oracleId": "694afc0a-bb32-4f24-9347-66665117ac9f",
@@ -49934,6 +49942,16 @@
         "firstSet": "msh",
         "firstPrintId": "c2e446e1-e384-4d5f-8099-544f78c08510",
         "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Hydro-Channeler",
+        "scryfallId": "099f8400-d70a-48ef-8ff6-645eae97e072",
+        "oracleId": "95630a83-3699-4340-b3e5-17e81db1b82f",
+        "firstSet": "sos",
+        "firstPrintId": "099f8400-d70a-48ef-8ff6-645eae97e072",
+        "firstPrintSet": "sos",
         "rarity": "common",
         "source": "compiled"
     },
@@ -73464,6 +73482,16 @@
         "firstPrintId": "8e732593-0bdc-4dd4-9b07-9aa1a780e6e8",
         "firstPrintSet": "roe",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Pelargir Survivor",
+        "scryfallId": "aa59141a-4645-4316-b714-bbf2c139786e",
+        "oracleId": "ce0b3c22-3f77-4a6c-a126-9ed3c06b4482",
+        "firstSet": "ltr",
+        "firstPrintId": "aa59141a-4645-4316-b714-bbf2c139786e",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -114764,6 +114792,16 @@
         "firstPrintId": "893254c7-64cc-4cb9-b79f-2c41a8935ea0",
         "firstPrintSet": "dft",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Vodalian Arcanist",
+        "scryfallId": "5c7795fb-2995-4dff-bc1b-7809bfbb1657",
+        "oracleId": "1d07856b-d9ef-418c-bd06-3888dbcaddf4",
+        "firstSet": "dom",
+        "firstPrintId": "5c7795fb-2995-4dff-bc1b-7809bfbb1657",
+        "firstPrintSet": "dom",
+        "rarity": "common",
         "source": "compiled"
     },
     {

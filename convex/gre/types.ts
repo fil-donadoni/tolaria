@@ -435,7 +435,11 @@ export type RandomRevealSource = {
  *    keeps its restriction after the source leaves. Eligible at a spell-cast
  *    site when the spell is a creature whose subtypes (a changeling's are
  *    every creature type, CR 702.73a) include that type; never at an
- *    activation. No chosen type → fails CLOSED. */
+ *    activation. No chosen type → fails CLOSED.
+ *  - `instant-or-sorcery-spell`: "Spend this mana only to cast an instant or
+ *    sorcery spell" (Great Hall of the Biblioplex, Hydro-Channeler). A
+ *    spell-cast permission keyed on either of two card types (CR 106.6);
+ *    never eligible at an activation. */
 export type ManaRestriction =
     | "creature-spell"
     | "artifact-spell"
@@ -444,7 +448,8 @@ export type ManaRestriction =
     | "legendary-spell"
     | "not-nonartifact-spell"
     | "colorless-eldrazi"
-    | "chosen-type-creature-spell";
+    | "chosen-type-creature-spell"
+    | "instant-or-sorcery-spell";
 /** The characteristics a mana restriction keyed on COLOUR or SUBTYPE reads off
  *  the spell being cast or the source whose ability is being activated
  *  (CR 106.6). Colour and subtype are not on the type line the older

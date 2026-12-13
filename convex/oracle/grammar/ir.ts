@@ -156,7 +156,10 @@ export type ManaRiderIR =
     | { readonly kind: "not-nonartifact-spells" }
     /** CR 106.6 — "Spend this mana only to cast a creature spell."
      *  (`manaRestriction: "creature-spell"`). */
-    | { readonly kind: "creature-spells-only" };
+    | { readonly kind: "creature-spells-only" }
+    /** CR 106.6 — "Spend this mana only to cast an instant or sorcery spell."
+     *  (`manaRestriction: "instant-or-sorcery-spell"`). */
+    | { readonly kind: "instant-or-sorcery-spells-only" };
 
 export type ManaProductionIR =
     | {

@@ -910,6 +910,11 @@ function lowerUngatedManaAbility(input: {
             case "creature-spells-only":
                 ability.manaRestriction = "creature-spell";
                 break;
+            // CR 106.6 — the same deposit, permitted for an instant or a
+            // sorcery spell (`restrictionAllowsSpell`).
+            case "instant-or-sorcery-spells-only":
+                ability.manaRestriction = "instant-or-sorcery-spell";
+                break;
             // CR 122.1 / 701.21a — the engine sacrifices once the cost's
             // counter leg has been paid and none of that kind remain, so a
             // sentence naming a kind the cost never removes would read a
