@@ -66,8 +66,6 @@ function inert(reason: string): LoweringDisposition {
 
 /** How a permanent was cast and its entry riders. */
 const CAST_ROUTE = pending("issue #12464");
-/** Per-card damage and action history, keyed by instance. */
-const CARD_HISTORY = pending("issue #12465");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
 /** Choices made as a permanent entered. */
@@ -667,11 +665,19 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // them.
     chosenModeId: ENTRY_CHOICES,
     chosenName: ENTRY_CHOICES,
-    dealtDamageToOpponentThisTurn: CARD_HISTORY,
-    dealtDeathtouchDamage: CARD_HISTORY,
+    // CR 120.3 / 702.2b (issue #12465) — `ScenarioCard.history`, in every
+    // zone the engine leaves them on the card: the end-step "if it dealt
+    // damage to an opponent this turn" flag, and the deathtouch marker the
+    // CR 704.5h state-based action reads.
+    dealtDamageToOpponentThisTurn: LOWERED,
+    dealtDeathtouchDamage: LOWERED,
     regenerationShields: DAMAGE_SHIELDS,
-    damagedBySources: CARD_HISTORY,
-    damagedPermanentsThisGame: CARD_HISTORY,
+    // CR 120.1 (issue #12465) — the two lists of OTHER objects' instance ids,
+    // lowered into `ScenarioCard.history` as zone references and resolved to
+    // the rebuilt ids once the board is placed. An id naming an object the
+    // spec cannot place is a `dropped` line of its own.
+    damagedBySources: LOWERED,
+    damagedPermanentsThisGame: LOWERED,
     grantedEnchantRestriction: CHARACTERISTIC_OVERLAYS,
     controlChanges: CHARACTERISTIC_OVERLAYS,
     animation: CHARACTERISTIC_OVERLAYS,
@@ -693,9 +699,12 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     capturedBindings: ENTRY_CHOICES,
     worldSeq: CHARACTERISTIC_OVERLAYS,
     zoneStaticSeq: CHARACTERISTIC_OVERLAYS,
-    exhaustedAbilities: CARD_HISTORY,
-    triggersThisTurn: CARD_HISTORY,
-    actionsTakenThisTurn: CARD_HISTORY,
+    // CR 702.177a / 603.2 / 603.2h (issue #12465) — `ScenarioCard.history`,
+    // keyed by ability id (a definition's, which the rebuild keeps): a spent
+    // exhaust ability, a capped trigger's tally, a once-each-turn action.
+    exhaustedAbilities: LOWERED,
+    triggersThisTurn: LOWERED,
+    actionsTakenThisTurn: LOWERED,
     exileOnDeath: ZONE_CHANGE_RIDERS,
     damageLockThisTurn: DAMAGE_SHIELDS,
     exileOnLeave: ZONE_CHANGE_RIDERS,

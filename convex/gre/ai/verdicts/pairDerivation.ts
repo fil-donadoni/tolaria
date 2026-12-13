@@ -136,6 +136,29 @@ export const PER_TURN_SPEC_KEYS = [
     "turnHistory",
 ] as const satisfies readonly (keyof ScenarioSpec)[];
 
+/** Issue #12465 — the keys of `ScenarioCard.history` that last a turn: the
+ *  damage records end at cleanup (CR 514.2), the trigger and once-each-turn
+ *  action tallies at the turn boundary (CR 603.2 / 603.2h). The rest of the
+ *  block lasts as long as the object does. */
+export const TURN_SCOPED_HISTORY_KEYS = [
+    "dealtDamageToOpponentThisTurn",
+    "dealtDeathtouchDamage",
+    "damagedBySources",
+    "triggersThisTurn",
+    "actionsTakenThisTurn",
+] as const satisfies readonly (keyof NonNullable<ScenarioCard["history"]>)[];
+
+/** A new turn clears `card`'s turn-scoped history, and the block with it
+ *  when nothing lasting is left. */
+export function clearTurnScopedHistory(card: ScenarioCard): void {
+    const history = card.history;
+    if (!history) return;
+    for (let i = 0; i < TURN_SCOPED_HISTORY_KEYS.length; i++) {
+        delete history[TURN_SCOPED_HISTORY_KEYS[i]];
+    }
+    if (Object.keys(history).length === 0) delete card.history;
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -193,6 +216,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         // CR 302.6 — the control-change break ledger resets as a turn
         // begins: the new turn's controller has held it since then.
         delete card.controlChangedThisTurn;
+        clearTurnScopedHistory(card);
     }
 }
 
