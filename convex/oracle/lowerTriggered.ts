@@ -80,6 +80,23 @@ function batched(head: { readonly oneOrMore?: true }): {
     return head.oneOrMore === true ? { oncePerEventBatch: true } : {};
 }
 
+/**
+ * CR 201.5 + CR 702.1d — "this creature or another creature you control with
+ * flying": the keyword narrows the OTHER creatures alone, so the source's own
+ * event is exempt from the filter (the engine head's `orSelf`). A type-line
+ * narrowing needs no exemption — the lowering refuses a source whose printed
+ * type line lacks it (`lower.ts`, `selfOrAnotherRefusal`) — so its heads keep
+ * the plain filter they have always compiled to.
+ */
+function sourceExempt(head: {
+    readonly orSelf?: true;
+    readonly filter?: SubjectFilterIR;
+}): { readonly orSelf?: true } {
+    return head.orSelf === true && head.filter?.requireAbility !== undefined
+        ? { orSelf: true }
+        : {};
+}
+
 /** Head IR → the engine-side head descriptor. */
 function lowerHead(head: TriggerHeadIR): TriggerHead {
     switch (head.kind) {
@@ -97,6 +114,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     kind: "entered",
                     scope: head.scope,
                     filter: subjectFilter(head.filter),
+                    ...sourceExempt(head),
                     ...batched(head),
                 };
             return head.creaturesOnly
@@ -162,6 +180,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.filter !== undefined
                     ? { filter: subjectFilter(head.filter) }
                     : {}),
+                ...sourceExempt(head),
                 ...batched(head),
             };
         case "leaves":

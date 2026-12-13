@@ -79,10 +79,9 @@ export interface LeftTriggerArgs {
     toZone?: LeftZone | ReadonlyArray<LeftZone>;
     /** Optional `PermanentFilter` applied to the leaving permanent. Reads
      *  what the `PermanentLeftEvent` carries (types, controllerId, instanceId,
-     *  and — since issue #1191 — subtypes, e.g. `{ subtypes: "Clue" }` for
-     *  "whenever you sacrifice a Clue"). Static-ability filters still won't
-     *  fire here — they belong in a `condition` callback that walks the
-     *  registry. */
+     *  subtypes, e.g. `{ subtypes: "Clue" }` for "whenever you sacrifice a
+     *  Clue", and keywords for `requireAbility` / `excludeAbility`, CR
+     *  603.10a). */
     filter?: PermanentFilter;
     /** CR 603.3d (issue #1950) — announcement-time target requirement for a
      *  TARGETED leaves-the-battlefield trigger (Phyrexian Bloodstock: "When
@@ -188,11 +187,10 @@ function passesFilter(
             types: event.types,
             // CR 205.3 (issue #1191) — the event snapshots real subtypes now
             // (e.g. "Clue" for a sacrificed Clue token), so a `filter.subtypes`
-            // match works directly. `staticAbilities` still isn't carried by
-            // the event; a filter needing those should be expressed via
-            // `condition`.
+            // match works directly.
             subtypes: event.subtypes ? event.subtypes.slice() : [],
-            staticAbilities: [],
+            // CR 603.10a — the keywords it left with, layer 6 applied.
+            staticAbilities: event.keywords ?? [],
             controllerId: event.controllerId,
         },
         filter,

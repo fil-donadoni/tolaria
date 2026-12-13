@@ -13,13 +13,15 @@
  *
  *   ("a" | "an" | "another") ["nontoken"] [<colour>] <noun> ["token"]
  *       [" you control" | " an opponent controls" | " you don't control"]
- *       [" with power N or greater|less" | " with mana value N or greater|less"]
+ *       [" with power N or greater|less" | " with mana value N or greater|less"
+ *        | " with <keyword>"]
  *
  * The noun is a card type (CR 205.2a), "permanent", "token" (CR 111.1), one
  * permanent subtype (CR 205.3), an "or" list of them, or a subtype followed by
  * "creature" ("a Wizard creature"). Every other word refuses the phrase —
- * "legendary", "modified", "equipped", "face-down", "with flying", "of the
- * chosen type" — so a narrowing nobody reads is never dropped (ADR 0105 § 2).
+ * "legendary", "modified", "equipped", "face-down", "without flying", "of
+ * the chosen type" — so a narrowing nobody reads is never dropped (ADR 0105
+ * § 2).
  *
  * Two more subject classes sit beside the phrase above, each read whole:
  *
@@ -43,6 +45,7 @@ import {
     isPermanentSubtype,
     singularOfPermanentSubtype,
 } from "./subtypes";
+import { keywordVocabulary } from "./keywordVocabulary";
 import { COLOR_WORDS, isSelfPhrase } from "./targetFilter";
 
 /**
@@ -73,6 +76,9 @@ export interface SubjectFilterIR {
     readonly powerAtMost?: number;
     readonly manaValueAtLeast?: number;
     readonly manaValueAtMost?: number;
+    /** CR 702.1d — an object "with [keyword ability]": one keyword, by
+     *  the name the Mechanics Registry spells it. */
+    readonly requireAbility?: string;
 }
 
 export type SubjectFilterKey = keyof SubjectFilterIR;
@@ -92,6 +98,21 @@ const CARD_TYPE_NOUNS: ReadonlyMap<string, SubjectCardType> = new Map([
 
 /** CR 208.1 / CR 202.3 — a bound on power or mana value, last in the phrase. */
 const BOUND = /^(.+) with (power|mana value) (\d+) or (greater|less)$/;
+
+/** CR 702.1d — "with <keyword>", last in the phrase. */
+const WITH_KEYWORD = /^(.+) with ([a-z ]+)$/;
+
+/** The keyword a trailing "with <name>" names, and the phrase before it. */
+function readKeywordNarrowing(
+    phrase: string
+): { readonly rest: string; readonly keyword: string } | null {
+    const m = WITH_KEYWORD.exec(phrase);
+    if (m === null) return null;
+    const keyword = keywordVocabulary().get(m[2]!);
+    return keyword === undefined
+        ? null
+        : { rest: m[1]!, keyword: keyword.ability };
+}
 
 /** CR 109.5 + CR 102.2 — the controller words, in the order they are tried. */
 const SINGULAR_CONTROLLERS: readonly [string, "you" | "opponent"][] = [
@@ -228,12 +249,17 @@ export function readTriggerSubject(phrase: string): TriggerSubjectIR | null {
 export function readOneOrMoreSubject(phrase: string): TriggerSubjectIR | null {
     const m = ONE_OR_MORE.exec(phrase);
     if (m === null) return null;
-    return readNarrowedSubject(
+    const subject = readNarrowedSubject(
         m[2]!,
         m[1] !== undefined,
         PLURAL_CONTROLLERS,
         readPluralNoun
     );
+    // CR 702.1d — a keyword narrowing is read on the singular subject only:
+    // no plural form the corpus prints pairs one with a verb whose head can
+    // carry it ("one or more creatures you control with flying deal combat
+    // damage" — the damage head reads no keyword), so none is accepted.
+    return subject?.filter.requireAbility === undefined ? subject : null;
 }
 
 /** Everything after the determiner: bound, controller, "nontoken", colour,
@@ -247,7 +273,12 @@ function readNarrowedSubject(
     let rest = phrase;
 
     let bound: Partial<SubjectFilterIR> = {};
-    const boundMatch = BOUND.exec(rest);
+    const keyword = readKeywordNarrowing(rest);
+    if (keyword !== null) {
+        rest = keyword.rest;
+        bound = { requireAbility: keyword.keyword };
+    }
+    const boundMatch = keyword === null ? BOUND.exec(rest) : null;
     if (boundMatch !== null) {
         rest = boundMatch[1]!;
         const n = Number(boundMatch[3]);
@@ -355,9 +386,11 @@ const SELF_OR_ANOTHER = /^(.+?) or (another .+)$/;
  * without "another" ("an Ally you control"), which is the same set exactly
  * when the source is itself one of them — a fact of the card's printed type
  * line the lowering checks (`lower.ts`, `selfOrAnotherRefusal`), never this
- * grammar. Only the type line may narrow the phrase: a token flag, a colour
- * or a power bound would narrow the OTHER half alone ("this creature or
- * another creature with power 4 or greater"), which no single filter says,
+ * grammar. A keyword narrows the OTHER half alone (CR 702.1d, an object
+ * "with [keyword ability]"): the head carries it with the source exempt from
+ * it (CR 201.5, the engine head's `orSelf`). Nothing else
+ * may narrow the phrase: a token flag, a colour or a power bound would narrow
+ * the other half alone too, and no head exempts the source from those yet,
  * so the phrase is refused.
  */
 export function readSelfOrAnotherSubject(
@@ -374,8 +407,8 @@ export function readSelfOrAnotherSubject(
               ? "any"
               : null;
     if (scope === null) return null;
-    const typeLineOnly = Object.keys(other.filter).every(
-        (k) => k === "types" || k === "subtypes"
+    const readable = Object.keys(other.filter).every(
+        (k) => k === "types" || k === "subtypes" || k === "requireAbility"
     );
-    return typeLineOnly ? { scope, filter: other.filter } : null;
+    return readable ? { scope, filter: other.filter } : null;
 }

@@ -341,6 +341,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         oracleText: ORACLE,
         scope: { head: "scope" },
         filter: { head: "filter" },
+        orSelf: { head: "orSelf" },
         oncePerEventBatch: { head: "oncePerEventBatch" },
         targetRequirement: TARGET,
         condition: CONDITION,
@@ -387,6 +388,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             zone: { descriptor: "zone" },
             filter: { head: "filter" },
+            orSelf: { head: "orSelf" },
             targetRequirement: TARGET,
             additionalTargetRequirements: {
                 descriptor: "additionalTargetRequirements",

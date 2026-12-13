@@ -5853,6 +5853,11 @@ export function emitPermanentEntered(
     const entered = findOnBattlefield(state, card.id)?.card;
     const manaValueOnEntry =
         entered !== undefined ? permanentManaValue(entered) : undefined;
+    // CR 603.10 + CR 613.1f — the keywords the entering permanent has
+    // immediately after the event, continuous effects applied: every entry
+    // path has run `applyExistingGrantsTo` (whose `syncLayer6` composes layer
+    // 6 over the new arrival) before this emit, as for the P/T above.
+    const keywordsOnEntry: readonly string[] = entered?.staticAbilities ?? [];
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {
@@ -5865,6 +5870,9 @@ export function emitPermanentEntered(
             // battlefield, read off the same instance as the snapshots above.
             ...(entered !== undefined && entered.subtypes.length > 0
                 ? { subtypes: entered.subtypes.slice() }
+                : {}),
+            ...(keywordsOnEntry.length > 0
+                ? { keywords: keywordsOnEntry.slice() }
                 : {}),
             ...(opts?.wasCast ? { wasCast: true } : {}),
             ...(opts?.wasPlayed ? { wasPlayed: true } : {}),
@@ -9363,6 +9371,10 @@ export function removePermanentTo(
                 // CR 603.10a (issue #3719) — the same subtype snapshot
                 // PERMANENT_LEFT carries, for subtype-filtered death triggers.
                 creatureSubtypes: lkiSubtypes,
+                // CR 603.10a — the keywords it died with (layer 6 applied).
+                ...(lkiKeywords.length > 0
+                    ? { creatureKeywords: lkiKeywords.slice() }
+                    : {}),
                 damagedBySources: snapshotDamagedBy,
                 creaturePower: snapshotPower,
                 creatureToughness: snapshotToughness,
@@ -9419,6 +9431,10 @@ export function removePermanentTo(
             cardId: lkiCardId,
             types: lkiTypes,
             subtypes: lkiSubtypes,
+            // CR 603.10a — the keywords it left with (layer 6 applied).
+            ...(lkiKeywords.length > 0
+                ? { keywords: lkiKeywords.slice() }
+                : {}),
             wasAura: lkiWasAura,
             // CR 603.10a / 702.79a — the counters it left with (Persist), to
             // any zone (issue #11428).
