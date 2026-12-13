@@ -43,3 +43,15 @@ export const wastewoodVerge = defineCard(() =>
         unlockedBy: ["Swamp", "Forest"],
     })
 );
+
+// hand-tail: {T}: Add {G}. Activate only if you control a Forest or an Island. (#11573)
+export const willowrushVerge = defineCard(() =>
+    makeVergeLand({
+        id: "758d93d5-3f66-4395-a928-000485396c87",
+        name: "Willowrush Verge",
+        rarity: "rare",
+        primary: "U",
+        secondary: "G",
+        unlockedBy: ["Forest", "Island"],
+    })
+);
