@@ -60,6 +60,12 @@ export interface DiedTriggerArgs {
      *  `excludeAbility`, "another creature you control with flying"),
      *  controller, power and toughness. */
     filter?: PermanentFilter;
+    /** CR 201.5 — "whenever THIS creature or another creature you control
+     *  with flying dies": the source's own death triggers whatever `filter`
+     *  says, because "this creature" refers to the object itself and the
+     *  narrowing describes only the OTHER creatures. Every other death is
+     *  still gated by `scope` and `filter`. */
+    orSelf?: boolean;
     /** CR 603.2c — "whenever ONE OR MORE ... die" (Ajani, Nacatl Pariah).
      *  A board wipe kills several creatures in one event, emitting one
      *  `CREATURE_DIED` per creature in the SAME `collectTriggers` batch; with
@@ -144,7 +150,9 @@ export function diedTrigger(args: DiedTriggerArgs): TriggeredAbility {
             };
             if (!matchesPermanentScope(args.scope, identity, self))
                 return false;
-            if (args.filter !== undefined) {
+            const ownDeath =
+                args.orSelf === true && event.creatureInstanceId === self.id;
+            if (args.filter !== undefined && !ownDeath) {
                 const subject: MatchablePermanent = {
                     id: event.creatureInstanceId,
                     types: event.creatureTypes,

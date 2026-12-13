@@ -22,6 +22,7 @@ import { describe, it, expect } from "vitest";
 import {
     beginApplyingStaticEffects,
     createTokenPermanents,
+    emitPermanentEntered,
     removePermanentTo,
     type GameState,
 } from "../state";
@@ -39,6 +40,7 @@ import {
 import {
     AURA_AFFECTS_HOST,
     type CardDefinition,
+    type EffectOp,
     type TokenSpec,
 } from "../../cards/types";
 
@@ -63,7 +65,7 @@ const GROUND_TOKEN: TokenSpec = {
     colors: ["W"],
 };
 
-const gain1 = [{ op: "gainLife" as const, player: "you" as const, amount: 1 }];
+const gain1: EffectOp[] = [{ op: "gainLife", player: "controller", amount: 1 }];
 
 /** "Whenever another creature you control with flying enters, gain 1." */
 const ENTER_FLYING_WATCHER = "test-11027-enter-flying-watcher";
@@ -248,6 +250,40 @@ registerTokenDefinition({
     toughness: 1,
 } satisfies CardDefinition);
 
+/** "Whenever this creature or another creature you control with flying
+ *  enters / dies, gain 1." — on a creature WITHOUT flying, so its own event
+ *  shows the source exempt from the keyword (CR 201.5). */
+const OR_SELF_WATCHER = "test-11027-or-self-watcher";
+registerTokenDefinition({
+    id: OR_SELF_WATCHER,
+    name: "Test Or Self Watcher",
+    rarity: "common",
+    manaCost: { W: 1 },
+    types: ["Creature"],
+    power: 1,
+    toughness: 1,
+    triggeredAbilities: [
+        enteredTrigger({
+            id: `${OR_SELF_WATCHER}-enters`,
+            oracleText:
+                "Whenever this creature or another creature you control with flying enters, you gain 1 life.",
+            scope: "yours",
+            filter: { types: "Creature", requireAbility: "flying" },
+            orSelf: true,
+            effects: gain1,
+        }),
+        diedTrigger({
+            id: `${OR_SELF_WATCHER}-dies`,
+            oracleText:
+                "Whenever this creature or another creature you control with flying dies, you gain 1 life.",
+            scope: "yours",
+            filter: { requireAbility: "flying" },
+            orSelf: true,
+            effects: gain1,
+        }),
+    ],
+} satisfies CardDefinition);
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** p1's battlefield holds `defIds` as `p1-<i>` (`attach` maps an Aura's index
@@ -403,5 +439,41 @@ describe("leaving snapshots keywords as last known information (CR 603.10a)", ()
         ]);
         removePermanentTo(state, "p1-2", "exile");
         expect(fired(state)).toBe(1);
+    });
+});
+
+describe('"this creature or another … with flying": the source is exempt from the keyword (CR 201.5)', () => {
+    it("the source's own entry fires though it has no flying", () => {
+        const state = boardWith([OR_SELF_WATCHER]);
+        emitPermanentEntered(state, state.players[0].battlefield[0]);
+        expect(fired(state)).toBe(1);
+    });
+
+    it("another creature without flying entering does NOT fire", () => {
+        const state = boardWith([OR_SELF_WATCHER]);
+        createTokenPermanents(state, GROUND_TOKEN, "p1", 1);
+        expect(fired(state)).toBe(0);
+    });
+
+    it("another creature with flying entering fires", () => {
+        const state = boardWith([OR_SELF_WATCHER]);
+        createTokenPermanents(state, FLYER_TOKEN, "p1", 1);
+        expect(fired(state)).toBe(1);
+    });
+
+    it("the source's own death fires though it had no flying", () => {
+        const state = boardWith([OR_SELF_WATCHER]);
+        removePermanentTo(state, "p1-0", "graveyard");
+        expect(fired(state)).toBe(1);
+    });
+
+    it("another creature without flying dying does NOT fire; one with flying does", () => {
+        const ground = boardWith([OR_SELF_WATCHER, GROUNDER]);
+        removePermanentTo(ground, "p1-1", "graveyard");
+        expect(fired(ground)).toBe(0);
+
+        const flyer = boardWith([OR_SELF_WATCHER, FLYER]);
+        removePermanentTo(flyer, "p1-1", "graveyard");
+        expect(fired(flyer)).toBe(1);
     });
 });

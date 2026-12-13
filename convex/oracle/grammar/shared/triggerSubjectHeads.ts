@@ -80,6 +80,13 @@ const TYPE_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
     "subtypes",
 ]);
 
+/** The type line and, CR 702.1d + CR 603.10a, the keywords the departure
+ *  event snapshots as last known information. */
+const DEPARTURE_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
+    ...TYPE_FIELDS,
+    "requireAbility",
+]);
+
 /** The filter without its creature type, when the event already is one. */
 function withoutCreatureType(filter: SubjectFilterIR): SubjectFilterIR {
     if (filter.types === undefined) return filter;
@@ -181,8 +188,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     SubjectVerb
 >([
     // CR 603.6a — the entering permanent, by its type line, token status
-    // (CR 111.1), power (CR 208.1) and mana value (CR 202.3), as
-    // `emitPermanentEntered` snapshots them.
+    // (CR 111.1), power (CR 208.1), mana value (CR 202.3) and keywords
+    // (CR 702.1d), as `emitPermanentEntered` snapshots them.
     [
         "enters",
         {
@@ -194,6 +201,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "powerAtMost",
                 "manaValueAtLeast",
                 "manaValueAtMost",
+                "requireAbility",
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: false,
@@ -216,8 +224,9 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
         },
     ],
     // CR 700.4 + CR 603.6c — "dies": the engine's event is `CREATURE_DIED`,
-    // which snapshots the creature's types, subtypes and power; the creature
-    // type is the event's own, so it is dropped from the filter.
+    // which snapshots the creature's types, subtypes, power and keywords
+    // (CR 603.10a); the creature type is the event's own, so it is dropped
+    // from the filter.
     [
         "dies",
         {
@@ -226,6 +235,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "subtypes",
                 "powerAtLeast",
                 "powerAtMost",
+                "requireAbility",
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: true,
@@ -244,11 +254,11 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
         },
     ],
     // CR 603.6c + CR 603.10a — any exit from the battlefield, read off the
-    // `PERMANENT_LEFT` snapshot (types and subtypes).
+    // `PERMANENT_LEFT` snapshot (types, subtypes and keywords).
     [
         "leaves the battlefield",
         {
-            fields: TYPE_FIELDS,
+            fields: DEPARTURE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => ({
@@ -263,7 +273,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     [
         "is put into a graveyard from the battlefield",
         {
-            fields: TYPE_FIELDS,
+            fields: DEPARTURE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => ({

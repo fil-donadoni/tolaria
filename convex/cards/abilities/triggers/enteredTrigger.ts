@@ -61,6 +61,12 @@ export interface EnteredTriggerArgs {
      *  types, subtypes, keywords (`requireAbility` / `excludeAbility`), P/T,
      *  mana value, token-ness, tapped status and the controller relation. */
     filter?: PermanentFilter;
+    /** CR 201.5 — "whenever THIS creature or another creature you control
+     *  with flying enters": the source's own entry triggers whatever `filter`
+     *  says, because "this creature" refers to the object itself and the
+     *  narrowing describes only the OTHER permanents. Every other entrant is
+     *  still gated by `scope` and `filter`. */
+    orSelf?: boolean;
     /** CR 603.3d (issue #1193) — announcement-time target requirement for a
      *  TARGETED ETB trigger (Fury's "deals 4 damage divided among target
      *  creatures/planeswalkers", Subtlety's "target creature or planeswalker
@@ -250,7 +256,9 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
             };
             if (!matchesPermanentScope(args.scope, identity, self))
                 return false;
-            if (args.filter !== undefined) {
+            const ownEntry =
+                args.orSelf === true && event.instanceId === self.id;
+            if (args.filter !== undefined && !ownEntry) {
                 const subject: MatchablePermanent = {
                     id: event.instanceId,
                     types: event.types,
