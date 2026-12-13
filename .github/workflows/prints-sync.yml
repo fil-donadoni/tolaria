@@ -1,0 +1,70 @@
+# prints-sync — keeps production's Card Prints tables in step with Scryfall
+# and with the released definition set (issue #12432, ADR 0191 § 4; the
+# tables: ADR 0140).
+#
+# It used to be the last step of the Vercel build (`prints:sync:deploy
+# --if-stale`), which downloaded the full Scryfall bulk on a two-core build
+# machine on every release whose definition set moved, to upsert a handful of
+# rows. It runs here instead, once a day on a GitHub-hosted runner, and on a
+# dispatch (`gh workflow run prints-sync.yml`) after a release that should not
+# wait for the night.
+#
+# What it syncs is what production serves: the RELEASE branch's tree
+# (`branches.release` in tolaria.config.json), never the base's, whose cards
+# production may not have yet. No `--if-stale`: the run always builds the rows
+# and reports their count, and the incremental write (issue #10901) upserts
+# only the buckets whose digest moved — new Scryfall printings of a card
+# included, which the definition-set digest alone never saw.
+#
+# Secret: CONVEX_DEPLOY_KEY — production's deploy key, the one the Vercel
+# build holds (ADR 0139 § Secrets). A missing key fails the run: the script
+# refuses `--deploy` without one, never writing anywhere else.
+name: prints-sync
+
+on:
+    schedule:
+        # 03:17 UTC, outside the release window.
+        - cron: "17 3 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: prints-sync
+    cancel-in-progress: false
+
+jobs:
+    sync:
+        name: prints:sync on production
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            # Toolchain only: the tree is bootstrapped AFTER the switch to the
+            # release branch, from that branch's lockfile and card index.
+            - uses: ./.github/actions/job-setup
+              with:
+                  bootstrap: toolchain
+            - name: Check out the release branch
+              shell: bash
+              run: git checkout --detach "origin/$(jq -r .branches.release tolaria.config.json)"
+            - name: worktree:init
+              shell: bash
+              run: bun run worktree:init
+            - name: prints:sync
+              shell: bash
+              env:
+                  CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+              run: |
+                  set -o pipefail
+                  log="$RUNNER_TEMP/prints-sync.log"
+                  bun run prints:sync:deploy 2>&1 | tee "$log"
+                  {
+                      echo "### prints:sync on $(git rev-parse --short HEAD)"
+                      echo
+                      grep -E '^prints-sync: scanned|^SYNC' "$log" | sed 's/^/- /'
+                  } >>"$GITHUB_STEP_SUMMARY"

@@ -16,6 +16,8 @@ import { dirname, join } from "node:path";
 import { readFileSync } from "node:fs";
 import {
     DEPLOY_KEY_ENV_VARS,
+    presetSeedOwed,
+    presetSetDigest,
     resolveSeedTarget,
     seedPresetArgv,
 } from "../lib/seed-preset-run";
@@ -159,5 +161,102 @@ describe("the hosting build seeds the presets (issue #3499)", () => {
         ) as { scripts: Record<string, string> };
         expect(pkg.scripts["seed:preset:deploy"]).toContain("--deploy");
         expect(pkg.scripts["seed:preset:deploy"]).toContain("--all");
+        // Issue #12432: a deploy with no preset change runs no seed mutation.
+        expect(pkg.scripts["seed:preset:deploy"]).toContain("--if-changed");
+    });
+});
+
+describe("the hosting build does only what a deploy needs (issue #12432, ADR 0191 § 4)", () => {
+    const build = (
+        JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")) as {
+            buildCommand: string;
+        }
+    ).buildCommand;
+    const pkg = JSON.parse(
+        readFileSync(join(ROOT, "package.json"), "utf8")
+    ) as { scripts: Record<string, string> };
+
+    it("bundles without type-checking — the gate already ran tsc", () => {
+        const bundle = /--cmd '([^']+)'/.exec(build)?.[1] ?? "";
+        expect(bundle).toBe("bun run build:deploy");
+        expect(pkg.scripts["build:deploy"]).toContain("vite build");
+        expect(pkg.scripts["build:deploy"]).not.toMatch(/\btsc\b/);
+        // `convex deploy` type-checks `convex/` itself unless told not to.
+        expect(build).toMatch(/convex deploy --typecheck disable/);
+    });
+
+    it("leaves prints:sync to the scheduled workflow", () => {
+        expect(build).not.toContain("prints:sync");
+        const workflow = readFileSync(
+            join(ROOT, ".github/workflows/prints-sync.yml"),
+            "utf8"
+        );
+        expect(workflow).toMatch(/schedule:/);
+        expect(workflow).toContain("bun run prints:sync:deploy");
+    });
+});
+
+describe("presetSeedOwed — seed only when a preset changed (issue #12432)", () => {
+    const other: PresetPayload = { ...PAYLOAD, name: "Goblins" };
+    const set = [
+        { slug: "psychatog", payload: PAYLOAD },
+        { slug: "goblins", payload: other },
+    ];
+    const digest = presetSetDigest(set);
+
+    it("owes no seed when the recorded digest matches the set", () => {
+        expect(presetSeedOwed(digest, presetSetDigest(set))).toBe(false);
+    });
+
+    it("owes a seed when a list's payload changed", () => {
+        const changed = presetSetDigest([
+            { slug: "psychatog", payload: { ...PAYLOAD, colors: ["U"] } },
+            { slug: "goblins", payload: other },
+        ]);
+        expect(presetSeedOwed(digest, changed)).toBe(true);
+    });
+
+    it("owes a seed when a list joined or left the set", () => {
+        expect(presetSeedOwed(digest, presetSetDigest(set.slice(0, 1)))).toBe(
+            true
+        );
+    });
+
+    it("owes a seed when nothing was recorded or the read failed", () => {
+        expect(presetSeedOwed(null, digest)).toBe(true);
+        expect(presetSeedOwed(undefined, digest)).toBe(true);
+    });
+
+    it("does not depend on sweep order or on key order", () => {
+        const reordered = presetSetDigest([
+            {
+                slug: "goblins",
+                payload: {
+                    sideboard: [],
+                    cards: [],
+                    colors: other.colors,
+                    description: other.description,
+                    format: other.format,
+                    name: other.name,
+                },
+            },
+            { slug: "psychatog", payload: PAYLOAD },
+        ]);
+        expect(reordered).toBe(digest);
+    });
+});
+
+describe("parseArgs --if-changed (issue #12432)", () => {
+    it("is a sweep flag", () => {
+        expect(parseArgs(["--all", "--deploy", "--if-changed"]).ifChanged).toBe(
+            true
+        );
+        expect(parseArgs(["--all"]).ifChanged).toBe(false);
+    });
+
+    it("refuses a single slug — the digest covers the whole set", () => {
+        expect(() => parseArgs(["psychatog", "--if-changed"])).toThrow(
+            /needs --all/
+        );
     });
 });

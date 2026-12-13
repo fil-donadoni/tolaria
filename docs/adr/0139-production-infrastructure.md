@@ -6,7 +6,8 @@ accepted — drafted from the repo and completed by the owner 2026-09-18
 (issue #3847, under the roadmap map issue #3846). Records infrastructure that
 already exists; the one new decision is the upgrade rule (§ 5). ADR 0116
 (release gate) and ADR 0128 (Verdict Store) stand and are referenced, not
-restated.
+restated. Amended 2026-12-13 (Amendment I, issue #12432, ADR 0191 § 4): the
+build drops `tsc` and `prints:sync`, and seeds presets only when they changed.
 
 ## Context
 
@@ -189,3 +190,20 @@ spans a month, 0.1% of the 5M cap; at 100 vs-Bot games a day about 225,000,
 - **Deploy Convex from `bun run release`.** Rejected (status quo kept): it
   would put `CONVEX_DEPLOY_KEY` on a dev machine and split the release into two
   deploys that can disagree.
+
+## Amendment I (issue #12432, ADR 0191 § 4) — the build does only what a deploy needs
+
+§ 2's `buildCommand` is now `convex codegen` → `convex deploy --typecheck
+disable --cmd 'bun run build:deploy'` (`catalogue:ensure` + `vite build`, no
+`tsc`: the gate type-checked the tree) → `bun run seed:preset:deploy`, which
+writes only when the digest of the preset set differs from the one the last
+sweep recorded on the deployment (`presetSeedState`). `prints:sync` left the
+build for the `prints-sync` workflow (daily, GitHub-hosted, the release
+branch's tree).
+
+So § 2's "`CONVEX_DEPLOY_KEY` lives only in Vercel's build environment" now
+has one exception, and § 3's table one more row: the same key is the
+`CONVEX_DEPLOY_KEY` GitHub Actions secret, read only by
+`.github/workflows/prints-sync.yml` on a GitHub-hosted runner. Still no dev
+machine holds it. The Consequences' "a failed `seed:preset:deploy` fails the
+whole deploy" stands, for a deploy whose preset set changed.

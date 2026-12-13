@@ -29,12 +29,14 @@
  *   --if-stale    skip (before the Scryfall download) when both tables have
  *                 rows AND the last successful sync recorded the CURRENT
  *                 definition-set digest (issue #7690). `bun run
- *                 prints:ensure`, the hosting build and `post-merge` use it,
+ *                 prints:ensure` and `post-merge` use it,
  *                 so a landed card gets its Token Prints and a fresh
  *                 deployment costs one query.
  *   --deploy      write to the deployment CONVEX_DEPLOY_KEY selects instead
- *                 of the local one (`bun run prints:sync:deploy`, chained
- *                 after `convex deploy` in `vercel.json`).
+ *                 of the local one (`bun run prints:sync:deploy`, run by
+ *                 the scheduled `.github/workflows/prints-sync.yml` on
+ *                 the release branch's tree — issue #12432; it left the
+ *                 Vercel build, ADR 0191 § 4).
  *   --prod        write to the production deployment through the Convex CLI
  *                 login (`seed:preset --prod`'s target) — the by-hand repair.
  *   --warn-only   a failure prints loudly and exits 0, for chains a red exit

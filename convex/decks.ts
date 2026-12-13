@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { assertIsAdmin } from "./auth";
 import { loadBanlistOverrides } from "./banlists";
@@ -574,12 +574,13 @@ export const migrateDefinitionIds = internalMutation({
  * and every external reference keys off it), which is exactly why it is the
  * lookup key rather than part of the patch.
  *
- * Since issue #3499 this overwrite is also the PRODUCTION contract, on every
- * deploy: `bun run seed:preset:deploy` is chained after `convex deploy` in the
- * hosting build command, so the canonical file wins on the canonical metagame
- * slugs each time the site ships. Deliberate, and it has a price stated rather
- * than discovered — an Admin edit to one of THOSE slugs does not survive the
- * next deploy, and curating such a list means editing
+ * Since issue #3499 this overwrite is also the PRODUCTION contract: `bun run
+ * seed:preset:deploy` is chained after `convex deploy` in the hosting build
+ * command, so the canonical file wins on the canonical metagame slugs each
+ * time a deploy changes the preset set (issue #12432: an unchanged set is not
+ * re-written). Deliberate, and it has a price stated rather than discovered —
+ * an Admin edit to one of THOSE slugs does not survive the next preset
+ * change, and curating such a list means editing
  * `data/premodern-metagame-decks.json`. A slug the canonical file does not name is
  * never touched, so Admin-authored presets are unaffected.
  */
@@ -677,5 +678,36 @@ export const seedPresetDirect = internalMutation({
         }
         await ctx.db.insert("presetDecks", decision.row);
         return { action: "insert" as const, slug: row.slug };
+    },
+});
+
+/**
+ * The Preset Deck set digest the last deploy-time sweep recorded (issue
+ * #12432, ADR 0191 § 4), or `null` when no sweep ever recorded one.
+ * `seed:preset --if-changed` reads it once per deploy and skips the sweep when
+ * it matches the digest of the set the build's checkout yields
+ * (`scripts/lib/seed-preset-run.ts` § `presetSeedOwed`). One document read.
+ */
+export const presetSeedDigest = internalQuery({
+    args: {},
+    returns: v.union(v.string(), v.null()),
+    handler: async (ctx) =>
+        (await ctx.db.query("presetSeedState").first())?.digest ?? null,
+});
+
+/**
+ * Record the digest of the Preset Deck set a sweep just wrote (issue #12432)
+ * — the last call of a `seed:preset --all --if-changed` run with no failed
+ * write. One row, patched in place.
+ */
+export const recordPresetSeed = internalMutation({
+    args: { digest: v.string() },
+    returns: v.null(),
+    handler: async (ctx, { digest }) => {
+        const row = { digest, seededAt: Date.now() };
+        const existing = await ctx.db.query("presetSeedState").first();
+        if (existing) await ctx.db.patch(existing._id, row);
+        else await ctx.db.insert("presetSeedState", row);
+        return null;
     },
 });

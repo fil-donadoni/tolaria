@@ -234,11 +234,38 @@ production deploy.
 `bun run health:status` shows the last verdict at any time. `bun run health`
 runs the same gate by hand (`--branch=<name>` picks the tip).
 
+### The production build
+
+The push of the release branch starts Vercel's build, whose `buildCommand`
+(`vercel.json`) does only what a deploy needs (issue #12432, ADR 0191 § 4):
+
+1. `convex codegen --typecheck disable`.
+2. `convex deploy --typecheck disable --cmd 'bun run build:deploy'` — pushes
+   the Convex functions and schema, then bundles the SPA against the
+   production URL. `build:deploy` is `catalogue:ensure` + `vite build`: no
+   `tsc`, on `convex/` or on the app, because the gate type-checked the same
+   tree before it landed. `bun run build` (with `tsc -b`) stays the local
+   command.
+3. `bun run seed:preset:deploy` (`--all --deploy --if-changed`) — digests the
+   set of Preset Decks the sweep would write (slug + payload, after every
+   offline check) and reads the digest the last sweep recorded on the
+   deployment (`decks:presetSeedDigest`, the one-row `presetSeedState`
+   table). Equal: `preset set unchanged … no seed mutation`, and the step ends.
+   Different, absent or unreadable: the sweep writes every seedable list, then
+   records the new digest (`decks:recordPresetSeed`) — only when no write
+   failed, so a half-written set is swept again on the next deploy. What the
+   digest cannot see is a change on the deployment's side (its live banlist,
+   an Admin edit to a canonical slug): `bun run seed:preset:prod` sweeps by
+   hand.
+
+`prints:sync` is no longer part of the build: the
+[`prints-sync`](github-pipeline.md#prints-sync) workflow runs it.
+
 ### Card Prints tables: where `prints:sync` runs (issue #5414, issue #7690)
 
 Token art resolves from the `cardPrints` and `definitionTokenPrints` tables
 (ADR 0140 §4); a card with no rows there renders its tokens as the
-placeholder, with no error. Every automatic run uses `--if-stale`: it skips
+placeholder, with no error. Every automatic LOCAL run uses `--if-stale`: it skips
 only when both tables have rows AND the `printsSyncState` row holds the digest
 of the CURRENT definition set (`data/card-index.json` Card IDs + rarity
 overrides). A landed card changes the digest, so the next run syncs. (Before
@@ -260,12 +287,16 @@ through `bun scripts/prints-sync.ts`:
   `prints-sync --if-stale --warn-only` after fast-forwarding the primary,
   before seeding preset scenarios, so a new card's scenario opens with its
   token art.
-- **Production**: the push of the release branch triggers the hosting build,
-  whose `buildCommand` in `vercel.json` ends with `bun run prints:sync:deploy`
-  (`--deploy --if-stale --warn-only`) right after `convex deploy`, so the
-  functions it calls exist. `--deploy` writes to the deployment
-  `CONVEX_DEPLOY_KEY` selects; with no key it is an error, never a local
-  write. Failure is loud in the build log but does not red the deploy.
+- **Production**: the [`prints-sync`](github-pipeline.md#prints-sync)
+  workflow, daily at 03:17 UTC and on a dispatch, on a GitHub-hosted runner
+  (issue #12432, ADR 0191 § 4). It checks out the release branch and runs
+  `bun run prints:sync:deploy` (`--deploy`, no `--if-stale`), so every run
+  reports its row counts in the run summary and picks up new Scryfall
+  printings too. `--deploy` writes to the deployment `CONVEX_DEPLOY_KEY`
+  selects (a repository secret); with no key it is an error, never a local
+  write, and a failure reds the run. A card released today gets its Token
+  Prints at the next run — dispatch the workflow to have them sooner. Until
+  issue #12432 this step ended the Vercel build.
 - **By hand**: `bun run prints:sync` (local) or
   `bun scripts/prints-sync.ts --prod` (production through your Convex CLI
   login; refuses when a deploy key is in the shell). Both skip the

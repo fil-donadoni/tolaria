@@ -209,6 +209,7 @@ describe("seed:preset argument parsing (issue #3254)", () => {
             slug: "oath-ponza",
             all: false,
             dryRun: false,
+            ifChanged: false,
             target: "local",
         });
     });
@@ -218,6 +219,7 @@ describe("seed:preset argument parsing (issue #3254)", () => {
             slug: "",
             all: true,
             dryRun: false,
+            ifChanged: false,
             target: "local",
         });
     });

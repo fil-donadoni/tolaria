@@ -16,8 +16,9 @@
  * `oracle:report --decks` prints, never a second one — and every name resolves
  * in the card registry. The sweep is what publishes: `post-merge` runs it
  * locally after a landing that may move a card's state, the hosting build runs
- * it on production after every release, so a list goes live on the first
- * sweep after its last card lands, with nobody remembering to.
+ * it on production after every release whose preset set changed (`--if-changed`,
+ * issue #12432), so a list goes live on the first release after its last card
+ * lands, with nobody remembering to.
  *
  * Why this exists: Preset Decks are rows in the `presetDecks` table (ADR 0033
  * / PRD #466), and the only writer was `createPreset`, driven by a human in
@@ -61,7 +62,8 @@
  * login. Run `-- --dry-run` first. It is never chained into anything, because
  * a production write is the owner's act.
  *
- * **The canonical file wins on every deploy.** `seedPresetDirect` is
+ * **The canonical file wins on every deploy that changes the set.**
+ * `seedPresetDirect` is
  * upsert-by-slug and deliberately overwriting (`convex/decks.ts` §
  * `presetSeedDecision`), and the sweep uses it unchanged: after a deploy every
  * seedable metagame row MATCHES `data/premodern-metagame-decks.json`. The
@@ -109,8 +111,12 @@ import {
     type BanlistOverride,
     type FormatId,
 } from "../convex/formats";
-import { buildPresetPayload } from "./lib/preset-deck-seed";
+import { buildPresetPayload, type PresetPayload } from "./lib/preset-deck-seed";
 import {
+    presetSeedOwed,
+    presetSetDigest,
+    readPresetSeedDigest,
+    recordPresetSeedDigest,
     resolveSeedTarget,
     seedPreset,
     type SeedTarget,
@@ -308,6 +314,9 @@ export interface SeedPresetArgs {
     /** Sweep every list in the canonical file (issue #3254). */
     all: boolean;
     dryRun: boolean;
+    /** Skip the sweep when the set it would write matches the digest the
+     *  deployment recorded after the last one (issue #12432). `--all` only. */
+    ifChanged: boolean;
     /** Which deployment the write goes to — `--deploy` picks the one the
      *  deploy environment's key selects (issue #3499), `--prod` the linked
      *  project's production under the CLI login (issue #7341). */
@@ -325,7 +334,13 @@ export function parseArgs(argv: string[]): SeedPresetArgs {
     }
     if (!all && !slug) {
         throw new Error(
-            "usage: bun run seed:preset <slug|--all> [--dry-run] [--deploy|--prod]"
+            "usage: bun run seed:preset <slug|--all [--if-changed]> [--dry-run] [--deploy|--prod]"
+        );
+    }
+    const ifChanged = argv.includes("--if-changed");
+    if (ifChanged && !all) {
+        throw new Error(
+            "--if-changed needs --all — it compares the whole set the sweep would write"
         );
     }
     const deploy = argv.includes("--deploy");
@@ -339,6 +354,7 @@ export function parseArgs(argv: string[]): SeedPresetArgs {
         slug,
         all,
         dryRun: argv.includes("--dry-run"),
+        ifChanged,
         target: deploy ? "deployment" : prod ? "production" : "local",
     };
 }
@@ -390,31 +406,30 @@ export function writeRefusalRow(
           };
 }
 
-/** Builds the payload for one deck and, unless `dryRun`, writes it. Shared by
- *  both entry points so "what counts as seedable" has ONE definition: all 75
- *  copies playable (`isFullyPlayable`), the card registry resolving every
- *  name, and the offline legality check inside `buildPresetPayload`. */
-export function seedOne(
-    sourced: SourcedDeck,
-    dryRun: boolean,
-    target: SeedTarget = "local"
-): SweepRow {
+/** What one list comes to before any write: the payload the deployment
+ *  would get, or the `blocked` row saying why there is none. */
+export type PresetPlan =
+    | { readonly payload: PresetPayload; readonly blocked?: undefined }
+    | { readonly blocked: SweepRow; readonly payload?: undefined };
+
+/** Builds the payload for one deck, writing nothing. The ONE definition of
+ *  "what counts as seedable", shared by both entry points and by the
+ *  `--if-changed` digest: all 75 copies playable (`isFullyPlayable`), the
+ *  card registry resolving every name, and the offline legality check inside
+ *  `buildPresetPayload`. */
+export function planOne(sourced: SourcedDeck): PresetPlan {
+    const blocked = (problems: string[]): PresetPlan => ({
+        blocked: {
+            slug: sourced.deck.slug,
+            name: sourced.deck.name,
+            state: "blocked",
+            problems,
+        },
+    });
     const { deck, source, playability } = sourced;
-    if (sourced.refusal !== undefined) {
-        return {
-            slug: deck.slug,
-            name: deck.name,
-            state: "blocked",
-            problems: [sourced.refusal],
-        };
-    }
+    if (sourced.refusal !== undefined) return blocked([sourced.refusal]);
     if (!isFullyPlayable(playability)) {
-        return {
-            slug: deck.slug,
-            name: deck.name,
-            state: "blocked",
-            problems: playabilityProblems(playability),
-        };
+        return blocked(playabilityProblems(playability));
     }
     const { payload, problems } = buildPresetPayload(
         deck,
@@ -423,18 +438,21 @@ export function seedOne(
         resolveListName,
         seedBanlist(source.format)
     );
-    if (!payload) {
-        return {
-            slug: deck.slug,
-            name: deck.name,
-            state: "blocked",
-            problems,
-        };
-    }
+    return payload ? { payload } : blocked(problems);
+}
+
+/** Writes one planned list unless `dryRun`. */
+export function writePlanned(
+    deck: { slug: string; name: string },
+    plan: PresetPlan,
+    dryRun: boolean,
+    target: SeedTarget = "local"
+): SweepRow {
+    if (plan.blocked) return plan.blocked;
     if (dryRun) {
         return { slug: deck.slug, name: deck.name, state: "seedable" };
     }
-    const res = seedPreset(deck.slug, payload, target);
+    const res = seedPreset(deck.slug, plan.payload, target);
     if (res.error) return writeRefusalRow(deck, res.error);
     return {
         slug: deck.slug,
@@ -442,6 +460,16 @@ export function seedOne(
         state: "seedable",
         action: res.action,
     };
+}
+
+/** Plans one deck and, unless `dryRun`, writes it (`planOne` +
+ *  `writePlanned`). */
+export function seedOne(
+    sourced: SourcedDeck,
+    dryRun: boolean,
+    target: SeedTarget = "local"
+): SweepRow {
+    return writePlanned(sourced.deck, planOne(sourced), dryRun, target);
 }
 
 function main(): void {
@@ -478,7 +506,7 @@ function main(): void {
         }
         console.log(
             `${DIM}--deploy: writing to the deployment CONVEX_DEPLOY_KEY selects` +
-                ` (canonical file wins on every deploy)${RESET}`
+                ` (canonical file wins when the preset set changed)${RESET}`
         );
     }
 
@@ -497,7 +525,34 @@ function main(): void {
     }
 
     if (args.all) {
-        const rows = decks.map((d) => seedOne(d, args.dryRun, args.target));
+        const plans = decks.map((d) => ({ deck: d.deck, plan: planOne(d) }));
+        // Issue #12432 (ADR 0191 § 4): a deploy that changed no preset runs no
+        // seed mutation. The digest covers exactly what the sweep would write.
+        const digest = presetSetDigest(
+            plans.flatMap(({ deck, plan }) =>
+                plan.payload ? [{ slug: deck.slug, payload: plan.payload }] : []
+            )
+        );
+        if (args.ifChanged && !args.dryRun) {
+            const stored = readPresetSeedDigest(args.target);
+            if (stored.error !== undefined) {
+                console.warn(
+                    `${DIM}seed:preset --if-changed: could not read the recorded digest (${stored.error}) — sweeping${RESET}`
+                );
+            }
+            if (!presetSeedOwed(stored.digest, digest)) {
+                console.log(
+                    `seed:preset: preset set unchanged since the last sweep (digest ${digest.slice(0, 12)}) — no seed mutation`
+                );
+                return;
+            }
+            console.log(
+                `${DIM}seed:preset: preset set changed (recorded ${stored.digest?.slice(0, 12) ?? "none"}, now ${digest.slice(0, 12)}) — sweeping${RESET}`
+            );
+        }
+        const rows = plans.map(({ deck, plan }) =>
+            writePlanned(deck, plan, args.dryRun, args.target)
+        );
         for (const row of rows) {
             if (row.state === "blocked") continue;
             const verb = args.dryRun
@@ -536,6 +591,21 @@ function main(): void {
         // could not read blocks only itself. Only a deck that was seedable
         // and could not be written is a failure.
         if (failed > 0) process.exit(1);
+        // Recorded only after a sweep with no failed write: a half-written
+        // set stays owed and the next deploy repeats it. A failed record is
+        // loud and harmless — the next deploy sweeps again.
+        if (args.ifChanged && !args.dryRun) {
+            const recorded = recordPresetSeedDigest(args.target, digest);
+            if (recorded.error !== undefined) {
+                console.warn(
+                    `${RED}seed:preset --if-changed: digest not recorded (${recorded.error}) — the next deploy sweeps again${RESET}`
+                );
+            } else {
+                console.log(
+                    `${DIM}seed:preset: recorded digest ${digest.slice(0, 12)}${RESET}`
+                );
+            }
+        }
         return;
     }
 

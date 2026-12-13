@@ -384,6 +384,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`health-fix`](#health-fix)               | dispatch (`sha`, `host`) — from `health` or itself                                     | `[self-hosted, pass, host:<machine>]`           | one rung of the RED ladder: a fixer attempt, the revert of the culprit, or the stop                      |
 | [`corpus-repin`](#corpus-repin)           | Sunday 22:00 UTC, dispatch (`dry_run`)                                                 | `[self-hosted, maint]`                          | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR             |
 | [`bot-costs-refresh`](#bot-costs-refresh) | daily 04:30 UTC, dispatch                                                              | `[self-hosted, maint, host:macbook]`            | re-derives the bot test cost table from health's walls; a data PR only when a row changed                |
+| [`prints-sync`](#prints-sync)             | daily 03:17 UTC, dispatch                                                              | GitHub-hosted `ubuntu-24.04`                    | production's Card Prints tables match the release branch's definition set and Scryfall                   |
 | [`ui-batch`](#ui-batch)                   | every 30 min, dispatch                                                                 | GitHub-hosted probe, then `[self-hosted, lane]` | one `check:ui` batch walk of every `ui-owed` PR; lands, fails or holds each                              |
 | [`blade-census`](#blade-census)           | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)                | GitHub-hosted `ubuntu-24.04`, 16 slices         | one arm of a Bot flip census, off the owner's machines — a report, never a gate                          |
 | [`blade-robustness`](#blade-robustness)   | `pull_request` (opened, synchronize, reopened)                                         | GitHub-hosted `ubuntu-24.04`, plan + 8 parts    | the robustness audit on a Bot diff before landing — a queue condition (`check-success=blade-robustness`) |
@@ -1214,7 +1215,8 @@ sha already proven behind the tip (issue #12398, `quality-gates.md`).
 
 **Complete = production serves it** (issue #11476). After the push the job
 waits for Vercel's `Vercel` commit status on the pushed sha (Vercel builds the
-release branch: `convex deploy`, `bun run build`, the seeds — ~15 minutes):
+release branch: `convex deploy`, `bun run build:deploy`, the preset seed when a
+preset changed — see [The production build](land-and-release.md#the-production-build)):
 `success` prints `release: complete — production serves <sha>`; `failure` /
 `error`, or no terminal state in 30 minutes, is a red run naming the deploy
 URL. The branch has moved by then; only the deploy is owed. **A retry repeats
@@ -1811,6 +1813,20 @@ bot:costs:refresh`, on the MacBook's `maint` runner — health writes its
 per-file walls to the primary checkout of the machine it gates on. It stops,
 green, when a `chore/bot-costs-refresh-*` PR is open or no row changed;
 otherwise it commits the table, opens the PR and runs `land:ready`.
+
+### prints-sync
+
+`.github/workflows/prints-sync.yml` (issue #12432, ADR 0191 § 4): the
+production [`prints:sync`](land-and-release.md#card-prints-tables-where-printssync-runs-issue-5414-issue-7690),
+once a day and on a dispatch (`gh workflow run prints-sync.yml`), on a free
+GitHub-hosted runner. It checks out the release branch (`branches.release`),
+bootstraps that tree and runs `bun run prints:sync:deploy` with the
+`CONVEX_DEPLOY_KEY` repository secret (production's deploy key, the one the
+Vercel build holds). No `--if-stale`: every run downloads the Scryfall bulk,
+upserts only the buckets whose digest moved, and writes its row counts
+(`scanned … matched …`, one `SYNC —` line per table) to the run summary. A
+missing key or a failed batch reds the run. Before this workflow the sync was
+the last step of the Vercel build.
 
 ### blade-census
 
