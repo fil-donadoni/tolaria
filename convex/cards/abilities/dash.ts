@@ -27,9 +27,11 @@
 // 702.74a's `evoked` marker already survive the stack→battlefield transition.
 //
 // This file is only the SECOND half: a Trigger Descriptor a card adds to its
-// own `triggerDescriptors` ALONGSIDE its real ETB effect(s) — CR 702.109a is
-// explicitly one triggered ability with two clauses (haste grant + delayed
-// return), both DSL Ops already shipped and exercised elsewhere: `grantAbility`
+// own `triggerDescriptors` ALONGSIDE its real ETB effect(s). The printed CR
+// 702.109a words that half as a static haste ability plus a delayed return
+// the spell sets up; the engine models it as ONE entered trigger with two
+// clauses (haste grant + delayed return), both DSL Ops already shipped and
+// exercised elsewhere: `grantAbility`
 // (CR 611.2a / 613.1f, issue #843) and `delayedTrigger` (CR 603.7, ADR 0048,
 // issue #838). The "if its dash cost was paid" clause is checked once, as the
 // trigger would go on the stack, and not again on resolution — `dashed` cannot

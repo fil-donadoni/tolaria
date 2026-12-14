@@ -30,7 +30,8 @@ export const soulGuideLantern = defineCard(() => ({
             id: "soul-guide-lantern-etb-exile",
             oracleText:
                 "When this artifact enters, exile target card from a graveyard.",
-            head: { kind: "entered", scope: "self" }, // CR 603.3d — target chosen when the trigger goes on the stack.
+            head: { kind: "entered", scope: "self" },
+            // CR 603.3d — target chosen when the trigger goes on the stack.
             targetRequirement: {
                 type: "card",
                 count: 1,

@@ -229,9 +229,9 @@ export const urzasSaga = defineCard(() => ({
 // Weapon stub) — Living weapon on the biggest possible statline.
 //
 //  - Living weapon (CR 702.92a) — the bare keyword, expanded into the
-//    shared self-ETB trigger (createToken Germ + `attach`, ADR 0065). The Germ arrives as a
-//    0/0 and is immediately a 5/5 indestructible first-striker, which is the
-//    whole point of the card.
+//    shared self-ETB trigger (createToken Germ + `attach`, ADR 0065). The
+//    Germ arrives as a 0/0 and is immediately a 5/5 indestructible
+//    first-striker, which is the whole point of the card.
 //  - "Indestructible" on the line by itself is the EQUIPMENT's own printed
 //    keyword (CR 702.12), not a grant — hence `staticAbilities`, separate
 //    from the `keyword-grant` that hands indestructible to the host.

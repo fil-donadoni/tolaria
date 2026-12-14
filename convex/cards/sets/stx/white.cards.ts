@@ -93,7 +93,8 @@ export const eliteSpellbinder = defineCard(() => ({
             id: "elite-spellbinder-etb",
             oracleText:
                 "When this creature enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
-            head: { kind: "entered", scope: "self" }, // CR 603.3d — "target opponent" is a REAL target announced as the
+            head: { kind: "entered", scope: "self" },
+            // CR 603.3d — "target opponent" is a REAL target announced as the
             // trigger goes on the stack, never a relative `EffectPlayerRef`:
             // only a declared `targetRequirement` reaches the player-target
             // legality gate (protection from everything, shroud — CR 702.16b /

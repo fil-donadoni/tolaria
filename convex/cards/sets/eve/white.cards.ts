@@ -43,7 +43,8 @@ export const flickerwisp = defineCard(() => ({
             id: "flickerwisp-etb",
             oracleText:
                 "When this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
-            head: { kind: "entered", scope: "self" }, // CR 603.3d — "another target permanent": a real target chosen when
+            head: { kind: "entered", scope: "self" },
+            // CR 603.3d — "another target permanent": a real target chosen when
             // the trigger is put on the stack (not a resolution-time choice),
             // so it is subject to hexproof / protection / ward and fires
             // "becomes the target" triggers. `type: PERMANENT_TYPES` = any

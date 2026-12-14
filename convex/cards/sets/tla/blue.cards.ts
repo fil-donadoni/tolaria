@@ -105,7 +105,8 @@ export const wanShiTongAllKnowing = defineCard(() => ({
             id: "wan-shi-tong-all-knowing-etb-tuck",
             oracleText:
                 "When Wan Shi Tong enters, target nonland permanent's owner puts it into their library second from the top or on the bottom.",
-            head: { kind: "entered", scope: "self" }, // CR 115.1c — "target nonland permanent" (any controller's).
+            head: { kind: "entered", scope: "self" },
+            // CR 115.1d — "target nonland permanent" (any controller's).
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 excludeTypes: "Land",

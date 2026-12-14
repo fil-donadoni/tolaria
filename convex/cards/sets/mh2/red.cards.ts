@@ -176,7 +176,7 @@ export const ragavanNimblePilferer = defineCard(() => ({
             id: "ragavan-combat-damage",
             oracleText:
                 "Whenever Ragavan, Nimble Pilferer deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.",
-            // CR 510.1 — combat damage dealt by this creature to a player.
+            // CR 510.2 — combat damage dealt by this creature to a player.
             head: { kind: "combat-damage-to-player" },
             resolve: (ctx, event) => {
                 if (event.type !== "DAMAGE_DEALT") return;
