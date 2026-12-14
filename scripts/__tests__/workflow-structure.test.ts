@@ -958,22 +958,24 @@ describe("workflow structure guard", () => {
             expect(rules(fixture({ self: onLane(runsOn) })), runsOn).toEqual(
                 []
             );
-        // The same lane job under a LANE_JOBS path and id is admitted.
+        // The same lane job under a LANE_JOBS path and id is admitted by
+        // lane-role (health.yml's own rules, which this fixture does not
+        // meet, are not this test's).
         const gate = edit(
             onLane("runs-on: [self-hosted, lane]"),
             "jobs:\n  lane:",
-            "jobs:\n  collect:"
+            "jobs:\n  gate:"
         );
         const input = fixture({ self: gate });
-        const asCollect: StructureInput = {
+        const asHealthGate: StructureInput = {
             ...input,
             workflows: input.workflows.map((w) =>
                 w.path === ".github/workflows/self.yml"
-                    ? { ...w, path: ".github/workflows/ui-batch.yml" }
+                    ? { ...w, path: ".github/workflows/health.yml" }
                     : w
             ),
         };
-        expect(rules(asCollect)).toEqual([]);
+        expect(rules(asHealthGate)).not.toContain("lane-role");
     });
 
     it("refuses actions/checkout on a self-hosted job", () => {
