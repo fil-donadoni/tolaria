@@ -65,7 +65,6 @@ export const archonOfCruelty = defineCard(() => ({
             id: "archon-of-cruelty-enters",
             oracleText:
                 "Whenever this creature enters, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.",
-            // issue #4758
             head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "player",

@@ -27,13 +27,10 @@ export const underworldBreach = defineCard(() => ({
             id: "underworld-breach-end-step-sacrifice",
             oracleText:
                 "At the beginning of the end step, sacrifice this enchantment.",
-            head: {
-                kind: "phase",
-                phase: "END_STEP", // "the end step" is unqualified — it fires on each player's end step
-                // (CR 500.1); in practice Breach is sacrificed at its controller's
-                // own end step, the turn it was cast.
-                scope: "each",
-            },
+            // "The end step" is unqualified — it fires on each player's end
+            // step (CR 500.1); in practice Breach is sacrificed at its
+            // controller's own end step, the turn it was cast.
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ],

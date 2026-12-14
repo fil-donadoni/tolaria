@@ -33,7 +33,6 @@ export const masterOfDeath = defineCard(() => ({
         {
             id: "master-of-death-etb-surveil",
             oracleText: "When this creature enters, surveil 2.",
-            // issue #4758
             head: { kind: "entered", scope: "self" },
             effects: [
                 {

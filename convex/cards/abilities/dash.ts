@@ -1,7 +1,7 @@
-// `dashTrigger` — declarative template for the SECOND half of Dash (CR
-// 702.109a): "When this creature enters, if its dash cost was paid, it gains
-// haste and it's returned to its owner's hand at the beginning of the next
-// end step."
+// `dashTriggerDescriptor` — the Trigger Descriptor for the SECOND half of Dash
+// (CR 702.109a), modelled as "When this creature enters, if its dash cost was
+// paid, it gains haste and it's returned to its owner's hand at the beginning
+// of the next end step." (`dashTrigger` is its expansion.)
 //
 // 702.109a: "Dash [cost]" represents two abilities: a static ability that
 //           functions while the card is in a player's hand ("you may cast
