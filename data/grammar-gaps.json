@@ -596,6 +596,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery target:any › dealDamage+gainLife",
+            "issue": 12609
+        },
+        {
+            "kind": "bot",
             "key": "never-chosen › Sorcery target:card › moveZone",
             "issue": 6592
         },
