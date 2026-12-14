@@ -12,7 +12,12 @@ import { Sheet, SheetContent } from "~/components/ui/sheet";
  *
  *  Dismissal is the sheet's own: the grip drag (issue #1761, now the one
  *  swipe gesture every bottom sheet shares), the backdrop, Escape, and the
- *  list's X. */
+ *  list's X.
+ *
+ *  No breakpoint hides it (issue #12664): only the portrait bottom bar opens
+ *  it, and the shared sheet's scrim is never hidden, so a `md:hidden` panel
+ *  left a scrim with nothing on it once the viewport crossed 768px with the
+ *  sheet open (a rotation). It stays open and dismissable instead. */
 export default function ControllerPhaseSheet({
     onClose,
 }: {
@@ -24,7 +29,6 @@ export default function ControllerPhaseSheet({
                 side="bottom"
                 aria-label="Phase sheet"
                 data-phase-sheet=""
-                className="md:hidden"
             >
                 {/* The bottom bar's Phase tab shows the abbreviated
                  *  `compact` step word in this portrait context, so the
