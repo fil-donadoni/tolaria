@@ -268,8 +268,8 @@ const counterAdded = (
 
 const STATE_CHECK: GameEvent = { type: "STATE_CHECK" };
 
-/** CR 509.1h — one BLOCKERS_CONFIRMED per pair: `blockerId` blocks the
- *  source, so the source is the blocked attacker. */
+/** One BLOCKERS_CONFIRMED per blocking creature (CR 509.3d: "once for each
+ *  creature that blocks"): `blockerId` blocks the source. */
 const blockedBy = (blockerId: string): GameEvent => ({
     type: "BLOCKERS_CONFIRMED",
     attackerId: SOURCE,
