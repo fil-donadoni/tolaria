@@ -1500,6 +1500,28 @@ describe("sacrifice this permanent — if you do (CR 701.21a, issue #6423)", () 
         expect(failedAssertions(plan)).toHaveLength(2);
     });
 
+    it('a gate inside a costless "you may" branch plans the same run (CR 608.2d)', () => {
+        // Mindstab Thrull's shape: "You may sacrifice it. If you do, <body>".
+        const script = [
+            {
+                op: "mayPay",
+                player: "controller",
+                prompt: "Sacrifice it?",
+                bind: "$may",
+            },
+            { op: "if", predicate: { binding: "$may" }, then: gated() },
+        ] as EffectOp[];
+        const { plans } = planSmokeBranches(script, ENCHANTMENT_HOST);
+        expect(plans.map((plan) => plan.kind)).toEqual(["run"]);
+        const [plan] = plans;
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.mayPayAnswers).toEqual({ $may: true });
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            expect.stringContaining("sacrifice moves source permanent"),
+            expect.stringContaining("gainLife 3"),
+        ]);
+    });
+
     it("a script that runs no gated body still asserts the sacrifice", () => {
         const plan = planSmokeTest(
             [

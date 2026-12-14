@@ -5,11 +5,9 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 import type {
     Color,
-    ManaCost,
     SpellContext,
     StaticAttackSacrificeTax,
     TargetSelection,
-    TriggeredAbility,
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 
@@ -33,48 +31,8 @@ function attackSacrificeTaxForColor(args: {
         oracleText: args.oracleText,
     };
 }
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
-import { untapTrigger } from "../../abilities/triggers/untapTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 
-// "At the beginning of your upkeep, sacrifice this permanent unless you pay
-// <cost>" (CR 603.6a phase trigger + CR 117.3a may-pay with a hard action on
-// decline). Local twin of the LEA helper of the same name — kept per-set so
-// the set file stays self-contained.
-// Migrated resolve()→effects[] (ADR 0045, PRD #795): both call sites in this
-// file (Earthlink, Glaciers) decline into the SAME "sacrifice this permanent"
-// consequence, so the shared body is a fixed `mayPay` + `if(not $paid)` +
-// `sacrifice($source)` script — no `onDecline` closure parameter needed.
-function makeUpkeepPayOrElse(args: {
-    id: string;
-    oracleText: string;
-    cost: ManaCost;
-    prompt: string;
-}): TriggeredAbility {
-    return phaseTrigger({
-        id: args.id,
-        oracleText: args.oracleText,
-        phase: "UPKEEP",
-        scope: "your",
-        effects: [
-            {
-                op: "mayPay",
-                player: "controller",
-                cost: args.cost,
-                prompt: args.prompt,
-                bind: "$paid",
-            },
-            {
-                op: "if",
-                predicate: { not: { binding: "$paid" } },
-                then: [{ op: "sacrifice", target: { ref: "$source" } }],
-            },
-        ],
-    });
-}
 // Pyknite — activated above (Green tranche; duplicate stub removed, #660).
 // Rime Dryad — activated above (Green snow cluster); duplicate stub removed.
 // Ritual of Subdual — {4}{G}{G}, mono-green by colour identity (CR 202.2);
@@ -338,11 +296,11 @@ export const diabolicVision = defineCard(() => ({
     },
 }));
 // Earthlink — upkeep "pay {2} or sacrifice" (CR 603.6a phase trigger +
-// CR 117.3a may-pay with a hard sacrifice on decline, via the local
-// `makeUpkeepPayOrElse`) plus a death trigger: "Whenever a creature dies, that
-// creature's controller sacrifices a land of their choice" (CR 603.2 death
+// CR 118.12a may-pay with a hard sacrifice on decline) plus a death trigger:
+// "Whenever a creature dies, that creature's controller sacrifices a land of
+// their choice" (CR 603.2 death
 // trigger over `scope: "any"`; the dying creature's controller is read from the
-// `diedTrigger` last-known-information payload, CR 603.10, and chooses which
+// `CREATURE_DIED` last-known-information payload, CR 603.10, and chooses which
 // Land to sacrifice via a `sacrifice-permanents` choice, CR 701.21). Modern
 // Scryfall oracle text (ADR 0004): the upkeep clause is a flat "pay {2}", NOT
 // cumulative upkeep.
@@ -355,29 +313,43 @@ export const earthlink = defineCard(() => ({
         "At the beginning of your upkeep, sacrifice this enchantment unless you pay {2}.\nWhenever a creature dies, that creature's controller sacrifices a land of their choice.",
     manaCost: { X: 3, B: 1, R: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        makeUpkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "earthlink-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay {2}.",
-            cost: { X: 2 },
-            prompt: "Pay {2} to keep Earthlink?",
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { X: 2 },
+                    prompt: "Pay {2} to keep Earthlink?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
         // NOT DSL-migratable (ADR 0045): the consequence names "that
         // creature's controller" — the DYING creature's controller (CR
-        // 603.10 last-known information), read from `diedTrigger`'s
-        // `deadCreature` LKI payload. A `diedTrigger` `effects[]` script only
-        // binds the SOURCE's controller (`ctx.controller`, Earthlink's own
-        // controller), never the dead creature's — the LKI payload isn't
-        // reachable from the DSL. Blocked on: LKI-derived player exposure to
-        // Effect Script — stays resolve().
-        diedTrigger({
+        // 603.10 last-known information), read off the `CREATURE_DIED`
+        // event. A `died` head's `effects[]` script only binds the SOURCE's
+        // controller (`ctx.controller`, Earthlink's own controller), never
+        // the dead creature's — the LKI payload isn't reachable from the
+        // DSL. Blocked on: LKI-derived player exposure to Effect Script —
+        // stays resolve().
+        {
             id: "earthlink-dies-sac-land",
             oracleText:
                 "Whenever a creature dies, that creature's controller sacrifices a land of their choice.",
-            scope: "any",
-            resolve: (ctx, _event, deadCreature) => {
-                const controller = deadCreature.controllerId;
+            head: { kind: "died", scope: "any" },
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
+                const controller = event.creatureControllerId;
                 // CR 701.21 — only ask when the controller actually has a Land
                 // to sacrifice (a no-Land board makes the sacrifice a no-op).
                 const lands = ctx.getBattlefieldIds(controller, {
@@ -386,7 +358,7 @@ export const earthlink = defineCard(() => ({
                 if (lands.length === 0) return;
                 const picked = ctx.requestChoice({
                     playerId: controller,
-                    choiceId: `earthlink-${ctx.sourceInstanceId}-${deadCreature.id}`,
+                    choiceId: `earthlink-${ctx.sourceInstanceId}-${event.creatureInstanceId}`,
                     kind: "sacrifice-permanents",
                     zone: "battlefield",
                     filter: { types: "Land" },
@@ -396,7 +368,7 @@ export const earthlink = defineCard(() => ({
                 if (picked === undefined) return; // suspended for the choice
                 for (const id of picked) ctx.sacrifice(id);
             },
-        }),
+        },
     ],
 }));
 // Elemental Augury — "{3}: Look at the top three cards of target player's
@@ -689,14 +661,27 @@ export const glaciers = defineCard(() => ({
             subtypes: ["Plains"],
         },
     ],
-    triggeredAbilities: [
-        makeUpkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "glaciers-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay {W}{U}.",
-            cost: { W: 1, U: 1 },
-            prompt: "Pay {W}{U} to keep Glaciers?",
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { W: 1, U: 1 },
+                    prompt: "Pay {W}{U} to keep Glaciers?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
 }));
 // Hymn of Rebirth — "Put target creature card from a graveyard onto the
@@ -761,13 +746,12 @@ export const kjeldoranFrostbeast = defineCard(() => ({
     subtypes: ["Elemental", "Beast"],
     power: 2,
     toughness: 4,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "kjeldoran-frostbeast-end-of-combat",
             oracleText:
                 "At end of combat, destroy all creatures blocking or blocked by this creature.",
-            phase: "END_OF_COMBAT",
-            scope: "each",
+            head: { kind: "phase", phase: "END_OF_COMBAT", scope: "each" },
             // NOT DSL-migratable (ADR 0045): "creatures blocking or blocked
             // by this creature" is a COMBAT-RELATIONSHIP selector (walking
             // `getBlockersByAttacker()` both directions relative to the
@@ -794,7 +778,7 @@ export const kjeldoranFrostbeast = defineCard(() => ({
                     ctx.destroy({ type: "permanent", id });
                 }
             },
-        }),
+        },
     ],
 }));
 // Merieke Ri Berit — "doesn't untap during your untap step" (the
@@ -888,28 +872,26 @@ export const meriekeRiBerit = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // NOT DSL-migratable (ADR 0045): delegates to `meriekeDestroyControlled`
         // — see that function's doc comment for the blocker (dynamic marker
         // counter name + cross-player counter-filtered scan).
-        leftTrigger({
+        {
             id: "merieke-ri-berit-on-leave",
             oracleText:
                 "When Merieke Ri Berit leaves the battlefield, destroy that creature. It can't be regenerated.",
-            scope: "self",
+            head: { kind: "left", scope: "self" },
             resolve: (ctx) => meriekeDestroyControlled(ctx),
-        }),
+        },
         // NOT DSL-migratable (ADR 0045): same blocker as the leave trigger
-        // above (`meriekeDestroyControlled`); `untapTrigger` also has no
-        // `effects[]` site at all (its `resolve` is a required, non-optional
-        // field — no dual-mode dispatch).
-        untapTrigger({
+        // above (`meriekeDestroyControlled`).
+        {
             id: "merieke-ri-berit-on-untap",
             oracleText:
                 "When Merieke Ri Berit becomes untapped, destroy that creature. It can't be regenerated.",
-            scope: "self",
+            head: { kind: "untapped", scope: "self" },
             resolve: (ctx) => meriekeDestroyControlled(ctx),
-        }),
+        },
     ],
 }));
 // Monsoon — "At the beginning of each player's end step, tap all untapped
@@ -928,13 +910,12 @@ export const monsoon = defineCard(() => ({
         "At the beginning of each player's end step, tap all untapped Islands that player controls and this enchantment deals X damage to the player, where X is the number of Islands tapped this way.",
     manaCost: { X: 2, R: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "monsoon-end-step",
             oracleText:
                 "At the beginning of each player's end step, tap all untapped Islands that player controls and this enchantment deals X damage to the player, where X is the number of Islands tapped this way.",
-            phase: "END_STEP",
-            scope: "each",
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // NOT DSL-migratable (ADR 0045): RE-ASSESSED — the `each`-scope
             // blocker on `effects` itself has SHIPPED (issue #1066,
             // `{ ref: "$event.activePlayerId" }`; see phaseTrigger.ts), but two
@@ -948,7 +929,10 @@ export const monsoon = defineCard(() => ({
             // per its registry note, with no output count). Blocked on: a
             // tap-state filter on the `permanents` forEach selector + a
             // tapped-this-way count value.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                // "That player": the player whose end step it is.
+                const scopedPlayerId = event.activePlayerId;
                 const islandIds = ctx.getBattlefieldIds(scopedPlayerId, {
                     subtypes: "Island",
                 });
@@ -967,7 +951,7 @@ export const monsoon = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 // Mountain Titan — "{1}{R}{R}: Until end of turn, whenever you cast a black
@@ -1068,18 +1052,17 @@ export const skeletonShip = defineCard(() => ({
     subtypes: ["Skeleton"],
     power: 0,
     toughness: 3,
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "skeleton-ship-no-islands",
             oracleText: "When you control no Islands, sacrifice Skeleton Ship.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                if (!controller) return false;
-                return !controller.battlefield.some((perm) =>
-                    perm.subtypes.includes("Island")
-                );
+            // CR 603.8 — a state trigger: controlling no Islands IS the
+            // trigger, re-checked as the ability resolves.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
             // Migrated resolve()→effects[] (ADR 0045, PRD #795): a single
             // `sacrifice($source)` Op. No dedicated per-card test exercises
@@ -1087,7 +1070,7 @@ export const skeletonShip = defineCard(() => ({
             // `validateEffectScript` static sweep + the auto-generated
             // canned-scenario smoke test (per-Op regime, ADR 0045).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

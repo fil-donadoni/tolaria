@@ -10,8 +10,6 @@
 // colorless.ts.
 
 import { defineCard, type SpellContext } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 export const combatMedic = defineCard(() => ({
     id: "9cfd96cb-03d6-4845-8595-50bf17b35726", // FEM 1a
@@ -59,12 +57,12 @@ export const farrelsMantle = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "farrels-mantle-unblocked",
             oracleText:
                 "Whenever enchanted creature attacks and isn't blocked, its controller may have it deal damage equal to its power plus 2 to another target creature. If that player does, the attacking creature assigns no combat damage this turn.",
-            event: "ATTACKER_UNBLOCKED",
+            head: { kind: "attacks-unblocked", scope: "host" },
             // CR 603.3d — "another target creature" is a REAL target chosen when
             // the trigger is put on the stack (via `raiseTriggerTargetSelection`,
             // issue #1193), NOT a resolution-time `requestChoice`. This makes it
@@ -83,10 +81,6 @@ export const farrelsMantle = defineCard(() => ({
             // target here; a dedicated exclude-attacker facet is out of scope
             // for the #1193 tracer and needs a follow-up capability.
             targetRequirement: { type: "Creature", count: 1 },
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                self.attachedTo !== undefined &&
-                event.attackerId === self.attachedTo,
             resolve: (ctx, event) => {
                 if (event.type !== "ATTACKER_UNBLOCKED") return;
                 // Target chosen at stack placement (CR 603.3d) — read the
@@ -118,12 +112,12 @@ export const farrelsZealot = defineCard(() => ({
     subtypes: ["Human"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "farrels-zealot-unblocked",
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you may have it deal 3 damage to target creature. If you do, this creature assigns no combat damage this turn.",
-            event: "ATTACKER_UNBLOCKED",
+            head: { kind: "attacks-unblocked" },
             // CR 603.3d — "target creature" is a REAL target chosen when the
             // trigger is put on the stack (via `raiseTriggerTargetSelection`,
             // issue #1193), NOT a resolution-time `requestChoice`. This makes it
@@ -132,9 +126,6 @@ export const farrelsZealot = defineCard(() => ({
             // says plain "target creature" (no "another"), so Farrel's Zealot
             // is itself a legal target.
             targetRequirement: { type: "Creature", count: 1 },
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerId === self.id,
             resolve: (ctx) => {
                 const self = {
                     type: "permanent" as const,
@@ -355,24 +346,23 @@ export const icatianMoneychanger = defineCard(() => ({
     power: 0,
     toughness: 2,
     entersWith: { counters: [{ type: "credit", count: 3 }] },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "icatian-moneychanger-etb-damage",
             oracleText: "When this creature enters, it deals 3 damage to you.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // Migrated resolve()→effects[] (ADR 0045, #795): 3 damage to the
             // source's controller (CR 120.1). enteredTrigger binds
             // ctx.controller to the source's controller for every scope.
             effects: [
                 { op: "dealDamage", amount: 3, to: { player: "controller" } },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "icatian-moneychanger-upkeep-counter",
             oracleText:
                 "At the beginning of your upkeep, put a credit counter on this creature.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 122 (issue #841) — put one credit counter on the source.
             effects: [
                 {
@@ -383,7 +373,7 @@ export const icatianMoneychanger = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
