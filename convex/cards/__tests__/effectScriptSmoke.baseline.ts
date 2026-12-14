@@ -516,7 +516,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Wan Shi Tong, All-Knowing (777fcc21-2856-4181-8ecd-c272f9769e36) ability "wan-shi-tong-all-knowing-etb-tuck"',
     'Wan Shi Tong, Librarian (e20da6b5-1057-4a28-9e85-07de714e262f) ability "wan-shi-tong-librarian-etb"',
     "Wandering Stream (6da5cb6c-253b-44f0-98f9-d75f42c6e14b)",
-    'Wanderlust (220a03ca-8c9b-4acb-821d-f6577fbb20fb) ability "wanderlust-upkeep"',
     'Warp Artifact (9e5e07a2-fbdf-4c4c-996a-fce40bab5de5) ability "warp-artifact-upkeep"',
     'Warped Devotion (3bce620f-799a-4ad8-9edb-6fb3d9ea1cc6) ability "warped-devotion-bounce"',
     "Wheel of Fortune (67b369c4-faa8-45c8-a1b9-98f228b69682)",
