@@ -464,7 +464,8 @@ export const moldDemon = defineCard(() => ({
             id: "mold-demon-etb",
             oracleText:
                 "When this creature enters, sacrifice it unless you sacrifice two Swamps.",
-            head: { kind: "entered", scope: "self" }, // Migrated resolve()→effects[] (ADR 0045): the unpayable-cost
+            head: { kind: "entered", scope: "self" },
+            // Migrated resolve()→effects[] (ADR 0045): the unpayable-cost
             // short-circuit (CR 117.3a — fewer than two Swamps means no real
             // choice) is a `count`-vs-literal comparison predicate; the
             // pay-or-sacrifice decision composes `mayPay` + `choice(kind:

@@ -491,7 +491,7 @@ export const psychicAllergy = defineCard(() => ({
         // CR 603.6a + CR 117.3a — the "pay" is an alternate cost (sacrifice two
         // Islands), not mana, so this composes `requestMayPay` (the yes/no gate)
         // with a `sacrifice-permanents` choice (the Mold Demon shape) rather
-        // than `upkeepPayOrElse`.
+        // than a mana payment.
         {
             id: "psychic-allergy-own-upkeep",
             oracleText:
@@ -937,7 +937,8 @@ export const electricEel = defineCard(() => ({
         {
             id: "electric-eel-etb-damage",
             oracleText: "When this creature enters, it deals 1 damage to you.",
-            head: { kind: "entered", scope: "self" }, // Migrated resolve()→effects[] (ADR 0045, PRD #795; re-assessed
+            head: { kind: "entered", scope: "self" },
+            // Migrated resolve()→effects[] (ADR 0045, PRD #795; re-assessed
             // stale marker — `enteredTrigger` now accepts `effects[]` and is
             // safe for every scope, since an ETB ability's controller is
             // always the source's controller): 1 damage to the controller
