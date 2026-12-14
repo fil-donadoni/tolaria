@@ -7,8 +7,13 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+    expandEquipmentAttachTokens,
+    livingWeapon,
+} from "../abilities/equipment";
 import type { TriggerHead } from "../compiledTriggers";
 import { TRIGGER_FACTORY_TABLE } from "../triggerFactoryTable";
+import type { CardDefinition, TriggeredAbility } from "../types";
 
 const ABILITIES_DIR = join(__dirname, "..", "abilities");
 
@@ -86,6 +91,13 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     union: true,
 };
 
+/** An ability's data, its id and closures dropped: what two builds of one
+ *  trigger share. */
+function dataOf(ability: TriggeredAbility): unknown {
+    const { id: _id, ...rest } = ability;
+    return JSON.parse(JSON.stringify(rest));
+}
+
 describe("trigger factory table (ADR 0182 §3)", () => {
     it("has a row for every trigger factory module", () => {
         const missing = factoryModules().filter(
@@ -112,5 +124,21 @@ describe("trigger factory table (ADR 0182 §3)", () => {
             Object.keys(HEAD_KINDS) as TriggerHead["kind"][]
         ).filter((kind) => !reached.has(kind));
         expect(unrouted).toEqual([]);
+    });
+
+    // CR 702.92a — Living weapon's trigger is the keyword's whole text: the
+    // authored form is the bare keyword, which the getDefinition seam expands,
+    // so the row names a keyword expander, never a head.
+    it("rows livingWeapon as a keyword whose expansion builds its trigger", () => {
+        const row = Object.values(TRIGGER_FACTORY_TABLE).find(
+            (r) => r.factory === "livingWeapon"
+        );
+        expect(row !== undefined && "keywordExpander" in row).toBe(true);
+        const expanded = expandEquipmentAttachTokens({
+            staticAbilities: ["Living weapon"],
+        } as CardDefinition).triggeredAbilities;
+        expect(expanded?.map(dataOf)).toEqual([
+            dataOf(livingWeapon({ id: "card-living-weapon" })),
+        ]);
     });
 });

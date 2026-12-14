@@ -78,8 +78,10 @@ export interface FactoryRow<A> {
     readonly args: ArgsOf<A>;
 }
 
-/** A keyword expander that builds its ability from the keyword's parameter:
- *  the keyword is its authored form, not a head. */
+/** A keyword expander that builds its ability from the keyword (and its
+ *  parameter, if any): the keyword is its authored form, not a head. A card
+ *  that calls the factory instead of declaring the keyword migrates by hand
+ *  to the bare `staticAbilities` string. */
 export interface KeywordExpanderRow {
     readonly factory: string;
     readonly keywordExpander: string;
@@ -137,8 +139,9 @@ const COMMON_EFFECTS_ONLY = {
 } as const;
 
 /**
- * Keyed by the factory module's path under `convex/cards/abilities/`. Every
- * module of `abilities/triggers/` but `shared.ts` has a row.
+ * Keyed by the factory module's path under `convex/cards/abilities/`; a module
+ * holding several factories keys each `<path>#<factory>`. Every module of
+ * `abilities/triggers/` but `shared.ts` has a row.
  */
 export const TRIGGER_FACTORY_TABLE: Readonly<
     Record<string, TriggerFactoryRow>
@@ -700,6 +703,11 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             targetRequirement: TARGET,
         }
     ),
+    "equipment.ts#livingWeapon": {
+        factory: "livingWeapon",
+        keywordExpander:
+            "CR 702.92a — Living weapon, built by expandEquipmentAttachTokens from the bare `living weapon` keyword",
+    },
     "classLevels.ts": row<Parameters<typeof classLevelGainedTrigger>[0]>(
         "classLevelGainedTrigger",
         ["class-level-gained"],
