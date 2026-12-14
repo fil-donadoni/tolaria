@@ -386,7 +386,7 @@ export type TriggerCondition =
      */
     | { readonly kind: "you-are-monarch" }
     /**
-     * CR 603.4 + CR 506.4 — "if no creatures attacked this turn": no creature
+     * CR 603.4 — "if no creatures attacked this turn": no creature
      * of any player was declared as an attacker this turn, read off the
      * game-level `TriggerStateView.creatureAttackedThisTurn` flag (an attacker
      * removed from combat, or dead, still attacked), checked as the trigger

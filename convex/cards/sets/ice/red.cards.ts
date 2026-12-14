@@ -78,13 +78,13 @@ export const aggression = defineCard(() => ({
             id: "aggression-end-step-destroy",
             oracleText:
                 "At the beginning of the end step of enchanted creature's controller, destroy that creature if it didn't attack this turn.",
-            // CR 603.6a + CR 303.4b — the end step of the HOST's controller.
+            // CR 603.2 + CR 303.4b — the end step of the HOST's controller.
             head: {
                 kind: "phase",
                 phase: "END_STEP",
                 scope: "host-controller",
             },
-            // protocol card: the body reads the Aura's host and its CR 506.2
+            // protocol card: the body reads the Aura's host and its
             // attacked-this-turn marker, which no `if` predicate names; it
             // stays an imperative `resolve` (ADR 0182 §4).
             resolve: (ctx) => {
@@ -1627,7 +1627,7 @@ export const mudslide = defineCard(() => ({
             // protocol card (ADR 0045): it selects tapped non-flying
             // creatures and runs a per-creature mayPay→untap loop over a
             // runtime candidate set. Same shape as Thelon's Curse. "That
-            // player" is the upkeep's active player (CR 603.6a).
+            // player" is the upkeep's active player.
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 const player = event.activePlayerId;

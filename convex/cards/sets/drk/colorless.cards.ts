@@ -563,7 +563,7 @@ export const safeHaven = defineCard(() => ({
             // arms this land's bundle before the return, so the body stays an
             // imperative `resolve` (ADR 0182 §4).
             resolve: (ctx) => {
-                // CR 117.3a — "you may sacrifice"; on yes, sacrifice and return
+                // CR 608.2d — "you may sacrifice"; on yes, sacrifice and return
                 // the bundled cards (CR 110.2 — under each owner's control).
                 const doIt = ctx.requestMayPay({
                     playerId: ctx.controller,

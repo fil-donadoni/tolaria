@@ -14,7 +14,7 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 // Three CR clauses, all data:
 //
 //  * "each player's end step" — a `phase` head (`END_STEP`, scope
-//    "each", CR 603.6a). The sacrificing player is "that player", i.e. the
+//    "each", CR 603.2). The sacrificing player is "that player", i.e. the
 //    player whose end step it is, read inside the Effect Script as
 //    `{ ref: "$event.activePlayerId" }` (issue #1066 / ADR 0049) rather than
 //    the plain `"controller"` selector — under `scope: "each"` the two are

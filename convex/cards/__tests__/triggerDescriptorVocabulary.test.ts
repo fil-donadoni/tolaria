@@ -372,7 +372,7 @@ describe("Trigger Descriptor vocabulary for batch 15 (issue #12710)", () => {
             activePlayerId: "p2",
         };
         const quiet = () => board({ battlefield: [card(WATCHER_ID, SOURCE)] });
-        // CR 506.4 — the flag is the game's, any player's creature: an
+        // The flag is the game's, any player's creature: an
         // attacker removed from combat or dead still "attacked".
         const attacked = () => ({ ...quiet(), creatureAttackedThisTurn: true });
         expect(firings(def, quiet, [endStep])).toBe(1);

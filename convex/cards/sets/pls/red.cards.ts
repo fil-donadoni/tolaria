@@ -443,44 +443,27 @@ export const tahngarthTalruumHero = defineCard(() => ({
 // {1}{B} and/or {G}\nWhen this creature enters, if it was kicked with its
 // {1}{B} kicker, target player discards two cards.\nWhen this creature
 // enters, if it was kicked with its {G} kicker, destroy target enchantment."
-// (CR 702.33 Kicker — TWO independently payable Kickers, ADR 0079/#1937 —
-// each with its own intervening-if ETB trigger reading `{ additionalCostPaid: "<id>" }`
-// (the frozen Effect Script value ADR 0079 introduced specifically for this
-// cycle), NOT a single combined Kicker.)
+// (CR 702.33 Kicker — TWO independently payable Kickers, ADR 0079, each with
+// its own intervening-if ETB trigger, NOT a single combined Kicker.)
 //
-// Each trigger is gated PER KICKER at CHECK time (CR 603.4) by
-// a `kicker-paid` condition — `additionalCostPaidCondition("<id>")`, the shared
-// predicate over the permanent's own per-Kicker payment record (`PermanentView.kickerPayments`, ADR 0079 /
-// issue #1950), NOT the aggregate `wasKicked` boolean. `wasKicked` says only
-// "kicked with *something*", so gating on it left the residual partial-kick
-// bug this card was the reference case for (issue #2015): kicked with {G}
-// alone, the {1}{B}-gated DISCARD trigger still went on the stack and
-// announced a target — a real `BECAME_TARGET` event taxing the chosen
-// player/permanent for a trigger CR 603.4 says never came into being. The
-// per-Kicker predicate closes it: the unpaid Kicker's trigger never triggers.
-// `kicker-paid` is decided from the source alone, so `withTriggerGate`
-// stamps a DECIDED gate weight
-// (`gre/ai/cardScriptValue.ts`) so the bot's value model scores an unkicked
-// Battlemage as if neither trigger fires; a board-reading condition would stamp
-// `UNDECIDABLE_TRIGGER_GATE` and the bot would over-value it (issue #1936).
+// Each trigger is gated PER KICKER at CHECK time (CR 603.4) by a
+// `kicker-paid` condition — `additionalCostPaidCondition("<id>")`, the shared
+// predicate over the permanent's own per-Kicker payment record
+// (`PermanentView.kickerPayments`), NOT the aggregate `wasKicked` boolean,
+// which says only "kicked with something": kicked with {G} alone, the
+// {1}{B}-gated trigger would still go on the stack and announce a target — a
+// real `BECAME_TARGET` event for a trigger CR 603.4 says never came into
+// being. `kicker-paid` is decided from the source alone, so `withTriggerGate`
+// stamps a DECIDED gate weight (`gre/ai/cardScriptValue.ts`) and the Bot
+// values an unkicked Battlemage as if neither trigger fires.
 //
-// The resolution-time half is the `if { additionalCostPaid: "<id>" }` gate inside
-// each `effects[]` — ADR 0079's documented answer, reading the RESOLVING
-// STACK ITEM's own `kickerPayments` (`buildTriggerItem`'s `...self` spread,
-// `gre/triggers.ts`), i.e. CR 608.2h last known information, and what still
-// holds if an ability COPY reaches the stack without re-running `matches`
-// (CR 707.10). It is NOT also declared as `interveningIf`. That used to be a
-// correctness matter — `resolveTopOfStackInner` re-evaluated an `interveningIf`
-// against the LIVE battlefield permanent found by `triggerSourceId`, and a
-// blink/flicker (Ephemerate) returned the SAME instance object with
-// `kickerPayments` already deleted by `resetBattlefieldTransientState`, so the
-// re-check read a cleared record. Fixed engine-side (issue #2042):
-// `removePermanentTo` stamps a departure-time LKI snapshot
-// (`StackItem.sourceLki`) that `resolveTopOfStackInner` prefers over the live
-// permanent, so either seam now reads the right record. Check-time
-// `conditionOnSelf` + resolution-time `if { additionalCostPaid }` stays the pair
-// because only the `effects[]` branch also gates a CR 707.10 ability copy; the
-// blink case is locked by a regression test in `__tests__/red.test.ts`.
+// The resolution-time half is the `if { additionalCostPaid: "<id>" }` gate
+// inside each `effects[]`, reading the RESOLVING STACK ITEM's own
+// `kickerPayments` (CR 608.2h last known information). It also gates an
+// ability COPY that reaches the stack without re-running `matches`
+// (CR 707.10). A blink between trigger and resolution reads the departure-time
+// snapshot (`StackItem.sourceLki`); a regression test in `__tests__/red.test.ts`
+// locks it.
 export const thunderscapeBattlemage = defineCard(() => ({
     id: "d707243e-7f11-44bc-b8b8-af635ab1dc87", // PLS 75
     rarity: "uncommon",
