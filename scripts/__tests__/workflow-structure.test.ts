@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -56,6 +57,26 @@ describe("the repository's workflows", () => {
         );
         expect(input.actions.map((a) => a.path)).toContain(JOB_SETUP_FILE);
         expect(checkStructure(input).map(formatViolation)).toEqual([]);
+    });
+});
+
+describe("every scripts/ci shell script parses (issue #12636)", () => {
+    // A job runs these scripts only on a batch or a nightly run, so a script
+    // that does not parse is first seen where a red blocks everyone. `bash -n`
+    // reads each one here, on the PR head.
+    const ciDir = join(REPO, "scripts", "ci");
+    const scripts = readdirSync(ciDir).filter((f) => f.endsWith(".sh"));
+
+    it("finds the scripts", () => {
+        expect(scripts).toContain("local-backend.sh");
+    });
+
+    it.each(scripts)("%s parses under bash -n", (file) => {
+        const r = spawnSync("bash", ["-n", join(ciDir, file)], {
+            encoding: "utf8",
+        });
+        expect(r.stderr).toBe("");
+        expect(r.status).toBe(0);
     });
 });
 

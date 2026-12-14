@@ -11,7 +11,7 @@
 # Exit 1 when the backend never answers or a step fails.
 set -euo pipefail
 
-tmp="${RUNNER_TEMP:?RUNNER_TEMP is the job's temp directory}"
+tmp="${RUNNER_TEMP:?RUNNER_TEMP is the job temp directory}"
 log="$tmp/convex-dev.log"
 
 start=$(date +%s)
