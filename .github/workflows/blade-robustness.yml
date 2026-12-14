@@ -1,89 +1,41 @@
-# blade-robustness — the blade robustness audit before landing (issue #9361,
-# ADR 0154 Amendment). `blade:robustness` (issue #4875) used to run only in a
-# health batch AFTER the merge: a search change leaving a `must` entry
-# noise-pinned landed green and reddened the base. Here the same audit runs on
-# the PR, on free GitHub-hosted VMs, in parallel with hand-off — no pass waits
-# on it and the `lane` runner is never loaded.
+# blade-robustness — the blade robustness audit on a schedule (ADR 0191 §2,
+# §3, issue #12439). Every `must` entry is searched under noise legs; an entry
+# a search change left noise-pinned is a red. It used to run on every Bot PR
+# (issue #9361) and was a queue condition; since the cut it runs on the clock,
+# on the base tip, and REPORTS: no PR or push trigger, no check a merge waits
+# on.
 #
-# One predicate: `scripts/blade-robustness-plan.ts` reads the health trigger
-# (`lib/health-robustness-trigger.ts`) on the PR's diff — FULL (every `must`
-# entry), INCREMENTAL (the registry's added or changed entries) or NONE. NONE
-# runs no search and reports the check green, so the queue condition
-# `check-success=blade-robustness` (`.mergify.yml`) is uniform.
+#   audit  — eight PARTS jobs; each runs all four `robustness.shard-N.spec.ts`
+#            files on the runner's four vCPUs, narrowed by
+#            `BLADE_ROBUSTNESS_PART=<part>/<PARTS>` to a cost-balanced part of
+#            each shard (`costBalancedSlice`). The part count is the matrix
+#            length (`strategy.job-total`), nowhere else. A part ran 21-61 min
+#            on PR #10333 (issue #10319); `timeout-minutes: 120` is ~2x the
+#            slowest.
+#   report — `health:report` on the parts' logs: one issue per failure family
+#            (`scripts/lib/health-issues.ts`), a `still red` comment while it
+#            persists, a close when the audit is green again.
 #
-# The audit is ~8.2M search iterations over 624 `must` entries (issue #10319):
-# four single-worker shards ran past a 60-minute timeout on every FULL PR. The
-# `audit` matrix is PARTS jobs; each runs all four `robustness.shard-N.spec.ts`
-# files (the partition the `must` suite and health use) on the runner's four
-# vCPUs, narrowed by `BLADE_ROBUSTNESS_PART=<part>/<PARTS>` to a cost-balanced
-# part of each shard (`costBalancedSlice`). The part count is the matrix
-# length (`strategy.job-total`), nowhere else. Measured on PR #10333 (run
-# 44746367265): parts took 21-30 min, the one holding the Oko loyalty entry
-# (1914 s alone) 61 min; `timeout-minutes: 120` is ~2x the slowest part.
-#
-# Mergify re-reads `queue_conditions` on its draft: the verdict job reports
-# green there at once — the audit was proven on the PR's own head, and the
-# draft is that head rebased.
-#
-# `plan` and the verdict read no `node_modules`, corpus or generated file
-# (the planner is builtins + git, the verdict a bash `case`): they take the
-# toolchain only (`job-setup` `bootstrap: toolchain`, issue #11703). A
-# registry fault in a `bun install` they never needed red the audit of
-# PR #11547 with nothing audited, and `.mergify.yml`'s repair-pick rule made it a
-# `land-failed` PR. The shards need the whole tree and keep `full`.
-#
-# GitHub-hosted, no secret, read-only token, `persist-credentials: false`: a
-# fork PR never reaches the owner's machines. Every context value reaches the
-# shell through `env:`. docs/guides/github-pipeline.md § Workflows.
+# GitHub-hosted, read-only token (`issues: write` on the report job only),
+# `persist-credentials: false`. docs/guides/github-pipeline.md § Workflows.
 name: blade-robustness
 
 on:
-    pull_request:
-        types: [opened, synchronize, reopened]
+    schedule:
+        - cron: "40 1 * * *"
+    workflow_dispatch:
 
 permissions:
     contents: read
 
-# A newer push supersedes the audit of the older head (hosted only).
+# One audit at a time; the next clock tick reads the tip again.
 concurrency:
-    group: blade-robustness-${{ github.event.pull_request.number }}
-    cancel-in-progress: true
+    group: blade-robustness
+    cancel-in-progress: false
 
 jobs:
-    plan:
-        name: audit plan
-        if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
-        runs-on: ubuntu-24.04
-        timeout-minutes: 15
-        outputs:
-            mode: ${{ steps.plan.outputs.mode }}
-            labels: ${{ steps.plan.outputs.labels }}
-        steps:
-            # The merge ref (what would land), with the whole commit graph and
-            # no historical blobs (~14 MB): the PR's own change is
-            # `origin/<base>...<head>`, never the merge ref's `HEAD^1..HEAD` —
-            # GitHub can hand out a merge ref on a base tip older than the PR's
-            # fork point (issue #10319, PR #10295).
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  fetch-depth: 0
-                  filter: blob:none
-                  persist-credentials: false
-            - uses: ./.github/actions/job-setup
-              with:
-                  bootstrap: toolchain
-            - name: Plan
-              id: plan
-              env:
-                  BASE_REF: ${{ github.base_ref }}
-                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-              shell: bash
-              run: bun scripts/blade-robustness-plan.ts
-
-    shard:
+    audit:
         name: audit part ${{ matrix.part }}
-        needs: plan
-        if: ${{ needs.plan.outputs.mode != 'none' }}
         runs-on: ubuntu-24.04
         timeout-minutes: 120
         strategy:
@@ -95,16 +47,8 @@ jobs:
               with:
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
-            # A PR carries no derived state (ADR 0157): `land:ready` restores
-            # data/catalogue/* to the merge-base, so the audited merge ref holds
-            # the BASE's catalogue — a card the PR graduates is in its lockfile
-            # rows but not in the packed corpus,
-            # and a `must` entry naming it throws "Card not found by name"
-            # (PR #10701). Re-pack from the tree's own rows, as the queue's
+            # Re-pack the catalogue from the tree's own rows, as the queue's
             # draft does (`derive:regenerate`); ~7 s, no corpus key needed.
-            # Not rebuilt here: the lockfile header hashes (the audit never
-            # reads them) and the Bot refit artefacts (~4 min a part; they
-            # stay the base's, as before this step).
             - name: catalogue:pack (derived state of the tree)
               shell: bash
               run: bun run catalogue:pack
@@ -112,13 +56,13 @@ jobs:
               env:
                   PART: ${{ matrix.part }}
                   BLADE_ROBUSTNESS: "1"
-                  BLADE_ROBUSTNESS_LABELS: ${{ needs.plan.outputs.labels }}
                   BLADE_ROBUSTNESS_PART: ${{ matrix.part }}/${{ strategy.job-total }}
                   # Four spec files, four vCPUs: one worker each.
                   TOLARIA_VITEST_WORKERS: "4"
               shell: bash
               run: |
-                  log="$RUNNER_TEMP/robustness-$PART.log"
+                  mkdir -p "$RUNNER_TEMP/robustness"
+                  log="$RUNNER_TEMP/robustness/part-$PART.log"
                   start=$(date +%s)
                   set +e
                   # `tee`: a part cut by the timeout still leaves its per-entry
@@ -127,8 +71,7 @@ jobs:
                   bunx vitest run --config vitest.blade.config.ts "robustness.shard-" 2>&1 | tee "$log"
                   code=$?
                   set -e
-                  # Which entry and which leg: the machine finding lines and the
-                  # failed tests, into the run summary.
+                  echo "$code" >"$RUNNER_TEMP/robustness/part-$PART.exit"
                   {
                       echo "### part $BLADE_ROBUSTNESS_PART (exit $code, $(( $(date +%s) - start )) s)"
                       echo '```'
@@ -136,40 +79,61 @@ jobs:
                       echo '```'
                   } >>"$GITHUB_STEP_SUMMARY"
                   exit "$code"
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              if: ${{ always() }}
+              with:
+                  name: robustness-part-${{ matrix.part }}
+                  path: ${{ runner.temp }}/robustness/
+                  if-no-files-found: ignore
+                  retention-days: 14
 
-    verdict:
-        # The name the queue's condition reads (`check-success=blade-robustness`).
-        name: blade-robustness
-        needs: [plan, shard]
-        if: ${{ always() }}
+    report:
+        name: health:report
+        needs: audit
+        # Whatever the parts said: a part that died leaves no log, and the
+        # audit is then red as a step, not green.
+        # Only the base's own runs file: a dispatch on a branch is an experiment.
+        if: ${{ always() && github.ref_name == github.event.repository.default_branch }}
         runs-on: ubuntu-24.04
         timeout-minutes: 15
+        permissions:
+            contents: read
+            issues: write
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              continue-on-error: true
               with:
-                  bootstrap: toolchain
-            - name: Verdict
+                  pattern: robustness-part-*
+                  path: ${{ runner.temp }}/robustness
+                  merge-multiple: true
+            # The board band of a new issue is a user-project write the job
+            # token cannot make: `STAGING_PUSH_TOKEN` when it is set.
+            - name: health:report
               env:
-                  HEAD_REF: ${{ github.head_ref }}
-                  PLAN: ${{ needs.plan.result }}
-                  MODE: ${{ needs.plan.outputs.mode }}
-                  SHARD: ${{ needs.shard.result }}
+                  GH_TOKEN: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
+                  AUDIT: ${{ needs.audit.result }}
               shell: bash
               run: |
-                  case "$HEAD_REF" in
-                      mergify/merge-queue/*)
-                          echo "queue draft: audited on the PR's own head"; exit 0 ;;
-                  esac
-                  if [ "$PLAN" != success ]; then
-                      echo "::error::audit plan $PLAN — the trigger could not be read"; exit 1
+                  code=0
+                  [ "$AUDIT" = success ] || code=1
+                  # A part that died leaves no exit file; the other parts print
+                  # the same shard files as passing, which would close an issue
+                  # whose entry never ran. Without all eight, no file is green.
+                  parts=$(ls "$RUNNER_TEMP"/robustness/part-*.exit 2>/dev/null | wc -l)
+                  if [ "$parts" -lt 8 ]; then
+                      code=1
+                      for f in "$RUNNER_TEMP"/robustness/part-*.log; do
+                          [ -e "$f" ] && grep -v '✓' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+                      done
                   fi
-                  if [ "$MODE" = none ]; then
-                      echo "no audit owed (trigger: NONE)"; exit 0
-                  fi
-                  if [ "$SHARD" != success ]; then
-                      echo "::error::blade robustness audit ($MODE) is $SHARD — see the shard summaries for the entry and leg"; exit 1
-                  fi
-                  echo "audit ($MODE) green on the PR head"
+                  {
+                      # `vitest` in the header makes the filer read the FAIL
+                      # lines: one family per failing entry file.
+                      echo "===== bun run blade:robustness # vitest --config vitest.blade.config.ts (exit $code) ====="
+                      cat "$RUNNER_TEMP"/robustness/part-*.log 2>/dev/null || echo "audit $AUDIT: no part log"
+                  } >"$RUNNER_TEMP/blade-robustness.log"
+                  bun run health:report --log "$RUNNER_TEMP/blade-robustness.log" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP/red-tests.json" | tee -a "$GITHUB_STEP_SUMMARY"

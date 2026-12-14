@@ -395,8 +395,7 @@ longer find it).
    #11703) — unless the job passes `with: { bootstrap: toolchain }`.
 
 `bootstrap: toolchain` is for a job whose steps read no `node_modules`,
-corpus or generated file: `blade-robustness.yml`'s `plan` (builtins + git)
-and its verdict (a bash `case`). Such a job then does not fetch packages or
+corpus or generated file (a git-only planner, a bash verdict). Such a job then does not fetch packages or
 a Scryfall bulk it never reads, so a fault there cannot red it. The
 structure guard's `job-setup-contract` allows that one condition, on the
 `worktree:init` step only, with `full` as the default.
@@ -430,26 +429,27 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 
 ## Workflows
 
-| Workflow                                                                                                               | Trigger                                                                              | Runner                                                              | What it proves                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [`gate`](#gate)                                                                                                        | `pull_request` (opened, synchronize, reopened) — PR heads and Mergify's batch drafts | GitHub-hosted `ubuntu-24.04`                                        | the Batch Gate: types, reached tests, Bot (when owed), engine smoke; the browser smoke on a draft. The one required check |
-| [`scheduled-health`](#scheduled-health)                                                                                | every 3 h at `:20`, dispatch                                                         | GitHub-hosted `ubuntu-24.04`, 4 shards                              | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                      |
-| [`ui-nightly`](#ui-nightly)                                                                                            | daily 01:30 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | `check:ui --all` on the base tip; files issues per surface family, uploads the visual diff                                |
-| [`post-merge`](#post-merge)                                                                                            | push to the base branch, hourly, dispatch                                            | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                      |
-| [`pr-refresh`](#pr-refresh)                                                                                            | push to the base branch; every 30 min                                                | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                 |
-| [`release`](#release)                                                                                                  | dispatch (`dry_run`, `deploy_only`)                                                  | GitHub-hosted `ubuntu-24.04`                                        | a fast-forward of the release branch, the Vercel deploy, one request to production                                        |
-| [`lane-timing`](#lane-timing)                                                                                          | dispatch (`host`), push of a `lane-timing/**` branch                                 | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                         |
-| [`afk-dispatch`](#afk-dispatch)                                                                                        | `ready-for-agent` label, every 30 min, dispatch                                      | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                         |
-| [`afk-pass`](#afk-pass)                                                                                                | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                  | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                      |
-| [`pr-gate`](#pr-gate)                                                                                                  | `pull_request_target`, every 15 min, dispatch                                        | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) status                                                                          |
-| [`owner-merge`](#owner-merge)                                                                                          | `pull_request_target`, `labeled` (`ready-to-land` only)                              | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                      |
-| [`pr-fixup`](#pr-fixup)                                                                                                | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                      |
-| [`corpus-repin`](#corpus-repin)                                                                                        | Sunday 22:00 UTC, dispatch (`dry_run`)                                               | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                              |
-| [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                            | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                 |
-| [`prints-sync`](#prints-sync)                                                                                          | daily 03:17 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                    |
-| [`blade-census`](#blade-census)                                                                                        | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)              | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines — a report, never a gate                                           |
-| [`blade-robustness`](#blade-robustness)                                                                                | `pull_request` (opened, synchronize, reopened)                                       | GitHub-hosted `ubuntu-24.04`, plan + 8 parts                        | the robustness audit on a Bot diff — a report on the PR since the cut, no longer a queue condition                        |
-| [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix) | dispatch only — **switched off at the cut**                                          | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                        |
+| Workflow                                                                                                               | Trigger                                                                                   | Runner                                                              | What it proves                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [`gate`](#gate)                                                                                                        | `pull_request` (opened, synchronize, reopened) — PR heads and Mergify's batch drafts      | GitHub-hosted `ubuntu-24.04`                                        | the Batch Gate: types, reached tests, Bot (when owed), engine smoke; the browser smoke on a draft. The one required check  |
+| [`scheduled-health`](#scheduled-health)                                                                                | every 3 h at `:20`, dispatch                                                              | GitHub-hosted `ubuntu-24.04`, 4 shards                              | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                       |
+| [`ui-nightly`](#ui-nightly)                                                                                            | daily 01:30 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`                                        | `check:ui --all` on the base tip; files issues per surface family, uploads the visual diff                                 |
+| [`post-merge`](#post-merge)                                                                                            | push to the base branch, hourly, dispatch                                                 | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                       |
+| [`pr-refresh`](#pr-refresh)                                                                                            | push to the base branch; every 30 min                                                     | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                  |
+| [`release`](#release)                                                                                                  | dispatch (`dry_run`, `deploy_only`)                                                       | GitHub-hosted `ubuntu-24.04`                                        | a fast-forward of the release branch, the Vercel deploy, one request to production                                         |
+| [`lane-timing`](#lane-timing)                                                                                          | dispatch (`host`), push of a `lane-timing/**` branch                                      | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                          |
+| [`afk-dispatch`](#afk-dispatch)                                                                                        | `ready-for-agent` label, every 30 min, dispatch                                           | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                          |
+| [`afk-pass`](#afk-pass)                                                                                                | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                       | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                       |
+| [`pr-gate`](#pr-gate)                                                                                                  | `pull_request_target`, every 15 min, dispatch                                             | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) status                                                                           |
+| [`owner-merge`](#owner-merge)                                                                                          | `pull_request_target`, `labeled` (`ready-to-land` only)                                   | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                       |
+| [`pr-fixup`](#pr-fixup)                                                                                                | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                     | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                       |
+| [`corpus-repin`](#corpus-repin)                                                                                        | Sunday 22:00 UTC, dispatch (`dry_run`)                                                    | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                               |
+| [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                                 | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                  |
+| [`prints-sync`](#prints-sync)                                                                                          | daily 03:17 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                     |
+| [`blade-census`](#blade-census)                                                                                        | Sunday 02:30 UTC, dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`) | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines; the Sunday run files an issue on a red `must` entry (issue #12439) |
+| [`blade-robustness`](#blade-robustness)                                                                                | daily 01:40 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, 8 parts + report                      | the robustness audit of the base tip; a red files an issue (issue #12439), no PR trigger                                   |
+| [`bot-smoke`](#bot-smoke)                                                                                              | daily 04:10 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, smoke + report                        | the fifteen-game Bot-against-Bot smoke; a freeze files an issue (issue #12439)                                             |
+| [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix) | dispatch only — **switched off at the cut**                                               | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                         |
 
 ### gate
 
@@ -1883,7 +1883,12 @@ the last step of the Vercel build.
 `.github/workflows/blade-census.yml` (issue #9276): one arm of a Bot
 [flip census](bot-glossary.md#flip-census) on free GitHub-hosted runners (the
 repository is public), so a census never competes with the queue and the AFK
-passes for the owner's CPUs. Dispatch it by hand:
+passes for the owner's CPUs. It runs on its own every Sunday 02:30 UTC on the
+base tip with production defaults (issue #12439, ADR 0191 §2, §3): when the
+merged summary reads `red entries N` with N > 0, `report` runs
+`bun run health:report` — one issue (`health-red`, `area:game-bot`), a `still
+red` comment while it persists, a close when a census is clean. A dispatched
+arm is an experiment and files nothing. Dispatch it by hand:
 `gh workflow run blade-census.yml -f ref=<branch> -f variant=<name>`. Sixteen
 slices of the (entry, seed) job list run `bun run blade:census --slice i/16
 --jobs 4`; `merge` joins them into the `blade-census` artifact and prints the
@@ -1895,46 +1900,44 @@ diff lists the rows **made thin**: both arms decided by `material-tiebreak`
 on the same pick, the root margin gap (chosen candidate's mean margin minus
 the best other's, recorded per row) fallen under `CENSUS_THIN_GAP` from at or
 above it; a file without the field reads "unknown", never zero. A report,
-never a gate: no status, no label, no merge waits on it.
+never a gate: no status, no label, no merge waits on it, no PR or push trigger.
 
 ### blade-robustness
 
-`.github/workflows/blade-robustness.yml` (issue #9361, ADR 0154 §16): the
-blade robustness audit (`blade:robustness`, issue #4875) before landing, on
-free GitHub-hosted runners, in parallel with hand-off. `plan`
-(`scripts/blade-robustness-plan.ts`) reads the health trigger
-(`scripts/lib/health-robustness-trigger.ts`) on the PR's own change —
-`merge-base(origin/<base>, head)..head`, from a blobless full-history checkout
-(~14 MB), never the merge ref's `HEAD^1..HEAD`: GitHub can hand out a merge
-ref on a base tip older than the PR's fork point, and PR #10295 (two `src/`
-files) then read FULL on base files (issue #10319). FULL (the whole `must`
-tier), INCREMENTAL (the registry's added or changed entries) or NONE. Eight
-`audit part N` jobs (`timeout-minutes: 120`) each run all four
-`robustness.shard-N.spec.ts` files (what health runs) on the runner's four
-vCPUs (`TOLARIA_VITEST_WORKERS=4`), narrowed by `BLADE_ROBUSTNESS_PART=N/8`
-to a cost-balanced part of each shard (`costBalancedSlice`, cost = the
-entry's search iterations); the part count is the matrix length. Measured on
-PR #10333 (run 44746367265): parts took 21–30 min, the one holding the Oko
-loyalty entry (1914 s alone) 61 min, so the timeout is ~2× the slowest part;
-an entry's own timeout allows 200 ms a search iteration (137 ms measured on
-the Oko board). A part cut by the timeout reads `cancelled` in the verdict,
-never red; its per-entry rows stay in the job log (`tee`). Each part first
-re-packs `data/catalogue/*` from the tree's lockfile rows
-(`bun run catalogue:pack`, ~7 s): a PR carries no catalogue bytes (ADR 0157),
-so the audited merge ref holds the base's, and a `must` entry naming a card
-the PR graduates threw `Card not found by name` (PR #10701). The lockfile
-header (unread by the audit) and the Bot refit artefacts stay the base's.
-`verdict`, named `blade-robustness`, is the check `.mergify.yml` requires in
-`queue_conditions`. NONE runs no search and reports green; a finding reds the
-check and the run summary names the entry and the leg. The queue's draft
-reports green at once (proven on the PR's head). No secret, read-only token,
-`persist-credentials: false`: a fork PR never reaches the owner's machines.
-The audit also stays in health. A red audit on a `ready-to-land` PR keeps it
-out of the queue, so no dequeue names it: `.mergify.yml`'s rule `a red blade
-robustness audit on a queue PR is a repair pick` labels it `land-failed`
-(unless held) with a comment linking the run (issue #10633). An entry that
-reds on the base too (noise-pinned, every PR's audit red on it) is not the
-PR's: the repair hands off naming the baseline issue owning it.
+`.github/workflows/blade-robustness.yml` (issue #9361, ADR 0154 §16; on a
+schedule since issue #12439, ADR 0191 §2, §3): the blade robustness audit
+(`blade:robustness`, issue #4875) of the base tip, daily 01:40 UTC, on free
+GitHub-hosted runners. It has **no PR or push trigger**: it was a PR check and
+a queue condition, and is neither since the cut. The full `must` tier is
+audited every time. Eight `audit part N` jobs (`timeout-minutes: 120`) each run
+all four `robustness.shard-N.spec.ts` files on the runner's four vCPUs
+(`TOLARIA_VITEST_WORKERS=4`), narrowed by `BLADE_ROBUSTNESS_PART=N/8` to a
+cost-balanced part of each shard (`costBalancedSlice`, cost = the entry's
+search iterations); the part count is the matrix length. Measured on PR #10333
+(run 44746367265): parts took 21–30 min, the one holding the Oko loyalty entry
+(1914 s alone) 61 min, so the timeout is ~2× the slowest part; an entry's own
+timeout allows 200 ms a search iteration (137 ms measured on the Oko board).
+Each part first re-packs `data/catalogue/*` from the tree's lockfile rows
+(`bun run catalogue:pack`, ~7 s) and uploads its log. `report` runs
+`bun run health:report` on the parts' logs (`scripts/lib/health-issues.ts`):
+one issue per failing entry file, a `still red` comment while it persists, a
+close when the audit is green again; a part that died or was cut by the
+timeout leaves a red step, never green. `scripts/blade-robustness-plan.ts`
+(the PR-diff trigger) no longer feeds a workflow. No secret beyond
+`STAGING_PUSH_TOKEN` for the board band, read-only token (`issues: write` on
+`report` only), `persist-credentials: false`.
+
+### bot-smoke
+
+`.github/workflows/bot-smoke.yml` (issue #12439, ADR 0191 §2, §3): the full
+Bot-against-Bot liveness smoke, daily 04:10 UTC, on a GitHub-hosted runner.
+`bun run smoke:tier1 --workers 4` plays the fifteen Tier 1 matchups
+(`scripts/tier1-smoke.ts`, ~20 CPU minutes); a game that ends on a harness
+guard is a `FREEZE` row. The `smoke` job never fails on a red smoke; `report`
+hands the log to `bun run health:report`: one issue for the smoke (every freeze groups under the step), a `still red` comment while it persists, a close when the smoke
+passes. The matchups of issue #3590 are `KNOWN_REDS` there — they open no issue
+while that issue is open (it is closed today, so a freeze of those matchups
+files one). No PR or push trigger; nothing a merge waits on.
 
 ### queue:churn
 
