@@ -634,19 +634,17 @@ export const sleepersRobe = defineCard(() => ({
     staticEffects: [
         { kind: "keyword-grant", applies: AURA_AFFECTS_HOST, keyword: "fear" },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sleepers-robe-combat-damage-draw",
             oracleText:
                 "Whenever enchanted creature deals combat damage to an opponent, you may draw a card.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                self.attachedTo !== undefined &&
-                event.sourceInstanceId === self.attachedTo &&
-                event.isCombat &&
-                event.target.type === "player" &&
-                event.target.id !== self.controllerId,
+            head: {
+                kind: "damage-dealt",
+                source: "host",
+                recipient: "opponent",
+                combat: true,
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -1073,17 +1071,12 @@ export const blazingSpecter = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flying", "haste"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "blazing-specter-damage-discard",
             oracleText:
                 "Whenever this creature deals combat damage to a player, that player discards a card.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "choice",
@@ -1930,20 +1923,22 @@ export const auraShards = defineCard(() => ({
         "Whenever a creature you control enters, you may destroy target artifact or enchantment.",
     manaCost: { X: 1, G: 1, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "aura-shards-destroy",
             oracleText:
                 "Whenever a creature you control enters, you may destroy target artifact or enchantment.",
-            scope: "yours",
-            filter: { types: "Creature" },
-            // CR 603.3d — announcement-time target; `count 0..1` = the "may".
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Creature" },
+            }, // CR 603.3d — announcement-time target; `count 0..1` = the "may".
             targetRequirement: {
                 type: ["Artifact", "Enchantment"],
                 count: { min: 0, max: 1 },
             },
             effects: [{ op: "destroy", target: { target: 0 } }],
-        }),
+        },
     ],
 }));
 
@@ -2187,17 +2182,12 @@ export const dromar = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "dromar-damage-bounce",
             oracleText:
                 "Whenever Dromar deals combat damage to a player, you may pay {2}{U}. If you do, choose a color, then return all creatures of that color to their owners' hands.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2286,17 +2276,12 @@ export const rith = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "rith-damage-saprolings",
             oracleText:
                 "Whenever Rith deals combat damage to a player, you may pay {2}{G}. If you do, choose a color, then create a 1/1 green Saproling creature token for each permanent of that color.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2374,17 +2359,12 @@ export const treva = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "treva-damage-lifegain",
             oracleText:
                 "Whenever Treva deals combat damage to a player, you may pay {2}{W}. If you do, choose a color, then you gain 1 life for each permanent of that color.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2466,17 +2446,12 @@ export const crosis = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "crosis-damage-discard",
             oracleText:
                 "Whenever Crosis deals combat damage to a player, you may pay {2}{B}. If you do, choose a color, then that player reveals their hand and discards all cards of that color.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2561,17 +2536,12 @@ export const darigaaz = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "darigaaz-damage-burn",
             oracleText:
                 "Whenever Darigaaz deals combat damage to a player, you may pay {2}{R}. If you do, choose a color, then that player reveals their hand and Darigaaz deals damage to the player equal to the number of cards of that color revealed this way.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",

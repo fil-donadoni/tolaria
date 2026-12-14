@@ -573,14 +573,12 @@ export const reyaDawnbringer = defineCard(() => ({
     power: 4,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "reya-dawnbringer-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may return target creature card from your graveyard to the battlefield.",
-            phase: "UPKEEP",
-            scope: "your",
-            // CR 603.3d — "you may return TARGET creature card from your
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 603.3d — "you may return TARGET creature card from your
             // graveyard": a real announced target chosen at stack placement.
             // `count: {min:0,max:1}` = the "you may" up-to-one (empty set =
             // decline); `zone: "graveyard"` + `controller: "you"` scopes to the
@@ -598,7 +596,7 @@ export const reyaDawnbringer = defineCard(() => ({
                     to: "battlefield",
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1470,13 +1468,16 @@ export const fightOrFlight = defineCard(() => ({
         "At the beginning of combat on each opponent's turn, separate all creatures that player controls into two piles. Only creatures in the pile of their choice can attack this turn.",
     manaCost: { X: 3, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "fight-or-flight-divide",
             oracleText:
                 "At the beginning of combat on each opponent's turn, separate all creatures that player controls into two piles. Only creatures in the pile of their choice can attack this turn.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "opponents",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "opponents",
+            },
             effects: [
                 {
                     op: "divideIntoPiles",
@@ -1513,7 +1514,7 @@ export const fightOrFlight = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 

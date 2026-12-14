@@ -184,13 +184,12 @@ export const collapsingBorders = defineCard(() => ({
         "Domain — At the beginning of each player's upkeep, that player gains 1 life for each basic land type among lands they control. Then this enchantment deals 3 damage to that player.",
     manaCost: { X: 3, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "collapsing-borders-upkeep",
             oracleText:
                 "At the beginning of each player's upkeep, that player gains 1 life for each basic land type among lands they control. Then this enchantment deals 3 damage to that player.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             effects: [
                 {
                     op: "gainLife",
@@ -205,7 +204,7 @@ export const collapsingBorders = defineCard(() => ({
                     to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -746,12 +745,12 @@ export const skizzik = defineCard(() => ({
         },
     ],
     staticAbilities: ["trample", "haste"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "skizzik-unkicked-check",
             oracleText:
                 "At the beginning of the end step, if this creature wasn't kicked, sacrifice it.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "if",
@@ -774,7 +773,7 @@ export const skizzik = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -834,16 +833,17 @@ export const tectonicInstability = defineCard(() => ({
         "Whenever a land enters, tap all lands its controller controls.",
     manaCost: { X: 2, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "tectonic-instability-tap",
             oracleText:
                 "Whenever a land enters, tap all lands its controller controls.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: false, // issue #4758
-            matches: (event) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.types.includes("Land"),
+            // issue #4758
+            head: {
+                kind: "entered",
+                scope: "any",
+                filter: { types: ["Land"] },
+            },
             effects: [
                 {
                     op: "forEach",
@@ -1354,13 +1354,16 @@ export const standOrFall = defineCard(() => ({
         "At the beginning of combat on your turn, for each defending player, separate all creatures that player controls into two piles and that player chooses one. Only creatures in the chosen piles can block this turn.",
     manaCost: { X: 3, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "stand-or-fall-divide",
             oracleText:
                 "At the beginning of combat on your turn, for each defending player, separate all creatures that player controls into two piles and that player chooses one. Only creatures in the chosen piles can block this turn.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             effects: [
                 {
                     op: "divideIntoPiles",
@@ -1394,6 +1397,6 @@ export const standOrFall = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

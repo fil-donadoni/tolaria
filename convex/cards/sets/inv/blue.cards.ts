@@ -506,13 +506,13 @@ export const travelersCloak = defineCard(() => ({
             { kind: "subtypes", from: [...BASIC_LAND_SUBTYPES], count: 1 },
         ],
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "travelers-cloak-draw",
             oracleText: "When this Aura enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
 }));
 

@@ -281,12 +281,12 @@ export const cryptAngel = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["flying", "protection from white"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "crypt-angel-etb",
             oracleText:
                 "When this creature enters, return target blue or red creature card from your graveyard to your hand.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -306,7 +306,7 @@ export const cryptAngel = defineCard(() => ({
                     to: "hand",
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -712,16 +712,15 @@ export const phyrexianReaper = defineCard(() => ({
     subtypes: ["Phyrexian", "Zombie"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phyrexian-reaper-blocked",
             oracleText:
                 "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (event.attackerId !== self.id) return false;
-                return event.blockerColors?.includes("G") ?? false;
+            head: {
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { colors: ["G"] },
             },
             effects: [
                 {
@@ -750,16 +749,15 @@ export const phyrexianSlayer = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phyrexian-slayer-blocked",
             oracleText:
                 "Whenever this creature becomes blocked by a white creature, destroy that creature. It can't be regenerated.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (event.attackerId !== self.id) return false;
-                return event.blockerColors?.includes("W") ?? false;
+            head: {
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { colors: ["W"] },
             },
             effects: [
                 {
@@ -873,13 +871,13 @@ export const taintedWell = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "tainted-well-etb",
             oracleText: "When this Aura enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     staticEffects: [
         { kind: "ability-loss", applies: AURA_AFFECTS_HOST },

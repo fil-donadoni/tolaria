@@ -497,11 +497,11 @@ export const quirionSentinel = defineCard(() => ({
     subtypes: ["Elf", "Druid"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "quirion-sentinel-etb",
             oracleText: "When this creature enters, add one mana of any color.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "optionChoice",
@@ -510,7 +510,7 @@ export const quirionSentinel = defineCard(() => ({
                     modes: QUIRION_SENTINEL_COLOR_MODES,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -529,12 +529,12 @@ export const quirionTrailblazer = defineCard(() => ({
     subtypes: ["Elf", "Scout"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "quirion-trailblazer-etb",
             oracleText:
                 "When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -556,7 +556,7 @@ export const quirionTrailblazer = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1145,17 +1145,16 @@ export const saprolingInfestation = defineCard(() => ({
         "Whenever a player kicks a spell, you create a 1/1 green Saproling creature token.",
     manaCost: { X: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "saproling-infestation-kicked",
             oracleText:
                 "Whenever a player kicks a spell, you create a 1/1 green Saproling creature token.",
-            event: "SPELL_KICKED",
             // CR 603.2 — no filter: ANY player kicking ANY spell fires it.
             // The event only exists for a genuine kick (the emitter is
             // declaration-gated and cast-gated), so the type check is the
             // whole condition.
-            matches: (event) => event.type === "SPELL_KICKED",
+            head: { kind: "spell-kicked", scope: "any" },
             effects: [
                 {
                     op: "createToken",

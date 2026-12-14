@@ -482,19 +482,12 @@ export const spittingSlug = defineCard(() => ({
     subtypes: ["Slug"],
     power: 2,
     toughness: 4,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "spitting-slug-first-strike",
             oracleText:
                 "Whenever this creature blocks or becomes blocked, you may pay {1}{G}. If you do, this creature gains first strike until end of turn. Otherwise, each creature blocking or blocked by this creature gains first strike until end of turn.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return (
-                    event.attackerId === self.id || event.blockerId === self.id
-                );
-            },
-            // NOT DSL-migratable (ADR 0045): reads trigger-event fields
+            head: { kind: "blocks-or-becomes-blocked", perPair: true }, // NOT DSL-migratable (ADR 0045): reads trigger-event fields
             // (event.attackerId / blockerId) to compute the paired combat
             // creature, then grants first strike to self OR that runtime-
             // computed creature depending on the may-pay outcome — no DSL
@@ -566,22 +559,12 @@ export const venom = defineCard(() => ({
     // multi-block and banding. Each destroy runs at end of combat via an inline
     // delayedTrigger body (ADR 0048); the captured id is re-bound fresh at fire
     // time and a creature already gone is a no-op (CR 608.2b + 701.7c).
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "venom-combat-kill-attacker",
             oracleText:
                 "Whenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (!self.attachedTo) return false;
-                // Host is the ATTACKER; the "other" creature is the blocker,
-                // which must be a non-Wall (CR 509.1h pairing).
-                return (
-                    event.attackerId === self.attachedTo &&
-                    !event.blockerSubtypes.includes("Wall")
-                );
-            },
+            head: { kind: "becomes-blocked", scope: "host", perPair: true },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -596,17 +579,7 @@ export const venom = defineCard(() => ({
             id: "venom-combat-kill-blocker",
             oracleText:
                 "Whenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (!self.attachedTo) return false;
-                // Host is the BLOCKER; the "other" creature is the attacker,
-                // which must be a non-Wall (CR 509.1h pairing).
-                return (
-                    event.blockerId === self.attachedTo &&
-                    !event.attackerSubtypes.includes("Wall")
-                );
-            },
+            head: { kind: "blocks", scope: "host", perPair: true },
             effects: [
                 {
                     op: "delayedTrigger",
