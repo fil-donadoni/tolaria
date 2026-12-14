@@ -106,7 +106,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Creeping Tar Pit (0f427f0b-034c-4821-8758-e395c0042d8a) ability "creeping-tar-pit-animate"',
     'Crosis, the Purger (e5f336d8-12a4-482d-8ffd-c205858c72ba) ability "crosis-damage-discard"',
     "Crumble (d2101f86-8d3c-4ba8-ac42-bd3df0644280)",
-    'Crypt Angel (522ddc6f-ec13-4a70-8f4c-b3c846b102fd) ability "crypt-angel-etb"',
     'Cursed Land (cf5f3c61-1e54-4eea-bf82-311cfa988e6a) ability "cursed-land-upkeep"',
     'Dalkovan Encampment (98ad5f0c-8775-4e89-8e92-84a6ade93e35) ability "dalkovan-encampment-warriors"',
     'Dance of Many (13453abe-3f05-4956-8493-382d7d2af699) ability "dance-of-many-upkeep"',
