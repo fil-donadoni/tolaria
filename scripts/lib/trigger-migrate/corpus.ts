@@ -2,11 +2,14 @@
  * The event corpus of the trigger migration's equivalence run (ADR 0182 §6).
  *
  * A CASE is one (world, event): a source permanent seen as the trigger scan
- * sees it (`self`), a state view, and one engine event. Six worlds vary the
+ * sees it (`self`), a state view, and one engine event. Ten worlds vary the
  * source — whose it is, whose turn it is, an Aura on a permanent of either
- * player, tapped with a counter, another object as the source — and per event
- * type a grid varies the event's own fields: the PRIMARY axes in full
- * product, each SECONDARY axis on top of every primary combination.
+ * player, tapped with a counter, another object as the source, the additional
+ * costs paid to cast it — and per event type a grid varies the event's own
+ * fields: the PRIMARY axes in full product, each SECONDARY axis on top of
+ * every primary combination (the four worlds that vary only the source take
+ * the primary product alone). Where the state view itself belongs to the
+ * event (the blocks of combat), `STATE_VARIANTS` adds a case per variant.
  *
  * Object ids are coherent with their world: an event naming permanent `Y`
  * names `Y`'s controller in its controller field, as the engine does. The
@@ -21,7 +24,7 @@
  */
 
 import type { GameEvent, GameEventType } from "../../../convex/cards/types";
-import { collectPaths } from "./readSet";
+import { collectPaths, stableJson } from "./readSet";
 
 export interface CorpusCase {
     readonly world: string;
@@ -35,6 +38,9 @@ type Axis = readonly Obj[];
 
 interface World {
     readonly name: string;
+    /** Events from the primary axes alone: a world that varies only the
+     *  source leaves the event's secondary fields to the others. */
+    readonly primaryOnly?: boolean;
     readonly self: Obj;
     readonly state: Obj;
     /** Controller of each pooled object id. */
@@ -66,6 +72,47 @@ const SPELL_TYPES: readonly string[][] = [
 ];
 
 const SUBTYPES: readonly string[][] = [[], ["Goblin"], ["Forest"], ["Aura"]];
+/** Keyword snapshots (`keywords`, `creatureKeywords`): the ones a
+ *  `requireAbility` / `excludeAbility` filter names, one per value. */
+const KEYWORDS: readonly string[][] = [
+    ["flying"],
+    ["haste", "islandwalk"],
+    ["cumulative-upkeep"],
+];
+
+/**
+ * The four "paid" worlds: the additional costs paid to cast the source
+ * (`kickerPayments`, `unkickedCostPayments`) and whether it was cast at a time
+ * a sorcery could not be (`castOffSorceryTiming`).
+ *
+ * Every cost id the catalogue names is paid as a kicker in one world and as
+ * an unkicked cost in another, so a read of either record by that id sees it
+ * present and absent. Read as "paid at all" (both records summed, the
+ * `additionalCostPaid` reading), each id is paid in a DIFFERENT set of worlds
+ * — kicker {0,1}, kicker-w {0,2}, kicker-u {0,3}, kicker-b {1,2},
+ * kicker-r {1,3}, kicker-g {2,3}, squad {1,2,3} — "kicked with anything"
+ * (the kicker record alone) is {0,1,2}, and the off-sorcery cast is {3}: no
+ * two of those questions answer alike on the corpus.
+ */
+const PAID_WORLDS: readonly {
+    readonly kicked?: readonly string[];
+    readonly unkicked?: readonly string[];
+    readonly offSorcery?: true;
+}[] = [
+    { kicked: ["kicker", "kicker-w", "kicker-u"] },
+    { kicked: ["kicker-b", "kicker-r", "squad"], unkicked: ["kicker"] },
+    { kicked: ["kicker-g"], unkicked: ["kicker-w", "kicker-b", "squad"] },
+    {
+        unkicked: ["kicker-u", "kicker-r", "kicker-g", "squad"],
+        offSorcery: true,
+    },
+];
+
+function payments(ids: readonly string[] | undefined): Obj {
+    return ids === undefined
+        ? {}
+        : Object.fromEntries(ids.map((id) => [id, 1]));
+}
 const COLORS: readonly string[][] = [[], ["W"], ["B"], ["R"], ["U", "G"]];
 
 const PHASES = [
@@ -141,7 +188,7 @@ function makeWorld(
     };
 }
 
-/** The six worlds every event is generated in. */
+/** The ten worlds every event is generated in. */
 export const WORLDS: readonly World[] = [
     makeWorld("base", "A", "A", { id: "S" }),
     makeWorld("opponent-turn", "A", "B", { id: "S" }),
@@ -166,6 +213,19 @@ export const WORLDS: readonly World[] = [
         power: 3,
         toughness: 3,
     }),
+    ...PAID_WORLDS.map((w, i) => ({
+        ...makeWorld(`paid-${i}`, "A", i % 2 === 0 ? "A" : "B", {
+            id: "S",
+            ...(w.kicked !== undefined
+                ? { kickerPayments: payments(w.kicked) }
+                : {}),
+            ...(w.unkicked !== undefined
+                ? { unkickedCostPayments: payments(w.unkicked) }
+                : {}),
+            ...(w.offSorcery === true ? { castOffSorceryTiming: true } : {}),
+        }),
+        primaryOnly: true,
+    })),
 ];
 
 /** Every pooled object, its id and its controller under `fields`' names. */
@@ -203,6 +263,7 @@ function product(axes: readonly Axis[]): Obj[] {
 /** The primary axes in full product; each secondary value on top of every
  *  primary combination. */
 function grid(
+    w: World,
     type: GameEventType,
     base: Obj,
     primary: readonly Axis[],
@@ -211,6 +272,7 @@ function grid(
     const out: Obj[] = [];
     for (const combo of product(primary)) {
         out.push({ type, ...base, ...combo });
+        if (w.primaryOnly === true) continue;
         for (const axis of secondary)
             for (const value of axis)
                 out.push({ type, ...base, ...combo, ...value });
@@ -239,6 +301,7 @@ const GENERATORS: Readonly<
 > = {
     PERMANENT_ENTERED: (w) =>
         grid(
+            w,
             "PERMANENT_ENTERED",
             { subtypes: [] },
             [
@@ -255,6 +318,7 @@ const GENERATORS: Readonly<
                 values("toughness", [1, 5]),
                 values("manaValue", [0, 3, 6]),
                 values("isToken", [true]),
+                values("keywords", KEYWORDS),
                 values("cardId", ["card-S", "card-Y"]),
                 values("departedAs", [
                     { isCreature: true, power: 3, toughness: 3 },
@@ -262,12 +326,13 @@ const GENERATORS: Readonly<
             ]
         ),
     PHASE_BEGIN: (w) =>
-        grid("PHASE_BEGIN", {}, [
+        grid(w, "PHASE_BEGIN", {}, [
             values("phase", PHASES),
             players(w, "activePlayerId"),
         ]),
     SPELL_CAST: (w) =>
         grid(
+            w,
             "SPELL_CAST",
             { spellSubtypes: [], spellColors: [] },
             [
@@ -294,6 +359,7 @@ const GENERATORS: Readonly<
         ),
     SPELL_COPIED: (w) =>
         grid(
+            w,
             "SPELL_COPIED",
             {
                 spellSubtypes: [],
@@ -313,6 +379,7 @@ const GENERATORS: Readonly<
         ),
     SPELL_KICKED: (w) =>
         grid(
+            w,
             "SPELL_KICKED",
             { spellSubtypes: [], spellColors: [], spellTypes: ["Creature"] },
             [
@@ -345,6 +412,7 @@ const GENERATORS: Readonly<
     },
     DAMAGE_DEALT: (w) =>
         grid(
+            w,
             "DAMAGE_DEALT",
             { amount: 2 },
             [
@@ -371,6 +439,7 @@ const GENERATORS: Readonly<
         ),
     BLOCKERS_CONFIRMED: (w) =>
         grid(
+            w,
             "BLOCKERS_CONFIRMED",
             {
                 attackerTypes: ["Creature"],
@@ -405,6 +474,7 @@ const GENERATORS: Readonly<
         ),
     ATTACKER_UNBLOCKED: (w) =>
         grid(
+            w,
             "ATTACKER_UNBLOCKED",
             { attackerSubtypes: [] },
             [
@@ -423,6 +493,7 @@ const GENERATORS: Readonly<
         ),
     ATTACKER_BLOCKED: (w) =>
         grid(
+            w,
             "ATTACKER_BLOCKED",
             { attackerSubtypes: [] },
             [
@@ -441,6 +512,7 @@ const GENERATORS: Readonly<
         ),
     BLOCKER_DECLARED: (w) =>
         grid(
+            w,
             "BLOCKER_DECLARED",
             { blockerSubtypes: [] },
             [
@@ -459,6 +531,7 @@ const GENERATORS: Readonly<
         ),
     PERMANENT_LEFT: (w) =>
         grid(
+            w,
             "PERMANENT_LEFT",
             { subtypes: [], wasAura: false },
             [
@@ -473,6 +546,7 @@ const GENERATORS: Readonly<
             ],
             [
                 values("subtypes", SUBTYPES),
+                values("keywords", KEYWORDS),
                 values("wasAura", [true]),
                 values("countersBeforeLeave", [{ "+1/+1": 2 }]),
                 values("attachedToBeforeLeave", ["S", "H", "O"]),
@@ -486,6 +560,7 @@ const GENERATORS: Readonly<
         ),
     CREATURE_DIED: (w) =>
         grid(
+            w,
             "CREATURE_DIED",
             {
                 creatureSubtypes: [],
@@ -507,6 +582,7 @@ const GENERATORS: Readonly<
             ],
             [
                 values("creatureSubtypes", SUBTYPES),
+                values("creatureKeywords", KEYWORDS),
                 values("damagedBySources", [["S"], ["O"], ["Y"]]),
                 values("creaturePower", [0, 5]),
                 values("creatureToughness", [1, 5]),
@@ -518,6 +594,7 @@ const GENERATORS: Readonly<
         ),
     PERMANENT_TAPPED: (w) =>
         grid(
+            w,
             "PERMANENT_TAPPED",
             { permanentSubtypes: [] },
             [
@@ -533,6 +610,7 @@ const GENERATORS: Readonly<
         ),
     PERMANENT_UNTAPPED: (w) =>
         grid(
+            w,
             "PERMANENT_UNTAPPED",
             { permanentSubtypes: [] },
             [
@@ -543,6 +621,7 @@ const GENERATORS: Readonly<
         ),
     PERMANENT_EXERTED: (w) =>
         grid(
+            w,
             "PERMANENT_EXERTED",
             { permanentSubtypes: [] },
             [
@@ -556,6 +635,7 @@ const GENERATORS: Readonly<
         ),
     ABILITY_ACTIVATED: (w) =>
         grid(
+            w,
             "ABILITY_ACTIVATED",
             { permanentSubtypes: [], abilityId: "a1" },
             [
@@ -568,6 +648,7 @@ const GENERATORS: Readonly<
     STATE_CHECK: () => [{ type: "STATE_CHECK" } as GameEvent],
     CARD_DRAWN: (w) =>
         grid(
+            w,
             "CARD_DRAWN",
             {},
             [
@@ -579,6 +660,7 @@ const GENERATORS: Readonly<
         ),
     CARD_DISCARDED: (w) =>
         grid(
+            w,
             "CARD_DISCARDED",
             {},
             [
@@ -592,6 +674,7 @@ const GENERATORS: Readonly<
         ),
     CARD_MILLED: (w) =>
         grid(
+            w,
             "CARD_MILLED",
             {},
             [
@@ -605,6 +688,7 @@ const GENERATORS: Readonly<
         ),
     CARD_PUT_INTO_GRAVEYARD: (w) =>
         grid(
+            w,
             "CARD_PUT_INTO_GRAVEYARD",
             {},
             [
@@ -625,6 +709,7 @@ const GENERATORS: Readonly<
         ),
     CARD_LEFT_GRAVEYARD: (w) =>
         grid(
+            w,
             "CARD_LEFT_GRAVEYARD",
             {},
             [
@@ -646,18 +731,19 @@ const GENERATORS: Readonly<
             ]
         ),
     LIFE_LOST: (w) =>
-        grid("LIFE_LOST", {}, [
+        grid(w, "LIFE_LOST", {}, [
             players(w, "playerId"),
             values("amount", [1, 3]),
             values("fromDamage", [true, false]),
         ]),
     LIFE_GAINED: (w) =>
-        grid("LIFE_GAINED", {}, [
+        grid(w, "LIFE_GAINED", {}, [
             players(w, "playerId"),
             values("amount", [1, 3]),
         ]),
     COUNTER_REMOVED: (w) =>
         grid(
+            w,
             "COUNTER_REMOVED",
             {},
             [
@@ -668,6 +754,7 @@ const GENERATORS: Readonly<
         ),
     COUNTER_ADDED: (w) =>
         grid(
+            w,
             "COUNTER_ADDED",
             { added: 1, total: 1, types: ["Creature"], subtypes: [] },
             [
@@ -685,6 +772,7 @@ const GENERATORS: Readonly<
         ),
     PERMANENT_BECAME_MONSTROUS: (w) =>
         grid(
+            w,
             "PERMANENT_BECAME_MONSTROUS",
             { count: 2, subtypes: [] },
             [
@@ -695,6 +783,7 @@ const GENERATORS: Readonly<
         ),
     BECAME_TARGET: (w) =>
         grid(
+            w,
             "BECAME_TARGET",
             { sourceInstanceId: "SRC" },
             [
@@ -710,13 +799,14 @@ const GENERATORS: Readonly<
         ),
     TOKENS_CREATED: (w) =>
         grid(
+            w,
             "TOKENS_CREATED",
             { count: 1, subtypes: [] },
             [players(w, "controllerId"), typesOf("types")],
             [values("count", [2]), values("subtypes", SUBTYPES)]
         ),
     CARDS_EXILED: (w) =>
-        grid("CARDS_EXILED", {}, [
+        grid(w, "CARDS_EXILED", {}, [
             [
                 {
                     cards: [
@@ -790,7 +880,7 @@ const GENERATORS: Readonly<
             ],
         ]),
     CARDS_PUT_INTO_LIBRARY: (w) =>
-        grid("CARDS_PUT_INTO_LIBRARY", {}, [
+        grid(w, "CARDS_PUT_INTO_LIBRARY", {}, [
             [
                 {
                     cards: [
@@ -855,10 +945,39 @@ const GENERATORS: Readonly<
             ],
         ]),
     LIBRARY_SEARCHED: (w) =>
-        grid("LIBRARY_SEARCHED", {}, [
+        grid(w, "LIBRARY_SEARCHED", {}, [
             players(w, "playerId"),
             players(w, "libraryOwnerId"),
         ]),
+};
+
+const BLOCKERS = ["Y", "O", "S", "H"] as const;
+
+/**
+ * Per event type, the state views an event is also seen in, each a patch over
+ * its world's state; the world's own state is always one case.
+ *
+ * A block: the engine emits one `BLOCKERS_CONFIRMED` per attacker-blocker
+ * pair with the blocks already in `state.combat.blockerAssignments` (blocker
+ * id → the attackers it blocks, in declaration order). The pair's blocker is
+ * the attacker's only blocker, its second, or its first of two.
+ */
+const STATE_VARIANTS: Readonly<
+    Partial<Record<GameEventType, (event: GameEvent) => Obj[]>>
+> = {
+    BLOCKERS_CONFIRMED: (event) => {
+        if (event.type !== "BLOCKERS_CONFIRMED") return [];
+        const { attackerId: a, blockerId: b } = event;
+        const other = BLOCKERS.find((id) => id !== a && id !== b)!;
+        const blocks = (assignments: Obj): Obj => ({
+            combat: { blockerAssignments: assignments },
+        });
+        return [
+            blocks({ [b]: [a] }),
+            blocks({ [other]: [a], [b]: [a] }),
+            blocks({ [b]: [a], [other]: [a] }),
+        ];
+    },
 };
 
 /** The event types the corpus generates. */
@@ -874,14 +993,33 @@ export function buildCorpus(): Corpus {
     const out = new Map<GameEventType, CorpusCase[]>();
     for (const type of CORPUS_EVENT_TYPES) {
         const cases: CorpusCase[] = [];
+        const variants = STATE_VARIANTS[type];
+        // One object per distinct patched state, so `variedPaths` walks each
+        // once however many events share it.
+        const states = new Map<string, Obj>();
+        const patched = (world: World, patch: Obj): Obj => {
+            const key = `${world.name} ${stableJson(patch)}`;
+            let state = states.get(key);
+            if (state === undefined)
+                states.set(key, (state = { ...world.state, ...patch }));
+            return state;
+        };
         for (const world of WORLDS)
-            for (const event of GENERATORS[type]!(world))
+            for (const event of GENERATORS[type]!(world)) {
                 cases.push({
                     world: world.name,
                     event,
                     self: world.self,
                     state: world.state,
                 });
+                for (const patch of variants?.(event) ?? [])
+                    cases.push({
+                        world: world.name,
+                        event,
+                        self: world.self,
+                        state: patched(world, patch),
+                    });
+            }
         out.set(type, cases);
     }
     built = out;
@@ -901,18 +1039,31 @@ export function variedPaths(type: GameEventType): ReadonlySet<string> {
     const cases = buildCorpus().get(type) ?? [];
     const valuesAt = new Map<string, Set<string>>();
     const presentIn = new Map<string, number>();
-    for (const c of cases) {
+    const add = (value: unknown, root: string, times: number) => {
         const one = new Map<string, Set<string>>();
-        collectPaths(c.event, "event", one);
-        collectPaths(c.self, "self", one);
-        collectPaths(c.state, "state", one);
+        collectPaths(value, root, one);
         for (const [path, vals] of one) {
-            presentIn.set(path, (presentIn.get(path) ?? 0) + 1);
+            presentIn.set(path, (presentIn.get(path) ?? 0) + times);
             let set = valuesAt.get(path);
             if (set === undefined) valuesAt.set(path, (set = new Set()));
             for (const v of vals) set.add(v);
         }
+    };
+    // A world's `self` and `state` are shared by its cases: walked once each,
+    // counted once per case that holds them.
+    const shared = new Map<object, { root: string; times: number }>();
+    for (const c of cases) {
+        add(c.event, "event", 1);
+        for (const [value, root] of [
+            [c.self, "self"],
+            [c.state, "state"],
+        ] as const) {
+            const seen = shared.get(value);
+            if (seen === undefined) shared.set(value, { root, times: 1 });
+            else seen.times++;
+        }
     }
+    for (const [value, { root, times }] of shared) add(value, root, times);
     const varied = new Set<string>();
     for (const [path, vals] of valuesAt) {
         const size =
