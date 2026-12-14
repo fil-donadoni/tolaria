@@ -248,7 +248,7 @@ describe("delayed triggers and turn-scoped trigger state lower (issue #12470)", 
         expect(describedMoves(rebuilt, rebuilt.players[0].id)).toEqual(live);
     });
 
-    it("every engine field of a delayed trigger comes back: player, watch, colours, turn, Rebound card (CR 603.7a)", () => {
+    it("every engine field of a delayed trigger comes back: player, watch, colours, turn, Rebound and Warp cards (CR 603.7a)", () => {
         const { state, botId } = pendingSacrificeBoard();
         const me = state.players[0];
         const opp = state.players[1];
@@ -264,6 +264,7 @@ describe("delayed triggers and turn-scoped trigger state lower (issue #12470)", 
         t.blockerColors = ["G", "W"];
         t.preventedSourceColors = ["R"];
         t.reboundCardInstanceId = me.graveyard[0].id;
+        t.warpCardInstanceId = named(state, BEARS).id;
 
         const { spec, notCaptured } = specFromState(state, {
             mySeatId: botId,
@@ -280,6 +281,7 @@ describe("delayed triggers and turn-scoped trigger state lower (issue #12470)", 
         expect(back.reboundCardInstanceId).toBe(
             rebuilt.players[0].graveyard[0].id
         );
+        expect(back.warpCardInstanceId).toBe(named(rebuilt, BEARS).id);
         expect({
             timing: back.timing,
             scheduledOnTurn: back.scheduledOnTurn,
