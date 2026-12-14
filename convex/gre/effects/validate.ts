@@ -4095,7 +4095,12 @@ function isPredicate(value: unknown): boolean {
         keys.includes("boundMatchesFilter") &&
         keys.includes("filter")
     ) {
-        return isBareRef(obj.boundMatchesFilter) && isCardFilter(obj.filter);
+        // `excludeSource` reads the snapshot's id against the resolving
+        // source ("another Desert", CR 201.5) — meaningful on this form.
+        return (
+            isBareRef(obj.boundMatchesFilter) &&
+            isCardFilter(obj.filter, { allowExcludeSource: true })
+        );
     }
     // objectMatchesFilter form (issue #1747, Figure of Destiny) — an OBJECT
     // SELECTOR (announced slot / `$source` / forEach `$each`) plus the card
