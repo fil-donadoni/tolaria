@@ -59236,6 +59236,7 @@
         {"id":"603.7a","line":"// A next-end-step delayed trigger was scheduled (CR 603.7a).","sites":1,"status":"baseline"},
         {"id":"404.1","line":"// graveyard\" (CR 404.1, CR 701.13a, issue #10605).","sites":1,"status":"confirmed","ruleHash":"f51ce017b9b0a2aa"},
         {"id":"120.3c","line":"// (CR 120.3c, 704.5i) and ends a permanent that makes a 3/3 every","sites":1,"status":"confirmed","ruleHash":"bd40a01d891255a8"},
+        {"id":"400.3","line":"it(\"tells a graveyard you own from one you do not: a stolen source (CR 400.3)\", () => {","sites":1,"status":"confirmed","ruleHash":"16c56515612de5e8"},
         {"id":"602.2b","line":"// Norritt — the CR 602.2b \"no legal target\" tap-menu gate must judge","sites":1,"status":"baseline"},
         {"id":"117.5","line":"* CR 117.5 — abilities that triggered on a pre-game entry wait until a player","sites":1,"status":"confirmed","ruleHash":"fbeee2fcaf8a0bd6"},
         {"id":"701.67a","line":"// Bot reachability of a waterbend cost (CR 701.67a): the move exists on a board","sites":1,"status":"confirmed","ruleHash":"08ff70eb1f40719b"},
