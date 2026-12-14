@@ -171,7 +171,7 @@ export function factoryCandidates(
     }
     const candidates: Candidate[] = [];
     for (const kind of row.kinds) {
-        const head = { kind, ...headFields } as TriggerHead;
+        const head = { kind, ...row.fixed, ...headFields } as TriggerHead;
         candidates.push({
             head,
             headArgs,
