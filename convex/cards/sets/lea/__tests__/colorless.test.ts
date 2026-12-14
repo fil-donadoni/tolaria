@@ -2507,7 +2507,7 @@ describe("Black Vise (opponent upkeep: deal hand-4 damage)", () => {
         expect(state.players[1].life).toBe(17);
     });
 
-    it("deals no damage when opponent's hand <= 4", () => {
+    it("triggers but deals no damage when opponent's hand <= 4 (CR 603.2)", () => {
         const vise = makeInstance(blackVise.id, {
             id: "vise",
             controllerId: "p1",
@@ -2534,7 +2534,11 @@ describe("Black Vise (opponent upkeep: deal hand-4 damage)", () => {
             phase: "UNTAP",
         });
         advancePhase(state);
-        expect(state.stack).toHaveLength(0);
+        // The ability triggers whatever the hand size; X (hand minus 4) is
+        // read as it resolves, and an X of 0 or less deals nothing.
+        expect(state.stack).toHaveLength(1);
+        resolveTopOfStack(state);
+        expect(state.players[1].life).toBe(20);
     });
 
     it("does not trigger on controller's own upkeep", () => {

@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 22;
+export const TRIGGER_ESCAPE_COUNT = 24;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -32,7 +32,8 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     12736,
     // "if it wasn't sacrificed": Urza's Miter.
     12737,
-    // "if this creature attacked or blocked this combat": Clockwork Avian.
+    // "if this creature attacked or blocked this combat": Clockwork Avian,
+    // Clockwork Beast.
     12738,
     // "cast a spell from exile": Appa, Steadfast Guardian.
     12741,
@@ -52,6 +53,9 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "when this is put into a graveyard from anywhere": Emrakul, the Aeons
     // Torn, Worldspine Wurm.
     12779,
+    // "when enchanted creature dies … that creature's toughness": Creature
+    // Bond.
+    12789,
     // "draws their second card each turn": Faerie Mastermind.
     12792,
     // "during your turn" on a cards-exiled head: Ketramose, the New Dawn.

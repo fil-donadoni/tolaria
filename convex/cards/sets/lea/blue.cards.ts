@@ -22,13 +22,8 @@ import {
     PERMANENT_TYPES,
     TARGET_ACL_PERMANENT,
 } from "../../types";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 import { makeLace } from "./white.cards";
-import { makeUpkeepPayOrElse } from "./white.cards";
 
 // Ancestral Recall — "Target player draws three cards." (CR 121.1)
 export const ancestralRecall = defineCard(() => ({
@@ -269,31 +264,32 @@ export const creatureBond = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    // NOT DSL-migratable (ADR 0045): `diedTrigger` now accepts `effects[]`,
-    // but this effect reads the dead creature's last-known-info — its
-    // controller AND its toughness (`dead.controllerId`, `dead.lastKnownToughness`)
-    // — which an Effect Script cannot reach (the effects[] site surfaces
-    // neither the event nor the `DeadCreatureLKI`). Blocked on: a player-ref
-    // and value-ref that resolve the dying creature's controller / P/T from a
-    // triggered-ability script. Stays `resolve()` until then.
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "creature-bond-death",
             oracleText:
                 "When enchanted creature dies, Creature Bond deals damage equal to that creature's toughness to the creature's controller.",
-            scope: "any",
+            head: { kind: "died", scope: "any" },
             // CR 603.10a — the attachment as it was when the host died: the
             // Aura SBA (CR 704.5m) may already have binned this Aura in the
-            // same sweep, clearing `attachedTo` (issue #5784).
-            condition: (event, self) =>
-                event.attachmentsBeforeLeave?.includes(self.id) ?? false,
-            resolve: (ctx, _event, dead) => {
+            // same sweep, clearing `attachedTo` (issue #5784). The died-host
+            // head fires on a departure that carries no toughness, so the
+            // host test is a declared narrowing predicate on the death.
+            // compiler-gap: When enchanted creature dies, this Aura deals damage equal to that creature's toughness (#12789)
+            narrow: (event, self) =>
+                event.type === "CREATURE_DIED" &&
+                (event.attachmentsBeforeLeave?.includes(self.id) ?? false),
+            // protocol card: the damage is the dead creature's last-known
+            // toughness, dealt to its last controller (CR 603.10a), read off
+            // the death event.
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
                 ctx.dealDamage(
-                    { type: "player", id: dead.controllerId },
-                    dead.lastKnownToughness
+                    { type: "player", id: event.creatureControllerId },
+                    event.creatureToughness
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -311,13 +307,11 @@ export const feedback = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Enchantment", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "feedback-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted enchantment's controller, Feedback deals 1 damage to that player.",
-            phase: "UPKEEP",
-            scope: "host-controller",
             // CR 303.4 / 603.6a — "that player" is the enchanted enchantment's
             // CURRENT controller, read at RESOLVE time: `$host` is the implicit
             // attachment-host snapshot every ability-site script gets (issue
@@ -326,6 +320,7 @@ export const feedback = defineCard(() => ({
             // ability's subject — and `.controller` reads that snapshot's
             // controller slot. A control change between the trigger firing and
             // its resolution is honoured; one after resolution begins is not.
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             effects: [
                 {
                     op: "dealDamage",
@@ -333,7 +328,7 @@ export const feedback = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -416,19 +411,20 @@ export const lifetap = defineCard(() => ({
         "Whenever a Forest an opponent controls becomes tapped, you gain 1 life.",
     manaCost: { U: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "lifetap-gain",
             oracleText:
                 "Whenever a Forest an opponent controls becomes tapped, you gain 1 life.",
-            scope: "opponents",
-            filter: { subtypes: "Forest" },
-            // Migrated resolve()→effects[] (ADR 0045): "you gain 1 life" reads
-            // only the source's controller, not the tapped land, so the
-            // effects[] site (which doesn't surface the tapped payload) is a
-            // clean fit — a plain gainLife of the controller.
+            // "You gain 1 life" reads only the source's controller, not the
+            // tapped land — a plain gainLife of the controller.
+            head: {
+                kind: "tapped",
+                scope: "opponents",
+                filter: { subtypes: "Forest" },
+            },
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
-        }),
+        },
     ],
 }));
 
@@ -525,15 +521,29 @@ export const phantasmalForces = defineCard(() => ({
     power: 4,
     toughness: 1,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        makeUpkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "phantasmal-forces-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this creature unless you pay {U}.",
-            cost: { U: 1 },
-            prompt: "Pay {U} to keep Phantasmal Forces?",
-            onDecline: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — "sacrifice this unless you pay {U}": the controller
+            // may pay; if they don't, the sacrifice happens (CR 701.21).
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { U: 1 },
+                    prompt: "Pay {U} to keep Phantasmal Forces?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
 }));
 
@@ -662,27 +672,21 @@ export const pirateShip = defineCard(() => ({
             effects: [{ op: "dealDamage", amount: 1, to: { target: 0 } }],
         },
     ],
-    triggeredAbilities: [
-        // CR 603.8 — state-triggered ability: sacrifice when the controller
-        // controls no Islands (same shape as Seasinger, fem/blue).
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "pirate-ship-no-islands",
             oracleText: "When you control no Islands, sacrifice this creature.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — state-triggered ability: the state is "you control
+            // no Islands" (same shape as Seasinger, fem/blue).
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
-            // Migrated resolve()→effects[] (ADR 0045): sacrifice this
-            // permanent (CR 701.21). `{ ref: "$source" }` is the interpreter's
-            // standard binding for the triggered ability's own source,
-            // regardless of which factory built the ability (see the same
-            // shape at arn/blue.cards.ts `sacrificeSelfWhen`).
+            // Sacrifice this permanent (CR 701.21) via the implicit `$source`.
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 
@@ -709,13 +713,11 @@ export const powerLeak = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Enchantment", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "power-leak-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted enchantment's controller, that player may pay any amount of mana. This Aura deals 2 damage to that player. Prevent X of that damage, where X is the amount of mana that player paid this way.",
-            phase: "UPKEEP",
-            scope: "host-controller",
             // CR 303.4 / 603.6a — "that player" is the enchanted enchantment's
             // current controller, read through the implicit `$host` snapshot;
             // see Feedback above for the bind-timing note.
@@ -728,6 +730,7 @@ export const powerLeak = defineCard(() => ({
             // prevented" static overrides a shield and leaves it unspent,
             // CR 615.12). Nothing can be dealt to that player between the two
             // Ops: they are one resolution, with no priority in between.
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             effects: [
                 {
                     op: "payVariableMana",
@@ -778,7 +781,7 @@ export const powerLeak = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -847,17 +850,13 @@ export const psychicVenom = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        // No `host` scope in the shared vocabulary (see ADR 0002) — the aura
-        // identifies its host via `self.attachedTo`, so `scope: "any"` with a
-        // host-check `condition` is the idiomatic expression.
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "psychic-venom-damage",
             oracleText:
                 "Whenever enchanted land becomes tapped, Psychic Venom deals 2 damage to that land's controller.",
-            scope: "any",
-            condition: (event, self) =>
-                !!self.attachedTo && event.permanentId === self.attachedTo,
+            // CR 303.4b — the enchanted land, any tap of it.
+            head: { kind: "tapped", scope: "host" },
             // "That land's controller", read off the firing PERMANENT_TAPPED
             // event — not necessarily this Aura's controller.
             effects: [
@@ -867,7 +866,7 @@ export const psychicVenom = defineCard(() => ({
                     to: { player: { ref: "$event.controllerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -905,27 +904,22 @@ export const seaSerpent = defineCard(() => ({
                 "Sea Serpent can't attack unless defending player controls an Island.",
         },
     ],
-    triggeredAbilities: [
-        // CR 603.8 — state-triggered ability. `stateTrigger` wires `STATE_CHECK`
-        // narrowing and the resolve-time re-check (intervening-if) so the
-        // sacrifice fizzles automatically if controller has gained an Island
-        // between trigger time and resolution.
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "sea-serpent-no-islands-sacrifice",
             oracleText: "When you control no Islands, sacrifice Sea Serpent.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                if (!controller) return false;
-                return !controller.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — state-triggered ability. The state is re-checked as
+            // the ability resolves, so the sacrifice does nothing if the
+            // controller has gained an Island in between.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
-            // Migrated resolve()→effects[] (ADR 0045): sacrifice this
-            // permanent (CR 701.21), same shape as Pirate Ship above.
+            // Sacrifice this permanent (CR 701.21), same shape as Pirate Ship.
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 
@@ -1106,19 +1100,17 @@ export const stasis = defineCard(() => ({
             skipsStep: true,
         }),
     ],
-    triggeredAbilities: [
-        makeUpkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "stasis-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay {U}.",
-            cost: { U: 1 },
-            prompt: "Pay {U} to keep Stasis?",
-            onDecline: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-            // AI shadow (issue #4141, never executed): the same
-            // pay-or-sacrifice decision the Echo shadow prices
-            // (`abilities/echo.ts`). The skipped-untap lock is a static
-            // effect the evaluator already reads off the board.
-            aiEffects: [
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — "sacrifice this unless you pay {U}": the controller
+            // may pay; if they don't, the sacrifice happens (CR 701.21). The
+            // skipped-untap lock is a static effect the evaluator already
+            // reads off the board.
+            effects: [
                 {
                     op: "mayPay",
                     player: "controller",
@@ -1132,7 +1124,7 @@ export const stasis = defineCard(() => ({
                     then: [{ op: "sacrifice", target: { ref: "$source" } }],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1335,45 +1327,40 @@ export const vesuvanDoppelganger = defineCard(() => ({
             },
         ],
     },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...phaseTrigger({
-                id: "vesuvan-doppelganger-recopy",
-                oracleText:
-                    "At the beginning of your upkeep, you may have Vesuvan Doppelganger become a copy of target creature, except it doesn't copy that creature's color and it has this ability.",
-                phase: "UPKEEP",
-                scope: "your",
-                resolve: (ctx) => {
-                    // CR 603.3d — "target creature" is a REAL target chosen
-                    // when the trigger is put on the stack (declared as the
-                    // `targetRequirement` below, driven by
-                    // `raiseTriggerTargetSelection` in gre/rules.ts), NOT a
-                    // resolution-time `requestChoice`. The retained ability's
-                    // target is thus subject to hexproof / protection / ward
-                    // and fires "becomes the target" triggers. The "you may"
-                    // stays a resolution-time choice (`requestMayPay`).
-                    const target = ctx.targets[0];
-                    if (!target) return; // CR 608.2b — target left / illegal
-                    const accept = ctx.requestMayPay({
-                        playerId: ctx.controller,
-                        choiceId: `vesuvan-recopy-may-${ctx.sourceInstanceId}`,
-                        prompt: "Have Vesuvan Doppelganger become a copy of the target creature?",
-                    });
-                    if (accept === undefined) return;
-                    if (!accept) return;
-                    ctx.becomeCopyOf(target.id, {
-                        copyColor: false,
-                        ownColors: VESUVAN_OWN_COLORS,
-                    });
-                },
-            }),
+            id: "vesuvan-doppelganger-recopy",
+            oracleText:
+                "At the beginning of your upkeep, you may have Vesuvan Doppelganger become a copy of target creature, except it doesn't copy that creature's color and it has this ability.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 603.3d — "become a copy of target creature": the target is
             // chosen when the trigger is put on the stack (issue #1193
             // machinery), not at resolution. Oracle reads plain "target
             // creature" (not "another"), so Vesuvan may target itself — no
             // `excludeSource`.
             targetRequirement: { type: "Creature", count: 1 },
+            // CR 707.9b — "and it has this ability": the copy keeps it.
             retainedThroughCopy: true,
+            // protocol card: the copy takes the target's copiable values
+            // except its colour (`becomeCopyOf`), a layer-1 copy no Op names.
+            resolve: (ctx) => {
+                // CR 603.3d — the target is subject to hexproof / protection
+                // / ward and fires "becomes the target" triggers. The "you
+                // may" stays a resolution-time choice (`requestMayPay`).
+                const target = ctx.targets[0];
+                if (!target) return; // CR 608.2b — target left / illegal
+                const accept = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: `vesuvan-recopy-may-${ctx.sourceInstanceId}`,
+                    prompt: "Have Vesuvan Doppelganger become a copy of the target creature?",
+                });
+                if (accept === undefined) return;
+                if (!accept) return;
+                ctx.becomeCopyOf(target.id, {
+                    copyColor: false,
+                    ownColors: VESUVAN_OWN_COLORS,
+                });
+            },
         },
     ],
 }));

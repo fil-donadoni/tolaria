@@ -421,6 +421,15 @@ export const EVENT_FIELD_REGISTRY: Record<
             resolve: (e) =>
                 e.type === "PERMANENT_LEFT" ? e.ownerId : undefined,
         },
+        // CR 603.10a — "deals 2 damage to that land's controller" (Dingus
+        // Egg): the departed permanent's controller as it last existed on the
+        // battlefield, which the departure carries. Not necessarily the
+        // ability's controller: the trigger fires on any player's permanent.
+        controllerId: {
+            family: "player",
+            resolve: (e) =>
+                e.type === "PERMANENT_LEFT" ? e.controllerId : undefined,
+        },
         // CR 400.7e — "whenever a spell or ability an opponent controls causes
         // a land to be put into your graveyard from the battlefield, return
         // THAT CARD to the battlefield" (Sacred Ground). The leaving permanent

@@ -49,6 +49,7 @@ import type {
     GameEventType,
     PermanentLeftEvent,
     PermanentView,
+    SourceTapCondition,
     SpellContext,
     TapManaBonusForPotential,
     TargetRequirement,
@@ -534,7 +535,21 @@ export type TriggerCondition =
           readonly player: "you" | "opponent";
           readonly directions: readonly LifeChangeDirection[];
           readonly combine: "any" | "all";
-      };
+      }
+    /**
+     * CR 603.4 — "if this artifact is untapped" / "if this artifact is
+     * tapped": the source's CURRENT tapped state, checked as the trigger would
+     * trigger and again as it resolves. On a phase head the expansion restates
+     * it as `sourceTapCondition`, the data the Bot decides a step's gate from.
+     */
+    | { readonly kind: "self-tap-state"; readonly state: SourceTapCondition }
+    /**
+     * CR 305.2a + CR 603.4 — "if it wasn't the first land you played this
+     * turn": the ability controller has played at least `atLeast` lands this
+     * turn, the land that fired the head included. An absent view fails
+     * closed.
+     */
+    | { readonly kind: "lands-played-this-turn"; readonly atLeast: number };
 
 /**
  * The predicate of a condition decided from the SOURCE permanent alone — a
@@ -937,9 +952,11 @@ export type TriggerHead =
      * CR 605.1b + CR 303.4b — "whenever enchanted land is tapped for mana":
      * the Aura host's mana-ability tap. The trigger is itself a mana ability
      * (CR 605.1b) and resolves without the stack. `any` is "whenever a player
-     * taps a land for mana" (CR 106.12): every land, whoever controls it.
-     * `yours` is "whenever you tap a <filter> for mana": a permanent you
-     * control matching `filter` (`yours` only — the other scopes fix it).
+     * taps a land for mana" (CR 106.12): every land, whoever controls it, or
+     * every permanent matching `filter` ("whenever a Mountain is tapped for
+     * mana"). `yours` is "whenever you tap a <filter> for mana": a permanent
+     * you control matching `filter`. The host scope fixes its object, so it
+     * takes no filter.
      */
     | {
           readonly kind: "tapped-for-mana";
@@ -1179,6 +1196,14 @@ export interface TriggerDescriptor {
      * its own cost was paid (CR 702.175b).
      */
     readonly additionalCostTwin?: AdditionalCostTwin;
+    /**
+     * CR 707.9b — a copy effect whose exception gives the copy THIS ability
+     * ("except … it has this ability", Vesuvan Doppelganger): the ability
+     * keeps functioning on the source after it becomes a copy of another
+     * object (`TriggeredAbility.retainedThroughCopy`, read by
+     * `effectiveTriggeredAbilities`).
+     */
+    readonly retainedThroughCopy?: true;
 }
 
 /** ADR 0182 §4 — a firing test a declared escape holds: the shape of
@@ -1342,6 +1367,8 @@ function conditionHolds(
         return (
             (self.counters?.[condition.counterType] ?? 0) <= condition.atMost
         );
+    if (condition.kind === "self-tap-state")
+        return (self.isTapped === true) === (condition.state === "tapped");
     if (condition.kind === "has-counters") {
         const counters =
             condition.object === "self"
@@ -1402,6 +1429,12 @@ function conditionHolds(
         );
     if (condition.kind === "life-changed-this-turn")
         return lifeChangedThisTurn(condition, self, state);
+    if (condition.kind === "lands-played-this-turn") {
+        const controller = state.players.find(
+            (p) => p.id === self.controllerId
+        );
+        return (controller?.landsPlayedThisTurn ?? 0) >= condition.atLeast;
+    }
     if (condition.kind === "holds-exile-bundle")
         return holdsExileBundle(event, self, state);
     if (condition.kind === "basic-land-types") {
@@ -1889,13 +1922,16 @@ function expandDescriptor(
             `compiled trigger ${descriptor.id}: oncePerTurnAction is read on the battlefield only (CR 603.2h)`
         );
     // CR 603.2h — the action gate is read by the trigger scan for every head.
-    const ability: TriggeredAbility =
-        descriptor.oncePerTurnAction === undefined
-            ? headAbility
-            : {
-                  ...headAbility,
-                  oncePerTurnAction: descriptor.oncePerTurnAction,
-              };
+    // CR 707.9b — so is the copy exception that keeps the ability.
+    const ability: TriggeredAbility = {
+        ...headAbility,
+        ...(descriptor.oncePerTurnAction !== undefined
+            ? { oncePerTurnAction: descriptor.oncePerTurnAction }
+            : {}),
+        ...(descriptor.retainedThroughCopy === true
+            ? { retainedThroughCopy: true }
+            : {}),
+    };
     const twin = descriptor.additionalCostTwin;
     if (twin === undefined) return ability;
     const condition = descriptor.condition;
@@ -2401,21 +2437,23 @@ function resolveTriggerHead(
                 common.effects,
                 head.scope === "yours"
             );
-            if (head.filter !== undefined && head.scope !== "yours")
+            if (head.filter !== undefined && head.scope === "host")
                 throw new Error(
-                    `compiled trigger ${descriptor.id}: a tapped-for-mana filter narrows a "yours" scope only, never ${head.scope}`
+                    `compiled trigger ${descriptor.id}: a tapped-for-mana filter narrows a "yours" or "any" scope, never host`
                 );
-            // CR 205.2a — "a player taps a LAND": the tapped permanent's type.
-            const anyLand = head.scope === "any";
+            // CR 205.2a — "a player taps a LAND": the tapped permanent's type,
+            // unless the head names a narrower one ("whenever a Mountain is
+            // tapped for mana").
+            const anyLand = head.scope === "any" && head.filter === undefined;
             const filter = anyLand ? { types: "Land" as const } : head.filter;
-            // CR 605.4 — the host's bonus, and a "yours" one over its
-            // filter, are declared; the predictive models are not told of an
+            // CR 605.4 — the host's bonus, and one over a filter, are
+            // declared; the predictive models are not told of an unfiltered
             // any-land one (the corpus prints none), so they under- rather
             // than over-count.
             const appliesTo =
                 head.scope === "host"
                     ? ("host" as const)
-                    : head.scope === "yours" && head.filter !== undefined
+                    : head.filter !== undefined
                       ? { filter: head.filter }
                       : undefined;
             return tappedTrigger({
@@ -2485,9 +2523,21 @@ function resolveTriggerHead(
                 effects: common.effects,
             });
         }
-        case "phase":
+        case "phase": {
+            // CR 603.4 — a condition on the source's tapped state is restated
+            // as `sourceTapCondition`, which the Bot decides per player's step
+            // (issue #5578). The factory mirrors `interveningIf` into
+            // `matches`, so the check-time half is dropped rather than left as
+            // an opaque gate the Bot cannot read.
+            const tapState =
+                descriptor.condition?.kind === "self-tap-state"
+                    ? descriptor.condition.state
+                    : undefined;
             return phaseTrigger({
                 ...common,
+                ...(tapState !== undefined
+                    ? { condition: undefined, sourceTapCondition: tapState }
+                    : {}),
                 ...(descriptor.zone !== undefined
                     ? { zone: descriptor.zone }
                     : {}),
@@ -2498,6 +2548,7 @@ function resolveTriggerHead(
                     : {}),
                 scope: head.scope,
             });
+        }
         case "spell-cast": {
             const ability = spellCastTrigger({
                 ...common,

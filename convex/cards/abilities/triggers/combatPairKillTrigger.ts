@@ -118,6 +118,38 @@ function opponentInPair(
     return undefined;
 }
 
+/** CR 603.7a — the trigger's body: capture the OTHER creature in the pair
+ *  and schedule the card's delayed end-of-combat destroy on it. Shared by the
+ *  factory and by a card authoring the trigger as a Trigger Descriptor
+ *  (ADR 0182 §4 `resolve`) beside its `delayedTriggers` entry. */
+export function combatPairKillResolve(
+    args: Pick<CombatPairKillArgs, "cardId" | "delayedTriggerId" | "combatant">
+): (ctx: SpellContext, event: GameEvent) => void {
+    return (ctx, event) => {
+        if (event.type !== "BLOCKERS_CONFIRMED") return;
+        // Re-derive the owned combatant at resolution from the source. For
+        // "enchanted" the source is the aura; read its current host.
+        const ownId =
+            args.combatant === "self"
+                ? ctx.sourceInstanceId
+                : ctx.getAttachedToId();
+        if (ownId === undefined) return;
+        const opponent = opponentInPair(event, ownId);
+        if (!opponent) return;
+        // Capture the owned combatant (the host, for an aura) in the
+        // payload: the delayed-destroy stack item has no `triggerSourceId`,
+        // so `getAttachedToId()` is unavailable when it resolves. `ownId`
+        // is the host here (where `getAttachedToId` works) and is read back
+        // by `onDestroyed`.
+        ctx.scheduleDelayedTrigger(
+            args.cardId,
+            args.delayedTriggerId,
+            "next-end-of-combat",
+            { targetId: opponent.id, ownId }
+        );
+    };
+}
+
 /** Builds the (trigger, delayedTrigger) pair for a combat-kill card. */
 export function combatPairKill(args: CombatPairKillArgs): {
     trigger: TriggeredAbility;
@@ -139,29 +171,7 @@ export function combatPairKill(args: CombatPairKillArgs): {
         // reads the firing event, which no Effect Script can, so the value
         // model sketches the OUTCOME — the paired creature is destroyed.
         aiEffects: [{ op: "destroy", target: { ref: "$event.blockerId" } }],
-        resolve: (ctx: SpellContext, event: GameEvent) => {
-            if (event.type !== "BLOCKERS_CONFIRMED") return;
-            // Re-derive the owned combatant at resolution from the source. For
-            // "enchanted" the source is the aura; read its current host.
-            const ownId =
-                args.combatant === "self"
-                    ? ctx.sourceInstanceId
-                    : ctx.getAttachedToId();
-            if (ownId === undefined) return;
-            const opponent = opponentInPair(event, ownId);
-            if (!opponent) return;
-            // Capture the owned combatant (the host, for an aura) in the
-            // payload: the delayed-destroy stack item has no `triggerSourceId`,
-            // so `getAttachedToId()` is unavailable when it resolves. `ownId`
-            // is the host here (where `getAttachedToId` works) and is read back
-            // by `onDestroyed`.
-            ctx.scheduleDelayedTrigger(
-                args.cardId,
-                args.delayedTriggerId,
-                "next-end-of-combat",
-                { targetId: opponent.id, ownId }
-            );
-        },
+        resolve: combatPairKillResolve(args),
     };
 
     // CR 701.8 — the end-of-combat destroy is a plain Effect Script on the
