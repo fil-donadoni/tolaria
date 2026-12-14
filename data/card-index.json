@@ -112130,6 +112130,14 @@
         "source": "compiled"
     },
     {
+        "name": "Urban Retreat",
+        "scryfallId": "2581f320-8238-413d-ab04-d5535da55630",
+        "oracleId": "18290c4b-cff6-4ee5-a487-fe0d5706d3de",
+        "firstSet": "spm",
+        "firstPrintId": "2581f320-8238-413d-ab04-d5535da55630",
+        "firstPrintSet": "spm"
+    },
+    {
         "name": "Urban Utopia",
         "scryfallId": "45d7ab0e-db37-4051-86dd-3ab09c047a2b",
         "oracleId": "77b73f11-a59a-4f2b-83d3-e6fe5064bc87",
