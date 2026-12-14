@@ -8,12 +8,8 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 import { ELDRAZI_SPAWN_TOKEN, GREEN_INSECT_TOKEN } from "../../sharedTokens";
 import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 import { eternalizeAbility } from "../../abilities/eternalize";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { adaptAbility } from "../../abilities/adapt";
-import { counterAddedTrigger } from "../../abilities/triggers/counterAddedTrigger";
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 /** CR 111 — Fanatic of Rhonas's own printed eternalize token (tmh3 #15, a 4/4
@@ -153,13 +149,16 @@ export const baskingBroodscale = defineCard(() => ({
             costLabel: "{1}{G}",
         }),
     ],
-    triggeredAbilities: [
-        counterAddedTrigger({
+    triggerDescriptors: [
+        {
             id: "basking-broodscale-spawn",
             oracleText:
                 'Whenever one or more +1/+1 counters are put on this creature, you may create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."',
-            scope: "self",
-            counterType: "+1/+1",
+            head: {
+                kind: "counter-added",
+                scope: "self",
+                counterType: "+1/+1",
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -179,7 +178,7 @@ export const baskingBroodscale = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -213,12 +212,12 @@ export const thiefOfExistence = defineCard(() => ({
     power: 3,
     toughness: 4,
     staticAbilities: ["devoid"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "thief-of-existence-cast-exile",
             oracleText:
                 'When you cast this spell, exile up to one target noncreature, nonland permanent an opponent controls with mana value 4 or less. If you do, Thief of Existence gains "When this creature leaves the battlefield, target opponent draws a card."',
-            scope: "self",
+            head: { kind: "spell-cast", scope: "self" },
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 controller: "opponent",
@@ -244,7 +243,7 @@ export const thiefOfExistence = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     triggeredGrantTemplates: [
         leftTrigger({
@@ -421,12 +420,12 @@ export const six = defineCard(() => ({
         cardTypes: [...PERMANENT_TYPES],
         duringYourTurnOnly: true,
     },
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "six-attack-mill",
             oracleText:
                 "Whenever Six attacks, mill three cards. You may put a land card from among them into your hand.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     op: "mill",
@@ -453,7 +452,7 @@ export const six = defineCard(() => ({
                     to: "hand",
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -484,12 +483,12 @@ export const discipleOfFreyaliseGardenOfFreyalise = defineCard(() => ({
     subtypes: ["Elf", "Druid"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "disciple-of-freyalise-etb-sacrifice",
             oracleText:
                 "When this creature enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -523,7 +522,7 @@ export const discipleOfFreyaliseGardenOfFreyalise = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     backFace: {
         kind: "modal",

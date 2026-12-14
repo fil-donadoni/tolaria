@@ -6,8 +6,6 @@
 import { defineCard } from "../../types";
 import { enduringReturnTrigger } from "../../abilities/enduringReturn";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Enduring Curiosity — {2}{U}{U} Enchantment Creature — Cat Glimmer, 4/3
 // (issue #2085, the DSK "Enduring" cycle; the shared dies-trigger and its
@@ -108,15 +106,14 @@ export const abhorrentOculus = defineCard(() => ({
         "As an additional cost to cast this spell, exile six cards from your graveyard.\nFlying\nAt the beginning of each opponent's upkeep, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana cost if it's a creature card.)",
     staticAbilities: ["flying"],
     additionalCosts: { exileFromGraveyard: { count: 6 } },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "abhorrent-oculus-manifest-dread",
             oracleText:
                 "At the beginning of each opponent's upkeep, manifest dread.",
-            phase: "UPKEEP",
-            scope: "opponents",
+            head: { kind: "phase", phase: "UPKEEP", scope: "opponents" },
             effects: [{ op: "manifestDread", player: "controller" }],
-        }),
+        },
     ],
 }));
 
@@ -156,12 +153,12 @@ export const floodpitsDrowner = defineCard(() => ({
     oracleText:
         "Flash\nVigilance\nWhen this creature enters, tap target creature an opponent controls and put a stun counter on it.\n{1}{U}, {T}: Shuffle this creature and target creature with a stun counter on it into their owners' libraries.",
     staticAbilities: ["flash", "vigilance"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "floodpits-drowner-etb",
             oracleText:
                 "When this creature enters, tap target creature an opponent controls and put a stun counter on it.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "Creature",
                 count: 1,
@@ -177,7 +174,7 @@ export const floodpitsDrowner = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

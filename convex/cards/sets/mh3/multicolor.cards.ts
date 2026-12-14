@@ -10,7 +10,6 @@ import {
     type StaticEffectContext,
 } from "../../types";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Psychic Frog — {U}{B} Creature — Frog 1/2.
 // "Whenever this creature deals combat damage to a player or planeswalker,
@@ -151,36 +150,31 @@ export const phlageTitanOfFiresFury = defineCard(() => ({
     supertypes: ["Legendary"],
     power: 6,
     toughness: 6,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "phlage-sacrifice-unless-escaped",
             oracleText: "When Phlage enters, sacrifice it unless it escaped.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: phlageSacrificeUnlessEscaped,
-        }),
-        enteredTrigger({
+        },
+        {
             id: "phlage-enters-value",
             oracleText:
                 "Whenever Phlage enters, it deals 3 damage to any target and you gain 3 life.",
-            scope: "self",
-            // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
+            head: { kind: "entered", scope: "self" }, // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
             // the stack (subject to hexproof/protection/ward), not at
             // resolution. count 1 = a single required target.
             targetRequirement: { type: "any", count: 1 },
             effects: phlageValueEffects,
-        }),
+        },
         {
             id: "phlage-attacks-value",
             oracleText:
                 "Whenever Phlage attacks, it deals 3 damage to any target and you gain 3 life.",
-            event: "ATTACKERS_DECLARED",
-            // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
+            head: { kind: "attacks", scope: "self" }, // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
             // the stack (subject to hexproof/protection/ward), not at
             // resolution. count 1 = a single required target.
             targetRequirement: { type: "any", count: 1 },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             effects: phlageValueEffects,
         },
     ],

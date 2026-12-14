@@ -7,7 +7,6 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 import type { EffectPredicate, SpellContext } from "../../types";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 import { WHITE_CAT_WARRIOR_TOKEN } from "../../sharedTokens";
 
 // Guide of Souls — {W} Creature — Human Cleric, 1/2 (MH3, issue #1194).
@@ -166,13 +165,12 @@ export const phelia = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flash"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phelia-attack",
             oracleText:
                 "Whenever Phelia attacks, exile up to one other target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If it entered under your control, put a +1/+1 counter on Phelia.",
-            event: "ATTACKERS_DECLARED",
-            // CR 603.3d — "up to one OTHER target nonland permanent": a real
+            head: { kind: "attacks", scope: "self" }, // CR 603.3d — "up to one OTHER target nonland permanent": a real
             // target chosen when the trigger is put on the stack (not a
             // resolution-time choice), so it is subject to hexproof /
             // protection / ward and fires "becomes the target" triggers.
@@ -186,9 +184,6 @@ export const phelia = defineCard(() => ({
                 excludeTypes: "Land",
                 excludeSource: true,
             },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (!target) return; // "up to one": none chosen / CR 608.2b none legal
@@ -438,12 +433,12 @@ export const ajaniNacatlPariah = defineCard(() => ({
     toughness: 2,
     oracleText:
         "When Ajani enters, create a 2/1 white Cat Warrior creature token.\nWhenever one or more other Cats you control die, you may exile Ajani, then return him to the battlefield transformed under his owner's control.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ajani-nacatl-pariah-etb-token",
             oracleText:
                 "When Ajani enters, create a 2/1 white Cat Warrior creature token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -452,14 +447,17 @@ export const ajaniNacatlPariah = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
-        diedTrigger({
+        },
+        {
             id: "ajani-nacatl-pariah-cats-die-transform",
             oracleText:
                 "Whenever one or more other Cats you control die, you may exile Ajani, then return him to the battlefield transformed under his owner's control.",
-            scope: "another-yours",
-            filter: { subtypes: "Cat" },
-            oncePerEventBatch: true,
+            head: {
+                kind: "died",
+                scope: "another-yours",
+                filter: { subtypes: "Cat" },
+                oncePerEventBatch: true,
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -478,7 +476,7 @@ export const ajaniNacatlPariah = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     backFace: {
         name: "Ajani, Nacatl Avenger",
