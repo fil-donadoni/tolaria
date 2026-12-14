@@ -275,16 +275,20 @@ const DECISION = (where: string, key: string): string =>
         "  time — the DSL `choice` handler, a `requestChoice` wrapper.)",
     ].join("\n");
 
+/** The catalogue scan, run once and shared by the census checks. */
+let catalogueScan: ScannedRaiseSite[] | undefined;
+function catalogue() {
+    catalogueScan ??= scanCatalogue();
+    return {
+        scanned: catalogueScan,
+        byKey: new Map(catalogueScan.map((s) => [s.key, s])),
+        census: new Map(LIBRARY_SEARCH_RAISE_SITES.map((r) => [r.key, r])),
+    };
+}
+
 describe("isSearch producer census — LIBRARY_SEARCHED raise sites (CR 701.23a)", () => {
-    const scanned = scanCatalogue();
-    const byKey = new Map(scanned.map((s) => [s.key, s]));
-    const census = new Map(LIBRARY_SEARCH_RAISE_SITES.map((r) => [r.key, r]));
-
-    it("census keys are unique", () => {
-        expect(census.size).toBe(LIBRARY_SEARCH_RAISE_SITES.length);
-    });
-
     it("every raise site has a census row (the decision was taken)", () => {
+        const { scanned, census } = catalogue();
         const problems = scanned
             .filter((s) => !census.has(s.key))
             .map((s) =>
@@ -295,17 +299,22 @@ describe("isSearch producer census — LIBRARY_SEARCHED raise sites (CR 701.23a)
         expect(problems, problems.join("\n\n")).toEqual([]);
     });
 
-    it("every census row names a live raise site (no stale rows)", () => {
+    it("every census row names a live raise site, once (no stale or duplicate rows)", () => {
+        const { byKey, census } = catalogue();
         const stale = LIBRARY_SEARCH_RAISE_SITES.filter(
             (r) => !byKey.has(r.key)
         ).map(
             (r) =>
                 `Census row "${r.key}" (${r.classification}) matches no raise site — the site moved or is gone. Update or delete the row.`
         );
+        if (census.size !== LIBRARY_SEARCH_RAISE_SITES.length) {
+            stale.push("Two census rows share a key — keep one.");
+        }
         expect(stale, stale.join("\n")).toEqual([]);
     });
 
     it("each site's isSearch flag agrees with its classification", () => {
+        const { scanned, census } = catalogue();
         const mismatches = scanned.flatMap((s) => {
             const row = census.get(s.key);
             if (!row) return [];
