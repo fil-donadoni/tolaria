@@ -23,7 +23,7 @@ import {
 import {
     TRIGGER_FACTORY_TABLE,
     type ArgPlace,
-    type FactoryRow,
+    type TriggerFactoryRow,
 } from "../../../convex/cards/triggerFactoryTable";
 import type { TriggeredAbility } from "../../../convex/cards/types";
 import { buildCorpus } from "./corpus";
@@ -81,11 +81,10 @@ export type CandidateSet =
     | { readonly ok: true; readonly candidates: readonly Candidate[] }
     | { readonly ok: false; readonly refusal: Refusal };
 
-function rowOf(factory: string): FactoryRow<unknown> | undefined {
-    for (const row of Object.values(TRIGGER_FACTORY_TABLE))
-        if (row.factory === factory && "kinds" in row)
-            return row as FactoryRow<unknown>;
-    return undefined;
+function rowOf(factory: string): TriggerFactoryRow | undefined {
+    return Object.values(TRIGGER_FACTORY_TABLE).find(
+        (row) => row.factory === factory
+    );
 }
 
 const IDENT = /^[A-Za-z]+$/;
@@ -111,6 +110,10 @@ export function factoryCandidates(
     const row = rowOf(factory);
     if (row === undefined)
         return refuse(`factory ${factory}`, "no row in TRIGGER_FACTORY_TABLE");
+    // The keyword is the authored form: the card declares it in
+    // `staticAbilities` and the expander builds the trigger, by hand.
+    if ("keywordExpander" in row)
+        return refuse(`keyword ${factory}`, row.keywordExpander);
     if (row.kinds.length === 0)
         return refuse(`factory ${factory}`, "no head kind serves this factory");
     const args = row.args as Readonly<Record<string, ArgPlace>>;

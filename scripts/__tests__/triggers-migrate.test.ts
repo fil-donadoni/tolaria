@@ -3,6 +3,7 @@
 // corpus AND every field either closure read is one the corpus varies.
 
 import { describe, expect, it } from "vitest";
+import { livingWeapon } from "../../convex/cards/abilities/equipment";
 import { diedTrigger } from "../../convex/cards/abilities/triggers/diedTrigger";
 import { enteredTrigger } from "../../convex/cards/abilities/triggers/enteredTrigger";
 import { getAllCards } from "../../convex/cards/catalogue";
@@ -134,6 +135,19 @@ describe("the factory path", () => {
                 `enteredTrigger.${arg}`
             );
         }
+    });
+});
+
+describe("a keyword factory", () => {
+    // CR 702.92a — the keyword is the authored form: the refusal names it,
+    // not a missing row.
+    it("is refused as its keyword, not as a factory with no row", () => {
+        const set = factoryCandidates(
+            "livingWeapon",
+            ["id"],
+            livingWeapon({ id: "card-living-weapon" })
+        );
+        expect(set.ok ? "" : set.refusal.item).toBe("keyword livingWeapon");
     });
 });
 
