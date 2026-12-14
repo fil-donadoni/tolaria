@@ -5,7 +5,6 @@
 
 import { defineCard } from "../../types";
 import { typecyclingAbility } from "../../abilities/cycling";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { createFoodTokenOp } from "../../abilities/tokens/foodToken";
 
 // Delighted Halfling — "{T}: Add {C}.\n{T}: Add one mana of any color. Spend
@@ -83,13 +82,13 @@ export const generousEnt = defineCard(() => ({
     oracleText:
         'Reach\nWhen this creature enters, create a Food token. (It\'s an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")\nForestcycling {1} ({1}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)',
     staticAbilities: ["reach"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "generous-ent-etb-food",
             oracleText: "When this creature enters, create a Food token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [createFoodTokenOp()],
-        }),
+        },
     ],
     // CR 702.29e/f — Forestcycling {1}.
     activatedAbilities: [typecyclingAbility({ generic: 1 }, "Forest")],

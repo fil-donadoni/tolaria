@@ -4,8 +4,8 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { dashTrigger } from "../../abilities/dash";
-import { backupTrigger } from "../../abilities/triggers/backupTrigger";
+import { dashTriggerDescriptor } from "../../abilities/dash";
+import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger";
 
 // Death-Greeter's Champion — {2}{R} Creature — Human Warrior, 2/1 (MOC 30,
 // Vintage Cube FREE wave 3: keyword-residue creatures, issue #1527, closes
@@ -17,11 +17,11 @@ import { backupTrigger } from "../../abilities/triggers/backupTrigger";
 //
 // DSL-first (ADR 0045) — entirely factory-composed, no per-card resolve():
 //   - Dash: `CardDefinition.dash` (the `AlternativeCost` mana-leg shape) +
-//     `dashTrigger(name)` (`abilities/dash.ts`) for the haste-grant +
+//     `dashTriggerDescriptor(name)` (`abilities/dash.ts`) for the haste-grant +
 //     next-end-step return. First catalogue card to actually consume Dash
 //     end to end (the mechanic was previously proven only by a synthetic
 //     probe, `gre/__tests__/dash.test.ts`).
-//   - Backup 1: `backupTrigger(1, ["double strike"])` — the SAME factory
+//   - Backup 1: `backupTriggerDescriptor(1, ["double strike"])` — the SAME one
 //     Consuming Aetherborn (`mom/black.cards.ts`) already proved, granting the
 //     card's own printed ability (double strike) to a non-self target.
 export const deathGreetersChampion = defineCard(() => ({
@@ -38,11 +38,11 @@ export const deathGreetersChampion = defineCard(() => ({
     dash: { id: "dash", description: "Dash {3}{R}", mana: { X: 3, R: 1 } },
     // CR 702.165c — "backup 1" is board-visible reminder data; "double
     // strike" is the card's OWN printed ability (both applies to itself
-    // always, per CR 702.9, AND is what backupTrigger(1, [...]) grants a
+    // always, per CR 702.4, AND is what backupTriggerDescriptor(1, [...]) grants a
     // non-self target).
     staticAbilities: ["backup 1", "double strike"],
-    triggeredAbilities: [
-        backupTrigger(1, ["double strike"]),
-        dashTrigger("Death-Greeter's Champion"),
+    triggerDescriptors: [
+        backupTriggerDescriptor(1, ["double strike"]),
+        dashTriggerDescriptor("Death-Greeter's Champion"),
     ],
 }));

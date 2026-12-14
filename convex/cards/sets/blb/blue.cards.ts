@@ -53,12 +53,12 @@ export const azureBeastbinder = defineCard(() => ({
                 "Azure Beastbinder can't be blocked by creatures with power 2 or greater.",
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "azure-beastbinder-attack",
             oracleText:
                 "Whenever this creature attacks, up to one target artifact, creature, or planeswalker an opponent controls loses all abilities until your next turn. If it's a creature, it also has base power and toughness 2/2 until your next turn.",
-            event: "ATTACKERS_DECLARED",
+            head: { kind: "attacks", scope: "self" },
             // CR 603.3d — "up to one target artifact, creature, or planeswalker
             // an opponent controls": a real target chosen when the trigger is
             // put on the stack (not a resolution-time choice), so it is subject
@@ -70,9 +70,6 @@ export const azureBeastbinder = defineCard(() => ({
                 count: { min: 0, max: 1 },
                 controller: "opponent",
             },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             // NOT DSL-migratable (ADR 0045): the `setBasePT` Op (CR 613.4b,
             // issue #1318) now covers the 2/2 base set, but this closure is
             // blocked on TWO other gaps: (1) `removeStaticAbilities` has no Op

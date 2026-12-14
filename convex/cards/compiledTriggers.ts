@@ -50,6 +50,7 @@ import type {
     PermanentLeftEvent,
     PermanentView,
     SpellContext,
+    TapManaBonusForPotential,
     TargetRequirement,
     TriggeredAbility,
     TriggerStateView,
@@ -482,6 +483,24 @@ export type TriggerCondition =
      * does not carry the count fails closed.
      */
     | { readonly kind: "no-mana-spent-to-cast" }
+    /**
+     * CR 603.4 + CR 608.3a — "When this permanent enters, if you cast it":
+     * the permanent entered as the permanent spell it was resolved into,
+     * never put onto the battlefield by an effect. Read off the
+     * PERMANENT_ENTERED event (`wasCast`), which fixes it as the permanent
+     * enters, so the resolution re-check reads the same answer. Any other
+     * firing event fails closed.
+     */
+    | { readonly kind: "was-cast" }
+    /**
+     * CR 603.4 + CR 601.2i — "if you've cast another spell this turn": the
+     * ability controller has cast at least `atLeast` spells this turn, read off
+     * the live per-turn tally as the trigger would trigger and again as it
+     * resolves. Under a "when you cast this spell" head the tally already
+     * counts that spell, so "another" is `atLeast: 2`. An absent view fails
+     * closed.
+     */
+    | { readonly kind: "spells-cast-this-turn"; readonly atLeast: number }
     /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
@@ -1163,11 +1182,26 @@ type TriggerDescriptorBody =
           readonly effects: readonly EffectOp[];
           readonly resolve?: undefined;
           readonly aiEffects?: undefined;
+          readonly manaAbility?: undefined;
+          readonly manaBonusForPotential?: undefined;
       }
     | {
           readonly resolve: TriggerResolveBody;
           readonly effects?: undefined;
           readonly aiEffects?: readonly EffectOp[];
+          /**
+           * CR 605.1b — the imperative body could add mana, so a trigger on a
+           * `tapped-for-mana` head is a mana ability (CR 605.4a: it resolves
+           * without the stack). A script body is read for it; a closure
+           * cannot be, so its author states it. `tapped-for-mana` heads only.
+           */
+          readonly manaAbility?: true;
+          /**
+           * CR 605.4 — the extra mana the imperative body adds, declared to
+           * the predictive potential-mana models (castability gate + auto-tap
+           * solver), which never run a closure. Beside `manaAbility` only.
+           */
+          readonly manaBonusForPotential?: TapManaBonusForPotential;
       };
 
 /**
@@ -1304,6 +1338,8 @@ function conditionHolds(
                 state
             )
         );
+    if (condition.kind === "was-cast")
+        return event?.type === "PERMANENT_ENTERED" && event.wasCast === true;
     if (state === undefined) return false;
     if (condition.kind === "self-in-graveyard")
         return cardIsInOwnerGraveyard(state, self);
@@ -1332,6 +1368,11 @@ function conditionHolds(
         return graveyardSize(state, self.controllerId) >= condition.atLeast;
     if (condition.kind === "no-mana-spent-to-cast")
         return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
+    if (condition.kind === "spells-cast-this-turn")
+        return (
+            (state.players.find((p) => p.id === self.controllerId)
+                ?.spellsCastThisTurn ?? 0) >= condition.atLeast
+        );
     if (condition.kind === "life-changed-this-turn")
         return lifeChangedThisTurn(condition, self, state);
     if (condition.kind === "holds-exile-bundle")
@@ -1503,10 +1544,24 @@ export function resolveCompiledTrigger(
     descriptor: AuthoredTriggerDescriptor
 ): TriggeredAbility {
     if (descriptor.head === undefined) return expandHeadless(descriptor);
-    const { narrow, resolve, aiEffects, ...json } = descriptor;
+    const {
+        narrow,
+        resolve,
+        aiEffects,
+        manaAbility,
+        manaBonusForPotential,
+        ...json
+    } = descriptor;
     if (resolve !== undefined && descriptor.modes !== undefined)
         throw new Error(
             `trigger ${descriptor.id}: a resolve body cannot sit beside modes, whose chosen mode carries the body (CR 700.2b)`
+        );
+    if (
+        (manaAbility !== undefined || manaBonusForPotential !== undefined) &&
+        (descriptor.head.kind !== "tapped-for-mana" || manaAbility !== true)
+    )
+        throw new Error(
+            `trigger ${descriptor.id}: a declared mana ability needs a tapped-for-mana head, and a potential-mana bonus a declared mana ability (CR 605.1b)`
         );
     const ability = expandDescriptor({
         ...json,
@@ -1519,7 +1574,26 @@ export function resolveCompiledTrigger(
             ? { headCondition: descriptor.condition }
             : {}),
     };
-    return withResolveBody(withNarrowing(kept, narrow), resolve, aiEffects);
+    return withDeclaredManaAbility(
+        withResolveBody(withNarrowing(kept, narrow), resolve, aiEffects),
+        manaAbility,
+        manaBonusForPotential
+    );
+}
+
+/** CR 605.1b / 605.4 — a `resolve` body's declared mana-ability status and
+ *  its predictive bonus, stamped where `tappedTrigger` stamps a script's. */
+function withDeclaredManaAbility(
+    ability: TriggeredAbility,
+    manaAbility: true | undefined,
+    bonus: TapManaBonusForPotential | undefined
+): TriggeredAbility {
+    if (manaAbility === undefined) return ability;
+    return {
+        ...ability,
+        manaAbility: true,
+        ...(bonus !== undefined ? { manaBonusForPotential: bonus } : {}),
+    };
 }
 
 /**
@@ -1700,6 +1774,10 @@ function expandHeadless(
     )
         throw new Error(
             `trigger ${descriptor.id}: oncePerTurnAction is read on the battlefield only (CR 603.2h)`
+        );
+    if (descriptor.manaAbility !== undefined)
+        throw new Error(
+            `trigger ${descriptor.id}: a declared mana ability needs a tapped-for-mana head (CR 605.1b)`
         );
     const gating = conditionGating(condition);
     const own = descriptor.matches;

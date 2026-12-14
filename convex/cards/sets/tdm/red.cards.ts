@@ -4,14 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import {
-    nthSpellThisTurn,
-    spellCastTrigger,
-} from "../../abilities/triggers/spellCastTrigger";
 import { equipAbility } from "../../abilities/equipment";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
-import { graveyardSize } from "../../graveyardOrder";
 
 // Cori-Steel Cutter (TDM #103, issue #1202, parent PRD #620 — split out of
 // #699). Confirmed against Scryfall (the issue's paraphrase was inaccurate on
@@ -31,7 +24,7 @@ import { graveyardSize } from "../../graveyardOrder";
 // Threshold/Delirium (mechanicsRegistry.ts header). It earns no
 // MECHANICS_REGISTRY row and is never declared in `staticAbilities[]`; the
 // underlying trigger condition — "whenever you cast your second spell each
-// turn" — is exactly `nthSpellThisTurn(2)` + `scope: "you"`
+// turn" — is exactly the `spell-cast` head's `nthSpellThisTurn: 2` + `scope: "you"`
 // (abilities/triggers/spellCastTrigger.ts, issue #1343/#1041), the SAME
 // per-player spell-count plumbing Ledger Shredder (snc/blue.cards.ts) already
 // exercises for connive's "a player casts their second spell" (that one uses
@@ -97,15 +90,14 @@ export const coriSteelCutter = defineCard(() => ({
             keyword: "haste",
         },
     ],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "cori-steel-cutter-flurry",
             oracleText:
                 "Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach this Equipment to it.",
             // CR 601.2i — the controller's own cast, not "a player's" (unlike
             // Ledger Shredder's connive, scope: "any").
-            scope: "you",
-            condition: nthSpellThisTurn(2),
+            head: { kind: "spell-cast", scope: "you", nthSpellThisTurn: 2 },
             effects: [
                 {
                     op: "createToken",
@@ -138,7 +130,7 @@ export const coriSteelCutter = defineCard(() => ({
                     then: [{ op: "attach", target: { ref: "$monk" } }],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         equipAbility({
@@ -181,12 +173,12 @@ export const tersaLightshatter = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "tersa-lightshatter-etb-loot",
             oracleText:
                 "When Tersa Lightshatter enters, discard up to two cards, then draw that many cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -208,18 +200,14 @@ export const tersaLightshatter = defineCard(() => ({
                     effects: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
-        attacksTrigger({
+        },
+        {
             id: "tersa-lightshatter-attack-impulse",
             oracleText:
                 "Whenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.",
-            scope: "self",
-            // CR 603.4 — the same count gates the trigger (`condition`) and
-            // its resolution (`interveningIf`).
-            condition: (_event, self, state) =>
-                graveyardSize(state, self.controllerId) >= 7,
-            interveningIf: (_event, self, state) =>
-                graveyardSize(state, self.controllerId) >= 7,
+            head: { kind: "attacks" },
+            // CR 603.4 — the same count gates the trigger and its resolution.
+            condition: { kind: "graveyard-count", atLeast: 7 },
             effects: [
                 {
                     op: "selectAtRandom",
@@ -242,7 +230,7 @@ export const tersaLightshatter = defineCard(() => ({
                     includesLand: true,
                 },
             ],
-        }),
+        },
     ],
 }));
 

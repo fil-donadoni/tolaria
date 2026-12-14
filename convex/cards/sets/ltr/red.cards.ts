@@ -32,12 +32,12 @@ export const oliphaunt = defineCard(() => ({
     oracleText:
         "Trample\nWhenever this creature attacks, another target creature you control gets +2/+0 and gains trample until end of turn.\nMountaincycling {1} ({1}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)",
     staticAbilities: ["trample"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "oliphaunt-attack-pump",
             oracleText:
                 "Whenever this creature attacks, another target creature you control gets +2/+0 and gains trample until end of turn.",
-            event: "ATTACKERS_DECLARED",
+            head: { kind: "attacks", scope: "self" },
             // CR 603.3d — "another target creature you control".
             targetRequirement: {
                 type: "Creature",
@@ -45,9 +45,6 @@ export const oliphaunt = defineCard(() => ({
                 controller: "you",
                 excludeSource: true,
             },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             effects: [
                 {
                     op: "pump",

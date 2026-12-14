@@ -5,7 +5,6 @@
 
 import type { EffectOp, TargetRequirement } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { WARRIOR_TOKEN } from "../../sharedTokens";
 
 // Ugin, Eye of the Storms — {7} Legendary Planeswalker — Ugin, loyalty 7
@@ -107,27 +106,30 @@ export const uginEyeOfTheStorms = defineCard(() => ({
     supertypes: ["Legendary"],
     subtypes: ["Ugin"],
     loyalty: 7,
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "ugin-eye-of-the-storms-cast-self",
             oracleText:
                 "When you cast this spell, exile up to one target permanent that's one or more colors.",
             // CR 113.6k — functions from the stack, where the spell is.
-            scope: "self",
+            head: { kind: "spell-cast", scope: "self" },
             targetRequirement: UGIN_COLORED_PERMANENT,
             effects: UGIN_EXILE_COLORED,
-        }),
-        spellCastTrigger({
+        },
+        {
             id: "ugin-eye-of-the-storms-cast-colorless",
             oracleText:
                 "Whenever you cast a colorless spell, exile up to one target permanent that's one or more colors.",
-            scope: "you",
-            // CR 105.2c — colourless is the absence of colour, so the filter is
-            // "none of the five", never a colour of its own.
-            filter: { excludeColors: ["W", "U", "B", "R", "G"] },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                // CR 105.2c — colourless is the absence of colour, so the filter is
+                // "none of the five", never a colour of its own.
+                filter: { excludeColors: ["W", "U", "B", "R", "G"] },
+            },
             targetRequirement: UGIN_COLORED_PERMANENT,
             effects: UGIN_EXILE_COLORED,
-        }),
+        },
     ],
     activatedAbilities: [
         {
