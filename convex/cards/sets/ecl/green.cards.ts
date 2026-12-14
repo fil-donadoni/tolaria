@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Formidable Speaker — "When this creature enters, you may discard a card.
 // If you do, search your library for a creature card, reveal it, put it into
@@ -47,12 +46,12 @@ export const formidableSpeaker = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "formidable-speaker-etb",
             oracleText:
                 "When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "mayPay",
@@ -101,6 +100,6 @@ export const formidableSpeaker = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

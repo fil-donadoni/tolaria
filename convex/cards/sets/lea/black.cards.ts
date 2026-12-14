@@ -116,14 +116,12 @@ export const cursedLand = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "cursed-land-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted land's controller, Cursed Land deals 1 damage to that player.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" }, // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
             // CURRENT controller, read at RESOLVE time: `$host` is the implicit
             // attachment-host snapshot every ability-site script gets
             // (issue #1341), bound by `runEffectScript` on its FRESH entry from
@@ -138,7 +136,7 @@ export const cursedLand = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -236,14 +234,12 @@ export const demonicHordes = defineCard(() => ({
             effects: [{ op: "destroy", target: { target: 0 } }],
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "demonic-hordes-upkeep",
             oracleText:
                 "At the beginning of your upkeep, unless you pay {B}{B}{B}, tap this creature and sacrifice a land of an opponent's choice.",
-            phase: "UPKEEP",
-            scope: "your",
-            // Migrated resolve()→effects[] (ADR 0045): the `choice` Op's
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // Migrated resolve()→effects[] (ADR 0045): the `choice` Op's
             // `zoneOwnerId` (issue #920/#682) now exposes the cross-player
             // chooser≠owner shape `SpellContext.requestChoice` already
             // supported — `player: "opponent"` picks, `zoneOwnerId:
@@ -282,7 +278,7 @@ export const demonicHordes = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1284,14 +1280,12 @@ export const warpArtifact = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Artifact", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "warp-artifact-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted artifact's controller, Warp Artifact deals 1 damage to that player.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            // CR 303.4 / 603.6a — "that player" is the enchanted artifact's
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" }, // CR 303.4 / 603.6a — "that player" is the enchanted artifact's
             // current controller, read through the implicit `$host` snapshot
             // exactly as Cursed Land above; see that card for the bind-timing
             // note.
@@ -1302,7 +1296,7 @@ export const warpArtifact = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
