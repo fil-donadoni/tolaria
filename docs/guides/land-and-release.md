@@ -23,16 +23,17 @@ gate relabels the PR `land-failed`; `queue:plan` makes it a repair pick.
 
 > **Since the cut (ADR 0191, issue #12433)** the sections below "The
 > `housekeeping` cron" — the batch health gate, the RED path, the glossary's
-> lane and health gates — describe what `release` still runs and what the
-> queue no longer does: Scheduled Health reports and never holds
-> ([github-pipeline.md](github-pipeline.md#scheduled-health)). Release is
-> unchanged until issue #12434.
+> lane and health gates — are the record of what the queue and `release` used
+> to run: Scheduled Health reports and never holds
+> ([github-pipeline.md](github-pipeline.md#scheduled-health)), and `release`
+> is a fast-forward, a deploy and one check (issue #12434, [Releasing the
+> base branch](#releasing-the-base-branch-to-production)).
 
 ```bash
 cd /Users/filippo/code/mtg/tolaria     # the primary checkout, on the release branch
 bun run release --dry-run              # what would move, nothing moves
-bun run release                        # full gate on the base tip, then main fast-forwards
-bun run release --no-fix               # ... but refuse on RED instead of starting a fix
+bun run release                        # main fast-forwards to the base tip, the deploy, one check
+bun run release --deploy-only          # push nothing: settle the deploy of main's tip, check the app
 ```
 
 Branch names are not in this guide because they are not in the scripts either:
@@ -192,41 +193,29 @@ read it were deleted.
 
 ## Releasing the base branch to production
 
-`bun run release`, from the primary checkout, when a human decides. Vercel
-deploys the [release branch](#g-release-branch) and only it, so this is the
-production deploy.
+`bun run release` — the `release` workflow's dispatch, or by hand with
+`PRODUCTION_URL` set (ADR 0191 §4, issue #12434). Vercel deploys the
+[release branch](#g-release-branch) and only it, so this is the production
+deploy. It runs no suite, no repair rounds and no health proof.
 
-1. Fetches both branches. Same tip → "nothing new to gate": no gate, only
-   step 8 for the release branch's tip — a retry after a red deploy (issue
-   #11476); with `--dry-run` / `--gate-only`, nothing at all. `--deploy-only` goes straight to step 8 whatever the base did.
-2. `--dry-run` stops here, printing the tip and the commit count.
-3. Runs the [health gate](#g-health-gate) on the `origin/<base>` tip on the
-   [heavy tier](#g-heavy-tier): a throwaway worktree at that sha,
-   `check:all` then `bun run test` (app, bot, blade), ~13 minutes with the
-   4-worker cap. Deduplicated by sha: a tip already GREEN is not re-gated.
-   The terminal is never silent (issue #3487): each step prints
-   `health-main: [2/3] check:all — start` and `… — exit 0 after 4m12s`,
-   and a long step prints `… — still running, 5m00s elapsed`
-   every minute. The full child output still goes only to the per-sha log.
-4. Reads `.claude/telemetry/health/last.json` and releases **only** if the
-   record is about exactly the tip being promoted and is GREEN, or INFRA at the
-   browser step, with a warning (issue #8760). A record about another sha, a RED,
-   any other INFRA, or a run still marked `running` refuses with the reason.
-5. On RED — and only on RED — hands the tip to the [fix loop](#g-fix-loop)
-   below, then gates again. Everything else refuses.
-6. `git push origin <sha>:refs/heads/<release>` — a plain refspec, so git
+1. Fetches both branches. `--dry-run` prints the tip and the commit count and
+   stops.
+2. `git push origin <sha>:refs/heads/<release>` — a plain refspec, so git
    itself refuses a non-fast-forward. Never `--force` (`deny-guard.sh` § 2
-   denies it for both configured branches).
-7. Fast-forwards the primary checkout's local release branch when it is the
-   one checked out.
-8. Waits for production (issue #11476): the `Vercel` commit status on the
-   pushed sha. `success` → `release: complete — production serves <sha>`;
-   `failure`/`error`, or 30 minutes without a terminal state → exit 1 naming
-   the deploy URL. A build that already failed is redeployed once through the
-   Deploy Hook in `VERCEL_DEPLOY_HOOK_URL` (never printed).
+   denies it for both configured branches). Same tip, or `--deploy-only`:
+   nothing is pushed.
+3. Waits for production (issue #11476): the `Vercel` commit status on the
+   sha. `failure`/`error`, or 30 minutes without a terminal state, fails the
+   run naming the deploy URL. A build that already failed is redeployed once
+   through the Deploy Hook in `VERCEL_DEPLOY_HOOK_URL` (never printed).
+4. Makes ONE request to `PRODUCTION_URL`: it must answer HTTP 200 with the
+   app's page (`id="root"`). Then `release: complete — production serves
+<sha> and the app answers`.
 
-`bun run health:status` shows the last verdict at any time. `bun run health`
-runs the same gate by hand (`--branch=<name>` picks the tip).
+A failure at step 3 or 4 does not roll back. It opens ONE issue titled
+`Release <sha8> failed its post-deploy check` (`bug`, `ready-for-agent`,
+`area:workflow`, band P0; a re-run on the same sha files no second one) and
+exits non-zero.
 
 ### The production build
 

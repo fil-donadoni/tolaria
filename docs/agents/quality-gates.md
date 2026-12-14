@@ -87,9 +87,7 @@ the receipt parser, issue #12435: the walk is nightly). `pr:body-check` asks for
 `post-merge`'s `housekeeping`, on a hosted runner, commits them once on the
 base after each batch.
 
-**Not yet moved** (each a ticket of PRD issue #12421): release as a deploy
-(issue #12434 — `release.yml` still runs the full gate on the `lane` runner);
-the nightly UI walk (issue #12435); where each guard outside vitest runs
+**Not yet moved** (each a ticket of PRD issue #12421): the nightly UI walk (issue #12435); where each guard outside vitest runs
 (issue #12436); the repairs-only threshold (issue #12437); formatting out of
 the gates (issue #12438); the Bot's scheduled work (issue #12439); deleting
 the switched-off workflows (issue #12440).

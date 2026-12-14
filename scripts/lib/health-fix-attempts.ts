@@ -200,9 +200,8 @@ export function fixAttemptStore(
     return githubFixAttemptStore({ repo: originRepo(root), run: opts.run });
 }
 
-/** Repairs one unattended run may attempt — `release`'s bound
- *  (`DEFAULT_FIX_ATTEMPTS`), restated because `release.ts` imports
- *  `health-fix.ts`, which imports this; a test pins the two together. */
+/** Repairs one unattended run may attempt: three rounds, the bound `release`
+ *  had before it became a deploy (ADR 0191 §4); a test pins the value. */
 export const LOOP_FIX_ATTEMPTS = 3;
 
 /** How long a handed-off repair may leave its RED standing before the loop

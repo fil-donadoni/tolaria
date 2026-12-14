@@ -1,44 +1,37 @@
-# release — promote the base tip to the release branch (ADR 0156 §4 and
-# Amendment I, issue #5647; ADR 0116's green-at-release holds unchanged).
+# release — a fast-forward, a deploy and one check that the app answers
+# (ADR 0191 §4, issue #12434). It replaces the full-gate release of ADR 0116.
 #
-# A dispatch runs `bun run release` on a `lane` runner, from the job's
-# worktree of the machine's primary checkout (the checkout holds the Convex
-# deployment the browser step needs): `health-main --release` — the full
-# offline gate AND `check:game-download`, never a `check:ui` walk (issue
-# #6143) — on `origin/<base>`'s tip, then,
-# only on a GREEN verdict about that exact sha, a fast-forward of the release
-# branch (a plain `<sha>:refs/heads/<release>` refspec, never `--force`). The
-# push uses the owner's git identity (the runner runs as the owner, the
-# release branch's bypass), and the job sits under the `release` GitHub
-# Environment: the owner's gate on who may dispatch it, and the history of
-# each release in the repository's Deployments.
+# A dispatch runs `bun run release` on a GitHub-hosted runner: the release
+# branch is fast-forwarded to the base tip (a plain `<sha>:refs/heads/<release>`
+# refspec, never `--force`), the script waits for Vercel's `Vercel` commit
+# status on that sha, then makes ONE request to production (`PRODUCTION_URL`)
+# and reads that the app's page answers. It runs no suite, no repair rounds and
+# no health proof. A failure after the push opens ONE issue naming the sha and
+# fails the job; nothing is rolled back. A Sentry alert on the new release's
+# error rate (first hour) is the other half: docs/guides/github-pipeline.md
+# § release.
 #
-# `dry_run` runs everything except the push (`--gate-only`): the gate, the
-# verdict on the store, the decision. `--no-fix`: a RED is a failed job (the
-# owner's failed-run email), never a fixer session — there is no terminal.
+# The push token must be the release branch's bypass: `STAGING_PUSH_TOKEN`
+# (the same secret the derived-state commit uses). The job sits under the
+# `release` GitHub Environment: the owner's gate on who may dispatch it.
 #
-# The run is green only once production serves the pushed sha (issue #11476):
-# the script waits for Vercel's `Vercel` commit status on it, and a failed or
-# timed-out deploy is a red run. Re-running it repeats the deploy only — the
-# gated, pushed tip is kept (a release branch at the base tip skips the gate);
-# `deploy_only` does the same even when the base moved since (only with
-# `dry_run` off: a dry run never redeploys production). A failed build
-# is redeployed through the Vercel Deploy Hook in the `VERCEL_DEPLOY_HOOK_URL`
-# secret.
+# `dry_run` (the default) pushes nothing. `deploy_only` pushes nothing either:
+# it settles the deploy of the release branch's tip and checks the app (a
+# retry after a red deploy).
 #
 # A dispatch needs this file on the default branch; the base tip is named by
-# the script, not by GITHUB_SHA (docs/guides/github-pipeline.md § release).
+# the script, not by GITHUB_SHA.
 name: release
 
 on:
     workflow_dispatch:
         inputs:
             dry_run:
-                description: "Run the full gate and the decision, push nothing"
+                description: "Say what would move, push nothing"
                 type: boolean
                 default: true
             deploy_only:
-                description: "Skip the gate: wait for (or redeploy) the release branch's Vercel deploy (needs dry_run off)"
+                description: "Push nothing: wait for (or redeploy) the release branch's Vercel deploy, then check the app (needs dry_run off)"
                 type: boolean
                 default: false
 
@@ -48,36 +41,30 @@ permissions:
 jobs:
     release:
         name: release (base tip → release branch)
-        runs-on: [self-hosted, lane]
+        runs-on: ubuntu-24.04
         environment: release
-        timeout-minutes: 480
+        timeout-minutes: 60
+        permissions:
+            contents: write
+            issues: write
         steps:
-            - name: Job worktree
-              shell: bash
-              working-directory: ${{ runner.temp }}
-              run: |
-                  git -C "$TOLARIA_PRIMARY_CHECKOUT" fetch --no-tags --no-write-fetch-head --quiet origin "$GITHUB_SHA"
-                  git -C "$TOLARIA_PRIMARY_CHECKOUT" show "$GITHUB_SHA:scripts/ci/job-worktree.sh" | bash -s -- create
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  token: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
             - uses: ./.github/actions/job-setup
-            - name: Release (dry run)
-              if: ${{ inputs.dry_run && !inputs.deploy_only }}
-              run: bun run release --no-fix --gate-only
             - name: Release
-              if: ${{ !inputs.dry_run && !inputs.deploy_only }}
-              run: bun run release --no-fix
-              env:
-                  VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
-            - name: Deploy only
-              if: ${{ inputs.deploy_only && !inputs.dry_run }}
-              run: bun run release --deploy-only
-              env:
-                  VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
-            - name: Re-gate the queue
-              if: always()
-              continue-on-error: true
-              run: gh workflow run pr-gate.yml --ref staging
-            - name: Remove the job worktree
-              if: always()
               shell: bash
-              working-directory: ${{ runner.temp }}
-              run: git -C "$TOLARIA_PRIMARY_CHECKOUT" show "$GITHUB_SHA:scripts/ci/job-worktree.sh" | bash -s -- remove
+              env:
+                  # The issue's board band is a user-project write the job
+                  # token cannot make: `STAGING_PUSH_TOKEN` when it is set.
+                  GH_TOKEN: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
+                  PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+                  VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+                  DRY_RUN: ${{ inputs.dry_run }}
+                  DEPLOY_ONLY: ${{ inputs.deploy_only }}
+              run: |
+                  args=()
+                  [ "$DRY_RUN" != "true" ] || args+=(--dry-run)
+                  [ "$DEPLOY_ONLY" != "true" ] || args+=(--deploy-only)
+                  bun run release "${args[@]}"

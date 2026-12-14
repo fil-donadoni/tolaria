@@ -16,7 +16,6 @@ import {
     type FixAttempt,
 } from "../lib/health-fix-attempts";
 import { type GhRunner } from "../lib/health-verdict-store";
-import { DEFAULT_FIX_ATTEMPTS } from "../release";
 
 /**
  * `health:fix --headless` and the loop's repair decision (issue #5589): a RED
@@ -132,8 +131,8 @@ describe("loopFixDecision — one attempt per tip, bounded", () => {
         ).toMatch(/^stop: .*502/);
     });
 
-    it("the bound is release's", () => {
-        expect(LOOP_FIX_ATTEMPTS).toBe(DEFAULT_FIX_ATTEMPTS);
+    it("the bound is three rounds", () => {
+        expect(LOOP_FIX_ATTEMPTS).toBe(3);
     });
 });
 

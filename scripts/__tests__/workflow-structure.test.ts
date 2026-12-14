@@ -934,7 +934,6 @@ describe("workflow structure guard", () => {
         expect([...LANE_JOBS.keys()]).toEqual([
             ".github/workflows/queue-lane.yml#queue-lane",
             ".github/workflows/health.yml#gate",
-            ".github/workflows/release.yml#release",
         ]);
         const onLane = (runsOn: string) =>
             edit(SELF_HOSTED, "runs-on: [self-hosted, maint]", runsOn);
@@ -963,18 +962,18 @@ describe("workflow structure guard", () => {
         const gate = edit(
             onLane("runs-on: [self-hosted, lane]"),
             "jobs:\n  lane:",
-            "jobs:\n  release:"
+            "jobs:\n  collect:"
         );
         const input = fixture({ self: gate });
-        const asRelease: StructureInput = {
+        const asCollect: StructureInput = {
             ...input,
             workflows: input.workflows.map((w) =>
                 w.path === ".github/workflows/self.yml"
-                    ? { ...w, path: ".github/workflows/release.yml" }
+                    ? { ...w, path: ".github/workflows/ui-batch.yml" }
                     : w
             ),
         };
-        expect(rules(asRelease)).toEqual([]);
+        expect(rules(asCollect)).toEqual([]);
     });
 
     it("refuses actions/checkout on a self-hosted job", () => {
