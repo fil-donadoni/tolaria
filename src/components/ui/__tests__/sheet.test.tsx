@@ -74,6 +74,19 @@ describe("Sheet — bottom mode frame", () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    // Issue #12663: the swipe used to close through a visually-hidden
+    // `<button class="sr-only">` — a zero-size control on every open bottom
+    // sheet, which `check:ui`'s `ctrlsZero` Floor reads as a collapsed,
+    // untappable button. The panel holds the controls a user can see, no
+    // more: the title row's close and the body's own.
+    it("mounts no hidden control: the panel's buttons are the visible ones", () => {
+        const { panel } = renderBottom();
+        const buttons = [...panel.querySelectorAll("button")].map(
+            (b) => b.getAttribute("aria-label") ?? b.textContent
+        );
+        expect(buttons).toEqual(["Close sheet", "Body button"]);
+    });
+
     it("closes on Escape, and a click inside the body does not close", () => {
         const { onClose } = renderBottom();
         fireEvent.click(screen.getByText("Body button"));

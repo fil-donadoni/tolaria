@@ -3745,9 +3745,14 @@ export const SURFACES: readonly Surface[] = [
             await goto(page, ctx, "/decks/create");
             const stepper = '[aria-label="Add one Island"]';
             let opener: string | null = null;
+            // An OPENER, never the fold below: since the fold's `▾` glyph
+            // became an icon (issue #11632) its name is a bare `Add Basic`
+            // too, the source dock's trigger's own (issue #12663). The fold
+            // is a disclosure and carries `aria-expanded`; an opener does not.
             for (const name of ["Lands", "Add Basic"]) {
                 const count = await page
                     .getByRole("button", { name, exact: true })
+                    .and(page.locator(":not([aria-expanded])"))
                     .filter({ visible: true })
                     .count();
                 if (count > 0) {
@@ -3765,13 +3770,13 @@ export const SURFACES: readonly Surface[] = [
                 }
             }
             // On compact chrome the bar folds its steppers behind its own
-            // `Add Basic ▾` disclosure (`CompactChromeDisclosure`, issue
+            // `Add Basic` disclosure (`CompactChromeDisclosure`, issue
             // #2511) — inside the sheet as much as inline — so the steppers
             // this row promises are one more press away there.
             if (!(await visible(page, stepper, 2000))) {
                 await pressNamed(
                     page,
-                    "Add Basic \u25be",
+                    "Add Basic",
                     "the basics bar's fold",
                     opener === null ? undefined : sheet
                 );
