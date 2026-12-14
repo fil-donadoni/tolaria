@@ -15910,6 +15910,9 @@ export const debugSetupScenario = mutation({
                  *  from the opponent. Battlefield only. */
                 faceDown: v.optional(v.boolean()),
                 cloaked: v.optional(v.boolean()),
+                /** CR 708.6 — with `faceDown`: the reference `attachedTo`
+                 *  and the combat lists name this face-down permanent by. */
+                handle: v.optional(v.string()),
                 /** CR 712.8e — place this nonmodal double-faced card with its
                  *  BACK face up (named by its front face). Battlefield only. */
                 transformed: v.optional(v.boolean()),
