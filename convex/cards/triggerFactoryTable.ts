@@ -415,7 +415,9 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             exceptTurnBasedDraw: { head: "exceptTurnBasedDraw" },
             targetRequirement: TARGET,
-            condition: CONDITION,
+            condition: {
+                head: "nthDrawThisTurn, ANDed with the descriptor's condition",
+            },
             interveningIf: CONDITION,
             resolve: RESOLVE,
             effects: EFFECTS,
@@ -675,7 +677,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             filter: { head: "filter" },
             targetRequirement: TARGET,
             condition: {
-                head: "nthSpellThisTurn, ANDed with the descriptor's condition",
+                head: "nthSpellThisTurn / duringYourTurn, ANDed with the descriptor's condition",
             },
             conditionOnSelf: {
                 derived:
