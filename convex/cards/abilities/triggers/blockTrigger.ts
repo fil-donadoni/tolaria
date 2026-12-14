@@ -37,6 +37,11 @@
 // creature", which is what the event's type-line snapshot is; the filter
 // reads that snapshot and nothing live.
 //
+// The object of a pair reading — "blocks a WHITE creature", "becomes blocked
+// by a GREEN creature" (CR 509.3b / 509.3d) — is `objectFilter`, tested
+// against the creature on the OTHER side of the pair, as the pair event
+// snapshotted it (its type line and its colours).
+//
 // The pair reading of "blocks or becomes blocked by a creature" fires ONCE per
 // pair even when both creatures of the pair fit the subject: an ability
 // triggers once each time its trigger event occurs (CR 603.2c). For the
@@ -45,6 +50,7 @@
 
 import type {
     CardType,
+    Color,
     EffectOp,
     GameEvent,
     GameEventType,
@@ -79,6 +85,11 @@ export interface BlockTriggerArgs {
     /** CR 509.3b / 509.3d — the object "a creature": one firing per creature
      *  on the other side of the block, instead of one per subject creature. */
     perPair?: true;
+    /** CR 509.3b / 509.3d — the object's characteristics ("becomes blocked by
+     *  a GREEN creature"): the creature on the other side of the pair. Only
+     *  `perPair`'s event names both sides; off a pair the filter fails
+     *  closed and the ability never fires. */
+    objectFilter?: PermanentFilter;
     /** CR 603.2c — "blocks or becomes blocked by ONE OR MORE creatures": the
      *  pairs one block declaration confirms fire the ability once, not once
      *  per pair (`TriggeredAbility.oncePerEventBatch`). */
@@ -170,6 +181,57 @@ function subjectCombatants(
     return [];
 }
 
+/** CR 509.3b / 509.3d — the creature on the other side of a pair from the
+ *  subject `instanceId`, as the pair event snapshotted it. */
+function pairObject(
+    event: GameEvent,
+    subjectId: string
+): (BlockCombatant & { readonly colors?: ReadonlyArray<Color> }) | null {
+    if (event.type !== "BLOCKERS_CONFIRMED") return null;
+    return subjectId === event.attackerId
+        ? {
+              instanceId: event.blockerId,
+              controllerId: event.blockerControllerId,
+              types: event.blockerTypes,
+              subtypes: event.blockerSubtypes,
+              colors: event.blockerColors,
+          }
+        : {
+              instanceId: event.attackerId,
+              controllerId: event.attackerControllerId,
+              types: event.attackerTypes,
+              subtypes: event.attackerSubtypes,
+              colors: event.attackerColors,
+          };
+}
+
+/** True when the pair's object (the creature opposite `subject`) passes
+ *  `objectFilter`; no filter, nothing to test. */
+function objectPasses(
+    event: GameEvent,
+    subject: BlockCombatant,
+    args: BlockTriggerArgs,
+    self: PermanentView
+): boolean {
+    if (args.objectFilter === undefined) return true;
+    const object = pairObject(event, subject.instanceId);
+    if (object === null) return false;
+    return matchesPermanentFilter(
+        {
+            id: object.instanceId,
+            types: object.types,
+            subtypes: object.subtypes,
+            staticAbilities: [],
+            controllerId: object.controllerId,
+            ...(object.colors !== undefined
+                ? { colors: [...object.colors] }
+                : {}),
+        },
+        args.objectFilter,
+        { selfInstanceId: self.id, selfControllerId: self.controllerId }
+    );
+}
+
 /** True when `combatant` is the subject: in scope, and through the filter. */
 function isSubject(
     combatant: BlockCombatant,
@@ -196,8 +258,9 @@ function isSubject(
 export function blockTrigger(args: BlockTriggerArgs): TriggeredAbility {
     const perPair = args.perPair === true;
     const fires = (event: GameEvent, self: PermanentView): boolean =>
-        subjectCombatants(event, args.side, perPair).some((c) =>
-            isSubject(c, args, self)
+        subjectCombatants(event, args.side, perPair).some(
+            (c) =>
+                isSubject(c, args, self) && objectPasses(event, c, args, self)
         );
     const ability: TriggeredAbility = {
         id: args.id,
