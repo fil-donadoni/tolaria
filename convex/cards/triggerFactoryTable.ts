@@ -144,7 +144,7 @@ function row<A>(
         : { factory, kinds, args, fixed };
 }
 
-/** CR 603.6a — the upkeep pay-or-else factories all build
+/** CR 603.2b — the upkeep pay-or-else factories all build
  *  `phaseTrigger({ phase: "UPKEEP", scope: "your" })`. */
 const YOUR_UPKEEP = { phase: "UPKEEP", scope: "your" } as const;
 /** The cost and prompt the factory folds into its body: the effects' `mayPay`
@@ -152,12 +152,12 @@ const YOUR_UPKEEP = { phase: "UPKEEP", scope: "your" } as const;
  *  carries verbatim as its body. */
 const FOLDED_INTO_BODY = {
     derived:
-        "CR 117.3a — folded by the factory into the body's `mayPay` (or `requestMayPay`), which the descriptor carries as its body",
+        "CR 118.12a — folded by the factory into the body's `mayPay` (or `requestMayPay`), which the descriptor carries as its body",
 } as const;
 /** The decline consequence: a closure the descriptor cannot hold. */
 const ON_DECLINE_CLOSURE = {
     exception:
-        "CR 117.3a — the consequence of declining is a closure over the ability context: a descriptor holds no function, so the card writes its `resolve` (or the consequence as an `if` Op list) by hand",
+        "CR 118.12a — the consequence of declining is a closure over the ability context: a descriptor holds no function, so the card writes its `resolve` (or the consequence as an `if` Op list) by hand",
 } as const;
 
 /** The common argument set of the effects-only factories. */
@@ -828,7 +828,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             },
         }
     ),
-    // CR 603.6a + 117.3a — "at the beginning of your upkeep, <X> unless you
+    // CR 603.2b + 118.12a — "at the beginning of your upkeep, <X> unless you
     // pay <cost>": a phase head fixed to UPKEEP, yours. Four same-named copies
     // of `makeUpkeepPayOrElse` exist (lea, ice/blue, ice/multicolor, and drk's
     // `upkeepPayOrElse` twin): one row covers the union of their arguments.

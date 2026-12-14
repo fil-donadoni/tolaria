@@ -11,6 +11,7 @@ import {
     expandEquipmentAttachTokens,
     livingWeapon,
 } from "../abilities/equipment";
+import { descriptorText } from "../../../scripts/lib/trigger-migrate/source";
 import { factoryCandidates } from "../../../scripts/lib/trigger-migrate/candidates";
 import { sacrificeSelfWhen } from "../abilities/triggers/sacrificeSelfWhenTrigger";
 import { stateTrigger } from "../abilities/triggers/stateTrigger";
@@ -204,7 +205,7 @@ describe("trigger factory table (ADR 0182 §3)", () => {
         );
     });
 
-    // CR 603.6a + 117.3a — "at the beginning of your upkeep, <X> unless you
+    // CR 603.2b + 118.12a — "at the beginning of your upkeep, <X> unless you
     // pay": the pay-or-else factories are phase heads (UPKEEP, yours), their
     // arguments placed, so the codemod no longer refuses them for a missing row.
     describe("the upkeep pay-or-else factories (issue #12690)", () => {
@@ -282,6 +283,30 @@ describe("trigger factory table (ADR 0182 §3)", () => {
             expect(set.ok && set.candidates.map((c) => c.head)).toEqual([
                 { kind: "phase", phase: "UPKEEP", scope: "your" },
             ]);
+        });
+
+        // The codemod's written text, not just its in-memory candidate: the
+        // head carries the fixed phase and scope, the body is written as data.
+        it("writes the upkeep head and the built body into the descriptor", () => {
+            const old = cases[1][2];
+            const set = factoryCandidates(
+                "payOrSacrificeUpkeepTrigger",
+                ["id", "cardName", "cost", "costText"],
+                old
+            );
+            if (!set.ok) throw new Error("refused");
+            const text = descriptorText({
+                site: {
+                    form: "factory",
+                    factory: "payOrSacrificeUpkeepTrigger",
+                    props: [{ name: "id", fullText: 'id: "t"', comments: "" }],
+                },
+                candidate: set.candidates[0],
+            } as unknown as Parameters<typeof descriptorText>[0]);
+            expect(text).toContain(
+                'head: { kind: "phase", phase: "UPKEEP", scope: "your" }'
+            );
+            expect(text).toContain(`effects: ${JSON.stringify(old.effects)}`);
         });
 
         it("refuses an `onDecline` closure as an exception argument", () => {
