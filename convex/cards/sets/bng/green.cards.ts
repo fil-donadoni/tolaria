@@ -2,8 +2,6 @@
 
 import { defineCard } from "../../types";
 
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
-
 // Courser of Kruphix — {1}{G}{G} Enchantment Creature — Centaur, 2/4.
 // "Play with the top card of your library revealed. You may play lands from the
 // top of your library. Landfall — Whenever a land you control enters, you gain
@@ -22,9 +20,9 @@ import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 //     the two (Vizier of the Menagerie plays off the top without revealing;
 //     Goblin Spy reveals without any play permission), Courser just happens to
 //     print both clauses.
-//   - Landfall→gain 1 life: the shared `landfallTrigger` factory (a
-//     `PERMANENT_ENTERED` trigger gated to lands you control, CR 603.6a /
-//     109.2) with a pure DSL `gainLife` Op on the controller. Note this fires
+//   - Landfall→gain 1 life: an `entered` head over lands you control
+//     (CR 603.6a / 109.2, CR 207.2c ability word) with a pure DSL `gainLife`
+//     Op on the controller. Note this fires
 //     for EVERY land you control entering, including one played off the top by
 //     the permission above — the trigger keys on the entry, not on the source
 //     zone (CR 603.6a).
@@ -41,12 +39,17 @@ export const courserOfKruphix = defineCard(() => ({
     toughness: 4,
     revealsLibraryTop: "controller",
     playsLandsFromTopOfLibrary: true,
-    triggeredAbilities: [
-        landfallTrigger({
+    triggerDescriptors: [
+        {
             id: "courser-of-kruphix-landfall",
             oracleText:
                 "Landfall — Whenever a land you control enters, you gain 1 life.",
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+            },
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
-        }),
+        },
     ],
 }));

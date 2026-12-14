@@ -56,7 +56,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Basking Broodscale (5feba5d6-99a6-4e9b-8a7d-90d955868fc3) ability "basking-broodscale-adapt"',
     'Batroc the Leaper (e34e33ea-042e-409c-b304-52644ec5b1f5) ability "batroc-the-leaper-etb"',
     'Battering Ram (f7a69e35-d209-41c0-aa3c-c78414617075) ability "battering-ram-wall-destroy"',
-    'Batterskull (cd114ec3-d286-4c70-a122-3043bc53cc88) ability "batterskull-living-weapon"',
+    'Batterskull (cd114ec3-d286-4c70-a122-3043bc53cc88) ability "living-weapon"',
     "Battle Cry (c558a8c4-035c-464e-9ff8-c188c1bb619e)",
     'Bazaar of Baghdad (ff37b863-f8c4-4584-8cc2-ac0e096e583f) ability "bazaar-of-baghdad-draw-discard"',
     "Bend or Break (b76b6660-d4b2-44de-a1a7-8d00811f90f6)",

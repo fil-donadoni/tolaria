@@ -287,6 +287,10 @@ export interface SpellFilter {
      *  `PermanentFilter.manaValueAtLeast`, and fail-CLOSED like it: a caller
      *  that cannot supply `MatchableSpell.manaValue` matches nothing. */
     manaValueAtLeast?: number;
+    /** Inclusive upper bound on the same mana value (CR 202.3e): "whenever a
+     *  player casts a spell with mana value 3 or less". The SPELL twin of
+     *  `PermanentFilter.manaValueAtMost`, fail-CLOSED like the floor above. */
+    manaValueAtMost?: number;
     /** OR ACROSS filter dimensions — the SPELL twin of `PermanentFilter.any`
      *  (issue #897), same semantics: a non-empty array of full `SpellFilter`
      *  clauses, the spell matching if it matches AT LEAST ONE, ANDed with every
@@ -748,6 +752,13 @@ export function matchesSpellFilter(
         filter.manaValueAtLeast !== undefined &&
         (spell.manaValue === undefined ||
             spell.manaValue < filter.manaValueAtLeast)
+    ) {
+        return false;
+    }
+    if (
+        filter.manaValueAtMost !== undefined &&
+        (spell.manaValue === undefined ||
+            spell.manaValue > filter.manaValueAtMost)
     ) {
         return false;
     }

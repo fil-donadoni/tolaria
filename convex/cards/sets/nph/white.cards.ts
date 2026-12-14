@@ -1,5 +1,4 @@
 // nph — white cards (ADR 0043 colour split). New Phyrexia (2011).
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import {
     countArtifactsControlled,
     defineCard,
@@ -33,13 +32,16 @@ export const puresteelPaladin = defineCard(() => ({
     subtypes: ["Human", "Knight"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "puresteel-paladin-equipment-draw",
             oracleText:
                 "Whenever an Equipment you control enters, you may draw a card.",
-            scope: "yours",
-            filter: { subtypes: "Equipment" },
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { subtypes: "Equipment" },
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -53,7 +55,7 @@ export const puresteelPaladin = defineCard(() => ({
                     then: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
     ],
     staticEffects: [
         {

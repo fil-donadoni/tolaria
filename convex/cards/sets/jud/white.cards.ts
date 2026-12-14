@@ -1,16 +1,16 @@
 // jud — white cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
-import { upkeepDiscardOrElseTrigger } from "../../abilities/upkeepDiscardOrElse";
 
 // Solitary Confinement (issue #1130, parent PRD #1058) — {2}{W} Enchantment.
 // Four clauses, each composed from an already-shipped primitive — no new
 // SpellContext primitive, no new StaticEffect kind, no new Op:
 //   1. "At the beginning of your upkeep, sacrifice this enchantment unless
-//      you discard a card." — CR 603.6a beginning-of-upkeep trigger + CR
-//      117.3a "unless you pay [cost]" + CR 701.9 discard, via the shared
-//      `upkeepDiscardOrElseTrigger` factory (issue #1129, ice/black.cards.ts's
-//      Oath of Lim-Dûl discard branch generalized). `onDecline` sacrifices
-//      the source (CR 701.21), mirroring the factory's own fixture test.
+//      you discard a card." — CR 603.2b beginning-of-upkeep trigger + CR
+//      118.12a "unless" + CR 701.9 discard: a `phase` head on
+//      your upkeep whose `resolve` body is the `upkeepDiscardOrElseTrigger`
+//      factory's own (issue #1129), kept as ADR 0182 §4's declared escape.
+//      An empty hand cannot discard, so it goes straight to the sacrifice
+//      (CR 701.21).
 //   2. "Skip your draw step." — CR 504 / 614 draw-step skip via
 //      `drawStepReplacement: true` (Necropotence / Island Sanctuary
 //      precedent, ice/black.cards.ts). The skip is unconditional (no "may"), so
@@ -55,14 +55,68 @@ export const solitaryConfinement = defineCard(() => ({
             replace: () => ({ kind: "consumed" }),
         },
     ],
-    triggeredAbilities: [
-        upkeepDiscardOrElseTrigger({
+    triggerDescriptors: [
+        {
             id: "solitary-confinement-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you discard a card.",
-            prompt: "Discard a card?",
-            onDecline: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-            declineAiEffects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // The Bot's shadow of the body below (PRD #1423), never executed.
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Discard a card?",
+                    bind: "$discarded",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$discarded" },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "discard-hand",
+                            player: "controller",
+                            zone: "hand",
+                            count: 1,
+                            prompt: "Discard a card.",
+                            bind: "$discards",
+                        },
+                        {
+                            op: "discard",
+                            player: "controller",
+                            cards: { ref: "$discards" },
+                        },
+                    ],
+                    else: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+            resolve: (ctx) => {
+                const playerId = ctx.controller;
+                if (ctx.getHandIds(playerId).length > 0) {
+                    const accept = ctx.requestMayPay({
+                        playerId,
+                        choiceId: `solitary-confinement-upkeep-${ctx.sourceInstanceId}-may`,
+                        prompt: "Discard a card?",
+                    });
+                    if (accept === undefined) return; // suspended for the choice
+                    if (accept) {
+                        const picked = ctx.requestChoice({
+                            playerId,
+                            choiceId: `solitary-confinement-upkeep-${ctx.sourceInstanceId}-pick`,
+                            kind: "choose-hand-card",
+                            zone: "hand",
+                            count: 1,
+                            prompt: "Discard a card.",
+                        });
+                        if (picked === undefined) return; // suspended
+                        if (picked.length > 0)
+                            ctx.discardCard(playerId, picked[0]);
+                        return;
+                    }
+                }
+                ctx.sacrifice(ctx.sourceInstanceId);
+            },
+        },
     ],
 }));

@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // Exalted Angel — {4}{W}{W} Creature — Angel, 4/5. "Flying / Whenever this
 // creature deals damage, you gain that much life. / Morph {2}{W}{W}"
@@ -19,13 +18,9 @@ import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger"
 // one this engine's keyword pipeline models, exactly as `flashback` /
 // `evoke` / `dash` are sibling fields rather than keyword strings.
 //
-// resolve() justification (ADR 0045 DSL-first, precedent-twin): the lifegain
-// clause is the EXACT El-Hajjâj / Horned Cheetah shape (`arn/black.cards.ts`,
-// `inv/multicolor.cards.ts`) — a `damageDealtTrigger` scoped to `"self"` whose
-// imperative body is `ctx.gainLife(ctx.controller, event.amount)`. The same
-// documented gap applies: `event.amount` has no `EffectValue` grammar member
-// / `$event` field row, so the trigger cannot be written as an Effect Script.
-// Not an invented shortcut and not a new primitive.
+// The lifegain clause is a `damage-dealt` head with this creature as the
+// source and any recipient (CR 120.3), and a `gainLife` script whose amount is
+// the firing event's `$event.amount` — the body its compiled twin emits.
 export const exaltedAngel = defineCard(() => ({
     id: "c2213eac-cea4-4dfd-90c4-c1f466967e2e",
     rarity: "rare",
@@ -41,25 +36,19 @@ export const exaltedAngel = defineCard(() => ({
     // CR 702.37e — the cost to turn the face-down permanent face up as a
     // special action. NOT the cost of the face-down cast (CR 702.37a's {3}).
     morph: { X: 2, W: 2 },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...damageDealtTrigger({
-                id: "exalted-angel-lifegain",
-                oracleText:
-                    "Whenever this creature deals damage, you gain that much life.",
-                source: "self",
-                resolve: (ctx, event) => {
-                    ctx.gainLife(ctx.controller, event.amount);
+            id: "exalted-angel-lifegain",
+            oracleText:
+                "Whenever this creature deals damage, you gain that much life.",
+            head: { kind: "damage-dealt", source: "self", recipient: "any" },
+            effects: [
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: { ref: "$event.amount" },
                 },
-            }),
-            // aiEffects (PRD #1423, issue #1431/#1519) — a bare `resolve()`
-            // ability, so the bot's value model has nothing to walk without a
-            // shadow script. `amount: 4` is Exalted Angel's own printed power,
-            // the life gained in the common attacks-face case; the trigger only
-            // ever fires once the permanent is FACE UP (a face-down 2/2 has no
-            // abilities at all, CR 702.37c), so the printed power is the right
-            // constant rather than the face-down 2.
-            aiEffects: [{ op: "gainLife", player: "controller", amount: 4 }],
+            ],
         },
     ],
 }));

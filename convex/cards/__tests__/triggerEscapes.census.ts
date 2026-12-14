@@ -79,6 +79,11 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "Until end of turn, whenever a creature you control attacks and isn't
     // blocked": Gaze of Pain.
     12803,
+    // "if you haven't added mana with this ability this turn": Carpet of
+    // Flowers.
+    12755,
+    // "a spell or ability an opponent controls destroys": Karmic Justice.
+    12815,
 ];
 
 /**

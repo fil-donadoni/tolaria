@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Crested Sunmare — {3}{W}{W} Creature — Horse, 5/5. The demo consumer of the
 // CR 119.3 per-turn life-gain tally (`GameState.lifeGainedThisTurn`, issue
@@ -18,13 +17,12 @@ import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 //    5/5 white Horse creature token."
 //     A CR 603.4 INTERVENING-IF, not a resolution-time check: the condition is
 //     tested when the ability would trigger AND again as it resolves, and the
-//     trigger does nothing if it is false either time. `phaseTrigger` wires
-//     both halves off the single `interveningIf` callback (it mirrors it into
-//     `matches`), so the trigger never even enters the stack on a turn with no
-//     life gain. Note the scope is `each` end step (both players'), per the
-//     modern Oracle text — but the condition is still about YOU (the ability's
-//     controller), hence the `self.controllerId` read rather than the firing
-//     step's active player.
+//     trigger does nothing if it is false either time. The descriptor's
+//     `life-changed-this-turn` condition is installed as both halves, so the
+//     trigger never even enters the stack on a turn with no life gain. Note
+//     the scope is `each` end step (both players'), per the modern Oracle text
+//     — but the condition is still about YOU (the ability's controller), not
+//     the firing step's active player.
 //
 //     "Gained life" is the tally being > 0, and a gain of 0 (or one fully
 //     replaced away, CR 614) never enters the tally — so gaining 0 life
@@ -55,18 +53,21 @@ export const crestedSunmare = defineCard(() => ({
             keyword: "indestructible",
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "crested-sunmare-horse",
             oracleText:
                 "At the beginning of each end step, if you gained life this turn, create a 5/5 white Horse creature token.",
-            phase: "END_STEP",
-            scope: "each",
-            // CR 603.4 — "if you gained life this turn". Checked at
-            // trigger time (mirrored into `matches` by the factory) and again
-            // immediately before resolution; a zero/absent tally is false.
-            interveningIf: (_event, self, state) =>
-                (state?.lifeGainedThisTurn?.[self.controllerId] ?? 0) > 0,
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
+            // CR 603.4 — "if you gained life this turn". Checked at trigger
+            // time and again immediately before resolution; a zero/absent
+            // tally is false.
+            condition: {
+                kind: "life-changed-this-turn",
+                player: "you",
+                directions: ["gained"],
+                combine: "any",
+            },
             // CR 111 / 707.1 token creation. The gate is the intervening-if
             // above, so the body is unconditional.
             effects: [
@@ -83,6 +84,6 @@ export const crestedSunmare = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));

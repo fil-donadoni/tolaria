@@ -1,8 +1,6 @@
 // SCG (Scourge) — red cards, split by colour per ADR 0043. The registry's
 // `import * as scg from "./sets/scg/index.cards"` resolves here via scg/index.cards.ts.
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { GOBLIN_TOKEN } from "../../sharedTokens";
 
 // Sulfuric Vortex — "At the beginning of each player's upkeep, this enchantment
@@ -11,16 +9,11 @@ import { GOBLIN_TOKEN } from "../../sharedTokens";
 //
 // Two independent continuous pieces:
 //
-//   1. Each-player upkeep ping (CR 603.6a). A `phaseTrigger` on UPKEEP with
-//      `scope: "each"` fires on EVERY player's upkeep and hands the resolve
-//      body `scopedPlayerId` = that upkeep's active player (the "that player"
-//      of the oracle). The trigger stays imperative because `effects[]` (the
-//      DSL form) is only valid for `scope: "your"` triggers, where the scoped
-//      player equals the controller (phaseTrigger.ts contract, ADR 0045); an
-//      `each`-scoped trigger's scoped player differs from the controller, so
-//      it must use `resolve`. Precedent: several DRK `each`-upkeep triggers
-//      deal to the scoped player via `dealDamage({ type: "player", id:
-//      scopedPlayerId }, N)`.
+//   1. Each-player upkeep ping (CR 603.2b). A `phase` head on UPKEEP with
+//      `scope: "each"` fires on EVERY player's upkeep; "that player" is that
+//      upkeep's active player, read off the firing event as
+//      `$event.activePlayerId` (the Collapsing Borders shape,
+//      `inv/red.cards.ts`), so the body is a plain `dealDamage` script.
 //
 //   2. Life-gain lock (CR 614 — replacement effect / CR 118.6). Modern oracle
 //      "If a player would gain life, that player gains no life instead" is a
@@ -39,21 +32,20 @@ export const sulfuricVortex = defineCard(() => ({
         "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead.",
     manaCost: { X: 1, R: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "sulfuric-vortex-upkeep-ping",
             oracleText:
                 "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.",
-            phase: "UPKEEP",
-            scope: "each",
-            // NOT DSL-migratable (ADR 0045): an `each`-scoped phaseTrigger
-            // (scoped player ≠ controller, so `effects` is disallowed). Deals
-            // to the upkeep's active player via the standard permanent-source
-            // player-damage path.
-            resolve: (ctx, _event, scopedPlayerId) => {
-                ctx.dealDamage({ type: "player", id: scopedPlayerId }, 2);
-            },
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: 2,
+                    to: { player: { ref: "$event.activePlayerId" } },
+                },
+            ],
+        },
     ],
     replacementEffects: [
         {
@@ -92,12 +84,12 @@ export const siegeGangCommander = defineCard(() => ({
     subtypes: ["Goblin"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "siege-gang-commander-tokens",
             oracleText:
                 "When this creature enters, create three 1/1 red Goblin creature tokens.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -106,7 +98,7 @@ export const siegeGangCommander = defineCard(() => ({
                     count: 3,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

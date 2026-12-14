@@ -1,7 +1,6 @@
 // ody — blue cards (ADR 0043 colour split). Modern Scryfall oracle text is
 // authoritative (ADR 0004).
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Upheaval — {4}{U}{U} Sorcery. "Return all permanents to their owners'
 // hands." (CR 400.7 zone change / CR 111.7 a bounced token ceases to exist,
@@ -78,12 +77,12 @@ export const standstill = defineCard(() => ({
         "When a player casts a spell, sacrifice this enchantment. If you do, each of that player's opponents draws three cards.",
     manaCost: { X: 1, U: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "standstill-cast",
             oracleText:
                 "When a player casts a spell, sacrifice this enchantment. If you do, each of that player's opponents draws three cards.",
-            scope: "any",
+            head: { kind: "spell-cast", scope: "any" },
             effects: [
                 {
                     op: "sacrifice",
@@ -105,6 +104,6 @@ export const standstill = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
