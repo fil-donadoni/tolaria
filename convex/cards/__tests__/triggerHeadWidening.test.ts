@@ -358,13 +358,19 @@ const landEntered = (id: string, played: boolean): GameEvent => ({
     ...(played ? { wasPlayed: true } : {}),
 });
 
-/** CR 400.3 — `id` entering under p1, from a graveyard or not. */
-const enteredFrom = (id: string, fromGraveyard: boolean): GameEvent => ({
+/** CR 400.3 — `id` entering under p1, from a graveyard or not; `cast` is a
+ *  permanent spell cast from there (CR 601.2a), which enters from the stack. */
+const enteredFrom = (
+    id: string,
+    fromGraveyard: boolean,
+    cast = false
+): GameEvent => ({
     type: "PERMANENT_ENTERED",
     instanceId: id,
     controllerId: "p1",
     types: ["Creature"],
     ...(fromGraveyard ? { enteredFromGraveyard: true } : {}),
+    ...(cast ? { wasCast: true } : {}),
 });
 
 /** CR 208.1 — a creature entering under p1 with this effective P/T. */
@@ -799,11 +805,12 @@ const CASES: readonly Case[] = [
         ],
     },
     {
-        name: "entered: from your graveyard — only an entry out of a graveyard (CR 400.3)",
+        name: "entered: from your graveyard — straight out of one, not cast from it (CR 400.3, CR 601.2a)",
         head: { kind: "entered", scope: "self", fromGraveyard: "yours" },
         answers: [
             [[enteredFrom(SOURCE, true)], 1],
             [[enteredFrom(SOURCE, false)], 0],
+            [[enteredFrom(SOURCE, true, true)], 0],
         ],
     },
     {
