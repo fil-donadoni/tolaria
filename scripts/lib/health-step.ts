@@ -126,6 +126,35 @@ export const HEALTH_SCRIPTS: readonly string[] = [
 ];
 
 /**
+ * The guards that are not vitest, run by Scheduled Health's `guards` job
+ * (`scripts/health-guards.ts`, issue #12436): the whole-tree scans, ratchets
+ * and censuses, and `check:ts` over the test files too — the Batch Gate
+ * type-checks product code only. Each runs whatever the one before said and
+ * reports through `health:report`; none blocks. A row that was a lane guard
+ * (`CHEAP_GUARDS`, `check:all:inner`) and is not in `GUARD_TABLE` must be
+ * here — `health-guards.test.ts` refuses the gap. The diff-only guards
+ * (`check:baseline-shrink`, `check:derived-in-diff`, `check:weight-noise`)
+ * compare a PR to its merge base: on the base tip they have nothing to read.
+ */
+export const HEALTH_GUARD_STEPS: readonly string[] = [
+    "format:check",
+    "lint",
+    "check:ts",
+    "check:index",
+    "check:stubs",
+    "check:oracle",
+    "check:bundle",
+    "check:convex-bundle",
+    "check:gaps",
+    "check:targets",
+    "check:cube-ratings",
+    "check:test-hygiene",
+    "check:issue-log-comments",
+    "check:duplicate-test-blocks",
+    "cr:lint",
+];
+
+/**
  * The guards no SCOPED lane (`engine`, `skin`, `cards`, `docs`) runs, each
  * with its MEASURED cost — the only legal reason to keep a guard out of
  * `check:lane` (issue #4963: ≤ 10 s on the heavy tier belongs in the lane;

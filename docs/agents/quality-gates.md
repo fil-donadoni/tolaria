@@ -64,7 +64,9 @@ rare.
 
 **Scheduled Health** (`scheduled-health.yml`). Every three hours, only when
 the base moved, after a refit: the full vitest suite in four shards, each
-file retried once. It opens one issue per failure family, comments while it
+file retried once, plus the non-vitest guards (`health:guards`: ratchets,
+censuses, `check:ts` over the app and convex test files — `tsconfig.scripts.json`
+excludes harness tests). It opens one issue per failure family, comments while it
 stays red, closes it when green, and uploads the red-test list. It holds
 nothing: `queue:plan` and the dispatcher no longer read a verdict (the RED
 refusal and the `Contained RED` distinction of ADR 0163 have no reader). No
@@ -87,8 +89,8 @@ the receipt parser, issue #12435: the walk is nightly). `pr:body-check` asks for
 `post-merge`'s `housekeeping`, on a hosted runner, commits them once on the
 base after each batch.
 
-**Not yet moved** (each a ticket of PRD issue #12421): the nightly UI walk (issue #12435); where each guard outside vitest runs
-(issue #12436); the repairs-only threshold (issue #12437); formatting out of
+**Not yet moved** (each a ticket of PRD issue #12421): the nightly UI walk
+(issue #12435); the repairs-only threshold (issue #12437); formatting out of
 the gates (issue #12438); the Bot's scheduled work (issue #12439); deleting
 the switched-off workflows (issue #12440).
 
