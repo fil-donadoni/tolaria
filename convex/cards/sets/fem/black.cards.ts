@@ -11,9 +11,6 @@
 
 import type { SpellContext } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { payOrSacrificeUpkeepTrigger } from "../leg/index.cards";
 
 export const derelor = defineCard(() => ({
     id: "9eb2b79f-f09a-49dc-8e0f-7d711ba78981", // FEM 36
@@ -49,13 +46,12 @@ export const ebonPraetor = defineCard(() => ({
     power: 5,
     toughness: 5,
     staticAbilities: ["first strike", "trample"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ebon-praetor-upkeep",
-            phase: "UPKEEP",
-            scope: "your",
             oracleText:
                 "At the beginning of your upkeep, put a -2/-2 counter on this creature.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 122 (issue #841) — put one -2/-2 counter on the source.
             effects: [
                 {
@@ -66,7 +62,7 @@ export const ebonPraetor = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -184,21 +180,21 @@ export const mindstabThrull = defineCard(() => ({
     subtypes: ["Thrull"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "mindstab-thrull-unblocked",
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, defending player discards three cards.",
-            event: "ATTACKER_UNBLOCKED",
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerId === self.id,
+            head: { kind: "attacks-unblocked" },
             // Migrated resolve()→effects[] (ADR 0045, #795): "you may
             // sacrifice it" is a cost-free `mayPay` (CR 701.21a); on accept,
             // sacrifice `$source` then the defending player — CR 506.2's
             // 2-player/solo "opponent" relative to this ability's controller
             // — discards three (CR 701.9a, `choice` clamps the literal 3 down
             // to hand size, matching the closure's `Math.min(3, handSize)`).
+            // CR 118.12 — "If you do" holds only when the sacrifice happened:
+            // a Thrull gone from the battlefield by then is not sacrificed,
+            // and nobody discards.
             effects: [
                 {
                     op: "mayPay",
@@ -210,20 +206,33 @@ export const mindstabThrull = defineCard(() => ({
                     op: "if",
                     predicate: { binding: "$sac" },
                     then: [
-                        { op: "sacrifice", target: { ref: "$source" } },
                         {
-                            op: "choice",
-                            kind: "discard-hand",
-                            player: "opponent",
-                            zone: "hand",
-                            count: 3,
-                            prompt: "Discard three cards (Mindstab Thrull).",
-                            bind: "$discards",
+                            op: "sacrifice",
+                            target: { ref: "$source" },
+                            bind: "$sacrificed",
                         },
                         {
-                            op: "discard",
-                            player: "opponent",
-                            cards: { ref: "$discards" },
+                            op: "if",
+                            predicate: {
+                                boundMatchesFilter: { ref: "$sacrificed" },
+                                filter: {},
+                            },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "discard-hand",
+                                    player: "opponent",
+                                    zone: "hand",
+                                    count: 3,
+                                    prompt: "Discard three cards (Mindstab Thrull).",
+                                    bind: "$discards",
+                                },
+                                {
+                                    op: "discard",
+                                    player: "opponent",
+                                    cards: { ref: "$discards" },
+                                },
+                            ],
                         },
                     ],
                 },
@@ -243,12 +252,12 @@ export const necrite = defineCard(() => ({
     subtypes: ["Thrull"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "necrite-unblocked",
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, destroy target creature defending player controls. It can't be regenerated.",
-            event: "ATTACKER_UNBLOCKED",
+            head: { kind: "attacks-unblocked" },
             // CR 603.3d — "destroy TARGET creature defending player controls" is
             // a real target chosen when this trigger is put on the stack (via
             // `raiseTriggerTargetSelection`, gre/rules.ts, issue #1193), NOT a
@@ -263,9 +272,6 @@ export const necrite = defineCard(() => ({
                 count: 1,
                 controller: "opponent",
             },
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerId === self.id,
             // Migrated resolve()→effects[] (ADR 0045, #795): the target is
             // already announced (`{ target: 0 }`, CR 603.3d — locked at stack
             // placement above). "You may sacrifice it. If you do" is a
@@ -487,43 +493,50 @@ export const tourachsChant = defineCard(() => ({
         "At the beginning of your upkeep, sacrifice this enchantment unless you pay {B}.\nWhenever a player puts a Forest onto the battlefield, this enchantment deals 3 damage to that player unless they put a -1/-1 counter on a creature they control.",
     manaCost: { X: 1, B: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
             id: "tourachs-chant-upkeep",
-            cardName: "Tourach's Chant",
-            cost: { B: 1 },
-            costText: "{B}",
-        }),
-        enteredTrigger({
+            oracleText:
+                "At the beginning of your upkeep, sacrifice this enchantment unless you pay {B}.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — the controller decides whether to pay; unpaid, the
+            // enchantment is sacrificed (CR 701.21a).
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { B: 1 },
+                    prompt: "Pay {B} or sacrifice Tourach's Chant?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
+        {
             id: "tourachs-chant-forest-punish",
             oracleText:
                 "Whenever a player puts a Forest onto the battlefield, this enchantment deals 3 damage to that player unless they put a -1/-1 counter on a creature they control.",
-            scope: "any",
-            // The PERMANENT_ENTERED payload doesn't carry subtypes, so gate on
-            // the entering land's live subtypes read from state (CR 603.4
-            // check-time predicate) — mirrors Thelon's Chant.
-            condition: (event, _self, state) => {
-                if (event.type !== "PERMANENT_ENTERED") return false;
-                for (const p of state?.players ?? []) {
-                    const perm = p.battlefield.find(
-                        (c) => c.id === event.instanceId
-                    );
-                    if (perm) return perm.subtypes.includes("Forest");
-                }
-                return false;
+            // CR 603.6a — a Forest entering under any player's control, read
+            // off the entry event's subtype snapshot (CR 205.3).
+            head: {
+                kind: "entered",
+                scope: "any",
+                filter: { subtypes: ["Forest"] },
             },
-            // NOT DSL-migratable (ADR 0045, re-assessed #795): `enteredTrigger`
-            // DOES have an `effects[]` site now (this marker predates it) —
-            // that part of the original reasoning is stale. The real blocker
-            // remains: the "3 damage unless they put a -1/-1 counter" branch
+            // NOT DSL-migratable (ADR 0045, re-assessed #795): the blocker is
+            // the "3 damage unless they put a -1/-1 counter" branch, which
             // needs a `{ min: 0, max: 1 }` player-chosen creature (a punisher
             // pick), and the `counters` Op's `target` is a single
             // `EffectObjectSelector` with no picks-consuming form (unlike
             // `sacrifice.permanents` / `discard.cards`) to accept that choice's
             // binding. Stays resolve().
-            resolve: (ctx, event, entered) => {
+            resolve: (ctx, event) => {
                 if (event.type !== "PERMANENT_ENTERED") return;
-                const player = entered.controllerId;
+                const player = event.controllerId;
                 const creatures = ctx.getBattlefieldIds(player, {
                     types: "Creature",
                 });
@@ -552,7 +565,7 @@ export const tourachsChant = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -570,13 +583,12 @@ export const tourachsGate = defineCard(() => ({
         count: 1,
         controller: "you",
     },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "tourachs-gate-upkeep",
-            phase: "UPKEEP",
-            scope: "your",
             oracleText:
                 "At the beginning of your upkeep, remove a time counter from this Aura. If there are no time counters on this Aura, sacrifice it.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable within this migration's scope (ADR 0045,
             // re-assessed #795): the grammar gap this marker originally cited
             // has SHIPPED — `EffectComparisonPredicate` now composes with the
@@ -600,7 +612,7 @@ export const tourachsGate = defineCard(() => ({
                 const remaining = ctx.getCounterCount(self, "time");
                 if (remaining <= 0) ctx.sacrifice(ctx.sourceInstanceId);
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {

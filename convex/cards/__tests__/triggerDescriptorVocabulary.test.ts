@@ -771,3 +771,64 @@ describe("Trigger Descriptor vocabulary for batch 06 (issue #12701)", () => {
         ).toThrow(/tapped-for-mana head/);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 13 (issue #12708)", () => {
+    it("has-counters with a counter type and a threshold: a state trigger fires at that many counters of that kind, and re-checks as it resolves (CR 122.1, CR 603.8)", () => {
+        const def = watcher({
+            head: { kind: "state" },
+            condition: {
+                kind: "has-counters",
+                object: "self",
+                counterType: "tide",
+                atLeast: 4,
+            },
+            effects: DRAW,
+        });
+        const withCounters = (counters: Record<string, number>) => () =>
+            onBattlefield({ counters });
+        const stateCheck: GameEvent = { type: "STATE_CHECK" };
+        expect(firings(def, withCounters({ tide: 4 }), [stateCheck])).toBe(1);
+        expect(firings(def, withCounters({ tide: 5 }), [stateCheck])).toBe(1);
+        expect(firings(def, withCounters({ tide: 3 }), [stateCheck])).toBe(0);
+        // Four counters of another kind are not four tide counters.
+        expect(
+            firings(def, withCounters({ spore: 4, tide: 1 }), [stateCheck])
+        ).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE, { counters: { tide: 4 } });
+            expect(
+                ability.interveningIf!(
+                    stateCheck,
+                    self,
+                    withCounters({ tide: 4 })()
+                )
+            ).toBe(true);
+            const shed = card(WATCHER_ID, SOURCE, { counters: { tide: 0 } });
+            expect(
+                ability.interveningIf!(
+                    stateCheck,
+                    shed,
+                    withCounters({ tide: 0 })()
+                )
+            ).toBe(false);
+        });
+    });
+
+    it("has-counters without a counter type keeps its reading: any counter of any kind (CR 122.1)", () => {
+        const def = watcher({
+            head: { kind: "state" },
+            condition: { kind: "has-counters", object: "self" },
+            effects: DRAW,
+        });
+        const stateCheck: GameEvent = { type: "STATE_CHECK" };
+        expect(
+            firings(def, () => onBattlefield({ counters: { spore: 1 } }), [
+                stateCheck,
+            ])
+        ).toBe(1);
+        expect(
+            firings(def, () => onBattlefield({ counters: {} }), [stateCheck])
+        ).toBe(0);
+    });
+});

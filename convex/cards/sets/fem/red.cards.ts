@@ -421,33 +421,23 @@ export const dwarvenSoldier = defineCard(() => ({
     subtypes: ["Dwarf", "Soldier"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "dwarven-soldier-orc-pump",
             oracleText:
                 "Whenever this creature blocks or becomes blocked by one or more Orcs, this creature gets +0/+2 until end of turn.",
             // The engine emits one BLOCKERS_CONFIRMED per attacker/blocker
-            // PAIR (CR 509.1h), so a "one or more Orcs" batch trigger reads
-            // the pair the Soldier is part of and collapses the whole
-            // confirmation batch into a single firing with
-            // `oncePerEventBatch` (CR 603.3b) — two Orcs blocking it is +0/+2
-            // once, never +0/+4. Bidirectional: `matches` discriminates which
-            // side of the pair the Soldier is on and inspects the OTHER side's
-            // subtypes, which the event carries directly (no TriggerStateView
-            // lookup). Same shape as Amphibious Kavu (`pls/green.cards.ts`) with a
-            // subtype filter instead of a colour one.
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                const isBlockedAttacker = event.attackerId === self.id;
-                const isBlocker = event.blockerId === self.id;
-                if (!isBlockedAttacker && !isBlocker) return false;
-                const otherSubtypes = isBlockedAttacker
-                    ? event.blockerSubtypes
-                    : event.attackerSubtypes;
-                return otherSubtypes.includes("Orc");
+            // PAIR (CR 509.1h): `perPair` reads the pair the Soldier is part
+            // of, on either side, and `objectFilter` holds the creature on the
+            // OTHER side to Orc (CR 509.3b / 509.3d). "One or more Orcs" is
+            // `oncePerEventBatch` (CR 603.2c) — two Orcs blocking it is +0/+2
+            // once, never +0/+4.
+            head: {
+                kind: "blocks-or-becomes-blocked",
+                perPair: true,
+                objectFilter: { subtypes: ["Orc"] },
+                oncePerEventBatch: true,
             },
-            oncePerEventBatch: true,
             effects: [
                 {
                     op: "pump",

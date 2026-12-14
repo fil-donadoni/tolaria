@@ -11351,6 +11351,44 @@ function flattenSacrificeGates(
 }
 
 /**
+ * "You may sacrifice this permanent. If you do, <body>" — the gate of
+ * {@link flattenSacrificeGates}, found in whichever `if` branch holds the
+ * source sacrifice rather than only at the top level. The branch planner
+ * reads every reachable `if`, and a gate over the sacrifice's binding is not
+ * a predicate it can decide, so the script would fall back to a skip; with
+ * the gate replaced by its body, the enclosing branch (a costless "you may")
+ * is planned as usual and the sweep still runs the ORIGINAL script. Only when
+ * that sacrifice is the script's one reference to `$source`, as at the top
+ * level.
+ */
+function flattenNestedSacrificeGates(
+    effects: readonly EffectOp[]
+): readonly EffectOp[] {
+    if (JSON.stringify(effects).split('"$source"').length - 1 !== 1)
+        return effects;
+    const walk = (ops: readonly EffectOp[]): readonly EffectOp[] => {
+        const sacrifice = soleSourceSacrifice(ops);
+        const here =
+            sacrifice === null ? ops : flattenSacrificeGates(ops, sacrifice);
+        let changed = here !== ops;
+        const out = here.map((op) => {
+            if (op.op !== "if") return op;
+            const then = walk(op.then);
+            const otherwise = op.else === undefined ? undefined : walk(op.else);
+            if (then === op.then && otherwise === op.else) return op;
+            changed = true;
+            return {
+                ...op,
+                then: [...then],
+                ...(otherwise === undefined ? {} : { else: [...otherwise] }),
+            };
+        });
+        return changed ? out : ops;
+    };
+    return walk(effects);
+}
+
+/**
  * "If this land isn't a creature, <body>" (CR 608.2c — the instruction reads
  * the permanent as it is when the ability resolves): a top-level `if` whose
  * predicate asks whether `$source` lacks a card type (`objectMatchesFilter`
@@ -11995,13 +12033,14 @@ function describePredicate(predicate: EffectPredicate): string {
  * generator cannot read, returns exactly `[planSmokeTest(...)]`.
  */
 export function planSmokeBranches(
-    effects: readonly EffectOp[],
+    authored: readonly EffectOp[],
     host: SmokeHost = SPELL_HOST,
     slotZone?: AnnouncedSlotZone,
     announcedTypes?: readonly string[],
     announcedSpell?: TargetRequirement,
     announcedController?: TargetRequirement["controller"]
 ): SmokeBranchPlans {
+    const effects = flattenNestedSacrificeGates(authored);
     const legacy = (): SmokeBranchPlans => ({
         plans: [
             planSmokeTest(

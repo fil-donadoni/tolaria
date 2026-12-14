@@ -833,8 +833,8 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         }
     ),
     // CR 603.2b + 118.12a — "at the beginning of your upkeep, <X> unless you
-    // pay <cost>": a phase head fixed to UPKEEP, yours. Four same-named copies
-    // of `makeUpkeepPayOrElse` exist (lea, ice/blue, ice/multicolor, and drk's
+    // pay <cost>": a phase head fixed to UPKEEP, yours. Three same-named
+    // copies of `makeUpkeepPayOrElse` exist (lea, ice/blue, and drk's
     // `upkeepPayOrElse` twin): one row covers the union of their arguments.
     "sets/lea/white.cards.ts#makeUpkeepPayOrElse": row<
         Parameters<typeof makeUpkeepPayOrElse>[0] & {

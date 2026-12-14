@@ -14,9 +14,8 @@ import {
     type CardDefinition,
     type SpellContext,
     type TokenSpec,
+    type TriggerDescriptor,
 } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 
 // No `imagePrintId` — Scryfall has no printed Camarid token for Homarid
 // Spawning Bed (`all_parts` is empty), so this stays a placeholder-rendered
@@ -42,13 +41,12 @@ function tideEntersWith(): CardDefinition["entersWith"] {
     return { counters: [{ type: "tide", count: 1 }] };
 }
 
-function tideUpkeepTrigger(id: string) {
-    return phaseTrigger({
+function tideUpkeepTrigger(id: string): TriggerDescriptor {
+    return {
         id,
         oracleText:
             "At the beginning of your upkeep, put a tide counter on this permanent.",
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         // CR 122 (issue #841) — put one tide counter on the source.
         effects: [
             {
@@ -59,15 +57,23 @@ function tideUpkeepTrigger(id: string) {
                 count: 1,
             },
         ],
-    });
+    };
 }
 
-function tideSheddingTrigger(id: string) {
-    return stateTrigger({
+function tideSheddingTrigger(id: string): TriggerDescriptor {
+    return {
         id,
         oracleText:
             "Whenever there are four or more tide counters on this permanent, remove all tide counters from it.",
-        condition: (self) => (self.counters?.["tide"] ?? 0) >= 4,
+        // CR 603.8 — a state trigger: four or more tide counters on the source
+        // IS the trigger, re-checked as the ability resolves.
+        head: { kind: "state" },
+        condition: {
+            kind: "has-counters",
+            object: "self",
+            counterType: "tide",
+            atLeast: 4,
+        },
         // Migrated resolve()→effects[] (ADR 0045, PRD #795): `stateTrigger`
         // now accepts an `effects[]` site, and the `{ counters: { of, type } }`
         // EffectValue member (a live counter-tally read) lets "remove ALL tide
@@ -83,7 +89,7 @@ function tideSheddingTrigger(id: string) {
                 count: { counters: { of: { ref: "$source" }, type: "tide" } },
             },
         ],
-    });
+    };
 }
 
 export const homarid = defineCard(() => ({
@@ -98,7 +104,7 @@ export const homarid = defineCard(() => ({
     power: 2,
     toughness: 2,
     entersWith: tideEntersWith(),
-    triggeredAbilities: [
+    triggerDescriptors: [
         tideUpkeepTrigger("homarid-tide-upkeep"),
         tideSheddingTrigger("homarid-tide-shed"),
     ],
@@ -130,7 +136,7 @@ export const tidalInfluence = defineCard(() => ({
     types: ["Enchantment"],
     castUniqueByName: true,
     entersWith: tideEntersWith(),
-    triggeredAbilities: [
+    triggerDescriptors: [
         tideUpkeepTrigger("tidal-influence-tide-upkeep"),
         tideSheddingTrigger("tidal-influence-tide-shed"),
     ],
@@ -239,13 +245,12 @@ export const deepSpawn = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "deep-spawn-upkeep-mill",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this creature unless you mill two cards.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): "unless you mill two cards" is an
             // optional-cost decision. `mayPay` is a registered Op, but its
             // `MayPayCost` leg union (mana/life/sacrifice/discard/energy) has
@@ -253,8 +258,10 @@ export const deepSpawn = defineCard(() => ({
             // `mayPay` cost — even though the `mill` Op itself (CR 701.17,
             // status implemented) covers the direct-mill primitive on its own.
             // Blocked on: a mill leg for `MayPayCost` (planned-migratable,
-            // worth an issue if this shape recurs). Stays resolve().
-            resolve: (ctx, _event, scopedPlayerId) => {
+            // worth an issue if this shape recurs). Stays resolve(). "Your"
+            // upkeep: the paying player is the controller.
+            resolve: (ctx) => {
+                const scopedPlayerId = ctx.controller;
                 // CR 117.3a — "unless you mill two cards": the upkeep player may
                 // mill two (a real cost they choose to pay) to keep Deep Spawn.
                 // Declining sacrifices it (CR 701.21a).
@@ -285,7 +292,7 @@ export const deepSpawn = defineCard(() => ({
                     ctx.sacrifice(ctx.sourceInstanceId);
                 }
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -423,22 +430,22 @@ export const vodalianKnights = defineCard(() => ({
                 defenderBattlefield.some((c) => c.subtypes.includes("Island")),
         },
     ],
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "vodalian-knights-no-islands",
             oracleText: "When you control no Islands, sacrifice this creature.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — a state trigger: controlling no Islands IS the
+            // trigger, re-checked as the ability resolves.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
             // Migrated resolve()→effects[] (ADR 0045, PRD #795): sacrifice the
             // source (CR 701.21a).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -544,22 +551,22 @@ export const seasinger = defineCard(() => ({
     power: 0,
     toughness: 1,
     staticAbilities: ["may-choose-not-to-untap"],
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "seasinger-no-islands",
             oracleText: "When you control no Islands, sacrifice this creature.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — a state trigger: controlling no Islands IS the
+            // trigger, re-checked as the ability resolves.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
             // Migrated resolve()→effects[] (ADR 0045, PRD #795): sacrifice the
             // source (CR 701.21a).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
