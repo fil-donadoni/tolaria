@@ -120,6 +120,7 @@ import {
 import { graveyardEntryTrigger } from "./abilities/triggers/graveyardEntryTrigger";
 import { libraryToGraveyardTrigger } from "./abilities/triggers/libraryToGraveyardTrigger";
 import {
+    cardIsInOwnerGraveyard,
     creatureCardDirectlyAboveInGraveyard,
     creatureCardsAboveInGraveyard,
     graveyardSize,
@@ -323,6 +324,13 @@ export type TriggerCondition =
      */
     | { readonly kind: "evoked" }
     /**
+     * CR 702.109a — "if this spell's dash cost was paid": the `dashed` marker
+     * the cast stamped on the stack item that became the permanent, decided
+     * from the source alone. Entered heads only, for the reason `kicker-paid`
+     * gives.
+     */
+    | { readonly kind: "dashed" }
+    /**
      * CR 601.2h + CR 603.4 — "if {R}{R} was spent to cast it": at least
      * `atLeast` mana of `color` paid the spell's total cost, read off the
      * per-colour snapshot (`notedManaSpentOnCast`) the cast fixed on the
@@ -350,6 +358,14 @@ export type TriggerCondition =
      * `selfView` carries no departed-object signal — out of scope here.
      */
     | { readonly kind: "self-on-battlefield" }
+    /**
+     * CR 603.4 + CR 404.1 — "if this card is in your graveyard": the source
+     * is in its owner's graveyard, checked as the trigger would trigger and
+     * again as it resolves, so a response that moves the card away leaves
+     * the ability doing nothing. Read off the state view, so an absent view
+     * fails closed. Functions from the graveyard (`zone`).
+     */
+    | { readonly kind: "self-in-graveyard" }
     /**
      * CR 122.1 + CR 603.4 (issue #11428) — the object carries a counter of
      * ANY kind, checked as the trigger would trigger and again as it
@@ -441,6 +457,7 @@ function selfDecidedGate(
     if (condition.kind === "cast-off-sorcery-timing")
         return (self) => self.castOffSorceryTiming === true;
     if (condition.kind === "evoked") return (self) => self.evoked === true;
+    if (condition.kind === "dashed") return (self) => self.dashed === true;
     if (condition.kind === "mana-spent-to-cast")
         return (self) =>
             (self.notedManaSpentOnCast?.[condition.color] ?? 0) >=
@@ -794,8 +811,14 @@ export type TriggerHead =
      * the Aura host's mana-ability tap. The trigger is itself a mana ability
      * (CR 605.1b) and resolves without the stack. `any` is "whenever a player
      * taps a land for mana" (CR 106.12): every land, whoever controls it.
+     * `yours` is "whenever you tap a <filter> for mana": a permanent you
+     * control matching `filter` (`yours` only — the other scopes fix it).
      */
-    | { readonly kind: "tapped-for-mana"; readonly scope: "host" | "any" }
+    | {
+          readonly kind: "tapped-for-mana";
+          readonly scope: "host" | "any" | "yours";
+          readonly filter?: PermanentFilter;
+      }
     /** CR 603.2 — "whenever this creature becomes the target of a spell or
      *  ability" (any spell or ability); `scope: "host"` (CR 303.4b) — "when
      *  enchanted creature becomes the target of a spell or ability";
@@ -1155,6 +1178,7 @@ function conditionHolds(
         condition.kind === "spell-kicked" ||
         condition.kind === "cast-off-sorcery-timing" ||
         condition.kind === "evoked" ||
+        condition.kind === "dashed" ||
         condition.kind === "mana-spent-to-cast"
     )
         return selfDecidedGate(condition)!(self);
@@ -1171,6 +1195,8 @@ function conditionHolds(
         return Object.values(counters ?? {}).some((n) => n > 0);
     }
     if (state === undefined) return false;
+    if (condition.kind === "self-in-graveyard")
+        return cardIsInOwnerGraveyard(state, self);
     if (condition.kind === "self-on-battlefield")
         return state.players.some((p) =>
             p.battlefield.some((permanent) => permanent.id === self.id)
@@ -2067,22 +2093,37 @@ function resolveTriggerHead(
                 common.effects !== undefined &&
                 common.effects.length > 0 &&
                 common.effects.every((op) => op.op === "addMana");
-            const bonus = fixedExtraMana(common.effects);
+            const bonus = fixedExtraMana(
+                common.effects,
+                head.scope === "yours"
+            );
+            if (head.filter !== undefined && head.scope !== "yours")
+                throw new Error(
+                    `compiled trigger ${descriptor.id}: a tapped-for-mana filter narrows a "yours" scope only, never ${head.scope}`
+                );
             // CR 205.2a — "a player taps a LAND": the tapped permanent's type.
             const anyLand = head.scope === "any";
+            const filter = anyLand ? { types: "Land" as const } : head.filter;
+            // CR 605.4 — the host's bonus, and a "yours" one over its
+            // filter, are declared; the predictive models are not told of an
+            // any-land one (the corpus prints none), so they under- rather
+            // than over-count.
+            const appliesTo =
+                head.scope === "host"
+                    ? ("host" as const)
+                    : head.scope === "yours" && head.filter !== undefined
+                      ? { filter: head.filter }
+                      : undefined;
             return tappedTrigger({
                 ...common,
                 scope: head.scope,
-                ...(anyLand ? { filter: { types: "Land" as const } } : {}),
+                ...(filter !== undefined ? { filter } : {}),
                 forMana: true,
                 ...(addsMana ? { manaAbility: true } : {}),
-                // CR 605.4 — only the host's bonus is declared: the
-                // predictive models are not told of an any-land one (the
-                // corpus prints none), so they under- rather than over-count.
-                ...(bonus !== undefined && !anyLand
+                ...(bonus !== undefined && appliesTo !== undefined
                     ? {
                           manaBonusForPotential: {
-                              appliesTo: "host" as const,
+                              appliesTo,
                               amount: { kind: "fixed" as const, mana: bonus },
                           },
                       }
@@ -2713,23 +2754,27 @@ export function expandCompiledTriggers(raw: CardDefinition): CardDefinition {
 }
 
 /** CR 605.4 — the constant mana a script of lone `addMana` Ops adds, or
- *  undefined when any pip is not a plain count (the models then see none). */
+ *  undefined when any pip is not a plain count (the models then see none).
+ *  `tapperIsController` is a head whose tapped permanent the ability's
+ *  controller controls (`yours`), so the controller is the tapper too. */
 function fixedExtraMana(
-    effects: EffectOp[] | undefined
+    effects: EffectOp[] | undefined,
+    tapperIsController = false
 ): Partial<Record<Color, number>> | undefined {
     if (effects === undefined || effects.length === 0) return undefined;
     const total: Partial<Record<Color, number>> = {};
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
         if (op.op !== "addMana") return undefined;
-        // The models credit the TAPPED land's controller: any other
+        // The models credit the TAPPED permanent's controller: any other
         // recipient gets no bonus.
-        if (
-            typeof op.player !== "object" ||
-            !("ref" in op.player) ||
-            op.player.ref !== "$event.controllerId"
-        )
-            return undefined;
+        const toTapper =
+            (typeof op.player === "object" &&
+                "ref" in op.player &&
+                op.player.ref === "$event.controllerId") ||
+            (tapperIsController &&
+                (op.player === undefined || op.player === "controller"));
+        if (!toTapper) return undefined;
         const entries2 = Object.entries(op.mana);
         for (let j = 0; j < entries2.length; j++) {
             const [color, amount] = entries2[j];

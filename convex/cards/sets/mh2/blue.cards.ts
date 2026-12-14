@@ -1,11 +1,7 @@
 // mh2 — blue cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { cardLeftGraveyardTrigger } from "../../abilities/triggers/cardLeftGraveyardTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
 import { affinityForArtifacts } from "../../abilities/affinity";
-import { additionalCostPaidCondition } from "../../abilities/triggers/shared";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { wardAbility } from "../../abilities/ward";
 
 // Subtlety — {2}{U}{U} Creature — Elemental Incarnation, 3/3 (MH2, issue #1205).
@@ -14,7 +10,7 @@ import { wardAbility } from "../../abilities/ward";
 // bottom of their library. Evoke—Exile a blue card from your hand." The Evoke
 // halves ship as engine infra (#900): the alt cast is a pure HAND leg (`evoke`,
 // reusing `AlternativeCost.handCost`) and the sacrifice-on-ETB half is
-// `evokeTrigger` (Solitude/Grief precedent).
+// `evokeTriggerDescriptor` (Solitude/Grief precedent).
 //
 // The ETB is the first TARGETED trigger over a SPELL on the stack (CR 603.3d
 // + CR 113 spell targeting, issue #1205): the `targetRequirement` (type
@@ -43,12 +39,12 @@ export const subtlety = defineCard(() => ({
             requirements: [{ filter: { color: "U" }, count: 1 }],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "subtlety-etb",
             oracleText:
                 "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 113 — a creature or planeswalker SPELL on the stack. "Up to
             // one" ⇒ min 0 (the controller may choose no target).
             targetRequirement: {
@@ -94,8 +90,8 @@ export const subtlety = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        evokeTrigger("Subtlety"),
+        },
+        evokeTriggerDescriptor("Subtlety"),
     ],
 }));
 
@@ -122,13 +118,13 @@ export const thoughtMonitor = defineCard(() => ({
     power: 2,
     toughness: 2,
     ...affinityForArtifacts(["flying"]),
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thought-monitor-etb-draw",
             oracleText: "When this creature enters, draw two cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 2 }],
-        }),
+        },
     ],
 }));
 
@@ -161,13 +157,16 @@ export const murktideRegent = defineCard(() => ({
             },
         ],
     },
-    triggeredAbilities: [
-        cardLeftGraveyardTrigger({
+    triggerDescriptors: [
+        {
             id: "murktide-regent-grow",
             oracleText:
                 "Whenever an instant or sorcery card leaves your graveyard, put a +1/+1 counter on this creature.",
-            graveyard: "yours",
-            cardTypes: ["Instant", "Sorcery"],
+            head: {
+                kind: "card-left-graveyard",
+                graveyard: "yours",
+                cardTypes: ["Instant", "Sorcery"],
+            },
             effects: [
                 {
                     op: "counters",
@@ -177,7 +176,7 @@ export const murktideRegent = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -234,7 +233,7 @@ export const inevitableBetrayal = defineCard(() => ({
 // creature gets +1/+1 as long as an opponent controls an Island."
 //
 // CR 702.33a kicker; CR 603.4 — the intervening "if it was kicked" is the
-// Verduran Emissary pair (check-time `conditionOnSelf` + resolution-time
+// Verduran Emissary pair (the self-decided `kicker-paid` gate + resolution-time
 // `additionalCostPaid`). CR 305.7 — setting a land's subtype to Island ends
 // its old land types AND the abilities its rules text gives it, so the land
 // keeps only the intrinsic "{T}: Add {U}" (the Harbinger of the Seas pair,
@@ -256,13 +255,13 @@ export const tideShaper = defineCard(() => ({
     power: 1,
     toughness: 1,
     kickers: [{ id: "kicker", description: "Kicker {1}", mana: { X: 1 } }],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "tide-shaper-kicked",
             oracleText:
                 "When this creature enters, if it was kicked, target land becomes an Island for as long as this creature remains on the battlefield.",
-            scope: "self",
-            conditionOnSelf: additionalCostPaidCondition("kicker"),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "kicker-paid", kickerId: "kicker" },
             targetRequirement: { type: "Land", count: 1 },
             effects: [
                 {
@@ -286,7 +285,7 @@ export const tideShaper = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     compiledStaticEffects: [
         {
@@ -367,13 +366,13 @@ export const svyelunOfSeaAndSky = defineCard(() => ({
             costLabel: "{1}",
         }),
     ],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "svyelun-of-sea-and-sky-attack-draw",
             oracleText: "Whenever Svyelun attacks, draw a card.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
 }));
 

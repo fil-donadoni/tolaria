@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // U.S.S. Voyager, Lone Wanderer — {3}{G} Legendary Artifact — Spacecraft
 // (modern Tron, issue #10561).
@@ -27,12 +26,12 @@ export const ussVoyagerLoneWanderer = defineCard(() => ({
     supertypes: ["Legendary"],
     types: ["Artifact"],
     subtypes: ["Spacecraft"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "uss-voyager-lone-wanderer-etb-lands",
             oracleText:
                 "When U.S.S. Voyager enters, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "revealUntilMatch",
@@ -44,7 +43,7 @@ export const ussVoyagerLoneWanderer = defineCard(() => ({
                     rest: "libraryBottomRandom",
                 },
             ],
-        }),
+        },
     ],
     stationThresholds: [
         {
@@ -81,12 +80,12 @@ export const genesisDevice = defineCard(() => ({
     manaCost: { X: 2, G: 1 },
     supertypes: ["Legendary"],
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "genesis-device-etb-search",
             oracleText:
                 "When Genesis Device enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -113,7 +112,7 @@ export const genesisDevice = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

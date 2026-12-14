@@ -1,7 +1,6 @@
 // stx — white cards (ADR 0043 colour split).
 
 import { defineCard, type EffectOp } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Elite Spellbinder — {2}{W} Creature — Human Cleric, 3/1, flying (Vintage
 // Cube hand disruption, issue #2383; the stub #679 left behind). "Flying. When
@@ -89,12 +88,12 @@ export const eliteSpellbinder = defineCard(() => ({
     power: 3,
     toughness: 1,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "elite-spellbinder-etb",
             oracleText:
                 "When this creature enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d — "target opponent" is a REAL target announced as the
             // trigger goes on the stack, never a relative `EffectPlayerRef`:
             // only a declared `targetRequirement` reaches the player-target
@@ -106,6 +105,6 @@ export const eliteSpellbinder = defineCard(() => ({
                 controller: "opponent",
             },
             effects: eliteSpellbinderTriggerEffects,
-        }),
+        },
     ],
 }));

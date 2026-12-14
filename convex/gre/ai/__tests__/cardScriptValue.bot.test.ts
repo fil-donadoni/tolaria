@@ -16,6 +16,7 @@ import type {
     TriggeredAbility,
 } from "../../../cards/types";
 import { masterOfDeath } from "../../../cards/sets/mh2/index.cards";
+import { expandCompiledTriggers } from "../../../cards/compiledTriggers";
 import { whiteout } from "../../../cards/sets/ice/index.cards";
 import { dashTrigger } from "../../../cards/abilities/dash";
 import {
@@ -71,7 +72,11 @@ describe("dslAbilityScriptOpValue — zone-aware self-bounce (issue #1964)", () 
     });
 
     it("Master of Death's real upkeep-return ability scores its own graveyard->hand move positively", () => {
-        const upkeepReturn = masterOfDeath().triggeredAbilities!.find(
+        // The card authors Trigger Descriptors (ADR 0182): read the
+        // ability the expansion seam builds from them.
+        const upkeepReturn = expandCompiledTriggers(
+            masterOfDeath()
+        ).triggeredAbilities!.find(
             (t) => t.id === "master-of-death-upkeep-return"
         )!;
         expect(upkeepReturn.zone).toBe("graveyard");

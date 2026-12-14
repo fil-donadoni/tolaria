@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live here.
 
-import { entersOrUpkeepTrigger } from "../../abilities/triggers/entersOrUpkeepTrigger";
 import { defineCard, PERMANENT_TYPES } from "../../types";
 
 // Deep Space 9 — {9} Legendary Artifact — Spacecraft (modern Tron, issue
@@ -29,11 +28,12 @@ export const deepSpace9 = defineCard(() => ({
     types: ["Artifact"],
     subtypes: ["Spacecraft"],
     supertypes: ["Legendary"],
-    triggeredAbilities: [
-        entersOrUpkeepTrigger({
+    triggerDescriptors: [
+        {
             id: "deep-space-9-exile-four",
             oracleText:
                 "When Deep Space 9 enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.",
+            head: { kind: "enters-or-upkeep" },
             effects: [
                 {
                     op: "exileTopOfLibrary",
@@ -59,7 +59,7 @@ export const deepSpace9 = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     stationThresholds: [
         {

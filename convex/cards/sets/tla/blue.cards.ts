@@ -4,9 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { cardsPutIntoLibraryTrigger } from "../../abilities/triggers/cardsPutIntoLibraryTrigger";
-import { librarySearchedTrigger } from "../../abilities/triggers/librarySearchedTrigger";
 import { SPIRIT_SPIRITS_ONLY_COMBAT_TOKEN } from "../../sharedTokens";
 
 // Wan Shi Tong, Librarian — {X}{U}{U} Legendary Creature — Bird Spirit 1/1, TLA
@@ -33,12 +30,12 @@ export const wanShiTongLibrarian = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["flash", "flying", "vigilance"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "wan-shi-tong-librarian-etb",
             oracleText:
                 "When Wan Shi Tong enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "counters",
@@ -59,12 +56,12 @@ export const wanShiTongLibrarian = defineCard(() => ({
                     },
                 },
             ],
-        }),
-        librarySearchedTrigger({
+        },
+        {
             id: "wan-shi-tong-librarian-opponent-search",
             oracleText:
                 "Whenever an opponent searches their library, put a +1/+1 counter on Wan Shi Tong and draw a card.",
-            scope: "opponents",
+            head: { kind: "library-searched", scope: "opponents" },
             effects: [
                 {
                     op: "counters",
@@ -75,7 +72,7 @@ export const wanShiTongLibrarian = defineCard(() => ({
                 },
                 { op: "draw", player: "controller", count: 1 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -103,13 +100,13 @@ export const wanShiTongAllKnowing = defineCard(() => ({
     power: 4,
     toughness: 4,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "wan-shi-tong-all-knowing-etb-tuck",
             oracleText:
                 "When Wan Shi Tong enters, target nonland permanent's owner puts it into their library second from the top or on the bottom.",
-            scope: "self",
-            // CR 115.1c — "target nonland permanent" (any controller's).
+            head: { kind: "entered", scope: "self" },
+            // CR 115.1d — "target nonland permanent" (any controller's).
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 excludeTypes: "Land",
@@ -148,12 +145,12 @@ export const wanShiTongAllKnowing = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        cardsPutIntoLibraryTrigger({
+        },
+        {
             id: "wan-shi-tong-all-knowing-library-spirits",
             oracleText:
                 'Whenever one or more cards are put into a library from anywhere, create two 1/1 colorless Spirit creature tokens with "This token can\'t block or be blocked by non-Spirit creatures."',
-            scope: "any",
+            head: { kind: "cards-put-into-library", scope: "any" },
             effects: [
                 {
                     op: "createToken",
@@ -162,7 +159,7 @@ export const wanShiTongAllKnowing = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));
 

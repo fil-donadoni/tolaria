@@ -1,15 +1,14 @@
 // mh2 — green cards (ADR 0043 colour split).
 
 import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
 
 // Endurance — {1}{G}{G} Creature — Elemental Incarnation, 3/4 (MH2, #1207).
 // "Flash. Reach. When this creature enters, up to one target player puts all
 // the cards from their graveyard on the bottom of their library in a random
 // order. Evoke—Exile a green card from your hand." CR 702.74 Evoke: the alt
 // cast is a pure HAND leg (`evoke`, reusing `AlternativeCost`'s `handCost`
-// shape) and the sacrifice-on-ETB half is `evokeTrigger` — Solitude/Grief
+// shape) and the sacrifice-on-ETB half is `evokeTriggerDescriptor` — Solitude/Grief
 // precedent (mh2/white.cards.ts, mh2/black.cards.ts).
 //
 // TARGETING (CR 603.3d, issue #1193): "up to one target player" is a REAL
@@ -44,12 +43,12 @@ export const endurance = defineCard(() => ({
             requirements: [{ filter: { color: "G" }, count: 1 }],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "endurance-etb",
             oracleText:
                 "When this creature enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d — "up to one target player": a real target locked when
             // the trigger goes on the stack (not a resolution-time choice).
             // `count { min: 0, max: 1 }` = "up to one"; every player is a legal
@@ -60,8 +59,8 @@ export const endurance = defineCard(() => ({
                 if (!target) return; // "up to one": none chosen / CR 608.2b none legal
                 ctx.putGraveyardOnBottomOfLibrary(target.id);
             },
-        }),
-        evokeTrigger("Endurance"),
+        },
+        evokeTriggerDescriptor("Endurance"),
     ],
 }));
 

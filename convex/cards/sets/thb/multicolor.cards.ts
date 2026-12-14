@@ -1,7 +1,6 @@
 // thb — multicolor cards (ADR 0043 colour split).
 
 import { defineCard, type EffectOp } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // CR 702.138b — "sacrifice it unless it escaped": sacrifice $source when the
 // escaped flag reads 0 (a NON-escape cast — from hand, or a blink). The escaped
@@ -61,28 +60,25 @@ export const uroTitanOfNaturesWrath = defineCard(() => ({
     supertypes: ["Legendary"],
     power: 6,
     toughness: 6,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "uro-sacrifice-unless-escaped",
             oracleText: "When Uro enters, sacrifice it unless it escaped.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: sacrificeUnlessEscaped,
-        }),
-        enteredTrigger({
+        },
+        {
             id: "uro-enters-value",
             oracleText:
                 "Whenever Uro enters, you gain 3 life and draw a card, then you may put a land card from your hand onto the battlefield.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: uroValue,
-        }),
+        },
         {
             id: "uro-attacks-value",
             oracleText:
                 "Whenever Uro attacks, you gain 3 life and draw a card, then you may put a land card from your hand onto the battlefield.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             effects: uroValue,
         },
     ],

@@ -2,8 +2,6 @@
 import type { SpellContext, TargetSelection, TokenSpec } from "../../types";
 import { defineCard, countDomain, EFFECT_AFFECTS_SELF } from "../../types";
 import { INSECT_TOKEN, literalTokenPT } from "../../sharedTokens";
-import { cardIsInOwnerGraveyard } from "../../graveyardOrder";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 
 // Master of Death — {1}{U}{B} Creature — Zombie Wizard, 3/1. "When this
 // creature enters, surveil 2.\nAt the beginning of your upkeep, if this card
@@ -31,15 +29,11 @@ export const masterOfDeath = defineCard(() => ({
     subtypes: ["Zombie", "Wizard"],
     power: 3,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "master-of-death-etb-surveil",
             oracleText: "When this creature enters, surveil 2.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: true, // issue #4758
-            matches: (event, self) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.instanceId === self.id,
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "scryReorder",
@@ -54,22 +48,16 @@ export const masterOfDeath = defineCard(() => ({
             id: "master-of-death-upkeep-return",
             oracleText:
                 "At the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life. If you do, return it to your hand.",
-            event: "PHASE_BEGIN",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             zone: "graveyard",
-            matches: (event, self, state) =>
-                event.type === "PHASE_BEGIN" &&
-                event.phase === "UPKEEP" &&
-                event.activePlayerId === self.controllerId &&
-                cardIsInOwnerGraveyard(state, self),
             // CR 603.4 — "if this card is in your graveyard" is an
             // intervening-if, re-checked as the ability RESOLVES and not only
             // when it fires. The graveyard zone scan supplies the first check;
-            // only a declared predicate reaches the second, so without this a
-            // response that exiles the card off the graveyard still charged the
-            // life for a no-op self-return. Shared with Pyre Zombie
+            // the `self-in-graveyard` condition is the second, so a response
+            // that exiles the card off the graveyard does not charge the life
+            // for a no-op self-return. Shared with Pyre Zombie
             // (`inv/multicolor.cards.ts`), the other card on this Oracle sentence.
-            interveningIf: (_event, self, state) =>
-                cardIsInOwnerGraveyard(state, self),
+            condition: { kind: "self-in-graveyard" },
             effects: [
                 {
                     op: "mayPay",
@@ -343,12 +331,15 @@ export const territorialKavu = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "territorial-kavu-attacks",
             oracleText:
                 "Whenever this creature attacks, choose one —\n• Discard a card. If you do, draw a card.\n• Exile up to one target card from a graveyard.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
+            // CR 700.2b — the mode, chosen as the ability goes on the stack,
+            // carries the body.
+            effects: [],
             modes: [
                 {
                     id: "loot",
@@ -415,6 +406,6 @@ export const territorialKavu = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
