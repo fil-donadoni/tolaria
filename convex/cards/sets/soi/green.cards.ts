@@ -4,11 +4,6 @@
 // (CR 202.2).
 
 import { defineCard } from "../../types";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
-import {
-    leftTrigger,
-    wasSacrificed,
-} from "../../abilities/triggers/leftTrigger";
 import { investigateOp } from "../../abilities/tokens/clueToken";
 
 // Tireless Tracker — "Landfall — Whenever a land you control enters,
@@ -32,27 +27,31 @@ export const tirelessTracker = defineCard(() => ({
     subtypes: ["Human", "Scout"],
     power: 3,
     toughness: 2,
-    triggeredAbilities: [
-        landfallTrigger({
+    triggerDescriptors: [
+        {
             id: "landfall-investigate",
             oracleText:
                 "Landfall — Whenever a land you control enters, investigate.",
+            // CR 603.6a / 109.2 — "a land you control enters".
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Land"] },
+            },
             effects: [investigateOp()],
-        }),
-        // CR 701.21 / 205.3 — "whenever you sacrifice a Clue" is scoped to
-        // THIS controller (`scope: "yours"`), the Clue's departure must land
-        // in a graveyard (`toZone: "graveyard"` — CR 701.21a's sacrifice
-        // destination), match the "Clue" subtype (`filter.subtypes`, now
-        // carried by `PermanentLeftEvent`), and be a genuine sacrifice, not a
-        // destroy/bounce/mill (`wasSacrificed`).
-        leftTrigger({
+        },
+        // CR 701.21a / 205.3 — "whenever you sacrifice a Clue": a Clue YOU
+        // control put into a graveyard as a sacrifice, never a destroy,
+        // bounce or mill.
+        {
             id: "sac-clue-counter",
             oracleText:
                 "Whenever you sacrifice a Clue, put a +1/+1 counter on this creature.",
-            scope: "yours",
-            toZone: "graveyard",
-            filter: { subtypes: "Clue" },
-            condition: (event) => wasSacrificed(event),
+            head: {
+                kind: "sacrificed",
+                scope: "yours",
+                filter: { subtypes: ["Clue"] },
+            },
             effects: [
                 {
                     op: "counters",
@@ -62,6 +61,6 @@ export const tirelessTracker = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));

@@ -98,15 +98,14 @@ export const adelineResplendentCathar = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "adeline-resplendent-cathar-attack-tokens",
             oracleText:
                 "Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackingPlayerId === self.controllerId,
+            // CR 508.3d + CR 603.2c — "whenever you attack": one firing for
+            // the declaration, whichever creatures attack.
+            head: { kind: "attacks", scope: "yours", oncePerEventBatch: true },
             effects: [
                 {
                     op: "createToken",

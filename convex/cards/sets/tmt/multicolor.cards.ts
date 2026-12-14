@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 
 // Raph & Mikey, Troublemakers — {5}{R/G}{R/G} 7/7 Legendary Creature — Mutant
 // Ninja Turtle. Trample, haste.
@@ -38,12 +37,12 @@ export const raphAndMikeyTroublemakers = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["trample", "haste"],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "raph-and-mikey-troublemakers-attack-reveal",
             oracleText:
                 "Whenever Raph & Mikey attack, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     op: "revealUntilMatch",
@@ -55,6 +54,6 @@ export const raphAndMikeyTroublemakers = defineCard(() => ({
                     rest: "libraryBottomRandom",
                 },
             ],
-        }),
+        },
     ],
 }));

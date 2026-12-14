@@ -3,15 +3,14 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../../../convex/cards/types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Stoneforge Mystic — {1}{W} Creature. "When this creature enters, you may
 // search your library for an Equipment card, reveal it, put it into your
 // hand, then shuffle. {1}{W}, {T}: You may put an Equipment card from your
 // hand onto the battlefield." (CR 701.23 search / 400.7 / 701.24 shuffle.)
-// The ETB is a `choice`(zone: "library", filter: { subtype: "Equipment" },
-// count: { min: 0, max: 1 }) — the range makes it "you may" (issue #677) —
-// + `moveZone` to hand + shuffle. The activated ability is the hand-source
+// The ETB is a `mayPay` "you may" gate over a `choice`(zone: "library",
+// filter: { subtype: "Equipment" }, count: { min: 0, max: 1 }) — a search
+// may fail to find (CR 701.23b) — + `moveZone` to hand + shuffle. The activated ability is the hand-source
 // `moveZone` shape (issue #677): `choice`(zone: "hand", filter: { subtype:
 // "Equipment" }, count: { min: 0, max: 1 }) + `moveZone(from: "hand", to:
 // "battlefield")`, routing through `putFromHandOntoBattlefield`. The "reveal
@@ -30,38 +29,56 @@ export const stoneforgeMystic = defineCard(() => ({
     toughness: 2,
     oracleText:
         "When this creature enters, you may search your library for an Equipment card, reveal it, put it into your hand, then shuffle.\n{1}{W}, {T}: You may put an Equipment card from your hand onto the battlefield.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "stoneforge-mystic-etb-search",
             oracleText:
                 "When this creature enters, you may search your library for an Equipment card, reveal it, put it into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
+                // CR 603.5 — "you may": declining skips the whole search,
+                // shuffle included.
                 {
-                    op: "choice",
-                    kind: "search-library",
+                    op: "mayPay",
                     player: "controller",
-                    zone: "library",
-                    filter: { subtype: "Equipment" },
-                    count: { min: 0, max: 1 },
-                    prompt: "Search your library for an Equipment card (or none).",
-                    bind: "$picked",
+                    prompt: "Search your library for an Equipment card?",
+                    bind: "$search",
                 },
                 {
-                    op: "reveal",
-                    player: "controller",
-                    cards: { ref: "$picked" },
+                    op: "if",
+                    predicate: { binding: "$search" },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { subtype: "Equipment" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for an Equipment card (or none).",
+                            bind: "$picked",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$picked" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$picked" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
                 },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$picked" },
-                    player: "controller",
-                    from: "library",
-                    to: "hand",
-                },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

@@ -1,7 +1,6 @@
 // war — green cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { NISSA_WHO_SHAKES_THE_WORLD_EMBLEM_ID } from "../../emblems";
 
 // Nissa, Who Shakes the World — {3}{G}{G} Legendary Planeswalker — Nissa,
@@ -59,23 +58,18 @@ export const nissaWhoShakesTheWorld = defineCard(() => ({
     supertypes: ["Legendary"],
     subtypes: ["Nissa"],
     loyalty: 5,
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "nissa-who-shakes-the-world-forest-mana",
             oracleText:
                 "Whenever you tap a Forest for mana, add an additional {G}.",
-            scope: "yours",
-            filter: { subtypes: "Forest" },
-            forMana: true,
-            manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
-            // CR 605.4 — teach the predictive potential-mana models that any
-            // Forest the controller taps for mana yields an extra {G}.
-            manaBonusForPotential: {
-                appliesTo: { filter: { subtypes: "Forest" } },
-                amount: { kind: "fixed", mana: { G: 1 } },
+            head: {
+                kind: "tapped-for-mana",
+                scope: "yours",
+                filter: { subtypes: "Forest" },
             },
             effects: [{ op: "addMana", mana: { G: 1 }, player: "controller" }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

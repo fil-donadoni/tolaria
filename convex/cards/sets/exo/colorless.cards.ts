@@ -34,24 +34,15 @@ export const cityOfTraitors = defineCard(() => ({
             manaProduced: { C: 2 },
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "city-of-traitors-sac",
             oracleText: "When you play another land, sacrifice this land.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: false, // issue #4758
-            matches: (event, self) => {
-                if (event.type !== "PERMANENT_ENTERED") return false;
-                // CR 305.2 — "when you PLAY another land": fires on a land
-                // played, not on any land that ENTERS. A fetched/tutored land
-                // (put onto the battlefield by an effect) carries no
-                // `wasPlayed`, so it must not sacrifice City of Traitors.
-                return (
-                    event.wasPlayed === true &&
-                    event.controllerId === self.controllerId &&
-                    event.types.includes("Land") &&
-                    event.instanceId !== self.id
-                );
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: ["Land"] },
+                played: true,
             },
             resolve: (ctx: SpellContext) => {
                 ctx.sacrifice(ctx.sourceInstanceId);

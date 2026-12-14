@@ -1070,12 +1070,6 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
         note: "library top: omitted `position` (top by default) vs `position: 1`",
     },
     {
-        card: "Glimmer Lens",
-        line: "For Mirrodin!",
-        direction: "undetermined",
-        note: "card builds the keyword's token-and-attach trigger by hand; compiled line is the `for mirrodin!` keyword",
-    },
-    {
         card: "Hexdrinker",
         line: "Protection from everything",
         direction: "compiler-gap",

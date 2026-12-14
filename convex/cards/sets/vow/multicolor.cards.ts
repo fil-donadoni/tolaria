@@ -2,7 +2,6 @@
 // text is authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { createBloodTokenOp } from "../../abilities/tokens/bloodToken";
 
 // Bloodtithe Harvester — {B}{R} Creature — Vampire, 3/2 (VOW 232, Vintage
@@ -50,13 +49,13 @@ export const bloodtitheHarvester = defineCard(() => ({
     subtypes: ["Vampire"],
     power: 3,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "bloodtithe-harvester-etb",
             oracleText: "When this creature enters, create a Blood token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [createBloodTokenOp()],
-        }),
+        },
     ],
     activatedAbilities: [
         {

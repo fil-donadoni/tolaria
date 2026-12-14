@@ -4,10 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import {
-    leftTrigger,
-    wasSacrificed,
-} from "../../abilities/triggers/leftTrigger";
 
 /** Counter name of the CR 122.1d stun counter (`STUN_COUNTER` in
  *  `gre/replacements.ts`, which a card module does not import). */
@@ -24,9 +20,8 @@ const STUN = "stun";
 //    `entersWith.counters` (CR 614.1c, the Mercadian depletion-land shape);
 //    the stun counters themselves are engine rules, not card text
 //    (CR 122.1d, `applyUntapReplacements` at the `untapPermanent` choke point);
-//  - the sacrifice trigger is `leftTrigger` + `wasSacrificed` scoped to YOUR
-//    lands (CR 701.21a, the Tireless Tracker shape the compiled
-//    "whenever you sacrifice a <type>" head lowers to, issue #7216); its
+//  - the sacrifice trigger is a `sacrificed` head scoped to YOUR lands
+//    (CR 701.21a, the compiled "whenever you sacrifice a <type>" head); its
 //    `tapUntap` untap goes through `untapPermanent`, so while stunned it
 //    removes a stun counter instead (CR 122.1d);
 //  - the life ability pays a land sacrifice through `sacrificeFilter`
@@ -46,15 +41,16 @@ export const balothPrime = defineCard(() => ({
     toughness: 10,
     entersTapped: true,
     entersWith: { counters: [{ type: STUN, count: 6 }] },
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "baloth-prime-sac-land",
             oracleText:
                 "Whenever you sacrifice a land, create a tapped 4/4 green Beast creature token and untap this creature.",
-            scope: "yours",
-            toZone: "graveyard",
-            filter: { types: "Land" },
-            condition: (event) => wasSacrificed(event),
+            head: {
+                kind: "sacrificed",
+                scope: "yours",
+                filter: { types: ["Land"] },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -72,7 +68,7 @@ export const balothPrime = defineCard(() => ({
                 },
                 { op: "tapUntap", action: "untap", target: { ref: "$source" } },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
