@@ -509,8 +509,9 @@ type PendingZoneChangeRef = {
 };
 
 /** CR 607.2a (issue #12466) — the exile link of each placed card: the
- *  instance id of the object it was exiled "with", resolved on the finished
- *  board because the source can be listed later in `spec.cards`. */
+ *  instance id of the object it was exiled "with", and a token's links to its
+ *  creator, resolved on the finished board because the object named can be
+ *  listed later in `spec.cards`. */
 function seedZoneChangeRefs(
     state: GameState,
     pending: PendingZoneChangeRef[],
@@ -518,13 +519,27 @@ function seedZoneChangeRefs(
 ): void {
     for (let i = 0; i < pending.length; i++) {
         const { card, zoneChange } = pending[i];
-        if (!zoneChange.exiledBy) continue;
-        card.exiledBySourceId = resolveScenarioZoneRef(
-            state,
-            zoneChange.exiledBy,
-            mySeatId,
-            "a card's exiledBy"
-        ).id;
+        if (zoneChange.exiledBy) {
+            card.exiledBySourceId = resolveScenarioZoneRef(
+                state,
+                zoneChange.exiledBy,
+                mySeatId,
+                "a card's exiledBy"
+            ).id;
+        }
+        // CR 607.1 / 603.10a (issue #12475) — the token's creator and the
+        // creator's token, each the rebuilt object's instance id.
+        for (let j = 0; j < TOKEN_LINK_KEYS.length; j++) {
+            const [field, key] = TOKEN_LINK_KEYS[j];
+            const ref = zoneChange[key];
+            if (!ref) continue;
+            card[field] = resolveScenarioZoneRef(
+                state,
+                ref,
+                mySeatId,
+                `a card's ${key}`
+            ).id;
+        }
     }
 }
 
@@ -1222,7 +1237,8 @@ function lowerZoneChange(
     card: CardInstanceState,
     seatOf: (playerId: string) => "me" | "opp",
     label: string,
-    dropped: string[]
+    dropped: string[],
+    notCaptured: UncapturedField[]
 ): ScenarioZoneChange | undefined {
     const out: Record<string, unknown> = {};
     for (let i = 0; i < SCENARIO_ZONE_CHANGE_VALUE_KEYS.length; i++) {
@@ -1241,10 +1257,43 @@ function lowerZoneChange(
             out.exiledBy = ref;
         }
     }
+    for (let i = 0; i < TOKEN_LINK_KEYS.length; i++) {
+        const [field, key] = TOKEN_LINK_KEYS[i];
+        const id = card[field];
+        if (id === undefined) continue;
+        const ref = lowerZoneObjectRef(state, id, seatOf);
+        if (ref === "absent") {
+            dropped.push(
+                `${label}: its ${field} names an object in no zone the scenario spec can place (a token that ceased to exist, a library card) — not lowered`
+            );
+        } else if (ref === undefined) {
+            dropped.push(
+                `${label}: its ${field} names an object the scenario spec cannot name (a face-down or hidden card, a token off the battlefield) — not lowered`
+            );
+            notCaptured.push({ where: label, field });
+        } else {
+            out[key] = ref;
+        }
+    }
     return Object.keys(out).length > 0
         ? (out as ScenarioZoneChange)
         : undefined;
 }
+
+/** CR 607.1 / 603.10a (issue #12475) — the two instance-id links between a
+ *  token and the permanent that created it, each with the
+ *  `ScenarioCard.zoneChange` key it lowers into. A link to an object gone
+ *  from every zone the spec places (a token that ceased to exist, CR 111.7)
+ *  can no longer match anything — a leaving token's trigger already fired —
+ *  so it is a `dropped` line; a link to an object still in a zone but
+ *  unnameable (a face-down permanent, CR 708.2) can, so it refuses. */
+const TOKEN_LINK_KEYS: readonly (readonly [
+    "createdBy" | "linkedTokenId",
+    "createdBy" | "linkedToken",
+])[] = [
+    ["createdBy", "createdBy"],
+    ["linkedTokenId", "linkedToken"],
+];
 
 /** CR 610.3 / 603.7a (issue #12466) — the inverse of {@link seedExileHeld}.
  *  A record naming any object the spec cannot place (a host token, a
@@ -5641,7 +5690,8 @@ function lowerCard(
         (playerId) =>
             playerId === player.id ? owner : owner === "me" ? "opp" : "me",
         label,
-        dropped
+        dropped,
+        notCaptured
     );
     if (zoneChange) entry.zoneChange = zoneChange;
     // CR 614.12a / 608.2h — the choices kept on the card (a name, a creature
