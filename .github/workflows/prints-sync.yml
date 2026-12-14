@@ -66,5 +66,12 @@ jobs:
                   {
                       echo "### prints:sync on $(git rev-parse --short HEAD)"
                       echo
-                      grep -E '^prints-sync: scanned|^SYNC' "$log" | sed 's/^/- /'
+                      # A run that synced nothing prints no such line: say so,
+                      # never let an empty grep red a green sync.
+                      lines=$(grep -E '^prints-sync: scanned|^SYNC' "$log" || true)
+                      if [ -n "$lines" ]; then
+                          printf '%s\n' "$lines" | sed 's/^/- /'
+                      else
+                          echo "- no sync line printed (skipped); see the job log"
+                      fi
                   } >>"$GITHUB_STEP_SUMMARY"

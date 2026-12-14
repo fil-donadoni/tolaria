@@ -13,7 +13,9 @@
 
 import { describe, expect, it } from "vitest";
 import { dirname, join } from "node:path";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import {
     DEPLOY_KEY_ENV_VARS,
     parsePresetSeedDigest,
@@ -194,6 +196,46 @@ describe("the hosting build does only what a deploy needs (issue #12432, ADR 019
         );
         expect(workflow).toMatch(/schedule:/);
         expect(workflow).toContain("bun run prints:sync:deploy");
+    });
+
+    it("a skipped sync leaves the step green, its summary saying so", () => {
+        const workflow = readFileSync(
+            join(ROOT, ".github/workflows/prints-sync.yml"),
+            "utf8"
+        );
+        const block =
+            /- name: prints:sync\n[\s\S]*?run: \|\n([\s\S]*?)(?:\n\s*- name:|$)/.exec(
+                workflow
+            )?.[1];
+        expect(block).toBeDefined();
+        const indent = /^( *)/.exec(block ?? "")?.[1].length ?? 0;
+        const script = (block ?? "")
+            .split("\n")
+            .map((line) => line.slice(indent))
+            .join("\n")
+            // the old script's skip: no `scanned` / `SYNC` line at all
+            .replace(
+                "bun run prints:sync:deploy",
+                "echo 'prints-sync: tables synced for the current definition set, skipping.'"
+            );
+        const dir = mkdtempSync(join(tmpdir(), "prints-sync-step-"));
+        const summary = join(dir, "summary.md");
+        // GitHub runs `shell: bash` as `bash --noprofile --norc -eo pipefail`.
+        const r = spawnSync(
+            "bash",
+            ["--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+            {
+                env: {
+                    ...process.env,
+                    RUNNER_TEMP: dir,
+                    GITHUB_STEP_SUMMARY: summary,
+                },
+                encoding: "utf8",
+                timeout: 10_000,
+            }
+        );
+        expect(r.status, `signal=${r.signal} stderr=${r.stderr}`).toBe(0);
+        expect(readFileSync(summary, "utf8")).toContain("no sync line printed");
     });
 });
 
