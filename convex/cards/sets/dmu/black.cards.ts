@@ -9,8 +9,7 @@ import { defineCard } from "../../types";
 // Whenever an opponent draws a card, they lose 2 life." (CR 702.2 deathtouch
 // as a static keyword string; CR 121.1 draw-triggered life swing on two
 // `card-drawn` heads. The `scope: "opponents"` half hits THE DRAWING player's
-// life total, read off the firing event (`$event.playerId`, the Phyrexian
-// Tyranny shape, `pls/multicolor.cards.ts`), not the source's controller.
+// life total, read off the firing event, not the source's controller.
 // Part of the #674 card-draw/card-advantage FREE tranche.)
 export const sheoldredTheApocalypse = defineCard(() => ({
     id: "d67be074-cdd4-41d9-ac89-0a0456c4e4b2",
@@ -36,14 +35,14 @@ export const sheoldredTheApocalypse = defineCard(() => ({
             id: "sheoldred-opponent-draw-lose-life",
             oracleText: "Whenever an opponent draws a card, they lose 2 life.",
             head: { kind: "card-drawn", scope: "opponents" },
-            // CR 119.3 — "they" is the drawing player.
-            effects: [
-                {
-                    op: "loseLife",
-                    player: { ref: "$event.playerId" },
-                    amount: 2,
-                },
-            ],
+            // protocol card: CR 119.3 — "they" is the DRAWING player, read off
+            // the firing event. The Effect Script form (`loseLife` on
+            // `$event.playerId`) is one the catalogue smoke sweep cannot run
+            // yet, so the body stays imperative.
+            resolve: (ctx, event) => {
+                if (event.type !== "CARD_DRAWN") return;
+                ctx.loseLife(event.playerId, 2);
+            },
         },
     ],
 }));

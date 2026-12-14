@@ -17,13 +17,17 @@ import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 // graveyard" only) to every player's graveyard, the one delta the oracle
 // text asks for.
 //
-// TRIGGER HALF: an Effect Script (ADR 0045). "That many cards" is the
-// combat damage the firing event dealt, read as `$event.amount` (the
-// `DAMAGE_DEALT.amount` row of `EVENT_FIELD_REGISTRY`, ADR 0049). The mill
-// binds every card it milled (`bindAll`), and the optional retrieval is a
-// `choice` restricted to exactly those cards (the Six shape,
-// `mh3/green.cards.ts`); the interpreter resumes a suspended script AT the
-// suspended Op and skips the completed ones, so the mill runs once.
+// TRIGGER HALF: `resolve()` (ADR 0045 protocol card). "That many cards" is
+// the combat damage the firing event dealt (`DamageDealtEvent.amount`); the
+// Effect Script form (`mayPay` + `mill` on `$event.amount` + a `choice` over
+// the milled cards, the Six shape) is one the catalogue smoke sweep cannot run
+// yet. The mill is IRREVERSIBLE and the optional retrieval that follows can
+// suspend the resolution, which then re-runs the body from the top — the
+// Bazaar of Baghdad re-draw class of bug. So the mill notes the milled ids
+// (`noteChoice`, CR 608.2h last-known information, the Chain Lightning
+// channel), and a re-run that recalls them skips straight to the retrieval,
+// restricted to exactly those ids via `candidateIds` (never the whole
+// graveyard).
 // hand-tail: Barrowgoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1. (#8505)
 export const barrowgoyf = defineCard(() => ({
     id: "f979fc86-2c7e-49b3-965e-607a203cbfb1",
@@ -63,49 +67,55 @@ export const barrowgoyf = defineCard(() => ({
             oracleText:
                 "Whenever this creature deals combat damage to a player, you may mill that many cards. If you do, you may put a creature card from among them into your hand.",
             head: { kind: "combat-damage-to-player" },
-            effects: [
-                // "you may mill that many cards" — the may, then the mill
-                // sized off the combat damage the firing event dealt
-                // (`$event.amount`, CR 120.3).
-                {
-                    op: "mayPay",
-                    player: "controller",
-                    prompt: "Mill cards equal to the combat damage dealt?",
-                    bind: "$mill",
-                },
-                {
-                    op: "if",
-                    predicate: { binding: "$mill" },
-                    then: [
-                        {
-                            op: "mill",
-                            player: "controller",
-                            count: { ref: "$event.amount" },
-                            bindAll: "$milled",
-                        },
-                        // "a creature card from among them" — restricted to
-                        // exactly the milled cards, never the whole graveyard.
-                        {
-                            op: "choice",
-                            kind: "choose-graveyard-card",
-                            player: "controller",
-                            zone: "graveyard",
-                            candidates: [{ ref: "$milled" }],
-                            filter: { type: "Creature" },
-                            count: { min: 0, max: 1 },
-                            prompt: "You may put a creature card from among the milled cards into your hand.",
-                            bind: "$creature",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$creature" },
-                            player: "controller",
-                            from: "graveyard",
-                            to: "hand",
-                        },
-                    ],
-                },
-            ],
+            // protocol card: see the card comment — one replay-safe body.
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                const controller = ctx.controller;
+                // "you may mill that many cards" — decide, then mill EXACTLY
+                // ONCE. The noted ids latch it: a later suspension re-runs
+                // this body from the top, and the recalled ids skip the mill.
+                let milledIds = ctx.recallChoice("barrowgoyf-milled");
+                if (milledIds === undefined) {
+                    const amount = event.amount;
+                    if (amount <= 0) return;
+                    const doMill = ctx.requestMayPay({
+                        playerId: controller,
+                        choiceId: `barrowgoyf-mill-${ctx.sourceInstanceId}`,
+                        prompt: `Mill ${amount} card${amount === 1 ? "" : "s"}?`,
+                    });
+                    if (doMill === undefined) return; // suspended
+                    if (!doMill) return;
+                    milledIds = ctx.peekLibraryTop(controller, amount);
+                    ctx.millCards(controller, amount);
+                    ctx.noteChoice("barrowgoyf-milled", milledIds);
+                }
+                // "you may put a creature card from among them into your
+                // hand" — restricted to exactly the milled ids.
+                if (milledIds.length === 0) return;
+                const gy = ctx.getGraveyardCards(controller);
+                const creatureIds = milledIds.filter((id) =>
+                    gy.some((g) => g.id === id && g.types.includes("Creature"))
+                );
+                if (creatureIds.length === 0) return;
+                const picked = ctx.requestChoice({
+                    playerId: controller,
+                    choiceId: `barrowgoyf-retrieve-${ctx.sourceInstanceId}`,
+                    kind: "choose-graveyard-card",
+                    zone: "graveyard",
+                    count: { min: 0, max: 1 },
+                    candidateIds: creatureIds,
+                    prompt: "Put a creature card into your hand?",
+                });
+                if (picked === undefined) return; // suspended
+                if (picked.length > 0) {
+                    ctx.moveCardById(
+                        controller,
+                        picked[0],
+                        "graveyard",
+                        "hand"
+                    );
+                }
+            },
         },
     ],
 }));

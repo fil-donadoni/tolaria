@@ -241,6 +241,44 @@ describe("Barrowgoyf (CR 604.3 all-graveyards CDA P/T, CR 603.4/701.17 combat-da
         expect(state.pendingChoices ?? []).toHaveLength(0);
     });
 
+    it("mills exactly once across the retrieval suspension (CR 701.17a — the resumed pass does not mill again)", () => {
+        const goyf = makeInstance(barrowgoyf.id, {
+            id: "goyf",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [goyf],
+                    library: [
+                        libCard("top1", "p1", ["Creature"]),
+                        libCard("top2", "p1", ["Land"]),
+                        libCard("deep1", "p1", ["Instant"]),
+                        libCard("deep2", "p1", ["Sorcery"]),
+                    ],
+                }),
+                makePlayer("p2", { life: 20 }),
+            ],
+        });
+        fireCombatDamage(state, goyf, "p2", 2);
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
+        const head = state.pendingChoices![0];
+        expect(head.kind).toBe("choose-graveyard-card");
+        applyPendingChoiceSubmit(state, {
+            playerId: "p1",
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: ["top1"],
+        });
+
+        const p1 = state.players.find((p) => p.id === "p1")!;
+        expect(p1.hand.map((c) => c.id)).toEqual(["top1"]);
+        expect(p1.graveyard.map((c) => c.id)).toEqual(["top2"]);
+        expect(p1.library.map((c) => c.id).sort()).toEqual(["deep1", "deep2"]);
+    });
+
     it("no creature among the milled cards skips the retrieval choice entirely", () => {
         const goyf = makeInstance(barrowgoyf.id, {
             id: "goyf",

@@ -484,22 +484,21 @@ export const conversion = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, sacrifice Conversion unless you pay {W}{W}.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // CR 118.12a — "sacrifice unless you pay": the may-pay, then the
-            // consequence on decline (Draco's shape, `pls/colorless.cards.ts`).
-            effects: [
-                {
-                    op: "mayPay",
-                    player: "controller",
+            // protocol card: CR 118.12a — "sacrifice unless you pay", the
+            // `makeUpkeepPayOrElse` body. The Effect Script form (`mayPay` +
+            // `if` + `sacrifice`, Draco's) is one the catalogue smoke sweep
+            // cannot run yet, so the body stays imperative. "Your" upkeep:
+            // the payer is the controller.
+            resolve: (ctx) => {
+                const accept = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: ctx.controller,
                     cost: { W: 2 },
                     prompt: "Pay {W}{W} to keep Conversion?",
-                    bind: "$paid",
-                },
-                {
-                    op: "if",
-                    predicate: { not: { binding: "$paid" } },
-                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
-                },
-            ],
+                });
+                if (accept === undefined) return;
+                if (!accept) ctx.sacrifice(ctx.sourceInstanceId);
+            },
         },
     ],
 }));
@@ -535,14 +534,13 @@ export const disenchant = defineCard(() => ({
 // Farmstead — "Enchant land\nEnchanted land has \"At the beginning of your
 // upkeep, you may pay {W}{W}. If you do, you gain 1 life.\"" (modern Scryfall
 // Oracle; CR 303.4 aura attachment, 603.6a beginning-of-step trigger, 117.3a
-// optional cost). The granted ability triggers on the enchanted land's
-// controller's upkeep; that player MAY pay {W}{W} and, if they do, gains 1
-// life. Modeled on the Aura via a `host-controller`-scoped upkeep trigger: the
-// resolver looks up the host via `getAttachedTo` (no targeting at trigger time
-// per CR 603.2) and reads its current controller — so a Farmstead whose host
-// changed controllers (Control Magic, etc.) follows the new controller
-// automatically. (The pre-Oracle Alpha printing gained 2 life unconditionally
-// with no cost — issue #960 corrected it to the modern optional-{W}{W} gain 1.)
+// optional cost). CR 613.1f — the LAND has the ability: a `triggered-grant`
+// static pushes the granted Trigger Descriptor onto the host (the compiled
+// twin's encoding), where "your upkeep" and "you" are the land's controller —
+// so a host that changes controllers (Control Magic, etc.) follows the new
+// controller automatically. (The pre-Oracle Alpha printing gained 2 life
+// unconditionally with no cost — issue #960 corrected it to the modern
+// optional-{W}{W} gain 1.)
 export const farmstead = defineCard(() => ({
     id: "3455b006-9ea5-4aef-8ad2-d0701eb0cacf",
     rarity: "rare",
@@ -555,25 +553,24 @@ export const farmstead = defineCard(() => ({
     // CR 702.5a — "Enchant land": any land, per the modern Oracle. The Alpha
     // printing's "Enchant Plains" had leaked into this filter (issue #3825).
     targetRequirement: { type: "Land", count: 1 },
-    triggerDescriptors: [
+    staticEffects: [
         {
-            id: "farmstead-upkeep",
+            kind: "triggered-grant",
+            applies: AURA_AFFECTS_HOST,
+            abilityId: "farmstead-granted",
+        },
+    ],
+    triggerGrantDescriptors: [
+        {
+            id: "farmstead-granted",
             oracleText:
                 "At the beginning of your upkeep, you may pay {W}{W}. If you do, you gain 1 life.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" }, // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
-            // CURRENT controller, read at RESOLVE time: `$host` is the implicit
-            // attachment-host snapshot every ability-site script gets
-            // (issue #1341), bound by `runEffectScript` on its FRESH entry from
-            // the live `ctx.getAttachedToId()` link, which is the moment CR 608.2
-            // fixes the ability's subject. `.controller` reads that snapshot's
-            // controller slot, so a control change between the trigger firing
-            // and its resolution is honoured and a later one is not.
-            //
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 117.3a optional cost — may pay {W}{W}; gain 1 life on pay.
             effects: [
                 {
                     op: "mayPay",
-                    player: { ref: "$host.controller" },
+                    player: "controller",
                     cost: { W: 2 },
                     prompt: "Pay {W}{W} to gain 1 life? (Farmstead)",
                     bind: "$paid",
@@ -581,13 +578,7 @@ export const farmstead = defineCard(() => ({
                 {
                     op: "if",
                     predicate: { binding: "$paid" },
-                    then: [
-                        {
-                            op: "gainLife",
-                            player: { ref: "$host.controller" },
-                            amount: 1,
-                        },
-                    ],
+                    then: [{ op: "gainLife", player: "controller", amount: 1 }],
                 },
             ],
         },
@@ -787,7 +778,7 @@ export const islandSanctuary = defineCard(() => ({
                     modes: [
                         {
                             id: "yes",
-                            label: "Skip draw (gain protection)",
+                            label: "Skip the draw",
                             effects: [
                                 {
                                     op: "restrictAttackers",

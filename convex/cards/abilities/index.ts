@@ -374,7 +374,6 @@ export function modalLandBackFace(args: {
                 id: `${slug}-mana`,
                 oracleText: `{T}: Add {${args.color}}.`,
                 cost: { tap: true },
-                effects: [{ op: "addMana", mana: { [args.color]: 1 } }],
                 useStack: false,
                 // CR 605.1a — the DESCRIPTOR is what every mana authority
                 // reads: the board's tap-for-mana affordance,

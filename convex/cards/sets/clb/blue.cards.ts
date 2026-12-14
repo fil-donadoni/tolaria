@@ -61,7 +61,12 @@ export const displacerKitten = defineCard(() => ({
             },
             effects: [
                 { op: "exile", target: { target: 0 }, bind: "$c" },
-                { op: "moveZone", target: { ref: "$c" }, to: "battlefield" },
+                {
+                    op: "moveZone",
+                    target: { ref: "$c" },
+                    from: "exile",
+                    to: "battlefield",
+                },
             ],
         },
     ],
