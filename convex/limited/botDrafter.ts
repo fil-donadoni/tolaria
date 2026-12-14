@@ -162,7 +162,7 @@ import { cardValueById } from "../gre/cardValue";
 // closure, so this module never touches the Card Profile tables, their Convex
 // query shell, or the card registry behind it — the same discipline
 // `GetCardEvalMeta`/`GetPickRating` already follow.
-import { capabilitySatisfiedBy } from "./capabilityRegistry";
+import { capabilitySatisfiedBy } from "../cards/capabilityRegistry";
 import type { CardProfile, GetCardProfile } from "./cardProfilesCore";
 import {
     SIGNAL_COLOURS,

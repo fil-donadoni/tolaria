@@ -9,17 +9,19 @@
 import { describe, it, expect } from "vitest";
 import {
     CAPABILITY_CLUSTERS,
+    CAPABILITY_MAGNITUDES,
     CAPABILITY_REGISTRY,
     capabilitySatisfiedBy,
     isDerivedCapability,
     isRegisteredCapability,
+    type CapabilityRow,
 } from "../capabilityRegistry";
-import { catalogueIdByName } from "../../cards";
+import { catalogueIdByName } from "../index";
 import {
     getCardCapabilityFile,
     validateCardCapabilityFile,
     type CardCapabilityFile,
-} from "../cardProfilesCore";
+} from "../../limited/cardProfilesCore";
 
 describe("Capability Registry (ADR 0072, issue #1608)", () => {
     it("stays small — growth past ~25 rows is the signal to check Combo Edge/Archetype instead (ADR 0072 Consequences)", () => {
@@ -198,7 +200,7 @@ describe("mana-value-bounded rows (issue #1677)", () => {
             expect(
                 CAPABILITY_REGISTRY.find((r) => r.id === baseId)!.bound,
                 row.id
-            ).toBeUndefined();
+            ).toBeNull();
         }
     });
 
@@ -264,10 +266,70 @@ describe("row presentation — gloss, cluster, example (issue #8891)", () => {
 
     it("a row is derived exactly when it is bounded, and only a derived row names no example provider", () => {
         for (const row of CAPABILITY_REGISTRY) {
-            const bounded = row.bound !== undefined;
+            const bounded = row.bound !== null;
             expect(isDerivedCapability(row.id), row.id).toBe(bounded);
             expect(row.example.provider === null, row.id).toBe(bounded);
         }
         expect(isDerivedCapability("not-a-real-capability")).toBe(false);
+    });
+});
+
+describe("what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602)", () => {
+    // The play Bot reads this registry too, so each row says, in a field the
+    // compiler demands, whether it carries a magnitude and whether it is a
+    // bounded row. An omitted field would read as "no magnitude" and a row
+    // would silently derive no column.
+    it("every row declares both fields — neither is left out", () => {
+        for (const row of CAPABILITY_REGISTRY) {
+            expect("magnitude" in row, row.id).toBe(true);
+            expect("bound" in row, row.id).toBe(true);
+        }
+    });
+
+    it("a magnitude is one of the closed set, or none", () => {
+        expect(CAPABILITY_MAGNITUDES.length).toBeGreaterThan(0);
+        for (const row of CAPABILITY_REGISTRY) {
+            if (row.magnitude !== null) {
+                expect(CAPABILITY_MAGNITUDES, row.id).toContain(row.magnitude);
+            }
+        }
+    });
+
+    it("a bounded row carries no magnitude: it stays the draft Bot's and derives no column", () => {
+        const bounded = CAPABILITY_REGISTRY.filter((row) => row.bound !== null);
+        expect(bounded.length).toBeGreaterThan(0);
+        for (const row of bounded) {
+            expect(row.magnitude, row.id).toBeNull();
+        }
+    });
+
+    it("every magnitude is read by some row, so none is dead vocabulary", () => {
+        for (const magnitude of CAPABILITY_MAGNITUDES) {
+            expect(
+                CAPABILITY_REGISTRY.some((row) => row.magnitude === magnitude),
+                magnitude
+            ).toBe(true);
+        }
+    });
+
+    it("tsc refuses a row that omits either field", () => {
+        const base = {
+            id: "x",
+            description: "PROVIDES: x. REQUIRES: x.",
+            gloss: { provides: "x", requires: "x" },
+            cluster: CAPABILITY_CLUSTERS[0],
+            example: { provider: "x", requirer: "x" },
+        } as const;
+        // @ts-expect-error — a row must declare its magnitude
+        const noMagnitude: CapabilityRow = { ...base, bound: null };
+        // @ts-expect-error — a row must declare whether it is bounded
+        const noBound: CapabilityRow = { ...base, magnitude: null };
+        // @ts-expect-error — a bounded row derives no magnitude column
+        const boundedWithMagnitude: CapabilityRow = {
+            ...base,
+            magnitude: "mana-value",
+            bound: { capability: "x", maxManaValue: 1 },
+        };
+        expect([noMagnitude, noBound, boundedWithMagnitude]).toHaveLength(3);
     });
 });

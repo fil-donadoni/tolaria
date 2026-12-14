@@ -12,7 +12,8 @@
  *  Auto-Build, the Card Profile layers and seeds, the Archetype Catalogue,
  *  the Capability registry, and the Draft Lab engine it drafts through. */
 const OWING_PATHS: readonly RegExp[] = [
-    /^convex\/limited\/(botDrafter|autoBuild|cardProfiles|cardProfilesCore|archetypeCatalogue|archetypeCatalogueCore|capabilityRegistry)\.ts$/,
+    /^convex\/limited\/(botDrafter|autoBuild|cardProfiles|cardProfilesCore|archetypeCatalogue|archetypeCatalogueCore)\.ts$/,
+    /^convex\/cards\/capabilityRegistry\.ts$/,
     /^src\/lib\/limited\/draftLab[^/]*\.ts$/,
     /^data\/card-profiles\//,
     /^data\/archetype-catalogue\.json$/,

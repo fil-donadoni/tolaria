@@ -520,44 +520,69 @@
         "reason": "Bound invariant: the catalogue seed stays non-empty and under a 25-row ceiling."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "Capability Registry (ADR 0072, issue #1608) > every row carries a non-trivial description (the census-repeatability requirement)",
         "reason": "Structural invariant: every row's description exceeds a minimum length."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "Capability Registry (ADR 0072, issue #1608) > every row documents BOTH a PROVIDES and a REQUIRES side (ADR 0072's two-sided matching requirement)",
         "reason": "Structural invariant: every row's description documents both PROVIDES: and REQUIRES:."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "Capability Registry (ADR 0072, issue #1608) > every row has a unique id",
         "reason": "Uniqueness invariant: every CAPABILITY_REGISTRY row has a distinct id."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "Capability Registry (ADR 0072, issue #1608) > every row's id is a non-empty kebab-case string",
         "reason": "Format invariant: every row id matches kebab-case via regex."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "Capability Registry (ADR 0072, issue #1608) > seeds the vocabulary this design was built on (ADR 0072 / issue #1608 scope)",
         "reason": "Backward-compat check: registry still contains the four names the design was built on."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "Capability Registry (ADR 0072, issue #1608) > stays small — growth past ~25 rows is the signal to check Combo Edge/Archetype instead (ADR 0072 Consequences)",
         "reason": "Bound invariant: registry stays non-empty and under a 25-row ceiling."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "row presentation — gloss, cluster, example (issue #8891) > every row carries a non-empty provides gloss, requires gloss, cluster and example",
         "reason": "Census: every CAPABILITY_REGISTRY row carries both gloss halves, a listed cluster and an example."
     },
     {
-        "file": "convex/limited/__tests__/capabilityRegistry.bot.test.ts",
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "row presentation — gloss, cluster, example (issue #8891) > every cluster files at least one row",
         "reason": "Partition check: every CAPABILITY_CLUSTERS entry files at least one registry row."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > every row declares both fields — neither is left out",
+        "reason": "Census: every CAPABILITY_REGISTRY row spells out magnitude and bound, so an omitted field cannot read as none."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > a magnitude is one of the closed set, or none",
+        "reason": "Census: every row's magnitude is a CAPABILITY_MAGNITUDES member or null."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > a bounded row carries no magnitude: it stays the draft Bot's and derives no column",
+        "reason": "Partition check: the bounded rows and the magnitude-carrying rows are disjoint."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > every magnitude is read by some row, so none is dead vocabulary",
+        "reason": "Coverage check: every CAPABILITY_MAGNITUDES entry is carried by at least one registry row."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > tsc refuses a row that omits either field",
+        "reason": "Type-level guard: tsc checks the @ts-expect-error rows; the runtime body only keeps the bindings used."
     },
     {
         "file": "convex/limited/__tests__/cube.test.ts",
