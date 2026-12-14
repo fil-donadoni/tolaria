@@ -47,6 +47,7 @@ import { CREATURE_SUBTYPES } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
+import { matchCardMilledHead } from "./milledHead";
 
 // CR 201.5 + CR 109.2 — "<self> or another <subject>" is a class of the
 // shared trigger subject; re-exported for the tests that sweep it.
@@ -226,6 +227,19 @@ export type TriggerHeadIR =
           readonly kind: "spell-kicked";
           readonly scope: "you" | "opponents" | "any";
           readonly filter?: SpellFilter;
+      }
+    /**
+     * CR 701.17a — "whenever [you / an opponent / a player] mills a <type>
+     * card", "whenever one or more <type> cards are milled": the miller is
+     * the milled card's owner (`milledHead.ts`).
+     */
+    | {
+          readonly kind: "card-milled";
+          readonly scope: "yours" | "opponents" | "any";
+          readonly filter?:
+              | { readonly types: readonly CardType[] }
+              | { readonly excludeTypes: readonly CardType[] };
+          readonly oncePerEventBatch?: true;
       }
     /** CR 700.14 — "whenever you expend N": the mana the controller spent to
      *  cast spells this turn reaching N with a cost paid. */
@@ -1639,6 +1653,7 @@ export function headPronounReferent(
         case "card-drawn":
         case "gift-given":
         case "spell-kicked":
+        case "card-milled":
         case "expend":
         case "foraged":
         case "loyalty-ability-activated":
@@ -1762,6 +1777,10 @@ function readHead(span: string): TriggerHeadIR | null {
                 manaValueAtLeast: Number(castFloor[1]),
             },
         };
+    // CR 701.17a — "whenever <a player> mills a <type> card": the miller
+    // and the card type are read, not enumerated.
+    const milled = matchCardMilledHead(span);
+    if (milled !== null) return milled;
     // ADR 0182 — "when[ever] <subject> <verb>": the shared trigger
     // subject offered to every verb whose head can carry it, after every
     // exact row above so their descriptors never move.
