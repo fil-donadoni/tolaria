@@ -9,7 +9,9 @@ import {
     setJuiceVariant,
     useJuiceVariant,
 } from "../juice-prototype/juice-variant";
+import { useViewportMode } from "~/hooks/useViewportMode";
 import {
+    PHONE_PROTO_VARIANTS,
     PLATE_PROTO_VARIANTS,
     setPlateProto,
     usePlateProto,
@@ -22,6 +24,7 @@ export default function FxProtoToolbar() {
     const plate = usePlateProto();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
+    const phone = useViewportMode() !== "desktop";
     useEffect(() => {
         fxSettings.live = live;
     });
@@ -34,6 +37,48 @@ export default function FxProtoToolbar() {
         "rounded-full px-2.5 py-1 text-xs font-semibold hover:bg-black/10";
     const on = "bg-black text-[#ffe45c] hover:bg-black";
     const tag = "px-1 text-[10px] font-bold uppercase tracking-widest";
+
+    // Phones (issue #11698): one compact column, only the phone seat question,
+    // parked mid-left so it covers neither hand nor the bar; ▸ folds it.
+    if (phone)
+        return createPortal(
+            <div
+                data-fx-proto-toolbar
+                className="fixed left-[4.5rem] top-[42%] z-[2000] flex flex-col items-start gap-1"
+            >
+                {open && (
+                    <div className="flex flex-col gap-0.5 rounded-xl bg-[#ffe45c] p-1 text-black shadow-[0_4px_18px_rgba(0,0,0,0.6)]">
+                        {PHONE_PROTO_VARIANTS.map((o) => (
+                            <button
+                                key={o.key}
+                                type="button"
+                                className={`${btn} text-left ${o.key === plate.phone ? on : ""}`}
+                                onClick={() => setPlateProto({ phone: o.key })}
+                            >
+                                {o.label}
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            className={`${btn} text-left ${plate.crowded ? on : ""}`}
+                            onClick={() =>
+                                setPlateProto({ crowded: !plate.crowded })
+                            }
+                        >
+                            six counters
+                        </button>
+                    </div>
+                )}
+                <button
+                    type="button"
+                    className={`${row} ${tag}`}
+                    onClick={() => setOpen(!open)}
+                >
+                    phone seat {open ? "▾" : "▸"}
+                </button>
+            </div>,
+            document.body
+        );
 
     return createPortal(
         <div

@@ -17,6 +17,7 @@ import {
     Menu,
 } from "lucide-react";
 import { useGameContext } from "~/hooks/useGameContext";
+import { useViewportMode } from "~/hooks/useViewportMode";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
 import { realPod, realPhaseButton } from "../notice-prototype/notice-anchors";
 import {
@@ -58,6 +59,9 @@ export default function PodProto() {
     const { pod, plate } = useGroundProtoParams();
     const { allPlayers } = useGameContext();
     const st = useNoticeState();
+    // Desktop only (issue #11698): on a phone the Pass button's fixed ancestor
+    // is the portrait bar, so the pod drawn over it hid the real phone bar.
+    const desktop = useViewportMode() === "desktop";
     const [host, setHost] = useState<HTMLElement | null>(null);
     useEffect(() => {
         const m = () => setHost(realPod());
@@ -77,7 +81,7 @@ export default function PodProto() {
         return () => window.removeEventListener("keydown", onKey);
     }, [st.pending]);
 
-    if (!import.meta.env.DEV || pod === "0" || !host) return null;
+    if (!import.meta.env.DEV || pod === "0" || !host || !desktop) return null;
 
     const v = podView(st);
     const blocking = BLOCKING(v.mode);

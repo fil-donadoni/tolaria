@@ -3,6 +3,7 @@
 import AmbientPageGround from "~/components/ui/ambient-page-ground";
 import RollProto from "../roll-prototype/roll-proto";
 import PlateProto from "../plate-prototype/plate-proto";
+import PhonePlateProto from "../plate-prototype/phone-plate-proto";
 import JuiceProto from "../juice-prototype/juice-proto";
 import FxLiveDriver from "../fx-prototype/fx-live-driver";
 import CardMenuProto from "../card-menu-prototype/card-menu-proto";
@@ -30,6 +31,7 @@ export default function BoardGroundPrototype() {
             <JuiceProto />
             <FxLiveDriver />
             <PlateProto />
+            <PhonePlateProto />
             <NoticeProto />
             <PodProto />
             <CardMenuProto />
