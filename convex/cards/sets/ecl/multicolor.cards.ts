@@ -4,10 +4,9 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import type { EffectOp, PermanentView } from "../../types";
+import type { EffectOp } from "../../types";
 import { PROTECTION_FROM_EACH_OPPONENT } from "../../../gre/protection";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ECL Elemental Incarnation cycle — Vibrance / Deceit / Wistfulness
@@ -24,18 +23,19 @@ import { evokeTrigger } from "../../abilities/evoke";
 //  • EVOKE (CR 702.74a) is two abilities. The alternative cast permission is
 //    `CardDefinition.evoke` (an `AlternativeCost` with a pure MANA leg — the
 //    Dash-shaped `mana` field, not Solitude/Grief's `handCost` pitch leg);
-//    the "sacrifice it when it enters" half is `evokeTrigger(name)`, added
-//    alongside the card's own ETB abilities.
+//    the "sacrifice it when it enters" half is `evokeTriggerDescriptor(name)`,
+//    added alongside the card's own ETB descriptors.
 //
 //  • "IF {C}{C} WAS SPENT TO CAST IT" (CR 106.4 / 202.3, issue #900) —
 //    `noteManaSpent: true` makes the engine record the per-colour mana spent
 //    on the cast; `resolveTopOfStack` snapshots it onto the entering
-//    permanent as `notedManaSpentOnCast`, which each ETB ability reads from
-//    its CR 603.4 check-time `condition`. A colour clause and the evoke cost
+//    permanent as `notedManaSpentOnCast`, which each ETB descriptor reads
+//    through its `mana-spent-to-cast` condition (CR 601.2h + CR 603.4,
+//    decided from the source alone). A colour clause and the evoke cost
 //    interact exactly as printed: evoking Vibrance for {R/G}{R/G} paid with
 //    two red mana still satisfies "if {R}{R} was spent".
 //
-//  • Two Oracle sentences = two independent `TriggeredAbility` entries, each
+//  • Two Oracle sentences = two independent Trigger Descriptors, each
 //    with its own condition and (where the sentence targets) its own
 //    `targetRequirement` — a trigger whose condition fails is never put on
 //    the stack, so no target is chosen for it.
@@ -45,14 +45,6 @@ import { evokeTrigger } from "../../abilities/evoke";
 // Teferi's bounce, Relic of Sauron's loot, Zuran Spellcaster's dealDamage), so
 // the per-Op regime applies — no hand-written per-card GRE or wire test.
 // ═══════════════════════════════════════════════════════════════════════════
-
-/** "If {C}{C} was spent to cast it" (CR 106.4) — a check-time `condition`
- *  over the permanent's `notedManaSpentOnCast` snapshot. Generic in colour
- *  and pip count so all three Incarnations share one predicate. */
-function manaSpentOnCastAtLeast(color: string, pips: number) {
-    return (_event: unknown, self: PermanentView): boolean =>
-        (self.notedManaSpentOnCast?.[color] ?? 0) >= pips;
-}
 
 // Vibrance — {3}{R/G}{R/G} Creature — Elemental Incarnation, 4/4 (ECL 249).
 // "When this creature enters, if {R}{R} was spent to cast it, this creature
@@ -90,22 +82,22 @@ export const vibrance = defineCard(() => ({
             ],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "vibrance-etb-damage",
             oracleText:
                 "When this creature enters, if {R}{R} was spent to cast it, this creature deals 3 damage to any target.",
-            scope: "self",
-            condition: manaSpentOnCastAtLeast("R", 2),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "R", atLeast: 2 },
             targetRequirement: { type: "any", count: 1 },
             effects: [{ op: "dealDamage", amount: 3, to: { target: 0 } }],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "vibrance-etb-land",
             oracleText:
                 "When this creature enters, if {G}{G} was spent to cast it, search your library for a land card, reveal it, put it into your hand, then shuffle. You gain 2 life.",
-            scope: "self",
-            condition: manaSpentOnCastAtLeast("G", 2),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "G", atLeast: 2 },
             effects: [
                 {
                     op: "choice",
@@ -132,8 +124,8 @@ export const vibrance = defineCard(() => ({
                 { op: "libraryLook", action: "shuffle", player: "controller" },
                 { op: "gainLife", player: "controller", amount: 2 },
             ],
-        }),
-        evokeTrigger("Vibrance"),
+        },
+        evokeTriggerDescriptor("Vibrance"),
     ],
 }));
 
@@ -341,13 +333,13 @@ export const deceit = defineCard(() => ({
             ],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "deceit-etb-bounce",
             oracleText:
                 "When this creature enters, if {U}{U} was spent to cast it, return up to one other target nonland permanent to its owner's hand.",
-            scope: "self",
-            condition: manaSpentOnCastAtLeast("U", 2),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "U", atLeast: 2 },
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 excludeTypes: "Land",
@@ -355,21 +347,21 @@ export const deceit = defineCard(() => ({
                 excludeSource: true,
             },
             effects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "deceit-etb-discard",
             oracleText:
                 "When this creature enters, if {B}{B} was spent to cast it, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.",
-            scope: "self",
-            condition: manaSpentOnCastAtLeast("B", 2),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "B", atLeast: 2 },
             targetRequirement: {
                 type: "player",
                 count: 1,
                 controller: "opponent",
             },
             effects: opponentRevealsAndDiscardsNonland,
-        }),
-        evokeTrigger("Deceit"),
+        },
+        evokeTriggerDescriptor("Deceit"),
     ],
 }));
 
@@ -413,13 +405,13 @@ export const wistfulness = defineCard(() => ({
             ],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "wistfulness-etb-exile",
             oracleText:
                 "When this creature enters, if {G}{G} was spent to cast it, exile target artifact or enchantment an opponent controls.",
-            scope: "self",
-            condition: manaSpentOnCastAtLeast("G", 2),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "G", atLeast: 2 },
             // "an opponent controls" is a target RESTRICTION (CR 115.1c), not
             // a resolution-time filter — `controller: "opponent"` is relative
             // to the trigger's controller.
@@ -429,13 +421,13 @@ export const wistfulness = defineCard(() => ({
                 controller: "opponent",
             },
             effects: [{ op: "exile", target: { target: 0 } }],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "wistfulness-etb-loot",
             oracleText:
                 "When this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card.",
-            scope: "self",
-            condition: manaSpentOnCastAtLeast("U", 2),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "U", atLeast: 2 },
             effects: [
                 { op: "draw", player: "controller", count: 2 },
                 {
@@ -453,8 +445,8 @@ export const wistfulness = defineCard(() => ({
                     cards: { ref: "$discard" },
                 },
             ],
-        }),
-        evokeTrigger("Wistfulness"),
+        },
+        evokeTriggerDescriptor("Wistfulness"),
     ],
 }));
 

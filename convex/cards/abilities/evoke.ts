@@ -23,51 +23,50 @@
 // how CR 702.138b's `escaped` marker already survives the stack→battlefield
 // transition.
 //
-// This file is only the SECOND half: a `TriggeredAbility` a card adds to its
-// own `triggeredAbilities[]` ALONGSIDE its real ETB effect(s) — CR 702.74a is
+// This file is only the SECOND half: a Trigger Descriptor a card adds to its
+// own `triggerDescriptors` ALONGSIDE its real ETB effect(s) — CR 702.74a is
 // explicitly TWO abilities, modeled here as two independent entries that both
 // fire off the same `PERMANENT_ENTERED` event. The "if its evoke cost was
-// paid" clause is a CR 603.4 CHECK-TIME predicate (`condition`, evaluated
-// once when the trigger would go on the stack) rather than an
-// intervening-if — `evoked` cannot change between the ETB event firing and
-// this trigger resolving (nothing un-evokes a permanent), so no CR 603.4
-// resolve-time re-check plumbing is needed.
+// paid" clause is checked once, as the trigger would go on the stack, and not
+// again on resolution — `evoked` cannot change between the ETB event firing
+// and this trigger resolving (nothing un-evokes a permanent), so the CR 603.4
+// re-check would read the same answer.
 import type { TriggeredAbility } from "../types";
-import { enteredTrigger } from "./triggers/enteredTrigger";
+import {
+    resolveCompiledTrigger,
+    type TriggerDescriptor,
+} from "../compiledTriggers";
 
 /** The id `evokeTrigger` gives the sacrifice trigger, so a reader can tell it
  *  from the card's own ETB abilities (the Bot's evoke-cast prune,
  *  `gre/moves.ts`, issue #4900). */
 export const EVOKE_SACRIFICE_TRIGGER_ID = "evoke-sacrifice";
 
-/** Builds the Evoke sacrifice trigger (CR 702.74a). Add alongside the card's
- *  own ETB triggered ability/abilities. `cardName` feeds the oracle-text
- *  reminder shown on the stack. */
-export function evokeTrigger(cardName: string): TriggeredAbility {
-    return enteredTrigger({
+/**
+ * The Evoke sacrifice trigger (CR 702.74a) as a Trigger Descriptor (ADR 0182
+ * §1): a card adds it to its `triggerDescriptors` ALONGSIDE its own ETB
+ * descriptor(s). `cardName` feeds the oracle-text reminder shown on the
+ * stack.
+ *
+ * "If its evoke cost was paid" is the self-decided `evoked` condition: it
+ * reads only the source permanent, so the expansion keeps it as a DECIDABLE
+ * `{ onSelf }` gate (issue #1936) — the Bot's value model charges the
+ * self-sacrifice to an EVOKED Incarnation only. The body is the Effect
+ * Script itself: sacrifice the source (CR 701.21), skipped when it is gone
+ * (CR 608.2b).
+ */
+export function evokeTriggerDescriptor(cardName: string): TriggerDescriptor {
+    return {
         id: EVOKE_SACRIFICE_TRIGGER_ID,
         oracleText: `When ${cardName} enters, if its evoke cost was paid, sacrifice it.`,
-        scope: "self",
-        // Declared as `conditionOnSelf` (issue #1936), not `condition`: the
-        // predicate reads only the source permanent, so the built ability
-        // retains it as a DECIDABLE `{ onSelf }` `TriggerGate`. That is what
-        // lets the bot's value model charge the self-sacrifice to an EVOKED
-        // Incarnation only — a hard-cast one used to eat the same −40 for a
-        // trigger that can never fire on it.
-        conditionOnSelf: (self) => self.evoked === true,
-        resolve: (ctx) => {
-            ctx.sacrifice(ctx.sourceInstanceId);
-        },
-        // AI-only SHADOW script (PRD #1423, issue #1519) — never executed, only
-        // walked by `OP_VALUERS` so the value model can see that this trigger
-        // costs its controller the permanent. Without it every Evoke card is an
-        // ability-level `resolve()` site the bot values as a no-op, which is
-        // exactly backwards for the one trigger whose whole job is to give the
-        // creature back. `{ op: "sacrifice", target: { ref: "$source" } }` is a
-        // faithful transcription of the `resolve` body above (the same shape
-        // the shared self-sacrifice factories in `arn/blue.cards.ts` execute for
-        // real); the closure is retained as the executed path so no shipped
-        // Evoke card's runtime behaviour changes.
-        aiEffects: [{ op: "sacrifice", target: { ref: "$source" } }],
-    });
+        head: { kind: "entered", scope: "self" },
+        condition: { kind: "evoked" },
+        effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+    };
+}
+
+/** The same trigger, expanded, for a card that still authors raw
+ *  `triggeredAbilities` (ADR 0182 — the per-set migration retires it). */
+export function evokeTrigger(cardName: string): TriggeredAbility {
+    return resolveCompiledTrigger(evokeTriggerDescriptor(cardName));
 }

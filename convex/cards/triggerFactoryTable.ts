@@ -489,6 +489,8 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             graveyard: { head: "graveyard" },
             excludeSelf: { head: "excludeSelf" },
             colors: { head: "colors" },
+            cardTypes: { head: "cardTypes" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
         }
     ),
     // CR 207.2c — Landfall is an entered head of scope `yours` over a Land
