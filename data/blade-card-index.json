@@ -542,6 +542,11 @@
             "label": "positive-control: plays its only land on an empty board",
             "tier": "must",
             "needsSetup": false
+        },
+        {
+            "label": "turn-1 land drop: plays a land when the held free instant is the search's pick",
+            "tier": "must",
+            "needsSetup": false
         }
     ],
     "Giant Growth": [
@@ -1639,6 +1644,11 @@
             "label": "charter: fetches the land that makes its removal castable",
             "tier": "must",
             "needsSetup": true
+        },
+        {
+            "label": "turn-1 land drop: plays a land when the held free instant is the search's pick",
+            "tier": "must",
+            "needsSetup": false
         }
     ],
     "Swords to Plowshares": [
