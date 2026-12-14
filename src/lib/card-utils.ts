@@ -4786,6 +4786,8 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // `ClientPermanentFilter` has no P/T field to mirror it into.
     powerAtMost: "adapter-only",
     toughnessAtLeast: "adapter-only",
+    // The toughness ceiling rides the same populated `toughness` field.
+    toughnessAtMost: "adapter-only",
     // `isAttacking`/`isBlocking` are always populated.
     isAttacking: "adapter-only",
     isBlocking: "adapter-only",
@@ -4881,6 +4883,7 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     powerAtLeast: "populated",
     powerAtMost: "populated",
     toughnessAtLeast: "populated",
+    toughnessAtMost: "populated",
     // `id` is always populated, so both instance-id filters already work.
     instanceIds: "populated",
     excludeInstanceIds: "populated",

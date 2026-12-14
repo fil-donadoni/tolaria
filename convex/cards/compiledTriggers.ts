@@ -516,6 +516,14 @@ export type TriggerHead =
            *  source's own entry is not held to `filter` (`enteredTrigger`'s
            *  `orSelf`). */
           readonly orSelf?: true;
+          /** CR 305.1 — "whenever you PLAY a land": a land played as the
+           *  special action, never one an effect puts there
+           *  (`enteredTrigger`'s `played`). */
+          readonly played?: true;
+          /** CR 400.3 — "enters from YOUR GRAVEYARD": out of the graveyard
+           *  of the ability's controller, never cast from it
+           *  (`enteredTrigger`'s `fromGraveyard`). */
+          readonly fromGraveyard?: "yours";
           /** CR 603.6a + CR 603.2c — "whenever ONE OR MORE <permanents>
            *  enter": one event that puts several permanents onto the
            *  battlefield triggers the ability once, not once per permanent
@@ -1760,6 +1768,10 @@ function resolveTriggerHead(
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
                 ...(head.orSelf === true ? { orSelf: true } : {}),
+                ...(head.played === true ? { played: true } : {}),
+                ...(head.fromGraveyard !== undefined
+                    ? { fromGraveyard: head.fromGraveyard }
+                    : {}),
                 ...(head.oncePerEventBatch === true
                     ? { oncePerEventBatch: true }
                     : {}),

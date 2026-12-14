@@ -188,7 +188,7 @@ function makeWorld(
     };
 }
 
-/** The ten worlds every event is generated in. */
+/** The eleven worlds every event is generated in. */
 export const WORLDS: readonly World[] = [
     makeWorld("base", "A", "A", { id: "S" }),
     makeWorld("opponent-turn", "A", "B", { id: "S" }),
@@ -213,6 +213,9 @@ export const WORLDS: readonly World[] = [
         power: 3,
         toughness: 3,
     }),
+    // CR 108.3 — a source its owner does not control: "your graveyard" and
+    // every other owner-relative reading tell owner from controller here.
+    makeWorld("stolen-source", "A", "A", { id: "S", ownerId: "B" }),
     ...PAID_WORLDS.map((w, i) => ({
         ...makeWorld(`paid-${i}`, "A", i % 2 === 0 ? "A" : "B", {
             id: "S",

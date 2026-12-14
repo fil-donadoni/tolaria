@@ -4549,6 +4549,20 @@ describe("matchesPermanentFilter / toMatchablePermanent — MIRROR_CENSUS parity
                 expected: true,
             },
         ],
+        // issue #12689 — the inclusive toughness ceiling ("a 1/1 creature"
+        // is both bounds at 1), mirroring `powerAtMost`.
+        toughnessAtMost: [
+            {
+                card: makeCardInstance({ types: ["Creature"], toughness: 1 }),
+                filter: { toughnessAtMost: 1 },
+                expected: true,
+            },
+            {
+                card: makeCardInstance({ types: ["Creature"], toughness: 2 }),
+                filter: { toughnessAtMost: 1 },
+                expected: false,
+            },
+        ],
         isAttacking: [
             {
                 card: makeCardInstance({
