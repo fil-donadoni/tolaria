@@ -120,19 +120,18 @@ export const questingBeast = defineCard(() => ({
                 "Combat damage that would be dealt by creatures you control can't be prevented.",
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "questing-beast-planeswalker-damage",
             oracleText:
                 "Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player" &&
-                // CR 102.1 — "an opponent", never its own controller.
-                event.target.id !== self.controllerId,
+            // CR 102.1 — "an opponent", never its own controller.
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "opponent",
+                combat: true,
+            },
             // CR 603.3d — target chosen as the trigger goes on the stack.
             // "that player controls": in this engine's 2-player scope the
             // damaged player IS the ability controller's sole opponent

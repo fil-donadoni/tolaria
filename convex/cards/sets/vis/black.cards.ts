@@ -2,9 +2,7 @@
 // `import * as vis from "./sets/vis/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { defineCard, type TriggerStateView } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
+import { defineCard } from "../../types";
 
 // Vampiric Tutor — {B} Instant. "Search your library for a card, then
 // shuffle and put that card on top. You lose 2 life." (CR 701.23 search /
@@ -45,21 +43,6 @@ export const vampiricTutor = defineCard(() => ({
         { op: "loseLife", player: "controller", amount: 2 },
     ],
 }));
-
-/** CR 603.4 intervening-if support — "if it's on the battlefield", asked of the
- *  trigger's own source. Answered from the `TriggerStateView` the engine passes
- *  to `interveningIf` at BOTH check time and resolution; without a state view
- *  there is nothing to check against, so it fails CLOSED (the trigger fizzles)
- *  rather than acting on a permanent that may no longer be there. */
-function sourceIsOnBattlefield(
-    sourceId: string,
-    state: TriggerStateView | undefined
-): boolean {
-    if (!state) return false;
-    return state.players.some((p) =>
-        p.battlefield.some((c) => c.id === sourceId)
-    );
-}
 
 // Necromancy — {2}{B} Enchantment. Three Oracle sentences, three engine
 // shapes.
@@ -118,7 +101,7 @@ function sourceIsOnBattlefield(
 // sacrifices it." Same Oracle shape as Animate Dead (`lea/black.cards.ts`), and the
 // same recorded `resolve()` justification: it needs
 // `LeavingPermanent.attachedToBeforeLeave` (CR 603.10a — leaves-the-battlefield
-// abilities look back in time), a `leftTrigger`-only payload the Effect Script
+// abilities look back in time), a `PERMANENT_LEFT` payload the Effect Script
 // interpreter has no ref selector for.
 // hand-tail: When this enchantment enters, if it's on the battlefield, it becomes an Aura with "enchant creature put onto the battlefield with {self}." Put target creature card from a graveyard onto the battlefield under your control and attach this enchantment to it. When this enchantment leaves the battlefield, that creature's controller sacrifices it. (#8505)
 export const necromancy = defineCard(() => ({
@@ -131,19 +114,18 @@ export const necromancy = defineCard(() => ({
         "You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.\nWhen this enchantment enters, if it's on the battlefield, it becomes an Aura with \"enchant creature put onto the battlefield with Necromancy.\" Put target creature card from a graveyard onto the battlefield under your control and attach this enchantment to it.\nWhen this enchantment leaves the battlefield, that creature's controller sacrifices it.",
     // CR 601.3 / 702.8a — "You may cast this spell as though it had flash."
     castAsThoughFlash: true,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "necromancy-etb-reanimate",
             oracleText:
                 'When this enchantment enters, if it\'s on the battlefield, it becomes an Aura with "enchant creature put onto the battlefield with Necromancy." Put target creature card from a graveyard onto the battlefield under your control and attach this enchantment to it.',
-            scope: "self",
-            // CR 603.4 — the printed intervening-if, re-checked at resolution:
-            // an enchantment that has already left play does nothing (no
-            // reanimation, no attach), rather than reanimating a creature and
-            // leaving it behind. Fails CLOSED without a state view, mirroring
-            // the `sacrificeSelfWhen` shape in `arn/blue.cards.ts`.
-            interveningIf: (_event, self, state) =>
-                sourceIsOnBattlefield(self.id, state),
+            head: { kind: "entered", scope: "self" },
+            // CR 603.4 — the printed intervening-if, checked as the ability
+            // triggers and re-checked at resolution: an enchantment that has
+            // already left play does nothing (no reanimation, no attach),
+            // rather than reanimating a creature and leaving it behind. Fails
+            // CLOSED without a state view.
+            condition: { kind: "self-on-battlefield" },
             // CR 603.3d — a real announced target, chosen as the trigger goes
             // on the stack. "a graveyard" (not "your graveyard") is
             // `controller: "any"` (Portal to Phyrexia / Reanimate shape).
@@ -176,18 +158,19 @@ export const necromancy = defineCard(() => ({
                 },
                 { op: "attach", target: { ref: "$reanimated" } },
             ],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "necromancy-cleanup-sacrifice",
             oracleText:
                 "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 307.1 / 117.1a — the cast-time snapshot, not a re-derived
-            // legality verdict. `conditionOnSelf` (rather than `condition`) so
-            // the gate is retained on the built ability as `{ onSelf }` and the
-            // Bot's value model can decide whether this ability fires instead
-            // of assuming it always does. A sorcery-speed cast arms NOTHING.
-            conditionOnSelf: (self) => self.castOffSorceryTiming === true,
+            // legality verdict. The expander installs it as a self-decided
+            // gate (`conditionOnSelf`), retained on the built ability as
+            // `{ onSelf }`, so the Bot's value model can decide whether this
+            // ability fires instead of assuming it always does. A
+            // sorcery-speed cast arms NOTHING.
+            condition: { kind: "cast-off-sorcery-timing" },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -209,17 +192,17 @@ export const necromancy = defineCard(() => ({
                     effects: [{ op: "sacrifice", target: { ref: "$becomes" } }],
                 },
             ],
-        }),
-        leftTrigger({
+        },
+        {
             id: "necromancy-ltb",
             oracleText:
                 "When this enchantment leaves the battlefield, that creature's controller sacrifices it.",
-            scope: "self",
+            head: { kind: "left", scope: "self" },
             // protocol card (ADR 0045): NOT DSL-migratable — the body needs
-            // `leaving.attachedToBeforeLeave` (CR 603.10a — a
+            // the departure's `attachedToBeforeLeave` (CR 603.10a — a
             // leaves-the-battlefield ability looks back in time, so the host is
-            // read from last-known information), a `leftTrigger`-only payload
-            // the Effect Script interpreter has no object-ref selector for.
+            // read from last-known information), a `PERMANENT_LEFT` payload the
+            // Effect Script interpreter has no object-ref selector for.
             // Identical justification, and identical body, to Animate Dead
             // (`lea/black.cards.ts`).
             //
@@ -229,11 +212,12 @@ export const necromancy = defineCard(() => ({
             // 701.3 `$host` is the permanent the source is attached to, which
             // is what `attachedToBeforeLeave` names at fire time.
             aiEffects: [{ op: "sacrifice", target: { ref: "$host" } }],
-            resolve: (ctx, _event, leaving) => {
-                const hostId = leaving.attachedToBeforeLeave;
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                const hostId = event.attachedToBeforeLeave;
                 if (!hostId) return;
                 ctx.sacrifice(hostId);
             },
-        }),
+        },
     ],
 }));

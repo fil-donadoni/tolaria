@@ -4,11 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import {
-    additionalCostPaidCondition,
-    withAdditionalCostTwin,
-} from "../../abilities/triggers/shared";
 
 // Securitron Squadron — {1}{W} Artifact Creature — Robot, 2/2. "Squad {3} (As
 // an additional cost to cast this spell, you may pay {3} any number of times.
@@ -38,9 +33,10 @@ import {
 // ADDITIONAL cost, not an alternative one (CR 601.2f): {1}{W} is still paid,
 // plus {3} per squad payment.
 //
-// TRIGGER HALF — an `enteredTrigger({ scope: "self" })` with a CR 603.4
-// INTERVENING IF ("if its squad cost was paid"), expressed as the shared
-// check-time predicate `additionalCostPaidCondition("squad")` over the
+// TRIGGER HALF — an `entered` self head with a CR 603.4 INTERVENING IF ("if
+// its squad cost was paid"), the `kicker-paid` condition, which the expander
+// turns into the shared check-time predicate
+// `additionalCostPaidCondition("squad")` over the
 // permanent's own snapshotted record — the exact gate the Planeshift
 // Battlemage cycle uses (`pls/blue.cards.ts`, issue #2015). With zero payments the
 // ability never goes on the stack at all, which is what CR 603.4 asks for and
@@ -74,7 +70,7 @@ import {
 // Scope `yours` + `isToken` filter (CR 603.6a); "IT" is the TRIGGERING
 // permanent, not a target — the clause announces nothing (CR 603.3d) — so it
 // is named with the censused `$event.instanceId` object ref (ADR 0049,
-// EVENT_FIELD_REGISTRY), legal here because `enteredTrigger` declares a SCALAR
+// EVENT_FIELD_REGISTRY), legal here because the `entered` head declares a SCALAR
 // `event: "PERMANENT_ENTERED"`. Scope is `yours` and NOT `another-yours`: the
 // squad tokens are creature tokens their controller controls, and this card's
 // own arrival is not a token, so self-exclusion would only cost correctness on
@@ -114,7 +110,7 @@ export const securitronSquadron = defineCard(() => ({
             mana: { X: 3 },
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // CR 702.157a's trigger half — see the card-level comment. Stamped as
         // the TWIN of the cost entry above (issue #2079): the catalogue guard
         // `cards/__tests__/additionalCostKeywords.test.ts` reads
@@ -122,32 +118,33 @@ export const securitronSquadron = defineCard(() => ({
         // directions, on a cost entry with no twin or a twin with no entry.
         // Before the marker existed the guard could only ask whether the card
         // had ANY triggered ability at all.
-        withAdditionalCostTwin(
-            enteredTrigger({
-                id: "securitron-squadron-squad",
-                oracleText:
-                    "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid.",
-                scope: "self",
-                // CR 603.4 check-time gate: zero payments, no ability on the
-                // stack.
-                conditionOnSelf: additionalCostPaidCondition("squad"),
-                effects: [
-                    {
-                        op: "createTokenCopy",
-                        source: { ref: "$source" },
-                        controller: "controller",
-                        count: { additionalCostPaid: "squad" },
-                    },
-                ],
-            }),
-            { keyword: "squad", costId: "squad" }
-        ),
-        enteredTrigger({
+        {
+            id: "securitron-squadron-squad",
+            oracleText:
+                "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid.",
+            head: { kind: "entered", scope: "self" },
+            // CR 603.4 check-time gate: zero payments, no ability on the
+            // stack.
+            condition: { kind: "kicker-paid", kickerId: "squad" },
+            additionalCostTwin: { keyword: "squad", costId: "squad" },
+            effects: [
+                {
+                    op: "createTokenCopy",
+                    source: { ref: "$source" },
+                    controller: "controller",
+                    count: { additionalCostPaid: "squad" },
+                },
+            ],
+        },
+        {
             id: "securitron-squadron-token-counter",
             oracleText:
                 "Whenever a creature token you control enters, put a +1/+1 counter on it.",
-            scope: "yours",
-            filter: { types: ["Creature"], isToken: true },
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Creature"], isToken: true },
+            },
             effects: [
                 {
                     op: "counters",
@@ -157,6 +154,6 @@ export const securitronSquadron = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));

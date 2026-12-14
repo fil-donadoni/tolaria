@@ -3,12 +3,8 @@
 // j25/index.cards.ts. Cards are classified by the colour identity of their mana cost
 // (CR 202.2).
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 import { createBloodTokenOp } from "../../abilities/tokens/bloodToken";
-import {
-    isDamageDealtEvent,
-    matchesSourceScope,
-} from "../../abilities/triggers/shared";
 
 const IVORA_BLOOD_TRIGGER =
     'When this creature enters and whenever it deals combat damage to a player, create a Blood token. (It\'s an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")';
@@ -22,28 +18,21 @@ const IVORA_BLOOD_TRIGGER =
 //
 // ONE Oracle line = ONE `TriggeredAbility` (CR 603.2). The first line names
 // two engine events — the self-ETB (`PERMANENT_ENTERED`) and its own combat
-// damage to a player (`DAMAGE_DEALT`) — so it is a single ability over an
-// ARRAY of events, the Orcish Bowmasters shape (`ltr/black.cards.ts`), never two
-// near-duplicate entries. The body is identical for both firings and reads
-// nothing off the event, which is what makes an Effect Script legal here (an
-// array-`event` ability whose effect must inspect `$event` would have to stay
-// imperative — `cards/types.ts` § `TriggeredAbility.event`).
-//
-// `matches` discriminates per firing event and reuses the shared damage
-// helpers rather than re-deriving them: `matchesSourceScope(…, "self")` is
-// "this permanent is the damage source" (CR 119.3 / 120.3), `isCombat` is the
-// CR 510 combat-damage narrowing, and `target.type === "player"` is the
-// recipient half — a creature or planeswalker Ivora hits makes no Blood.
+// damage to a player (`DAMAGE_DEALT`) — so it is a single descriptor whose
+// `union` head joins an `entered` self head and a `combat-damage-to-player`
+// head, never two near-duplicate entries. The body is identical for both
+// firings and reads nothing off the event, which is what makes an Effect
+// Script legal here. The damage half is this permanent's own combat damage
+// (CR 120.3, CR 510) to a player: a creature or planeswalker Ivora hits makes
+// no Blood.
 //
 // The Blood token (CR 111.1 / 707.2) is the shared `BLOOD_TOKEN_SPEC` via
 // `createBloodTokenOp`, so this card's Bloods are the SAME synthesized token
 // definition as Voldaren Epicure's (`vow/red.cards.ts`) and render with the printed
 // Blood art the spec pins (`imagePrintId`, issue #778).
 //
-// The discard line is a plain `CARD_DISCARDED` trigger with an `effects[]`
-// body (the `discardTrigger` factory takes only an imperative `resolve`, so
-// the DSL-first default is written out here — Emrakul's graveyard trigger in
-// `roe/colorless.cards.ts` is the same hand-written shape). Scope is "your"
+// The discard line is a `card-discarded` head with an `effects[]` body.
+// Scope is "your"
 // discards from ANY source, cost discards included — notably the Blood
 // token's own "{1}, {T}, Discard a card, Sacrifice this token" activation,
 // which discards as a COST (CR 601.2h) and so fires this trigger. The counter
@@ -67,23 +56,17 @@ export const ivoraInsatiableHeir = defineCard(() => ({
     toughness: 1,
     // CR 702.19 — Trample.
     staticAbilities: ["trample"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "ivora-blood",
             oracleText: IVORA_BLOOD_TRIGGER,
             // CR 603.2 — one Oracle sentence, two engine events.
-            event: ["PERMANENT_ENTERED", "DAMAGE_DEALT"],
-            etbAbility: false, // issue #4758
-            matches: (event: GameEvent, self: PermanentView): boolean => {
-                if (event.type === "PERMANENT_ENTERED") {
-                    return event.instanceId === self.id;
-                }
-                if (!isDamageDealtEvent(event)) return false;
-                // CR 510 — combat damage only, dealt BY this creature (CR
-                // 120.3 source scope) TO a player.
-                if (!event.isCombat) return false;
-                if (!matchesSourceScope(event, self, "self")) return false;
-                return event.target.type === "player";
+            head: {
+                kind: "union",
+                heads: [
+                    { kind: "entered", scope: "self" },
+                    { kind: "combat-damage-to-player" },
+                ],
             },
             effects: [createBloodTokenOp()],
         },
@@ -91,10 +74,7 @@ export const ivoraInsatiableHeir = defineCard(() => ({
             id: "ivora-discard-counter",
             oracleText:
                 "Whenever you discard a card, put a +1/+1 counter on this creature.",
-            event: "CARD_DISCARDED",
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "CARD_DISCARDED" &&
-                event.playerId === self.controllerId,
+            head: { kind: "card-discarded", scope: "your" },
             effects: [
                 {
                     op: "counters",

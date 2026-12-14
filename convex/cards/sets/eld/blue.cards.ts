@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Slice #1337 (PRD #702, ADR 0063) — count-driven SELF-HOST cost reduction.
@@ -54,13 +53,13 @@ export const emryLurkerOfTheLoch = defineCard(() => ({
             countFilter: { types: "Artifact" },
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "emry-lurker-of-the-loch-etb",
             oracleText: "When Emry enters, mill four cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "mill", player: "controller", count: 4 }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

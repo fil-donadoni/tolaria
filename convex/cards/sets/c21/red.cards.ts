@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type SpellContext } from "../../types";
-import { cardsExiledTrigger } from "../../abilities/triggers/cardsExiledTrigger";
 
 // Laelia, the Blade Reforged — {2}{R} Legendary Creature — Spirit Warrior,
 // 2/2, haste (issue #1558, closing the residue split from #1527's Cube FREE
@@ -39,15 +38,12 @@ export const laeliaTheBladeReforged = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "laelia-attack",
             oracleText:
                 "Whenever Laelia attacks, exile the top card of your library. You may play that card this turn.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             resolve: (ctx: SpellContext) => {
                 const top = ctx.peekLibraryTop(ctx.controller, 1);
                 if (top.length === 0) return; // empty library
@@ -83,12 +79,15 @@ export const laeliaTheBladeReforged = defineCard(() => ({
                 },
             ],
         },
-        cardsExiledTrigger({
+        {
             id: "laelia-cards-exiled",
             oracleText:
                 "Whenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia, the Blade Reforged.",
-            scope: "you",
-            fromZones: ["library", "graveyard"],
+            head: {
+                kind: "cards-exiled",
+                scope: "you",
+                fromZones: ["library", "graveyard"],
+            },
             effects: [
                 {
                     op: "counters",
@@ -98,6 +97,6 @@ export const laeliaTheBladeReforged = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
