@@ -225,6 +225,12 @@ describe("a token linked to its creator lowers (issue #12475)", () => {
 
     it("a stored row keeps a well-formed link and drops a malformed one (ADR 0044 tolerant load)", () => {
         const ref = { zone: "battlefield", name: DANCE, seat: "me" };
+        const tokenRef = {
+            zone: "battlefield",
+            name: BEARS,
+            seat: "me",
+            nth: 1,
+        };
         const spec = normalizeScenarioSpec({
             cards: [
                 {
@@ -235,8 +241,17 @@ describe("a token linked to its creator lowers (issue #12475)", () => {
                         linkedToken: { zone: "library", name: BEARS },
                     },
                 },
+                {
+                    name: DANCE,
+                    owner: "me",
+                    zoneChange: {
+                        createdBy: { zone: "stack", index: 0 },
+                        linkedToken: tokenRef,
+                    },
+                },
             ],
         });
         expect(spec.cards[0].zoneChange).toEqual({ createdBy: ref });
+        expect(spec.cards[1].zoneChange).toEqual({ linkedToken: tokenRef });
     });
 });
