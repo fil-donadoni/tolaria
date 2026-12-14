@@ -559,37 +559,22 @@ export const safeHaven = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, you may sacrifice this land. If you do, return each card exiled with this land to the battlefield under its owner's control.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // CR 117.3a — "you may sacrifice"; CR 608.2c — "if you do": the
-            // return waits on the sacrifice having happened (the bound
-            // snapshot exists), then brings back every card bundled with
-            // this land under its owner's control (CR 603.7a / 110.2).
-            effects: [
-                {
-                    op: "mayPay",
-                    player: "controller",
+            // protocol card: the smoke sweep cannot sequence the exile that
+            // arms this land's bundle before the return, so the body stays an
+            // imperative `resolve` (ADR 0182 §4).
+            resolve: (ctx) => {
+                // CR 117.3a — "you may sacrifice"; on yes, sacrifice and return
+                // the bundled cards (CR 110.2 — under each owner's control).
+                const doIt = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: `safe-haven-${ctx.sourceInstanceId}`,
                     prompt: "Sacrifice Safe Haven to return the exiled creatures?",
-                    bind: "$may",
-                },
-                {
-                    op: "if",
-                    predicate: { binding: "$may" },
-                    then: [
-                        {
-                            op: "sacrifice",
-                            target: { ref: "$source" },
-                            bind: "$did",
-                        },
-                        {
-                            op: "if",
-                            predicate: {
-                                boundMatchesFilter: { ref: "$did" },
-                                filter: {},
-                            },
-                            then: [{ op: "returnExiledForSource" }],
-                        },
-                    ],
-                },
-            ],
+                });
+                if (doIt === undefined) return; // suspended
+                if (!doIt) return;
+                ctx.returnExiledForSource(ctx.sourceInstanceId);
+                ctx.sacrifice(ctx.sourceInstanceId);
+            },
         },
     ],
 }));

@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 10;
+export const TRIGGER_ESCAPE_COUNT = 9;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -36,8 +36,6 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     12738,
     // "cast a spell from exile": Appa, Steadfast Guardian.
     12741,
-    // "if no creatures attacked this turn": Keldon Twilight.
-    12767,
 ];
 
 /**

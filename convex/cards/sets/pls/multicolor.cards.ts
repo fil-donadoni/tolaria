@@ -21,11 +21,11 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 //    different players on the opponent's turn, and only the event ref is
 //    correct under any scope.
 //
-//  * "if no creatures attacked this turn" — a CR 603.4 intervening-if that no
-//    trigger condition names yet, so it is a narrowing predicate tested when
-//    the trigger would fire; an attack declared between that and resolution
-//    is impossible, so the missing resolution-time re-check is unobservable.
-//    It reads the GAME-level
+//  * "if no creatures attacked this turn" — a CR 603.4 intervening-if, the
+//    `no-creature-attacked-this-turn` condition, checked BOTH when the trigger
+//    would fire and again immediately before it resolves; an attack declared
+//    in between is impossible, but a resolution-time re-check is what the
+//    rule says. It reads the GAME-level
 //    `creatureAttackedThisTurn` flag, not a scan of the per-creature
 //    `hasAttackedThisTurn` flags: CR 506.4 keeps a creature that attacked
 //    "having attacked" after it leaves combat, and an attacker that died in
@@ -68,14 +68,9 @@ export const keldonTwilight = defineCard(() => ({
             oracleText:
                 "At the beginning of each player's end step, if no creatures attacked this turn, that player sacrifices a creature of their choice that they controlled since the beginning of the turn.",
             head: { kind: "phase", phase: "END_STEP", scope: "each" },
-            // CR 603.4 — the intervening "if" reads the game-level
-            // `creatureAttackedThisTurn` flag. Declared as a narrowing
-            // predicate, so it is tested as the trigger would trigger; no
-            // attack can be declared between that and resolution, since the
-            // end step follows every combat phase of the turn.
-            // compiler-gap: if no creatures attacked this turn (#12767)
-            narrow: (_event, _self, state) =>
-                state?.creatureAttackedThisTurn !== true,
+            // CR 603.4 — checked as the trigger would trigger AND again as
+            // it resolves.
+            condition: { kind: "no-creature-attacked-this-turn" },
             effects: [
                 {
                     op: "choice",

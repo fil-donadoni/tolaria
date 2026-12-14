@@ -680,9 +680,9 @@ export const curseOfMaritLage = defineCard(() => ({
     types: ["Enchantment"],
     staticEffects: [
         untapRestriction({
-            id: "curse-marit-lage-island-lock",
+            id: "curse-of-marit-lage-untap-lock",
             oracleText:
-                "Islands don't untap during their controllers' untap steps (Curse of Marit Lage).",
+                "Islands don't untap during their controllers' untap steps.",
             filter: { types: "Land", subtypes: "Island" },
             maxUntap: 0,
         }),

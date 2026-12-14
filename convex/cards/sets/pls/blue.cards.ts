@@ -250,7 +250,15 @@ export const huntingDrake = defineCard(() => ({
                 count: 1,
                 colorFilterAny: ["R", "G"],
             },
-            effects: [{ op: "moveZone", target: { target: 0 }, to: "library" }],
+            // Position 1 is the top of the library ("on top").
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "library",
+                    position: 1,
+                },
+            ],
         },
     ],
 }));

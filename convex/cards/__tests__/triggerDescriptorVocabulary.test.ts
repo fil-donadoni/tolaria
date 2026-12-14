@@ -355,3 +355,35 @@ describe("Trigger Descriptor vocabulary for batch 01 (issue #12696)", () => {
         });
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 15 (issue #12710)", () => {
+    it("no-creature-attacked-this-turn: checked as it triggers and again as it resolves (CR 603.4)", () => {
+        const def = watcher(
+            {
+                head: { kind: "phase", phase: "END_STEP", scope: "each" },
+                condition: { kind: "no-creature-attacked-this-turn" },
+                effects: DRAW,
+            },
+            ["Enchantment"]
+        );
+        const endStep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "END_STEP",
+            activePlayerId: "p2",
+        };
+        const quiet = () => board({ battlefield: [card(WATCHER_ID, SOURCE)] });
+        // CR 506.4 — the flag is the game's, any player's creature: an
+        // attacker removed from combat or dead still "attacked".
+        const attacked = () => ({ ...quiet(), creatureAttackedThisTurn: true });
+        expect(firings(def, quiet, [endStep])).toBe(1);
+        expect(firings(def, attacked, [endStep])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(ability.interveningIf!(endStep, self, quiet())).toBe(true);
+            expect(ability.interveningIf!(endStep, self, attacked())).toBe(
+                false
+            );
+        });
+    });
+});

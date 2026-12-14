@@ -386,6 +386,14 @@ export type TriggerCondition =
      */
     | { readonly kind: "you-are-monarch" }
     /**
+     * CR 603.4 + CR 506.4 — "if no creatures attacked this turn": no creature
+     * of any player was declared as an attacker this turn, read off the
+     * game-level `TriggerStateView.creatureAttackedThisTurn` flag (an attacker
+     * removed from combat, or dead, still attacked), checked as the trigger
+     * would trigger and again as it resolves. An absent view fails closed.
+     */
+    | { readonly kind: "no-creature-attacked-this-turn" }
+    /**
      * CR 702.178a + CR 702.179e — "Max speed — <triggered ability>": "as long
      * as your speed is 4, this object has" the ability. NOT an intervening-if:
      * without max speed the object has no such ability to trigger, but one that
@@ -1225,6 +1233,8 @@ function conditionHolds(
             state.monarchId !== undefined &&
             state.monarchId === self.controllerId
         );
+    if (condition.kind === "no-creature-attacked-this-turn")
+        return state.creatureAttackedThisTurn !== true;
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
             (p) => p.id === self.controllerId
