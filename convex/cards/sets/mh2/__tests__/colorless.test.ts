@@ -716,11 +716,7 @@ describe("Kaldra Compleat (MH2 #232, Living Weapon — issue #1340)", () => {
 
     it("living weapon makes a 5/5 first-striking Germ with every granted keyword (GRE and wire format)", () => {
         const { state, kaldra } = setup();
-        const germ = fireLivingWeapon(
-            state,
-            kaldra,
-            "kaldra-compleat-living-weapon"
-        );
+        const germ = fireLivingWeapon(state, kaldra, "living-weapon");
         expect(
             state.players[0].battlefield.find((c) => c.id === "kaldra1")!
                 .attachedTo
@@ -742,11 +738,7 @@ describe("Kaldra Compleat (MH2 #232, Living Weapon — issue #1340)", () => {
     // `self` is the Germ and the damage source it watches is the Germ itself.
     it("grants the exile-on-combat-damage trigger to the equipped creature", () => {
         const { state, kaldra } = setup();
-        const germ = fireLivingWeapon(
-            state,
-            kaldra,
-            "kaldra-compleat-living-weapon"
-        );
+        const germ = fireLivingWeapon(state, kaldra, "living-weapon");
         const granted = effectiveTriggeredAbilities(germ).find(
             (a) => a.id === "kaldra-compleat-granted-exile"
         );
@@ -845,7 +837,7 @@ describe("Nettlecyst (MH2 #231, Living Weapon — issue #1340)", () => {
         const germ = fireLivingWeapon(
             state,
             state.players[0].battlefield[0],
-            "nettlecyst-living-weapon"
+            "living-weapon"
         );
         // Only Nettlecyst itself so far → +1/+1 (the opponent's Lotus is not
         // "you control").
