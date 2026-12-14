@@ -2,16 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
     AFK_DISPATCH_STALE_MS,
     clockDue,
-    HEALTH_GATE_STALE_MS,
     HEARTBEAT_DEAD_MS,
     queueGateFlags,
     STARTUP_FAILURE_WINDOW_MS,
     TRUSTED_AUTHOR_MISSING_MS,
-    healthGateDue,
     heartbeatLines,
-    settlesTip,
     tick,
-    type HealthFacts,
     type HeartbeatDeps,
 } from "../lib/heartbeat";
 
@@ -96,51 +92,6 @@ describe("clockDue — the staleness rule (issue #7445)", () => {
     });
 });
 
-describe("healthGateDue — a tip without a verdict (issue #7445)", () => {
-    const stale: HealthFacts = {
-        active: true,
-        runs: [done(HEALTH_GATE_STALE_MS + 60_000)],
-        tip: "abcdef12",
-        tipHasVerdict: false,
-        pivotInFlight: false,
-    };
-
-    it("no verdict, nothing in flight, stale clock → dispatch the gate", () => {
-        expect(healthGateDue(stale, NOW).fire).toBe(true);
-    });
-
-    it("a fresh health run → nothing", () => {
-        expect(
-            healthGateDue(
-                { ...stale, runs: [done(HEALTH_GATE_STALE_MS - 60_000)] },
-                NOW
-            ).fire
-        ).toBe(false);
-    });
-
-    it("the tip already has a verdict → nothing", () => {
-        expect(healthGateDue({ ...stale, tipHasVerdict: true }, NOW).fire).toBe(
-            false
-        );
-    });
-
-    it("a run on the pivot → nothing", () => {
-        expect(healthGateDue({ ...stale, pivotInFlight: true }, NOW).fire).toBe(
-            false
-        );
-    });
-});
-
-describe("settlesTip — only GREEN or RED stops the health clock", () => {
-    it("green and red settle; infra, amber and none do not", () => {
-        expect(settlesTip("green")).toBe(true);
-        expect(settlesTip("red")).toBe(true);
-        expect(settlesTip("infra")).toBe(false);
-        expect(settlesTip("amber")).toBe(false);
-        expect(settlesTip(undefined)).toBe(false);
-    });
-});
-
 describe("tick — reads, then dispatches only what is due", () => {
     const deps = (over: Partial<HeartbeatDeps> = {}) => {
         const fired: string[] = [];
@@ -153,15 +104,7 @@ describe("tick — reads, then dispatches only what is due", () => {
             }),
             queueGateFacts: () => ({ workflows: [], prs: [] }),
             convexTick: () => ({ probe: "ok" }),
-            healthFacts: () => ({
-                active: true,
-                runs: [done(60_000)],
-                tip: "abcdef12",
-                tipHasVerdict: false,
-                pivotInFlight: false,
-            }),
             dispatchAfk: () => void fired.push("afk"),
-            dispatchHealthGate: () => void fired.push("health"),
             ...over,
         };
         return { d, fired };
@@ -172,7 +115,19 @@ describe("tick — reads, then dispatches only what is due", () => {
         const s = tick(d);
         expect(fired).toEqual(["afk"]);
         expect(s.afkDispatch.dispatched).toBe(true);
-        expect(s.health.dispatched).toBeUndefined();
+        const fresh = deps({
+            afkDispatchClock: () => ({ active: true, runs: [done(60_000)] }),
+        });
+        expect(tick(fresh.d).afkDispatch.fire).toBe(false);
+        expect(fresh.fired).toEqual([]);
+    });
+
+    it("has no health clock: Scheduled Health is GitHub's, never this machine's (ADR 0191 §3, issue #12645)", () => {
+        const s = tick(deps().d);
+        expect(Object.keys(s)).not.toContain("health");
+        expect(heartbeatLines(JSON.stringify(s), NOW).join("\n")).not.toMatch(
+            /health gate/
+        );
     });
 
     it("an unreadable fact dispatches nothing and records the error", () => {
@@ -282,15 +237,7 @@ describe("queueGateFlags — a silent queue stall (issue #9065)", () => {
             host: "mac",
             now: () => NOW,
             afkDispatchClock: () => ({ active: false, runs: [] }),
-            healthFacts: () => ({
-                active: false,
-                runs: [],
-                tip: "abcdef12",
-                tipHasVerdict: true,
-                pivotInFlight: false,
-            }),
             dispatchAfk: () => undefined,
-            dispatchHealthGate: () => undefined,
         };
         const flagged = tick({
             ...base,
@@ -321,7 +268,9 @@ describe("queueGateFlags — a silent queue stall (issue #9065)", () => {
             NOW
         );
         expect(flagged.join("\n")).toMatch(/FLAGGED — PR #77 stalled/);
-        expect(heartbeatLines(JSON.stringify(s), NOW)).toHaveLength(3);
+        // `s` is a state file from before issue #12645: it carries `health`,
+        // which is read past, never printed.
+        expect(heartbeatLines(JSON.stringify(s), NOW)).toHaveLength(2);
     });
 });
 

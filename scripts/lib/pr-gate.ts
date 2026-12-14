@@ -34,6 +34,19 @@ import {
 export const TRUSTED_AUTHOR_CONTEXT = "trusted-author";
 export const BASE_HEALTH_CONTEXT = "base-health";
 
+/** What a re-gate does to a PR's labels since the cut (ADR 0191 §3, issue
+ *  #12645): `scripts/pr-gate.ts` posts `trusted-author` only, and a
+ *  `queue:held` left by the pre-cut hold is removed — nothing holds a PR now.
+ *  The `base-health` / hold / declared-repair helpers below are no longer
+ *  called; they go with the old pipeline (issue #12440). Pure. */
+export function gatePlan(input: { labels: readonly string[] }): {
+    removeLabels: string[];
+} {
+    return {
+        removeLabels: input.labels.includes(HELD_LABEL) ? [HELD_LABEL] : [],
+    };
+}
+
 /** Paths a queued PR may never touch: the gates themselves — workflows and
  *  both places Mergify reads its configuration from. */
 const PROTECTED_PREFIXES = [".github/", ".mergify/"];

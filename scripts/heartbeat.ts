@@ -1,6 +1,6 @@
-// heartbeat — the pipeline's fallback clock (issue #7445, ADR 0156 Amendment
-// IV): dispatch `afk-dispatch.yml` and health's `gate` when GitHub dropped
-// their schedules. Run every ten minutes by the `com.tolaria.heartbeat`
+// heartbeat — the pipeline's fallback clock (issue #7445, ADR 0156
+// Amendment IV): dispatch `afk-dispatch.yml` when GitHub dropped its
+// schedule. No health run: since the cut it is GitHub's (ADR 0191 §3). Run every ten minutes by the `com.tolaria.heartbeat`
 // launchd agent / `tolaria-heartbeat.timer` (`bun run runner install`); the
 // decisions are scripts/lib/heartbeat.ts.
 //
@@ -20,22 +20,14 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism, homedir, loadavg, platform } from "node:os";
 import { dirname } from "node:path";
-import { BASE_BRANCH } from "./lib/branches";
 import { deploymentSizes, WEDGE_THRESHOLD_MS } from "./lib/convex-wedge";
 import { gh } from "./lib/gh";
-import { RUN_IN_FLIGHT_MAX_MS } from "./lib/health-batch-due";
-import { pivotRunInFlight } from "./lib/health-pivot";
-import {
-    machineName,
-    originRepo,
-    verdictStore,
-} from "./lib/health-verdict-store";
+import { machineName, originRepo } from "./lib/health-verdict-store";
 import {
     HEARTBEAT_STATE,
     heartbeatLines,
     type ConvexOutcome,
     QUEUE_GATE_WORKFLOWS,
-    settlesTip,
     tick,
     type QueuedPrFact,
     type RunFact,
@@ -324,22 +316,6 @@ const state = tick({
     now: Date.now,
     dryRun,
     afkDispatchClock: () => clock("afk-dispatch.yml"),
-    healthFacts: () => {
-        const tip = gh([
-            "api",
-            `repos/${repo}/commits/${BASE_BRANCH}`,
-            "--jq",
-            ".sha",
-        ]).trim();
-        return {
-            ...clock("health.yml"),
-            tip: tip.slice(0, 8),
-            tipHasVerdict: settlesTip(verdictStore(root).read(tip)?.status),
-            pivotInFlight:
-                pivotRunInFlight(root, Date.now(), RUN_IN_FLIGHT_MAX_MS) !==
-                null,
-        };
-    },
     queueGateFacts,
     convexTick,
     sampleHostLoad,
@@ -347,18 +323,6 @@ const state = tick({
     // No `--ref`: the default branch, as afk-pass.yml dispatches it.
     dispatchAfk: () =>
         void gh(["workflow", "run", "afk-dispatch.yml", "--repo", repo]),
-    dispatchHealthGate: () =>
-        void gh([
-            "workflow",
-            "run",
-            "health.yml",
-            "--repo",
-            repo,
-            "--ref",
-            BASE_BRANCH,
-            "-f",
-            "job=gate",
-        ]),
 });
 
 const text = `${JSON.stringify(state, null, 4)}\n`;
@@ -372,7 +336,6 @@ for (const line of heartbeatLines(text, Date.parse(state.at)))
 process.exit(
     state.convex?.probe === "failed" ||
         state.afkDispatch.error ||
-        state.health.error ||
         state.queueGate?.error ||
         state.queueGate?.flags.length ||
         state.hostLoad?.error

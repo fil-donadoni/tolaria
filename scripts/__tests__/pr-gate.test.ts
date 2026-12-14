@@ -14,6 +14,7 @@ import {
     DECLARED_REPAIR_CONTEXT,
     declaredRepairStatus,
     declaredRepairUpdate,
+    gatePlan,
     gatePrOf,
     healthAdmission,
     heldPrAction,
@@ -49,6 +50,17 @@ const pr = (over: Partial<GatePr> = {}): GatePr => ({
 });
 
 const TRUSTED = ["fil-donadoni"];
+
+describe("since the cut, pr-gate holds nothing (ADR 0191 §3, issue #12645)", () => {
+    it("a leftover queue:held label is removed; any other PR is left alone", () => {
+        expect(
+            gatePlan({ labels: ["ready-to-land", "queued", "queue:held"] })
+        ).toEqual({ removeLabels: ["queue:held"] });
+        expect(gatePlan({ labels: ["ready-to-land", "queued"] })).toEqual({
+            removeLabels: [],
+        });
+    });
+});
 
 describe("parseTrustedAuthors — the TRUSTED_AUTHORS repository variable", () => {
     it("splits on commas and whitespace, drops `@`, lowercases", () => {
