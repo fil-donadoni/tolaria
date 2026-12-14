@@ -39,10 +39,12 @@ import type {
     EffectChoiceCountRange,
     EffectCountSpec,
     EffectMoveZone,
+    EffectNegatedValue,
     EffectObjectSelector,
     EffectOp,
     EffectPlayerRef,
     EffectPredicate,
+    EffectSignedValue,
     EffectValue,
     GameEvent,
     GameEventType,
@@ -1374,6 +1376,27 @@ function analyseOpFully(op: EffectOp, req: Requirements): void {
     req.currentOp = undefined;
 }
 
+/** A signed amount (`pump`'s P/T, CR 613.4c): a `negate` wraps a plain value
+ *  the analysis reads exactly as it reads the unsigned one. */
+function analyseSignedValue(value: EffectSignedValue, req: Requirements): void {
+    analyseValue(isNegatedValue(value) ? value.negate : value, req);
+}
+
+function isNegatedValue(value: EffectSignedValue): value is EffectNegatedValue {
+    return typeof value === "object" && "negate" in value;
+}
+
+/** `predictAmount` for a signed amount: the plain value's prediction, its
+ *  opposite under a `negate`. */
+function predictSignedAmount(
+    value: EffectSignedValue,
+    scenario: Scenario
+): number | null {
+    if (!isNegatedValue(value)) return predictAmount(value, scenario);
+    const magnitude = predictAmount(value.negate, scenario);
+    return magnitude === null ? null : -magnitude;
+}
+
 function analyseValue(
     value: EffectValue,
     req: Requirements,
@@ -1795,7 +1818,11 @@ function analyseValue(
         );
         return;
     }
-    req.countSets.push(value.count);
+    // The same set read twice (a pump's power AND toughness, "for each …") is
+    // ONE set the filler banks once; a second bank would double the count.
+    const key = JSON.stringify(value.count);
+    if (!req.countSets.some((spec) => JSON.stringify(spec) === key))
+        req.countSets.push(value.count);
     // A count set's own controller may itself be a ref — unmodelable, save the
     // iterated player of a players sweep, whose zone is seeded on each side.
     const c = value.count.controller;
@@ -1816,11 +1843,14 @@ function analyseValue(
     if (typeof c === "object" && c !== null && "target" in c)
         recordSlot(req, c.target, "player");
     // issue #985 — the filler seeds ONE player's zone with cards matched by
-    // type/subtype only. An `acrossAllPlayers` scope (every graveyard) or a
-    // `name` filter (an exact printed name the filler doesn't synthesize) can't
-    // be faithfully sized here; skip-with-reason so a hand-written test is the
-    // behavioural guarantor (per DSL-first authoring, new-construct regime).
-    if (value.count.acrossAllPlayers) {
+    // type/subtype only. An `acrossAllPlayers` scope over a per-player zone
+    // (every graveyard, every hand) or a `name` filter (an exact printed name
+    // the filler doesn't synthesize) can't be faithfully sized here;
+    // skip-with-reason so a hand-written test is the behavioural guarantor
+    // (per DSL-first authoring, new-construct regime). The battlefield is one
+    // zone between the players (CR 403.1): the bank on one seat is the whole
+    // set, provided nothing else seeded matches (`crossPlayerCountCollision`).
+    if (value.count.acrossAllPlayers && value.count.zone !== "battlefield") {
         skipBecause(
             req,
             "runtime-amount",
@@ -1886,6 +1916,18 @@ function analyseValue(
             `count set filters by color "${value.count.filter.color}" — the filler doesn't model color`
         );
     }
+    // The bank sizes a plain cardinality: a spec that counts something else
+    // (`countTypes`, distinct card types — CR 205.2a) or a narrowed set
+    // (`picks`, a preceding Op's binding) would not read COUNT_SET_SIZE.
+    const unsized = Object.keys(value.count).filter(
+        (key) => !COUNT_SPEC_SIZED_KEYS.has(key)
+    );
+    if (unsized.length > 0)
+        skipBecause(
+            req,
+            "runtime-amount",
+            `count set reads ${unsized.join(", ")} — the filler banks a plain card count`
+        );
     // The filler is hydrated from a type and a subtype only: a filter on
     // anything else it does not carry (an attacking creature, a token, a
     // supertype, a power) would count a seeded card the engine does not, and
@@ -1912,14 +1954,29 @@ function analyseValue(
  *  that raise their own skip in `analyseValue`. A filler is a nontoken card
  *  with no supertype, so `isToken: false` and `excludeSupertype` match it too
  *  (the latter beside a `countDecoyId` it must not count); `excludeSource` drops only the source,
- *  which no banked filler is (a seeded source is `sourceContributesTo`'s). */
+ *  which no banked filler is (a seeded source is `sourceContributesTo`'s).
+ *  `isAttacking` (CR 508.1k — a battlefield-only flag) is seeded on the bank
+ *  itself, beside one decoy in the other combat role (`seedCountBank`). */
 const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
     "type",
     "subtype",
     "excludeSource",
+    "isAttacking",
     "name",
     "excludeSupertype",
     "color",
+]);
+
+/** The `EffectCountSpec` fields under which the count is a plain cardinality
+ *  the filler bank sizes (or that raise their own skip in `analyseValue`). An
+ *  allowlist, so a new spec field is unmodelled until the bank learns it. */
+const COUNT_SPEC_SIZED_KEYS: ReadonlySet<string> = new Set([
+    "zone",
+    "controller",
+    "acrossAllPlayers",
+    "smallestAcrossPlayers",
+    "filter",
+    "times",
 ]);
 
 function analysePlayer(
@@ -5792,11 +5849,14 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             return;
         case "pump":
             // `pump` (issue #840) adds a temporary P/T buff (CR 613.4c). The
-            // generator can assert a FIXED-amount pump on an announced
-            // permanent slot (it seeds a filler creature there and reads the
-            // effective P/T delta after resolution). A `$each` (or spell-site `$source`)
-            // target or a `ref`/`count` amount is not modelled — skip and let
-            // the card's own per-card test cover it.
+            // generator asserts it on an announced permanent slot or a
+            // seedable `$source` (it seeds a permanent there and reads the
+            // effective P/T delta after resolution). A non-literal amount goes
+            // through `analyseValue` like every other amount (`counters`'
+            // pattern): a seeded count set, an announced X or an event amount
+            // is predicted, anything else raises that value's own skip. A
+            // `$each` (or spell-site `$source`) target is not modelled — skip
+            // and let the card's own per-card test cover it.
             if (!subjectModelled(req, op.target)) {
                 skipBecause(
                     req,
@@ -5805,17 +5865,8 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                 );
                 return;
             }
-            if (
-                typeof op.power !== "number" ||
-                typeof op.toughness !== "number"
-            ) {
-                skipBecause(
-                    req,
-                    "runtime-amount",
-                    `Op "pump" uses a ref/count P/T amount the canned generator does not model — covered by the card's own per-card test`
-                );
-                return;
-            }
+            analyseSignedValue(op.power, req);
+            analyseSignedValue(op.toughness, req);
             recordSubject(req, op.target);
             return;
         case "counters":
@@ -6591,6 +6642,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const p1Gy: CardInstanceState[] = [];
     const p2Gy: CardInstanceState[] = oppGraveyard.slice();
     const specList = req.countSets;
+    // Each battlefield bank by the spec that sized it — object identity, as
+    // two specs banked on one seat mint the same ids.
+    const banks = new Map<EffectCountSpec, ReadonlySet<CardInstanceState>>();
     for (let i = 0; i < specList.length; i++) {
         const spec = specList[i];
         // Seed cards whose DEFINITION satisfies the filter, so the count is a
@@ -6607,7 +6661,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
               ]
             : [
                   [
-                      spec.controller === "controller"
+                      // A battlefield-wide set is banked on the caster's seat,
+                      // the active player whose creatures attack (CR 508.1k).
+                      spec.controller === "controller" || spec.acrossAllPlayers
                           ? CASTER_ID
                           : OPPONENT_ID,
                       COUNT_SET_SIZE,
@@ -6617,6 +6673,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         // only when no sibling count set could count it as well.
         const decoyId =
             specList.length === 1 ? countDecoyId(spec.filter) : undefined;
+        // CR 508.1k — a combat-role clause is the bank's own flag; one decoy
+        // in the other role sits beside it, so a count that ignored the
+        // clause reads one more.
+        const attacking = spec.filter?.isAttacking;
         for (let k = 0; k < seats.length; k++) {
             const [owner, size] = seats[k]!;
             const bank = spawnMatching(
@@ -6626,6 +6686,19 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 size,
                 `gen-cnt-${spec.zone}`
             );
+            if (typeof attacking === "boolean") {
+                bank.forEach((card) => (card.isAttacking = attacking));
+                if (specList.length === 1)
+                    bank.push(
+                        ...spawnMatching(
+                            fillerId,
+                            owner,
+                            spec.zone,
+                            1,
+                            `gen-cnt-role-decoy-${spec.zone}`
+                        ).map((card) => ({ ...card, isAttacking: !attacking }))
+                    );
+            }
             if (decoyId !== undefined)
                 bank.push(
                     ...spawnMatching(
@@ -6644,6 +6717,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             // explicit here too so this filler can never again seed the wrong zone.
             if (spec.zone === "battlefield") {
                 (owner === CASTER_ID ? p1Bf : p2Bf).push(...bank);
+                banks.set(spec, new Set([...(banks.get(spec) ?? []), ...bank]));
             } else if (spec.zone === "graveyard") {
                 (owner === CASTER_ID ? p1Gy : p2Gy).push(...bank);
             } else if (spec.zone === "hand") {
@@ -6927,6 +7001,13 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         graveyard.push(...seeded);
         exiledGraveyards[pid] = seeded.map((card) => card.id);
     }
+
+    const collision = crossPlayerCountCollision(
+        req.countSets,
+        [...p1Bf, ...p2Bf],
+        banks
+    );
+    if (collision !== undefined) return { skip: [collision] };
 
     const state = makeState({
         stack: stackSpells(spellSeed, targetSpellIds),
@@ -8955,10 +9036,66 @@ function sourceContributesTo(
 ): boolean | "undecidable" {
     if (spec.zone !== "battlefield") return false;
     // The source sits on the caster's battlefield, one of the seats a `$each`
-    // count reads (`predictAmount` adds it on the caster's seat only).
-    if (spec.controller !== "controller" && !isEachRef(spec.controller))
+    // count reads (`predictAmount` adds it on the caster's seat only), and
+    // inside every battlefield-wide set.
+    if (
+        spec.controller !== "controller" &&
+        !isEachRef(spec.controller) &&
+        spec.acrossAllPlayers !== true
+    )
         return false;
-    return kindMatchesCountFilter(source, spec.filter);
+    const filter = spec.filter;
+    if (filter === undefined) return true;
+    // "other" — the set never holds its own source.
+    const { excludeSource, isAttacking, ...kind } = filter;
+    if (excludeSource === true) return false;
+    // The seeded source is in no combat role (CR 508.1k).
+    if (isAttacking === true) return false;
+    return kindMatchesCountFilter(source, kind);
+}
+
+/** A battlefield-wide count set (CR 403.1) reads every seat, so a permanent
+ *  another part of the script seeded (a target, a pick, a sweep member, a
+ *  sibling count's bank) would join the bank `predictAmount` sizes. Skips when one might, so the
+ *  prediction is never a guess; the seeded `$source` is `sourceContributesTo`'s. */
+function crossPlayerCountCollision(
+    specs: readonly EffectCountSpec[],
+    battlefield: readonly CardInstanceState[],
+    banks: ReadonlyMap<EffectCountSpec, ReadonlySet<CardInstanceState>>
+): SmokeSkip | undefined {
+    const collides = specs.some(
+        (spec) =>
+            spec.acrossAllPlayers === true &&
+            spec.zone === "battlefield" &&
+            battlefield.some(
+                (card) =>
+                    banks.get(spec)?.has(card) !== true &&
+                    card.id !== SOURCE_PERMANENT_ID &&
+                    seededPermanentMayCount(card, spec.filter)
+            )
+    );
+    if (!collides) return undefined;
+    return {
+        code: "runtime-amount",
+        reason: `a battlefield-wide count set would also see a permanent the script seeds for another Op — the predicted count would be a guess`,
+    };
+}
+
+/** Whether a seeded permanent could be counted by `filter`: its combat role
+ *  decides `isAttacking` (CR 508.1k), its kind the rest; an undecidable
+ *  clause counts as a match (fail-closed). */
+function seededPermanentMayCount(
+    card: CardInstanceState,
+    filter: EffectCountSpec["filter"]
+): boolean {
+    if (filter === undefined) return true;
+    const { excludeSource: _excluded, isAttacking, ...kind } = filter;
+    if (
+        typeof isAttacking === "boolean" &&
+        (card.isAttacking === true) !== isAttacking
+    )
+        return false;
+    return kindMatchesCountFilter(card, kind) !== false;
 }
 
 /** Whether a card of this kind (its types and subtypes) is counted by a count
@@ -9873,18 +10010,20 @@ const OP_ASSERTORS: AssertorTable = {
             },
         };
     },
-    // `pump` (issue #840, CR 613.4c) — a fixed-amount pump on an announced
-    // permanent slot is observable as an effective-P/T delta (the temporary
-    // buff is active for the rest of the turn, so it reads immediately after
-    // resolution). `$each` / spell-site `$source` targets and `ref`/`count` amounts are
-    // skipped upstream in `analyseOp` (returns null defensively here).
+    // `pump` (issue #840, CR 613.4c) — a pump on an announced permanent slot
+    // or a seeded `$source` is observable as an effective-P/T delta (the
+    // temporary buff is active for the rest of the turn, so it reads
+    // immediately after resolution). A runtime amount is the predicted one
+    // (`predictAmount`: a seeded count set, an announced X); `$each` /
+    // spell-site `$source` targets and unmodelled amounts are skipped
+    // upstream in `analyseOp` (returns null defensively here).
     pump(rawOp, scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "pump" }>;
         const permId = subjectPermanentId(scenario, op.target);
         if (permId === undefined) return null;
-        if (typeof op.power !== "number" || typeof op.toughness !== "number") {
-            return null;
-        }
+        const power = predictSignedAmount(op.power, scenario);
+        const toughness = predictSignedAmount(op.toughness, scenario);
+        if (power === null || toughness === null) return null;
         const permBefore = pre.players
             .flatMap((p) => p.battlefield)
             .find((c) => c.id === permId);
@@ -9893,10 +10032,10 @@ const OP_ASSERTORS: AssertorTable = {
             pre,
             permBefore
         );
-        const expP = beforeP + op.power;
-        const expT = beforeT + op.toughness;
+        const expP = beforeP + power;
+        const expT = beforeT + toughness;
         return {
-            label: `pump ${op.power}/${op.toughness} on permanent ${permId} (P/T ${beforeP}/${beforeT}→${expP}/${expT})`,
+            label: `pump ${power}/${toughness} on permanent ${permId} (P/T ${beforeP}/${beforeT}→${expP}/${expT})`,
             check: (post) => {
                 const perm = post.players
                     .flatMap((p) => p.battlefield)
