@@ -525,3 +525,103 @@ describe("the rewrite", () => {
         expect(out).not.toContain("matches");
     });
 });
+
+describe("the combat closures the heads now say (issue #12687)", () => {
+    /** The first inferred candidate that proves, or the refusal. */
+    function proven(raw: TriggeredAbility): string {
+        const set = inferredCandidates(raw);
+        if (!set.ok) return `refused: ${set.refusal.item}`;
+        const hit = set.candidates.find(
+            (c) => proveCandidate(raw, c).equivalent
+        );
+        return hit === undefined ? "unproven" : JSON.stringify(hit.head);
+    }
+
+    it("CR 509.1h — enchanted creature attacks and isn't blocked", () => {
+        expect(
+            proven({
+                ...BODY,
+                event: "ATTACKER_UNBLOCKED",
+                matches: (event: GameEvent, self: PermanentView) =>
+                    event.type === "ATTACKER_UNBLOCKED" &&
+                    self.attachedTo !== undefined &&
+                    event.attackerId === self.attachedTo,
+            })
+        ).toBe(JSON.stringify({ kind: "attacks-unblocked", scope: "host" }));
+    });
+
+    it("CR 509.3d — becomes blocked by a green creature", () => {
+        expect(
+            proven({
+                ...BODY,
+                event: "BLOCKERS_CONFIRMED",
+                matches: (event: GameEvent, self: PermanentView) =>
+                    event.type === "BLOCKERS_CONFIRMED" &&
+                    event.attackerId === self.id &&
+                    (event.blockerColors?.includes("G") ?? false),
+            })
+        ).toBe(
+            JSON.stringify({
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { colors: ["G"] },
+            })
+        );
+    });
+
+    it("CR 508.1 — equipped creature and at least one other creature attack", () => {
+        expect(
+            proven({
+                ...BODY,
+                event: "ATTACKERS_DECLARED",
+                matches: (event: GameEvent, self: PermanentView) =>
+                    event.type === "ATTACKERS_DECLARED" &&
+                    !!self.attachedTo &&
+                    event.attackerIds.includes(self.attachedTo) &&
+                    event.attackerIds.length >= 2,
+            })
+        ).toBe(
+            JSON.stringify({
+                kind: "attacks",
+                scope: "host",
+                attackersAtLeast: 2,
+            })
+        );
+    });
+
+    it("CR 508.3a — two or more creatures you control attack a player, the corpus aiming one at a planeswalker", () => {
+        expect(
+            proven({
+                ...BODY,
+                event: "ATTACKERS_DECLARED",
+                matches: (event: GameEvent, self: PermanentView, state) =>
+                    event.type === "ATTACKERS_DECLARED" &&
+                    event.attackingPlayerId === self.controllerId &&
+                    state !== undefined &&
+                    event.attackerIds.filter(
+                        (id) => state.combat?.attackTargets?.[id] === undefined
+                    ).length >= 2,
+            })
+        ).toBe(
+            JSON.stringify({
+                kind: "attacks",
+                scope: "yours",
+                attacking: "player",
+                attackersAtLeast: 2,
+            })
+        );
+    });
+
+    it("a resolve body moved to another nesting depth is the same body", () => {
+        const body = (indent: string) =>
+            // eslint-disable-next-line @typescript-eslint/no-implied-eval
+            new Function(
+                "ctx",
+                `${indent}if (ctx) {\n${indent}${indent}return 1;\n${indent}}`
+            ) as never;
+        const raw = rawSelfEntry(false);
+        const old = { ...raw, resolve: body("        ") };
+        const next = { ...raw, resolve: body("    ") };
+        expect(compareAbilities(old, next).equivalent).toBe(true);
+    });
+});

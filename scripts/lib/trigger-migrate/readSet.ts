@@ -140,7 +140,11 @@ function walk(value: unknown, path: string, seen: Map<string, string[]>) {
 /** JSON with sorted keys; a function renders as its source. */
 export function stableJson(value: unknown): string {
     if (value === undefined) return "undefined";
-    if (typeof value === "function") return `fn:${value.toString()}`;
+    // A function by its source text, whitespace runs collapsed: the rewrite
+    // moves a body to another nesting depth, and the transpiler re-indents
+    // it there — the same body, never a different one.
+    if (typeof value === "function")
+        return `fn:${value.toString().replace(/\s+/g, " ")}`;
     if (value === null || typeof value !== "object")
         return JSON.stringify(value);
     if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;

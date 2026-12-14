@@ -113,7 +113,17 @@ function payments(ids: readonly string[] | undefined): Obj {
         ? {}
         : Object.fromEntries(ids.map((id) => [id, 1]));
 }
-const COLORS: readonly string[][] = [[], ["W"], ["B"], ["R"], ["U", "G"]];
+/** Colourless, each colour alone (so no two colours answer alike — a closure
+ *  on green is never proven by a head on blue), and one multicolour. */
+const COLORS: readonly string[][] = [
+    [],
+    ["W"],
+    ["U"],
+    ["B"],
+    ["R"],
+    ["G"],
+    ["U", "G"],
+];
 
 const PHASES = [
     "UNTAP",
@@ -962,6 +972,11 @@ const BLOCKERS = ["Y", "O", "S", "H"] as const;
  * pair with the blocks already in `state.combat.blockerAssignments` (blocker
  * id → the attackers it blocks, in declaration order). The pair's blocker is
  * the attacker's only blocker, its second, or its first of two.
+ *
+ * An attack: the declaration is checked with the attackers already in
+ * `state.combat`, each aimed at the defending player unless
+ * `combat.attackTargets` names a planeswalker or battle for it (CR 508.1b).
+ * Every attacker at the player, then each one in turn at a planeswalker.
  */
 const STATE_VARIANTS: Readonly<
     Partial<Record<GameEventType, (event: GameEvent) => Obj[]>>
@@ -978,6 +993,18 @@ const STATE_VARIANTS: Readonly<
             blocks({ [other]: [a], [b]: [a] }),
             blocks({ [b]: [a], [other]: [a] }),
         ];
+    },
+    ATTACKERS_DECLARED: (event) => {
+        if (event.type !== "ATTACKERS_DECLARED") return [];
+        const ids = event.attackerIds;
+        const aimed = (attackTargets: Obj): Obj => ({
+            combat: {
+                attackerIds: ids,
+                blockerAssignments: {},
+                attackTargets,
+            },
+        });
+        return [aimed({}), ...ids.map((id) => aimed({ [id]: "PW" }))];
     },
 };
 

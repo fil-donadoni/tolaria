@@ -223,6 +223,8 @@ const PHASES = [
     "END_STEP",
 ];
 
+const COLORS = ["W", "U", "B", "R", "G"] as const;
+
 function withFilter<T extends object>(head: T, filter: unknown): T {
     return filter === undefined ? head : { ...head, filter };
 }
@@ -242,6 +244,30 @@ export function inferenceVocabulary(): TriggerHead[] {
         out.push({ kind: "attacks", scope });
         out.push({ kind: "attacks-or-blocks", scope });
     }
+    // CR 506.5 / 508.1 / 508.3a — the attack head narrowed by a count of the
+    // declaration ("attacks alone", "two or more … attack") and by the
+    // defender ("attacks a player"), per subject scope; `self` left off.
+    for (const scope of PERMANENT_SCOPES) {
+        const subject = scope === "self" ? {} : { scope };
+        out.push({ kind: "attacks", ...subject, alone: true });
+        for (const attacking of [undefined, "player"])
+            for (const attackersAtLeast of [undefined, 2]) {
+                if (attacking === undefined && attackersAtLeast === undefined)
+                    continue;
+                out.push({
+                    kind: "attacks",
+                    ...subject,
+                    ...(attacking !== undefined ? { attacking } : {}),
+                    ...(attackersAtLeast !== undefined
+                        ? { attackersAtLeast }
+                        : {}),
+                });
+            }
+    }
+    // CR 509.1h — "[enchanted creature / a creature you control] attacks and
+    // isn't blocked"; the source itself is the bare kind below.
+    for (const scope of PERMANENT_SCOPES)
+        if (scope !== "self") out.push({ kind: "attacks-unblocked", scope });
     // CR 509.3 — the three block heads, per subject scope, with and without
     // the object "a creature" (CR 509.3b / 509.3d). `self` is the scope left
     // off, the descriptor a compiled self head carries.
@@ -250,13 +276,23 @@ export function inferenceVocabulary(): TriggerHead[] {
         "becomes-blocked",
         "blocks-or-becomes-blocked",
     ])
-        for (const scope of PERMANENT_SCOPES)
+        for (const scope of PERMANENT_SCOPES) {
             for (const perPair of [false, true])
                 out.push({
                     kind,
                     ...(scope === "self" ? {} : { scope }),
                     ...(perPair ? { perPair: true } : {}),
                 });
+            // CR 509.3b / 509.3d — the object's colour ("becomes blocked by
+            // a GREEN creature"), on the pair reading that names it.
+            for (const color of COLORS)
+                out.push({
+                    kind,
+                    ...(scope === "self" ? {} : { scope }),
+                    perPair: true,
+                    objectFilter: { colors: [color] },
+                });
+        }
     for (const scope of LEFT_SCOPES)
         for (const filter of FILTERS) {
             out.push(withFilter({ kind: "left", scope }, filter));
