@@ -9,8 +9,6 @@
 
 import { defineCard, type SpellContext } from "../../types";
 import { pickDamageSource } from "../../abilities";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Free tranche — Artifacts, Lands & colorless (#417). Every card here is data +
@@ -555,15 +553,17 @@ export const safeHaven = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "safe-haven-return",
             oracleText:
                 "At the beginning of your upkeep, you may sacrifice this land. If you do, return each card exiled with this land to the battlefield under its owner's control.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: the smoke sweep cannot sequence the exile that
+            // arms this land's bundle before the return, so the body stays an
+            // imperative `resolve` (ADR 0182 §4).
             resolve: (ctx) => {
-                // CR 603.3 — "you may sacrifice"; on yes, sacrifice and return
+                // CR 608.2d — "you may sacrifice"; on yes, sacrifice and return
                 // the bundled cards (CR 110.2 — under each owner's control).
                 const doIt = ctx.requestMayPay({
                     playerId: ctx.controller,
@@ -575,7 +575,7 @@ export const safeHaven = defineCard(() => ({
                 ctx.returnExiledForSource(ctx.sourceInstanceId);
                 ctx.sacrifice(ctx.sourceInstanceId);
             },
-        }),
+        },
     ],
 }));
 
@@ -605,10 +605,10 @@ export const safeHaven = defineCard(() => ({
 //      gate fails it is a no-op, matching the card's "if each ... could block
 //      all creatures the other is blocking" hard condition.
 //
-//   2. On-tap drawback (triggered, becomes-tapped). `tappedTrigger` scoped to
+//   2. On-tap drawback (triggered, becomes-tapped). A `tapped` head scoped to
 //      `self` (CR 701.20a). The "2 damage to you and each creature you control"
 //      decomposes into `dealDamage` to the controller plus a loop over the
-//      controller's creatures (`getBattlefieldIds` filtered to Creatures) —
+//      controller's creatures (a `forEach` over Creatures they control) —
 //      reuse, no new sweep primitive. CR 120 damage path so prevention /
 //      replacement effects apply. NB: tapping for the activated ability ALSO
 //      fires this trigger (the cost taps the land → PERMANENT_TAPPED), which is
@@ -645,30 +645,39 @@ export const sorrowsPath = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "sorrows-path-tap-drawback",
             oracleText:
                 "Whenever this land becomes tapped, it deals 2 damage to you and each creature you control.",
             // CR 701.26a — fires when THIS permanent becomes tapped (including
             // when its own {T} cost taps it).
-            scope: "self",
-            // NOT DSL-migratable (ADR 0045): built via the `tappedTrigger`
-            // factory, which owns the `resolve` closure and exposes no
-            // `effects[]` site. The body itself is a clean forEach + dealDamage,
-            // but the factory wrapper blocks it. Stays resolve() until the
-            // trigger factories accept effects.
-            resolve: (ctx) => {
-                // CR 120 — "you" = the controller; then each creature the
-                // controller controls. Both go through the normal damage path.
-                ctx.dealDamage({ type: "player", id: ctx.controller }, 2);
-                const myCreatures = ctx.getBattlefieldIds(ctx.controller, {
-                    types: "Creature",
-                });
-                for (const id of myCreatures) {
-                    ctx.dealDamage({ type: "permanent", id }, 2);
-                }
-            },
-        }),
+            head: { kind: "tapped", scope: "self" },
+            // CR 120.3 — "you" is the controller, then each creature the
+            // controller controls; both through the normal damage path.
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: 2,
+                    to: { player: "controller" },
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: 2,
+                            to: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+        },
     ],
 }));

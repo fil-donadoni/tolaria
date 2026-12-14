@@ -4,9 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Warped Devotion — {2}{B} Enchantment. "Whenever a permanent is returned to
 // a player's hand, that player discards a card." (CR 603.2 triggered
@@ -47,13 +44,12 @@ export const warpedDevotion = defineCard(() => ({
         "Whenever a permanent is returned to a player's hand, that player discards a card.",
     manaCost: { X: 2, B: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "warped-devotion-bounce",
             oracleText:
                 "Whenever a permanent is returned to a player's hand, that player discards a card.",
-            scope: "any",
-            toZone: "hand",
+            head: { kind: "left", scope: "any", toZone: ["hand"] },
             effects: [
                 {
                     op: "choice",
@@ -70,7 +66,7 @@ export const warpedDevotion = defineCard(() => ({
                     cards: { ref: "$discard" },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -263,13 +259,12 @@ export const darkSuspicions = defineCard(() => ({
     types: ["Enchantment"],
     oracleText:
         "At the beginning of each opponent's upkeep, that player loses X life, where X is the number of cards in that player's hand minus the number of cards in your hand.",
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "dark-suspicions-upkeep",
             oracleText:
                 "At the beginning of each opponent's upkeep, that player loses X life, where X is the number of cards in that player's hand minus the number of cards in your hand.",
-            phase: "UPKEEP",
-            scope: "opponents",
+            head: { kind: "phase", phase: "UPKEEP", scope: "opponents" },
             effects: [
                 {
                     op: "loseLife",
@@ -294,7 +289,7 @@ export const darkSuspicions = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -421,11 +416,11 @@ export const maggotCarrier = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "maggot-carrier-etb",
             oracleText: "When this creature enters, each player loses 1 life.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "forEach",
@@ -435,7 +430,7 @@ export const maggotCarrier = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 

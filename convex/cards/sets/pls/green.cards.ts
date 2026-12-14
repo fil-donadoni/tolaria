@@ -16,7 +16,6 @@ import {
     EFFECT_AFFECTS_SELF,
     LANDWALK_KEYWORD_BY_BASIC_TYPE,
 } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 import { colorChoiceModes } from "../../abilities/chooseColor";
 
@@ -168,26 +167,32 @@ export const amphibiousKavu = defineCard(() => ({
     subtypes: ["Kavu"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "amphibious-kavu-combat-pump",
             oracleText:
                 "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures, this creature gets +3/+3 until end of turn.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
+            // CR 509.3b / 509.3d + CR 603.2c — every pair the source is in,
+            // on either side, collapsed to one firing per declaration.
+            head: {
+                kind: "blocks-or-becomes-blocked",
+                perPair: true,
+                oncePerEventBatch: true,
+            },
+            // The creature on the OTHER side of the pair is blue and/or black,
+            // read off the event's colour snapshot.
+            // compiler-gap: blocks or becomes blocked by one or more blue and/or black creatures (#12736)
+            narrow: (event, self) => {
                 if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                const isBlockedAttacker = event.attackerId === self.id;
-                const isBlocker = event.blockerId === self.id;
-                if (!isBlockedAttacker && !isBlocker) return false;
-                const otherColors = isBlockedAttacker
-                    ? event.blockerColors
-                    : event.attackerColors;
+                const otherColors =
+                    event.attackerId === self.id
+                        ? event.blockerColors
+                        : event.attackerColors;
                 return (
                     otherColors?.includes("U") === true ||
                     otherColors?.includes("B") === true
                 );
             },
-            oncePerEventBatch: true,
             effects: [
                 {
                     op: "pump",
@@ -589,12 +594,12 @@ export const pygmyKavu = defineCard(() => ({
     subtypes: ["Kavu"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "pygmy-kavu-etb-draw",
             oracleText:
                 "When this creature enters, draw a card for each black creature your opponents control.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "draw",
@@ -608,7 +613,7 @@ export const pygmyKavu = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 

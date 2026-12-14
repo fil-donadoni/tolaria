@@ -3749,10 +3749,10 @@ function dealDamageSourcedFrom(
     // it no longer exists": a `$source` that has left the battlefield is not an
     // UNKNOWN source, it is the resolving ability's own object, which is exactly
     // what the default `dealDamage` path stamps (the stack item is the engine's
-    // last-known clone of it). Sparkcaster's ping is the shipped case — its OWN
-    // first trigger bounces it, so `$source` routinely fails to resolve by the
-    // time the ping resolves, and dropping the damage there would be a
-    // regression on a card that has always dealt it.
+    // last-known clone of it). A creature whose OWN first trigger bounces it
+    // (Sparkcaster's ETB pair) is the case: an explicit `$source` would
+    // routinely fail to resolve by the time the ping resolves, and dropping the
+    // damage there would be a regression on a card that has always dealt it.
     //
     // Deliberately NOT a blanket fallback: any other selector names a DIFFERENT
     // object (Backlash's `$c` bind snapshot), and substituting the resolving

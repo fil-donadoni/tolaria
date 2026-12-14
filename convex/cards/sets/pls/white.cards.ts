@@ -16,7 +16,6 @@ import {
     PERMANENT_TYPES,
     mostCommonColors,
 } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
 
 // The five colours a "choose a color" effect can name (CR 105.1), in WUBRG
@@ -93,13 +92,13 @@ export const lashknifeBarrier = defineCard(() => ({
         "When this enchantment enters, draw a card.\nIf a source would deal damage to a creature you control, it deals that much damage minus 1 to that creature instead.",
     manaCost: { X: 2, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "lashknife-barrier-etb",
             oracleText: "When this enchantment enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     replacementEffects: [
         {
@@ -389,13 +388,13 @@ export const hobble = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "hobble-etb-draw",
             oracleText: "When this Aura enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     staticEffects: [
         {
@@ -431,12 +430,12 @@ export const honorableScout = defineCard(() => ({
     subtypes: ["Human", "Soldier", "Scout"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "honorable-scout-etb",
             oracleText:
                 "When this creature enters, you gain 2 life for each black and/or red creature target opponent controls.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "player",
                 count: 1,
@@ -456,7 +455,7 @@ export const honorableScout = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 
