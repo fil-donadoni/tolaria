@@ -3,7 +3,11 @@
 // corpus AND every field either closure read is one the corpus varies.
 
 import { describe, expect, it } from "vitest";
-import { livingWeapon } from "../../convex/cards/abilities/equipment";
+import {
+    forMirrodin,
+    jobSelect,
+    livingWeapon,
+} from "../../convex/cards/abilities/equipment";
 import { blockTrigger } from "../../convex/cards/abilities/triggers/blockTrigger";
 import { diedTrigger } from "../../convex/cards/abilities/triggers/diedTrigger";
 import { enteredTrigger } from "../../convex/cards/abilities/triggers/enteredTrigger";
@@ -404,16 +408,26 @@ describe("the factory path", () => {
 });
 
 describe("a keyword factory", () => {
-    // CR 702.92a — the keyword is the authored form: the refusal names it,
-    // not a missing row.
-    it("is refused as its keyword, not as a factory with no row", () => {
-        const set = factoryCandidates(
-            "livingWeapon",
-            ["id"],
-            livingWeapon({ id: "card-living-weapon" })
-        );
-        expect(set.ok ? "" : set.refusal.item).toBe("keyword livingWeapon");
-    });
+    // The keyword is the authored form: the refusal names it, not a missing
+    // row.
+    // CR 702.92a — Living weapon.
+    // CR 702.163a — For Mirrodin!.
+    // CR 702.182a — Job select.
+    it.each([
+        { factory: "livingWeapon", build: livingWeapon },
+        { factory: "forMirrodin", build: forMirrodin },
+        { factory: "jobSelect", build: jobSelect },
+    ])(
+        "refuses $factory as its keyword, not as a factory with no row",
+        ({ factory, build }) => {
+            const set = factoryCandidates(
+                factory,
+                ["id"],
+                build({ id: "card-keyword" })
+            );
+            expect(set.ok ? "" : set.refusal.item).toBe(`keyword ${factory}`);
+        }
+    );
 });
 
 describe("the event corpus", () => {
