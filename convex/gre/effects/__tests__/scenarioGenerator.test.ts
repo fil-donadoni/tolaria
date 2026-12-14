@@ -3004,7 +3004,11 @@ describe("$event object subjects — the object a trigger's firing event names (
                     op: "gainLife",
                     player: "controller",
                     amount: {
-                        count: { type: "Creature", controller: "controller" },
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: "Creature" },
+                        },
                     },
                 },
             ] as EffectOp[],
@@ -3484,7 +3488,7 @@ describe("a skipped Op no longer hides its siblings (issue #11077)", () => {
 });
 
 describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
-    it("skips a count over attacking creatures instead of predicting the seeded bank", () => {
+    it("skips a count over tapped creatures instead of predicting the seeded bank", () => {
         const plan = planSmokeTest([
             {
                 op: "gainLife",
@@ -3493,14 +3497,14 @@ describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
                     count: {
                         zone: "battlefield",
                         controller: "controller",
-                        filter: { type: "Creature", isAttacking: true },
+                        filter: { type: "Creature", tapped: true },
                     },
                 },
             },
         ]);
         expect(plan.kind).toBe("skip");
         if (plan.kind !== "skip") return;
-        expect(plan.reason).toMatch(/filters by isAttacking/);
+        expect(plan.reason).toMatch(/filters by tapped/);
     });
 
     it("still sizes a nontoken creature count — the filler is a nontoken card", () => {

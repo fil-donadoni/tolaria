@@ -1,12 +1,11 @@
 // "you may have it deal X damage to <target>, where X is …" — the optional
 // spelling of the source's own damage, counted over the
-// whole battlefield. The golden for Gempalm Incinerator is the
-// `GOLDEN_FIXTURES` row (`goldenFixtures.test.ts` compiles it whole); this
-// file pins the neighbours the rule must refuse.
+// whole battlefield. Gempalm Incinerator is the card the rule reads (its
+// whole compile is the `ready` row in `data/oracle-compiled.json`); this file
+// pins the count it lowers to and the neighbours the rule must refuse.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 
 function creatureWith(line: string) {
@@ -24,10 +23,17 @@ function creatureWith(line: string) {
 
 describe("have it deal damage", () => {
     it("lowers to a whole-board count behind an optional gate", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (f) => f.card.name === "Gempalm Incinerator"
-        )!;
-        const outcome = compileCard(fixture.card);
+        const outcome = compileCard(
+            oracleCard({
+                name: "Gempalm Incinerator",
+                manaCost: "{2}{R}",
+                typeLine: "Creature — Goblin",
+                oracleText:
+                    "Cycling {1}{R} ({1}{R}, Discard this card: Draw a card.)\nWhen you cycle this card, you may have it deal X damage to target creature, where X is the number of Goblins on the battlefield.",
+                power: "2",
+                toughness: "1",
+            })
+        );
         expect(outcome.state).not.toBe("unparsed");
         const ability = JSON.stringify(
             "definition" in outcome ? outcome.definition : {}
