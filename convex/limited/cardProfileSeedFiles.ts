@@ -129,7 +129,7 @@ export function buildArchetypeExportFile(
 
 /** A seed file as the text an export downloads and a promote writes back:
  *  4-space JSON with a trailing newline (the promote CLI then hands it to
- *  prettier, so the checked-in bytes match `format:check`). */
+ *  prettier, the form the seed files are committed in). */
 export function serializeSeedFile(seed: CardProfileSeedFile): string {
     return `${JSON.stringify(seed.file, null, 4)}\n`;
 }
