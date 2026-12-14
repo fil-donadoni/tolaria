@@ -281,8 +281,8 @@ describe("what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3,
     // would silently derive no column.
     it("every row declares both fields — neither is left out", () => {
         for (const row of CAPABILITY_REGISTRY) {
-            expect(Object.hasOwn(row, "magnitude"), row.id).toBe(true);
-            expect(Object.hasOwn(row, "bound"), row.id).toBe(true);
+            expect("magnitude" in row, row.id).toBe(true);
+            expect("bound" in row, row.id).toBe(true);
         }
     });
 
@@ -324,9 +324,9 @@ describe("what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3,
         const noMagnitude: CapabilityRow = { ...base, bound: null };
         // @ts-expect-error — a row must declare whether it is bounded
         const noBound: CapabilityRow = { ...base, magnitude: null };
+        // @ts-expect-error — a bounded row derives no magnitude column
         const boundedWithMagnitude: CapabilityRow = {
             ...base,
-            // @ts-expect-error — a bounded row derives no magnitude column
             magnitude: "mana-value",
             bound: { capability: "x", maxManaValue: 1 },
         };
