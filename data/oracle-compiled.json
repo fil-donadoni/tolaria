@@ -8,10 +8,10 @@
         "poolHash": "sha256:47be61302c92463292af751f10ff906d0fe092025b2353ebff604cbdd9227c23",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
-            "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261206220200.jsonl.gz",
-            "updatedAt": "2026-12-06T22:02:00.725+00:00",
+            "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261213220200.jsonl.gz",
+            "updatedAt": "2026-12-13T22:02:00.451+00:00",
             "cardCount": 35420,
-            "sha256": "ec122396ed3c0c4dc7ed534d53d769ecdfce1d7e4480811f3d6c9f90d0bc785d"
+            "sha256": "76834f025897e310b63ad1757234c4d9873e0b51adedbfebad294e064cf82fb8"
         }
     },
     "fragments": [
@@ -3115,7 +3115,7 @@
         {"key":"c88bd141e41f","text":"At the beginning of your first main phase, you may introduce the exiled card using an introduction you haven't used this game. If you do, put that card onto the battlefield. It gains haste. Exile that creature at the beginning of the next end step.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Introduce the exiled card using an introduction you haven't used this game"}},
         {"key":"61d69c6113ea","text":"At the beginning of your first main phase, you may sacrifice a creature. When you do, choose a nonland card name, then target player reveals their hand and discards all cards with that name.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"Choose a nonland card name, then target player reveals their hand and discards all cards with that name"}},
         {"key":"06f5935dc632","text":"At the beginning of your first main phase, you may tap five untapped artifacts and/or creatures you control. If you do, transform {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"five untapped artifacts and/or creatures you control"}},
-        {"key":"5938214e0beb","text":"At the beginning of your first upkeep, if \"The Ignoble Serpent\" is in your command zone, mill four cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your first upkeep"}},
+        {"key":"20c0704f3c17","text":"At the beginning of your first upkeep, if {self} is in your command zone, mill four cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your first upkeep"}},
         {"key":"1b3659dcef8f","text":"At the beginning of your next end step, you lose the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your next end step"}},
         {"key":"6695927d5bfa","text":"At the beginning of your next upkeep, pay one mana of each of the chosen colors. If you don't, you lose the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your next upkeep"}},
         {"key":"8d9a440c9804","text":"At the beginning of your precombat main phase, you may discard a card. If you do, seek a card with greater mana value and exile it. Until the end of your next turn, you may play the exiled card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your precombat main phase"}},
@@ -18052,8 +18052,8 @@
         {"key":"fac217f5f59d","text":"Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature you control enters this turn"}},
         {"key":"9747c4720a33","text":"Whenever a creature you control enters, attach this Equipment to that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"that creature"}},
         {"key":"1c48823d7808","text":"Whenever a creature you control enters, draw a card if its power is 3 or greater. Otherwise, put two +1/+1 counters on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Draw a card if its power is 3 or greater"}},
+        {"key":"2a063b191b4b","text":"Whenever a creature you control enters, if it emerged, draw two cards, then discard a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"If it emerged, draw two cards"}},
         {"key":"5317a0e0f60c","text":"Whenever a creature you control enters, if it has one or more oil counters on it, put an oil counter on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"it has one or more oil counters on it"}},
-        {"key":"4e278c66a3ce","text":"Whenever a creature you control enters, if it was cast for its emerge cost, draw two cards, then discard a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"If it was cast for its emerge cost, draw two cards"}},
         {"key":"702e6127785e","text":"Whenever a creature you control enters, if its power is greater than this creature's power or its toughness is greater than this creature's toughness, put a +1/+1 counter on this creature and investigate.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"its power is greater than this creature's power or its toughness is greater than this creature's toughness"}},
         {"key":"874d0e18222f","text":"Whenever a creature you control enters, if that creature is 1/1, put two +1/+1 counters on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that creature is 1/1"}},
         {"key":"c2001b557c8c","text":"Whenever a creature you control enters, if you cast it, destroy that creature, then create a 2/2 black Zombie Druid creature token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"If you cast it, destroy that creature"}},
@@ -58180,7 +58180,7 @@
 
         {"oracleId":"710f1f8a-e5f7-4889-9f12-2611f42d5c73","name":"Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["82d7b053704b"]},
 
-        {"oracleId":"71112e61-a9af-47a9-9798-5bace5b2886c","name":"The Noble Serpent","state":"unparsed","gaps":["3af9392c4c95","5938214e0beb"]},
+        {"oracleId":"71112e61-a9af-47a9-9798-5bace5b2886c","name":"The Noble Serpent","state":"unparsed","gaps":["20c0704f3c17","3af9392c4c95"]},
 
         {"oracleId":"7116da4a-96c1-4183-b123-29c6b70ef543","name":"Geist Trappers","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["fd5212203cba"]},
 
@@ -75750,7 +75750,7 @@
 
         {"oracleId":"b08d4381-1a75-4c59-9551-b3133f7495a3","name":"Spectral Sliver","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["d8f2da60dcd7"]},
 
-        {"oracleId":"b08dc5e4-04fc-48ae-a5f8-7d6cbad00a74","name":"\"Zekes, Acid Rock Fan\"","state":"unparsed","gaps":["4e278c66a3ce","8c3482dd1b37"]},
+        {"oracleId":"b08dc5e4-04fc-48ae-a5f8-7d6cbad00a74","name":"Xeketh, Revenist Faithful","state":"unparsed","gaps":["2a063b191b4b","8c3482dd1b37"]},
 
         {"oracleId":"b0907441-30fe-436a-b29c-585b57eabfc3","name":"Shaile, Dean of Radiance // Embrose, Dean of Shadow","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5d3082eb740d","8dc317a606c6"]},
 
