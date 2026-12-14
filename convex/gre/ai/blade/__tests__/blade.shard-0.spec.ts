@@ -1,5 +1,6 @@
 /**
- * Blade suite, shard 0 of 4 (issue #4482) — see `bladeShardRunner.helper.ts`.
+ * Blade suite, shard 0 of 12 (issue #4482, issue #12635) — see
+ * `bladeShardRunner.helper.ts`.
  */
 
 import { registerBladeShard } from "./bladeShardRunner.helper";

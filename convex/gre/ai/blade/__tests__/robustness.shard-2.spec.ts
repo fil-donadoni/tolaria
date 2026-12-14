@@ -1,5 +1,5 @@
 /**
- * Blade robustness audit, shard 2 of 4 (issue #4875) — see
+ * Blade robustness audit, shard 2 of 12 (issue #4875, issue #12635) — see
  * `robustnessShardRunner.helper.ts`.
  */
 

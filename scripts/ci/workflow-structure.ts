@@ -124,12 +124,19 @@
  *     code; the lane step must hold no token; the query must be the store's;
  *     and no self-hosted workflow may name the snapshot, because a lane that
  *     gates reads the pivot itself.
+ *   - `health-blade-split` — Scheduled Health runs the blade config under
+ *     vitest's `--shard` (cost-blind: the heavy shard files land on a few
+ *     runners), or no job asks `scripts/ci/health-blade-files.ts` for its
+ *     files by `${{ matrix.index }}`, or that job's matrix is not exactly
+ *     `index: 1..HEALTH_BLADE_JOBS`: a blade spec file would run in no job
+ *     or in two (issue #12635).
  */
 import { parse } from "yaml";
 import { passRunIssue } from "../lib/afk-dispatch";
 import { CONTAINED_SNAPSHOT_ENV } from "../lib/contained-tolerance";
 import { RUNNER_ROLES, type RunnerRole } from "../lib/github-runner";
 import { FAILED_LABEL, READY_LABEL, MANUAL_LABEL } from "../lib/land-labels";
+import { HEALTH_BLADE_JOBS } from "../lib/health-blade-split";
 import {
     HEALTH_CONTEXT,
     HISTORY_DEPTH,
@@ -177,6 +184,7 @@ export type RuleId =
     | "health-verdict-contained"
     | "pipeline-hosted"
     | "advisory-lane-token"
+    | "health-blade-split"
     | "local-action-unscanned"
     | "unparseable";
 
@@ -1226,6 +1234,7 @@ export function checkStructure(input: StructureInput): Violation[] {
     checkHealthVerdictContained(input.workflows, out);
     checkDraftLanesRegenerateDerived(input.workflows, out);
     checkAdvisoryLaneToken(input.workflows, out);
+    checkHealthBladeSplit(input.workflows, out);
     if (input.mergify) {
         checkMergify(input.mergify, out);
         checkAdvisoryLaneSkipsDrafts(input.workflows, out);
@@ -1440,6 +1449,70 @@ function checkDraftLanesRegenerateDerived(
             }
         }
     }
+}
+
+export const SCHEDULED_HEALTH_FILE = ".github/workflows/scheduled-health.yml";
+const BLADE_CONFIG_RUN = /--config[ =]vitest\.blade\.config\.ts/;
+const BLADE_FILES_CALL =
+    /scripts\/ci\/health-blade-files\.ts(?:\s+(\$\{\{[^}]*\}\}|[^\s)"]+))?/;
+const BY_MATRIX_INDEX = /^\$\{\{\s*matrix\.index\s*\}\}$/;
+
+/** Scheduled Health's blade files run each in exactly one job: split by
+ *  name, never by vitest's cost-blind `--shard`; see `health-blade-split`. */
+function checkHealthBladeSplit(
+    workflows: SourceFile[],
+    out: Violation[]
+): void {
+    const f = workflows.find((w) => w.path === SCHEDULED_HEALTH_FILE);
+    if (!f) return;
+    let doc: unknown;
+    try {
+        doc = parse(f.text);
+    } catch {
+        return; // reported by checkWorkflow
+    }
+    const fail = (job: string | null, message: string): void => {
+        out.push({ file: f.path, job, rule: "health-blade-split", message });
+    };
+    const want = Array.from({ length: HEALTH_BLADE_JOBS }, (_, i) => i + 1);
+    const jobs = isObj(doc) && isObj(doc.jobs) ? doc.jobs : {};
+    let splitters = 0;
+    for (const [id, job] of Object.entries(jobs)) {
+        if (!isObj(job)) continue;
+        const runs = asArray(job.steps)
+            .map(stepRun)
+            .filter((r): r is string => r !== null);
+        for (const line of runs.flatMap((r) => r.split("\n")))
+            if (BLADE_CONFIG_RUN.test(line) && /--shard\b/.test(line))
+                fail(
+                    id,
+                    "the blade config runs under `--shard`, which splits by file, not by cost: ask `scripts/ci/health-blade-files.ts` for the job's files"
+                );
+        const calls = runs.flatMap((r) =>
+            [...r.matchAll(new RegExp(BLADE_FILES_CALL, "g"))].map(
+                (m) => m[1] ?? ""
+            )
+        );
+        if (calls.length === 0) continue;
+        splitters++;
+        if (!calls.every((arg) => BY_MATRIX_INDEX.test(arg)))
+            fail(
+                id,
+                "`scripts/ci/health-blade-files.ts` must be given `${{ matrix.index }}`: a fixed job runs the same files on every runner"
+            );
+        const strategy = isObj(job.strategy) ? job.strategy : {};
+        const matrix = isObj(strategy.matrix) ? strategy.matrix : {};
+        if (JSON.stringify(matrix.index) !== JSON.stringify(want))
+            fail(
+                id,
+                `the blade job's matrix must be \`index: [${want.join(", ")}]\` (HEALTH_BLADE_JOBS = ${HEALTH_BLADE_JOBS}): a missing index runs its files nowhere, an extra one runs a split that does not exist`
+            );
+    }
+    if (splitters !== 1)
+        fail(
+            null,
+            `${splitters} jobs ask \`scripts/ci/health-blade-files.ts\` for their blade files; exactly one must, or each blade spec file runs in no job or in two`
+        );
 }
 
 export function formatViolation(v: Violation): string {

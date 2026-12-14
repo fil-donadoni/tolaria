@@ -21,6 +21,9 @@ import {
 } from "../shard";
 import { entrySearchIterations } from "./robustnessShardRunner.helper";
 
+const shardIndex = (file: string) =>
+    Number(/-(\d+)\.spec\.ts$/.exec(file)?.[1]);
+
 describe("blade shard partition (issue #4482)", () => {
     for (const tier of ["must", "stretch"] as const) {
         it(`${tier} tier: every entry runs in exactly one shard`, () => {
@@ -76,7 +79,8 @@ describe("blade shard partition (issue #4482)", () => {
                 .filter((f) =>
                     new RegExp(`^${prefix}\\.shard-\\d+\\.spec\\.ts$`).test(f)
                 )
-                .sort();
+                // By index, not by name: `shard-10` sorts before `shard-2`.
+                .sort((a, b) => shardIndex(a) - shardIndex(b));
             expect(files).toEqual(
                 Array.from(
                     { length: BLADE_SHARDS },
