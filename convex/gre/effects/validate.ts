@@ -4096,7 +4096,7 @@ function isPredicate(value: unknown): boolean {
         keys.includes("filter")
     ) {
         // `excludeSource` reads the snapshot's id against the resolving
-        // source ("another Desert", CR 201.5) — meaningful on this form.
+        // source ("another Desert") — meaningful on this form.
         return (
             isBareRef(obj.boundMatchesFilter) &&
             isCardFilter(obj.filter, { allowExcludeSource: true })

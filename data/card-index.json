@@ -4876,6 +4876,14 @@
         "firstPrintSet": "atq"
     },
     {
+        "name": "Arid Archway",
+        "scryfallId": "3f8c8fa2-12ab-4f6a-9f7a-2bc69e9ba024",
+        "oracleId": "3be3d7e6-7860-438a-b8c8-ef154c18c163",
+        "firstSet": "otj",
+        "firstPrintId": "3f8c8fa2-12ab-4f6a-9f7a-2bc69e9ba024",
+        "firstPrintSet": "otj"
+    },
+    {
         "name": "Arid Mesa",
         "scryfallId": "16c8d2fa-54a7-46e8-980c-905258497c90",
         "oracleId": "c5acf2a5-40f4-433d-a74d-1cb56c521464",

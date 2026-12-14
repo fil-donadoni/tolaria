@@ -106,7 +106,7 @@ export const lavaspurBoots = defineCard(() => ({
 // "another") then a `moveZone` to hand, the Sunken Hope template
 // (`pls/blue.cards.ts`). "If another Desert was returned this way" is a CR
 // 608.2h last-known question asked of the picked snapshot (`boundMatchesFilter`,
-// Minsc & Boo), with `excludeSource` for "another" (CR 201.5): returning the
+// Minsc & Boo), with `excludeSource` for "another": returning the
 // Archway itself never surveils. Surveil is `scryReorder` to the graveyard
 // (CR 701.25, the surveil-land cycle's shape).
 // hand-tail: When this land enters, return a land you control to its owner's hand. If another Desert was returned this way, surveil 1. (#11574)

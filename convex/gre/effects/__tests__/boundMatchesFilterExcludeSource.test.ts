@@ -1,5 +1,5 @@
 // `boundMatchesFilter` + `excludeSource` — "another" on a CR 608.2h snapshot
-// (CR 201.5): the picked object's snapshot is dropped when it IS the resolving
+//: the picked object's snapshot is dropped when it IS the resolving
 // ability's own source. Nothing here names the card that needed it.
 
 import { describe, it, expect } from "vitest";
@@ -102,7 +102,7 @@ function run(pick: string): number {
     return state.players[0]!.life;
 }
 
-describe("boundMatchesFilter excludeSource (CR 201.5, CR 608.2h)", () => {
+describe("boundMatchesFilter excludeSource (CR 608.2h)", () => {
     it("the script validates", () => {
         expect(
             validateEffectScript({
