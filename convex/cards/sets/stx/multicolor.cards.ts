@@ -2,7 +2,6 @@
 // registry's `import * as stx from "./sets/stx/index.cards"` re-exports this module.
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 import { defineCard, type SpellContext } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Expressive Iteration — {U}{R} Sorcery. "Look at the top three cards of your
 // library. Put one of them into your hand, put one of them on the bottom of
@@ -98,18 +97,21 @@ export const witherbloomApprentice = defineCard(() => ({
     subtypes: ["Human", "Druid"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "witherbloom-apprentice-magecraft",
             oracleText:
                 "Magecraft — Whenever you cast or copy an instant or sorcery spell, each opponent loses 1 life and you gain 1 life.",
-            scope: "you",
-            alsoOnCopy: true,
-            filter: { types: ["Instant", "Sorcery"] },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                alsoOnCopy: true,
+                filter: { types: ["Instant", "Sorcery"] },
+            },
             effects: [
                 { op: "loseLife", player: "opponent", amount: 1 },
                 { op: "gainLife", player: "controller", amount: 1 },
             ],
-        }),
+        },
     ],
 }));

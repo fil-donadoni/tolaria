@@ -4,8 +4,6 @@
 
 import { defineCard, hasMetalcraft } from "../../types";
 import { makeDualLand } from "../../abilities";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // The SOM "fast land" cycle — see `makeDualLand`'s `fastLand` flag in
 // `convex/cards/abilities/index.ts` for the shared conditional-tapped shape.
@@ -149,12 +147,12 @@ export const myrBattlesphere = defineCard(() => ({
     subtypes: ["Myr", "Construct"],
     power: 4,
     toughness: 7,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "myr-battlesphere-etb-myr",
             oracleText:
                 "When this creature enters, create four 1/1 colorless Myr artifact creature tokens.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -169,12 +167,12 @@ export const myrBattlesphere = defineCard(() => ({
                     count: 4,
                 },
             ],
-        }),
-        attacksTrigger({
+        },
+        {
             id: "myr-battlesphere-attack-tap-myr",
             oracleText:
                 "Whenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -210,6 +208,6 @@ export const myrBattlesphere = defineCard(() => ({
                     to: { attackTargetOf: { ref: "$source" } },
                 },
             ],
-        }),
+        },
     ],
 }));

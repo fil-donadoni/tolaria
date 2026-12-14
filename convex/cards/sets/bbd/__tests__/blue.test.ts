@@ -9,7 +9,10 @@ import {
     makeState,
 } from "../../../__tests__/setup.helper";
 import { resolveTopOfStack } from "../../../../gre/state";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyMayPaySubmit,
+    applyPendingChoiceSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
 import { getDefinition } from "../../../index";
 
 const spellseeker = getDefinition("74b4c336-5d4c-4bc5-b82a-35084a6ad808");
@@ -82,6 +85,8 @@ describe("Spellseeker (CR 603.6a ETB / 701.23 / 400.7 / 701.24, issue #677)", ()
             targets: [],
         });
         expect(resolveTopOfStack(state)).toBeNull();
+        // "You may search": yes, then the search itself.
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
         const head = state.pendingChoices![0];
         // Only the cheap instant matches: the expensive sorcery fails the
         // mana-value ceiling, the Bear fails the type filter.

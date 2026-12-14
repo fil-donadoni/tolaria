@@ -1,7 +1,6 @@
 // mh2 — white cards (ADR 0043 colour split).
 import { defineCard, PERMANENT_TYPES, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
 
 // Prismatic Ending — {X}{W} Sorcery (MH2 uncommon). "Converge — Exile target
 // nonland permanent if its mana value is less than or equal to the number of
@@ -44,7 +43,7 @@ export const prismaticEnding = defineCard(() => ({
 // other target creature. That creature's controller gains life equal to its
 // power. Evoke—Exile a white card from your hand." CR 702.74 Evoke: the alt
 // cast is a pure HAND leg (`evoke`, reusing `AlternativeCost`'s `handCost`
-// shape — no new plumbing), and the sacrifice-on-ETB half is `evokeTrigger`
+// shape — no new plumbing), and the sacrifice-on-ETB half is `evokeTriggerDescriptor`
 // (convex/cards/abilities/evoke.ts).
 //
 // TARGETING (CR 603.3d, issue #1193): "exile up to one OTHER target creature"
@@ -79,12 +78,12 @@ export const solitude = defineCard(() => ({
             requirements: [{ filter: { color: "W" }, count: 1 }],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "solitude-etb",
             oracleText:
                 "When this creature enters, exile up to one other target creature. That creature's controller gains life equal to its power.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d — "up to one OTHER target creature": a real target
             // chosen when the trigger is put on the stack (see module comment).
             // `excludeSource` drops Solitude herself ("other"); `count 0..1` =
@@ -102,8 +101,8 @@ export const solitude = defineCard(() => ({
                 ctx.exile(target);
                 ctx.gainLife(controllerId, Math.max(0, power));
             },
-        }),
-        evokeTrigger("Solitude"),
+        },
+        evokeTriggerDescriptor("Solitude"),
     ],
 }));
 
@@ -131,12 +130,12 @@ export const sanctifierEnVec = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["protection from black", "protection from red"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "sanctifier-en-vec-etb",
             oracleText:
                 "When this creature enters, exile all cards that are black or red from all graveyards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "moveZone",
@@ -153,7 +152,7 @@ export const sanctifierEnVec = defineCard(() => ({
                     to: "exile",
                 },
             ],
-        }),
+        },
     ],
     replacementEffects: [
         {

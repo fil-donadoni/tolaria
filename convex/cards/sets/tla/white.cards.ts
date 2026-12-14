@@ -5,9 +5,6 @@
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import type { EffectTokenSpec, SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { waterbendCost } from "../../abilities/waterbend";
 
 // Aang's Iceberg — {2}{W} Enchantment (Vintage Cube FREE: ETB/dies/attack
@@ -29,11 +26,6 @@ import { waterbendCost } from "../../abilities/waterbend";
 //
 // "Waterbend {3}" is `waterbendCost` (CR 701.67a). Scry composes shipped
 // primitives, no dedicated Op (precedent: Preordain, m11/blue.cards.ts).
-const aangsIcebergHoldsSomething = (
-    _event: unknown,
-    self: { id: string },
-    state?: { exileHeld?: ReadonlyArray<{ sourceId: string }> }
-): boolean => !!state?.exileHeld?.some((b) => b.sourceId === self.id);
 
 const AANGS_ICEBERG_ID = "720fbd87-b1c1-4b3b-97a1-46b943b115e3";
 
@@ -46,12 +38,12 @@ export const aangsIceberg = defineCard(() => ({
     manaCost: { X: 2, W: 1 },
     types: ["Enchantment"],
     staticAbilities: ["flash"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "aangs-iceberg-exile",
             oracleText:
                 "When this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d — "up to one OTHER target nonland permanent": a real
             // target chosen when the trigger is put on the stack (not a
             // resolution-time choice), so it is subject to hexproof /
@@ -68,21 +60,23 @@ export const aangsIceberg = defineCard(() => ({
             },
             // CR 701.13 / ADR 0028 — host-only exile ("up to one": if no target
             // is chosen, `{ target: 0 }` resolves to nothing and the Op no-ops,
-            // CR 608.2b), keyed to `$source`; the paired leftTrigger returns it.
+            // CR 608.2b), keyed to `$source`; the paired leave trigger returns it.
             // Op defaults includeAttachments/returnTapped false (host-only).
             effects: [{ op: "exileWithAttachments", target: { target: 0 } }],
-        }),
-        leftTrigger({
+        },
+        {
             id: "aangs-iceberg-return",
             oracleText:
                 "When this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
-            scope: "self",
-            condition: aangsIcebergHoldsSomething,
+            head: { kind: "left", scope: "self" },
+            // CR 610.3 — the return exists only if the exile did: gated on a
+            // bundle held under this source, checked once at the departure.
+            condition: { kind: "holds-exile-bundle" },
             // CR 603.7a / ADR 0028 — return the bundle keyed to `$source`. The
             // Op needs only `ctx.sourceInstanceId` (which `effects[]` provides),
-            // NOT the leaving object's LKI, so it migrates cleanly.
+            // NOT the leaving object's LKI.
             effects: [{ op: "returnExiledForSource" }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -177,12 +171,12 @@ export const appaSteadfastGuardian = defineCard(() => ({
     power: 3,
     toughness: 4,
     staticAbilities: ["flash", "flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "appa-steadfast-guardian-airbend",
             oracleText:
                 "When Appa enters, airbend any number of other target nonland permanents you control.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 count: { min: 0 },
@@ -197,13 +191,17 @@ export const appaSteadfastGuardian = defineCard(() => ({
                     effects: [{ op: "airbend", target: { ref: "$each" } }],
                 },
             ],
-        }),
-        spellCastTrigger({
+        },
+        {
             id: "appa-steadfast-guardian-ally",
             oracleText:
                 "Whenever you cast a spell from exile, create a 1/1 white Ally creature token.",
-            scope: "you",
-            condition: (event) => event.spellCastFromZone === "exile",
+            // CR 601.2a — the zone the spell was cast from, a fact of the cast.
+            head: { kind: "spell-cast", scope: "you" },
+            // compiler-gap: cast a spell from exile (#12741)
+            narrow: (event) =>
+                event.type === "SPELL_CAST" &&
+                event.spellCastFromZone === "exile",
             effects: [
                 {
                     op: "createToken",
@@ -212,6 +210,6 @@ export const appaSteadfastGuardian = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));

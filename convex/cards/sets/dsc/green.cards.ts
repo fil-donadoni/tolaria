@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Ursine Monstrosity — {2}{G} Creature — Bear Mutant, 3/3, trample (CR
 // 702.19a). One beginning-of-combat trigger (CR 507), four Ops in Oracle
@@ -35,13 +34,16 @@ export const ursineMonstrosity = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ursine-monstrosity-combat",
             oracleText:
                 "At the beginning of combat on your turn, mill a card and choose an opponent at random. This creature attacks that player this combat if able. Until end of turn, this creature gains indestructible and gets +1/+1 for each card type among cards in your graveyard.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             effects: [
                 { op: "mill", player: "controller", count: 1 },
                 {
@@ -77,6 +79,6 @@ export const ursineMonstrosity = defineCard(() => ({
                     duration: { phase: "end-of-turn" },
                 },
             ],
-        }),
+        },
     ],
 }));

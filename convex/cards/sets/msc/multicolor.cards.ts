@@ -3,8 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Okoye, Mighty and Adored — {2}{G}{W} Legendary Creature — Human Warrior
 // Hero, 3/3 (Vintage Cube, issue #7243).
@@ -32,19 +30,22 @@ export const okoyeMightyAndAdored = defineCard(() => ({
     subtypes: ["Human", "Warrior", "Hero"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "okoye-mighty-and-adored-monarch",
             oracleText: "When Okoye enters, you become the monarch.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "becomeMonarch" }],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "okoye-mighty-and-adored-combat",
             oracleText:
                 "At the beginning of combat on your turn, put a +1/+1 counter on target creature. Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             targetRequirement: { type: "Creature", count: 1 },
             effects: [
                 {
@@ -77,6 +78,6 @@ export const okoyeMightyAndAdored = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

@@ -3,9 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
+import { defineCard } from "../../types";
 
 // Badgermole Cub (issue #1317, closes #917's Earthbend/mana-doubling stub).
 // Oracle (Scryfall, tla #167): "When this creature enters, earthbend 1.
@@ -81,12 +79,13 @@ export const badgermoleCub = defineCard(() => ({
     subtypes: ["Badger", "Mole"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+
+    triggerDescriptors: [
+        {
             id: "badgermole-cub-earthbend",
             oracleText:
                 "When this creature enters, earthbend 1. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: { type: "Land", count: 1, controller: "you" },
             effects: [
                 {
@@ -130,25 +129,20 @@ export const badgermoleCub = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        tappedTrigger({
+        },
+        {
             id: "badgermole-cub-mana-doubler",
             oracleText:
                 "Whenever you tap a creature for mana, add an additional {G}.",
-            scope: "yours",
-            filter: { types: "Creature" },
-            forMana: true,
-            manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
-            // CR 605.4 — teach the predictive potential-mana models
-            // (castability gate + auto-tap solver) that any creature the
-            // controller taps for mana yields an extra {G}.
-            manaBonusForPotential: {
-                appliesTo: { filter: { types: "Creature" } },
-                amount: { kind: "fixed", mana: { G: 1 } },
+            // CR 605.1b / 605.4 — a lone addMana body: a mana ability that
+            // resolves without the stack, its {G} declared to the predictive
+            // potential-mana models (castability gate + auto-tap solver).
+            head: {
+                kind: "tapped-for-mana",
+                scope: "yours",
+                filter: { types: "Creature" },
             },
-            resolve: (ctx: SpellContext) => {
-                ctx.addMana({ G: 1 });
-            },
-        }),
+            effects: [{ op: "addMana", mana: { G: 1 } }],
+        },
     ],
 }));

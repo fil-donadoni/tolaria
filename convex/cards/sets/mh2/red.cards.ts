@@ -6,10 +6,8 @@ import {
     DELIRIUM_CARD_TYPES,
     EFFECT_AFFECTS_SELF,
 } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
-import { dashTrigger } from "../../abilities/dash";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
+import { dashTriggerDescriptor } from "../../abilities/dash";
 import { TREASURE_TOKEN } from "../../sharedTokens";
 
 // Mine Collapse — {3}{R} Instant. "If it's your turn, you may sacrifice a
@@ -53,7 +51,7 @@ export const mineCollapse = defineCard(() => ({
 // choose among any number of target creatures and/or planeswalkers. Evoke—Exile
 // a red card from your hand." The Evoke halves ship as engine infra (#900):
 // the alt cast is a pure HAND leg (`evoke`, reusing `AlternativeCost.handCost`)
-// and the sacrifice-on-ETB half is `evokeTrigger` (convex/cards/abilities/
+// and the sacrifice-on-ETB half is `evokeTriggerDescriptor` (convex/cards/abilities/
 // evoke.ts) — Solitude/Grief precedent.
 //
 // The ETB is the first TARGETED triggered ability with divide-as-you-choose
@@ -87,12 +85,12 @@ export const fury = defineCard(() => ({
             requirements: [{ filter: { color: "R" }, count: 1 }],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "fury-etb",
             oracleText:
                 "When this creature enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 601.2d/120.4 — divide-as-you-choose: 1–4 targets (each gets
             // ≥1, so at most 4 targets share the 4 total), any mix of creatures
             // and planeswalkers on either battlefield.
@@ -102,8 +100,8 @@ export const fury = defineCard(() => ({
                 divideAsChosen: { total: 4 },
             },
             effects: [{ op: "dealDamageDividedAsChosen", total: 4 }],
-        }),
-        evokeTrigger("Fury"),
+        },
+        evokeTriggerDescriptor("Fury"),
     ],
 }));
 
@@ -159,7 +157,7 @@ export const unholyHeat = defineCard(() => ({
 // `grantCastFromExile(..., "this-turn")`, sourced from the DAMAGED player's
 // library rather than the caster's own. Dash is the SAME
 // factory-composed shape as Death-Greeter's Champion (moc/red.cards.ts):
-// `CardDefinition.dash` + `dashTrigger(name)`.
+// `CardDefinition.dash` + `dashTriggerDescriptor(name)`.
 export const ragavanNimblePilferer = defineCard(() => ({
     id: "a9738cda-adb1-47fb-9f4c-ecd930228c4d", // MH2 138
     name: "Ragavan, Nimble Pilferer",
@@ -173,53 +171,46 @@ export const ragavanNimblePilferer = defineCard(() => ({
     power: 2,
     toughness: 1,
     dash: { id: "dash", description: "Dash {1}{R}", mana: { X: 1, R: 1 } },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...damageDealtTrigger({
-                id: "ragavan-combat-damage",
-                oracleText:
-                    "Whenever Ragavan, Nimble Pilferer deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.",
-                source: "self",
-                target: { kind: "player", player: { relation: "any" } },
-                isCombat: true,
-                resolve: (ctx, _event, damage) => {
-                    if (damage.target.type !== "player") return;
-                    const damagedPlayerId = damage.target.id;
-                    // CR 707.2 — the shared Treasure token spec (art + sac-for-
-                    // mana ability already wired).
-                    ctx.createToken(TREASURE_TOKEN, ctx.controller);
-                    const top = ctx.peekLibraryTop(damagedPlayerId, 1);
-                    if (top.length === 0) return; // empty library
-                    const cardId = top[0];
-                    // CR 406.3 — exiled FACE UP, in the DAMAGED player's own
-                    // exile (CR 400.7): the oracle text says nothing about a
-                    // face-down exile, so both players — the card's own owner
-                    // included — may examine it (issue #3001). Headliner
-                    // Scarlett is the contrasting card: its oracle DOES say
-                    // "face down", so it keeps `exileFaceDown`.
-                    ctx.moveCardById(
-                        damagedPlayerId,
-                        cardId,
-                        "library",
-                        "exile"
-                    );
-                    // Cross-player grant (Robber of the Rich shape): the card
-                    // stays owned by (and exiled in) the DAMAGED player's zone
-                    // (CR 400.7), but the ATTACKING player (Ragavan's
-                    // controller) is granted cast permission "until end of
-                    // turn". CR 305.9 (issue #1689) — oracle says "you may
-                    // CAST that card" (not "play"): `includesLand` is
-                    // deliberately omitted (defaults false) — an exiled LAND
-                    // under this grant is simply unusable, never a legal
-                    // land drop (the reported bug this issue closes).
-                    ctx.grantCastFromExile(
-                        cardId,
-                        ctx.controller,
-                        damagedPlayerId,
-                        "this-turn"
-                    );
-                },
-            }),
+            id: "ragavan-combat-damage",
+            oracleText:
+                "Whenever Ragavan, Nimble Pilferer deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.",
+            // CR 510.2 — combat damage dealt by this creature to a player.
+            head: { kind: "combat-damage-to-player" },
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                if (event.target.type !== "player") return;
+                const damagedPlayerId = event.target.id;
+                // CR 707.2 — the shared Treasure token spec (art + sac-for-
+                // mana ability already wired).
+                ctx.createToken(TREASURE_TOKEN, ctx.controller);
+                const top = ctx.peekLibraryTop(damagedPlayerId, 1);
+                if (top.length === 0) return; // empty library
+                const cardId = top[0];
+                // CR 406.3 — exiled FACE UP, in the DAMAGED player's own
+                // exile (CR 400.7): the oracle text says nothing about a
+                // face-down exile, so both players — the card's own owner
+                // included — may examine it (issue #3001). Headliner
+                // Scarlett is the contrasting card: its oracle DOES say
+                // "face down", so it keeps `exileFaceDown`.
+                ctx.moveCardById(damagedPlayerId, cardId, "library", "exile");
+                // Cross-player grant (Robber of the Rich shape): the card
+                // stays owned by (and exiled in) the DAMAGED player's zone
+                // (CR 400.7), but the ATTACKING player (Ragavan's
+                // controller) is granted cast permission "until end of
+                // turn". CR 305.9 (issue #1689) — oracle says "you may
+                // CAST that card" (not "play"): `includesLand` is
+                // deliberately omitted (defaults false) — an exiled LAND
+                // under this grant is simply unusable, never a legal
+                // land drop (the reported bug this issue closes).
+                ctx.grantCastFromExile(
+                    cardId,
+                    ctx.controller,
+                    damagedPlayerId,
+                    "this-turn"
+                );
+            },
             // aiEffects (PRD #1423, issue #1431/#1519) — this ability is a
             // bare `resolve()` closure (a cross-player impulse-draw + a
             // Treasure token; no Op skin exists for the cross-player exile
@@ -250,7 +241,7 @@ export const ragavanNimblePilferer = defineCard(() => ({
                 },
             ],
         },
-        dashTrigger("Ragavan, Nimble Pilferer"),
+        dashTriggerDescriptor("Ragavan, Nimble Pilferer"),
     ],
 }));
 
@@ -302,18 +293,18 @@ export const dragonsRageChanneler = defineCard(() => ({
     subtypes: ["Human", "Shaman"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "dragons-rage-channeler-surveil",
             oracleText: "Whenever you cast a noncreature spell, surveil 1.",
-            event: "SPELL_CAST",
             // CR 603.2 — fires when the source's controller casts a spell that
             // is NOT a creature (the Displacer Kitten / Third Path Iconoclast
             // shape, `clb/blue.cards.ts`).
-            matches: (event, self) =>
-                event.type === "SPELL_CAST" &&
-                event.casterId === self.controllerId &&
-                !event.spellTypes.includes("Creature"),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: ["Creature"] },
+            },
             effects: [
                 {
                     op: "scryReorder",
@@ -416,12 +407,12 @@ export const obsidianCharmaw = defineCard(() => ({
             producible: "C",
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "obsidian-charmaw-etb",
             oracleText:
                 "When this creature enters, destroy target nonbasic land an opponent controls.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "Land",
                 count: 1,
@@ -429,7 +420,7 @@ export const obsidianCharmaw = defineCard(() => ({
                 excludeSupertypes: "Basic",
             },
             effects: [{ op: "destroy", target: { target: 0 } }],
-        }),
+        },
     ],
 }));
 

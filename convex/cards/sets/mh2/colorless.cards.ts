@@ -5,7 +5,7 @@
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import type { SpellContext } from "../../types";
 import { constructArtifactsYouControlToken } from "../../sharedTokens";
-import { equipAbility, livingWeapon } from "../../abilities/equipment";
+import { equipAbility } from "../../abilities/equipment";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 import { MODULAR_TRIGGER_ID } from "../../abilities/modular";
 
@@ -228,10 +228,10 @@ export const urzasSaga = defineCard(() => ({
 // Kaldra Compleat (issue #1340, parent PRD #620; closes the #679 Living
 // Weapon stub) — Living weapon on the biggest possible statline.
 //
-//  - Living weapon (CR 702.92a) — the shared `livingWeapon()` self-ETB
-//    trigger (createToken Germ + `attach`, ADR 0065). The Germ arrives as a
-//    0/0 and is immediately a 5/5 indestructible first-striker, which is the
-//    whole point of the card.
+//  - Living weapon (CR 702.92a) — the bare keyword, expanded into the
+//    shared self-ETB trigger (createToken Germ + `attach`, ADR 0065). The
+//    Germ arrives as a 0/0 and is immediately a 5/5 indestructible
+//    first-striker, which is the whole point of the card.
 //  - "Indestructible" on the line by itself is the EQUIPMENT's own printed
 //    keyword (CR 702.12), not a grant — hence `staticAbilities`, separate
 //    from the `keyword-grant` that hands indestructible to the host.
@@ -256,7 +256,9 @@ export const kaldraCompleat = defineCard(() => ({
     types: ["Artifact"],
     supertypes: ["Legendary"],
     subtypes: ["Equipment"],
-    staticAbilities: ["indestructible"],
+    // CR 702.92a — the bare keyword: `expandEquipmentAttachTokens` builds
+    // its Germ trigger at the `getDefinition` seam.
+    staticAbilities: ["living weapon", "indestructible"],
     staticEffects: [
         {
             kind: "pt-buff",
@@ -307,7 +309,6 @@ export const kaldraCompleat = defineCard(() => ({
             ],
         }),
     ],
-    triggeredAbilities: [livingWeapon({ id: "kaldra-compleat-living-weapon" })],
     activatedAbilities: [
         equipAbility({
             id: "kaldra-compleat-equip",
@@ -336,6 +337,9 @@ export const nettlecyst = defineCard(() => ({
     manaCost: { generic: 3 },
     types: ["Artifact"],
     subtypes: ["Equipment"],
+    // CR 702.92a — the bare keyword: `expandEquipmentAttachTokens` builds
+    // its Germ trigger at the `getDefinition` seam.
+    staticAbilities: ["living weapon"],
     staticEffects: [
         {
             kind: "pt-buff",
@@ -353,7 +357,6 @@ export const nettlecyst = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [livingWeapon({ id: "nettlecyst-living-weapon" })],
     activatedAbilities: [
         equipAbility({
             id: "nettlecyst-equip",

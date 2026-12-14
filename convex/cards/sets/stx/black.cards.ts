@@ -1,6 +1,5 @@
 // stx — black cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { PEST_TOKEN } from "../../sharedTokens";
 
 // Sedgemoor Witch — {2}{B} Creature — Human Warlock, 3/2. Menace and
@@ -19,14 +18,17 @@ export const sedgemoorWitch = defineCard(() => ({
     power: 3,
     toughness: 2,
     staticAbilities: ["menace", "ward—pay 3 life"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "sedgemoor-witch-magecraft",
             oracleText:
                 'Magecraft — Whenever you cast or copy an instant or sorcery spell, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."',
-            scope: "you",
-            alsoOnCopy: true,
-            filter: { types: ["Instant", "Sorcery"] },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                alsoOnCopy: true,
+                filter: { types: ["Instant", "Sorcery"] },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -34,6 +36,6 @@ export const sedgemoorWitch = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));

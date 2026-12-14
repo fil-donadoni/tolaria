@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Batroc the Leaper — {1}{R} Legendary Creature — Human Villain, 2/2 (Vintage
 // Cube, issue #7226). "Multikicker {2}\nBatroc enters with a +1/+1 counter on
@@ -44,12 +43,12 @@ export const batrocTheLeaper = defineCard(() => ({
     entersWith: {
         counters: [{ type: "+1/+1", count: "kicker" }],
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "batroc-the-leaper-etb",
             oracleText:
                 "When Batroc enters, he deals damage equal to his power to each of up to X targets, where X is the number of times he was kicked.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "any",
                 count: { min: 0, max: { kickerCount: true } },
@@ -67,6 +66,6 @@ export const batrocTheLeaper = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
