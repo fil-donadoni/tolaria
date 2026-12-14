@@ -482,7 +482,7 @@ export const spittingSlug = defineCard(() => ({
             oracleText:
                 "Whenever this creature blocks or becomes blocked, you may pay {1}{G}. If you do, this creature gains first strike until end of turn. Otherwise, each creature blocking or blocked by this creature gains first strike until end of turn.",
             head: { kind: "blocks-or-becomes-blocked", perPair: true },
-            // NOT DSL-migratable (ADR 0045): reads trigger-event fields
+            // protocol card: reads trigger-event fields
             // (event.attackerId / blockerId) to compute the paired combat
             // creature, then grants first strike to self OR that runtime-
             // computed creature depending on the may-pay outcome — no DSL
