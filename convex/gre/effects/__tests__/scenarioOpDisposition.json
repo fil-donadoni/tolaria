@@ -168,10 +168,7 @@
         "code": "suspends-for-input",
         "reason": "Op \"hideaway\" suspends for a look-distribute pick and exiles face down — covered by the Op's interpreter tests"
     },
-    "if": {
-        "code": "runtime-branch",
-        "reason": "construct \"if\" branches on a runtime predicate — covered by the construct's interpreter tests"
-    },
+    "if": "runs",
     "libraryLook": "runs",
     "lockDamage": "runs",
     "lookDistribute": {

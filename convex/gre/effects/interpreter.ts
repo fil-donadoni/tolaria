@@ -690,6 +690,13 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
     if ("boundMatchesFilter" in pred) {
         const snap = resolvePicks(ctx, pred.boundMatchesFilter);
         if (!snap) return false;
+        // "another Desert": `excludeSource` drops the snapshot of
+        // the resolving ability's own source, compared by snapshot id.
+        if (
+            pred.filter.excludeSource === true &&
+            snap[SNAP_ID] === ctx.sourceInstanceId
+        )
+            return false;
         return matchesCardFilter(
             ctx,
             {

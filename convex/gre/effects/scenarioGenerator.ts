@@ -11141,6 +11141,27 @@ function planWith(
         ]);
     }
 
+    // CR 608.2h — an `if` gated on a picked object's last-known snapshot
+    // matching a filter that excludes the source ("another Desert was returned
+    // this way") reads a binding only the player's own choice fills, and the
+    // canned run answers that choice without knowing which object it names.
+    // The predicate's own interpreter test owns the outcome.
+    const sourceExcludingGate = [...authored, ...nestedOps(authored)].find(
+        (op) =>
+            op.op === "if" &&
+            "boundMatchesFilter" in op.predicate &&
+            op.predicate.filter.excludeSource === true
+    );
+    if (sourceExcludingGate !== undefined) {
+        return skipPlan([
+            {
+                code: "op-own-tests",
+                reason: `Op "if" gates on a picked object's snapshot excluding the source (CR 608.2h) — covered by the predicate's interpreter test`,
+                op: sourceExcludingGate,
+            },
+        ]);
+    }
+
     // The Ops analysed and asserted: the authored script with every
     // "if you do" gate over a source sacrifice replaced by its body.
     const sacrificed = soleSourceSacrifice(authored);
