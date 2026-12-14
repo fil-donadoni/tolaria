@@ -577,6 +577,57 @@ const CASCADE_HIT_BINDING = "$cascadeHit";
  *  a hit must be readable back rather than re-derived. */
 const CASCADE_NO_HIT = "#none";
 
+/** The `cascade` Op's walk records, each suffixed with its checkpointed Op
+ *  position: the exiled ids, and the hit (an id, or `CASCADE_NO_HIT`). */
+const CASCADE_EXILED_KEY = "#cascadeExiled:";
+const CASCADE_HIT_KEY = "#cascadeHit:";
+/** The single-card resolve-time cast's offer (`option-pick`: "cast",
+ *  "decline" or an announced face id). */
+const CAST_DURING_RESOLUTION_OFFER_ID = "cdr:decide";
+/** The `draw` Op's per-card progress marker, `#draw:<pos>:<i>`: `["done"]`, or
+ *  `["done", <id>]` naming the card the draw made a miracle candidate. */
+const DRAW_DONE_KEY = "#draw:";
+
+/**
+ * CR 608.2 — the answers the INTERPRETER writes into a resolving item's
+ * `collectedChoices` under keys no Effect Script declares: no binding
+ * declaration types them, so a lowering that classifies an answer by its
+ * declaring Op has nothing to read for these. The writer states the shape
+ * here, beside the code that writes it, so a lowering never guesses it from a
+ * value: `slots[i]` reads slot `i` — `scalar` (a marker, an option id) or
+ * `object` (an instance id) — and the LAST entry reads every slot past the
+ * list. A key this table does not match has no layout, and a lowering refuses
+ * it by name. Each row is a key a resolution is SUSPENDED with: a cascade
+ * stopped on its free-cast offer or past it on the cast card's announcement,
+ * a choice raised after a draw in the same script.
+ */
+export const INTERNAL_ANSWER_KEYS: readonly {
+    /** Matches the key's choice id (the part after `${step}:`). */
+    pattern: RegExp;
+    slots: readonly ("scalar" | "object")[];
+}[] = [
+    { pattern: positionalKey(CASCADE_EXILED_KEY), slots: ["object"] },
+    { pattern: positionalKey(CASCADE_HIT_KEY), slots: ["object"] },
+    { pattern: exactKey(CASCADE_HIT_BINDING), slots: ["object"] },
+    { pattern: exactKey(CAST_DURING_RESOLUTION_OFFER_ID), slots: ["scalar"] },
+    {
+        pattern: new RegExp(`^${escapeKey(DRAW_DONE_KEY)}\\d+:\\d+$`),
+        slots: ["scalar", "object"],
+    },
+];
+
+function escapeKey(key: string): string {
+    return key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function exactKey(key: string): RegExp {
+    return new RegExp(`^${escapeKey(key)}$`);
+}
+
+function positionalKey(prefix: string): RegExp {
+    return new RegExp(`^${escapeKey(prefix)}\\d+$`);
+}
+
 /** Boolean payload stored by a `mayPay` Op (issue #806): the single-element
  *  `["yes"]` / `["no"]` array `requestMayPay` persists (mirroring the may-pay
  *  Pending Choice answer). Read by an `if` binding predicate. */
@@ -4051,7 +4102,7 @@ export const OP_EXECUTORS: {
         if (count === undefined || count <= 0) return;
         const pos = ctx.getScriptCheckpoint() ?? 0;
         for (let i = 0; i < count; i++) {
-            const doneKey = `#draw:${pos}:${i}`;
+            const doneKey = `${DRAW_DONE_KEY}${pos}:${i}`;
             // Already committed on an earlier run (a later card suspended, and
             // the tree is being re-walked) — CR 608.3, never replay a step.
             let done = ctx.recallChoice(doneKey);
@@ -4659,8 +4710,8 @@ export const OP_EXECUTORS: {
         // `manaValueAtMost: N - 1` on the single filter authority every other
         // hidden-zone selector goes through; a threshold of 0 matches nothing
         // and exiles the whole library, which is what CR 702.85a says happens.
-        const exiledKey = `#cascadeExiled:${pos}`;
-        const hitKey = `#cascadeHit:${pos}`;
+        const exiledKey = `${CASCADE_EXILED_KEY}${pos}`;
+        const hitKey = `${CASCADE_HIT_KEY}${pos}`;
         let exiled = ctx.recallChoice(exiledKey);
         let hitId: string | undefined;
         if (exiled === undefined) {
@@ -11272,7 +11323,7 @@ function runCastDuringResolution(
     if (op.includesLand) {
         decision = ctx.requestOptionChoice({
             playerId,
-            choiceId: "cdr:decide",
+            choiceId: CAST_DURING_RESOLUTION_OFFER_ID,
             ...offer,
         });
         if (decision === undefined) return "suspend"; // enqueued — wait
@@ -11291,7 +11342,7 @@ function runCastDuringResolution(
         // seam.
         decision = ctx.requestOptionChoice({
             playerId,
-            choiceId: "cdr:decide",
+            choiceId: CAST_DURING_RESOLUTION_OFFER_ID,
             ...offer,
         });
         if (decision === undefined) return "suspend"; // enqueued — wait

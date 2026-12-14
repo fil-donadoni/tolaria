@@ -533,3 +533,201 @@ describe("Subtlety's top-or-bottom pick lowers as the trigger's checkpoint (CR 6
         ).toBeNull();
     });
 });
+
+/** The Bot's cascade spell, its library stacked so the walk exiles a land and
+ *  then `hit` — the card the free-cast offer names (CR 702.85a). */
+function cascadeOffer(hit: string): { state: GameState; botId: string } {
+    const state = engineBuilt(
+        {
+            cards: [
+                { name: "Violent Outburst", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", count: 2 },
+                { name: "Forest", owner: "me" },
+                { name: "Forest", owner: "me", zone: "library", position: 1 },
+                { name: hit, owner: "me", zone: "library", position: 2 },
+                { name: "Grizzly Bears", owner: "opp" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "me",
+            landCount: 0,
+        },
+        [
+            { kind: "cast", card: "Violent Outburst", by: "me" },
+            { kind: "resolve-top" },
+        ]
+    );
+    return { state, botId: state.players[0].id };
+}
+
+function describedCandidates(state: GameState, playerId: string): string[] {
+    return candidateMoves(state, playerId).map((m) => describeMove(m, state));
+}
+
+/** Lower `state`, rebuild the spec, and hold the rebuilt position to the
+ *  live one: the same Pending Choice for the same seat, the same candidate
+ *  list move for move, the same declared stack. */
+function expectRoundTrip(state: GameState, botId: string): GameState {
+    const outcome = lower(state, botId);
+    if (!outcome.ok) {
+        throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
+    }
+    const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+    const rebuiltBot = rebuilt.players[0].id;
+    expect(rebuilt.pendingChoices?.map((c) => c.kind)).toEqual(
+        state.pendingChoices?.map((c) => c.kind)
+    );
+    expect(rebuilt.pendingChoices?.[0].playerId).toBe(rebuiltBot);
+    expect(describedCandidates(rebuilt, rebuiltBot)).toEqual(
+        describedCandidates(state, botId)
+    );
+    expect(
+        stackRebuildMismatch(
+            state,
+            seatsOf(state, botId),
+            rebuilt,
+            seatsOf(rebuilt, rebuiltBot)
+        )
+    ).toBeNull();
+    return rebuilt;
+}
+
+/** The definition ids in a seat's exile — instance ids differ between the
+ *  live game and the rebuild, the cards do not. */
+function exiledCards(state: GameState, seat: number): string[] {
+    return state.players[seat].exile
+        .map((c) => (c.card as { id?: string }).id ?? "")
+        .sort();
+}
+
+describe("a cascade stopped on its free-cast offer round-trips through its interpreter-written answers (CR 702.85a, CR 608.2g)", () => {
+    it("lowers the offer: the rebuild resumes the walk's checkpoint, keeps the exiled cards, and asks the same cast-or-decline question", () => {
+        const { state, botId } = cascadeOffer("Grizzly Bears");
+        const offer = state.pendingChoices?.[0];
+        expect(offer?.kind).toBe("option-pick");
+        expect(offer?.playerId).toBe(botId);
+        expect(top(state).triggeredAbilityId).toBe("cascade");
+        expect(candidateMoves(state, botId)).toHaveLength(2);
+
+        const rebuilt = expectRoundTrip(state, botId);
+        expect(exiledCards(rebuilt, 0)).toEqual(exiledCards(state, 0));
+        expect(exiledCards(state, 0)).toEqual(
+            [
+                getCardByName("Forest").id,
+                getCardByName("Grizzly Bears").id,
+            ].sort()
+        );
+        // CR 608.2 — the trigger is partway through resolving: already
+        // tallied, so the resume does not count it a second time.
+        expect(top(rebuilt).abilityResolutionRecorded).toBe(true);
+        expect(top(rebuilt).resolutionStep).toBe(top(state).resolutionStep);
+    });
+
+    it("lowers the cast card's target announcement once the offer is accepted (CR 601.2c)", () => {
+        const { state, botId } = cascadeOffer("Lightning Bolt");
+        const offer = state.pendingChoices![0];
+        applyPendingChoiceSubmit(state, {
+            playerId: offer.playerId,
+            stackItemId: offer.stackItemId,
+            step: offer.step,
+            choiceId: offer.choiceId,
+            cardInstanceIds: ["cast"],
+        });
+        expect(state.pendingChoices?.[0].kind).toBe("choose-damage-target");
+        expect(candidateMoves(state, botId).length).toBeGreaterThan(1);
+
+        expectRoundTrip(state, botId);
+    });
+});
+
+/** The edict with a draw in front of it: the opponent draws a card, then
+ *  the target player sacrifices a creature. The draw's progress marker
+ *  (`#draw:<pos>:<i>`) sits in `collectedChoices` while the sacrifice is
+ *  pending — an interpreter-written key no Op declares. */
+function drawThenEdict(): CardDefinition {
+    const printed = mindRot();
+    return {
+        ...printed,
+        oracleText: "Draw a card, then target player sacrifices a creature.",
+        effects: [
+            { op: "draw", player: "controller", count: 1 },
+            {
+                op: "choice",
+                kind: "sacrifice-permanents",
+                player: { target: 0 },
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                count: 1,
+                prompt: "Choose a creature to sacrifice.",
+                bind: "$first",
+            },
+            { op: "sacrifice", permanents: { ref: "$first" } },
+        ],
+    };
+}
+
+describe("a draw's progress marker rides the checkpoint (CR 121.1, CR 608.2)", () => {
+    it("lowers a sacrifice pick raised after a draw in the same resolution", () => {
+        withTemporaryDefinition(drawThenEdict(), () => {
+            const { state, botId } = firstChoicePending();
+            expect(
+                Object.keys(top(state).collectedChoices ?? {}).some((k) =>
+                    k.includes(":#draw:")
+                )
+            ).toBe(true);
+            expectRoundTrip(state, botId);
+        });
+    });
+});
+
+/** The edict one answer later, its `$first` answer rewritten to `ids`; the
+ *  refusal it lowers to. */
+function refusalWithFirstAnswer(ids: (state: GameState) => string[]) {
+    const { state, botId } = secondChoicePending();
+    const item = top(state);
+    const key = Object.keys(item.collectedChoices ?? {}).find((k) =>
+        k.endsWith(":$first")
+    )!;
+    item.collectedChoices = { ...item.collectedChoices, [key]: ids(state) };
+    const outcome = lower(state, botId);
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) throw new Error("lowered");
+    expect(outcome.kind).toBe("stack-not-lowerable");
+    expect(outcome.blockers?.map((b) => b.field)).toContain(
+        `collectedChoices:${key}`
+    );
+    return outcome.dropped.join("\n");
+}
+
+describe("a collected answer naming what no spec can place refuses, and says whether by design (CR 608.2)", () => {
+    it("by design for an object that no longer exists — a sacrificed token's id names nothing once it ceased to exist (CR 111.7)", () => {
+        withTemporaryDefinition(twoStepEdict(), () => {
+            const notes = refusalWithFirstAnswer(() => ["999999"]);
+            expect(notes).toMatch(
+                /names an object no spec can place.*by design/
+            );
+        });
+    });
+
+    it("lowers an EMPTY answer whatever its key: it carries no id to place", () => {
+        withTemporaryDefinition(twoStepEdict(), () => {
+            const { state, botId } = secondChoicePending();
+            const item = top(state);
+            item.collectedChoices = {
+                ...item.collectedChoices,
+                "0:#noLayoutForMe:0": [],
+            };
+            expectRoundTrip(state, botId);
+        });
+    });
+
+    it("as a gap, not by design, for a card in a library: no object reference reaches one", () => {
+        withTemporaryDefinition(twoStepEdict(), () => {
+            const notes = refusalWithFirstAnswer((state) => [
+                state.players[1].library[0].id,
+            ]);
+            expect(notes).toContain("names a card in a library");
+            expect(notes).not.toContain("by design");
+        });
+    });
+});
