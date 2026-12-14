@@ -58,7 +58,7 @@ export const delayedBlastFireball = defineCard(() => ({
 // produces zero in-game battlefield behavior — omitted with no stub/marker,
 // same treatment the issue's own Agent Brief specifies.
 //
-// Attack trigger (CR 508.1): "whenever you attack" is an `attacks` head over
+// Attack trigger (CR 508.3d): "whenever you attack" is an `attacks` head over
 // creatures you control, once per declaration (`oncePerEventBatch`) — it
 // fires once per combat whether or not Gut itself is among the attackers
 // (ruling 2022-06-10 "Gut doesn't have to be among the attacking

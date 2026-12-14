@@ -25,7 +25,7 @@ export const consumingAetherborn = defineCard(() => ({
     toughness: 2,
     // CR 702.165c — "backup N" is board-visible reminder data; "lifelink" is
     // the card's OWN printed ability (both applies to itself always, per CR
-    // 702.9, AND is what the Backup trigger grants a non-self target).
+    // 702.15, AND is what the Backup trigger grants a non-self target).
     staticAbilities: ["backup 1", "lifelink"],
     triggerDescriptors: [
         {
