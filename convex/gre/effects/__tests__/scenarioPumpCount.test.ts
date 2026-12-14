@@ -197,6 +197,32 @@ describe("pump by a battlefield-wide attacking count (CR 613.4c, CR 508.1k)", ()
         );
     });
 
+    it("skips a battlefield-wide count beside a sibling count's bank", () => {
+        // "you gain 1 life for each creature on the battlefield, then 1 for
+        // each creature an opponent controls": the opponent's bank is a
+        // creature the battlefield-wide set counts too.
+        const creatures = (scope: object): EffectOp => ({
+            op: "gainLife",
+            player: "controller",
+            amount: {
+                count: {
+                    zone: "battlefield",
+                    ...scope,
+                    filter: { type: "Creature" },
+                } as EffectCountSpec,
+            },
+        });
+        const plan = planSmokeTest([
+            creatures({ acrossAllPlayers: true }),
+            creatures({ controller: "opponent" }),
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.reason)).toContain(
+            "a battlefield-wide count set would also see a permanent the script seeds for another Op — the predicted count would be a guess"
+        );
+    });
+
     it("still skips a count across every player's graveyard", () => {
         const plan = planSmokeTest(
             pumpPerKithkin(

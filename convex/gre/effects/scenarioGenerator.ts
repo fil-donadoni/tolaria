@@ -6642,7 +6642,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const p1Gy: CardInstanceState[] = [];
     const p2Gy: CardInstanceState[] = oppGraveyard.slice();
     const specList = req.countSets;
-    const bankedIds = new Set<string>();
+    // Each battlefield bank by the spec that sized it — object identity, as
+    // two specs banked on one seat mint the same ids.
+    const banks = new Map<EffectCountSpec, ReadonlySet<CardInstanceState>>();
     for (let i = 0; i < specList.length; i++) {
         const spec = specList[i];
         // Seed cards whose DEFINITION satisfies the filter, so the count is a
@@ -6715,7 +6717,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             // explicit here too so this filler can never again seed the wrong zone.
             if (spec.zone === "battlefield") {
                 (owner === CASTER_ID ? p1Bf : p2Bf).push(...bank);
-                bank.forEach((card) => bankedIds.add(card.id));
+                banks.set(spec, new Set([...(banks.get(spec) ?? []), ...bank]));
             } else if (spec.zone === "graveyard") {
                 (owner === CASTER_ID ? p1Gy : p2Gy).push(...bank);
             } else if (spec.zone === "hand") {
@@ -7003,7 +7005,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const collision = crossPlayerCountCollision(
         req.countSets,
         [...p1Bf, ...p2Bf],
-        bankedIds
+        banks
     );
     if (collision !== undefined) return { skip: [collision] };
 
@@ -9053,13 +9055,13 @@ function sourceContributesTo(
 }
 
 /** A battlefield-wide count set (CR 403.1) reads every seat, so a permanent
- *  another part of the script seeded (a target, a pick, a sweep member) would
- *  join the bank `predictAmount` sizes. Skips when one might, so the
+ *  another part of the script seeded (a target, a pick, a sweep member, a
+ *  sibling count's bank) would join the bank `predictAmount` sizes. Skips when one might, so the
  *  prediction is never a guess; the seeded `$source` is `sourceContributesTo`'s. */
 function crossPlayerCountCollision(
     specs: readonly EffectCountSpec[],
     battlefield: readonly CardInstanceState[],
-    bankedIds: ReadonlySet<string>
+    banks: ReadonlyMap<EffectCountSpec, ReadonlySet<CardInstanceState>>
 ): SmokeSkip | undefined {
     const collides = specs.some(
         (spec) =>
@@ -9067,7 +9069,7 @@ function crossPlayerCountCollision(
             spec.zone === "battlefield" &&
             battlefield.some(
                 (card) =>
-                    !bankedIds.has(card.id) &&
+                    banks.get(spec)?.has(card) !== true &&
                     card.id !== SOURCE_PERMANENT_ID &&
                     seededPermanentMayCount(card, spec.filter)
             )
