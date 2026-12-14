@@ -144,6 +144,7 @@ export const HEALTH_GUARD_STEPS: readonly string[] = [
     "check:stubs",
     "check:oracle",
     "check:bundle",
+    "check:convex-bundle",
     "check:gaps",
     "check:targets",
     "check:cube-ratings",

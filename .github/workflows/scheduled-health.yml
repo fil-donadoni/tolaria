@@ -199,9 +199,10 @@ jobs:
     # and `check:ts` over the test files, which the Batch Gate does not run.
     # Every step runs whatever the one before said; the job never fails on a
     # red guard — `health:report` reads the log and opens the issue.
+    # It judges the committed tree, not the refit's: no guard reads the weights.
     guards:
         name: guards
-        needs: [tip, refit]
+        needs: tip
         if: ${{ needs.tip.outputs.run == 'true' }}
         runs-on: ubuntu-24.04
         timeout-minutes: 60
@@ -211,19 +212,13 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: refit
-                  path: ${{ runner.temp }}
-            - name: Apply the refit
-              shell: bash
-              run: tar -xzf "$RUNNER_TEMP/refit.tgz"
             - name: health:guards
               shell: bash
               run: |
                   mkdir -p "$RUNNER_TEMP/health"
                   bun run health:guards "$RUNNER_TEMP/health/guards.log" | tee -a "$GITHUB_STEP_SUMMARY"
             - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              if: ${{ always() }}
               with:
                   name: health-log-guards
                   path: ${{ runner.temp }}/health/guards.log
