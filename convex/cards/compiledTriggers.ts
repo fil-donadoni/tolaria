@@ -415,6 +415,17 @@ export type TriggerCondition =
           readonly atLeast?: number;
       }
     /**
+     * CR 122.1 + CR 603.8 — "when this permanent has no ice counters on it":
+     * the source's live count of ONE kind of counter is at most `atMost`. A
+     * state head's condition (the state it watches), read off the source
+     * alone, so it needs no state view.
+     */
+    | {
+          readonly kind: "self-counters";
+          readonly counterType: string;
+          readonly atMost: number;
+      }
+    /**
      * CR 725.1 + CR 603.4 — "if you're the monarch": the ability's controller
      * holds the monarch designation (`TriggerStateView.monarchId`), checked as
      * the trigger would trigger and again as it resolves. No monarch in the
@@ -1327,6 +1338,10 @@ function conditionHolds(
         return self.types.includes(condition.type);
     if (condition.kind === "self-did-not-attack-this-turn")
         return self.hasAttackedThisTurn !== true;
+    if (condition.kind === "self-counters")
+        return (
+            (self.counters?.[condition.counterType] ?? 0) <= condition.atMost
+        );
     if (condition.kind === "has-counters") {
         const counters =
             condition.object === "self"

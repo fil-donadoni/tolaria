@@ -29,16 +29,12 @@ export const manaCrypt = defineCard(() => ({
         "At the beginning of your upkeep, flip a coin. If you lose the flip, this artifact deals 3 damage to you.\n{T}: Add {C}{C}.",
     manaCost: { X: 0 },
     types: ["Artifact"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "mana-crypt-upkeep-flip",
             oracleText:
                 "At the beginning of your upkeep, flip a coin. If you lose the flip, this artifact deals 3 damage to you.",
-            event: "PHASE_BEGIN",
-            matches: (event, self) =>
-                event.type === "PHASE_BEGIN" &&
-                event.phase === "UPKEEP" &&
-                event.activePlayerId === self.controllerId,
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "coinFlip",

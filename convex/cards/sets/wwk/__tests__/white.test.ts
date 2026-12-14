@@ -8,7 +8,10 @@ import {
     makeState,
 } from "../../../__tests__/setup.helper";
 import { resolveTopOfStack } from "../../../../gre/state";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyMayPaySubmit,
+    applyPendingChoiceSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
 import { registerTokenDefinition } from "../../..";
 import { getDefinition } from "../../../index";
 
@@ -72,6 +75,9 @@ describe("Stoneforge Mystic (CR 603.6a ETB / 701.23 / 400.7 / 701.24, issue #677
             targets: [],
         });
         expect(resolveTopOfStack(state)).toBeNull();
+        // CR 603.5 — "you may" is decided first; a yes opens the search.
+        expect(state.pendingChoices![0].kind).toBe("may-pay");
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
         const head = state.pendingChoices![0];
         expect(head.candidateIds).toEqual(["sword1"]);
         expect(head.count).toEqual({ min: 0, max: 1 });

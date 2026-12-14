@@ -40,15 +40,12 @@ export const bilboThiefInTheNight = defineCard(() => ({
             reduction: 1,
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bilbo-thief-in-the-night-attack",
             oracleText:
                 "Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     op: "choice",

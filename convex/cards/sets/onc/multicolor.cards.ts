@@ -59,19 +59,16 @@ export const otharriSunsGlory = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["flying", "lifelink", "haste"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "otharri-suns-glory-attack",
             oracleText:
                 "Whenever Otharri, Suns' Glory attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.",
-            event: "ATTACKERS_DECLARED",
             // CR 508.1 — "whenever THIS creature attacks" (the Satya /
             // Mijae Djinn shape: `event.attackerIds.includes(self.id)`),
             // distinct from "whenever YOU attack" (Guide of Souls), which
             // fires once per combat regardless of which creatures attacked.
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 // CR 122.1 — "you get an experience counter". Runs BEFORE the
                 // read below: "Then" makes the two clauses sequential.

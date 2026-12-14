@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Kappa Cannoneer — {5}{U} Artifact Creature — Turtle Warrior, 4/4 (NEC 14,
 // Vintage Cube): Improvise (CR 702.126) and Ward (CR 702.21).
@@ -34,13 +33,16 @@ export const kappaCannoneer = defineCard(() => ({
     power: 4,
     toughness: 4,
     staticAbilities: ["improvise", "ward {4}"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "kappa-cannoneer-artifact-etb",
             oracleText:
                 "Whenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn.",
-            scope: "yours",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Artifact" },
+            },
             effects: [
                 {
                     op: "counters",
@@ -55,6 +57,6 @@ export const kappaCannoneer = defineCard(() => ({
                     target: { ref: "$source" },
                 },
             ],
-        }),
+        },
     ],
 }));

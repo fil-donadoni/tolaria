@@ -4,13 +4,12 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 
 // Bristly Bill, Spine Sower — {1}{G} Legendary Creature — Plant Druid, 2/2.
 // First card of the Landfall CAP (issue #694). The landfall clause is the
 // canonical Landfall ability word (CR 702 preamble — italic, no independent
-// rules meaning), modelled by the shared `landfallTrigger` factory (a
-// `PERMANENT_ENTERED` trigger gated to Lands you control, CR 603.6a / 109.2).
+// rules meaning), an `entered` head over Lands you control (CR 603.6a /
+// 109.2).
 //
 // The landfall effect ("put a +1/+1 counter on TARGET creature" — any creature
 // on EITHER battlefield) declares a real `targetRequirement` on the
@@ -26,10 +25,6 @@ import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 // announced target (`ctx.targets[0]`) and adds the counter — the `addCounter`
 // primitive keeps this on `resolve` rather than pure DSL, but the targeting is
 // now engine-native.
-//
-// (NOTE: the `landfallTrigger` factory does not yet forward `targetRequirement`
-// the way its `enteredTrigger` base already does, so it is spread onto the
-// returned ability here.)
 //
 // The activated ability ("Double the number of +1/+1 counters on each creature
 // you control") IS pure DSL: a `forEach` over your creatures adding, per
@@ -48,28 +43,31 @@ export const bristlyBillSpineSower = defineCard(() => ({
     subtypes: ["Plant", "Druid"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...landfallTrigger({
-                id: "bristly-bill-landfall",
-                oracleText:
-                    "Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.",
-                resolve: (ctx) => {
-                    // CR 603.3d — the target was chosen when the trigger went on
-                    // the stack (`raiseTriggerTargetSelection`); read it here.
-                    const target = ctx.targets[0];
-                    if (!target) return; // CR 608.2b — target left / illegal
-                    ctx.addCounter(
-                        { type: "permanent", id: target.id },
-                        "+1/+1",
-                        1
-                    );
-                },
-            }),
+            id: "bristly-bill-landfall",
+            oracleText:
+                "Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.",
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Land"] },
+            },
             // CR 603.3d — "target creature": a real target chosen at stack
             // placement (any creature on either battlefield, no controller
             // restriction), `count: 1` mandatory single.
             targetRequirement: { type: "Creature", count: 1 },
+            resolve: (ctx) => {
+                // CR 603.3d — the target was chosen when the trigger went on
+                // the stack (`raiseTriggerTargetSelection`); read it here.
+                const target = ctx.targets[0];
+                if (!target) return; // CR 608.2b — target left / illegal
+                ctx.addCounter(
+                    { type: "permanent", id: target.id },
+                    "+1/+1",
+                    1
+                );
+            },
         },
     ],
     activatedAbilities: [

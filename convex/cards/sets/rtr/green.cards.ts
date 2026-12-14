@@ -2,12 +2,7 @@
 // `import * as rtr from "./sets/rtr/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import {
-    defineCard,
-    type GameEvent,
-    type PermanentView,
-    type TriggeredAbility,
-} from "../../types";
+import { defineCard, type GameEvent, type PermanentView } from "../../types";
 
 const WORLDSPINE_WURM_ID = "543d55cb-3a6b-4620-af25-10ae74ed32c4";
 
@@ -21,12 +16,8 @@ const WORLDSPINE_WURM_ID = "543d55cb-3a6b-4620-af25-10ae74ed32c4";
 // Two independent triggers (both DSL-first, already interpreter-exercised
 // Ops — per-Op regime, ADR 0046, no hand-written test required):
 //
-// 1. "Dies" (CR 603.2, battlefield → graveyard only) — the standard
-//    self-referential dies-trigger shape (Haywire Mite bro/colorless.cards.ts,
-//    Riptide Crab bro/colorless.cards.ts, Torsten dmc/multicolor.cards.ts): a plain
-//    `event: "CREATURE_DIED"` entry (no `zone` — the default battlefield
-//    scan, matched via `self.id === event.creatureInstanceId`), body =
-//    `createToken` ×3.
+// 1. "Dies" (CR 603.2, battlefield → graveyard only) — a `died` head scoped
+//    to the source itself, body = `createToken` ×3.
 //
 // 2. "Put into a graveyard from ANYWHERE" is broader than "dies" (CR 400.7 —
 //    covers a card entering the graveyard from hand/library/exile/stack too,
@@ -61,98 +52,6 @@ const WORLDSPINE_WURM_ID = "543d55cb-3a6b-4620-af25-10ae74ed32c4";
 // `libraryLook`(shuffle) on that snapshotted owner — moving a card to a
 // library then shuffling the whole library IS the CR-701.24 "shuffle a card
 // into a library" idiom (no separate primitive needed).
-function worldspineWurmDiesCreateTokens(): TriggeredAbility {
-    return {
-        id: "worldspine-wurm-dies-tokens",
-        oracleText:
-            "When this creature dies, create three 5/5 green Wurm creature tokens with trample.",
-        event: "CREATURE_DIED",
-        matches: (event: GameEvent, self: PermanentView): boolean =>
-            event.type === "CREATURE_DIED" &&
-            event.creatureInstanceId === self.id,
-        effects: [
-            {
-                op: "createToken",
-                token: {
-                    name: "Wurm",
-                    types: ["Creature"],
-                    subtypes: ["Wurm"],
-                    power: 5,
-                    toughness: 5,
-                    colors: ["G"],
-                    staticAbilities: ["trample"],
-                    // Token print associated with Worldspine Wurm's own
-                    // printing (Scryfall all_parts reverse-link, tdsc — the
-                    // Duskmourn Commander deck Worldspine Wurm ships in),
-                    // per the token-art matching convention (prefer the
-                    // card's own printing where present).
-                    imagePrintId: "54d5e60d-559d-49e0-a65e-80db721b142a",
-                },
-                controller: "controller",
-                count: 3,
-            },
-        ],
-    };
-}
-
-function worldspineWurmShuffleFromGraveyard(): TriggeredAbility {
-    return {
-        id: "worldspine-wurm-shuffle",
-        oracleText:
-            "When Worldspine Wurm is put into a graveyard from anywhere, shuffle it into its owner's library.",
-        // "From anywhere" = one Oracle line spanning the FOUR engine events that
-        // partition graveyard entry: battlefield death, discard (CR 701.9), mill
-        // (CR 701.17) and — the residual catch-all — any other general zone move
-        // into a graveyard. ONE ability listening on all four via an array
-        // `event`, so the line is shown once, not four near-duplicate entries
-        // (CR 603.2).
-        //
-        // CARD_PUT_INTO_GRAVEYARD is what makes "anywhere" actually mean
-        // anywhere: "reveal the top four cards … put the rest into your
-        // graveyard" (Malevolent Rumble) is NOT a mill (CR 701.17a), so before
-        // it existed a Wurm binned that way stayed in the graveyard and the
-        // shuffle-back never fired.
-        event: [
-            "CREATURE_DIED",
-            "CARD_DISCARDED",
-            "CARD_MILLED",
-            "CARD_PUT_INTO_GRAVEYARD",
-        ],
-        // CR 603.6e — functions from the graveyard: scanned by
-        // `collectTriggers`'s graveyard pass (every card currently sitting in
-        // a graveyard, matched against every event in the batch), which is
-        // the only path that also catches a hand/library origin (no live
-        // battlefield permanent to scan for those).
-        zone: "graveyard",
-        matches: (event: GameEvent, self: PermanentView): boolean => {
-            if (event.type === "CREATURE_DIED") {
-                return event.creatureInstanceId === self.id;
-            }
-            if (
-                event.type === "CARD_DISCARDED" ||
-                event.type === "CARD_MILLED" ||
-                event.type === "CARD_PUT_INTO_GRAVEYARD"
-            ) {
-                return event.cardInstanceId === self.id;
-            }
-            return false;
-        },
-        effects: [
-            {
-                op: "moveZone",
-                target: { ref: "$source" },
-                to: "library",
-                bind: "$wurm",
-            },
-            {
-                op: "libraryLook",
-                action: "shuffle",
-                player: { ref: "$wurm.owner" },
-            },
-        ],
-    };
-}
-
 export const worldspineWurm = defineCard(() => ({
     id: WORLDSPINE_WURM_ID,
     rarity: "mythic",
@@ -165,8 +64,92 @@ export const worldspineWurm = defineCard(() => ({
     power: 15,
     toughness: 15,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
-        worldspineWurmDiesCreateTokens(),
-        worldspineWurmShuffleFromGraveyard(),
+    triggerDescriptors: [
+        {
+            id: "worldspine-wurm-dies-tokens",
+            oracleText:
+                "When this creature dies, create three 5/5 green Wurm creature tokens with trample.",
+            head: { kind: "died", scope: "self" },
+            effects: [
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Wurm",
+                        types: ["Creature"],
+                        subtypes: ["Wurm"],
+                        power: 5,
+                        toughness: 5,
+                        colors: ["G"],
+                        staticAbilities: ["trample"],
+                        // Token print associated with Worldspine Wurm's own
+                        // printing (Scryfall all_parts reverse-link, tdsc — the
+                        // Duskmourn Commander deck Worldspine Wurm ships in),
+                        // per the token-art matching convention (prefer the
+                        // card's own printing where present).
+                        imagePrintId: "54d5e60d-559d-49e0-a65e-80db721b142a",
+                    },
+                    controller: "controller",
+                    count: 3,
+                },
+            ],
+        },
+        {
+            id: "worldspine-wurm-shuffle",
+            oracleText:
+                "When Worldspine Wurm is put into a graveyard from anywhere, shuffle it into its owner's library.",
+            // "From anywhere" = one Oracle line spanning the FOUR engine events that
+            // partition graveyard entry: battlefield death, discard (CR 701.9), mill
+            // (CR 701.17) and — the residual catch-all — any other general zone move
+            // into a graveyard. ONE ability listening on all four via an array
+            // `event`, so the line is shown once, not four near-duplicate entries
+            // (CR 603.2).
+            //
+            // CARD_PUT_INTO_GRAVEYARD is what makes "anywhere" actually mean
+            // anywhere: "reveal the top four cards … put the rest into your
+            // graveyard" (Malevolent Rumble) is NOT a mill (CR 701.17a), so before
+            // it existed a Wurm binned that way stayed in the graveyard and the
+            // shuffle-back never fired.
+            event: [
+                "CREATURE_DIED",
+                "CARD_DISCARDED",
+                "CARD_MILLED",
+                "CARD_PUT_INTO_GRAVEYARD",
+            ],
+            // CR 113.6b — functions from the graveyard: scanned by
+            // `collectTriggers`'s graveyard pass (every card currently sitting in
+            // a graveyard, matched against every event in the batch), which is
+            // the only path that also catches a hand/library origin (no live
+            // battlefield permanent to scan for those).
+            zone: "graveyard",
+            // No head is an honest superset: `graveyard-entry` watches other
+            // cards, from a source on the battlefield.
+            // compiler-gap: When Worldspine Wurm is put into a graveyard from anywhere (#12779)
+            matches: (event: GameEvent, self: PermanentView): boolean => {
+                if (event.type === "CREATURE_DIED") {
+                    return event.creatureInstanceId === self.id;
+                }
+                if (
+                    event.type === "CARD_DISCARDED" ||
+                    event.type === "CARD_MILLED" ||
+                    event.type === "CARD_PUT_INTO_GRAVEYARD"
+                ) {
+                    return event.cardInstanceId === self.id;
+                }
+                return false;
+            },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$source" },
+                    to: "library",
+                    bind: "$wurm",
+                },
+                {
+                    op: "libraryLook",
+                    action: "shuffle",
+                    player: { ref: "$wurm.owner" },
+                },
+            ],
+        },
     ],
 }));

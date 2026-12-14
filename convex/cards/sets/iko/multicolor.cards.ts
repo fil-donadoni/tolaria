@@ -3,7 +3,6 @@
 
 import type { SpellContext } from "../../types";
 import { defineCard, CASTABLE_PERMANENT_TYPES } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Lutri, the Spellchaser — Companion framework tracer card (issue #1391,
 // ADR 0064). "Companion — Each nonland card in your starting deck has a
@@ -58,19 +57,18 @@ export const lutri = defineCard(() => ({
     // keyword row (status "implemented", binding gre/companion.ts, Guard A);
     // Flash is the standard instant-speed-casting keyword (already implemented).
     staticAbilities: ["companion", "flash"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "lutri-etb",
             oracleText:
                 "When Lutri enters, if you cast it, copy target instant or sorcery spell you control. You may choose new targets for the copy.",
-            scope: "self",
-            // CR 603.4 check-time condition — "if you cast it" reads the
-            // `wasCast` flag `finalizeSpellResolution` stamps ONLY at the
-            // cast-resolution chokepoint (cards/types.ts
-            // `PermanentEnteredEvent.wasCast`), so a Lutri put onto the
-            // battlefield any other way (reanimation, a tutor effect, a
-            // future flicker) never fires the copy.
-            condition: (event) => event.wasCast === true,
+            head: { kind: "entered", scope: "self" },
+            // CR 603.4 — "if you cast it" reads the `wasCast` flag
+            // `finalizeSpellResolution` stamps ONLY at the cast-resolution
+            // chokepoint (`PermanentEnteredEvent.wasCast`), so a Lutri put
+            // onto the battlefield any other way (reanimation, a tutor
+            // effect, a flicker) never fires the copy.
+            condition: { kind: "was-cast" },
             // CR 113 / 114.1 — target an instant or sorcery spell the
             // CONTROLLER of Lutri controls (`controller: "you"`, extended
             // onto spell/ability stack targets alongside the existing
@@ -98,7 +96,7 @@ export const lutri = defineCard(() => ({
                 const copyId = ctx.copyStackItem(target.id);
                 if (copyId) ctx.requestCopyRetarget(copyId);
             },
-        }),
+        },
     ],
 }));
 

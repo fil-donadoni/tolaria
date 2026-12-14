@@ -291,7 +291,7 @@ function fireForMirrodin(
         ...lens,
         zone: "stack",
         castById: lens.controllerId,
-        triggeredAbilityId: "glimmer-lens-for-mirrodin",
+        triggeredAbilityId: "for-mirrodin",
         triggerSourceId: lens.id,
         triggerEvent: {
             type: "PERMANENT_ENTERED",

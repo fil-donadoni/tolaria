@@ -9,7 +9,7 @@
 // descriptor field.
 
 import { describe, expect, it } from "vitest";
-import { collectTriggers } from "../../gre/triggers";
+import { collectStateTriggers, collectTriggers } from "../../gre/triggers";
 import type {
     CardInstanceState,
     GameState,
@@ -830,5 +830,26 @@ describe("Trigger Descriptor vocabulary for batch 13 (issue #12708)", () => {
         expect(
             firings(def, () => onBattlefield({ counters: {} }), [stateCheck])
         ).toBe(0);
+    });
+});
+
+describe("Trigger Descriptor vocabulary for batch 09 (issue #12704)", () => {
+    it("self-counters: a state head over the source's own counters of one kind (CR 603.8, CR 122.1)", () => {
+        const def = watcher({
+            head: { kind: "state" },
+            condition: { kind: "self-counters", counterType: "ice", atMost: 0 },
+            effects: DRAW,
+        });
+        const fires = (source: Partial<CardInstanceState>) =>
+            withTemporaryDefinition(
+                def,
+                () =>
+                    collectStateTriggers(onBattlefield(source)).filter(
+                        (item) => item.triggeredAbilityId === ABILITY_ID
+                    ).length
+            );
+        expect(fires({ counters: { ice: 1 } })).toBe(0);
+        expect(fires({})).toBe(1);
+        expect(fires({ counters: { ice: 0, charge: 2 } })).toBe(1);
     });
 });
