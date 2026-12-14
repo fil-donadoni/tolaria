@@ -275,6 +275,40 @@ describe("the corpus varies what refused closures read (issue #12682)", () => {
         expect([...answers].sort()).toEqual(["0", "1"]);
     });
 
+    it("tells every cost id, any kicker and an off-sorcery cast apart", () => {
+        const gates: [string, (self: PermanentView) => boolean][] = [
+            ...[
+                "kicker",
+                "kicker-w",
+                "kicker-u",
+                "kicker-b",
+                "kicker-r",
+                "kicker-g",
+                "squad",
+            ].map(
+                (id) =>
+                    [id, additionalCostPaidCondition(id)] as [
+                        string,
+                        (self: PermanentView) => boolean,
+                    ]
+            ),
+            ["any kicker", wasKickedCondition],
+            ["off-sorcery", (self) => self.castOffSorceryTiming === true],
+        ];
+        const cases = buildCorpus().get("PERMANENT_ENTERED") ?? [];
+        const byAnswers = new Map<string, string>();
+        for (const [name, gate] of gates) {
+            const ability = kicked(gate);
+            const answers = cases
+                .map((c) =>
+                    answer(ability.matches as never, c.event, c.self, c.state)
+                )
+                .join("");
+            expect(byAnswers.get(answers), name).toBeUndefined();
+            byAnswers.set(answers, name);
+        }
+    });
+
     it("sees an attacker blocked first and blocked second, enumerating the blockers", () => {
         const { answers, unvaried } = run({
             ...BODY,

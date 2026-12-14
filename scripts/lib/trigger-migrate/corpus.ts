@@ -2,7 +2,7 @@
  * The event corpus of the trigger migration's equivalence run (ADR 0182 §6).
  *
  * A CASE is one (world, event): a source permanent seen as the trigger scan
- * sees it (`self`), a state view, and one engine event. Eight worlds vary the
+ * sees it (`self`), a state view, and one engine event. Ten worlds vary the
  * source — whose it is, whose turn it is, an Aura on a permanent of either
  * player, tapped with a counter, another object as the source, the additional
  * costs paid to cast it — and per event type a grid varies the event's own
@@ -76,15 +76,38 @@ const KEYWORDS: readonly string[][] = [
     ["cumulative-upkeep"],
 ];
 
-/** Additional-cost ids the payment records hold (`kickerPayments`,
- *  `unkickedCostPayments`): the two "kicked" worlds split them, each id paid
- *  as a kicker in one and as an unkicked cost in the other, so a read of
- *  either record by any of these ids sees it paid and unpaid. */
-const COSTS_A = ["kicker", "kicker-w", "kicker-b", "squad"] as const;
-const COSTS_B = ["kicker-u", "kicker-r", "kicker-g", "offspring"] as const;
+/**
+ * The four "paid" worlds: the additional costs paid to cast the source
+ * (`kickerPayments`, `unkickedCostPayments`) and whether it was cast at a time
+ * a sorcery could not be (`castOffSorceryTiming`).
+ *
+ * Every cost id the catalogue names is paid as a kicker in one world and as
+ * an unkicked cost in another, so a read of either record by that id sees it
+ * present and absent. Read as "paid at all" (both records summed, the
+ * `additionalCostPaid` reading), each id is paid in a DIFFERENT set of worlds
+ * — kicker {0,1}, kicker-w {0,2}, kicker-u {0,3}, kicker-b {1,2},
+ * kicker-r {1,3}, kicker-g {2,3}, squad {1,2,3} — "kicked with anything"
+ * (the kicker record alone) is {0,1,2}, and the off-sorcery cast is {3}: no
+ * two of those questions answer alike on the corpus.
+ */
+const PAID_WORLDS: readonly {
+    readonly kicked?: readonly string[];
+    readonly unkicked?: readonly string[];
+    readonly offSorcery?: true;
+}[] = [
+    { kicked: ["kicker", "kicker-w", "kicker-u"] },
+    { kicked: ["kicker-b", "kicker-r", "squad"], unkicked: ["kicker"] },
+    { kicked: ["kicker-g"], unkicked: ["kicker-w", "kicker-b", "squad"] },
+    {
+        unkicked: ["kicker-u", "kicker-r", "kicker-g", "squad"],
+        offSorcery: true,
+    },
+];
 
-function paid(ids: readonly string[], times: number): Record<string, number> {
-    return Object.fromEntries(ids.map((id) => [id, times]));
+function payments(ids: readonly string[] | undefined): Obj {
+    return ids === undefined
+        ? {}
+        : Object.fromEntries(ids.map((id) => [id, 1]));
 }
 const COLORS: readonly string[][] = [[], ["W"], ["B"], ["R"], ["U", "G"]];
 
@@ -161,7 +184,7 @@ function makeWorld(
     };
 }
 
-/** The eight worlds every event is generated in. */
+/** The ten worlds every event is generated in. */
 export const WORLDS: readonly World[] = [
     makeWorld("base", "A", "A", { id: "S" }),
     makeWorld("opponent-turn", "A", "B", { id: "S" }),
@@ -186,17 +209,18 @@ export const WORLDS: readonly World[] = [
         power: 3,
         toughness: 3,
     }),
-    makeWorld("kicked", "A", "A", {
-        id: "S",
-        kickerPayments: paid(COSTS_A, 1),
-        unkickedCostPayments: paid(COSTS_B, 1),
-        castOffSorceryTiming: true,
-    }),
-    makeWorld("kicked-otherwise", "A", "B", {
-        id: "S",
-        kickerPayments: paid(COSTS_B, 2),
-        unkickedCostPayments: paid(COSTS_A, 1),
-    }),
+    ...PAID_WORLDS.map((w, i) =>
+        makeWorld(`paid-${i}`, "A", i % 2 === 0 ? "A" : "B", {
+            id: "S",
+            ...(w.kicked !== undefined
+                ? { kickerPayments: payments(w.kicked) }
+                : {}),
+            ...(w.unkicked !== undefined
+                ? { unkickedCostPayments: payments(w.unkicked) }
+                : {}),
+            ...(w.offSorcery === true ? { castOffSorceryTiming: true } : {}),
+        })
+    ),
 ];
 
 /** Every pooled object, its id and its controller under `fields`' names. */
