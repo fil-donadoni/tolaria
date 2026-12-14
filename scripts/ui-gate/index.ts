@@ -1543,20 +1543,27 @@ async function main(): Promise<number> {
                         // #12435): the screen as measured, before any outline
                         // or assertion moves it. The run's own account name
                         // and fixture labels carry its 12-hex id: masked, so
-                        // two nights of one screen compare equal.
+                        // two nights of one screen compare equal. Best-effort:
+                        // a diagnostic never turns a cell into a verdict.
                         if (opts.shots !== null) {
                             fs.mkdirSync(opts.shots, { recursive: true });
                             await timed(t, "screenshot", () =>
-                                p.screenshot({
-                                    path: path.join(
-                                        opts.shots!,
-                                        shotFileName(surface.id, viewport.id)
-                                    ),
-                                    scale: "css",
-                                    animations: "disabled",
-                                    caret: "hide",
-                                    mask: [p.getByText(/[0-9a-f]{12}/)],
-                                })
+                                p
+                                    .screenshot({
+                                        path: path.join(
+                                            opts.shots!,
+                                            shotFileName(
+                                                surface.id,
+                                                viewport.id
+                                            )
+                                        ),
+                                        scale: "css",
+                                        animations: "disabled",
+                                        caret: "hide",
+                                        mask: [p.getByText(/[0-9a-f]{12}/)],
+                                    })
+                                    .then(() => undefined)
+                                    .catch(() => undefined)
                             );
                         }
 

@@ -64,9 +64,9 @@ jobs:
               shell: bash
               run: scripts/ci/local-backend.sh
             # The last night's `ui-nightly` artifact: its shots and its
-            # state.json. Only a run of this workflow on the base, started by
-            # the clock or a dispatch. None (the first night, an expired
-            # artifact) = every shot is new.
+            # state.json. Only a successful run of this workflow on the base
+            # (a walk with a verdict), started by the clock or a dispatch.
+            # None (the first night, an expired artifact) = every shot is new.
             - name: The previous night
               continue-on-error: true
               env:
@@ -75,7 +75,7 @@ jobs:
               shell: bash
               run: |
                   id=""
-                  runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ui-nightly.yml/runs?branch=$BASE_BRANCH&per_page=20" --jq ".workflow_runs[] | select((.event == \"schedule\" or .event == \"workflow_dispatch\") and .id != $GITHUB_RUN_ID) | .id" || true)"
+                  runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ui-nightly.yml/runs?branch=$BASE_BRANCH&per_page=20" --jq ".workflow_runs[] | select((.event == \"schedule\" or .event == \"workflow_dispatch\") and .conclusion == \"success\" and .id != $GITHUB_RUN_ID) | .id" || true)"
                   for run in $runs; do
                       id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '[.artifacts[] | select(.name == "ui-nightly" and .expired == false)][0].id // empty' || true)"
                       [ -z "$id" ] || break
@@ -85,8 +85,9 @@ jobs:
                   mkdir -p "$RUNNER_TEMP/previous"
                   unzip -o -q "$RUNNER_TEMP/previous.zip" -d "$RUNNER_TEMP/previous"
                   echo "previous night: artifact $id"
-            # Exit 0 green, 1 red: a verdict either way. Anything else is the
-            # machine — the rows of a walk cut short are not a verdict.
+            # Exit 0 green, 1 red: a verdict either way — when the rows were
+            # written. Anything else, or a 1 with no walk.json (an uncaught
+            # throw exits 1 too), is the machine: no verdict.
             - name: check:ui --all
               id: walk
               shell: bash
@@ -96,21 +97,28 @@ jobs:
                   code=0
                   bun run check:ui --all --no-publish --report="$out/walk.json" --shots="$out/shots" >"$out/check-ui.log" 2>&1 || code=$?
                   tail -40 "$out/check-ui.log"
-                  echo "code=$code" >>"$GITHUB_OUTPUT"
                   if [ "$code" != 0 ] && [ "$code" != 1 ]; then
                       echo "check:ui exited $code: no verdict"
                       rm -f "$out/walk.json"
+                  elif [ ! -f "$out/walk.json" ]; then
+                      echo "check:ui exited $code with no walk.json: no verdict"
+                      code=99
                   fi
+                  echo "code=$code" >>"$GITHUB_OUTPUT"
                   mkdir -p "$out/shots"
             # The board band of a new issue is a user-project write the job
-            # token cannot make: `STAGING_PUSH_TOKEN` when it is set.
+            # token cannot make: `STAGING_PUSH_TOKEN` when it is set. A
+            # dispatch from another ref reports, but never writes the base's
+            # issues (`--dry-run`).
             - name: ui:nightly-report
               env:
                   GH_TOKEN: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
+                  BASE_REF: refs/heads/${{ github.event.repository.default_branch }}
               shell: bash
               run: |
                   out="$RUNNER_TEMP/ui-nightly"
                   set -- --shots "$out/shots" --out "$out" --sha "$GITHUB_SHA"
+                  [ "$GITHUB_REF" = "$BASE_REF" ] || set -- "$@" --dry-run
                   [ -f "$out/walk.json" ] && set -- "$@" --walk "$out/walk.json"
                   [ -d "$RUNNER_TEMP/previous" ] && set -- "$@" --previous "$RUNNER_TEMP/previous"
                   bun run ui:nightly-report "$@"

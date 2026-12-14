@@ -90,8 +90,8 @@ keys, `seed:preset --all`), `check:ui --all --report=walk.json
   screen); an unchanged cell shows nothing. A glitch no Floor describes is
   still seen.
 - **The run's own verdict.** A red walk is the issues' to report and the run
-  stays green; a walk that reached no verdict (exit 2, 3, 4 or 77: the
-  backend, the browser, the deployment) fails the run, for GitHub's mail, and
+  stays green; a walk that reached no verdict (exit 2, 3, 4 or 77, or no
+  `walk.json`: the backend, the browser, the deployment, a crash) fails the run, for GitHub's mail, and
   touches no issue. The walk never blocks or delays a release.
 
 **Speed is sized to the machine the run owns** (issue #3653, re-sized in

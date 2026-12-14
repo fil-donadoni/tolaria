@@ -42,7 +42,6 @@ import { reportLine } from "./lib/health-issues";
 import {
     compareShotDirs,
     planUiNightly,
-    uiWalkFailures,
     visualSummaryLines,
     writeVisualReport,
     type WalkReport,
@@ -140,7 +139,13 @@ function main(): number {
             "issues: untouched — the walk reached no verdict (the machine, not the tree)"
         );
     } else {
-        if (uiWalkFailures(walk).tests.length === 0) lastGreen = sha;
+        // Green = every row PASS: an all-INFRA night proved nothing.
+        if (
+            walk.rows.length > 0 &&
+            walk.rows.every((r) => r.verdict === "PASS") &&
+            walk.assertFailures.length === 0
+        )
+            lastGreen = sha;
         const plan = planUiNightly({
             ctx: { sha, at, repo: PROJECT_REPO, lastGreen },
             report: walk,
