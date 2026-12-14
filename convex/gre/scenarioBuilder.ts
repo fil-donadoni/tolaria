@@ -760,16 +760,18 @@ function seedSubtypeAdds(
     if (pending.length === 0) return;
     for (let i = 0; i < pending.length; i++) {
         const { card, subtypes } = pending[i];
+        if (subtypes.length === 0) continue;
         ensureLayers2to5Base(card);
+        // `allocStaticTimestamp` derives from what is live, so the ledger is
+        // on the card before the first row is minted, and each row is on it
+        // before the next.
         const holds: { subtype: string; seq: number }[] = [];
+        card.subtypeAddHolds = holds;
         for (let j = 0; j < subtypes.length; j++) {
             holds.push({
                 subtype: subtypes[j],
                 seq: allocStaticTimestamp(state),
             });
-            // `allocStaticTimestamp` derives from what is live, so each row
-            // must be on the card before the next is minted.
-            card.subtypeAddHolds = holds.slice();
         }
     }
     syncLayers2to5(state);
