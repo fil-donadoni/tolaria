@@ -230,6 +230,26 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
             };
+        case "card-milled":
+            return {
+                kind: "card-milled",
+                scope: head.scope,
+                ...(head.filter !== undefined
+                    ? {
+                          filter:
+                              "types" in head.filter
+                                  ? { types: [...head.filter.types] }
+                                  : {
+                                        excludeTypes: [
+                                            ...head.filter.excludeTypes,
+                                        ],
+                                    },
+                      }
+                    : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
+            };
         case "expend":
             return { kind: "expend", scope: head.scope, amount: head.amount };
         case "foraged":

@@ -327,6 +327,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "gift-given": () => true,
     // CR 702.33d — the source watches a player kick a spell, and stays put.
     "spell-kicked": () => true,
+    // CR 701.17a + CR 113.6k — a self mill is the source's own trip to the
+    // graveyard; every other scope watches another card milled.
+    "card-milled": (head) => !("scope" in head && head.scope === "self"),
     // CR 700.14 — the source watches its controller pay for a spell.
     expend: () => true,
     // CR 701.61a — the source watches its controller forage.

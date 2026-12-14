@@ -19,6 +19,7 @@ import { getDefinition, withTemporaryDefinition } from "../index";
 import type {
     AbilityMode,
     CardDefinition,
+    CardMilledEvent,
     CardType,
     DamageDealtEvent,
     GameEvent,
@@ -38,6 +39,7 @@ const SOURCE = "src";
 interface Extra {
     readonly maxTriggersPerTurn?: number;
     readonly condition?: TriggerCondition;
+    readonly zone?: "graveyard";
 }
 
 /** A Bears carrying ONE descriptor, expanded through the seam. */
@@ -126,6 +128,17 @@ const kicked = (
     spellTypes,
     spellSubtypes: [],
     spellColors: ["G"],
+});
+
+const milled = (
+    ownerId: string,
+    types: CardType[] = ["Creature"],
+    cardInstanceId = `milled-${ownerId}-${types.join("")}`
+): CardMilledEvent => ({
+    type: "CARD_MILLED",
+    ownerId,
+    cardInstanceId,
+    types,
 });
 
 const left = (
@@ -509,6 +522,66 @@ const CASES: readonly Case[] = [
         answers: [
             [[kicked("p1", ["Creature"])], 1],
             [[kicked("p2", ["Sorcery"])], 0],
+        ],
+    },
+    {
+        name: "card-milled: any player's mill fires it, one firing per card (CR 701.17a)",
+        head: { kind: "card-milled", scope: "any" },
+        answers: [
+            [[milled("p1")], 1],
+            [[milled("p2")], 1],
+            [[milled("p1", ["Creature"]), milled("p1", ["Land"])], 2],
+            [
+                [
+                    {
+                        type: "CARD_DISCARDED",
+                        playerId: "p1",
+                        cardInstanceId: "d1",
+                    } as unknown as GameEvent,
+                ],
+                0,
+            ],
+        ],
+    },
+    {
+        name: "card-milled: you mill — the milled card's owner is the miller (CR 701.17a + CR 109.5)",
+        head: { kind: "card-milled", scope: "yours" },
+        answers: [
+            [[milled("p1")], 1],
+            [[milled("p2")], 0],
+        ],
+    },
+    {
+        name: "card-milled: an opponent mills (CR 701.17a + CR 109.5)",
+        head: { kind: "card-milled", scope: "opponents" },
+        answers: [
+            [[milled("p2")], 1],
+            [[milled("p1")], 0],
+        ],
+    },
+    {
+        name: "card-milled: the type filter narrows the milled card (CR 205.2a)",
+        head: {
+            kind: "card-milled",
+            scope: "any",
+            filter: { excludeTypes: ["Land"] },
+        },
+        answers: [
+            [[milled("p2", ["Creature"])], 1],
+            [[milled("p2", ["Land"])], 0],
+        ],
+    },
+    {
+        name: "card-milled: one or more milled is one firing per batch (CR 603.2c)",
+        head: {
+            kind: "card-milled",
+            scope: "any",
+            filter: { types: ["Creature"] },
+            oncePerEventBatch: true,
+        },
+        answers: [
+            [[milled("p1"), milled("p2")], 1],
+            [[milled("p1", ["Land"]), milled("p2", ["Land"])], 0],
         ],
     },
     {
@@ -954,6 +1027,52 @@ describe("Trigger Head widening — every head carries its factory's arguments (
     });
 });
 
+/** Firings with the watcher in p1's GRAVEYARD — where a milled card is. */
+function graveyardFirings(
+    head: TriggerHead,
+    events: GameEvent[],
+    extra: Extra = {}
+): number {
+    return withTemporaryDefinition(watcher(head, extra), () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    graveyard: [
+                        makeInstance(WATCHER_ID, {
+                            id: SOURCE,
+                            controllerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        return collectTriggers(state, events).filter(
+            (item) => item.triggeredAbilityId === ABILITY_ID
+        ).length;
+    });
+}
+
+describe("card-milled head from the graveyard (CR 701.17a + CR 113.6k)", () => {
+    it("self: the card's own mill fires it from the graveyard it reached (CR 113.6k)", () => {
+        const head: TriggerHead = { kind: "card-milled", scope: "self" };
+        expect(
+            graveyardFirings(head, [milled("p1", ["Sorcery"], SOURCE)])
+        ).toBe(1);
+        expect(graveyardFirings(head, [milled("p1", ["Sorcery"], "c1")])).toBe(
+            0
+        );
+    });
+
+    it("a graveyard zone carries a non-self head there (CR 113.6b)", () => {
+        const head: TriggerHead = { kind: "card-milled", scope: "opponents" };
+        expect(
+            graveyardFirings(head, [milled("p2")], { zone: "graveyard" })
+        ).toBe(1);
+        expect(graveyardFirings(head, [milled("p2")])).toBe(0);
+    });
+});
+
 const TARGET_CREATURE: TargetRequirement = { type: "Creature", count: 1 };
 const TARGET_PLAYER: TargetRequirement = { type: "player", count: 1 };
 
@@ -1047,6 +1166,41 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
             {
                 head: { kind: "spell-kicked", scope: "any" },
                 condition: { kind: "you-are-monarch" },
+            },
+        ],
+        [
+            "a target on a card-milled head (CR 603.3d)",
+            {
+                head: { kind: "card-milled", scope: "any" },
+                targetRequirement: TARGET_CREATURE,
+            },
+        ],
+        [
+            "a filter a milled card's event cannot answer (CR 205.2a)",
+            {
+                head: {
+                    kind: "card-milled",
+                    scope: "any",
+                    filter: { colors: ["G"] },
+                },
+            },
+        ],
+        [
+            "one or more on a card-milled head functioning from a graveyard (CR 603.2c)",
+            {
+                head: {
+                    kind: "card-milled",
+                    scope: "opponents",
+                    oncePerEventBatch: true,
+                },
+                zone: "graveyard",
+            },
+        ],
+        [
+            "a non-graveyard zone on a self card-milled head (CR 113.6k)",
+            {
+                head: { kind: "card-milled", scope: "self" },
+                zone: "exile",
             },
         ],
         ["a state head with no state (CR 603.8)", { head: { kind: "state" } }],

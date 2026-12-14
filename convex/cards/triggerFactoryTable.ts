@@ -38,6 +38,7 @@ import type { ExpendTriggerArgs } from "./abilities/triggers/expendTrigger";
 import type { ForagedTriggerArgs } from "./abilities/triggers/foragedTrigger";
 import type { GiftGivenTriggerArgs } from "./abilities/triggers/giftGivenTrigger";
 import type { SpellKickedTriggerArgs } from "./abilities/triggers/spellKickedTrigger";
+import type { CardMilledTriggerArgs } from "./abilities/triggers/cardMilledTrigger";
 import type { GraveyardEntryTriggerArgs } from "./abilities/triggers/graveyardEntryTrigger";
 import type { LandfallTriggerArgs } from "./abilities/triggers/landfallTrigger";
 import type { LeftTriggerArgs } from "./abilities/triggers/leftTrigger";
@@ -601,6 +602,21 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         factory: "rampageTrigger",
         keywordExpander: "CR 702.23 — Rampage N, built from the keyword's N",
     },
+    "triggers/cardMilledTrigger.ts": row<CardMilledTriggerArgs>(
+        "cardMilledTrigger",
+        ["card-milled"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            scope: { head: "scope" },
+            filter: { head: "filter" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
+            zone: { descriptor: "zone" },
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            effects: EFFECTS,
+        }
+    ),
     "triggers/spellKickedTrigger.ts": row<SpellKickedTriggerArgs>(
         "spellKickedTrigger",
         ["spell-kicked"],
