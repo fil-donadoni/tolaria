@@ -3,7 +3,8 @@
 # Prettier's: a hand-aligned markdown table stays as written, and a generated
 # JSON file's bytes are its generator's (the ledgers, lockfiles and pins under
 # `data/` and `convex/gre/__tests__/fixtures/` write one row per line, which
-# Prettier would explode). lint-staged and `bun run format` already glob code
+# Prettier would explode); config JSON goes with them, as nothing formats
+# it at commit either. lint-staged and `bun run format` already glob code
 # and CSS only; these two lines keep an editor's format-on-save and a hand-run
 # `prettier --write <file>` out of the same files.
 *.md

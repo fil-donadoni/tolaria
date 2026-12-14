@@ -71,14 +71,15 @@ describe("no gate verifies formatting", () => {
         expect(HEALTH_GUARD_STEPS).not.toContain("format:check");
     });
 
-    it("no husky hook and no workflow runs a formatting check", () => {
+    it("no husky hook, workflow or action runs a formatting check", () => {
         const files = [
             ...readdirSync(join(REPO_ROOT, ".husky"), { withFileTypes: true })
                 .filter((d) => d.isFile())
                 .map((d) => join(".husky", d.name)),
-            ...readdirSync(join(REPO_ROOT, ".github", "workflows")).map((f) =>
-                join(".github", "workflows", f)
-            ),
+            ...readdirSync(join(REPO_ROOT, ".github"), { recursive: true })
+                .map(String)
+                .filter((f) => /\.ya?ml$/.test(f))
+                .map((f) => join(".github", f)),
         ];
         const offenders = files.filter((f) =>
             readFileSync(join(REPO_ROOT, f), "utf8")
