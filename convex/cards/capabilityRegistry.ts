@@ -3,6 +3,12 @@
 // synergy as computed Capability matching, not enumerated card pairs", PRD
 // #1607 slice 1, issue #1608).
 //
+// It lives beside the Mechanics Registry, not in the Limited subsystem
+// (ADR 0130 §3): ONE vocabulary for both Bots. The drafter and Auto-Build
+// match on it; the play Bot reads it without importing from Limited. So each
+// row also declares what the play Bot reads of it — a `magnitude` (or none)
+// and whether it is `bound` (`CapabilityRow`).
+//
 // A Capability is a named property a card PROVIDES or REQUIRES. Fit between
 // two cards is computed by matching one card's `requires` against another's
 // `provides` — never authored as an enumerated pair. Absence of a match is
@@ -77,6 +83,28 @@ export interface CapabilityExample {
     requirer: string;
 }
 
+/** What a provider offers beyond the bare fact of providing a row, read by
+ *  the play Bot as a column beside the Capability (ADR 0192 §3): the
+ *  provider's mana value (a reanimation target, a cheated
+ *  artifact) or the number of tokens it makes (a go-wide or sacrifice-fodder
+ *  provider). The row states the fact; what a magnitude is worth is the
+ *  reader's to learn, never a threshold written here. */
+export const CAPABILITY_MAGNITUDES = ["mana-value", "tokens-made"] as const;
+
+export type CapabilityMagnitude = (typeof CAPABILITY_MAGNITUDES)[number];
+
+/** A MANA-VALUE-BOUNDED requirement (issue #1677): a REQUIRES-side
+ *  refinement of the `capability` row, satisfied by a card that provides
+ *  `capability` AND has mana value <= `maxManaValue` (a reanimation spell
+ *  with a mana-value ceiling can only return cheap targets, so it must not
+ *  pair with an 8-drop it can never touch). The names stay a closed set; the
+ *  numeric constraint lives here, beside the row, and `capabilitySatisfiedBy`
+ *  is the one place that reads it. */
+export interface CapabilityBound {
+    capability: string;
+    maxManaValue: number;
+}
+
 /** One row of the closed Capability vocabulary. `id` is the exact string a
  *  `cardCapabilities` row's `provides`/`requires` array carries (kebab-case,
  *  matching this repo's other closed-vocabulary ids —
@@ -85,20 +113,12 @@ export interface CapabilityExample {
  *  later census repeatable (ADR 0072), so every row spells out both
  *  directions in full; `gloss` is the one-line form beside it, never a
  *  substitute for it. */
-export interface CapabilityRow {
+interface CapabilityRowFields {
     id: string;
     description: string;
     gloss: CapabilityGloss;
     cluster: CapabilityCluster;
     example: CapabilityExample;
-    /** Present on a MANA-VALUE-BOUNDED requirement (issue #1677): the row is
-     *  a REQUIRES-side refinement of the `capability` row, satisfied by a
-     *  card that provides `capability` AND has mana value <= `maxManaValue`
-     *  (a reanimation spell with a mana-value ceiling can only return cheap
-     *  targets, so it must not pair with an 8-drop it can never touch). The
-     *  names stay a closed set; the numeric constraint lives here, beside
-     *  the row, and `capabilitySatisfiedBy` is the one place that reads it. */
-    bound?: { capability: string; maxManaValue: number };
     /** Set on a row whose REQUIRER can put the provider onto the battlefield
      *  without its mana cost being paid — a reanimation spell, a cheat from
      *  hand or library, Sneak Attack, Flash, Tinker. Auto-Build reads it
@@ -113,6 +133,16 @@ export interface CapabilityRow {
     cheatsManaCost?: true;
 }
 
+/** Every row declares, in fields the compiler demands, what the play Bot
+ *  reads of it: its `magnitude` (or `null`) and its `bound` (or `null`). A
+ *  bounded row stays the draft Bot's — it derives no column, so its
+ *  magnitude is `null` by type. */
+export type CapabilityRow = CapabilityRowFields &
+    (
+        | { bound: null; magnitude: CapabilityMagnitude | null }
+        | { bound: CapabilityBound; magnitude: null }
+    );
+
 /** The closed Capability vocabulary (ADR 0072). Each row names its
  *  `cluster`; `CAPABILITY_REGISTRY` stays a flat array so a lookup never
  *  needs to know which cluster a name lives in. */
@@ -120,6 +150,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Reanimator / graveyard cluster ──────────────────────────────────
     {
         id: "reanimatable",
+        magnitude: "mana-value",
+        bound: null,
         cheatsManaCost: true,
         cluster: "Reanimator / graveyard",
         gloss: {
@@ -134,6 +166,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "reanimatable-mv-2",
+        magnitude: null,
         cluster: "Reanimator / graveyard",
         gloss: {
             provides:
@@ -147,6 +180,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "reanimatable-mv-3",
+        magnitude: null,
         cluster: "Reanimator / graveyard",
         gloss: {
             provides:
@@ -160,6 +194,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "self-mills",
+        magnitude: null,
+        bound: null,
         cluster: "Reanimator / graveyard",
         gloss: {
             provides:
@@ -173,6 +209,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "discard-outlet",
+        magnitude: null,
+        bound: null,
         cluster: "Reanimator / graveyard",
         gloss: {
             provides:
@@ -188,6 +226,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Cheat-into-play cluster (ADR 0072's motivating example) ─────────
     {
         id: "cheat-target",
+        magnitude: "mana-value",
+        bound: null,
         cheatsManaCost: true,
         cluster: "Cheat into play",
         gloss: {
@@ -202,6 +242,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-etb",
+        magnitude: null,
+        bound: null,
         cheatsManaCost: true,
         cluster: "Cheat into play",
         gloss: {
@@ -216,6 +258,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-attack",
+        magnitude: null,
+        bound: null,
         cheatsManaCost: true,
         cluster: "Cheat into play",
         gloss: {
@@ -232,6 +276,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-death",
+        magnitude: null,
+        bound: null,
         cheatsManaCost: true,
         cluster: "Cheat into play",
         gloss: {
@@ -245,6 +291,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-cast",
+        magnitude: null,
+        bound: null,
         cluster: "Cheat into play",
         gloss: {
             provides:
@@ -260,6 +308,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Artifacts cluster ────────────────────────────────────────────────
     {
         id: "cheap-artifact",
+        magnitude: "mana-value",
+        bound: null,
         cluster: "Artifacts",
         gloss: {
             provides:
@@ -273,6 +323,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "cheap-artifact-mv-1",
+        magnitude: null,
         cluster: "Artifacts",
         gloss: {
             provides:
@@ -286,6 +337,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "big-artifact",
+        magnitude: "mana-value",
+        bound: null,
         cheatsManaCost: true,
         cluster: "Artifacts",
         gloss: {
@@ -302,6 +355,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Spells cluster ───────────────────────────────────────────────────
     {
         id: "cheap-spell",
+        magnitude: "mana-value",
+        bound: null,
         cluster: "Spells",
         gloss: {
             provides:
@@ -317,6 +372,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Bodies cluster ───────────────────────────────────────────────────
     {
         id: "go-wide",
+        magnitude: "tokens-made",
+        bound: null,
         cluster: "Bodies",
         gloss: {
             provides:
@@ -330,6 +387,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "sacrifice-fodder",
+        magnitude: "tokens-made",
+        bound: null,
         cluster: "Bodies",
         gloss: {
             provides:
@@ -348,6 +407,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Lands cluster ────────────────────────────────────────────────────
     {
         id: "land-enters",
+        magnitude: null,
+        bound: null,
         cluster: "Lands",
         gloss: {
             provides:
@@ -361,6 +422,8 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "lands-in-graveyard",
+        magnitude: null,
+        bound: null,
         cluster: "Lands",
         gloss: {
             provides:
@@ -394,9 +457,8 @@ export function isRegisteredCapability(name: string): boolean {
  *  card provides by hand (`CapabilityRow.bound`), so the editor can show it
  *  read-only on the providing side. */
 export function isDerivedCapability(name: string): boolean {
-    return (
-        CAPABILITY_REGISTRY.find((row) => row.id === name)?.bound !== undefined
-    );
+    const row = CAPABILITY_REGISTRY.find((r) => r.id === name);
+    return row !== undefined && row.bound !== null;
 }
 
 /** True iff a card with `providerCapabilities` and mana value
@@ -409,12 +471,12 @@ export function capabilitySatisfiedBy(
     providerCapabilities: readonly string[],
     providerManaValue: number
 ): boolean {
-    const bound = CAPABILITY_REGISTRY.find(
-        (row) => row.id === requiredCapability
-    )?.bound;
+    const bound =
+        CAPABILITY_REGISTRY.find((row) => row.id === requiredCapability)
+            ?.bound ?? null;
     // A bounded row is never satisfied by listing it: only the base
     // capability within the ceiling counts, so a profile cannot dodge it.
-    if (bound === undefined) {
+    if (bound === null) {
         return providerCapabilities.includes(requiredCapability);
     }
     return (
@@ -430,7 +492,7 @@ export function capabilityCheatsManaCost(requiredCapability: string): boolean {
     const row = CAPABILITY_REGISTRY.find((r) => r.id === requiredCapability);
     if (!row) return false;
     if (row.cheatsManaCost) return true;
-    return row.bound !== undefined
+    return row.bound !== null
         ? capabilityCheatsManaCost(row.bound.capability)
         : false;
 }

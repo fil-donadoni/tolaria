@@ -29,7 +29,7 @@ describe("owesDraftAuditReceipt — path predicate", () => {
         "convex/limited/autoBuild.ts",
         "convex/limited/cardProfilesCore.ts",
         "convex/limited/archetypeCatalogue.ts",
-        "convex/limited/capabilityRegistry.ts",
+        "convex/cards/capabilityRegistry.ts",
         "src/lib/limited/draftLabEngine.ts",
         "data/card-profiles/archetypes/vintage-cube.json",
         "data/card-profiles/capabilities.json",

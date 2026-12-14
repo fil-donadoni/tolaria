@@ -6,7 +6,7 @@
 // keyed differently (ADR 0167):
 //
 //   * **Card Capabilities** — `provides` / `requires` (matched against the
-//     closed `capabilityRegistry.ts` vocabulary), the Combo Edges, a
+//     closed `cards/capabilityRegistry.ts` vocabulary), the Combo Edges, a
 //     `reviewed` flag and a census `rationale`. A property of the CARD:
 //     keyed by `cardId` alone, one catalogue-wide seed file
 //     (`data/card-profiles/capabilities.json`) under one DB table
@@ -37,7 +37,7 @@
 // `resolveEventCardProfile` and injects the resulting `GetCardProfile` into
 // `chooseBotPick`, where the Archetype Fit / Capability Fit / Combo Edge
 // terms spend it — an UNREVIEWED layer at half weight (ADR 0072).
-import { isRegisteredCapability } from "./capabilityRegistry";
+import { isRegisteredCapability } from "../cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED_IDS } from "./archetypeCatalogueCore";
 import { resolveCardName } from "../cards";
 import { tryGetDefinition } from "../cards/registry";

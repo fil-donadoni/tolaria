@@ -86,7 +86,7 @@ import {
 import {
     capabilityCheatsManaCost,
     capabilitySatisfiedBy,
-} from "./capabilityRegistry";
+} from "../cards/capabilityRegistry";
 import {
     planArchetypeWeights,
     type ArchetypeScopeShare,

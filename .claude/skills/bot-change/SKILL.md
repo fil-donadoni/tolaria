@@ -171,7 +171,7 @@ stupid or stuck.
 | **A cube-legal card**                       | its pick rating in `data/pick-ratings/vintage-cube.json` (guard: `pickRatings.bot.test.ts`)                                                                                                                                                                                                                                                                                                         |
 | **A new `evaluate` term (`EvalTerms` key)** | its row in `src/lib/ai/eval-term-labels.ts` — the ONE table the DecisionTrace line AND its legend render from (`Record<keyof EvalTerms, …>`, so `tsc` reds on a missing row; runtime twin in `eval-term-labels.bot.test.ts`). Miss it and the term is invisible in the trace and the self/opp line stops summing to the Δ printed beside it — which is how #2686's `manaDevelopment` shipped unseen |
 | **A new keyword / evasion / combat rule**   | `evaluate.ts`'s creature-quality terms, and the combat tie-breaks in `selectRootMove`                                                                                                                                                                                                                                                                                                               |
-| **Anything in `convex/limited/`**           | `cardProfiles.ts` / `capabilityRegistry.ts` censuses — they are catalogue-wide and go red on an unclassified card                                                                                                                                                                                                                                                                                   |
+| **Anything in `convex/limited/`**           | `cardProfiles.ts` / `cards/capabilityRegistry.ts` censuses — they are catalogue-wide and go red on an unclassified card                                                                                                                                                                                                                                                                                   |
 
 All of those guards live in the **bot suite**, which `test:app` and an
 `engine`-lane `land` never run (§ Gate).
@@ -251,6 +251,7 @@ this file) for `--carry-bot --replay-card`.
 ## Reference
 
 - Play bot: `convex/gre/{search,evaluate,moves,applyMove,determinize,difficulty,describeMove}.ts`, `convex/gre/ai/**`, `src/lib/ai/**`
-- Draft bot: `convex/limited/{botDrafter,cardProfiles,cardRatings,capabilityRegistry}.ts`
+- Draft bot: `convex/limited/{botDrafter,cardProfiles,cardRatings}.ts`, the
+  Capability vocabulary both Bots read in `convex/cards/capabilityRegistry.ts`
 - Wayfinder map #1254 (bot AI programme), map #1892 (strength, Roadmap v3), PRD #1423 (DSL semantic layer), ADR 0000 (bot architecture), ADR 0074 (authority boundary), ADR 0124 / 0138 (Verdicts, held-out agreement)
 - Docs owed (CLAUDE.md step 10): `docs/guides/bot-glossary.md`, `GLOSSARY.md`, this skill — reconciled in the same PR.

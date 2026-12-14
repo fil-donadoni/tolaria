@@ -20,7 +20,7 @@ then `gh issue view <n>` per hit:
 | #782 — hybrid mana residual                                | `convex/cards/sets/iko/multicolor.cards.ts:21`, `:119`                                                       |
 | #1086 — INV White capability gaps                          | `convex/cards/sets/inv/multicolor.cards.ts:1765`                                                             |
 | #1097 — INV Green capability gaps                          | `convex/cards/sets/znr/blue.cards.ts:20`                                                                     |
-| #1301 — Emrakul PRD                                        | `convex/limited/capabilityRegistry.ts:92`                                                                    |
+| #1301 — Emrakul PRD                                        | `convex/cards/capabilityRegistry.ts` (was `convex/limited/`, line 92)                                          |
 | #1435 — resolve()→effects migration gate                   | `convex/cards/sets/atq/colorless.cards.ts:598`, `:1308`, `:1855`, `convex/cards/sets/leg/green.cards.ts:524` |
 | #1980 — land played from exile skips the shock-land choice | `convex/gre/state.ts:12800`, `:13170`                                                                        |
 | #2064 — Continuous Effects Registry PRD                    | `convex/cards/sets/atq/colorless.cards.ts:1225`, `convex/cards/sets/atq/green.cards.ts:342`, `:353`          |

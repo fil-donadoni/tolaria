@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     CAPABILITY_CLUSTERS,
     CAPABILITY_REGISTRY,
-} from "@convex/limited/capabilityRegistry";
+} from "@convex/cards/capabilityRegistry";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
 import CardImage from "~/components/cards/card-image";
 import { Button } from "~/components/ui/button";

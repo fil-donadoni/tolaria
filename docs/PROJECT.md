@@ -920,7 +920,7 @@ score = baseRating                        rating da DB/seed, altrimenti euristic
 
 Il modello di sinergia (ADR 0072) è **capability matching computato**, non coppie
 di carte enumerate: un profilo dichiara quali capability una carta _fornisce_ e
-quali _richiede_, da un vocabolario chiuso (`capabilityRegistry.ts`). Il `comboEdge`
+quali _richiede_, da un vocabolario chiuso (`convex/cards/capabilityRegistry.ts`, condiviso col Bot di gioco). Il `comboEdge`
 è l'escape hatch per il loop chiuso a due carte che nessun vocabolario esprime
 (Painter's Servant + Grindstone).
 
@@ -1280,6 +1280,7 @@ convex/
 │   ├── index.ts            registry — l'UNICO seam di import per le carte
 │   ├── types.ts            CardDefinition, SpellContext, EffectOp, …
 │   ├── mechanicsRegistry.ts autorità sui nomi di meccaniche e Op
+│   ├── capabilityRegistry.ts vocabolario delle Capability, letto da entrambi i Bot
 │   ├── emblems.ts sharedTokens.ts filters.ts
 │   └── sets/<code>/<colour>.cards.ts
 ├── gre/
@@ -1297,7 +1298,7 @@ convex/
 └── limited/
     ├── draftEngine.ts botDrafter.ts boosterGenerator.ts
     ├── eventLogic.ts eventStatus.ts swiss.ts standings.ts
-    └── cardRatings.ts cardProfiles.ts capabilityRegistry.ts
+    └── cardRatings.ts cardProfiles.ts
 
 src/
 ├── components/board/       la board (~120 componenti)

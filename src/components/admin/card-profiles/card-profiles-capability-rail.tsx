@@ -1,4 +1,4 @@
-import { CAPABILITY_REGISTRY } from "@convex/limited/capabilityRegistry";
+import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
 import { Button } from "~/components/ui/button";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import { capabilityCounts, type SweepKind } from "./card-profiles-sweep-model";

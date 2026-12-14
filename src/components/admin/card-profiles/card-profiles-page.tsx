@@ -35,7 +35,7 @@ import {
 } from "./card-profiles-model";
 import type { SweepRow } from "./card-profiles-sweep-model";
 import { sweepTab } from "./card-profiles-sweep-model";
-import { CAPABILITY_REGISTRY } from "@convex/limited/capabilityRegistry";
+import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
 
 const TAB_OPTIONS = [
     { value: "capabilities", label: "Capabilities" },

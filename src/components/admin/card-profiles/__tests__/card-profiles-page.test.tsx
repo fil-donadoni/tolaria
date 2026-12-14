@@ -24,7 +24,7 @@ import {
 } from "@convex/limited/cardProfilesCore";
 import { listScopeCards } from "@convex/limited/cardRatingsCore";
 import { CUBE_SOURCE_KEY } from "@convex/limited/cube";
-import { CAPABILITY_REGISTRY } from "@convex/limited/capabilityRegistry";
+import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED } from "@convex/limited/archetypeCatalogueCore";
 import { tryGetCardByName } from "@convex/cards";
 import { TooltipProvider } from "~/components/ui/tooltip";
@@ -339,7 +339,7 @@ describe("CardProfilesPage (issue #1614)", () => {
             const provides = screen.queryByLabelText(
                 `Provides ${row.id} for Griselbrand`
             );
-            if (row.bound === undefined) {
+            if (row.bound === null) {
                 expect(provides, row.id).toBeTruthy();
             } else {
                 expect(provides, row.id).toBeNull();

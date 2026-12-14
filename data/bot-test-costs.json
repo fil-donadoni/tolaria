@@ -576,7 +576,7 @@
         "convex/limited/__tests__/archetypeCatalogue.bot.test.ts": 74,
         "convex/limited/__tests__/autoBuild.bot.test.ts": 1524,
         "convex/limited/__tests__/botDrafter.bot.test.ts": 114,
-        "convex/limited/__tests__/capabilityRegistry.bot.test.ts": 40,
+        "convex/cards/__tests__/capabilityRegistry.bot.test.ts": 40,
         "convex/limited/__tests__/cardProfileCensus.bot.test.ts": 88,
         "convex/limited/__tests__/cardProfiles.bot.test.ts": 21,
         "convex/limited/__tests__/cardRatings.bot.test.ts": 111,

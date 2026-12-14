@@ -61,7 +61,8 @@ to fine:
    as a Capability must be a Capability.
 
 **The Capability vocabulary is a closed registry in code**
-(`convex/limited/capabilityRegistry.ts`), each row carrying the precise meaning
+(`convex/cards/capabilityRegistry.ts` since ADR 0130 §3; first shipped under
+`convex/limited/`), each row carrying the precise meaning
 of the name, with a catalogue-wide guard test rejecting any unregistered
 Capability — the same authority-plus-CI-guard pattern
 `convex/cards/mechanicsRegistry.ts` (ADR 0045) already establishes for keyword
