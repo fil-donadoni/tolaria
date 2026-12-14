@@ -1,7 +1,6 @@
 // mh2 — blue cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
 import { affinityForArtifacts } from "../../abilities/affinity";
 import { wardAbility } from "../../abilities/ward";
 
@@ -11,7 +10,7 @@ import { wardAbility } from "../../abilities/ward";
 // bottom of their library. Evoke—Exile a blue card from your hand." The Evoke
 // halves ship as engine infra (#900): the alt cast is a pure HAND leg (`evoke`,
 // reusing `AlternativeCost.handCost`) and the sacrifice-on-ETB half is
-// `evokeTrigger` (Solitude/Grief precedent).
+// `evokeTriggerDescriptor` (Solitude/Grief precedent).
 //
 // The ETB is the first TARGETED trigger over a SPELL on the stack (CR 603.3d
 // + CR 113 spell targeting, issue #1205): the `targetRequirement` (type
@@ -40,12 +39,12 @@ export const subtlety = defineCard(() => ({
             requirements: [{ filter: { color: "U" }, count: 1 }],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "subtlety-etb",
             oracleText:
                 "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 113 — a creature or planeswalker SPELL on the stack. "Up to
             // one" ⇒ min 0 (the controller may choose no target).
             targetRequirement: {
@@ -91,8 +90,8 @@ export const subtlety = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        evokeTrigger("Subtlety"),
+        },
+        evokeTriggerDescriptor("Subtlety"),
     ],
 }));
 

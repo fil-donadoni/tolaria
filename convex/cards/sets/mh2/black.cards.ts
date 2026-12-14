@@ -1,7 +1,6 @@
 // mh2 — black cards (ADR 0043 colour split).
 import { defineCard, type EffectOp } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { evokeTrigger } from "../../abilities/evoke";
+import { evokeTriggerDescriptor } from "../../abilities/evoke";
 
 // Archon of Cruelty — {6}{B}{B} Creature Archon, 6/6, flying (Vintage Cube
 // FREE: edict/discard/hand-disruption, issue #682). "Flying. Whenever this
@@ -96,7 +95,7 @@ export const archonOfCruelty = defineCard(() => ({
 // nonland card from it. That player discards that card. Evoke—Exile a black
 // card from your hand." CR 702.74 Evoke: the alt cast is a pure HAND leg
 // (`evoke`, reusing `AlternativeCost`'s `handCost` shape), the sacrifice-on-
-// ETB half is `evokeTrigger`. "Target opponent" is a REAL target announced as
+// ETB half is `evokeTriggerDescriptor`. "Target opponent" is a REAL target announced as
 // the trigger goes on the stack (CR 603.3d), NOT a relative
 // `EffectPlayerRef`: only a declared `targetRequirement` reaches the single
 // player-target legality gate, so the old `player: "opponent"` shortcut
@@ -144,20 +143,20 @@ export const grief = defineCard(() => ({
             requirements: [{ filter: { color: "B" }, count: 1 }],
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "grief-etb",
             oracleText:
                 "When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "player",
                 count: 1,
                 controller: "opponent",
             },
             effects: griefTriggerEffects,
-        }),
-        evokeTrigger("Grief"),
+        },
+        evokeTriggerDescriptor("Grief"),
     ],
 }));
 

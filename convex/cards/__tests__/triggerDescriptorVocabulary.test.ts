@@ -287,3 +287,77 @@ describe("a declared resolve body keeps the Bot's shadow script (ADR 0182 §4)",
         expect(ability.aiEffects).toEqual(shadow);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 01 (issue #12696)", () => {
+    it("dashed: fires only when the dash cost was paid (CR 702.109a)", () => {
+        expect(enteredWith({ kind: "dashed" }, { dashed: true })).toBe(1);
+        expect(enteredWith({ kind: "dashed" }, {})).toBe(0);
+    });
+
+    it("self-in-graveyard: re-checked as the ability resolves (CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            zone: "graveyard",
+            condition: { kind: "self-in-graveyard" },
+            effects: DRAW,
+        });
+        const ability = def.triggeredAbilities![0];
+        const upkeep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+        };
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE, { zone: "graveyard" });
+            const inGraveyard = board({ graveyard: [self] });
+            const exiled = board({ exile: [{ ...self, zone: "exile" }] });
+            expect(ability.interveningIf!(upkeep, self, inGraveyard)).toBe(
+                true
+            );
+            expect(ability.interveningIf!(upkeep, self, exiled)).toBe(false);
+        });
+    });
+
+    it("tapped-for-mana, yours: a creature you control tapped for mana (CR 605.1b)", () => {
+        const ability = watcher({
+            head: {
+                kind: "tapped-for-mana",
+                scope: "yours",
+                filter: { types: "Creature" },
+            },
+            effects: [
+                {
+                    op: "addMana",
+                    mana: { G: 1 },
+                    player: { ref: "$event.controllerId" },
+                },
+            ],
+        }).triggeredAbilities![0];
+        const self = card(BEARS_ID, SOURCE);
+        const tapped = (
+            controllerId: string,
+            types: CardType[],
+            forMana = true
+        ): GameEvent => ({
+            type: "PERMANENT_TAPPED",
+            permanentId: "tapped",
+            controllerId,
+            permanentTypes: types,
+            permanentSubtypes: [],
+            forMana,
+        });
+        const state = board({ battlefield: [self] });
+        const fires = (event: GameEvent) => ability.matches(event, self, state);
+        expect(fires(tapped("p1", ["Creature"]))).toBe(true);
+        expect(fires(tapped("p1", ["Land"]))).toBe(false);
+        expect(fires(tapped("p2", ["Creature"]))).toBe(false);
+        expect(fires(tapped("p1", ["Creature"], false))).toBe(false);
+        // CR 605.1b / 605.4 — a lone addMana body is a mana ability, and its
+        // fixed extra mana is declared to the potential-mana models.
+        expect(ability.manaAbility).toBe(true);
+        expect(ability.manaBonusForPotential).toEqual({
+            appliesTo: { filter: { types: "Creature" } },
+            amount: { kind: "fixed", mana: { G: 1 } },
+        });
+    });
+});
