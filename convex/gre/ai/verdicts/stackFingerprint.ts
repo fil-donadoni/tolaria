@@ -177,6 +177,15 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
                       .join(", ")}]`
                 : "";
         const lki = costSnapshotLabel(item.additionalSacrificeSnapshot);
+        // CR 602.2b / 608.2h — the permanent an activation tapped, read LIVE
+        // while it is on the battlefield, by its last known power and
+        // toughness once it has left (its identity is then read by nothing).
+        const tapped =
+            item.costTapped === undefined
+                ? ""
+                : item.costTapped.lkiPower !== undefined
+                  ? ` tapped{lki=${item.costTapped.lkiPower}/${item.costTapped.lkiToughness ?? "-"}}`
+                  : ` tapped[${objectLabel(state, item.costTapped.id, seatOf)}]`;
         // CR 702.33d / 601.2h / 700.2a — the cast and announcement records the
         // resolution reads: "if it was kicked", the mana spent, the chosen
         // modes (whose bodies replace the object's own). An ability or a
@@ -197,7 +206,7 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
         ].join("");
         return `${seat} ${nameOf(item)} ${kind} targets[${targets}] x=${
             item.chosenX ?? "-"
-        }${step}${mode}${from}${departure}${exiled}${lki}${record}`;
+        }${step}${mode}${from}${departure}${exiled}${lki}${tapped}${record}`;
     });
 }
 

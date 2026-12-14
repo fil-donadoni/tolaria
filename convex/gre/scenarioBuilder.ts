@@ -143,6 +143,7 @@ import {
     type ScenarioKeywordTrigger,
     type ScenarioCastModeFlag,
     type ScenarioCostSnapshot,
+    type ScenarioCostTapped,
     type ScenarioExiledCardRef,
     KEYWORD_TRIGGER_SUBJECT_ZONE,
     SCENARIO_CAST_MODE_FLAGS,
@@ -3224,6 +3225,25 @@ function seedDeclaredStack(
         ).id;
     };
 
+    /** CR 602.2b / 608.2h — the id the rebuilt `costTapped` record names: the
+     *  rebuilt card the entry declares, or — for a departed permanent the spec
+     *  cannot name, whose last known values are all the resolution reads — a
+     *  fresh id no object answers to, as none answers to the live one. */
+    const rebuildCostTappedId = (
+        declared: ScenarioCostTapped,
+        index: number
+    ): string => {
+        if (declared.card !== undefined) {
+            return resolveObjectRef(declared.card, index);
+        }
+        if (declared.lkiPower === undefined) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} declares a costTapped record with neither a card nor a last known power — nothing for its resolution to read.`
+            );
+        }
+        return allocInstanceId(state);
+    };
+
     /** CR 601.2c — ONE announced target, resolved against the items ALREADY
      *  seeded, which is why a `stack` reference may only point lower: the
      *  object it names has to exist by the time this one is announced. Shared
@@ -3375,6 +3395,7 @@ function seedDeclaredStack(
             (entry.castFromZone !== undefined ||
                 entry.castExiled !== undefined ||
                 (entry.additionalSacrificeSnapshot !== undefined &&
+                    entry.kind !== "ability" &&
                     !snapshotRidesTrigger(entry)) ||
                 entry.kickerPayments !== undefined ||
                 entry.unkickedCostPayments !== undefined ||
@@ -3384,7 +3405,7 @@ function seedDeclaredStack(
                 ))
         ) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cost-payment record or a Kicker payment record) — only a spell is cast, and only a trigger sourced from a card in a zone carries the cost snapshot its source spread.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cost-payment record or a Kicker payment record) — only a spell is cast, only an ability carries the cost snapshot its activation paid, and only a trigger sourced from a card in a zone carries the one its source spread.`
             );
         }
         // CR 700.2a / 601.2h — an engine-owned keyword trigger has no modes and
@@ -3407,6 +3428,13 @@ function seedDeclaredStack(
             (target) => resolveTarget(target, index)
         );
 
+        // CR 602.2b — only an activation taps a permanent to pay its cost.
+        if (entry.kind !== "ability" && entry.costTapped !== undefined) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring costTapped — only an activated ability's cost taps a permanent.`
+            );
+        }
+
         if (entry.kind === "ability") {
             if (!entry.abilityId) {
                 throw new Error(
@@ -3423,7 +3451,7 @@ function seedDeclaredStack(
             // The engine's own commit primitive, never a hand-built item: it is
             // what makes the item a CLONE of the source that keeps its `id`
             // (CR 113.7a), and a literal here would drift from it silently.
-            state.stack.push({
+            const item: StackItem = {
                 ...buildActivatedAbilityStackItem(source, {
                     castById: casterId,
                     // ADR 0114 — a stored spec keeps the id it was written
@@ -3431,12 +3459,44 @@ function seedDeclaredStack(
                     abilityId: currentAbilityId(entry.abilityId),
                     ...(targets !== undefined ? { targets } : {}),
                     ...(entry.x !== undefined ? { chosenX: entry.x } : {}),
+                    ...(entry.costTapped !== undefined
+                        ? {
+                              costTappedId: rebuildCostTappedId(
+                                  entry.costTapped,
+                                  index
+                              ),
+                          }
+                        : {}),
                 }),
                 ...(entry.castOffSorceryTiming
                     ? { castOffSorceryTiming: true }
                     : {}),
                 ...announced,
-            });
+            };
+            // CR 118.8 / 608.2h — the cost snapshot is the ENTRY's, never the
+            // clone's: the item the live activation built held exactly what
+            // the entry declares (the one its cost paid, or the one it cloned
+            // from a source still holding its spell's), and the rebuilt source
+            // may hold another or none.
+            delete item.additionalSacrificeSnapshot;
+            if (entry.additionalSacrificeSnapshot) {
+                item.additionalSacrificeSnapshot = rebuildCostSnapshot(
+                    entry.additionalSacrificeSnapshot,
+                    (ref) => resolveObjectRef(ref, index)
+                );
+            }
+            // CR 608.2h — the tapped permanent's last known power and
+            // toughness once it has left, read in place of the live object.
+            if (entry.costTapped?.lkiPower !== undefined) {
+                item.costTapped = {
+                    id: item.costTapped!.id,
+                    lkiPower: entry.costTapped.lkiPower,
+                    ...(entry.costTapped.lkiToughness !== undefined
+                        ? { lkiToughness: entry.costTapped.lkiToughness }
+                        : {}),
+                };
+            }
+            state.stack.push(item);
             return;
         }
 
@@ -5726,6 +5786,32 @@ function lowerCostSnapshot(
     };
 }
 
+/** CR 602.2b / 608.2h — the permanent an activation tapped, as the entry
+ *  declares it. While it is on the battlefield the resolution reads it LIVE
+ *  (`$costTapped`), so it must be named there; once it has left, its last
+ *  known power and toughness are what is read, and `card` is only its
+ *  identity — named where the spec can place it, omitted where it cannot.
+ *  `undefined` is a record no declaration reproduces: an object the
+ *  resolution would read live and the spec cannot name on the battlefield. */
+function lowerCostTapped(
+    state: GameState,
+    tapped: NonNullable<StackItem["costTapped"]>,
+    seatOf: (playerId: string) => "me" | "opp"
+): ScenarioCostTapped | undefined {
+    const ref = lowerZoneObjectRef(state, tapped.id, seatOf);
+    const card = ref !== undefined && ref !== "absent" ? ref : undefined;
+    if (tapped.lkiPower === undefined) {
+        return card?.zone === "battlefield" ? { card } : undefined;
+    }
+    return {
+        ...(card !== undefined ? { card } : {}),
+        lkiPower: tapped.lkiPower,
+        ...(tapped.lkiToughness !== undefined
+            ? { lkiToughness: tapped.lkiToughness }
+            : {}),
+    };
+}
+
 /** CR 118.8 / 608.2h — the rebuild's half of {@link lowerCostSnapshot}: the
  *  declared values verbatim, the victim's id remapped to the rebuilt card. */
 function rebuildCostSnapshot(
@@ -6315,25 +6401,27 @@ function lowerStack(
                 ? departedTriggerSource(state, sourceId, name, seatOf)
                 : undefined;
         const cloneOf = source ?? departed?.card;
-        // CR 118.8 / 608.2h — a trigger holding the cost snapshot its source
-        // spread when the source no longer holds one (a saved permanent never
-        // does, `snapshotRidesTrigger`): the entry carries the item's own, and
-        // the drift comparison below skips the key. A source still holding
-        // one is compared as ever.
-        const triggerSnapshot =
-            isTrigger &&
-            !selfCastExpected &&
-            cloneOf !== undefined &&
+        // CR 118.8 / 608.2h — the cost snapshot an ability's or a trigger's
+        // ITEM holds, which its resolution reads there: the one an activation
+        // paid ("Sacrifice an artifact: …", CR 602.2b), or the one the item
+        // cloned or spread from a permanent still holding its spell's. The
+        // rebuilt source never holds one (a saved permanent never does,
+        // `snapshotRidesTrigger`), so the entry carries the item's own. A cast
+        // trigger sourced from its spell spreads the spell entry's instead.
+        const cloneSnapshot =
             item.additionalSacrificeSnapshot !== undefined &&
-            (cloneOf as Partial<StackItem>).additionalSacrificeSnapshot ===
-                undefined;
+            (isAbility ||
+                (isTrigger && !selfCastExpected && cloneOf !== undefined));
 
         const carried = (k: string): boolean =>
             keyword
                 ? STACK_KEYWORD_TRIGGER_KEYS.has(k) ||
                   k === KEYWORD_TRIGGER_MARKER[keyword]
                 : STACK_ITEM_ALLOWLIST.has(k) ||
-                  (triggerSnapshot && k === "additionalSacrificeSnapshot") ||
+                  (cloneSnapshot && k === "additionalSacrificeSnapshot") ||
+                  // CR 602.2b — the permanent an activation tapped, lowered
+                  // below as `costTapped`.
+                  (isAbility && k === "costTapped") ||
                   (!isClone && STACK_SPELL_ALLOWLIST.has(k)) ||
                   (isClone && STACK_ABILITY_CLONE_KEYS.has(k)) ||
                   (isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) ||
@@ -6394,9 +6482,9 @@ function lowerStack(
         }
 
         // CR 607.2q / 118.8 — a spell's cost-payment record. Only a spell
-        // reaches here with either key, save a trigger's spread snapshot
-        // (`triggerSnapshot`): on an ability or a trigger they are residue,
-        // refused above.
+        // reaches here with either key, save an ability's or a trigger's own
+        // snapshot (`cloneSnapshot`): on an ability or a trigger they are
+        // otherwise residue, refused above.
         let castExiled: ScenarioExiledCardRef[] | undefined;
         if (!isClone && !keyword && item.castExiledCardIds !== undefined) {
             castExiled = lowerCastExiled(state, item.castExiledCardIds, seatOf);
@@ -6410,7 +6498,7 @@ function lowerStack(
             }
         }
         const costSnapshot =
-            (!isClone || triggerSnapshot) &&
+            (!isClone || cloneSnapshot) &&
             !keyword &&
             item.additionalSacrificeSnapshot
                 ? lowerCostSnapshot(
@@ -6419,6 +6507,21 @@ function lowerStack(
                       seatOf
                   )
                 : undefined;
+        // CR 602.2b / 608.2h — the permanent an activation tapped. A record
+        // the spec cannot name refuses: its resolution would read another
+        // object, or nothing.
+        let costTapped: ScenarioCostTapped | undefined;
+        if (isAbility && item.costTapped !== undefined) {
+            costTapped = lowerCostTapped(state, item.costTapped, seatOf);
+            if (costTapped === undefined) {
+                refuse(
+                    index,
+                    label,
+                    "costTapped",
+                    "the permanent tapped to pay its cost has left the battlefield with no last known power recorded, or is one the spec cannot name (CR 608.2h)"
+                );
+            }
+        }
 
         if (isClone) {
             // A source that has LEFT (a sacrifice cost, a removal in response;
@@ -6494,23 +6597,23 @@ function lowerStack(
                 // `types` are safe because this engine keeps pumps and type
                 // changes in the LAYER system rather than mutating the
                 // instance.
+                //
+                // Only a CLONE key is compared (`STACK_ABILITY_CLONE_KEYS`):
+                // the one fact the spec lowers ONCE, on the source's entry,
+                // and the rebuild clones back onto the item. Any other key is
+                // either the item's own — the announcement its entry carries
+                // (a trigger's three keys, a cost snapshot, a tapped
+                // permanent) or residue the scan above already refused by
+                // name — or the source's, which its own lowering reports.
+                // Neither is two values for one fact.
                 const keyList2 = [
                     ...new Set(Object.keys(item).concat(Object.keys(snapshot))),
                 ]
                     .filter(
                         (k) =>
+                            STACK_ABILITY_CLONE_KEYS.has(k) &&
                             !STACK_ITEM_ALLOWLIST.has(k) &&
                             !STACK_CLONE_DIVERGENCE_IGNORED.has(k) &&
-                            // The trigger's own three keys are what the
-                            // `trigger` entry CARRIES; the source permanent
-                            // has none of them, so comparing them against it
-                            // would report every trigger as drift.
-                            !(isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) &&
-                            // Carried by the entry itself, see above.
-                            !(
-                                triggerSnapshot &&
-                                k === "additionalSacrificeSnapshot"
-                            ) &&
                             JSON.stringify(
                                 (item as Record<string, unknown>)[k]
                             ) !==
@@ -6759,6 +6862,7 @@ function lowerStack(
             ...(costSnapshot !== undefined
                 ? { additionalSacrificeSnapshot: costSnapshot }
                 : {}),
+            ...(costTapped !== undefined ? { costTapped } : {}),
             // CR 702.33 — a spell's Kicker payment records. An ability or a
             // trigger carries its source's, declared on the source's entry.
             ...(!isClone && !keyword && item.kickerPayments

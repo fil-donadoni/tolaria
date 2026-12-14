@@ -867,6 +867,17 @@ export const scenarioCostSnapshotValidator = v.object({
     supertypes: v.optional(v.array(v.string())),
 });
 
+/** CR 602.2b / 608.2h — the permanent tapped to pay an activation cost. Read
+ *  LIVE at resolution while it is on the battlefield, so `card` then names it
+ *  there; once it has left, its last known power and toughness (stamped at
+ *  its departure) are what the resolution reads, and `card` is only its
+ *  identity — omitted when the object is in no zone the spec can name. */
+export const scenarioCostTappedValidator = v.object({
+    card: v.optional(scenarioZoneObjectRefValidator),
+    lkiPower: v.optional(v.number()),
+    lkiToughness: v.optional(v.number()),
+});
+
 /** CR 603.2 (issue #3516) — ONE field of a firing event. The tag says how the
  *  value travels: `scalar` has no identity in it and is copied verbatim,
  *  everything else is an id the rebuild must reassign. Which tag a given field
@@ -1059,14 +1070,21 @@ export const scenarioStackItemValidator = v.object({
      *  its seat's EXILE. Only cards still there are declared: the resolution
      *  counts only those (CR 607.2q). */
     castExiled: v.optional(v.array(scenarioExiledCardRefValidator)),
-    /** `kind: "spell"` or `"trigger"` — CR 118.8 / 608.2h, the last-known
-     *  characteristics of the card or permanent given up for an additional or
-     *  alternative cost (`StackItem.additionalSacrificeSnapshot`), carried as
-     *  data. See `scenarioCostSnapshotValidator`. A trigger carries the one
-     *  its item spread from the permanent the spell became: the save codec
-     *  keeps it on a stack item but not on a permanent, so the item is where
-     *  it survives, and its resolution reads it there. */
+    /** `kind: "spell"`, `"ability"` or `"trigger"` — CR 118.8 / 608.2h, the
+     *  last-known characteristics of the card or permanent given up for an
+     *  additional or alternative cost (`StackItem.additionalSacrificeSnapshot`),
+     *  carried as data. See `scenarioCostSnapshotValidator`. An ability carries
+     *  the one its activation paid (CR 602.2b: "Sacrifice an artifact: …"),
+     *  or the one its item cloned from a source that still held its spell's.
+     *  A trigger carries the one its item spread from the permanent the spell
+     *  became: the save codec keeps it on a stack item but not on a permanent,
+     *  so the item is where it survives, and its resolution reads it there. */
     additionalSacrificeSnapshot: v.optional(scenarioCostSnapshotValidator),
+    /** `kind: "ability"` only — CR 602.2b / 608.2h, the one permanent tapped
+     *  to pay the activation cost (`StackItem.costTapped`, CR 702.184a:
+     *  station's "the tapped creature's power"). See
+     *  `scenarioCostTappedValidator`. */
+    costTapped: v.optional(scenarioCostTappedValidator),
     /** `kind: "spell"` only — CR 702.34a / 702.133a / 614.1a, the
      *  stack-departure records (`SCENARIO_SPELL_DEPARTURE_FLAGS`): a spell
      *  cast with flashback or jump-start is exiled whenever it would leave
@@ -2004,6 +2022,7 @@ export type ScenarioStackItem = {
     castFromZone?: "exile" | "graveyard" | "library" | "outsideGame";
     castExiled?: ScenarioExiledCardRef[];
     additionalSacrificeSnapshot?: ScenarioCostSnapshot;
+    costTapped?: ScenarioCostTapped;
     kickerPayments?: Record<string, number>;
     unkickedCostPayments?: Record<string, number>;
     notedManaSpent?: Record<string, number>;
@@ -2034,6 +2053,14 @@ export type ScenarioCostSnapshot = {
     colors?: Color[];
     types?: string[];
     supertypes?: string[];
+};
+
+/** CR 602.2b / 608.2h — the permanent tapped to pay an activation cost. See
+ *  `scenarioCostTappedValidator`. */
+export type ScenarioCostTapped = {
+    card?: ScenarioZoneObjectRef;
+    lkiPower?: number;
+    lkiToughness?: number;
 };
 
 /** The value shape of each cast-route field (`scenarioCastRouteValidator`). */
@@ -3732,9 +3759,9 @@ function normalizeStackItem(
         (flag) => raw[flag] === true
     );
     // CR 607.2q / 118.8 — the cost-payment record, also cast-only, save the
-    // snapshot a trigger spread from its source. Present and malformed drops
-    // the row: a spell rebuilt without the cards it exiled counts a different
-    // number of them at resolution.
+    // snapshot an ability paid or a trigger spread from its source. Present
+    // and malformed drops the row: a spell rebuilt without the cards it
+    // exiled counts a different number of them at resolution.
     let castExiled: ScenarioExiledCardRef[] | undefined;
     if (raw.castExiled !== undefined) {
         castExiled = normalizeExiledCardRefs(raw.castExiled);
@@ -3745,6 +3772,12 @@ function normalizeStackItem(
         costSnapshot = normalizeCostSnapshot(raw.additionalSacrificeSnapshot);
         if (costSnapshot === undefined) return undefined;
     }
+    // CR 602.2b — the permanent an activation tapped, ability-only.
+    let costTapped: ScenarioCostTapped | undefined;
+    if (raw.costTapped !== undefined) {
+        costTapped = normalizeCostTapped(raw.costTapped);
+        if (costTapped === undefined || kind !== "ability") return undefined;
+    }
     // CR 702.33 — the Kicker payment records, cast-only as well.
     const kickerPayments = pickCountRecord(raw.kickerPayments);
     const unkickedCostPayments = pickCountRecord(raw.unkickedCostPayments);
@@ -3754,9 +3787,11 @@ function normalizeStackItem(
             castModeFlags.length > 0 ||
             departureFlags.length > 0 ||
             castExiled !== undefined ||
-            // A trigger's own snapshot, unless its source is a spell on the
-            // stack, whose entry carries it (the builder's own rule).
+            // An ability's own snapshot, or a trigger's unless its source is
+            // a spell on the stack, whose entry carries it (the builder's own
+            // rule).
             (costSnapshot !== undefined &&
+                kind !== "ability" &&
                 (kind !== "trigger" || source?.zone === "stack")) ||
             kickerPayments !== undefined ||
             unkickedCostPayments !== undefined)
@@ -3798,6 +3833,7 @@ function normalizeStackItem(
         item.castExiled = castExiled;
     }
     set(item, "additionalSacrificeSnapshot", costSnapshot);
+    set(item, "costTapped", costTapped);
     set(item, "resolution", resolution);
     return item;
 }
@@ -3818,6 +3854,25 @@ function normalizeExiledCardRefs(
         refs.push({ name, seat, ...(nth !== undefined ? { nth } : {}) });
     }
     return refs;
+}
+
+/** CR 602.2b / 608.2h — a stored cost-tapped record, or `undefined` when its
+ *  `card` is not a zone reference or it names neither a card nor a last known
+ *  power: a record with neither is one no rebuild can resolve. */
+function normalizeCostTapped(raw: unknown): ScenarioCostTapped | undefined {
+    if (!isRecord(raw)) return undefined;
+    const tapped: ScenarioCostTapped = {};
+    if (raw.card !== undefined) {
+        const card = normalizeObjectRef(raw.card);
+        if (card === undefined || card.zone === "stack") return undefined;
+        tapped.card = card;
+    }
+    set(tapped, "lkiPower", pickNumber(raw.lkiPower));
+    set(tapped, "lkiToughness", pickNumber(raw.lkiToughness));
+    if (tapped.card === undefined && tapped.lkiPower === undefined) {
+        return undefined;
+    }
+    return tapped;
 }
 
 /** CR 118.8 / 608.2h — a stored cost victim's snapshot, or `undefined` when
@@ -4558,13 +4613,18 @@ export function collectUnresolvedCardNames(
         for (const exiled of item.castExiled ?? []) {
             if (!resolves(exiled.name)) unresolved.add(exiled.name);
         }
-        const victim = item.additionalSacrificeSnapshot?.card;
-        if (
-            victim &&
-            !resolves(victim.name) &&
-            !(victim.zone === "battlefield" && resolvesToken(victim.name))
-        ) {
-            unresolved.add(victim.name);
+        const costRefs = [
+            item.additionalSacrificeSnapshot?.card,
+            item.costTapped?.card,
+        ];
+        for (const victim of costRefs) {
+            if (
+                victim &&
+                !resolves(victim.name) &&
+                !(victim.zone === "battlefield" && resolvesToken(victim.name))
+            ) {
+                unresolved.add(victim.name);
+            }
         }
         for (const target of item.targets ?? []) {
             if (target.kind === "permanent") {
