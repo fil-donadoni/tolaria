@@ -450,7 +450,9 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     equipActivationsThisTurn: LOWERED,
     manaSpentOnSpellsThisTurn: LOWERED,
     spellColorsCastThisTurn: LOWERED,
-    keywordsUntilEndOfTurn: CHARACTERISTIC_OVERLAYS,
+    // CR 702.11c / 702.18a (issue #12471) — lowered into the seat's
+    // `turnHistory` slice, which a derived half's new turn clears with it.
+    keywordsUntilEndOfTurn: LOWERED,
     leftGraveyardThisTurn: LOWERED,
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
     grantedAbilities: CHARACTERISTIC_OVERLAYS,

@@ -1385,6 +1385,10 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     // state-based actions were last checked (a choice pending inside the
     // resolution that drew it); the next SBA check reads it.
     hasDrawnFromEmpty: v.optional(v.boolean()),
+    // CR 702.11c / 702.18a (issue #12471) — the keywords this seat has until
+    // end of turn ("you gain hexproof until end of turn", "you gain shroud"),
+    // in the engine's own strings; cleared at cleanup with the turn.
+    keywordsUntilEndOfTurn: v.optional(v.array(v.string())),
 });
 
 /** The turn-history block (issue #12463): both seats' slices plus the one
@@ -2830,6 +2834,7 @@ export type ScenarioSeatTurnHistory = {
     spellsWarpedThisTurn?: number;
     manaSpentOnSpellsThisTurn?: number;
     hasDrawnFromEmpty?: boolean;
+    keywordsUntilEndOfTurn?: string[];
 };
 
 /** `ScenarioSpec.turnHistory` (issue #12463). See
@@ -3349,6 +3354,11 @@ function normalizeSeatTurnHistory(
     }
     // CR 704.5b — only `true` is a claim; the engine's unset is "no".
     if (raw.hasDrawnFromEmpty === true) seat.hasDrawnFromEmpty = true;
+    set(
+        seat,
+        "keywordsUntilEndOfTurn",
+        pickStringArray(raw.keywordsUntilEndOfTurn)
+    );
     return Object.keys(seat).length > 0 ? seat : undefined;
 }
 

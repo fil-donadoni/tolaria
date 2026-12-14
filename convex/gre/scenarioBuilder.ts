@@ -1401,6 +1401,11 @@ function seedSeatTurnHistory(
     );
     // CR 704.5b — the next SBA check reads it.
     if (history.hasDrawnFromEmpty) player.hasDrawnFromEmpty = true;
+    // CR 702.11c / 702.18a (issue #12471) — the seat's until-end-of-turn
+    // keywords, read at every player-target gate.
+    if (history.keywordsUntilEndOfTurn?.length) {
+        player.keywordsUntilEndOfTurn = [...history.keywordsUntilEndOfTurn];
+    }
     return positive(history.lifeLostThisTurn);
 }
 
@@ -1441,6 +1446,11 @@ function lowerSeatTurnHistory(
     }
     // CR 704.5b — present only inside the resolution that drew it.
     if (player.hasDrawnFromEmpty) seat.hasDrawnFromEmpty = true;
+    // CR 702.11c / 702.18a (issue #12471) — a hexproof or shroud the seat
+    // gained until end of turn: the spell that granted it has left.
+    if (player.keywordsUntilEndOfTurn?.length) {
+        seat.keywordsUntilEndOfTurn = [...player.keywordsUntilEndOfTurn];
+    }
     return Object.keys(seat).length > 0 ? seat : undefined;
 }
 
@@ -1886,6 +1896,10 @@ export function buildStateFromScenario(
     // check" window: re-seeded from `spec.turnHistory`, never inherited.
     p1.hasDrawnFromEmpty = undefined;
     p2.hasDrawnFromEmpty = undefined;
+    // Issue #12471 — the until-end-of-turn player keywords, the same turn
+    // window: re-seeded from `spec.turnHistory`, never inherited.
+    p1.keywordsUntilEndOfTurn = undefined;
+    p2.keywordsUntilEndOfTurn = undefined;
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a

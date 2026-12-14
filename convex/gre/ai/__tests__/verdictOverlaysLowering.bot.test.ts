@@ -298,6 +298,28 @@ describe("continuous-effect overlays on an object lower (issue #12471)", () => {
         expect(named(rebuilt, "Anger").zoneStaticSeq).toBeDefined();
     });
 
+    it("a player's hexproof until end of turn lowers instead of refusing, and the rebuild still refuses the Bolt at that player (CR 702.11c)", () => {
+        const { state, botId } = board([]);
+        state.players[1].keywordsUntilEndOfTurn = ["hexproof"];
+        const liveMoves = describedMoves(state, botId);
+
+        const { spec } = lowered(state, botId);
+        expect(spec.turnHistory?.opp?.keywordsUntilEndOfTurn).toEqual([
+            "hexproof",
+        ]);
+        const rebuilt = buildVerdictPosition(spec);
+        expect(rebuilt.players[1].keywordsUntilEndOfTurn).toEqual(["hexproof"]);
+        expect(describedMoves(rebuilt, rebuilt.players[0].id)).toEqual(
+            liveMoves
+        );
+
+        // The keyword is what bars the target: without it the rebuild offers
+        // the Bolt at the opponent the live position refuses.
+        delete spec.turnHistory!.opp!.keywordsUntilEndOfTurn;
+        const bare = buildVerdictPosition(spec);
+        expect(describedMoves(bare, bare.players[0].id)).not.toEqual(liveMoves);
+    });
+
     it("a derived half's new turn drops `saddled` and keeps the lasting overlays (CR 702.171b)", () => {
         const spec = {
             cards: [
