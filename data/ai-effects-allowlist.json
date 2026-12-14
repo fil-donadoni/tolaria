@@ -804,13 +804,6 @@
     },
     {
         "class": "ability",
-        "cardId": "76693233-7961-4b7e-80f2-ed90e494c4aa",
-        "name": "Crystal Rod",
-        "abilityId": "crystal-rod-life",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "7995c3f9-a147-43c9-9f82-470924818a4c",
         "name": "Cuombajj Witches",
         "abilityId": "cuombajj-witches-pings",
@@ -919,13 +912,6 @@
         "cardId": "9dd6a230-6bc0-499c-b7fd-4aaa2569f98f",
         "name": "Deep Water",
         "abilityId": "deep-water-replace",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "65eb6cda-e512-40a8-9c1f-335b713409ff",
-        "name": "Dingus Egg",
-        "abilityId": "dingus-egg-land-dies",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1056,13 +1042,6 @@
     },
     {
         "class": "ability",
-        "cardId": "a575a9af-e1de-4a1d-91d8-440585377e4f",
-        "name": "Fastbond",
-        "abilityId": "fastbond-land-etb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "8da35f9f-e72c-4154-a212-7de98f84ad7d",
         "name": "Fasting",
         "abilityId": "fasting-draw-destroy",
@@ -1084,13 +1063,6 @@
     },
     {
         "class": "ability",
-        "cardId": "21551cb6-3a53-42dd-9bbd-4bc56304d6d3",
-        "name": "Force of Nature",
-        "abilityId": "force-of-nature-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "3f2004c1-8efe-407f-bf48-27b807422eea",
         "name": "Forcefield",
         "abilityId": "forcefield-activate",
@@ -1108,13 +1080,6 @@
         "cardId": "6955d54f-7b37-4e43-8183-51677fb1ee11",
         "name": "Frost Giant",
         "abilityId": "rampage-2",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "5ad89f0d-b09b-40a0-84d6-3ee60dec7e23",
-        "name": "Fungusaur",
-        "abilityId": "fungusaur-counter",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1374,20 +1339,6 @@
         "cardId": "5bd38716-874c-4e3c-a315-837839a6258c",
         "name": "Instill Energy",
         "abilityId": "instill-energy-untap",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "5786de12-cade-43c2-a6b0-0c5b294b9d0e",
-        "name": "Iron Star",
-        "abilityId": "iron-star-life",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "9964d8d8-dc97-4e5f-9f52-173f7e2c37fd",
-        "name": "Ivory Cup",
-        "abilityId": "ivory-cup-life",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1875,13 +1826,6 @@
     },
     {
         "class": "ability",
-        "cardId": "0631c7c8-9aa5-4333-8e20-20247fc47033",
-        "name": "Phantasmal Forces",
-        "abilityId": "phantasmal-forces-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "55707746-da6e-46e5-a5ca-7ac843fdc38e",
         "name": "Phelia, Exuberant Shepherd",
         "abilityId": "phelia-attack",
@@ -2218,13 +2162,6 @@
     },
     {
         "class": "ability",
-        "cardId": "a2931ae0-7836-4000-b9ec-f2029ebf5d96",
-        "name": "Throne of Bone",
-        "abilityId": "throne-of-bone-life",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "d800512b-1492-41d2-931d-57c625044454",
         "name": "Thrull Retainer",
         "abilityId": "thrull-retainer-regenerate",
@@ -2368,13 +2305,6 @@
         "cardId": "ba5aee52-095e-4c69-93eb-5adac11ed1fc",
         "name": "Wolverine Pack",
         "abilityId": "rampage-2",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "bcae01a2-171b-47cd-87be-f1e4e5314326",
-        "name": "Wooden Sphere",
-        "abilityId": "wooden-sphere-life",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
