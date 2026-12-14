@@ -455,6 +455,15 @@ export const scenarioCardValidator = v.object({
     // a creature card, CR 701.58b) rather than the morph / manifest a bare
     // `faceDown` stages. Ignored without `faceDown`.
     cloaked: v.optional(v.boolean()),
+    // CR 708.2a / 708.6 — with `faceDown`, BATTLEFIELD, `count` 1: the
+    // reference `attachedTo` and the combat name lists use for this
+    // permanent. A face-down permanent has no name (CR 708.2a), so a presented
+    // name cannot point at it, and CR 708.6 requires face-down permanents to
+    // be told apart; the handle is that differentiation. An opaque string,
+    // unique in the spec (the lowering mints `face-down #N`, numbered in
+    // battlefield order), revealing nothing the board does not show. A
+    // reference equal to a handle binds that permanent before any name lookup.
+    handle: v.optional(v.string()),
     // CR 712.8e — BATTLEFIELD, a nonmodal double-faced card: placed with its
     // BACK face up (a Saga returned transformed, a flipped werewolf). The
     // entry names the FRONT face; the builder re-stamps the back face through
@@ -1962,6 +1971,9 @@ export type ScenarioCard = {
     /** CR 701.58a — with `faceDown`, battlefield: staged CLOAKED. See the
      *  validator's own note. */
     cloaked?: boolean;
+    /** CR 708.6 — with `faceDown`, battlefield: the reference other entries
+     *  point at this face-down permanent by. See the validator's own note. */
+    handle?: string;
     /** CR 712.8e — battlefield, a nonmodal DFC placed back face up. See the
      *  validator's own note. */
     transformed?: boolean;
@@ -4043,6 +4055,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "damageMarked", pickNumber(raw.damageMarked));
     set(card, "faceDown", pickBoolean(raw.faceDown));
     set(card, "cloaked", pickBoolean(raw.cloaked));
+    set(card, "handle", pickString(raw.handle));
     set(card, "transformed", pickBoolean(raw.transformed));
     set(card, "faceDownExile", pickBoolean(raw.faceDownExile));
     set(card, "castableFromExile", pickBoolean(raw.castableFromExile));
@@ -5188,6 +5201,15 @@ export function collectUnresolvedCardNames(
      *  taught about tokens rather than waving an unloadable row through. */
     resolvesToken: (name: string) => boolean = () => false
 ): string[] {
+    // CR 708.6 — a PERMANENT reference (`attachedTo`, the combat and
+    // affected-permanent lists) equal to a face-down entry's handle names that
+    // permanent, exactly as the builder binds it, so it vouches like a name.
+    // Never an entry's own `name` or `copyOf`: those create an object.
+    const handles = new Set(
+        spec.cards.flatMap((card) => (card.handle ? [card.handle] : []))
+    );
+    const resolvesPermanent = (name: string) =>
+        handles.has(name) || resolves(name) || resolvesToken(name);
     const unresolved = new Set<string>();
     for (const card of spec.cards) {
         if (card.token) {
@@ -5201,11 +5223,7 @@ export function collectUnresolvedCardNames(
         }
         // CR 303.4 / 701.3 — an Aura/Equipment host may itself be a token
         // (enchant a Saproling), so either resolution vouches for the name.
-        if (
-            card.attachedTo &&
-            !resolves(card.attachedTo) &&
-            !resolvesToken(card.attachedTo)
-        ) {
+        if (card.attachedTo && !resolvesPermanent(card.attachedTo)) {
             unresolved.add(card.attachedTo);
         }
         // CR 707.2 — a copy presents the copiable values of what it copies,
@@ -5235,14 +5253,20 @@ export function collectUnresolvedCardNames(
         ...(spec.combat?.attackedThisTurn?.opp ?? []),
         ...(spec.combat?.blockedThisTurn?.me ?? []),
         ...(spec.combat?.blockedThisTurn?.opp ?? []),
-        // CR 506.4 (issue #10120) — the card a departed combatant was, which
-        // the builder resolves and throws on like the four lists above.
-        ...[
-            ...(spec.combat?.departed?.attackers ?? []),
-            ...(spec.combat?.departed?.blockers ?? []),
-        ].flatMap((entry) => (entry.now ? [entry.now.name] : [])),
     ]) {
-        if (!resolves(name) && !resolvesToken(name)) unresolved.add(name);
+        if (!resolvesPermanent(name)) unresolved.add(name);
+    }
+    // CR 506.4 (issue #10120) — the card a departed combatant was, which the
+    // builder resolves and throws on like the four lists above. A card in a
+    // zone, so a name: never a battlefield handle.
+    for (const entry of [
+        ...(spec.combat?.departed?.attackers ?? []),
+        ...(spec.combat?.departed?.blockers ?? []),
+    ]) {
+        const name = entry.now?.name;
+        if (name !== undefined && !resolves(name) && !resolvesToken(name)) {
+            unresolved.add(name);
+        }
     }
     // CR 611.2a (issue #3488) — the affected names of every lowered registry
     // entry, resolved by the builder exactly as a combat name is and thrown on
@@ -5255,7 +5279,7 @@ export function collectUnresolvedCardNames(
             ...(entry.affected.me ?? []),
             ...(entry.affected.opp ?? []),
         ]) {
-            if (!resolves(name) && !resolvesToken(name)) unresolved.add(name);
+            if (!resolvesPermanent(name)) unresolved.add(name);
         }
     }
     // CR 405.1 / 601.2c (issue #3513) — every name a declared stack object
