@@ -232,6 +232,9 @@ function lowerAnswer(
     families: Map<string, BindingFamily | "ambiguous">,
     ports: CollectedAnswerLoweringPorts
 ): ScenarioEventValue[] | "no-layout" | "unplaceable" {
+    // An EMPTY answer carries no id whatever its key (`lowerBindingRow`'s
+    // own first rule): nothing in it needs a layout to be placed.
+    if (values.length === 0) return [];
     const name = choiceIdOfKey(key);
     const declared = IMPLICIT_SNAPSHOT_BINDINGS.has(name)
         ? "snapshot"

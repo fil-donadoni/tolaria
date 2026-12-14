@@ -709,6 +709,18 @@ describe("a collected answer naming what no spec can place refuses, and says whe
         });
     });
 
+    it("lowers an EMPTY answer whatever its key: it carries no id to place", () => {
+        withTemporaryDefinition(twoStepEdict(), () => {
+            const { state, botId } = secondChoicePending();
+            const item = top(state);
+            item.collectedChoices = {
+                ...item.collectedChoices,
+                "0:#noLayoutForMe:0": [],
+            };
+            expectRoundTrip(state, botId);
+        });
+    });
+
     it("as a gap, not by design, for a card in a library: no object reference reaches one", () => {
         withTemporaryDefinition(twoStepEdict(), () => {
             const notes = refusalWithFirstAnswer((state) => [
