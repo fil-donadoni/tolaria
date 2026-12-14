@@ -498,6 +498,7 @@ describe("scenario spec field ownership", () => {
                     },
                 ],
             },
+            overlays: { subtypeAdds: ["Orc"], monstrous: true as const },
             history: {
                 exhaustedAbilities: ["exhaust"],
                 damagedBySources: [
