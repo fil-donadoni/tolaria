@@ -636,13 +636,6 @@
     },
     {
         "class": "ability",
-        "cardId": "340c5799-4964-44dd-8c48-8f3f3aba5211",
-        "name": "Badgermole Cub",
-        "abilityId": "badgermole-cub-mana-doubler",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "74859723-8ddf-4ee6-a0a7-87192c84e8ad",
         "name": "Balduvian Shaman",
         "abilityId": "balduvian-shaman-grant",
