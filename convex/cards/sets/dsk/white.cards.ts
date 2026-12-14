@@ -4,8 +4,6 @@
 // name/cost/types/P-T are from Scryfall (id = DSK paper printing).
 
 import { defineCard } from "../../types";
-import { enduringReturnTrigger } from "../../abilities/enduringReturn";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Enduring Innocence (issue #2084, ADR 0087) — the DSK "Enduring" cycle's
@@ -28,7 +26,7 @@ export const enduringInnocence = defineCard(() => ({
     oracleText:
         "Lifelink\nWhenever one or more other creatures you control with power 2 or less enter, draw a card. This ability triggers only once each turn.\nWhen Enduring Innocence dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
     staticAbilities: ["lifelink"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // CR 603.3b — "whenever ONE OR MORE other creatures … enter" collapses
         // a simultaneous batch of entries to a single trigger
         // (`oncePerEventBatch`), and CR 603.2's per-turn TRIGGER cap
@@ -38,21 +36,37 @@ export const enduringInnocence = defineCard(() => ({
         // EFFECTIVE power snapshotted on the event (CR 613.4), so a creature
         // entering under an anthem or with +1/+1 counters is measured with
         // continuous effects applied.
-        enteredTrigger({
+        {
             id: "enduring-innocence-draw",
             oracleText:
                 "Whenever one or more other creatures you control with power 2 or less enter, draw a card. This ability triggers only once each turn.",
-            scope: "another-yours",
-            filter: { types: ["Creature"], powerAtMost: 2 },
-            oncePerEventBatch: true,
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: ["Creature"], powerAtMost: 2 },
+                oncePerEventBatch: true,
+            },
             maxTriggersPerTurn: 1,
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
-        // The cycle's shared dies-trigger (CR 700.4 / 603.4 intervening-if,
-        // CR 205.1a / 613.1d type-line SET) — `abilities/enduringReturn.ts`.
-        enduringReturnTrigger({
+        },
+        {
             id: "enduring-innocence-return",
-            cardName: "Enduring Innocence",
-        }),
+            oracleText:
+                "When Enduring Innocence dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
+            head: { kind: "died", scope: "self" },
+            // CR 603.4 + CR 603.10a — "if it was a creature" reads the death's
+            // last-known types; the body is the cycle's `moveZone` with its
+            // enchantment type line (`abilities/enduringReturn.ts`).
+            condition: { kind: "departed-had-type", type: "Creature" },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$source" },
+                    from: "graveyard",
+                    to: "battlefield",
+                    entersAs: { types: ["Enchantment"], subtypes: [] },
+                },
+            ],
+        },
     ],
 }));

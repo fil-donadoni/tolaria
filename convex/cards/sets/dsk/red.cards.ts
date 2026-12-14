@@ -3,33 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import {
-    countGraveyardCardTypes,
-    defineCard,
-    DELIRIUM_CARD_TYPES,
-    type TriggerStateView,
-} from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
-import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
-import { enduringReturnTrigger } from "../../abilities/enduringReturn";
-
-/** True when `controllerId`'s graveyard holds four or more distinct card types
- *  (Delirium, a CR 207.2c ability word — no rules meaning of its own).
- *
- *  An intervening-if (CR 603.4) is a TypeScript predicate the engine re-runs
- *  at resolution, and no Effect Script can be one; the count itself is the
- *  shared `countGraveyardCardTypes` the DSL's `countTypes: true` branch uses.
- *
- *  FAIL-CLOSED: a view carrying no graveyard for this player reads zero
- *  distinct types, so a missing field can only fail to fire the ability, never
- *  fire it spuriously — the strictly safer error for a trigger that announces
- *  a target on reaching the stack. */
-function hasDelirium(controllerId: string, state?: TriggerStateView): boolean {
-    const player = state?.players.find((p) => p.id === controllerId);
-    if (!player?.graveyard) return false;
-    return countGraveyardCardTypes(player.graveyard) >= DELIRIUM_CARD_TYPES;
-}
+import { defineCard, DELIRIUM_CARD_TYPES } from "../../types";
 
 // Fear of Missing Out — {1}{R} Enchantment Creature — Nightmare, 2/3.
 // "When this creature enters, discard a card, then draw a card."
@@ -43,7 +17,7 @@ function hasDelirium(controllerId: string, state?: TriggerStateView): boolean {
 // time, immediately before the permanent hits the battlefield. Any non-cast
 // entry (reanimation, blink, exile-and-return — e.g. Aang's Iceberg
 // sacrificing itself and returning this card) never re-ran it. Rebuilt as an
-// `enteredTrigger` (idiom: Aang's Iceberg, tla/white.cards.ts) so the discard-then-
+// `entered` self head (idiom: Aang's Iceberg, tla/white.cards.ts) so the discard-then-
 // draw fires off the generic PERMANENT_ENTERED event on every entry path.
 //
 // The attack trigger (issue #2885) is three already-shipped pieces plus the
@@ -74,12 +48,12 @@ export const fearOfMissingOut = defineCard(() => ({
     subtypes: ["Nightmare"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "fear-of-missing-out-etb",
             oracleText:
                 "When this creature enters, discard a card, then draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -101,25 +75,26 @@ export const fearOfMissingOut = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
-        attacksTrigger({
+        },
+        {
             id: "fear-of-missing-out-attacks",
             oracleText:
                 "Delirium — Whenever this creature attacks for the first time each turn, if there are four or more card types among cards in your graveyard, untap target creature. After this phase, there is an additional combat phase.",
             // CR 508.1m — fires off the one batch event the declare-attackers
-            // step emits; `self` narrows it to "THIS creature attacks".
-            scope: "self",
+            // step emits; the head's absent scope is "THIS creature attacks".
+            head: { kind: "attacks" },
             // CR 603.2 — "for the first time each turn". Turn-scoped, not
             // combat-scoped: the second combat phase this card creates is the
             // same turn, so the cap is already spent there.
             maxTriggersPerTurn: 1,
-            // CR 603.4 intervening "if", both halves: check-time…
-            condition: (_event, self, state) =>
-                hasDelirium(self.controllerId, state),
-            // …and again as it resolves. False here removes the ability from
-            // the stack with no effect — no untap AND no extra combat.
-            interveningIf: (_event, self, state) =>
-                hasDelirium(self.controllerId, state),
+            // CR 603.4 intervening "if" (Delirium, CR 207.2c): checked as the
+            // creature attacks and again as the ability resolves. False on
+            // resolution removes it from the stack with no effect — no untap
+            // AND no extra combat.
+            condition: {
+                kind: "graveyard-card-types",
+                atLeast: DELIRIUM_CARD_TYPES,
+            },
             // CR 603.3d — a real target, announced as the trigger is put on
             // the stack (subject to hexproof/protection/ward). Any creature:
             // the Oracle text names no controller.
@@ -128,7 +103,7 @@ export const fearOfMissingOut = defineCard(() => ({
                 { op: "tapUntap", action: "untap", target: { target: 0 } },
                 { op: "extraCombat" },
             ],
-        }),
+        },
     ],
 }));
 
@@ -138,7 +113,7 @@ export const fearOfMissingOut = defineCard(() => ({
 //
 // "Whenever another creature you control enters, it gets +2/+0 and gains haste
 // until end of turn." — CR 603.6a entry trigger; "another … you control" is
-// `enteredTrigger`'s `another-yours` scope, which compares the entering
+// the `entered` head's `another-yours` scope, which compares the entering
 // permanent's instance id against `self.id` so this card's own arrival never
 // pumps itself.
 //
@@ -146,7 +121,7 @@ export const fearOfMissingOut = defineCard(() => ({
 // nothing (CR 603.3d), so there is no `targetRequirement` and no
 // hexproof/protection interaction. The Effect Script names it with the
 // censused `$event.instanceId` object ref (ADR 0049, `EVENT_FIELD_REGISTRY`),
-// which is legal here precisely because `enteredTrigger` declares a SCALAR
+// which is legal here precisely because the `entered` head expands to a SCALAR
 // `event: "PERMANENT_ENTERED"` — the array-`event` form has no single event
 // type to census a field against. A permanent that left in response resolves
 // to nothing and both Ops skip (CR 608.2b).
@@ -175,13 +150,16 @@ export const enduringCourage = defineCard(() => ({
     toughness: 3,
     oracleText:
         "Whenever another creature you control enters, it gets +2/+0 and gains haste until end of turn.\nWhen Enduring Courage dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "enduring-courage-pump",
             oracleText:
                 "Whenever another creature you control enters, it gets +2/+0 and gains haste until end of turn.",
-            scope: "another-yours",
-            filter: { types: ["Creature"] },
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: ["Creature"] },
+            },
             effects: [
                 {
                     op: "pump",
@@ -197,13 +175,26 @@ export const enduringCourage = defineCard(() => ({
                     duration: { phase: "end-of-turn" },
                 },
             ],
-        }),
-        // The cycle's shared dies-trigger (CR 700.4 / 603.4 intervening-if,
-        // CR 205.1a / 613.1d type-line SET) — `abilities/enduringReturn.ts`.
-        enduringReturnTrigger({
+        },
+        {
             id: "enduring-courage-return",
-            cardName: "Enduring Courage",
-        }),
+            oracleText:
+                "When Enduring Courage dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
+            head: { kind: "died", scope: "self" },
+            // CR 603.4 + CR 603.10a — "if it was a creature" reads the death's
+            // last-known types; the body is the cycle's `moveZone` with its
+            // enchantment type line (`abilities/enduringReturn.ts`).
+            condition: { kind: "departed-had-type", type: "Creature" },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$source" },
+                    from: "graveyard",
+                    to: "battlefield",
+                    entersAs: { types: ["Enchantment"], subtypes: [] },
+                },
+            ],
+        },
     ],
 }));
 
@@ -212,7 +203,7 @@ export const enduringCourage = defineCard(() => ({
 // a player is dealt damage this way, they can't gain life for the rest of the
 // game."
 //
-// The trigger is the shared `damageTakenTrigger` gated on the damaged
+// The trigger is a `damage-taken` head scoped to the damaged
 // permanent being this one. Lethal damage still triggers it — the creature is
 // on the battlefield right after the damage event (CR 603.10), and it deals
 // the damage as it last existed once it has died (CR 113.7a). "That much" is
@@ -240,15 +231,12 @@ export const screamingNemesis = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
-        damageTakenTrigger({
+    triggerDescriptors: [
+        {
             id: "screaming-nemesis-redirect",
             oracleText:
                 "Whenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.",
-            target: {
-                kind: "permanent",
-                filter: { controllerRelation: "self" },
-            },
+            head: { kind: "damage-taken", scope: "self" },
             targetRequirement: { type: "any", count: 1, excludeSource: true },
             effects: [
                 {
@@ -259,7 +247,7 @@ export const screamingNemesis = defineCard(() => ({
                 },
                 { op: "restrictLifeGain", player: { ref: "$damaged" } },
             ],
-        }),
+        },
     ],
 }));
 

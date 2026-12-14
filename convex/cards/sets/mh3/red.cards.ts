@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { AURA_AFFECTS_HOST, defineCard, type SpellContext } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Galvanic Discharge — "{R} Instant. Choose target creature or planeswalker.
 // You get {E}{E}{E} (three energy counters), then you may pay any amount of
@@ -155,8 +154,8 @@ export const detectivesPhoenix = defineCard(() => ({
 //   • "Instant and sorcery spells you cast cost {1} less to cast": the
 //     `cost-modifier` static (CR 601.2f), the Urza, Lord Protector shape.
 //   • "Whenever you cast an instant or sorcery spell during your turn, flip a
-//     coin" (CR 705.2): `spellCastTrigger` gated on the active player being
-//     Ral's controller; lose → Ral deals 1 damage to you, win → "you may
+//     coin" (CR 705.2): a `spell-cast` head with `duringYourTurn`, the active
+//     player being Ral's controller; lose → Ral deals 1 damage to you, win → "you may
 //     exile Ral. If you do, return him to the battlefield transformed" (CR
 //     712.14a), an `optionChoice` whose accept mode is `exileAndReturnTransformed`.
 //
@@ -189,16 +188,19 @@ export const ralMonsoonMage = defineCard(() => ({
             reduction: 1,
         },
     ],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "ral-monsoon-mage-flip",
             oracleText:
                 "Whenever you cast an instant or sorcery spell during your turn, flip a coin. If you lose the flip, Ral deals 1 damage to you. If you win the flip, you may exile Ral. If you do, return him to the battlefield transformed under his owner's control.",
-            scope: "you",
-            filter: { types: ["Instant", "Sorcery"] },
-            // "during your turn" — the caster is the active player.
-            condition: (event, _self, state) =>
-                state?.activePlayerId === event.casterId,
+            // CR 603.2 — "during your turn" is part of the trigger event: the
+            // spell is cast while Ral's controller is the active player.
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { types: ["Instant", "Sorcery"] },
+                duringYourTurn: true,
+            },
             effects: [
                 {
                     op: "coinFlip",
@@ -237,7 +239,7 @@ export const ralMonsoonMage = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
     backFace: {
         name: "Ral, Leyline Prodigy",

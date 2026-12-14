@@ -6,11 +6,9 @@
 import type { ManaCost, PermanentView, TriggerStateView } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import { ELDRAZI_SPAWN_TOKEN, GREEN_INSECT_TOKEN } from "../../sharedTokens";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 import { eternalizeAbility } from "../../abilities/eternalize";
 import { adaptAbility } from "../../abilities/adapt";
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 /** CR 111 — Fanatic of Rhonas's own printed eternalize token (tmh3 #15, a 4/4
  *  black Token Creature — Zombie Snake Druid). Pinned by hand: an eternalize token
@@ -284,7 +282,7 @@ export const thiefOfExistence = defineCard(() => ({
 //     Unstable Mutation (`arn/blue.cards.ts`) uses. It needs no bestow-awareness at
 //     all: `attachedTo` is only ever set on this permanent by a bestowed cast,
 //     so the buff switches itself off the instant CR 702.103f reverts it.
-//  3. The landfall half is the shared `landfallTrigger` factory (CR 603.6a /
+//  3. The landfall half is an `entered` head over lands you control (CR 603.6a /
 //     109.5) over a fully DSL body. "That creature" is `{ ref: "$host" }`, the
 //     implicit attachment-host binding every Aura/Equipment ability already
 //     gets (CR 303.4m); "attached to a creature YOU CONTROL" is
@@ -321,11 +319,18 @@ export const springheartNantuko = defineCard(() => ({
             toughness: 1,
         },
     ],
-    triggeredAbilities: [
-        landfallTrigger({
+    triggerDescriptors: [
+        {
             id: "springheart-nantuko-landfall",
             oracleText:
                 "Landfall — Whenever a land you control enters, you may pay {1}{G} if this permanent is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token.",
+            // Landfall (CR 207.2c): "a land you control enters" — the
+            // `yours` scope, any land the controller controls (CR 109.2).
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+            },
             effects: [
                 {
                     op: "if",
@@ -381,7 +386,7 @@ export const springheartNantuko = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -561,17 +566,19 @@ export const birthingRitual = defineCard(() => ({
         "At the beginning of your end step, if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the bottom of your library in a random order.",
     manaCost: { X: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "birthing-ritual-end-step",
             oracleText:
                 "At the beginning of your end step, if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the bottom of your library in a random order.",
-            phase: "END_STEP",
-            scope: "your",
-            interveningIf: (_event, self, state) =>
-                !!state?.players
-                    .find((p) => p.id === self.controllerId)
-                    ?.battlefield.some((c) => c.types.includes("Creature")),
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
+            // CR 603.4 — "if you control a creature", at trigger time and
+            // again on resolution.
+            condition: {
+                kind: "controls",
+                filter: { types: ["Creature"] },
+                atLeast: 1,
+            },
             effects: [
                 {
                     op: "libraryLook",
@@ -630,6 +637,6 @@ export const birthingRitual = defineCard(() => ({
                     to: "library-bottom-random",
                 },
             ],
-        }),
+        },
     ],
 }));

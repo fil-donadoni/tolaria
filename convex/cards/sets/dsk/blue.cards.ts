@@ -4,8 +4,6 @@
 // name/cost/types/P-T are from Scryfall (id = DSK paper printing).
 
 import { defineCard } from "../../types";
-import { enduringReturnTrigger } from "../../abilities/enduringReturn";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // Enduring Curiosity — {2}{U}{U} Enchantment Creature — Cat Glimmer, 4/3
 // (issue #2085, the DSK "Enduring" cycle; the shared dies-trigger and its
@@ -54,23 +52,39 @@ export const enduringCuriosity = defineCard(() => ({
     oracleText:
         "Flash\nWhenever a creature you control deals combat damage to a player, draw a card.\nWhen Enduring Curiosity dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
     staticAbilities: ["flash"],
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "enduring-curiosity-draw",
             oracleText:
                 "Whenever a creature you control deals combat damage to a player, draw a card.",
-            source: "yours",
-            sourceFilter: { types: "Creature" },
-            isCombat: true,
-            target: { kind: "player", player: { relation: "any" } },
+            head: {
+                kind: "damage-dealt",
+                source: "yours",
+                sourceFilter: { types: "Creature" },
+                recipient: "player",
+                combat: true,
+            },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
-        // The cycle's shared dies-trigger (CR 700.4 / 603.4 intervening-if,
-        // CR 205.1a / 613.1d type-line SET) — `abilities/enduringReturn.ts`.
-        enduringReturnTrigger({
+        },
+        {
             id: "enduring-curiosity-return",
-            cardName: "Enduring Curiosity",
-        }),
+            oracleText:
+                "When Enduring Curiosity dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
+            head: { kind: "died", scope: "self" },
+            // CR 603.4 + CR 603.10a — "if it was a creature" reads the death's
+            // last-known types; the body is the cycle's `moveZone` with its
+            // enchantment type line (`abilities/enduringReturn.ts`).
+            condition: { kind: "departed-had-type", type: "Creature" },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$source" },
+                    from: "graveyard",
+                    to: "battlefield",
+                    entersAs: { types: ["Enchantment"], subtypes: [] },
+                },
+            ],
+        },
     ],
 }));
 

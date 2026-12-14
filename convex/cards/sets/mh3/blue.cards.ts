@@ -5,10 +5,6 @@
 
 import { defineCard, IS_NONBASIC_LAND } from "../../types";
 import { investigateOp } from "../../abilities/tokens/clueToken";
-import {
-    drawTrigger,
-    nthDrawThisTurn,
-} from "../../abilities/triggers/drawTrigger";
 import { colorChoiceModes } from "../../abilities/chooseColor";
 import { TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID } from "../../emblems";
 
@@ -19,7 +15,7 @@ import { TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID } from "../../emblems";
 // The exile-and-return-transformed flip template is Jace, Vryn's Prodigy's
 // (`sets/ori/blue.cards.ts`, issue #2380) — front face `{ op:
 // "exileAndReturnTransformed", target: { ref: "$source" } }` under a
-// `drawTrigger` condition, back face `activatedAbilities[]` with
+// card-drawn head, back face `activatedAbilities[]` with
 // `cost: { loyalty: N }`. Nothing new there.
 //
 // Colour-file placement (ADR 0043): the front face's own mana cost is
@@ -33,12 +29,9 @@ import { TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID } from "../../emblems";
 //
 // Front face — "Whenever Tamiyo attacks, investigate" is the shared
 // `investigateOp()` skin (CLUE_TOKEN_SPEC, `abilities/tokens/clueToken.ts`)
-// under a raw `ATTACKERS_DECLARED` self-attack trigger (the `big/red.cards.ts`
-// Xantid Swarm / Generous Plunderer shape: `attackerIds.includes(self.id)`).
-// "When you draw your third card in a turn" is `drawTrigger` +
-// `nthDrawThisTurn(3)` (`abilities/triggers/drawTrigger.ts`, issue #781) —
-// the engine-supported "Nth draw this turn" condition, already generalized
-// past Faerie Mastermind's 2nd-draw template.
+// under an `attacks` head on Tamiyo herself. "When you draw your third card
+// in a turn" is a `card-drawn` head with `nthDrawThisTurn: 3` (CR 121.2): only
+// the third draw of the turn fires it, read off the draw event's ordinal.
 //
 // Back face (Tamiyo, Seasoned Scholar, starting loyalty 2):
 //   • +2 — "Until your next turn, whenever a creature attacks you or a
@@ -107,26 +100,22 @@ export const tamiyoInquisitiveStudent = defineCard(() => ({
     staticAbilities: ["flying"],
     oracleText:
         "Flying\nWhenever Tamiyo attacks, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhen you draw your third card in a turn, exile Tamiyo, then return her to the battlefield transformed under her owner's control.",
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "tamiyo-inquisitive-student-attack-investigate",
             oracleText: "Whenever Tamiyo attacks, investigate.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks" },
             effects: [investigateOp()],
         },
-        drawTrigger({
+        {
             id: "tamiyo-inquisitive-student-flip",
             oracleText:
                 "When you draw your third card in a turn, exile Tamiyo, then return her to the battlefield transformed under her owner's control.",
-            scope: "your",
-            condition: nthDrawThisTurn(3),
+            head: { kind: "card-drawn", scope: "your", nthDrawThisTurn: 3 },
             effects: [
                 { op: "exileAndReturnTransformed", target: { ref: "$source" } },
             ],
-        }),
+        },
     ],
     backFace: {
         name: "Tamiyo, Seasoned Scholar",

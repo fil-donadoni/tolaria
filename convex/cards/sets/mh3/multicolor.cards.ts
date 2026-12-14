@@ -9,7 +9,6 @@ import {
     type PermanentView,
     type StaticEffectContext,
 } from "../../types";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // Psychic Frog — {U}{B} Creature — Frog 1/2.
 // "Whenever this creature deals combat damage to a player or planeswalker,
@@ -41,23 +40,25 @@ export const psychicFrog = defineCard(() => ({
     subtypes: ["Frog"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        // Migrated resolve()→effects[] (ADR 0045, closes #1280): the
-        // combat-damage draw rides `damageDealtTrigger`'s `effects` site.
-        // The recipient class is the whole printed clause (issue #1855): a
+    triggerDescriptors: [
+        // The combat-damage draw is a `damage-dealt` head over an Effect
+        // Script. The recipient class is the whole printed clause: a
         // planeswalker is a permanent (CR 110.1) and combat damage to one
-        // removes loyalty (CR 120.3c), so it reaches the trigger as a
-        // `permanent` target and needs the disjunctive discriminator — a
-        // plain `kind: "player"` silently dropped "or planeswalker".
-        damageDealtTrigger({
+        // removes loyalty (CR 120.3c), so the head names
+        // `player-or-planeswalker` — a plain `player` recipient would drop
+        // "or planeswalker".
+        {
             id: "psychic-frog-combat-draw",
             oracleText:
                 "Whenever this creature deals combat damage to a player or planeswalker, draw a card.",
-            source: "self",
-            isCombat: true,
-            target: { kind: "player-or-planeswalker" },
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "player-or-planeswalker",
+                combat: true,
+            },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
