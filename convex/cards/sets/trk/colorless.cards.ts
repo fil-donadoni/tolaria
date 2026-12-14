@@ -77,3 +77,94 @@ export const deepSpace9 = defineCard(() => ({
         },
     ],
 }));
+
+// Temporal Anomaly — Land (TRK, issue #11577, Pioneer Bant Scapeshift).
+//   - "{T}: Add {C}." — a fixed-output mana ability (CR 605.1a, CR 605.3b:
+//     no stack), `manaProduced` is the descriptor every mana authority reads.
+//   - "{3}{G}, {T}, Sacrifice this land: Mill four cards. You may put a
+//     permanent card from among them into your hand. Create a tapped Planet
+//     land token named New Planet with "{T}: Add one mana of any color.""
+//     — the sacrifice is a cost (CR 118.1, CR 602.2b). `mill` binds the four
+//     milled cards (`bindAll`, CR 701.17a) so the "from among them" pick is
+//     scoped to THIS mill, never an older graveyard card; the pick is
+//     optional (`min: 0`) and takes a permanent card (CR 110.4a). The token
+//     (CR 111.1) is a Land — Planet (CR 205.3i), enters tapped
+//     (CR 110.5b `entersTapped`), carrying the any-colour mana ability the
+//     Treasure token uses (`manaChoices`, CR 605.1a).
+// hand-tail: {3}{G}, {T}, Sacrifice this land: Mill four cards. You may put a permanent card from among them into your hand. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color." (#11577)
+export const temporalAnomaly = defineCard(() => ({
+    id: "d2000219-0a57-48e6-ab0f-d5ad0fb7bcf6", // TRK
+    name: "Temporal Anomaly",
+    rarity: "rare",
+    oracleText:
+        '{T}: Add {C}.\n{3}{G}, {T}, Sacrifice this land: Mill four cards. You may put a permanent card from among them into your hand. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."',
+    manaCost: {},
+    types: ["Land"],
+    activatedAbilities: [
+        {
+            id: "temporal-anomaly-mana",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { C: 1 },
+        },
+        {
+            id: "temporal-anomaly-mill-planet",
+            oracleText:
+                '{3}{G}, {T}, Sacrifice this land: Mill four cards. You may put a permanent card from among them into your hand. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."',
+            cost: { mana: { X: 3, G: 1 }, tap: true, sacrifice: true },
+            useStack: true,
+            effects: [
+                {
+                    op: "mill",
+                    player: "controller",
+                    count: 4,
+                    bindAll: "$milled",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-graveyard-card",
+                    player: "controller",
+                    zone: "graveyard",
+                    candidates: [{ ref: "$milled" }],
+                    filter: { type: [...PERMANENT_TYPES] },
+                    count: { min: 0, max: 1 },
+                    prompt: "You may put a permanent card from among the milled cards into your hand.",
+                    bind: "$permanent",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$permanent" },
+                    player: "controller",
+                    from: "graveyard",
+                    to: "hand",
+                },
+                {
+                    op: "createToken",
+                    controller: "controller",
+                    token: {
+                        name: "New Planet",
+                        types: ["Land"],
+                        subtypes: ["Planet"],
+                        entersTapped: true,
+                        activatedAbilities: [
+                            {
+                                id: "new-planet-token-mana",
+                                oracleText: "{T}: Add one mana of any color.",
+                                cost: { tap: true },
+                                useStack: false,
+                                manaChoices: [
+                                    { W: 1 },
+                                    { U: 1 },
+                                    { B: 1 },
+                                    { R: 1 },
+                                    { G: 1 },
+                                ],
+                            },
+                        ],
+                    },
+                },
+            ],
+        },
+    ],
+}));

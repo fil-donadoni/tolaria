@@ -104437,6 +104437,14 @@
         "source": "compiled"
     },
     {
+        "name": "Temporal Anomaly",
+        "scryfallId": "d2000219-0a57-48e6-ab0f-d5ad0fb7bcf6",
+        "oracleId": "cf0d1859-699e-47d4-bc91-7c5ff61fabe9",
+        "firstSet": "trk",
+        "firstPrintId": "d2000219-0a57-48e6-ab0f-d5ad0fb7bcf6",
+        "firstPrintSet": "trk"
+    },
+    {
         "name": "Temporal Eddy",
         "scryfallId": "3cab2147-d496-489b-aaf0-b354e31a6b45",
         "oracleId": "3a35e772-2547-41a3-a2a2-125b48c23aa5",

@@ -1179,6 +1179,12 @@ interface Requirements {
      *  land-inclusive graveyard play grant may name as its `card` without a
      *  card-dependent skip (`isMilledCardGrant`). */
     milledOps: EffectOp[];
+    /** The `bind` of each `choose-graveyard-card` choice whose candidates are
+     *  a preceding `mill`'s `bindAll` ("mill four cards. You may put a
+     *  permanent card from among them into your hand"): the refs the moving
+     *  `moveZone` may read without a card-dependent skip
+     *  (`isMilledPickMove`). */
+    milledPickBindings: Set<string>;
     /** The `$event.<field>` subject an Op acts on, and the firing event built
      *  to name the seeded permanent there (`eventSubjectFor`). */
     eventSubject?: EventSubject;
@@ -1252,6 +1258,42 @@ function isChosenSourceShieldSource(
 
 function isMilledBinding(ref: string, req: Requirements): boolean {
     return req.milledOps.some((m) => m.op === "mill" && m.bindAll === ref);
+}
+
+/** CR 701.17a — a `choose-graveyard-card` choice whose every candidate is the
+ *  `bindAll` of a PRECEDING `mill` of the same script: "mill N cards. You may
+ *  put a … card from among them into your hand". The canned run never runs the
+ *  mill, so the milled set is empty and no pick exists to answer; the form is
+ *  covered by the `mill` Op's interpreter tests. A candidate bound by any
+ *  other Op stays walked, fail-closed. */
+function isMilledPickChoice(op: EffectOp, req: Requirements): boolean {
+    return (
+        op.op === "choice" &&
+        op.kind === "choose-graveyard-card" &&
+        op.player === "controller" &&
+        op.zoneOwnerId === undefined &&
+        op.candidates !== undefined &&
+        op.candidates.length > 0 &&
+        op.candidates.every(
+            (candidate) =>
+                "ref" in candidate && isMilledBinding(candidate.ref, req)
+        )
+    );
+}
+
+/** CR 400.7 — the `moveZone` of a milled-pick choice's picks
+ *  (`isMilledPickChoice`), graveyard to hand or battlefield: the pick it moves is never made
+ *  by the canned run. */
+function isMilledPickMove(op: EffectOp, req: Requirements): boolean {
+    return (
+        op.op === "moveZone" &&
+        "cards" in op &&
+        "ref" in op.cards &&
+        req.milledPickBindings.has(op.cards.ref) &&
+        op.player === "controller" &&
+        op.from === "graveyard" &&
+        (op.to === "hand" || op.to === "battlefield")
+    );
 }
 
 /** CR 305.1 — a `grantCastFromGraveyard { includesLand }` whose `card` is the
@@ -1355,6 +1397,8 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         if (op.op === "delayedTrigger" && key === "capture") continue;
         if (isChosenSourceShieldSource(op, key, req)) continue;
         if (isMilledCardGrant(op, key, req)) continue;
+        if (key === "candidates" && isMilledPickChoice(op, req)) continue;
+        if (key === "cards" && isMilledPickMove(op, req)) continue;
         walk(value, key);
     }
 }
@@ -3797,6 +3841,14 @@ function analyseSelectAtRandom(op: SelectAtRandomOp, req: Requirements): void {
  *  out of the zone the host's requirement names (`isModelledSlotMove`). Every
  *  other form keeps the Op's skip. */
 function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
+    if (isMilledPickMove(op, req)) {
+        skipBecause(
+            req,
+            "op-own-tests",
+            `Op "moveZone" moves the pick made from the cards a preceding mill bound (CR 400.7) — covered by the Op's interpreter tests`
+        );
+        return;
+    }
     if (analyseZonePickMove(op, req)) return;
     const pick =
         op.to === "hand" && "cards" in op && "ref" in op.cards
@@ -4037,6 +4089,15 @@ export interface SeededChoiceAnswer {
  */
 function analyseChoice(op: ChoiceOp, req: Requirements): void {
     if (op.kind === "pick-source") req.pickSourceBindings.add(op.bind);
+    if (isMilledPickChoice(op, req)) {
+        req.milledPickBindings.add(op.bind);
+        skipBecause(
+            req,
+            "op-own-tests",
+            `Op "choice" picks from the cards a preceding mill bound (CR 701.17a) — covered by the Op's interpreter tests`
+        );
+        return;
+    }
     if (analyseZonePick(op, req)) return;
     const permanentCount = permanentPickCount(op, req);
     if (permanentCount !== null) {
@@ -11569,6 +11630,7 @@ function emptyRequirements(
         exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         milledOps: [],
+        milledPickBindings: new Set(),
         handCounts: [],
         slotBindings: new Map(),
     };
