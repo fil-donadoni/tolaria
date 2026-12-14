@@ -6,6 +6,10 @@
 in `GLOSSARY.md`; **Plan** now names what a player intends at the table. The
 text below keeps the name it was decided under.
 
+**Partly replaced 2026-12-14** by [ADR 0192](0192-derived-capabilities-are-generated-vector-columns-admitted-by-an-owner-sample.md):
+§5, §7, §8, §13 and §14 no longer hold (a derived Capability is a Generated
+Vector column, not latent value in the Evaluation), §10 and §12 are narrowed.
+
 ## Status
 
 accepted (2026-09-14, "formato verdicts" grill session, plan-and-archetype
