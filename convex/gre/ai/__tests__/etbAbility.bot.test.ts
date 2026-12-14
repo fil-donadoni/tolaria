@@ -377,7 +377,9 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
     });
 
     it("a self ETB that schedules a delayed trigger stays realized — its consequence is still pending (Dash)", () => {
-        const ragavan = getCardByName("Ragavan, Nimble Pilferer");
+        const ragavan = getDefinition(
+            getCardByName("Ragavan, Nimble Pilferer").id
+        );
         const dash = ragavan.triggeredAbilities?.find(
             (t) => t.id === "dash-haste-and-return"
         );
@@ -400,13 +402,15 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
         ).toBeGreaterThan(0);
         // An evoke sacrifice is decided by how the card is cast — undecided in
         // hand, so it takes the gate's weight.
-        expect(etbSelfSacrificeWeight(getCardByName("Solitude"))).toBe(0.5);
+        expect(
+            etbSelfSacrificeWeight(getDefinition(getCardByName("Solitude").id))
+        ).toBe(0.5);
     });
 
     it("a creature's latent script value is bounded like a non-creature's (issue #1508's cap)", () => {
         // A conditional win no longer reaches the cap (issue #5045), so the
         // specimen is a creature whose real ability scripts exceed it.
-        const archon = getCardByName("Archon of Cruelty");
+        const archon = getDefinition(getCardByName("Archon of Cruelty").id);
         const body =
             DEFAULT_EVAL_WEIGHTS.latentCreatureDiscount *
             creatureValueRaw(
@@ -471,7 +475,7 @@ describe("a self ETB whose delayed trigger waits on another object is spent (iss
 
 describe("the cast route a zone implies (issue #4897, regression of #4758)", () => {
     const phlage = getCardByName("Phlage, Titan of Fire's Fury");
-    const uro = getCardByName("Uro, Titan of Nature's Wrath");
+    const uro = getDefinition(getCardByName("Uro, Titan of Nature's Wrath").id);
 
     it("an escaped cast keeps the body its hand cast sacrifices (CR 702.138b)", () => {
         expect(etbSelfSacrificeWeight(phlage, "hand")).toBe(1);
@@ -481,7 +485,7 @@ describe("the cast route a zone implies (issue #4897, regression of #4758)", () 
         // Hand-side default is unchanged.
         expect(etbSelfSacrificeWeight(phlage)).toBe(1);
         // A sacrifice no escape decides is not lifted by the route.
-        const solitude = getCardByName("Solitude");
+        const solitude = getDefinition(getCardByName("Solitude").id);
         expect(etbSelfSacrificeWeight(solitude, "hand")).toBe(0.5);
     });
 
@@ -499,7 +503,7 @@ describe("the cast route a zone implies (issue #4897, regression of #4758)", () 
     });
 
     it("a graveyard card WITHOUT printed escape takes the hand route", () => {
-        const solitude = getCardByName("Solitude");
+        const solitude = getDefinition(getCardByName("Solitude").id);
         const card = makeInstance(solitude.id, { zone: "graveyard" });
         expect(latentGraveyardValue(card)).toBeCloseTo(
             cardValueById(solitude.id, DEFAULT_EVAL_WEIGHTS.latent, "hand")
@@ -581,7 +585,9 @@ describe("Eval Pairs — a self-sacrificing ETB Titan is cast from hand (issue #
     });
 
     it("a card with escape in the graveyard keeps the curve top its hand cast raised (mana development is not spent)", () => {
-        const uro = getCardByName("Uro, Titan of Nature's Wrath");
+        const uro = getDefinition(
+            getCardByName("Uro, Titan of Nature's Wrath").id
+        );
         const lands = () =>
             Array.from({ length: 4 }, (_, i) =>
                 makeInstance(getCardByName(i % 2 ? "Island" : "Forest").id, {
