@@ -1,6 +1,5 @@
 // mh1 — blue cards (ADR 0043 colour split).
 import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { constructArtifactsYouControlToken } from "../../sharedTokens";
 
 // Echo of Eons — {4}{U}{U} Sorcery. "Each player shuffles their hand and
@@ -210,12 +209,14 @@ export const urzaLordHighArtificer = defineCard(() => ({
     subtypes: ["Human", "Artificer"],
     power: 1,
     toughness: 4,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "urza-lha-construct",
             oracleText:
                 'When Urza enters, create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."',
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
+            // protocol card: the token's P/T is a CDA (see
+            // `createUrzaConstruct`).
             resolve: createUrzaConstruct,
             // aiEffects (PRD #1423, issue #1431/#1519) — this trigger is a
             // bare `resolve()` (the CDA-carrying token, see the header
@@ -241,7 +242,7 @@ export const urzaLordHighArtificer = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

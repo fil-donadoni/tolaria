@@ -31,16 +31,13 @@ export const witchEnchanter = defineCard(() => ({
     subtypes: ["Human", "Warlock"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "witch-enchanter-etb",
             oracleText:
                 "When this creature enters, destroy target artifact or enchantment an opponent controls.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: true, // issue #4758
-            matches: (event, self) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.instanceId === self.id,
+            // issue #4758
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: ["Artifact", "Enchantment"],
                 count: 1,

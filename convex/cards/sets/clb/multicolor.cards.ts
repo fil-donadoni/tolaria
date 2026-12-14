@@ -74,7 +74,7 @@ export const minscAndBooTimelessHeroes = defineCard(() => ({
     deckConstructionAbility: "can-be-your-commander",
     oracleText:
         "When Minsc & Boo enters and at the beginning of your upkeep, you may create Boo, a legendary 1/1 red Hamster creature token with trample and haste.\n+1: Put three +1/+1 counters on up to one target creature with trample or haste.\n−2: Sacrifice a creature. When you do, Minsc & Boo deals X damage to any target, where X is that creature's power. If the sacrificed creature was a Hamster, draw X cards.\nMinsc & Boo, Timeless Heroes can be your commander.",
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "minsc-and-boo-create-boo",
             oracleText:
@@ -82,14 +82,8 @@ export const minscAndBooTimelessHeroes = defineCard(() => ({
             // CR 603.2 — ONE Oracle line spanning two engine events, so ONE
             // ability with an event ARRAY (never two near-duplicates, which
             // would render the same line twice on the stack).
-            event: ["PERMANENT_ENTERED", "PHASE_BEGIN"],
-            etbAbility: false, // issue #4758
-            matches: (event, self) =>
-                (event.type === "PERMANENT_ENTERED" &&
-                    event.instanceId === self.id) ||
-                (event.type === "PHASE_BEGIN" &&
-                    event.phase === "UPKEEP" &&
-                    event.activePlayerId === self.controllerId),
+            // issue #4758
+            head: { kind: "enters-or-upkeep" },
             effects: [
                 // CR 117.3a — a bare cost-free "you may" decision.
                 {

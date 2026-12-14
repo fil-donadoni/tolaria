@@ -1,8 +1,6 @@
 // clu — red cards (ADR 0043 colour split).
 
 import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Headliner Scarlett — {3}{R} Legendary Creature — Human Warlock, 3/3, haste
 // (Vintage Cube FREE: ETB/dies/attack triggers, issue #679). "Haste. When
@@ -41,12 +39,12 @@ export const headlinerScarlett = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "headliner-scarlett-etb",
             oracleText:
                 "When Headliner Scarlett enters, creatures target player controls can't block this turn.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: { type: "player", count: 1 },
             // protocol trigger: "creatures target player controls can't block"
             // is a board-wide per-creature grant read off a LIVE battlefield
@@ -64,14 +62,17 @@ export const headlinerScarlett = defineCard(() => ({
                     ctx.setCantBlockThisTurn({ type: "permanent", id });
                 }
             },
-        }),
-        phaseTrigger({
+        },
+        {
             id: "headliner-scarlett-upkeep",
             oracleText:
                 "At the beginning of your upkeep, exile the top card of your library face down. You may look at and play that card this turn.",
-            phase: "UPKEEP",
-            scope: "your",
-            resolve: (ctx: SpellContext, _event, scopedPlayerId) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card (see the card comment): the upkeep is the
+            // controller's own (`scope: "your"`), so the player is
+            // `ctx.controller`.
+            resolve: (ctx: SpellContext) => {
+                const scopedPlayerId = ctx.controller;
                 const top = ctx.peekLibraryTop(scopedPlayerId, 1);
                 if (top.length === 0) return; // empty library
                 const cardId = top[0];
@@ -97,6 +98,6 @@ export const headlinerScarlett = defineCard(() => ({
                     { includesLand: true }
                 );
             },
-        }),
+        },
     ],
 }));

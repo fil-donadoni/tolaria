@@ -3,13 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import type {
-    GameEvent,
-    PermanentEnteredEvent,
-    PermanentView,
-    SpellContext,
-    TriggerStateView,
-} from "../../types";
+import type { SpellContext } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 
 // Pyrogoyf — {3}{R} Creature — Lhurgoyf, printed */1+* (Vintage Cube FREE
@@ -27,15 +21,13 @@ import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 // TRIGGER HALF: an ENTER trigger with an announced "any target"
 // (`targetRequirement.type: "any"`, targets chosen when the trigger is put on
 // the stack, CR 603.3d). It fires for THIS creature and for
-// ANY OTHER Lhurgoyf creature the controller controls (Pyrogoyf is itself a
-// Lhurgoyf, so the `matches` predicate is simply "an entering Lhurgoyf
-// creature you control", which subsumes the self case). `resolve()` (not a
-// DSL Effect Script) is required — protocol justification: the damage amount
-// is "that creature's power", the CURRENT power of the ENTERING permanent read
-// off the firing `PERMANENT_ENTERED` event (`event.instanceId`), a runtime
-// value with no `EffectValue` grammar member (an Effect Script cannot read the
-// firing event, ADR 0049 — the same class as Barrowgoyf's `event.amount` read
-// next door). The `aiEffects` shadow gives the bot's value model a burn-shaped
+// ANY OTHER Lhurgoyf creature the controller controls: an `entered` head over
+// Lhurgoyf creatures you control, with `orSelf` for the source's own entry.
+// `resolve()` (not a DSL Effect Script) is required — protocol justification:
+// the damage amount is "that creature's power", the CURRENT power of the
+// ENTERING permanent read off the firing `PERMANENT_ENTERED` event
+// (`event.instanceId`), a runtime value with no `EffectValue` grammar member
+// (ADR 0049). The `aiEffects` shadow gives the bot's value model a burn-shaped
 // script to walk (PRD #1423 / issue #1519), since a bare `resolve()` ability
 // is otherwise AI-blind.
 //
@@ -78,45 +70,25 @@ export const pyrogoyf = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "pyrogoyf-lhurgoyf-enters",
             oracleText:
                 "Whenever this creature or another Lhurgoyf creature you control enters, that creature deals damage equal to its power to any target.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: false, // issue #4758
-            // "this creature or another Lhurgoyf creature you control": an
-            // entering creature the source's controller controls whose
-            // subtypes include Lhurgoyf. `event.instanceId === self.id` short-
-            // circuits the self case (Pyrogoyf's own ETB) before the
-            // battlefield lookup, which also covers it (Pyrogoyf is a
-            // Lhurgoyf). `state` is the live game state passed by
-            // `collectTriggers` (gre/triggers.ts) — structurally a
-            // `TriggerStateView`, battlefield rows carry `subtypes`.
-            matches: (
-                event: GameEvent,
-                self: PermanentView,
-                state?: TriggerStateView
-            ): boolean => {
-                if (event.type !== "PERMANENT_ENTERED") return false;
-                if (event.controllerId !== self.controllerId) return false;
-                if (event.instanceId === self.id) return true;
-                const entering = state?.players
-                    .flatMap((p) => p.battlefield)
-                    .find((c) => c.id === event.instanceId);
-                return (
-                    !!entering &&
-                    entering.types.includes("Creature") &&
-                    entering.subtypes.includes("Lhurgoyf")
-                );
+            // CR 201.5 — "this creature or another Lhurgoyf creature you
+            // control": the source's own entry is not held to the filter
+            // (`orSelf`); another entering permanent is a Lhurgoyf creature
+            // you control, read off the entry event's type-line snapshot.
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Creature"], subtypes: ["Lhurgoyf"] },
+                orSelf: true,
             },
             // CR 603.3d — target chosen when the trigger is put on the stack.
             targetRequirement: { type: "any", count: 1 },
-            resolve: (ctx: SpellContext) => {
-                const event = ctx.triggerEvent as
-                    | PermanentEnteredEvent
-                    | undefined;
-                if (!event || event.type !== "PERMANENT_ENTERED") return;
+            resolve: (ctx: SpellContext, event) => {
+                if (event.type !== "PERMANENT_ENTERED") return;
                 const target = ctx.targets[0];
                 if (!target) return; // no legal target announced (CR 603.3c)
                 // "damage equal to its power" — the entering creature's CURRENT

@@ -2,20 +2,15 @@
 // `import * as dmu from "./sets/dmu/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { defineCard, type SpellContext } from "../../types";
-import { drawTrigger } from "../../abilities/triggers/drawTrigger";
+import { defineCard } from "../../types";
 
 // Sheoldred, the Apocalypse — {2}{B}{B} Legendary Creature — Phyrexian
 // Praetor 4/5. "Deathtouch. Whenever you draw a card, you gain 2 life.
 // Whenever an opponent draws a card, they lose 2 life." (CR 702.2 deathtouch
-// as a static keyword string; CR 121.1 draw-triggered life swing via
-// `drawTrigger`, ADR 0045 for the `scope: "your"` half. The `scope:
-// "opponents"` half stays imperative: `drawTrigger`'s `effects` reads
-// `ctx.controller`, which is Sheoldred's controller, not the drawing
-// player — an opponent's draw needs to hit THAT player's life total, so this
-// clause calls `ctx.loseLife(drawingPlayerId, 2)` directly (mirrors the
-// documented `phaseTrigger`/`drawTrigger` `effects` scope restriction, not an
-// unmodelled Op). Part of the #674 card-draw/card-advantage FREE tranche.)
+// as a static keyword string; CR 121.1 draw-triggered life swing on two
+// `card-drawn` heads. The `scope: "opponents"` half hits THE DRAWING player's
+// life total, read off the firing event, not the source's controller.
+// Part of the #674 card-draw/card-advantage FREE tranche.)
 export const sheoldredTheApocalypse = defineCard(() => ({
     id: "d67be074-cdd4-41d9-ac89-0a0456c4e4b2",
     name: "Sheoldred, the Apocalypse",
@@ -29,21 +24,26 @@ export const sheoldredTheApocalypse = defineCard(() => ({
     power: 4,
     toughness: 5,
     staticAbilities: ["deathtouch"],
-    triggeredAbilities: [
-        drawTrigger({
+    triggerDescriptors: [
+        {
             id: "sheoldred-your-draw-gain-life",
             oracleText: "Whenever you draw a card, you gain 2 life.",
-            scope: "your",
+            head: { kind: "card-drawn", scope: "your" },
             effects: [{ op: "gainLife", player: "controller", amount: 2 }],
-        }),
-        drawTrigger({
+        },
+        {
             id: "sheoldred-opponent-draw-lose-life",
             oracleText: "Whenever an opponent draws a card, they lose 2 life.",
-            scope: "opponents",
-            resolve: (ctx: SpellContext, _event, drawingPlayerId: string) => {
-                ctx.loseLife(drawingPlayerId, 2);
+            head: { kind: "card-drawn", scope: "opponents" },
+            // protocol card: CR 119.3 — "they" is the DRAWING player, read off
+            // the firing event. The Effect Script form (`loseLife` on
+            // `$event.playerId`) is one the catalogue smoke sweep cannot run
+            // yet, so the body stays imperative.
+            resolve: (ctx, event) => {
+                if (event.type !== "CARD_DRAWN") return;
+                ctx.loseLife(event.playerId, 2);
             },
-        }),
+        },
     ],
 }));
 

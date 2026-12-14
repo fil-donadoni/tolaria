@@ -1,9 +1,8 @@
 // Aetherdrift (DFT) — red cards, split by colour per ADR 0043. The registry's
 // `import * as dft from "./sets/dft/index.cards"` re-exports this module. Modern
 // Scryfall oracle text is authoritative (ADR 0004).
-import { defineCard, type SpellContext } from "../../types";
+import { defineCard } from "../../types";
 import { cyclingAbility } from "../../abilities/cycling";
-import { discardTrigger } from "../../abilities/triggers/discardTrigger";
 
 // Marauding Mako — {R} Creature — Shark Pirate, 1/1. "Whenever you discard one
 // or more cards, put that many +1/+1 counters on this creature." plus Cycling
@@ -27,24 +26,24 @@ export const maraudingMako = defineCard(() => ({
     subtypes: ["Shark", "Pirate"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        // Imperative body: the `discardTrigger` factory takes a `resolve`
-        // only (no `effects?: EffectOp[]` site).
-        discardTrigger({
+    triggerDescriptors: [
+        {
             id: "marauding-mako-discard",
             oracleText:
                 "Whenever you discard one or more cards, put that many +1/+1 counters on this creature.",
-            scope: "your",
-            resolve: (ctx: SpellContext) => {
-                // CR 122.1 — one +1/+1 counter per discarded card (this fires
-                // once per CARD_DISCARDED event).
-                ctx.addCounter(
-                    { type: "permanent", id: ctx.sourceInstanceId },
-                    "+1/+1",
-                    1
-                );
-            },
-        }),
+            head: { kind: "card-discarded", scope: "your" },
+            // CR 122.1 — one +1/+1 counter per discarded card (this fires
+            // once per CARD_DISCARDED event).
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "+1/+1",
+                    target: { ref: "$source" },
+                    count: 1,
+                },
+            ],
+        },
     ],
     // CR 702.29 — Cycling {1}. Usable only from hand at instant speed.
     activatedAbilities: [cyclingAbility({ generic: 1 })],

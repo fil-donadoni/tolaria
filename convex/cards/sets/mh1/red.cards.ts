@@ -1,6 +1,5 @@
 // mh1 — red cards (ADR 0043 colour split).
 import { defineCard, type EffectTokenSpec } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 /** The 1/1 red Elemental both of Seasoned Pyromancer's abilities create. */
 const RED_ELEMENTAL_TOKEN: EffectTokenSpec = {
@@ -38,12 +37,12 @@ export const seasonedPyromancer = defineCard(() => ({
     subtypes: ["Human", "Shaman"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "seasoned-pyromancer-etb",
             oracleText:
                 "When this creature enters, discard two cards, then draw two cards. For each nonland card discarded this way, create a 1/1 red Elemental creature token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -74,7 +73,7 @@ export const seasonedPyromancer = defineCard(() => ({
                     token: RED_ELEMENTAL_TOKEN,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

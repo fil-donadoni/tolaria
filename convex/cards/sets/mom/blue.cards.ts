@@ -2,10 +2,6 @@
 // authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import {
-    drawTrigger,
-    nthDrawThisTurn,
-} from "../../abilities/triggers/drawTrigger";
 
 // Faerie Mastermind — {1}{U} Creature — Faerie Rogue, 2/1. "Flash. Flying.
 // Whenever an opponent draws their second card each turn, you draw a card.
@@ -37,15 +33,23 @@ export const faerieMastermind = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["flash", "flying"],
-    triggeredAbilities: [
-        drawTrigger({
+    triggerDescriptors: [
+        {
             id: "faerie-mastermind-opponent-second-draw",
             oracleText:
                 "Whenever an opponent draws their second card each turn, you draw a card.",
-            scope: "opponents",
-            condition: nthDrawThisTurn(2),
+            head: { kind: "card-drawn", scope: "opponents" },
+            // CR 603.2 + CR 121.1 — "their SECOND card each turn" is part of
+            // the trigger event (0-based `drawIndexThisTurn === 1`, what
+            // `nthDrawThisTurn(2)` tests), checked once as the card is drawn.
+            // The `card-drawn` head has no ordinal field, so it is a declared
+            // narrowing predicate (ADR 0182 §4).
+            // compiler-gap: draws their second card each turn (#12792)
+            narrow: (event) =>
+                event.type === "CARD_DRAWN" &&
+                (event.drawIndexThisTurn ?? 0) === 1,
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

@@ -1609,13 +1609,6 @@
     },
     {
         "class": "ability",
-        "cardId": "9efbfd67-e0f5-43e0-9fff-1eb4a2bed0d8",
-        "name": "Marauding Mako",
-        "abilityId": "marauding-mako-discard",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "67330004-6720-46d9-9de0-c79230110583",
         "name": "Marhault Elsdragon",
         "abilityId": "rampage-1",

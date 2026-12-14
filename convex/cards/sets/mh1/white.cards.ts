@@ -1,7 +1,6 @@
 // mh1 — white cards (ADR 0043 colour split).
 import { defineCard, type PermanentView } from "../../types";
 import { protectionColorModes } from "../../abilities";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Giver of Runes — {W} Creature — Kor Cleric (issue #684, Cube FREE evasion/
 // protection statics). "{T}: Another target creature you control gains
@@ -105,38 +104,56 @@ export const rangerCaptainOfEos = defineCard(() => ({
     toughness: 3,
     oracleText:
         "When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.\nSacrifice this creature: Your opponents can't cast noncreature spells this turn.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ranger-captain-of-eos-etb-search",
             oracleText:
                 "When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
+            // "you MAY search": declining skips the search and its shuffle
+            // (CR 701.23); a search may still find nothing (`min: 0`).
             effects: [
                 {
-                    op: "choice",
-                    kind: "search-library",
+                    op: "mayPay",
                     player: "controller",
-                    zone: "library",
-                    filter: { type: "Creature", manaValueAtMost: 1 },
-                    count: { min: 0, max: 1 },
-                    prompt: "Search your library for a creature card with mana value 1 or less (or none).",
-                    bind: "$picked",
+                    prompt: "Search your library for a creature card with mana value 1 or less?",
+                    bind: "$search",
                 },
                 {
-                    op: "reveal",
-                    player: "controller",
-                    cards: { ref: "$picked" },
+                    op: "if",
+                    predicate: { binding: "$search" },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Creature", manaValueAtMost: 1 },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a creature card with mana value 1 or less (or none).",
+                            bind: "$picked",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$picked" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$picked" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
                 },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$picked" },
-                    player: "controller",
-                    from: "library",
-                    to: "hand",
-                },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

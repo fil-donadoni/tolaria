@@ -1605,13 +1605,22 @@ describe("Farmstead (Aura on Plains — host controller may pay {W}{W} to gain 1
         const ownerIdx = activePlayerId === "p1" ? 0 : 1;
         const players = [makePlayer("p1"), makePlayer("p2")];
         players[ownerIdx].battlefield = [land, aura];
-        return makeState({
+        const state = makeState({
             turn: 2,
             phase: "UNTAP",
             activePlayerId,
             priorityPlayerId: activePlayerId,
             players,
         });
+        // CR 613.1f — the Aura grants the land its upkeep trigger; an ETB
+        // stamps the grant, so a fixture placing the Aura directly runs it.
+        beginApplyingStaticEffects(
+            state,
+            state.players[ownerIdx].battlefield.find(
+                (c) => c.id === "farmstead"
+            )!
+        );
+        return state;
     }
 
     it("enqueues the trigger on the host controller's UPKEEP", () => {
@@ -1619,7 +1628,7 @@ describe("Farmstead (Aura on Plains — host controller may pay {W}{W} to gain 1
         advancePhase(state); // UNTAP → UPKEEP
         expect(state.phase).toBe("UPKEEP");
         expect(state.stack).toHaveLength(1);
-        expect(state.stack[0].triggeredAbilityId).toBe("farmstead-upkeep");
+        expect(state.stack[0].triggeredAbilityId).toBe("farmstead-granted");
     });
 
     it("gains 1 life for the host's controller when they pay {W}{W}", () => {

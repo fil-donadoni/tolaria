@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 16;
+export const TRIGGER_ESCAPE_COUNT = 20;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -52,6 +52,15 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "when this is put into a graveyard from anywhere": Emrakul, the Aeons
     // Torn.
     12779,
+    // "draws their second card each turn": Faerie Mastermind.
+    12792,
+    // "during your turn" on a cards-exiled head: Ketramose, the New Dawn.
+    12793,
+    // "if a card left your graveyard this turn": Gau, Feral Youth.
+    12794,
+    // "if you've drawn more than one card this turn": Proft's Eidetic
+    // Memory.
+    12795,
 ];
 
 /**
