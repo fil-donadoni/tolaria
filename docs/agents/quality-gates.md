@@ -600,9 +600,7 @@ both `deny-guard.sh` and the `/next-ticket` skill), `action-space.test.ts`,
 `cr-citation-ledger.test.ts` (a `CR` line in a skill owes a ledger entry) and
 `cr-source.test.ts` (ADR 0098's no-third-party-mirror sweep reads the
 instruction files themselves, and asserts the rules-check skill still points
-at the vendored document). `format:check`'s `**/*.{…,md}` glob already reaches
-these files, and `.claude/**` is not in `.prettierignore` apart from
-`settings.local.json`.
+at the vendored document).
 
 **That set is pinned, not asserted.** `docs-lane.test.ts` sweeps every
 `scripts/__tests__/*.test.ts` whose source contains the fixed string
@@ -1287,10 +1285,14 @@ else under `scripts/` or `.claude/hooks/`. Worktrees come from
 checkout keeps the release branch checked out, so branching from its HEAD
 would start every issue a release behind.
 
-## Why `check:all` verifies formatting instead of repairing it
+## Formatting is not a gate (ADR 0191 §7, issue #12438)
 
-`format:check`, not `format`. #1807: a gate that repairs what it checks can
-never fail. On drift, run `bun run format` and re-run.
+Prettier formats staged code and CSS at commit time (`.husky/pre-commit` →
+lint-staged); `bun run format` does the same by hand. No gate, hook or workflow
+verifies formatting, so a formatting drift never fails a landing. Markdown and
+JSON are outside Prettier's scope (`.prettierignore`): a hand-aligned table
+stays as written, and a generated JSON file's bytes are its generator's.
+`check:all` still verifies and never repairs (#1807): `lint` carries no `--fix`.
 
 ## The guard cache — a pure guard does not re-prove an unchanged input set (issue #3646)
 
@@ -1328,16 +1330,12 @@ hashes them and prints one line:
   tip they gate; the lane gates are what the cache speeds up. Set it by hand to
   force a run.
 
-`format` and `format:check` pass prettier's own `--cache --cache-strategy
-content`, which keys each file by content and prettier's resolved options. The
-cache lives in `node_modules/.cache/prettier/`, so it is per worktree: a fresh
-worktree pays the first run cold. Measured on this machine (2026-09-15):
-`format:check` 76.9s cold (load 23.8) → 14.9s warm (load 25.9). The four
-guards measured 0.19s (`check:index`), 0.20s (`check:stubs`), 0.51s
-(`check:oracle`) and 2.86s (`cr:lint`) uncached at load 68.7 — the prettier
-cache is the larger saving, and it lands only where the whole-tree
-`format:check` runs (`check:pr`, `check:all`, `check:docs`); the lanes'
-diff-scoped `format(diff)` was already small.
+`format` passes prettier's own `--cache --cache-strategy content`, which keys
+each file by content and prettier's resolved options. The cache lives in
+`node_modules/.cache/prettier/`, so it is per worktree: a fresh worktree pays
+the first run cold. The four guards measured 0.19s (`check:index`), 0.20s
+(`check:stubs`), 0.51s (`check:oracle`) and 2.86s (`cr:lint`) uncached at load
+68.7 (2026-09-15).
 
 `lint` is Oxlint over the whole tree (issue #12423, ADR 0191 §7): it keeps no
 cache because it needs none. tsc's `node_modules/.tmp/*.tsbuildinfo` does NOT
@@ -1666,12 +1664,13 @@ the largest share; an uncontended run is owed before a lever is ranked on it.
 
 ## Hooks, and why they are tracked in git
 
-`.husky/pre-commit` — lint-staged/prettier on staged files. A convenience;
-skipped by merge/rebase/cherry-pick, so never rely on it.
+`.husky/pre-commit` — lint-staged: prettier on staged code and CSS, oxlint on
+staged code. A convenience; skipped by merge/rebase/cherry-pick, and nothing
+verifies formatting afterwards (ADR 0191 §7).
 
-`.husky/pre-push` — diff-scoped `prettier --check` on pushed commits. A push
-updating the **default branch** also runs the full gate (#2203), skipped only
-when the SHA is already in `.claude/telemetry/green-sha`, or explicitly via
+`.husky/pre-push` — nothing on a feature-branch push. A push updating the
+**default branch** runs the full gate (#2203), skipped only when the SHA is
+already in `.claude/telemetry/green-sha`, or explicitly via
 `TOLARIA_SKIP_PUSH_GATE=1` (which prints a red banner).
 
 Both are tracked in git and guarded by
@@ -1754,8 +1753,8 @@ those days also carry a `Merge branch 'main' of …`: local `main` had diverged
 from origin and was reconciled with a merge commit. Meanwhile 31 worktrees had
 accumulated, several dirty, several on already-merged branches.
 
-The cost is not tidiness. **Markdown is gated**: `format:check` covers
-`**/*.md`, `cr:lint` reads CR citations out of prose, and `adr-index`,
+The cost is not tidiness. **Markdown is gated**: `cr:lint` reads CR citations
+out of prose, and `adr-index`,
 `resident-context-budget`, `findings`, `project-skills` and `action-space` all
 read documentation files. So an unfinished ADR sitting in the shared checkout
 reds `check:all` for every OTHER session on this machine, on a file unrelated
@@ -1803,7 +1802,7 @@ bun run docs:ship          # check:docs → commit → rebase → push → PR �
 bun run docs:ship --no-merge   # …but leave the PR open
 ```
 
-`check:docs` = `format:check` + `cr:lint` + the guards that read prose
+`check:docs` = `cr:lint` + the guards that read prose
 (`DOC_GATE_TESTS` in `scripts/lib/doc-gate-tests.ts`). Seconds, `light` tier,
 no machine-wide lock — which is what makes a PR per discussion affordable
 instead of a tax people route around.
