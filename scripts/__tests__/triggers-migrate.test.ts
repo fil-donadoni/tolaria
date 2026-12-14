@@ -7,6 +7,12 @@ import { livingWeapon } from "../../convex/cards/abilities/equipment";
 import { blockTrigger } from "../../convex/cards/abilities/triggers/blockTrigger";
 import { diedTrigger } from "../../convex/cards/abilities/triggers/diedTrigger";
 import { enteredTrigger } from "../../convex/cards/abilities/triggers/enteredTrigger";
+import { leftTrigger } from "../../convex/cards/abilities/triggers/leftTrigger";
+import { firstBlockerOf } from "../../convex/cards/abilities/triggers/rampageTrigger";
+import {
+    additionalCostPaidCondition,
+    wasKickedCondition,
+} from "../../convex/cards/abilities/triggers/shared";
 import { tappedTrigger } from "../../convex/cards/abilities/triggers/tappedTrigger";
 import { getAllCards } from "../../convex/cards/catalogue";
 import type {
@@ -20,7 +26,13 @@ import {
     proveCandidate,
     type Candidate,
 } from "../lib/trigger-migrate/candidates";
-import { CORPUS_EVENT_TYPES, variedPaths } from "../lib/trigger-migrate/corpus";
+import {
+    buildCorpus,
+    CORPUS_EVENT_TYPES,
+    variedPaths,
+} from "../lib/trigger-migrate/corpus";
+import { compareAbilities } from "../lib/trigger-migrate/equivalence";
+import { answer } from "../lib/trigger-migrate/readSet";
 import {
     rewriteSetSource,
     scanSetSource,
@@ -215,6 +227,145 @@ describe("the event corpus", () => {
             "self.attachedTo",
         ])
             expect(varied.has(path), path).toBe(true);
+    });
+});
+
+describe("the corpus varies what refused closures read (issue #12682)", () => {
+    it.each([
+        ["PERMANENT_ENTERED", "event.keywords"],
+        ["PERMANENT_LEFT", "event.keywords"],
+        ["CREATURE_DIED", "event.creatureKeywords"],
+        ["PERMANENT_ENTERED", "self.kickerPayments"],
+        ["PERMANENT_ENTERED", "self.unkickedCostPayments"],
+        ["PERMANENT_ENTERED", "self.castOffSorceryTiming"],
+        ["BLOCKERS_CONFIRMED", "state.combat"],
+    ] as const)("%s varies %s", (type, path) => {
+        expect(variedPaths(type).has(path)).toBe(true);
+    });
+
+    it("holds constant a field every world shares, counted once per case", () => {
+        expect(variedPaths("PERMANENT_ENTERED").has("state.turnNumber")).toBe(
+            false
+        );
+    });
+
+    /** A closure's answers on every corpus case of `type`, and the paths it
+     *  read that the corpus does not vary. */
+    function run(ability: TriggeredAbility) {
+        const type = [ability.event].flat()[0];
+        const answers = new Set(
+            (buildCorpus().get(type) ?? []).map((c) =>
+                answer(ability.matches as never, c.event, c.self, c.state)
+            )
+        );
+        return {
+            answers,
+            unvaried: compareAbilities(ability, ability).unvariedReads,
+        };
+    }
+
+    const kicked = (
+        paid: (self: PermanentView) => boolean
+    ): TriggeredAbility => ({
+        ...BODY,
+        event: "PERMANENT_ENTERED",
+        matches: (event: GameEvent, self: PermanentView) =>
+            event.type === "PERMANENT_ENTERED" &&
+            event.instanceId === self.id &&
+            paid(self),
+    });
+
+    it.each([
+        ["a named kicker", additionalCostPaidCondition("kicker-w")],
+        ["an unnamed kicker", additionalCostPaidCondition("kicker")],
+        ["any kicker, enumerating the record", wasKickedCondition],
+        [
+            "an off-sorcery-timing cast",
+            (self: PermanentView) => self.castOffSorceryTiming === true,
+        ],
+    ])("sees %s both paid and unpaid", (_, paid) => {
+        const { answers, unvaried } = run(kicked(paid));
+        expect(unvaried).toEqual([]);
+        expect([...answers].sort()).toEqual(["0", "1"]);
+    });
+
+    it("tells every cost id, any kicker and an off-sorcery cast apart", () => {
+        const gates: [string, (self: PermanentView) => boolean][] = [
+            ...[
+                "kicker",
+                "kicker-w",
+                "kicker-u",
+                "kicker-b",
+                "kicker-r",
+                "kicker-g",
+                "squad",
+            ].map(
+                (id) =>
+                    [id, additionalCostPaidCondition(id)] as [
+                        string,
+                        (self: PermanentView) => boolean,
+                    ]
+            ),
+            ["any kicker", wasKickedCondition],
+            ["off-sorcery", (self) => self.castOffSorceryTiming === true],
+        ];
+        const cases = buildCorpus().get("PERMANENT_ENTERED") ?? [];
+        const byAnswers = new Map<string, string>();
+        for (const [name, gate] of gates) {
+            const ability = kicked(gate);
+            const answers = cases
+                .map((c) =>
+                    answer(ability.matches as never, c.event, c.self, c.state)
+                )
+                .join("");
+            expect(byAnswers.get(answers), name).toBeUndefined();
+            byAnswers.set(answers, name);
+        }
+    });
+
+    it("sees an attacker blocked first and blocked second, enumerating the blockers", () => {
+        const { answers, unvaried } = run({
+            ...BODY,
+            event: "BLOCKERS_CONFIRMED",
+            matches: (event: GameEvent, self: PermanentView, state) =>
+                event.type === "BLOCKERS_CONFIRMED" &&
+                event.attackerId === self.id &&
+                firstBlockerOf(state, self.id) !== undefined &&
+                event.blockerId !== firstBlockerOf(state, self.id),
+        });
+        expect(unvaried).toEqual([]);
+        expect([...answers].sort()).toEqual(["0", "1"]);
+    });
+
+    it.each([
+        [
+            "an entry",
+            enteredTrigger({
+                ...BODY,
+                scope: "yours",
+                filter: { requireAbility: "flying" },
+            }),
+        ],
+        [
+            "a departure",
+            leftTrigger({
+                ...BODY,
+                scope: "yours",
+                filter: { excludeAbility: "flying" },
+            }),
+        ],
+        [
+            "a death",
+            diedTrigger({
+                ...BODY,
+                scope: "yours",
+                filter: { requireAbility: "flying" },
+            }),
+        ],
+    ])("sees the keywords of %s", (_, ability) => {
+        const { answers, unvaried } = run(ability);
+        expect(unvaried).toEqual([]);
+        expect([...answers].sort()).toEqual(["0", "1"]);
     });
 });
 

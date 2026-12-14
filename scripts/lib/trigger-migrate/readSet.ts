@@ -100,7 +100,9 @@ export function answer(
 
 /** Every path of `value`, rooted at `root`, with the JSON of the value found
  *  there — the input `variedPaths` counts distinct values over. A path that
- *  appears in one case and not another holds `undefined` in the second. */
+ *  appears in one case and not another holds `undefined` in the second. An
+ *  object's or array's `<path>.*` holds its own keys in enumeration order:
+ *  what a closure enumerating it (`Object.entries`, a `for … in`) reads. */
 export function collectPaths(
     value: unknown,
     root: string,
@@ -123,6 +125,9 @@ function walk(value: unknown, path: string, seen: Map<string, string[]>) {
     list.push(stableJson(value));
     seen.set(path, list);
     if (value === null || typeof value !== "object") return;
+    const keys = seen.get(`${path}.*`) ?? [];
+    keys.push(JSON.stringify(Object.keys(value)));
+    seen.set(`${path}.*`, keys);
     if (Array.isArray(value)) {
         for (const item of value) walk(item, `${path}[]`, seen);
         return;
