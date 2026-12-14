@@ -544,9 +544,12 @@ const GENERATORS: Readonly<
     PERMANENT_EXERTED: (w) =>
         grid(
             "PERMANENT_EXERTED",
-            { permanentSubtypes: [], permanentTypes: ["Creature"] },
+            { permanentSubtypes: [] },
             [
                 objects(w, { id: "permanentId", ctrl: "controllerId" }),
+                // CR 701.43a — a permanent, not only a creature (Arena of
+                // Glory exerts a land).
+                typesOf("permanentTypes"),
                 values("asAttacks", [true, false]),
             ],
             [values("permanentSubtypes", SUBTYPES)]

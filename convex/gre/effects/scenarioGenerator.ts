@@ -402,6 +402,10 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     // CR 701.26b — the source untapped, or watched a permanent untap, where
     // it stands.
     untapped: () => true,
+    // CR 701.43c — only a permanent on the battlefield can be exerted, and
+    // the head watches the source's own exert or one of yours where it
+    // stands.
+    exerted: () => true,
     // CR 111.1 — the source watches tokens enter.
     "tokens-created": () => true,
     // CR 400.7 — the source watches OTHER cards change zones.
