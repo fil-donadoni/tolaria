@@ -68,8 +68,6 @@ function inert(reason: string): LoweringDisposition {
 const CAST_ROUTE = pending("issue #12464");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
-/** Delayed triggers and turn-scoped trigger grants. */
-const DELAYED_TRIGGERS = pending("issue #12470");
 /** Type, colour, text, control, P/T and ability overlays a continuous effect
  *  left on the object. */
 const CHARACTERISTIC_OVERLAYS = pending("issue #12471");
@@ -179,7 +177,10 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     pendingReflexiveTriggers: MID_FLIGHT_WINDOWS,
     madnessCastWindow: MID_FLIGHT_WINDOWS,
     reboundCastWindow: MID_FLIGHT_WINDOWS,
-    delayedTriggers: DELAYED_TRIGGERS,
+    // CR 603.7a (issue #12470) — `ScenarioSpec.delayedTriggers`, every
+    // object a spec reference; a trigger naming what the spec cannot place,
+    // or whose `resolve()` body reads its payload in code, refuses by name.
+    delayedTriggers: LOWERED,
     emblems: PLAYER_DESIGNATIONS,
     gameOver: OUT_OF_SCOPE_GAME_OVER,
     extraTurns: TURN_STRUCTURE,
@@ -323,7 +324,8 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     graveyardPlayPermissionThisTurn: CAST_PERMISSIONS,
     graveyardPlayPermissionUsesThisTurn: CAST_PERMISSIONS,
     combatDamageRedirectToPermanent: DAMAGE_SHIELDS,
-    turnScopedTriggerGrants: DELAYED_TRIGGERS,
+    // CR 603.7 / 514.2 (issue #12470) — `ScenarioSpec.turnScopedTriggerGrants`.
+    turnScopedTriggerGrants: LOWERED,
     damageCapShields: DAMAGE_SHIELDS,
     playerAttackRequirements: COMBAT_RULES,
     playerProtectionFromEverything: PLAYER_RESTRICTIONS,
@@ -340,7 +342,8 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     destroyReplacementShields: DAMAGE_SHIELDS,
     graveyardBoundRedirectThisTurn: DAMAGE_SHIELDS,
     combatDamageImmunity: DAMAGE_SHIELDS,
-    damageTriggeredLifegain: DELAYED_TRIGGERS,
+    // CR 603.7 / 514.2 (issue #12470) — `ScenarioSpec.damageTriggeredLifegain`.
+    damageTriggeredLifegain: LOWERED,
     phasedOut: ZONE_CHANGE_RIDERS,
     // CR 610.3 / 603.7a (issue #12466) — `ScenarioSpec.exileHeld`, each
     // object a spec reference resolved to its rebuilt instance; a record
