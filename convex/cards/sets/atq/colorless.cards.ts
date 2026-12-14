@@ -19,14 +19,8 @@ import type {
     SpellContext,
     TargetSelection,
     TokenSpec,
-    TriggeredAbility,
 } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { untapTrigger } from "../../abilities/triggers/untapTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Vanilla / keyword artifact creatures (CR 702 — keywords map to
@@ -238,13 +232,16 @@ export const urzasChalice = defineCard(() => ({
         "Whenever a player casts an artifact spell, you may pay {1}. If you do, you gain 1 life.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "urzas-chalice-life",
             oracleText:
                 "Whenever a player casts an artifact spell, you may pay {1}. If you do, you gain 1 life.",
-            scope: "any",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { types: "Artifact" },
+            },
             // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
             // then gainLife 1 gated on the $paid outcome — same mayPay + if
             // shape as Fasting (drk/white.cards.ts), riding the same Pending Choice
@@ -263,7 +260,7 @@ export const urzasChalice = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -280,22 +277,13 @@ export const onulet = defineCard(() => ({
     subtypes: ["Construct"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        // NOT DSL-migratable (ADR 0045): the `gainLife` clause itself is
-        // trivially Op-expressible, but the `diedTrigger` factory
-        // (`abilities/triggers/diedTrigger.ts`) only accepts a `resolve`
-        // callback — it has no `effects` alternative to route a declarative
-        // script through (same class as Su-Chi below, #841/#847). Planned-
-        // migratable once `diedTrigger` takes a declarative body.
-        // Blocked on: `diedTrigger` factory support for `effects`.
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "onulet-life",
             oracleText: "When this creature dies, you gain 2 life.",
-            scope: "self",
-            resolve: (ctx) => {
-                ctx.gainLife(ctx.controller, 2);
-            },
-        }),
+            head: { kind: "died", scope: "self" },
+            effects: [{ op: "gainLife", player: "controller", amount: 2 }],
+        },
     ],
 }));
 
@@ -313,20 +301,13 @@ export const suChi = defineCard(() => ({
     subtypes: ["Construct"],
     power: 4,
     toughness: 4,
-    triggeredAbilities: [
-        // NOT DSL-migratable (ADR 0045): the `addMana` clause is trivial, but a
-        // `diedTrigger` FACTORY hardcodes its `resolve` and exposes no
-        // `effects[]` site (same class as the createToken/counters factory
-        // triggers, #841/#847). Planned-migratable once trigger factories take a
-        // declarative body. Blocked on: factory-trigger effects[] site.
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "su-chi-mana",
             oracleText: "When this creature dies, add {C}{C}{C}{C}.",
-            scope: "self",
-            resolve: (ctx) => {
-                ctx.addManaTo(ctx.controller, { C: 4 });
-            },
-        }),
+            head: { kind: "died", scope: "self" },
+            effects: [{ op: "addMana", mana: { C: 4 } }],
+        },
     ],
 }));
 
@@ -342,14 +323,16 @@ export const tabletOfEpityr = defineCard(() => ({
         "Whenever an artifact you control is put into a graveyard from the battlefield, you may pay {1}. If you do, you gain 1 life.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "tablet-of-epityr-life",
             oracleText:
                 "Whenever an artifact you control is put into a graveyard from the battlefield, you may pay {1}. If you do, you gain 1 life.",
-            scope: "yours",
-            toZone: "graveyard",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "left-to-graveyard",
+                scope: "yours",
+                filter: { types: "Artifact" },
+            },
             // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
             // then gainLife 1 gated on the $paid outcome, riding
             // `leftTrigger`'s `effects` site.
@@ -367,7 +350,7 @@ export const tabletOfEpityr = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -383,23 +366,18 @@ export const ivoryTower = defineCard(() => ({
         "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        // UNBLOCKED since issue #2006, which shipped BOTH halves this needed:
-        // `count`'s `zone: "hand"` member (CR 402.2) and the value grammar's
-        // one subtraction, `{ difference: { from, minus } }` over two terminal
-        // operands. "Hand size minus 4" is `{ difference: { from: { count: {
-        // zone: "hand", controller: "controller" } }, minus: 4 } }`, and the
-        // clamp-at-0 is `gainLife`'s own non-positive guard (CR 107.1b), not a
-        // separate construct.
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ivory-tower-life",
             oracleText:
                 "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
-            phase: "UPKEEP",
-            scope: "your",
-            // AI shadow (issue #4141, never executed): the same script the
-            // UNBLOCKED note above describes; `gainLife`'s non-positive guard
-            // is the clamp at 0.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: the smoke sweep cannot model a `difference`
+            // amount over a hand count, so the body stays imperative. AI
+            // shadow (issue #4141, never executed): "hand size minus 4" is
+            // `count`'s `zone: "hand"` member (CR 402.1) under the value
+            // grammar's one subtraction; the clamp at 0 is `gainLife`'s own
+            // non-positive guard (CR 107.1b).
             aiEffects: [
                 {
                     op: "gainLife",
@@ -417,11 +395,11 @@ export const ivoryTower = defineCard(() => ({
                     },
                 },
             ],
-            resolve: (ctx, _event, playerId) => {
-                const x = ctx.getHandSize(playerId) - 4;
-                if (x > 0) ctx.gainLife(playerId, x);
+            resolve: (ctx) => {
+                const x = ctx.getHandSize(ctx.controller) - 4;
+                if (x > 0) ctx.gainLife(ctx.controller, x);
             },
-        }),
+        },
     ],
 }));
 
@@ -443,13 +421,12 @@ export const armageddonClock = defineCard(() => ({
         "At the beginning of your upkeep, put a doom counter on this artifact.\nAt the beginning of your draw step, this artifact deals damage equal to the number of doom counters on it to each player.\n{4}: Remove a doom counter from this artifact. Any player may activate this ability but only during any upkeep step.",
     manaCost: { X: 6 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "armageddon-clock-add-doom",
             oracleText:
                 "At the beginning of your upkeep, put a doom counter on this artifact.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 122 (issue #841) — put one doom counter on the source.
             effects: [
                 {
@@ -460,13 +437,14 @@ export const armageddonClock = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "armageddon-clock-ping",
             oracleText:
                 "At the beginning of your draw step, this artifact deals damage equal to the number of doom counters on it to each player.",
-            phase: "DRAW",
-            scope: "your",
+            head: { kind: "phase", phase: "DRAW", scope: "your" },
+            // protocol card: the damage is the live doom-counter count, dealt
+            // to each player in APNAP order.
             resolve: (ctx) => {
                 const doom = ctx.getCounterCount(
                     { type: "permanent", id: ctx.sourceInstanceId },
@@ -477,7 +455,7 @@ export const armageddonClock = defineCard(() => ({
                     ctx.dealDamage({ type: "player", id: playerId }, doom);
                 }
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -557,17 +535,19 @@ export const clockworkAvian = defineCard(() => ({
     toughness: 4,
     staticAbilities: ["flying"],
     entersWith: { counters: [{ type: "+1/+0", count: 4 }] },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "clockwork-avian-decay",
             oracleText:
                 "At end of combat, if this creature attacked or blocked this combat, remove a +1/+0 counter from it.",
-            phase: "END_OF_COMBAT",
-            scope: "each",
-            // CR 603.4 intervening-if — the "attacked or blocked this combat"
-            // markers persist past END_OF_COMBAT, so the resolve-time re-check
-            // sees the same values (mirrors Clockwork Beast).
-            interveningIf: (_event, self) =>
+            head: { kind: "phase", phase: "END_OF_COMBAT", scope: "each" },
+            // CR 603.4 — the intervening "if" reads the "attacked or blocked
+            // this combat" markers, which no condition kind names yet, so it
+            // is a declared narrowing predicate (ADR 0182 §4). The markers
+            // persist past END_OF_COMBAT, so the resolution re-check a
+            // condition would add reads the same values.
+            // compiler-gap: if this creature attacked or blocked this combat (#12738)
+            narrow: (_event, self) =>
                 self.hasAttackedThisTurn === true ||
                 self.hasBlockedThisTurn === true,
             // CR 122 (issue #841) — shed one +1/+0 counter from the source.
@@ -580,7 +560,7 @@ export const clockworkAvian = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -714,39 +694,6 @@ export const mishrasFactory = defineCard(() => ({
 //    only when self is the BLOCKED ATTACKER and the blocker IS a Wall.
 const BATTERING_RAM_ID = "f7a69e35-d209-41c0-aa3c-c78414617075";
 
-function batteringRamWallTrigger(): TriggeredAbility {
-    return {
-        id: "battering-ram-wall-destroy",
-        oracleText:
-            "Whenever this creature becomes blocked by a Wall, destroy that Wall at end of combat.",
-        event: "BLOCKERS_CONFIRMED",
-        matches: (event, self) => {
-            if (event.type !== "BLOCKERS_CONFIRMED") return false;
-            // Self must be the blocked attacker; the blocker must be a Wall.
-            return (
-                event.attackerId === self.id &&
-                event.blockerSubtypes.includes("Wall")
-            );
-        },
-        // Migrated resolve()→effects[] (ADR 0049, issue #865): the delayed
-        // capture reads the blocking Wall off the firing event via
-        // `$event.blockerId` (object family) and an inline delayedTrigger body
-        // (ADR 0048) destroys it at end of combat. LKI reuses the ADR 0048
-        // capture semantics — the id is captured at trigger-fire and re-bound
-        // fresh at the end-of-combat body run; a Wall already gone is a no-op
-        // (CR 608.2b + 701.7c).
-        effects: [
-            {
-                op: "delayedTrigger",
-                timing: "next-end-of-combat",
-                oracleText: "Destroy that Wall at end of combat.",
-                capture: { $wall: { ref: "$event.blockerId" } },
-                effects: [{ op: "destroy", target: { ref: "$wall" } }],
-            },
-        ],
-    };
-}
-
 export const batteringRam = defineCard(() => ({
     id: BATTERING_RAM_ID,
     rarity: "common",
@@ -758,15 +705,18 @@ export const batteringRam = defineCard(() => ({
     subtypes: ["Construct"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "battering-ram-banding",
             oracleText:
                 "At the beginning of combat on your turn, this creature gains banding until end of combat.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             // Migrated resolve()→effects[] (ADR 0045, #843): self-grant banding
-            // until end of combat (CR 611.2a). A "your"-scoped phaseTrigger, so
+            // until end of combat (CR 611.2a). A "your"-scoped phase head, so
             // the effects site is available (the scoped player is the
             // controller / $source).
             effects: [
@@ -777,8 +727,36 @@ export const batteringRam = defineCard(() => ({
                     duration: { phase: "end-of-combat" },
                 },
             ],
-        }),
-        batteringRamWallTrigger(),
+        },
+        {
+            id: "battering-ram-wall-destroy",
+            oracleText:
+                "Whenever this creature becomes blocked by a Wall, destroy that Wall at end of combat.",
+            // CR 509.3d — one firing per blocking creature, self the blocked
+            // attacker. The head filters the subject (the attacker), never the
+            // blocker, so "by a Wall" is a declared narrowing predicate over
+            // the blocker's subtypes the event snapshots (ADR 0182 §4).
+            head: { kind: "becomes-blocked", scope: "self", perPair: true },
+            // compiler-gap: becomes blocked by a Wall (#12736)
+            narrow: (event) =>
+                event.type === "BLOCKERS_CONFIRMED" &&
+                event.blockerSubtypes.includes("Wall"),
+            // The delayed capture reads the blocking Wall off the firing event
+            // via `$event.blockerId` (object family, ADR 0049) and an inline
+            // delayedTrigger body (ADR 0048) destroys it at end of combat. The
+            // id is captured at trigger-fire and re-bound fresh at the
+            // end-of-combat body run; a Wall that has left the battlefield is
+            // a new object, so the destroy is a no-op (CR 400.7).
+            effects: [
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-of-combat",
+                    oracleText: "Destroy that Wall at end of combat.",
+                    capture: { $wall: { ref: "$event.blockerId" } },
+                    effects: [{ op: "destroy", target: { ref: "$wall" } }],
+                },
+            ],
+        },
     ],
 }));
 
@@ -1019,13 +997,12 @@ export const mishrasWarMachine = defineCard(() => ({
     power: 5,
     toughness: 5,
     staticAbilities: ["banding"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "mishras-war-machine-upkeep",
             oracleText:
                 "At the beginning of your upkeep, this creature deals 3 damage to you unless you discard a card. If it deals damage to you this way, tap it.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // UNBLOCKED since issue #2006. `mayPay`'s discard leg (issue #899)
             // and `if`/`else` already covered "unless you discard a card" +
             // "if it deals damage this way, tap it"; what was missing was the
@@ -1037,7 +1014,10 @@ export const mishrasWarMachine = defineCard(() => ({
             // supplies exactly that: an `if` whose `predicate` is
             // `{ left: { count: { zone: "hand", controller: "controller" } },
             // op: "ge", right: 1 }`.
-            resolve: (ctx, _event, playerId) => {
+            // protocol card: the discard prompt is raised only on a non-empty
+            // hand (above). The upkeep is the controller's own.
+            resolve: (ctx) => {
+                const playerId = ctx.controller;
                 const self: TargetSelection = {
                     type: "permanent",
                     id: ctx.sourceInstanceId,
@@ -1071,7 +1051,7 @@ export const mishrasWarMachine = defineCard(() => ({
                 ctx.dealDamage({ type: "player", id: playerId }, 3);
                 ctx.tap(self);
             },
-        }),
+        },
     ],
 }));
 
@@ -1432,13 +1412,14 @@ export const shapeshifter = defineCard(() => ({
     entersWith: {
         asEnters: [{ kind: "body", options: SHAPESHIFTER_BODY_OPTIONS }],
     },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "shapeshifter-upkeep-renumber",
             oracleText:
                 "At the beginning of your upkeep, you may choose a number between 0 and 7. Shapeshifter's power becomes equal to the chosen number and its toughness becomes equal to 7 minus that number.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: a number choice overwriting the base P/T through
+            // `setSelfBody`, which no Op names.
             resolve: (ctx) => {
                 // CR 603.6a — optional ("may") re-choice. requestMayPay with no
                 // cost is the project's yes/no primitive; on accept, pick a new
@@ -1461,7 +1442,7 @@ export const shapeshifter = defineCard(() => ({
                 const n = Number(choice);
                 ctx.setSelfBody({ power: n, toughness: 7 - n });
             },
-        }),
+        },
     ],
 }));
 
@@ -1513,9 +1494,8 @@ export const cursedRack = defineCard(() => ({
 // The Rack — {1} Artifact. "As this artifact enters, choose an opponent. At the
 // beginning of the chosen player's upkeep, this artifact deals X damage to that
 // player, where X is 3 minus the number of cards in their hand." (CR 614.1c
-// as-enters choice; CR 603.6a upkeep trigger. `scope: "each"` fires on every
-// player's upkeep; the `condition` narrows it to the stored chosen player so
-// the trigger only enters the stack on their upkeep — CR 603.4.)
+// as-enters choice; CR 603.2b upkeep trigger, scoped to the stored chosen
+// player.)
 export const theRack = defineCard(() => ({
     id: "ec0686ba-1277-4412-a397-7a6227808311",
     rarity: "uncommon",
@@ -1532,33 +1512,25 @@ export const theRack = defineCard(() => ({
     aiValue: 18,
     // CR 614.1c / 614.12a — the pick is made before the artifact enters.
     entersWith: { asEnters: [{ kind: "opponent" }] },
-    triggeredAbilities: [
-        // UNBLOCKED since issue #2006: "3 minus hand size" is
-        // `{ difference: { from: 3, minus: { count: { zone: "hand",
-        // controller: { ref: "$event.activePlayerId" } } } } }` — the same
-        // pair of members that unblocked Ivory Tower above (a `hand` count
-        // zone and the grammar's one two-terminal subtraction), and the
-        // `condition` already narrows the firing to the chosen player. Note
-        // the SIBLING trigger on this card is still genuinely blocked (see
-        // its own marker).
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "the-rack-upkeep-damage",
             oracleText:
                 "At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand.",
-            phase: "UPKEEP",
-            // Fire on every player's upkeep, then narrow to the stored chosen
-            // player (CR 603.4 — only fires when the active player is the one
-            // chosen as this artifact entered).
-            scope: "each",
-            condition: (event, self) =>
-                self.chosenPlayerId === event.activePlayerId,
-            resolve: (ctx, _event, scopedPlayerId) => {
-                const x = 3 - ctx.getHandSize(scopedPlayerId);
+            // CR 614.1c / 603.2b — the upkeep of the opponent chosen as this
+            // artifact entered (`chosen-player` reads `chosenPlayerId`).
+            head: { kind: "phase", phase: "UPKEEP", scope: "chosen-player" },
+            // protocol card: the damage is 3 minus that player's hand size,
+            // dealt only when positive.
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                const playerId = event.activePlayerId;
+                const x = 3 - ctx.getHandSize(playerId);
                 if (x > 0) {
-                    ctx.dealDamage({ type: "player", id: scopedPlayerId }, x);
+                    ctx.dealDamage({ type: "player", id: playerId }, x);
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -1576,20 +1548,26 @@ export const urzasMiter = defineCard(() => ({
         "Whenever an artifact you control is put into a graveyard from the battlefield, if it wasn't sacrificed, you may pay {3}. If you do, draw a card.",
     manaCost: { X: 3 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "urzas-miter-draw",
             oracleText:
                 "Whenever an artifact you control is put into a graveyard from the battlefield, if it wasn't sacrificed, you may pay {3}. If you do, draw a card.",
-            scope: "yours",
-            toZone: "graveyard",
-            filter: { types: "Artifact" },
-            // CR 603.4 — only fires when the artifact was NOT sacrificed.
-            condition: (event) => event.cause !== "sacrifice",
-            // Migrated resolve()→effects[] (ADR 0045, closes tracked-by
-            // #1280): the mayPay + if + draw shape (mirrors Force Spike,
-            // `leg/blue.cards.ts`) now rides `leftTrigger`'s `effects` site, added
-            // alongside this migration.
+            head: {
+                kind: "left-to-graveyard",
+                scope: "yours",
+                filter: { types: "Artifact" },
+            },
+            // CR 603.4 / 701.21a — only a departure that was not a sacrifice
+            // (`PERMANENT_LEFT.cause`). The `left` head has no "not
+            // sacrificed" field, so it is a declared narrowing predicate
+            // (ADR 0182 §4); the cause is fixed by the event, so the
+            // resolution re-check a condition would add reads the same value.
+            // compiler-gap: if it wasn't sacrificed (#12737)
+            narrow: (event) =>
+                event.type === "PERMANENT_LEFT" && event.cause !== "sacrifice",
+            // The mayPay + if + draw shape (mirrors Force Spike,
+            // `leg/blue.cards.ts`).
             effects: [
                 {
                     op: "mayPay",
@@ -1604,7 +1582,7 @@ export const urzasMiter = defineCard(() => ({
                     then: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1800,13 +1778,13 @@ export const tetravus = defineCard(() => ({
     staticAbilities: ["flying"],
     // CR 122.1 / 614.1c — ETB counters applied by finalizeSpellResolution.
     entersWith: { counters: [{ type: "+1/+1", count: 3 }] },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "tetravus-counters-to-tokens",
             oracleText:
                 'At the beginning of your upkeep, you may remove any number of +1/+1 counters from this creature. If you do, create that many 1/1 colorless Tetravite artifact creature tokens. They each have flying and "This token can\'t be enchanted."',
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: see below.
             // NOT DSL-migratable (ADR 0045, issue #849): `requestOptionChoice`
             // is used here as a dynamic COUNT picker (0..available counters),
             // not the `optionChoice` Op's static "choose one of several effect
@@ -1858,13 +1836,13 @@ export const tetravus = defineCard(() => ({
                     ctx.sourceInstanceId
                 );
             },
-        }),
-        phaseTrigger({
+        },
+        {
             id: "tetravus-tokens-to-counters",
             oracleText:
                 "At the beginning of your upkeep, you may exile any number of tokens created with this creature. If you do, put that many +1/+1 counters on this creature.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: see below.
             // NOT DSL-migratable (ADR 0045): the counter count is "that many"
             // = the number of tokens the player exiles in the multi-select
             // `requestChoice`, a choice-result cardinality the `count` grammar
@@ -1903,7 +1881,7 @@ export const tetravus = defineCard(() => ({
                     chosen.length
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -1924,17 +1902,12 @@ export const tetravus = defineCard(() => ({
 // The exile-and-return is the general holding mechanism (ADR 0028): the
 // activated ability arms an `ExileReturnBundle` keyed to this artifact, and the
 // return is driven by TWO triggers on this same artifact — its leaves-the-
-// battlefield (`leftTrigger`) and its becomes-untapped (`untapTrigger`,
+// battlefield (a `left` head) and its becomes-untapped (an `untapped` head,
 // CR 701.20b). The bundle's existence is the delayed-trigger's armed flag, so
-// both triggers gate on `state.exileHeld` to avoid firing with nothing held.
+// both triggers gate on the `holds-exile-bundle` condition to avoid firing
+// with nothing held.
 // "You may choose not to untap" reuses the existing `may-choose-not-to-untap`
 // optional-untap static (ADR 0005) — declining keeps the creature exiled.
-const tawnossCoffinHoldsSomething = (
-    _event: unknown,
-    self: { id: string },
-    state?: { exileHeld?: ReadonlyArray<{ sourceId: string }> }
-): boolean => !!state?.exileHeld?.some((b) => b.sourceId === self.id);
-
 export const tawnossCoffin = defineCard(() => ({
     id: "c27bc1de-8246-4dc8-af51-ec21def9e226",
     rarity: "rare",
@@ -1969,25 +1942,24 @@ export const tawnossCoffin = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "tawnoss-coffin-return-on-leave",
             oracleText:
                 "When this artifact leaves the battlefield, return the exiled card to the battlefield under its owner's control tapped with the noted counters, and reattach the other exiled cards to it.",
-            scope: "self",
-            condition: tawnossCoffinHoldsSomething,
+            head: { kind: "left", scope: "self" },
+            condition: { kind: "holds-exile-bundle" },
             // CR 603.7a / ADR 0028 — return the bundle keyed to `$source`.
             effects: [{ op: "returnExiledForSource" }],
-        }),
-        untapTrigger({
+        },
+        {
             id: "tawnoss-coffin-return-on-untap",
             oracleText:
                 "When this artifact becomes untapped, return the exiled card to the battlefield under its owner's control tapped with the noted counters, and reattach the other exiled cards to it.",
-            scope: "self",
-            condition: tawnossCoffinHoldsSomething,
-            // CR 603.7a / ADR 0028 — return the bundle keyed to `$source` (the
-            // untapTrigger `effects[]` opt-in mirrors leftTrigger's).
+            head: { kind: "untapped", scope: "self" },
+            condition: { kind: "holds-exile-bundle" },
+            // CR 603.7a / ADR 0028 — return the bundle keyed to `$source`.
             effects: [{ op: "returnExiledForSource" }],
-        }),
+        },
     ],
 }));

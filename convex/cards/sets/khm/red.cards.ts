@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { EFFECT_TREASURE_TOKEN } from "../../sharedTokens";
 
 // Magda, Brazen Outlaw — three clauses, each on a shipped primitive:
@@ -42,13 +41,16 @@ export const magdaBrazenOutlaw = defineCard(() => ({
             toughness: 0,
         },
     ],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "magda-dwarf-tapped-treasure",
             oracleText:
                 "Whenever a Dwarf you control becomes tapped, create a Treasure token.",
-            scope: "yours",
-            filter: { subtypes: "Dwarf" },
+            head: {
+                kind: "tapped",
+                scope: "yours",
+                filter: { subtypes: "Dwarf" },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -56,7 +58,7 @@ export const magdaBrazenOutlaw = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

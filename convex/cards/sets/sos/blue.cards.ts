@@ -4,7 +4,6 @@
 // cost (CR 202.2): lands and colourless artifacts (no coloured cost) live in
 // colorless.ts.
 
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { FRACTAL_TOKEN } from "../../sharedTokens";
 import { defineCard } from "../../types";
 
@@ -31,12 +30,12 @@ export const jadziStewardOfFate = defineCard(() => ({
     power: 2,
     toughness: 4,
     entersPrepared: true,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "jadzi-steward-of-fate-loot",
             oracleText:
                 "When Jadzi enters, draw two cards, then discard two cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 { op: "draw", player: "controller", count: 2 },
                 {
@@ -54,7 +53,7 @@ export const jadziStewardOfFate = defineCard(() => ({
                     cards: { ref: "$discard" },
                 },
             ],
-        }),
+        },
     ],
     insetSpell: {
         kind: "prepare",

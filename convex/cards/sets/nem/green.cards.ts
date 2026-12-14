@@ -5,7 +5,6 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Blastoderm — "Shroud (This creature can't be the target of spells or
 // abilities.) Fading 3 (This creature enters with three fade counters on it.
@@ -72,12 +71,12 @@ export const deepForestHermit = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["vanishing 3"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "deep-forest-hermit-squirrels",
             oracleText:
                 "When this creature enters, create four 1/1 green Squirrel creature tokens.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -93,7 +92,7 @@ export const deepForestHermit = defineCard(() => ({
                     count: 4,
                 },
             ],
-        }),
+        },
     ],
     staticEffects: [
         {

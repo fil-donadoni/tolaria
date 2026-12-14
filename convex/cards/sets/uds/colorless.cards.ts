@@ -3,7 +3,6 @@
 // coloured cost) live here per the colour-split convention.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Powder Keg — "At the beginning of your upkeep, you may put a fuse counter on
 // this artifact.\n{T}, Sacrifice this artifact: Destroy each artifact and
@@ -33,13 +32,12 @@ export const powderKeg = defineCard(() => ({
         "At the beginning of your upkeep, you may put a fuse counter on this artifact.\n{T}, Sacrifice this artifact: Destroy each artifact and creature with mana value equal to the number of fuse counters on this artifact.",
     manaCost: { generic: 2 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "powder-keg-fuse",
             oracleText:
                 "At the beginning of your upkeep, you may put a fuse counter on this artifact.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 603.5 optional trigger + CR 122.1 — a cost-free "you may"
             // decision (mayPay with no cost, issue #680); on accept, put one
             // fuse counter on the source. A genuine tactical yes/no, so the
@@ -65,7 +63,7 @@ export const powderKeg = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -92,7 +90,7 @@ export const powderKeg = defineCard(() => ({
                         {
                             op: "if",
                             predicate: {
-                                left: { ref: "$each.manaValue" },
+                                left: { manaValue: { of: { ref: "$each" } } },
                                 op: "eq",
                                 right: {
                                     counters: {

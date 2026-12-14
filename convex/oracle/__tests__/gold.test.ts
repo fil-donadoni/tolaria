@@ -147,7 +147,7 @@ describe("gold round-trip — precision", () => {
         // that each add one, so neither waits on the other's rebase.
         //
         // Emptiness has to be explained too: the `toContain` below is the
-        // vacuity guard, and if Onulet is ever retired it must be replaced by
+        // vacuity guard, and if Ivory Tower is ever retired it must be replaced by
         // the next survivor, not deleted.
         const committed = JSON.parse(
             readFileSync(resolve(REPO_ROOT, GOLD_INCOMPARABLE_PATH), "utf8")
@@ -158,7 +158,7 @@ describe("gold round-trip — precision", () => {
             names.sort(),
             `${GOLD_INCOMPARABLE_PATH} must list exactly the incomparable cards — add each new one, delete each drained one`
         ).toEqual([...committed].sort());
-        expect(REPORT.incomparable.map((i) => i.name)).toContain("Onulet");
+        expect(REPORT.incomparable.map((i) => i.name)).toContain("Ivory Tower");
         for (const card of REPORT.incomparable) {
             expect(card.expected).toContain("[closure]");
         }

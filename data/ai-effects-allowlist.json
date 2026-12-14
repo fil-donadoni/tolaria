@@ -1847,13 +1847,6 @@
     },
     {
         "class": "ability",
-        "cardId": "d77fe8e2-8438-473e-ace5-01baddd2c4ed",
-        "name": "Onulet",
-        "abilityId": "onulet-life",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "a89b2368-1180-4821-bcb8-8161c18e5538",
         "name": "Onyx Talisman",
         "abilityId": "onyx-talisman-untap",
@@ -1934,20 +1927,6 @@
         "cardId": "62858604-ca5a-4f69-a045-a7515ebfabf2",
         "name": "Power Surge",
         "abilityId": "power-surge-damage",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "ae1d7b09-3a1f-410f-b330-04ae768b0455",
-        "name": "Powerleech",
-        "abilityId": "powerleech-ability",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "ae1d7b09-3a1f-410f-b330-04ae768b0455",
-        "name": "Powerleech",
-        "abilityId": "powerleech-tapped",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -2200,13 +2179,6 @@
         "cardId": "d23fa1af-78e5-4d23-bbf6-cd62bc54b4e9",
         "name": "Stonehands",
         "abilityId": "stonehands-pump",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "a64d4f93-0c04-4078-aec0-7e9de92f260f",
-        "name": "Su-Chi",
-        "abilityId": "su-chi-mana",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

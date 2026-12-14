@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Rishadan Cutpurse — {2}{U} 1/1 Human Pirate. "When this creature enters, each
 // opponent sacrifices a permanent of their choice unless they pay {1}." The
@@ -25,12 +24,12 @@ export const rishadanCutpurse = defineCard(() => ({
     subtypes: ["Human", "Pirate"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "rishadan-cutpurse-etb",
             oracleText:
                 "When this creature enters, each opponent sacrifices a permanent of their choice unless they pay {1}.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "mayPay",
@@ -56,6 +55,6 @@ export const rishadanCutpurse = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

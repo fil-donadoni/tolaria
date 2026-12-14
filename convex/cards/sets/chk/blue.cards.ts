@@ -2,7 +2,6 @@
 // authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Honden of Seeing Winds — "At the beginning of your upkeep, draw a card for
 // each Shrine you control." DSL-only TRIGGERED ability (ADR 0045, issue #803):
@@ -23,13 +22,12 @@ export const hondenOfSeeingWinds = defineCard(() => ({
     types: ["Enchantment"],
     supertypes: ["Legendary"],
     subtypes: ["Shrine"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "honden-of-seeing-winds-upkeep",
             oracleText:
                 "At the beginning of your upkeep, draw a card for each Shrine you control.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "draw",
@@ -43,6 +41,6 @@ export const hondenOfSeeingWinds = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
