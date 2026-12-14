@@ -275,6 +275,11 @@ const DECISION = (where: string, key: string): string =>
         "  time — the DSL `choice` handler, a `requestChoice` wrapper.)",
     ].join("\n");
 
+/** The scan reads ~30 MB of source on a cold cache — seconds on an idle
+ *  machine, past vitest's default timeout on a loaded runner. The first
+ *  check to run pays it. */
+const SCAN_TIMEOUT_MS = 180_000;
+
 /** The catalogue scan, run once and shared by the census checks. */
 let catalogueScan: ScannedRaiseSite[] | undefined;
 function catalogue() {
@@ -287,50 +292,62 @@ function catalogue() {
 }
 
 describe("isSearch producer census — LIBRARY_SEARCHED raise sites (CR 701.23a)", () => {
-    it("every raise site has a census row (the decision was taken)", () => {
-        const { scanned, census } = catalogue();
-        const problems = scanned
-            .filter((s) => !census.has(s.key))
-            .map((s) =>
-                s.flag === "unclassifiable"
-                    ? `${s.where}: \`requestChoice\` argument hides its \`kind\` or \`isSearch\` from the census (not an object literal, or a spread of a variable/call beside them). Spell \`kind\` and \`isSearch\` out as own properties of an object literal.`
-                    : DECISION(s.where, s.key)
+    it(
+        "every raise site has a census row (the decision was taken)",
+        () => {
+            const { scanned, census } = catalogue();
+            const problems = scanned
+                .filter((s) => !census.has(s.key))
+                .map((s) =>
+                    s.flag === "unclassifiable"
+                        ? `${s.where}: \`requestChoice\` argument hides its \`kind\` or \`isSearch\` from the census (not an object literal, or a spread of a variable/call beside them). Spell \`kind\` and \`isSearch\` out as own properties of an object literal.`
+                        : DECISION(s.where, s.key)
+                );
+            expect(problems, problems.join("\n\n")).toEqual([]);
+        },
+        SCAN_TIMEOUT_MS
+    );
+
+    it(
+        "every census row names a live raise site, once (no stale or duplicate rows)",
+        () => {
+            const { byKey, census } = catalogue();
+            const stale = LIBRARY_SEARCH_RAISE_SITES.filter(
+                (r) => !byKey.has(r.key)
+            ).map(
+                (r) =>
+                    `Census row "${r.key}" (${r.classification}) matches no raise site — the site moved or is gone. Update or delete the row.`
             );
-        expect(problems, problems.join("\n\n")).toEqual([]);
-    });
+            if (census.size !== LIBRARY_SEARCH_RAISE_SITES.length) {
+                stale.push("Two census rows share a key — keep one.");
+            }
+            expect(stale, stale.join("\n")).toEqual([]);
+        },
+        SCAN_TIMEOUT_MS
+    );
 
-    it("every census row names a live raise site, once (no stale or duplicate rows)", () => {
-        const { byKey, census } = catalogue();
-        const stale = LIBRARY_SEARCH_RAISE_SITES.filter(
-            (r) => !byKey.has(r.key)
-        ).map(
-            (r) =>
-                `Census row "${r.key}" (${r.classification}) matches no raise site — the site moved or is gone. Update or delete the row.`
-        );
-        if (census.size !== LIBRARY_SEARCH_RAISE_SITES.length) {
-            stale.push("Two census rows share a key — keep one.");
-        }
-        expect(stale, stale.join("\n")).toEqual([]);
-    });
-
-    it("each site's isSearch flag agrees with its classification", () => {
-        const { scanned, census } = catalogue();
-        const mismatches = scanned.flatMap((s) => {
-            const row = census.get(s.key);
-            if (!row) return [];
-            const want = FLAG_OF[row.classification];
-            if (s.flag === want) return [];
-            return [
-                `${s.where} ("${s.key}") is classified "${row.classification}" (isSearch ${want}) but the site's isSearch is ${s.flag}. ` +
-                    (row.classification === "search"
-                        ? "A genuine search without `isSearch: true` fails closed: LIBRARY_SEARCHED never fires. Set the flag, or reclassify the row as look-pick if it looks at only part of the library."
-                        : row.classification === "look-pick"
-                          ? "A look-pick with `isSearch` fires LIBRARY_SEARCHED for what is no CR 701.23a search. Drop the flag, or reclassify the row as search if it looks at the whole library."
-                          : "Re-read the site and fix the flag or the row."),
-            ];
-        });
-        expect(mismatches, mismatches.join("\n\n")).toEqual([]);
-    });
+    it(
+        "each site's isSearch flag agrees with its classification",
+        () => {
+            const { scanned, census } = catalogue();
+            const mismatches = scanned.flatMap((s) => {
+                const row = census.get(s.key);
+                if (!row) return [];
+                const want = FLAG_OF[row.classification];
+                if (s.flag === want) return [];
+                return [
+                    `${s.where} ("${s.key}") is classified "${row.classification}" (isSearch ${want}) but the site's isSearch is ${s.flag}. ` +
+                        (row.classification === "search"
+                            ? "A genuine search without `isSearch: true` fails closed: LIBRARY_SEARCHED never fires. Set the flag, or reclassify the row as look-pick if it looks at only part of the library."
+                            : row.classification === "look-pick"
+                              ? "A look-pick with `isSearch` fires LIBRARY_SEARCHED for what is no CR 701.23a search. Drop the flag, or reclassify the row as search if it looks at the whole library."
+                              : "Re-read the site and fix the flag or the row."),
+                ];
+            });
+            expect(mismatches, mismatches.join("\n\n")).toEqual([]);
+        },
+        SCAN_TIMEOUT_MS
+    );
 });
 
 describe("raise-site scanner (structural, not a text grep)", () => {
