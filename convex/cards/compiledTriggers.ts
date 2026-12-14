@@ -428,6 +428,18 @@ export type TriggerCondition =
      */
     | { readonly kind: "self-did-not-attack-this-turn" }
     /**
+     * CR 601.2i + CR 603.4 — "if it's the second creature spell you cast this
+     * turn": the spell the cast event names has `type` and is its caster's
+     * `n`th spell of that type this turn, read off the per-type tally the
+     * event snapshotted as the spell became cast. Checked as the trigger
+     * would trigger and again as it resolves. Any other event fails closed.
+     */
+    | {
+          readonly kind: "nth-spell-of-type-this-turn";
+          readonly n: number;
+          readonly type: CardType;
+      }
+    /**
      * CR 702.178a + CR 702.179e — "Max speed — <triggered ability>": "as long
      * as your speed is 4, this object has" the ability. NOT an intervening-if:
      * without max speed the object has no such ability to trigger, but one that
@@ -1094,9 +1106,10 @@ export interface TriggerDescriptor {
      * CR 113.6b — the zone the ability functions from, when not the
      * battlefield. "At the beginning of your upkeep, if this card is in your
      * graveyard, …" (Gigapede, Genesis): the printed intervening-if IS the
-     * zone, so it is carried here rather than as a `condition`. Phase heads
-     * and non-self `entered` heads only — the factories that take a zone
-     * (`phaseTrigger`, `enteredTrigger`).
+     * zone, so it is carried here rather than as a `condition`. Phase heads,
+     * non-self `entered` heads — the factories that take a zone
+     * (`phaseTrigger`, `enteredTrigger`) — and non-self `spell-cast` heads
+     * (a graveyard only).
      */
     readonly zone?: "graveyard" | "exile";
     /** CR 603.3d — announced as the trigger goes on the stack. */
@@ -1181,9 +1194,11 @@ export type HeadedTriggerDescriptor = Omit<TriggerDescriptor, "effects"> &
  * honest superset of the events the ability fires on. The author's own
  * `matches` decides firing, over the engine events in `event`; it carries the
  * same marker as a narrowing predicate. Takes only the fields every head
- * shares — the ones bound to a head kind (`zone`, `modes`, …) have nothing
- * here to be bound to. `etbAbility` is the restated field a head would derive
- * (CR 603.6a): headless, the author states it.
+ * shares — the ones bound to a head kind (`modes`, …) have nothing here to be
+ * bound to. What a head would derive, headless the author states:
+ * `etbAbility` (CR 603.6a), the zone the ability functions from (CR 113.6b,
+ * `zone`), and the one firing per event batch of a "one or more" trigger
+ * (CR 603.2c, `oncePerEventBatch`).
  */
 export type HeadlessTriggerDescriptor = Pick<
     TriggerDescriptor,
@@ -1198,6 +1213,8 @@ export type HeadlessTriggerDescriptor = Pick<
         readonly event: GameEventType | GameEventType[];
         readonly matches: TriggerEventPredicate;
         readonly etbAbility?: boolean;
+        readonly zone?: TriggerDescriptor["zone"];
+        readonly oncePerEventBatch?: true;
     };
 
 /** ADR 0182 §1 — every form a card's `triggerDescriptors` may hold. The
@@ -1278,6 +1295,15 @@ function conditionHolds(
                   : undefined;
         return Object.values(counters ?? {}).some((n) => n > 0);
     }
+    if (condition.kind === "nth-spell-of-type-this-turn")
+        return (
+            event?.type === "SPELL_CAST" &&
+            nthSpellOfTypeThisTurn(condition.n, { types: condition.type })(
+                event,
+                self,
+                state
+            )
+        );
     if (state === undefined) return false;
     if (condition.kind === "self-in-graveyard")
         return cardIsInOwnerGraveyard(state, self);
@@ -1545,6 +1571,21 @@ export type KeywordTriggerDescriptor = Omit<
         readonly effects?: readonly EffectOp[];
     };
 
+/** CR 113.6b — the zone a `spell-cast` head functions from ("whenever you
+ *  cast a spell, … return this card from your graveyard"): a graveyard only.
+ *  The self form already functions from the stack (CR 113.6k), so it names
+ *  no other zone. */
+function spellCastZone(
+    descriptor: TriggerDescriptor,
+    head: Extract<TriggerHead, { kind: "spell-cast" }>
+): "graveyard" {
+    if (head.scope === "self" || descriptor.zone !== "graveyard")
+        throw new Error(
+            `trigger ${descriptor.id}: a spell-cast head functions from a graveyard only, and never in its self form`
+        );
+    return descriptor.zone;
+}
+
 /** CR 113.6b — the zone an `entered` head functions from: a graveyard only
  *  (`enteredTrigger`); an exiled card watches no entry. */
 function enteredZone(descriptor: TriggerDescriptor): "graveyard" {
@@ -1653,6 +1694,13 @@ function expandHeadless(
         throw new Error(
             `trigger ${descriptor.id}: a ${condition.kind} condition is read off a head, and a headless descriptor has none`
         );
+    if (
+        descriptor.oncePerTurnAction !== undefined &&
+        descriptor.zone !== undefined
+    )
+        throw new Error(
+            `trigger ${descriptor.id}: oncePerTurnAction is read on the battlefield only (CR 603.2h)`
+        );
     const gating = conditionGating(condition);
     const own = descriptor.matches;
     const check = gating.condition;
@@ -1676,6 +1724,10 @@ function expandHeadless(
             : {}),
         ...(descriptor.etbAbility !== undefined
             ? { etbAbility: descriptor.etbAbility }
+            : {}),
+        ...(descriptor.zone !== undefined ? { zone: descriptor.zone } : {}),
+        ...(descriptor.oncePerEventBatch === true
+            ? { oncePerEventBatch: true }
             : {}),
         ...(descriptor.oncePerTurnAction !== undefined
             ? { oncePerTurnAction: descriptor.oncePerTurnAction }
@@ -2341,8 +2393,8 @@ function resolveTriggerHead(
                     : {}),
                 scope: head.scope,
             });
-        case "spell-cast":
-            return spellCastTrigger({
+        case "spell-cast": {
+            const ability = spellCastTrigger({
                 ...common,
                 ...(onSelf !== undefined ? { conditionOnSelf: onSelf } : {}),
                 scope: head.scope === "opponent" ? "opponents" : head.scope,
@@ -2354,6 +2406,10 @@ function resolveTriggerHead(
                     (gating as { condition?: SpellCastCondition }).condition
                 ),
             });
+            return descriptor.zone === undefined
+                ? ability
+                : { ...ability, zone: spellCastZone(descriptor, head) };
+        }
         case "card-drawn":
             return drawTrigger({
                 ...common,

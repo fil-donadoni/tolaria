@@ -8,7 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { resolveTopOfStack } from "../../../../gre/state";
 import { collectTriggers } from "../../../../gre/triggers";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../../gre/rules";
 import {
     makeInstance,
     makePlayer,
@@ -23,7 +23,7 @@ const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const swamp = getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 describe("Titania, Protector of Argoth (CR 603.6a ETB reanimation + CR 603.6e LTB elemental token)", () => {
-    it("ETB: returns a chosen LAND card from the controller's graveyard, filtering out a non-land card", () => {
+    it("ETB: returns the targeted LAND card from the controller's graveyard; a non-land card is no legal target", () => {
         const titania = makeInstance(titaniaProtectorOfArgoth.id, {
             id: "titania",
             controllerId: "p1",
@@ -60,19 +60,21 @@ describe("Titania, Protector of Argoth (CR 603.6a ETB reanimation + CR 603.6e LT
             },
         ]);
         expect(triggers).toHaveLength(1);
+        // CR 603.3d — the land is a TARGET, announced as the ability goes on
+        // the stack. Only the land is legal — the Bear is filtered out (CR 205).
+        const requirement = titaniaProtectorOfArgoth.triggeredAbilities!.find(
+            (a) => a.id === "titania-etb-return-land"
+        )!.targetRequirement!;
+        const legal = getLegalTargets(
+            state,
+            requirement,
+            NO_TARGETING_SOURCE,
+            "p1"
+        );
+        expect(legal.map((t) => t.id)).toEqual(["landGY"]);
+        triggers[0].targets = [legal[0]!];
         state.stack.push(...triggers);
-        expect(resolveTopOfStack(state)).toBeNull(); // suspends on the choice
-        const pending = state.pendingChoices![0];
-        expect(pending.kind).toBe("choose-graveyard-card");
-        // Only the land is offered — the Bear is filtered out (CR 205).
-        expect(pending.candidateIds).toEqual(["landGY"]);
-        applyPendingChoiceSubmit(state, {
-            playerId: "p1",
-            stackItemId: pending.stackItemId,
-            step: pending.step,
-            choiceId: pending.choiceId,
-            cardInstanceIds: ["landGY"],
-        });
+        resolveTopOfStack(state);
         const p1 = state.players[0];
         expect(p1.battlefield.some((c) => c.id === "landGY")).toBe(true);
         expect(p1.graveyard.some((c) => c.id === "landGY")).toBe(false);

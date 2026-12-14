@@ -575,3 +575,116 @@ describe("Trigger Descriptor vocabulary for batch 05 (issue #12700)", () => {
         });
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 07 (issue #12702)", () => {
+    const targeted = (id: string): GameEvent => ({
+        type: "BECAME_TARGET",
+        target: { type: "permanent", id },
+        sourceKind: "spell",
+        targetControllerId: "p1",
+        sourceControllerId: "p2",
+        sourceInstanceId: "p2-spell",
+    });
+
+    it("a headless descriptor folds one event batch into one firing (CR 603.2c)", () => {
+        const def = watcher({
+            event: "BECAME_TARGET",
+            matches: (event) => event.type === "BECAME_TARGET",
+            oncePerEventBatch: true,
+            effects: DRAW,
+        });
+        const state = () =>
+            board({
+                battlefield: [
+                    card(WATCHER_ID, SOURCE),
+                    card(BEARS_ID, "p1-bear"),
+                ],
+            });
+        expect(
+            firings(def, state, [targeted(SOURCE), targeted("p1-bear")])
+        ).toBe(1);
+    });
+
+    it("a headless descriptor functions from the graveyard it names (CR 113.6b)", () => {
+        const def = watcher({
+            event: "CARD_MILLED",
+            matches: (event, self) =>
+                event.type === "CARD_MILLED" &&
+                event.cardInstanceId === self.id,
+            zone: "graveyard",
+            effects: DRAW,
+        });
+        const state = () =>
+            board({
+                graveyard: [card(WATCHER_ID, SOURCE, { zone: "graveyard" })],
+            });
+        const milled: GameEvent = {
+            type: "CARD_MILLED",
+            ownerId: "p1",
+            cardInstanceId: SOURCE,
+        };
+        expect(firings(def, state, [milled])).toBe(1);
+    });
+
+    it("nth-spell-of-type-this-turn: checked as it triggers and again as it resolves (CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "spell-cast", scope: "you" },
+            condition: {
+                kind: "nth-spell-of-type-this-turn",
+                n: 2,
+                type: "Creature",
+            },
+            effects: DRAW,
+        });
+        const state = () => board({ battlefield: [card(WATCHER_ID, SOURCE)] });
+        const cast = (
+            spellTypes: CardType[],
+            creaturesBefore: number
+        ): GameEvent => ({
+            type: "SPELL_CAST",
+            casterId: "p1",
+            spellInstanceId: "p1-spell",
+            spellCardId: BEARS_ID,
+            spellTypes,
+            spellSubtypes: [],
+            spellColors: ["G"],
+            casterSpellTypeCountsThisTurn: { Creature: creaturesBefore },
+        });
+        expect(firings(def, state, [cast(["Creature"], 0)])).toBe(0);
+        expect(firings(def, state, [cast(["Creature"], 1)])).toBe(1);
+        expect(firings(def, state, [cast(["Creature"], 2)])).toBe(0);
+        expect(firings(def, state, [cast(["Instant"], 1)])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(
+                ability.interveningIf!(cast(["Creature"], 1), self, state())
+            ).toBe(true);
+            expect(
+                ability.interveningIf!(cast(["Creature"], 0), self, state())
+            ).toBe(false);
+        });
+    });
+
+    it("a spell-cast head functions from the graveyard it names (CR 113.6b)", () => {
+        const def = watcher({
+            head: { kind: "spell-cast", scope: "you" },
+            zone: "graveyard",
+            effects: DRAW,
+        });
+        const state = () =>
+            board({
+                graveyard: [card(WATCHER_ID, SOURCE, { zone: "graveyard" })],
+            });
+        const cast: GameEvent = {
+            type: "SPELL_CAST",
+            casterId: "p1",
+            spellInstanceId: "p1-spell",
+            spellCardId: BEARS_ID,
+            spellTypes: ["Creature"],
+            spellSubtypes: ["Bear"],
+            spellColors: ["G"],
+        };
+        expect(firings(def, state, [cast])).toBe(1);
+    });
+});

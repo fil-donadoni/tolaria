@@ -46,7 +46,7 @@ export const leovoldEmissaryOfTrest = defineCard(() => ({
             event.drawIndexThisTurn >= 1,
         outcome: { kind: "prevent" },
     },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "leovold-target-draw",
             oracleText:
@@ -54,7 +54,10 @@ export const leovoldEmissaryOfTrest = defineCard(() => ({
             event: "BECAME_TARGET",
             // CR 603.2b — "you or a permanent you control" is
             // targetControllerId === controller; "an opponent controls" is the
-            // source being controlled by someone else.
+            // source being controlled by someone else. ADR 0182 §4 —
+            // headless: the `became-target` head watches permanents only, so
+            // no head is an honest superset of "you" being targeted.
+            // compiler-gap: Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls (#12778)
             matches: (event, self) =>
                 event.type === "BECAME_TARGET" &&
                 event.targetControllerId === self.controllerId &&

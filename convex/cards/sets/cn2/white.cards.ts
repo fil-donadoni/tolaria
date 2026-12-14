@@ -2,7 +2,6 @@
 // registry's `import * as cn2 from "./sets/cn2/index.cards"` resolves through
 // cn2/index.cards.ts.
 import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Palace Jailer — {2}{W}{W} Creature — Human Soldier, 2/2 (CN2, issue #1199).
 // "When this creature enters, you become the monarch. When this creature
@@ -39,18 +38,18 @@ export const palaceJailer = defineCard(() => ({
     subtypes: ["Human", "Soldier"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "palace-jailer-monarch",
             oracleText: "When this creature enters, you become the monarch.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "becomeMonarch" }],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "palace-jailer-exile",
             oracleText:
                 "When this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d (issue #1193) — targeted ETB trigger: the target is
             // announced when this ability goes on the stack, not chosen
             // mid-resolution (unlike the older O-Ring-style cards this
@@ -65,6 +64,6 @@ export const palaceJailer = defineCard(() => ({
                 if (!targetId) return;
                 ctx.exileUntilMonarchChanges(targetId);
             },
-        }),
+        },
     ],
 }));

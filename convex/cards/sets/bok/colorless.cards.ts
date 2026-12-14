@@ -5,7 +5,6 @@
 
 import { defineCard } from "../../types";
 import { equipAbility } from "../../abilities/equipment";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // Umezawa's Jitte (issue #1341, parent PRD #620; depends on the Equipment
 // spine #776/ADR 0065). The card ships the two engine capabilities #1341
@@ -41,25 +40,25 @@ export const umezawasJitte = defineCard(() => ({
     types: ["Artifact"],
     supertypes: ["Legendary"],
     subtypes: ["Equipment"],
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "umezawas-jitte-charge",
             oracleText:
                 "Whenever equipped creature deals combat damage, put two charge counters on Umezawa's Jitte.",
             // The damage source is the EQUIPPED creature — not the Jitte, and
             // not "a creature you control": a control-change effect can move
             // the host to an opponent while the Equipment stays attached
-            // (CR 301.5c) and the trigger still fires. `any` scope plus the
-            // explicit host check below is the only combination that models
-            // that faithfully.
-            source: "any",
+            // (CR 301.5d) and the trigger still fires, which the `host`
+            // source scope reads off the Equipment's attachment.
             // CR 510 — combat damage only. The Oracle text has NO "to a
             // player" clause, so damage dealt to a blocking creature counts
-            // too: no `target` discriminator here.
-            isCombat: true,
-            condition: (event, self) =>
-                self.attachedTo !== undefined &&
-                event.sourceInstanceId === self.attachedTo,
+            // too: any recipient.
+            head: {
+                kind: "damage-dealt",
+                source: "host",
+                recipient: "any",
+                combat: true,
+            },
             effects: [
                 {
                     op: "counters",
@@ -69,7 +68,7 @@ export const umezawasJitte = defineCard(() => ({
                     count: 2,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
