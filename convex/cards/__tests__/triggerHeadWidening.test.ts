@@ -320,6 +320,27 @@ const targetedByOpponent = (id: string): GameEvent => ({
     sourceInstanceId: "opp-spell",
 });
 
+/** CR 115.1 — one BECAME_TARGET naming `id`, announced by a `sourceKind`
+ *  stack object `sourceControllerId` controls, `targetControllerId` the
+ *  targeted permanent's controller. */
+const targeted = (
+    id: string,
+    sourceKind:
+        | "spell"
+        | "activated-ability"
+        | "triggered-ability"
+        | "spell-new-target",
+    targetControllerId = "p1",
+    sourceControllerId = "p2"
+): GameEvent => ({
+    type: "BECAME_TARGET",
+    sourceKind,
+    target: { type: "permanent", id },
+    targetControllerId,
+    sourceControllerId,
+    sourceInstanceId: "stack-obj",
+});
+
 const entered = (id: string): GameEvent => ({
     type: "PERMANENT_ENTERED",
     instanceId: id,
@@ -664,6 +685,28 @@ const CASES: readonly Case[] = [
         },
         answers: [
             [[targetedByOpponent(SOURCE), targetedByOpponent("my-bear")], 1],
+        ],
+    },
+    {
+        name: "became-target: a spell only, never an ability (CR 603.2, CR 115.1)",
+        head: { kind: "became-target", sourceKind: "spell" },
+        answers: [
+            [[targeted(SOURCE, "spell")], 1],
+            [[targeted(SOURCE, "spell-new-target")], 1],
+            [[targeted(SOURCE, "activated-ability")], 0],
+            [[targeted(SOURCE, "triggered-ability")], 0],
+            [[targeted("my-bear", "spell")], 0],
+        ],
+    },
+    {
+        name: "became-target: another permanent you control, by an opponent (CR 109.4, CR 603.2)",
+        head: { kind: "became-target", scope: "another-yours", by: "opponent" },
+        answers: [
+            [[targeted("my-land", "activated-ability")], 1],
+            [[targeted("my-bear", "spell")], 1],
+            [[targeted(SOURCE, "spell")], 0],
+            [[targeted("opp-bear", "spell", "p2")], 0],
+            [[targeted("my-bear", "spell", "p1", "p1")], 0],
         ],
     },
     {
