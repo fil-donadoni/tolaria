@@ -292,8 +292,9 @@ export const scenarioCardHistoryValidator = v.object({
 
 /**
  * Issue #12466 — what ties a card to where it goes next or to what put it
- * where it is (`ScenarioCard.zoneChange`). Each key but `exiledBy` is the
- * `CardInstanceState` field of the same name, carried verbatim.
+ * where it is (`ScenarioCard.zoneChange`). Each key but the three references
+ * (`exiledBy`, `createdBy`, `linkedToken`) is the `CardInstanceState` field of
+ * the same name, carried verbatim.
  *
  *  - `exiledBy` — the `exiledBySourceId` link: the object that exiled this
  *    card "with it" (CR 607.2a), named by zone, name, seat and `nth` because
@@ -307,9 +308,18 @@ export const scenarioCardHistoryValidator = v.object({
  *    this creature instead of putting it into a graveyard; lasts the turn.
  *  - `exileOnLeave` — CR 614.1a: it is exiled instead of going to any other
  *    zone if it would leave the battlefield; lasts as long as the object.
+ *  - `createdBy` — a token's `createdBy` link: the permanent that created it,
+ *    which a linked ability of that permanent reads as "the token" or
+ *    "tokens created with this creature" (CR 607.1). A zone reference, like
+ *    `exiledBy`, for the same reason.
+ *  - `linkedToken` — the creator's `linkedTokenId`, the reverse link: its
+ *    "when the token leaves the battlefield" trigger looks back in time
+ *    (CR 603.10a) and finds its token by this link once the token is gone.
  */
 export const scenarioZoneChangeValidator = v.object({
     exiledBy: v.optional(scenarioZoneObjectRefValidator),
+    createdBy: v.optional(scenarioZoneObjectRefValidator),
+    linkedToken: v.optional(scenarioZoneObjectRefValidator),
     keywordsAtLeave: v.optional(v.array(v.string())),
     exileOnDeath: v.optional(v.boolean()),
     exileOnLeave: v.optional(v.boolean()),
@@ -2486,6 +2496,8 @@ export type ScenarioZoneChange = Pick<
     (typeof SCENARIO_ZONE_CHANGE_VALUE_KEYS)[number]
 > & {
     exiledBy?: ScenarioZoneObjectRef;
+    createdBy?: ScenarioZoneObjectRef;
+    linkedToken?: ScenarioZoneObjectRef;
 };
 
 /** CR 610.3 / 603.7a (issue #12466) — one exile-and-return record. See
@@ -3789,6 +3801,10 @@ function normalizeZoneChange(raw: unknown): ScenarioZoneChange | undefined {
     const out: ScenarioZoneChange = {};
     const exiledBy = normalizeZoneRef(raw.exiledBy);
     if (exiledBy) out.exiledBy = exiledBy;
+    const createdBy = normalizeZoneRef(raw.createdBy);
+    if (createdBy) out.createdBy = createdBy;
+    const linkedToken = normalizeZoneRef(raw.linkedToken);
+    if (linkedToken) out.linkedToken = linkedToken;
     set(out, "keywordsAtLeave", pickStringArray(raw.keywordsAtLeave));
     if (raw.exileOnDeath === true) out.exileOnDeath = true;
     if (raw.exileOnLeave === true) out.exileOnLeave = true;

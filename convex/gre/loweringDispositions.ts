@@ -787,8 +787,11 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     copyOptions: COPY_AND_FACE_OVERLAYS,
     fullTextAnchor: COPY_AND_FACE_OVERLAYS,
     timedCopyEffects: COPY_AND_FACE_OVERLAYS,
-    createdBy: COPY_AND_FACE_OVERLAYS,
-    linkedTokenId: COPY_AND_FACE_OVERLAYS,
+    // CR 607.1 / 603.10a (issue #12475) — `ScenarioCard.zoneChange`: the
+    // token's link to its creator and the creator's to its token, each a zone
+    // reference resolved to the rebuilt id once the board is placed.
+    createdBy: LOWERED,
+    linkedTokenId: LOWERED,
     notedMana: COST_AND_MANA_MODIFIERS,
     castFromExileManaSubstitution: CAST_PERMISSIONS,
     castFromExileCostIncrease: CAST_PERMISSIONS,
