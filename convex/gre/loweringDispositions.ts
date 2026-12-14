@@ -279,13 +279,15 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // CR 701.20a — the reveal/look dialog channel. What a reveal made public
     // lasts in each card's own `knownTo`; this list is only the dialog the
     // client shows until dismissed. Its one rule reader,
-    // `publicRevealAudience`, reads entries of the resolution in progress,
-    // and every resolution clears the channel first, so a stable point's
-    // entries are never read; the Bot ignores it (`IGNORED_STATE_KEYS`), the
-    // loop fingerprint compares live states only, and the rebuild opens no
-    // dialog, as after a dismissal.
+    // `publicRevealAudience`, is called only by placements that run inside a
+    // resolution (`putLibraryCardsOnTop`, `putHandCardOnTopOfLibrary`, the
+    // hand-to-library branch of `moveCardWithGraveyardReplacement`), and
+    // `resolveTopOfStack` clears the channel before any of them runs, so a
+    // stable point's entries are never read. The Bot ignores it
+    // (`IGNORED_STATE_KEYS`), the loop fingerprint compares live states only,
+    // and the rebuild opens no dialog, as after a dismissal.
     pendingReveals: inert(
-        "display-only dialog: `publicRevealAudience` reads only the resolution in progress, and `resolveTopOfStack` clears the channel before any; its other readers are the client overlay, the Bot's `IGNORED_STATE_KEYS` and the loop fingerprint, which compares live states only"
+        "display-only dialog: its one rule reader, `publicRevealAudience`, is called only by placements inside a resolution (`putLibraryCardsOnTop`, `putHandCardOnTopOfLibrary`, `moveCardWithGraveyardReplacement`), and `resolveTopOfStack` clears the channel before any; its other readers are the client overlay, the Bot's `IGNORED_STATE_KEYS` and the loop fingerprint, which compares live states only"
     ),
     nextRevealSeq: inert(
         "an id allocator for reveal announcements; the client dismisses by it, no rule reads it"
