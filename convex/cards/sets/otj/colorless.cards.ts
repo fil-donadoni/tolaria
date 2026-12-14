@@ -7,7 +7,6 @@ import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { wardAbility } from "../../abilities/ward";
 import { equipAbility } from "../../abilities/equipment";
 import { makeTapForMana } from "../../abilities";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Lavaspur Boots — {1} Artifact — Equipment (Vintage Cube FREE wave 3, issue
 // #1530, parent PRD #1525). "Equipped creature gets +1/+0 and has haste and
@@ -119,12 +118,13 @@ export const aridArchway = defineCard(() => ({
     types: ["Land"],
     subtypes: ["Desert"],
     entersTapped: true,
-    triggeredAbilities: [
-        enteredTrigger({
+    // ADR 0182 §1 — the ETB is a Trigger Descriptor; the expander derives `matches`.
+    triggerDescriptors: [
+        {
             id: "arid-archway-bounce",
             oracleText:
                 "When this land enters, return a land you control to its owner's hand. If another Desert was returned this way, surveil 1.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -167,7 +167,7 @@ export const aridArchway = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         makeTapForMana({
