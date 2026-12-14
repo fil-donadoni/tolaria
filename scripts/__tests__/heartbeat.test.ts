@@ -268,8 +268,8 @@ describe("queueGateFlags — a silent queue stall (issue #9065)", () => {
             NOW
         );
         expect(flagged.join("\n")).toMatch(/FLAGGED — PR #77 stalled/);
-        // A state file from before issue #12645 still carries `health`: read,
-        // never printed.
+        // `s` is a state file from before issue #12645: it carries `health`,
+        // which is read past, never printed.
         expect(heartbeatLines(JSON.stringify(s), NOW)).toHaveLength(2);
     });
 });

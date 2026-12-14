@@ -14,8 +14,8 @@
  *
  * Which PRs:
  *  - `pull_request_target` — the event's PR (`GITHUB_EVENT_PATH`);
- *  - any other event (the scheduled sweep, `workflow_dispatch`, a `status`
- *    write) — every open PR labelled `ready-to-land`;
+ *  - any other event (the scheduled sweep, `workflow_dispatch`) — every
+ *    open PR labelled `ready-to-land`;
  *  - `--pr <N>` — that PR, whatever the event (a hand-run re-gate).
  *
  * Env: `GITHUB_REPOSITORY` (else the origin remote), `TRUSTED_AUTHORS` (the

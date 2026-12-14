@@ -41,7 +41,10 @@ permissions:
 
 jobs:
     gate:
-        name: trusted-author
+        # Never the name of the status it posts: the ruleset and Mergify match
+        # a check run named `trusted-author` too, and the job's exit code is
+        # not the trust decision.
+        name: pr-gate
         runs-on: ubuntu-24.04
         # Hosted only: a newer event supersedes the older run of the same PR
         # (or of the queue sweep).

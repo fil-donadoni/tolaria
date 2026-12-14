@@ -3,7 +3,7 @@
  * Amendment IV). GitHub drops most `schedule` runs (measured: `afk-dispatch`
  * at `*\/30` fired 3–6 times a day, `health` at `50 *\/2` 3–5), so a
  * machine timer beside the runners (`scripts/runner-units/`, installed by
- * `bun run runner install`) asks every ten minutes whether either clock has
+ * `bun run runner install`) asks every ten minutes whether the dispatcher's clock has
  * gone quiet, and dispatches the workflow itself when it has:
  * `afk-dispatch.yml`, when its newest run, of ANY event, is older than
  * `AFK_DISPATCH_STALE_MS` and none is queued or running. It dispatches no
@@ -17,7 +17,7 @@
  * (the kill switch) is never dispatched. Every unreadable fact answers "do
  * not fire": the next tick is ten minutes away.
  *
- * A third, read-only check flags a queue that stalls silently (issue #9065):
+ * A read-only check flags a queue that stalls silently (issue #9065):
  * a `startup_failure` of `pr-gate` / `owner-merge` (a `pull_request_target`
  * brownout) or a `ready-to-land` PR / queue
  * draft whose head has had no `trusted-author` status for

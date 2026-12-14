@@ -1,6 +1,6 @@
-// heartbeat — the pipeline's fallback clock (issue #7445, ADR 0156 Amendment
-// IV): dispatch `afk-dispatch.yml` when GitHub dropped its schedule. No
-// health run: since the cut it is GitHub's (ADR 0191 §3). Run every ten minutes by the `com.tolaria.heartbeat`
+// heartbeat — the pipeline's fallback clock (issue #7445, ADR 0156
+// Amendment IV): dispatch `afk-dispatch.yml` when GitHub dropped its
+// schedule. No health run: since the cut it is GitHub's (ADR 0191 §3). Run every ten minutes by the `com.tolaria.heartbeat`
 // launchd agent / `tolaria-heartbeat.timer` (`bun run runner install`); the
 // decisions are scripts/lib/heartbeat.ts.
 //
