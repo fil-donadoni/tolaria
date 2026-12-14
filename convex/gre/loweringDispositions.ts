@@ -69,8 +69,8 @@ const CAST_ROUTE = pending("issue #12464");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
 /** Type, colour, text, control, P/T and ability overlays a continuous effect
- *  left on the object. */
-const CHARACTERISTIC_OVERLAYS = pending("issue #12471");
+ *  left on the object — the rows issue #12471's first slice did not lower. */
+const CHARACTERISTIC_OVERLAYS = pending("issue #12715");
 /** Mid-flight windows and queues. */
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
