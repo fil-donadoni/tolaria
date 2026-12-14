@@ -1,11 +1,10 @@
 // The production deploy of a released sha (issue #11476).
 //
-// `bun run release` used to end at the fast-forward push: the run went green
-// while Vercel was still building the release branch (`vercel.json`'s
-// `buildCommand` then: `convex deploy` + `bun run build` + seeds), ~15 minutes on
-// 2026-12-01 (issue #12432 cut the build to what a deploy needs) — the owner opened production on a green release and the feature
-// it shipped was not there, and a failed build would never have turned the run
-// red at all. The release is complete only when production serves the sha.
+// A release that ends at the fast-forward push goes green while Vercel is
+// still building the release branch (~15 minutes on 2026-12-01): the owner
+// opened production on a green release and the feature it shipped was not
+// there, and a failed build would never have turned the run red at all. The
+// release is complete only when production serves the sha.
 //
 // Vercel's GitHub integration posts a commit status with context `Vercel` on
 // every release-branch push: `pending` while it builds, then `success`,
@@ -17,8 +16,8 @@
 // pushes nothing — it settles the deploy of the release branch's tip,
 // redeploying through the Vercel Deploy Hook when the last build failed
 // (`VERCEL_DEPLOY_HOOK_URL`, a secret: never printed). The release is no
-// longer gated (ADR 0191 §4, issue #12434): this is the wait between the
-// fast-forward and the one request to production.
+// longer gated (ADR 0191 §4): this is the wait between the fast-forward and
+// the one request to production.
 
 import { gh } from "./gh";
 
