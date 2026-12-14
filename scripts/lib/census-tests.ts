@@ -375,6 +375,12 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/cards/__tests__/mechanicsRegistry.test.ts",
         admits: /^convex\//,
     },
+    // convex/ — every `requestChoice` that can raise a `search-library`
+    // choice has an `isSearch` census row (issue #3753)
+    {
+        test: "convex/cards/__tests__/librarySearchRaiseSites.test.ts",
+        admits: /^convex\//,
+    },
     // convex/cards/sets/ — no eager card definition
     {
         test: "convex/cards/__tests__/noEagerDefinition.test.ts",
