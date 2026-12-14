@@ -4,7 +4,8 @@
 // the SAME validators the CI seed guards run (Capability registry, Archetype
 // catalogue seed, card ids) — and only a file that passes every check
 // replaces the matching seed file, formatted by the repository's prettier
-// config so `format:check` stays green. A refused file writes NOTHING.
+// config, the form the seed files are committed in. A refused file writes
+// NOTHING.
 import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as prettier from "prettier";
