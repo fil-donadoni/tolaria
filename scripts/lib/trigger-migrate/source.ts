@@ -233,6 +233,11 @@ export function descriptorText(proven: ProvenTrigger): string {
     const headParts = [`kind: ${JSON.stringify(candidate.head.kind)}`];
     for (const [field, arg] of Object.entries(candidate.headArgs ?? {}))
         headParts.push(renamed(byName.get(arg)!, field).trim());
+    // A head field the factory fixes itself (the row's `fixed`) has no call
+    // argument: it is written as the head's own literal.
+    for (const [field, value] of Object.entries(candidate.head))
+        if (field !== "kind" && !(field in (candidate.headArgs ?? {})))
+            headParts.push(`${field}: ${JSON.stringify(value)}`);
     const descriptorByArg = new Map(
         Object.entries(candidate.descriptorArgs ?? {}).map(([key, arg]) => [
             arg,
@@ -257,6 +262,19 @@ export function descriptorText(proven: ProvenTrigger): string {
         }
     }
     if (!headWritten) parts.unshift(`head: { ${headParts.join(", ")} }`);
+    // A factory that builds its body (the call carries only the pieces it is
+    // built from) hands the descriptor the built `effects`, written as data.
+    const authoredBody = site.props.some(
+        (p) => p.name === "effects" || p.name === "resolve"
+    );
+    const built = candidate.descriptor as {
+        effects?: unknown;
+        oracleText?: string;
+    };
+    if (!byName.has("oracleText") && built.oracleText !== undefined)
+        parts.push(`oracleText: ${JSON.stringify(built.oracleText)}`);
+    if (!authoredBody && built.effects !== undefined)
+        parts.push(`effects: ${JSON.stringify(built.effects)}`);
     return `{ ${parts.join(", ")} }`;
 }
 

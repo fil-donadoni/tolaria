@@ -11,13 +11,17 @@ import {
     expandEquipmentAttachTokens,
     livingWeapon,
 } from "../abilities/equipment";
+import { descriptorText } from "../../../scripts/lib/trigger-migrate/source";
+import { factoryCandidates } from "../../../scripts/lib/trigger-migrate/candidates";
 import { sacrificeSelfWhen } from "../abilities/triggers/sacrificeSelfWhenTrigger";
 import { stateTrigger } from "../abilities/triggers/stateTrigger";
+import { upkeepDiscardOrElseTrigger } from "../abilities/upkeepDiscardOrElse";
 import type { TriggerHead } from "../compiledTriggers";
+import { makeUpkeepPayOrElse } from "../sets/lea/white.cards";
+import { payOrSacrificeUpkeepTrigger } from "../sets/leg/multicolor.cards";
 import { TRIGGER_FACTORY_TABLE } from "../triggerFactoryTable";
 import type { CardDefinition, TriggeredAbility } from "../types";
 import { enduringReturnTrigger } from "../abilities/enduringReturn";
-import { factoryCandidates } from "../../../scripts/lib/trigger-migrate/candidates";
 
 const ABILITIES_DIR = join(__dirname, "..", "abilities");
 
@@ -199,5 +203,126 @@ describe("trigger factory table (ADR 0182 §3)", () => {
         expect(!set.ok && set.refusal.item).toBe(
             "enduringReturnTrigger.cardName"
         );
+    });
+
+    // CR 603.2b + 118.12a — "at the beginning of your upkeep, <X> unless you
+    // pay": the pay-or-else factories are phase heads (UPKEEP, yours), their
+    // arguments placed, so the codemod no longer refuses them for a missing row.
+    describe("the upkeep pay-or-else factories (issue #12690)", () => {
+        const noop = () => undefined;
+        const cases: [string, string[], TriggeredAbility][] = [
+            [
+                "makeUpkeepPayOrElse",
+                ["id", "oracleText", "cost", "prompt", "onDecline"],
+                makeUpkeepPayOrElse({
+                    id: "t",
+                    oracleText: "t",
+                    cost: { generic: 1 },
+                    prompt: "t",
+                    onDecline: noop,
+                }),
+            ],
+            [
+                "payOrSacrificeUpkeepTrigger",
+                ["id", "cardName", "cost", "costText"],
+                payOrSacrificeUpkeepTrigger({
+                    id: "t",
+                    cardName: "T",
+                    cost: { generic: 1 },
+                    costText: "{1}",
+                }),
+            ],
+            [
+                "upkeepPayOrElse",
+                ["id", "oracleText", "cost", "prompt", "onDecline"],
+                makeUpkeepPayOrElse({
+                    id: "t",
+                    oracleText: "t",
+                    cost: { generic: 1 },
+                    prompt: "t",
+                    onDecline: noop,
+                }),
+            ],
+            [
+                "upkeepDiscardOrElseTrigger",
+                ["id", "oracleText", "prompt", "onDecline"],
+                upkeepDiscardOrElseTrigger({
+                    id: "t",
+                    oracleText: "t",
+                    prompt: "t",
+                    onDecline: noop,
+                }),
+            ],
+        ];
+
+        it.each(cases)("%s has a row", (factory) => {
+            const row = Object.values(TRIGGER_FACTORY_TABLE).find(
+                (r) => r.factory === factory
+            );
+            expect(row).toBeDefined();
+            expect(row !== undefined && "kinds" in row && row.kinds).toEqual([
+                "phase",
+            ]);
+        });
+
+        it.each(cases)(
+            "the codemod does not refuse %s as a factory with no row",
+            (factory, argNames, old) => {
+                const set = factoryCandidates(factory, argNames, old);
+                const item = set.ok ? "" : set.refusal.item;
+                expect(item).not.toBe(`factory ${factory}`);
+            }
+        );
+
+        it("writes the fixed upkeep head for a body that is data", () => {
+            const set = factoryCandidates(
+                "payOrSacrificeUpkeepTrigger",
+                ["id", "cardName", "cost", "costText"],
+                cases[1][2]
+            );
+            expect(set.ok && set.candidates.map((c) => c.head)).toEqual([
+                { kind: "phase", phase: "UPKEEP", scope: "your" },
+            ]);
+        });
+
+        // The codemod's written text, not just its in-memory candidate: the
+        // head carries the fixed phase and scope, the body is written as data.
+        it("writes the upkeep head and the built body into the descriptor", () => {
+            const old = cases[1][2];
+            const set = factoryCandidates(
+                "payOrSacrificeUpkeepTrigger",
+                ["id", "cardName", "cost", "costText"],
+                old
+            );
+            if (!set.ok) throw new Error("refused");
+            const text = descriptorText({
+                site: {
+                    form: "factory",
+                    factory: "payOrSacrificeUpkeepTrigger",
+                    props: [{ name: "id", fullText: 'id: "t"', comments: "" }],
+                },
+                candidate: set.candidates[0],
+            } as unknown as Parameters<typeof descriptorText>[0]);
+            expect(text).toContain(
+                'head: { kind: "phase", phase: "UPKEEP", scope: "your" }'
+            );
+            expect(text).toContain(`effects: ${JSON.stringify(old.effects)}`);
+            // The factory builds its oracle text from `cardName`: the call
+            // carries none, so the descriptor is handed the built text.
+            expect(text).toContain(
+                `oracleText: ${JSON.stringify(old.oracleText)}`
+            );
+        });
+
+        it("refuses an `onDecline` closure as an exception argument", () => {
+            const set = factoryCandidates(
+                "upkeepDiscardOrElseTrigger",
+                ["id", "oracleText", "prompt", "onDecline"],
+                cases[3][2]
+            );
+            expect(set.ok ? "" : set.refusal.item).toBe(
+                "upkeepDiscardOrElseTrigger.onDecline"
+            );
+        });
     });
 });

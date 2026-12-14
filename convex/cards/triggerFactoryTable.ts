@@ -57,6 +57,10 @@ import type { TransformsTriggerArgs } from "./abilities/triggers/transformsTrigg
 import type { TurnedFaceUpTriggerArgs } from "./abilities/triggers/turnedFaceUpTrigger";
 import type { UnionTriggerArgs } from "./abilities/triggers/unionTrigger";
 import type { UntappedTriggerArgs } from "./abilities/triggers/untapTrigger";
+import type { UpkeepDiscardOrElseArgs } from "./abilities/upkeepDiscardOrElse";
+import type { makeUpkeepPayOrElse } from "./sets/lea/white.cards";
+import type { payOrSacrificeUpkeepTrigger } from "./sets/leg/multicolor.cards";
+import type { EffectOp } from "./types";
 import type { cycledTrigger } from "./abilities/cycling";
 import type { EnduringReturnArgs } from "./abilities/enduringReturn";
 import type { classLevelGainedTrigger } from "./abilities/classLevels";
@@ -82,6 +86,9 @@ export interface FactoryRow<A> {
     readonly factory: string;
     readonly kinds: readonly TriggerHead["kind"][];
     readonly args: ArgsOf<A>;
+    /** Head fields the factory fixes itself, whatever its call says: the
+     *  head the codemod writes carries them beside the kind. */
+    readonly fixed?: Readonly<Record<string, unknown>>;
 }
 
 /** A keyword expander that builds its ability from the keyword (and its
@@ -129,10 +136,29 @@ const COMBAT_PAIR = {
 function row<A>(
     factory: string,
     kinds: readonly TriggerHead["kind"][],
-    args: ArgsOf<A>
+    args: ArgsOf<A>,
+    fixed?: Readonly<Record<string, unknown>>
 ): FactoryRow<A> {
-    return { factory, kinds, args };
+    return fixed === undefined
+        ? { factory, kinds, args }
+        : { factory, kinds, args, fixed };
 }
+
+/** CR 603.2b — the upkeep pay-or-else factories all build
+ *  `phaseTrigger({ phase: "UPKEEP", scope: "your" })`. */
+const YOUR_UPKEEP = { phase: "UPKEEP", scope: "your" } as const;
+/** The cost and prompt the factory folds into its body: the effects' `mayPay`
+ *  Op (or the `resolve` closure's `requestMayPay`), which the descriptor
+ *  carries verbatim as its body. */
+const FOLDED_INTO_BODY = {
+    derived:
+        "CR 118.12a — folded by the factory into the body's `mayPay` (or `requestMayPay`), which the descriptor carries as its body",
+} as const;
+/** The decline consequence: a closure the descriptor cannot hold. */
+const ON_DECLINE_CLOSURE = {
+    exception:
+        "CR 118.12a — the consequence of declining is a closure over the ability context: a descriptor holds no function, so the card writes its `resolve` (or the consequence as an `if` Op list) by hand",
+} as const;
 
 /** The common argument set of the effects-only factories. */
 const COMMON_EFFECTS_ONLY = {
@@ -804,6 +830,69 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
                     "the card's printed name, spelled into the oracle text (ADR 0004); the factory also fixes scope `self`, the CR 603.4 \"if it was a creature\" intervening-if over the death event's last-known types and the entersAs-Enchantment body, none of which a `died` head field says: the batch writes the descriptor by hand",
             },
         }
+    ),
+    // CR 603.2b + 118.12a — "at the beginning of your upkeep, <X> unless you
+    // pay <cost>": a phase head fixed to UPKEEP, yours. Four same-named copies
+    // of `makeUpkeepPayOrElse` exist (lea, ice/blue, ice/multicolor, and drk's
+    // `upkeepPayOrElse` twin): one row covers the union of their arguments.
+    "sets/lea/white.cards.ts#makeUpkeepPayOrElse": row<
+        Parameters<typeof makeUpkeepPayOrElse>[0] & {
+            onDeclineEffects: EffectOp[];
+        }
+    >(
+        "makeUpkeepPayOrElse",
+        ["phase"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            cost: FOLDED_INTO_BODY,
+            prompt: FOLDED_INTO_BODY,
+            onDecline: ON_DECLINE_CLOSURE,
+            onDeclineEffects: FOLDED_INTO_BODY,
+            aiEffects: AI_EFFECTS,
+        },
+        YOUR_UPKEEP
+    ),
+    "sets/drk/blue.cards.ts#upkeepPayOrElse": row<
+        Parameters<typeof makeUpkeepPayOrElse>[0]
+    >(
+        "upkeepPayOrElse",
+        ["phase"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            cost: FOLDED_INTO_BODY,
+            prompt: FOLDED_INTO_BODY,
+            onDecline: ON_DECLINE_CLOSURE,
+            aiEffects: AI_EFFECTS,
+        },
+        YOUR_UPKEEP
+    ),
+    "sets/leg/multicolor.cards.ts#payOrSacrificeUpkeepTrigger": row<
+        Parameters<typeof payOrSacrificeUpkeepTrigger>[0]
+    >(
+        "payOrSacrificeUpkeepTrigger",
+        ["phase"],
+        {
+            id: ID,
+            cardName: FOLDED_INTO_BODY,
+            cost: FOLDED_INTO_BODY,
+            costText: FOLDED_INTO_BODY,
+            consequence: FOLDED_INTO_BODY,
+        },
+        YOUR_UPKEEP
+    ),
+    "upkeepDiscardOrElse.ts": row<UpkeepDiscardOrElseArgs>(
+        "upkeepDiscardOrElseTrigger",
+        ["phase"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            prompt: FOLDED_INTO_BODY,
+            onDecline: ON_DECLINE_CLOSURE,
+            declineAiEffects: AI_EFFECTS,
+        },
+        YOUR_UPKEEP
     ),
     "classLevels.ts": row<Parameters<typeof classLevelGainedTrigger>[0]>(
         "classLevelGainedTrigger",
