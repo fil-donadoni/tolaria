@@ -4,10 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { enteringEffectivePower } from "../../abilities/triggers/shared";
 import { GOLEM_TOKEN } from "../../sharedTokens";
 
 // Sandstorm Salvager — {2}{G} Creature — Human Artificer, 1/1 (Cube FREE
@@ -34,12 +30,12 @@ export const sandstormSalvager = defineCard(() => ({
     subtypes: ["Human", "Artificer"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "sandstorm-salvager-etb-golem",
             oracleText:
                 "When this creature enters, create a 3/3 colorless Golem artifact creature token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -50,7 +46,7 @@ export const sandstormSalvager = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -96,14 +92,12 @@ export const sandstormSalvager = defineCard(() => ({
 // create a token that's a copy of it, except it's an artifact in addition to
 // its other types."
 //
-// The ETB half mirrors Kavu Lair's own power check (`sets/inv/green.cards.ts`) —
-// the event payload carries no power field, so `condition` reads the
-// entering permanent's power off the `TriggerStateView` snapshot — but with
-// `scope: "yours"` (CR 109.2: "this creature or another creature you
-// control" = self ∪ any OTHER creature under the same controller) rather
-// than Kavu Lair's `"any"`; the payout is always THIS permanent's own
-// controller, so `effects[]` reads `"controller"` directly instead of
-// `{ ref: "$event.controllerId" }`.
+// The ETB half is an `entered` head whose filter bounds the entering
+// creature's power (`powerAtLeast`, read off the entry event's effective-P/T
+// snapshot), with `scope: "yours"` (CR 109.2: "this creature or another
+// creature you control" = self ∪ any OTHER creature under the same
+// controller); the payout is always THIS permanent's own controller, so
+// `effects[]` reads `"controller"` directly.
 //
 // The dies half was blocked on #2364 (`TokenSpec`/`EffectTokenSpec` had no
 // `triggeredAbilities` field at all); now unblocked, it's `SpellContext.
@@ -133,101 +127,16 @@ export const sandstormSalvager = defineCard(() => ({
 // presents the real printed definition: its art comes free (no token-print
 // lookup, no lockfile entry needed — `resolveCardImageId` only special-cases
 // `token:`-prefixed ids, and this one isn't), and `effectiveTriggeredAbilities`
-// reads the SAME `triggeredAbilities` array this card itself carries (CR
+// reads the SAME expanded triggers this card's descriptors carry (CR
 // 707.2 — a copy has the same abilities the original had) with real,
-// working closures — not a re-authored duplicate. `vaultbornTyrantDiesTrigger`'s
-// own `condition: (_event, self) => !self.isToken` does real work once the
+// working closures — not a re-authored duplicate. The dies trigger's
+// own narrowing predicate `(_event, self) => !self.isToken` does real work once the
 // token presents it too: `applyCopy` never touches `isToken` (only
 // `card.id`/types/subtypes/P-T/staticAbilities/color/mana-cost/art), so the
-// condition still reads `true` on the token and the trigger's own `matches`
+// predicate reads the token as a token and the trigger's own `matches`
 // returns false for the token's own death — no infinite copy chain, closing
 // the exact gap the tracked stub warned about ("no 'if it's not a token'
 // self-check without the trigger existing at all").
-const vaultbornTyrantEtbTrigger = enteredTrigger({
-    id: "vaultborn-tyrant-etb-power-4",
-    oracleText:
-        "Whenever this creature or another creature you control with power 4 or greater enters, you gain 3 life and draw a card.",
-    scope: "yours",
-    filter: { types: "Creature" },
-    // CR 603.2 / 613.4 (issue #1852) — EFFECTIVE power through the layer
-    // pipeline, so a creature entering with +1/+1 counters or under an anthem
-    // is weighed at the size it actually enters as.
-    condition: (event, _self, state) =>
-        (enteringEffectivePower(event, state) ?? 0) >= 4,
-    effects: [
-        { op: "gainLife", player: "controller", amount: 3 },
-        { op: "draw", player: "controller", count: 1 },
-    ],
-});
-
-const vaultbornTyrantDiesTrigger = diedTrigger({
-    id: "vaultborn-tyrant-dies-copy",
-    oracleText:
-        "When this creature dies, if it's not a token, create a token that's a copy of it, except it's an artifact in addition to its other types.",
-    scope: "self",
-    condition: (_event, self) => !self.isToken,
-    // protocol card: CR 707.2's copy machinery (`applyCopy` id-swap onto the
-    // token, carrying the printed definition's real triggered-ability
-    // closures and art) has no Effect Script Op exposing `additionalTypes` +
-    // the last-known source lookups together — `createTokenCopy`'s DSL skin
-    // (`gre/effects/interpreter.ts`) only maps `except.additionalSubtypes`,
-    // not `additionalTypes`. Calling the `SpellContext` primitive directly
-    // is a straight one-line composition, not a card-shaped closure.
-    resolve: (ctx, _event, deadCreature) => {
-        ctx.createTokenCopyOf(
-            deadCreature.id,
-            ctx.controller,
-            deadCreature.id,
-            {
-                // CR 608.2h / 111.12 (ADR 0086, issue #2075) — "a copy of IT"
-                // names the PERMANENT that died, so the reading is that
-                // permanent's last known copiable values, not the card now
-                // sitting in the graveyard: `revertCopy` restored the printed
-                // identity on the way out, so a Phantasmal Image that had
-                // become this Tyrant (and therefore carries this very trigger)
-                // would otherwise come back as a 0/0 Clone and die to SBAs.
-                // Consulted first; the graveyard widening below stays as the
-                // fallback for a source with no store entry.
-                //
-                // Belt-and-braces TODAY, and deliberately so: `collectTriggers`
-                // (gre/triggers.ts) scans the dead permanent by looking the CARD
-                // up in the graveyard, so a Clone that had become this Tyrant
-                // does not currently fire this trigger at all and the two
-                // readings can only agree. That look-back is a separate CR
-                // 603.10 gap (docs/findings/), and the day it is fixed this
-                // call is already right.
-                lastKnownCopiable: true,
-                lastKnownFromGraveyardOrExile: true,
-                additionalTypes: ["Artifact"],
-            }
-        );
-    },
-    // aiEffects (PRD #1423, issue #1431/#2364) — bare `resolve()` closure
-    // (no Effect Op exposes `createTokenCopyOf`'s `additionalTypes` +
-    // last-known-source combination, see the comment above), so
-    // the bot's value model has nothing to walk without a shadow script.
-    // Approximates
-    // the real effect closely enough for valuation: a 6/6 trampler token
-    // appears (the shadow omits the token's own triggeredAbilities — the
-    // valuer doesn't need that fidelity to weigh "a 6/6 trample body
-    // re-enters", which is what the death of a 6/6 mythic actually costs the
-    // opponent).
-    aiEffects: [
-        {
-            op: "createToken",
-            token: {
-                name: "Vaultborn Tyrant",
-                types: ["Artifact", "Creature"],
-                subtypes: ["Dinosaur"],
-                power: 6,
-                toughness: 6,
-                staticAbilities: ["trample"],
-            },
-            controller: "controller",
-        },
-    ],
-});
-
 export const vaultbornTyrant = defineCard(() => ({
     id: "62b3f560-262b-4bc3-9aef-535fd7082c28",
     name: "Vaultborn Tyrant",
@@ -240,7 +149,91 @@ export const vaultbornTyrant = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["trample"],
-    triggeredAbilities: [vaultbornTyrantEtbTrigger, vaultbornTyrantDiesTrigger],
+    triggerDescriptors: [
+        {
+            id: "vaultborn-tyrant-etb-power-4",
+            oracleText:
+                "Whenever this creature or another creature you control with power 4 or greater enters, you gain 3 life and draw a card.",
+            // CR 603.2 / 613.4 (issue #1852) — EFFECTIVE power, as the entry event
+            // snapshotted it through the layer pipeline, so a creature entering with
+            // +1/+1 counters or under an anthem is weighed at the size it actually
+            // enters as.
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Creature", powerAtLeast: 4 },
+            },
+            effects: [
+                { op: "gainLife", player: "controller", amount: 3 },
+                { op: "draw", player: "controller", count: 1 },
+            ],
+        },
+        {
+            id: "vaultborn-tyrant-dies-copy",
+            oracleText:
+                "When this creature dies, if it's not a token, create a token that's a copy of it, except it's an artifact in addition to its other types.",
+            head: { kind: "died", scope: "self" },
+            // compiler-gap: if it's not a token (#12776)
+            narrow: (_event, self) => !self.isToken,
+            // protocol card: CR 707.2's copy machinery (`applyCopy` id-swap onto the
+            // token, carrying the printed definition's real triggered-ability
+            // closures and art) has no Effect Script Op exposing `additionalTypes` +
+            // the last-known source lookups together — `createTokenCopy`'s DSL skin
+            // (`gre/effects/interpreter.ts`) only maps `except.additionalSubtypes`,
+            // not `additionalTypes`. Calling the `SpellContext` primitive directly
+            // is a straight one-line composition, not a card-shaped closure.
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
+                const deadId = event.creatureInstanceId;
+                ctx.createTokenCopyOf(deadId, ctx.controller, deadId, {
+                    // CR 608.2h / 111.12 (ADR 0086, issue #2075) — "a copy of IT"
+                    // names the PERMANENT that died, so the reading is that
+                    // permanent's last known copiable values, not the card now
+                    // sitting in the graveyard: `revertCopy` restored the printed
+                    // identity on the way out, so a Phantasmal Image that had
+                    // become this Tyrant (and therefore carries this very trigger)
+                    // would otherwise come back as a 0/0 Clone and die to SBAs.
+                    // Consulted first; the graveyard widening below stays as the
+                    // fallback for a source with no store entry.
+                    //
+                    // Belt-and-braces TODAY, and deliberately so: `collectTriggers`
+                    // (gre/triggers.ts) scans the dead permanent by looking the CARD
+                    // up in the graveyard, so a Clone that had become this Tyrant
+                    // does not currently fire this trigger at all and the two
+                    // readings can only agree. That look-back is a separate CR
+                    // 603.10 gap (docs/findings/), and the day it is fixed this
+                    // call is already right.
+                    lastKnownCopiable: true,
+                    lastKnownFromGraveyardOrExile: true,
+                    additionalTypes: ["Artifact"],
+                });
+            },
+            // aiEffects (PRD #1423, issue #1431/#2364) — bare `resolve()` closure
+            // (no Effect Op exposes `createTokenCopyOf`'s `additionalTypes` +
+            // last-known-source combination, see the comment above), so
+            // the bot's value model has nothing to walk without a shadow script.
+            // Approximates
+            // the real effect closely enough for valuation: a 6/6 trampler token
+            // appears (the shadow omits the token's own triggeredAbilities — the
+            // valuer doesn't need that fidelity to weigh "a 6/6 trample body
+            // re-enters", which is what the death of a 6/6 mythic actually costs the
+            // opponent).
+            aiEffects: [
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Vaultborn Tyrant",
+                        types: ["Artifact", "Creature"],
+                        subtypes: ["Dinosaur"],
+                        power: 6,
+                        toughness: 6,
+                        staticAbilities: ["trample"],
+                    },
+                    controller: "controller",
+                },
+            ],
+        },
+    ],
 }));
 
 /** The may-gain decision's choice id — the indicated action of CR 603.2h. */
@@ -264,9 +257,8 @@ const ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE = "ancient-cornucopia-lifegain";
 // no `EVENT_FIELD_REGISTRY` row for an Effect Script `$event.colors` read —
 // #2066 (open at pickup) is shipping one. Until it lands this is a
 // scalar-`event` `resolve()` — protocol card per gre-development.md § DSL-first
-// authoring — reading `SpellCastDerived.colors` off `spellCastTrigger`'s own
-// last-known-information payload (`convex/cards/abilities/triggers/
-// spellCastTrigger.ts`). Migrate to `effects[]` once #2066 lands.
+// authoring — reading the firing `SPELL_CAST` event's cast-time
+// `spellColors` snapshot. Migrate to `effects[]` once #2066 lands.
 //
 // CR 603.2h "Do this only once each turn" is `oncePerTurnAction`, naming the
 // may-gain decision: a "yes" is the indicated action, so a declined gain on an
@@ -279,30 +271,32 @@ export const ancientCornucopia = defineCard(() => ({
         "Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.\n{T}: Add one mana of any color.",
     manaCost: { X: 2, G: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...spellCastTrigger({
-                id: "ancient-cornucopia-lifegain",
-                oracleText:
-                    "Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.",
+            id: "ancient-cornucopia-lifegain",
+            oracleText:
+                "Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.",
+            // CR 202.2 — only a spell with at least one colour triggers this
+            // ability at all ("a spell that's one or more colors").
+            head: {
+                kind: "spell-cast",
                 scope: "you",
-                // CR 202.2 — only a spell with at least one colour triggers
-                // this ability at all ("a spell that's one or more colors").
-                condition: (event) => event.spellColors.length > 0,
-                // protocol card (gre-development.md § DSL-first authoring):
-                // see the file-level comment above this definition for why
-                // `resolve()` is the interim here.
-                resolve: (ctx, _event, spell) => {
-                    const colorCount = spell.colors.length;
-                    const paid = ctx.requestMayPay({
-                        playerId: ctx.controller,
-                        choiceId: ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE,
-                        prompt: `Gain ${colorCount} life from Ancient Cornucopia?`,
-                    });
-                    if (paid === undefined) return; // suspended for the decision
-                    if (paid) ctx.gainLife(ctx.controller, colorCount);
-                },
-            }),
+                filter: { colorCountAtLeast: 1 },
+            },
+            // protocol card (gre-development.md § DSL-first authoring):
+            // see the file-level comment above this definition for why
+            // `resolve()` is the interim here.
+            resolve: (ctx, event) => {
+                if (event.type !== "SPELL_CAST") return;
+                const colorCount = event.spellColors.length;
+                const paid = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE,
+                    prompt: `Gain ${colorCount} life from Ancient Cornucopia?`,
+                });
+                if (paid === undefined) return; // suspended for the decision
+                if (paid) ctx.gainLife(ctx.controller, colorCount);
+            },
             // CR 603.2h — "Do this only once each turn": the may-gain is the
             // indicated action.
             oncePerTurnAction: ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE,

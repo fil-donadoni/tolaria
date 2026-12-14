@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Nexus of Becoming — {6} Artifact. One beginning-of-combat trigger on its
 // controller's turn, four Ops in Oracle order:
@@ -30,13 +29,16 @@ export const nexusOfBecoming = defineCard(() => ({
         "At the beginning of combat on your turn, draw a card. Then you may exile an artifact or creature card from your hand. If you do, create a token that's a copy of the exiled card, except it's a 3/3 Golem artifact creature in addition to its other types.",
     manaCost: { X: 6 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "nexus-of-becoming-combat",
             oracleText:
                 "At the beginning of combat on your turn, draw a card. Then you may exile an artifact or creature card from your hand. If you do, create a token that's a copy of the exiled card, except it's a 3/3 Golem artifact creature in addition to its other types.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             effects: [
                 { op: "draw", player: "controller", count: 1 },
                 {
@@ -69,6 +71,6 @@ export const nexusOfBecoming = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));

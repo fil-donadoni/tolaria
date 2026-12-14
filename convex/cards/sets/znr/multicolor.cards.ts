@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 
 // Omnath, Locus of Creation — {R}{G}{W}{U} Legendary Creature — Elemental,
 // 4/4. "When Omnath, Locus of Creation enters, draw a card. Landfall —
@@ -18,8 +16,8 @@ import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 // `{ abilityResolutionCount: true }` EffectValue grammar member
 // (`GameState.abilityResolutionCounts`, `gre/state.ts`).
 //
-// The ETB draw is `enteredTrigger` (scope "self"); the Landfall escalation is
-// `landfallTrigger` (Landfall CAP, #694) with a THREE-way nested `if` chain on
+// The ETB draw is an `entered` head (scope "self"); the Landfall escalation is
+// an `entered` head of scope `yours` over a Land filter, with a THREE-way nested `if` chain on
 // `abilityResolutionCount` — no targeting needed ("each opponent" / "each
 // planeswalker you don't control" are both untargeted sweeps, CR 102.2
 // 2-player engine: "each opponent" is the one other player; N-player is out of scope).
@@ -38,17 +36,22 @@ export const omnathLocusOfCreation = defineCard(() => ({
     subtypes: ["Elemental"],
     power: 4,
     toughness: 4,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "omnath-locus-of-creation-etb",
             oracleText: "When Omnath, Locus of Creation enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
-        landfallTrigger({
+        },
+        {
             id: "omnath-locus-of-creation-landfall",
             oracleText:
                 "Landfall — Whenever a land you control enters, you gain 4 life if this is the first time this ability has resolved this turn. If it's the second time, add {R}{G}{W}{U}. If it's the third time, Omnath, Locus of Creation deals 4 damage to each opponent and each planeswalker you don't control.",
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+            },
             effects: [
                 {
                     op: "if",
@@ -113,6 +116,6 @@ export const omnathLocusOfCreation = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

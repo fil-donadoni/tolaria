@@ -243,6 +243,19 @@ export type TriggerCondition =
           readonly atMost: number;
       }
     /**
+     * CR 603.4 — "whenever a Forest you control enters, if you control at
+     * least five OTHER Forests": the controller's `atLeast` count of `filter`,
+     * leaving out the permanent whose entry fired the trigger
+     * (`PERMANENT_ENTERED.instanceId`). Read the same way as the trigger would
+     * trigger and as it resolves, so a permanent that left by then is simply
+     * not there to leave out. Any other firing event fails closed.
+     */
+    | {
+          readonly kind: "controls-other-than-entering";
+          readonly filter: PermanentFilter;
+          readonly atLeast: number;
+      }
+    /**
      * CR 603.4 + CR 102.2 — "if an opponent controls three or more
      * creatures": the `atLeast` count over the controller's opponents, true
      * when one of them meets it. Trigger-site only: the static slot reads its
@@ -1331,6 +1344,25 @@ function conditionHolds(
             event,
             self
         );
+    if (condition.kind === "controls-other-than-entering") {
+        if (event?.type !== "PERMANENT_ENTERED") return false;
+        const entered = event.instanceId;
+        return subjectPlayers("you", self, state).some(
+            (p) =>
+                countControlledMatching(
+                    {
+                        ...p,
+                        battlefield: p.battlefield.filter(
+                            (permanent) => permanent.id !== entered
+                        ),
+                    },
+                    condition.filter,
+                    self,
+                    condition.atLeast,
+                    state
+                ) >= condition.atLeast
+        );
+    }
     return subjectPlayers(
         "player" in condition ? condition.player : "you",
         self,

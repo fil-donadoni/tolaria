@@ -4,9 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type EffectOp } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 
 // Sphinx of False Conclusions — {2}{U}{U} Creature — Sphinx Illusion 4/2 (FRA,
 // issue #7250, Vintage Cube). Flash, flying; "Whenever this creature attacks,
@@ -20,7 +17,7 @@ import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 // dead creature from the last-known copiable values (CR 608.2h / 111.12).
 //
 // The "if it isn't a token" clause is read at CHECK time off the dying
-// permanent (`condition`, CR 603.4) — the token copy carries the same dies
+// permanent (the head's narrowing predicate) — the token copy carries the same dies
 // trigger (CR 707.2), but its own death fails the clause, so the chain ends
 // after one copy (precedent: Vaultborn Tyrant, `big/green.cards.ts`).
 // hand-tail: it isn't a token (#7250)
@@ -36,12 +33,12 @@ export const sphinxOfFalseConclusions = defineCard(() => ({
     power: 4,
     toughness: 2,
     staticAbilities: ["flash", "flying"],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "sphinx-of-false-conclusions-attack-loot",
             oracleText:
                 "Whenever this creature attacks, draw a card, then discard a card.",
-            scope: "self",
+            head: { kind: "attacks" },
             effects: [
                 { op: "draw", player: "controller", count: 1 },
                 {
@@ -59,13 +56,14 @@ export const sphinxOfFalseConclusions = defineCard(() => ({
                     cards: { ref: "$discard" },
                 },
             ],
-        }),
-        diedTrigger({
+        },
+        {
             id: "sphinx-of-false-conclusions-dies-copy",
             oracleText:
                 "When this creature dies, if it isn't a token, create a token that's a copy of it.",
-            scope: "self",
-            condition: (_event, self) => !self.isToken,
+            head: { kind: "died", scope: "self" },
+            // compiler-gap: if it isn't a token (#12776)
+            narrow: (_event, self) => !self.isToken,
             effects: [
                 {
                     op: "createTokenCopy",
@@ -73,7 +71,7 @@ export const sphinxOfFalseConclusions = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -151,12 +149,12 @@ export const seasonedCryomancer = defineCard(() => ({
     subtypes: ["Human", "Wizard"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "seasoned-cryomancer-etb",
             oracleText:
                 "When this creature enters, draw two cards, then discard two cards. When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 { op: "draw", player: "controller", count: 2 },
                 {
@@ -190,7 +188,7 @@ export const seasonedCryomancer = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

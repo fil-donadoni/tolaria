@@ -6,7 +6,6 @@
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 import type { PermanentView } from "../../types";
 import { empowerJaceOps } from "../../abilities/empowerJace";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 const planeswalkerYouControl = (
     target: PermanentView,
@@ -42,13 +41,13 @@ export const sanctumLurker = defineCard(() => ({
     subtypes: ["Horror"],
     power: 3,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "sanctum-lurker-etb-empower",
             oracleText: "When this creature enters, empower Jace 1.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: empowerJaceOps(1),
-        }),
+        },
     ],
     staticEffects: [
         {
@@ -101,13 +100,13 @@ export const darkMatterManipulator = defineCard(() => ({
     subtypes: ["Human", "Warlock"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "dark-matter-manipulator-etb-mill",
             oracleText: "When this creature enters, mill three cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "mill", player: "controller", count: 3 }],
-        }),
+        },
     ],
     staticEffects: [
         {

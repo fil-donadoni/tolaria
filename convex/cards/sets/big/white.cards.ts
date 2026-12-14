@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Rest in Peace — {1}{W} Enchantment. "When this enchantment enters, exile all
 // graveyards. / If a card or token would be put into a graveyard from
@@ -25,11 +24,11 @@ export const restInPeace = defineCard(() => ({
         "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead.",
     manaCost: { X: 1, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "rest-in-peace-etb",
             oracleText: "When this enchantment enters, exile all graveyards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "moveZone",
@@ -46,7 +45,7 @@ export const restInPeace = defineCard(() => ({
                     to: "exile",
                 },
             ],
-        }),
+        },
     ],
     replacementEffects: [
         {

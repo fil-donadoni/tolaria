@@ -519,3 +519,59 @@ describe("Trigger Descriptor vocabulary for batch 11 (issue #12706)", () => {
         expect(firings(def, state, [dealt("other")])).toBe(0);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 05 (issue #12700)", () => {
+    it("controls-other-than-entering: counts the matches other than the permanent that entered, as it triggers and as it resolves (CR 603.4)", () => {
+        const def = watcher(
+            {
+                head: {
+                    kind: "entered",
+                    scope: "yours",
+                    filter: { subtypes: "Forest" },
+                },
+                condition: {
+                    kind: "controls-other-than-entering",
+                    filter: { subtypes: "Forest" },
+                    atLeast: 5,
+                },
+                effects: DRAW,
+            },
+            ["Land"]
+        );
+        const forests = (n: number) =>
+            Array.from({ length: n }, (_, i) => card(FOREST_ID, `forest-${i}`));
+        const entering = card(FOREST_ID, "entering");
+        const entered: GameEvent = {
+            type: "PERMANENT_ENTERED",
+            instanceId: "entering",
+            controllerId: "p1",
+            types: ["Land"],
+            subtypes: ["Forest"],
+        };
+        const withOthers =
+            (n: number, present = true) =>
+            () =>
+                board({
+                    battlefield: [
+                        card(WATCHER_ID, SOURCE),
+                        ...(present ? [entering] : []),
+                        ...forests(n),
+                    ],
+                });
+        // The Forest that entered is not one of the five "other" Forests.
+        expect(firings(def, withOthers(5), [entered])).toBe(1);
+        expect(firings(def, withOthers(4), [entered])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            // As it resolves: an entered Forest gone by then still is not
+            // counted, and five others still satisfy the "if".
+            expect(
+                ability.interveningIf!(entered, self, withOthers(5, false)())
+            ).toBe(true);
+            expect(ability.interveningIf!(entered, self, withOthers(4)())).toBe(
+                false
+            );
+        });
+    });
+});

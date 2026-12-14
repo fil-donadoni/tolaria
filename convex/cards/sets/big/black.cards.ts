@@ -4,25 +4,15 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Harvester of Misery — {3}{B}{B} Creature — Spirit, 5/4, Menace (Vintage
 // Cube residue, issue #1305, parent PRD #620). "When this creature enters,
 // other creatures get -2/-2 until end of turn. {1}{B}, Discard this card:
 // Target creature gets -2/-2 until end of turn." UNBLOCKED since the earlier
 // #676 stub note's two gaps:
-//  (1) "OTHER creatures get -2/-2" is COMPOSED, not a new exclude-self
-//      primitive: `forEach { set: "permanents", zone: "battlefield", filter:
-//      { type: "Creature" } }` (no `controller` — a whole-board sweep, CR
-//      109.5) applies `pump` -2/-2 to EVERY creature including the source,
-//      then a trailing `pump` +2/+2 on `$source` cancels the self-hit.
-//      `addTemporaryPTBuff` (`convex/gre/state.ts`) stores each buff as an
-//      independent additive entry in `temporaryPTMods` — summed at read time
-//      (CR 613.4c layer 7c) — so two same-turn buffs on the same permanent
-//      net out exactly to "no change" regardless of order. The resulting
-//      state (every OTHER creature -2/-2, the source unaffected) is
-//      bit-for-bit what an exclude-self primitive would produce (ADR 0045
-//      primitive reuse — decompose, don't add a new primitive).
+//  (1) "OTHER creatures get -2/-2" is a whole-board `forEach` over
+//      creatures (no `controller`, CR 109.5) with `excludeSource`, applying
+//      `pump` -2/-2 to every creature but the source (CR 109.2 "other").
 //  (2) The discard-this-from-hand activation cost is `cost.discardThis` +
 //      `activateFromHand: true` — the exact Cycling shape
 //      (`convex/cards/abilities/cycling.ts`, CR 702.29a) already engine
@@ -43,12 +33,12 @@ export const harvesterOfMisery = defineCard(() => ({
     power: 5,
     toughness: 4,
     staticAbilities: ["menace"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "harvester-of-misery-etb",
             oracleText:
                 "When this creature enters, other creatures get -2/-2 until end of turn.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "forEach",
@@ -56,6 +46,7 @@ export const harvesterOfMisery = defineCard(() => ({
                         set: "permanents",
                         zone: "battlefield",
                         filter: { type: "Creature" },
+                        excludeSource: true,
                     },
                     effects: [
                         {
@@ -67,17 +58,8 @@ export const harvesterOfMisery = defineCard(() => ({
                         },
                     ],
                 },
-                {
-                    // Cancels the self-hit from the sweep above (see file
-                    // header) — nets to "OTHER creatures get -2/-2".
-                    op: "pump",
-                    target: { ref: "$source" },
-                    power: 2,
-                    toughness: 2,
-                    duration: { phase: "end-of-turn" },
-                },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

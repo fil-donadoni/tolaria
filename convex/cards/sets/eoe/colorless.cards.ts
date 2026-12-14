@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { TEZZERET_CRUEL_CAPTAIN_EMBLEM_ID } from "../../emblems";
 
 // Tezzeret, Cruel Captain — {3} Legendary Planeswalker — Tezzeret, loyalty 4
@@ -66,13 +65,16 @@ export const tezzeretCruelCaptain = defineCard(() => ({
     supertypes: ["Legendary"],
     subtypes: ["Tezzeret"],
     loyalty: 4,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "tezzeret-cruel-captain-artifact-loyalty",
             oracleText:
                 "Whenever an artifact you control enters, put a loyalty counter on Tezzeret.",
-            scope: "yours",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Artifact" },
+            },
             effects: [
                 {
                     op: "counters",
@@ -82,7 +84,7 @@ export const tezzeretCruelCaptain = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

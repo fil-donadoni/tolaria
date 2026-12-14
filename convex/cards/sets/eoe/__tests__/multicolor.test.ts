@@ -81,7 +81,7 @@ describe("Pinnacle Emissary (CR 603.2, CR 509.1b)", () => {
 
     it("the Drone blocks fliers only, also decoded off a cold registry", () => {
         const spec = (
-            pinnacleEmissary().triggeredAbilities![0]
+            pinnacleEmissary().triggerDescriptors![0]
                 .effects![0] as unknown as {
                 token: TokenSpec;
             }
