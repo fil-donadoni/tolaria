@@ -4,7 +4,6 @@
 // cost (CR 202.2): lands and colourless artifacts (no coloured cost) live in
 // colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Impractical Joke — {R} Sorcery (SOS). "Damage can't be prevented this turn.
 // Impractical Joke deals 3 damage to up to one target creature or
@@ -75,12 +74,12 @@ export const tabletOfDiscovery = defineCard(() => ({
         "When this artifact enters, mill a card. You may play that card this turn. (To mill a card, put the top card of your library into your graveyard.)\n{T}: Add {R}.\n{T}: Add {R}{R}. Spend this mana only to cast instant and sorcery spells.",
     manaCost: { X: 2, R: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "tablet-of-discovery-etb",
             oracleText:
                 "When this artifact enters, mill a card. You may play that card this turn.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "mill",
@@ -96,7 +95,7 @@ export const tabletOfDiscovery = defineCard(() => ({
                     includesLand: true,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

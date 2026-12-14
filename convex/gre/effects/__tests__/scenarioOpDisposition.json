@@ -150,10 +150,7 @@
     "gainLife": "runs",
     "grantAbility": "runs",
     "grantCastFromExile": "runs",
-    "grantCastFromGraveyard": {
-        "code": "choice-binding",
-        "reason": "Op \"grantCastFromGraveyard\" grants a cast permission off a choice binding or a graveyard target — covered by the card's own tests"
-    },
+    "grantCastFromGraveyard": "runs",
     "grantCastTiming": "runs",
     "grantExtraLandDrops": "runs",
     "grantFlashback": {
