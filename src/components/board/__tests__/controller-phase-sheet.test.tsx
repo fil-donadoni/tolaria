@@ -34,6 +34,23 @@ describe("ControllerPhaseSheet — the shared sheet around the phase list", () =
         ).not.toBeNull();
     });
 
+    // The scrim is the shared sheet's own element, never hidden at a
+    // breakpoint, so a panel hidden at one (`md:hidden`) left a modal scrim
+    // with nothing on it past 768px — a portrait sheet still open after a
+    // rotation, and the design-system specimen UNWALKED at four of check:ui's
+    // five viewports (issue #12664). happy-dom has no media queries: the
+    // contract is the panel's class list, read against the scrim's.
+    it("the panel is shown at every breakpoint its scrim is", () => {
+        render(<ControllerPhaseSheet onClose={vi.fn()} />);
+        const responsiveHidden = (el: Element | null) =>
+            [...(el?.classList ?? [])].filter((c) => /:hidden$/.test(c));
+        const scrim = document.querySelector('[data-slot="sheet-overlay"]');
+        expect(scrim).not.toBeNull();
+        expect(
+            responsiveHidden(document.querySelector("[data-phase-sheet]"))
+        ).toEqual(responsiveHidden(scrim));
+    });
+
     it("the list's X button closes the sheet", () => {
         const onClose = vi.fn();
         const { getByLabelText } = render(
