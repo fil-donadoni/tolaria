@@ -6,7 +6,7 @@
  * judges.
  *
  * Kept apart from `raster.ts` so the pure module (which `floors.ts` and the
- * receipt re-derivation import) never touches the filesystem or Playwright.
+ * nightly report import) never touches the filesystem or Playwright.
  *
  * `--raster-dump=<dir>` (issue #8321) writes, per sampled face, a 3×
  * nearest-neighbour crop of the screen beside the reference — what a reader

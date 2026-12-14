@@ -1,0 +1,149 @@
+# ui-nightly — the nightly UI walk (ADR 0191 §6, issue #12435): once a night,
+# on a GitHub-hosted runner, `check:ui --all` walks every surface at every
+# viewport against a local Convex backend with seeded data, on the base tip.
+# No PR owes a walk; the walk never blocks or delays a release.
+#
+#   walk    — `check:ui --all --report=… --shots=…`: the verdict rows as JSON
+#             and a plain shot of every measured cell;
+#   report  — `ui:nightly-report`: one issue per surface family with a broken
+#             Floor, a failed assertion or an unreachable surface, through
+#             Scheduled Health's filer (`health-red`; a `still red` comment
+#             the next night, a close when it walks green), and the visual
+#             diff of every shot against the previous night's
+#             (`index.html`, `changed/`), uploaded as the `ui-nightly`
+#             artifact the next night reads back.
+#
+# A red walk is the issues' to report, so the run stays green. Only a walk
+# that reached no verdict (the backend, the browser, the deployment: the
+# machine, not the tree) fails the run, for GitHub's mail; it touches no
+# issue.
+#
+# The base is the default branch, so the schedule's sha IS the base tip.
+# 01:30 UTC: the small hours in Rome, between Scheduled Health's runs.
+name: ui-nightly
+
+on:
+    schedule:
+        - cron: "30 1 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# One walk at a time; a pending one dropped loses nothing.
+concurrency:
+    group: ui-nightly
+    cancel-in-progress: false
+
+jobs:
+    walk:
+        name: check:ui --all + ui:nightly-report
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        permissions:
+            contents: read
+            actions: read
+            issues: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            # check:ui refuses a primary checkout off the base branch
+            # (scripts/lib/deployment-skew.ts): the local deployment serves
+            # the primary's convex/ tree, and on a runner the checkout IS the
+            # primary. A dispatch from another ref names its tree the base.
+            - name: Checkout on the base branch's name
+              shell: bash
+              run: git checkout -B "$(jq -r .branches.base tolaria.config.json)"
+            - name: Playwright Chromium
+              shell: bash
+              run: bunx playwright install --with-deps chromium
+            - name: Local backend, auth keys, Preset Decks
+              shell: bash
+              run: scripts/ci/local-backend.sh
+            # The last night's `ui-nightly` artifact: its shots and its
+            # state.json. Only a run of this workflow on the base, started by
+            # the clock or a dispatch. None (the first night, an expired
+            # artifact) = every shot is new.
+            - name: The previous night
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  BASE_BRANCH: ${{ github.event.repository.default_branch }}
+              shell: bash
+              run: |
+                  id=""
+                  runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ui-nightly.yml/runs?branch=$BASE_BRANCH&per_page=20" --jq ".workflow_runs[] | select((.event == \"schedule\" or .event == \"workflow_dispatch\") and .id != $GITHUB_RUN_ID) | .id" || true)"
+                  for run in $runs; do
+                      id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '[.artifacts[] | select(.name == "ui-nightly" and .expired == false)][0].id // empty' || true)"
+                      [ -z "$id" ] || break
+                  done
+                  [ -n "$id" ] || { echo "no previous night"; exit 0; }
+                  gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/previous.zip"
+                  mkdir -p "$RUNNER_TEMP/previous"
+                  unzip -o -q "$RUNNER_TEMP/previous.zip" -d "$RUNNER_TEMP/previous"
+                  echo "previous night: artifact $id"
+            # Exit 0 green, 1 red: a verdict either way. Anything else is the
+            # machine — the rows of a walk cut short are not a verdict.
+            - name: check:ui --all
+              id: walk
+              shell: bash
+              run: |
+                  out="$RUNNER_TEMP/ui-nightly"
+                  mkdir -p "$out"
+                  code=0
+                  bun run check:ui --all --no-publish --report="$out/walk.json" --shots="$out/shots" >"$out/check-ui.log" 2>&1 || code=$?
+                  tail -40 "$out/check-ui.log"
+                  echo "code=$code" >>"$GITHUB_OUTPUT"
+                  if [ "$code" != 0 ] && [ "$code" != 1 ]; then
+                      echo "check:ui exited $code: no verdict"
+                      rm -f "$out/walk.json"
+                  fi
+                  mkdir -p "$out/shots"
+            # The board band of a new issue is a user-project write the job
+            # token cannot make: `STAGING_PUSH_TOKEN` when it is set.
+            - name: ui:nightly-report
+              env:
+                  GH_TOKEN: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
+              shell: bash
+              run: |
+                  out="$RUNNER_TEMP/ui-nightly"
+                  set -- --shots "$out/shots" --out "$out" --sha "$GITHUB_SHA"
+                  [ -f "$out/walk.json" ] && set -- "$@" --walk "$out/walk.json"
+                  [ -d "$RUNNER_TEMP/previous" ] && set -- "$@" --previous "$RUNNER_TEMP/previous"
+                  bun run ui:nightly-report "$@"
+                  {
+                      echo '```'
+                      cat "$out/summary.md"
+                      echo '```'
+                      echo
+                      echo "The visual diff: the \`ui-nightly\` artifact, \`index.html\`."
+                  } >>"$GITHUB_STEP_SUMMARY"
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              if: ${{ always() }}
+              with:
+                  name: ui-nightly
+                  path: ${{ runner.temp }}/ui-nightly
+                  if-no-files-found: ignore
+                  retention-days: 14
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              if: ${{ failure() || steps.walk.outputs.code != '0' }}
+              with:
+                  name: ui-nightly-backend-logs
+                  path: |
+                      ${{ runner.temp }}/convex-dev.log
+                      ${{ runner.temp }}/seed-preset.log
+                  if-no-files-found: ignore
+                  retention-days: 7
+            - name: Verdict
+              env:
+                  CODE: ${{ steps.walk.outputs.code }}
+              shell: bash
+              run: |
+                  case "$CODE" in
+                      0) echo "ui-nightly: the walk is green" ;;
+                      1) echo "ui-nightly: the walk is red — the issues report it" ;;
+                      *) echo "ui-nightly: check:ui exited $CODE, no verdict (the machine, not the tree)"; exit 1 ;;
+                  esac

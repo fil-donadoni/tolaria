@@ -11,9 +11,9 @@
  * surface was running, or how far it had got — while the run held the UI lane
  * every other session waits on.
  *
- * DIAGNOSTIC ONLY. Nothing here lands in the verdict block `land` re-derives
- * (`verify-receipt.ts`): these lines are printed live, before the receipt, and
- * a receipt reader skips them like the `— walked` lines they sit beside.
+ * DIAGNOSTIC ONLY. Nothing here lands in the verdict block: these lines are
+ * printed live, before it, and a reader skips them like the `— walked` lines
+ * they sit beside.
  *
  * Pure: the clock, the load and the timer functions are injected.
  */

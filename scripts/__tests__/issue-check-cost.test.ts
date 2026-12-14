@@ -21,16 +21,12 @@ describe("issueCheckCost by Target files", () => {
     it("engine → 2", () => {
         expect(cost(["scripts/lib/queue-plan.ts"]).weight).toBe(2);
     });
-    it("skin leaf without layout → 2", () => {
+    it("skin → 2: no session owes a browser walk (ADR 0191 §6)", () => {
         expect(cost(["src/lib/format-mana.ts"]).weight).toBe(2);
-    });
-    it("skin reaching layout → 3", () => {
         const r = cost(["src/components/ui/button.tsx"]);
-        expect(r.weight).toBe(3);
+        expect(r.weight).toBe(2);
         expect(r.why).toContain("src/components/ui/button.tsx");
-    });
-    it("a wildcard under src → 3", () => {
-        expect(cost(["src/lib/**"]).weight).toBe(3);
+        expect(cost(["src/lib/**"]).weight).toBe(2);
     });
     it("a Bot glob → 3", () => {
         expect(cost(["convex/gre/search.ts"]).weight).toBe(3);
@@ -42,9 +38,9 @@ describe("issueCheckCost by Target files", () => {
         ).toBeGreaterThanOrEqual(2);
         expect(cost(["some-unknown-dir/x.ts"]).weight).toBe(3);
     });
-    it("mixed docs + src/** layout issue → 3, why names the glob", () => {
+    it("mixed docs + src/** issue → 2, why names the glob", () => {
         const r = cost(["docs/guides/x.md", "src/**"]);
-        expect(r.weight).toBe(3);
+        expect(r.weight).toBe(2);
         expect(r.why).toContain("src/**");
     });
     it("the heaviest file wins", () => {
@@ -55,7 +51,7 @@ describe("issueCheckCost by Target files", () => {
 describe("issueCheckCost by label", () => {
     it.each([
         ["area:docs", 1],
-        ["area:ui-ux", 3],
+        ["area:ui-ux", 2],
         ["area:game-bot", 3],
         ["area:limited-bot", 3],
         ["area:workflow", 2],
@@ -88,7 +84,7 @@ describe("the classifier is imported, not re-implemented", () => {
     );
     it("skin glob maps the same both ways", () => {
         expect(classifyPath("src/**")).toBe("skin");
-        expect(pathCheckCost("src/**").weight).toBe(3);
+        expect(pathCheckCost("src/**").weight).toBe(2);
     });
 });
 
@@ -96,11 +92,12 @@ describe("normalised Target files, as queue:plan hands them over", () => {
     const viaPlanner = (raw: string) =>
         pathCheckCost(normalizePath(raw)).weight;
     it.each([
-        ["src/lib/**", 3],
-        ["src/components/ui/*", 3],
-        ["src/components/game/", 3],
+        ["src/lib/**", 2],
+        ["src/components/ui/*", 2],
+        ["src/components/game/", 2],
         ["convex/gre/ai/**", 3],
         ["src/lib/ai/**", 3],
+        // A bare `src` is no known lane: `full`.
         ["src/**", 3],
         ["scripts/lib/queue-plan.ts", 2],
         ["docs/guides/x.md", 1],
@@ -111,7 +108,7 @@ describe("normalised Target files, as queue:plan hands them over", () => {
 
 describe("several area labels", () => {
     it("the heaviest label wins", () => {
-        expect(labelCheckCost(["area:docs", "area:ui-ux"]).weight).toBe(3);
+        expect(labelCheckCost(["area:docs", "area:game-bot"]).weight).toBe(3);
         expect(labelCheckCost(["area:docs", "area:workflow"]).weight).toBe(2);
         expect(labelCheckCost(["area:docs"]).weight).toBe(1);
     });

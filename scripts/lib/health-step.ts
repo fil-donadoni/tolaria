@@ -214,25 +214,13 @@ export const MAINTENANCE_SCRIPTS: Readonly<
 export const PR_RECEIPT_GUARDS: Readonly<
     Record<string, { measuredCostS: number; measured: string; why: string }>
 > = {
-    // The browser lane (issue #2580, ADR 0131): a no-flag run walks the
-    // surfaces the diff reaches and prints a `SCOPED` receipt; `--all` walks
-    // every surface, by hand (the owner, e.g. before a UI revamp).
+    // The browser lane (issue #2580): `--surface=` by hand to see a change,
+    // `--all` once a night on a hosted runner (`ui-nightly.yml`, issue #12435).
     "check:ui": {
         measuredCostS: 879,
         measured:
             "`check:ui --all` in health: 14m39s green, 45m37s red (detach.log, 2026-10); 39 green full walks 2026-09-30..10-20, mean ~17 min",
-        why: "a PR whose diff can move layout pastes its receipt (`chrome-debug.md`); the full walk found zero tree defects in 52 automated runs (issue #6143)",
-    },
-    // The batch collector (issue #9122, #9106): one `check:ui` walk for every
-    // open `ui-owed` PR, the receipts written into their bodies. Needs a
-    // deployment + browser, so never a lane step; the `ui-batch` workflow
-    // runs it on the `lane` runner when a PR is owed (issue #9264), cost =
-    // one walk.
-    "check:ui:batch": {
-        measuredCostS: 879,
-        measured:
-            "one `check:ui` walk for the batch; no separate measurement, same walk as `check:ui` (see above)",
-        why: "writes the `BATCH` receipt `land` re-derives into each clean PR's body; a walk needs a deployment and a browser, so it is never a lane step (issue #9122) — the `ui-batch` workflow runs it every 30 min when a PR is owed, a hosted probe keeping an empty tick off the lane runner (issue #9264)",
+        why: "needs a deployment and a browser, so never a lane step; no PR owes it — the nightly walk files issues (ADR 0191 §6, issue #12435)",
     },
     // The Draft Table Audit (issue #8895, PRD #8772): over 10 s, so not a lane
     // step. A diff touching the drafter, Auto-Build, the Card Profiles, the

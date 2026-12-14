@@ -31,7 +31,6 @@ import {
 /** Every job `pr-check.yml` posts, the names `.mergify.yml` reads. */
 export const PR_CHECK_JOB_NAMES: readonly string[] = [
     LANE_CHECK_NAME,
-    "ui-receipt",
     "scenario",
     "retired-rows",
     "robustness-baseline",

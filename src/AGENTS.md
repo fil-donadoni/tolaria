@@ -31,10 +31,14 @@ resident indexes are `.claude/rules/frontend-components.md` and
 
 ## Browser verification
 
-**No PR owes a browser walk** (ADR 0191 §5, §6, since the cut, issue
-#12433): no receipt, no `check:ui:` line, no `ui-owed` label; `land:ready`
-reads none. A layout regression is found after the merge (the nightly walk,
-issue #12435) and repaired forward. What follows is how to LOOK at a change
+**No PR owes a browser walk** (ADR 0191 §5, §6): no receipt, no `check:ui:`
+line, no label; `land:ready` reads none. The full walk runs once a night on a
+hosted runner (`.github/workflows/ui-nightly.yml`, issue #12435): a broken
+Floor, a failed assertion or an unreachable surface opens one `health-red`
+issue per surface family, commented while it stays red and closed when it
+walks green, and the run's `ui-nightly` artifact diffs every screen against
+the previous night. A layout regression is found there and repaired forward.
+What follows is how to LOOK at a change
 when you want to — and happy-dom cannot do it for you: it has no layout engine
 (no viewport, paint or stacking; `getBoundingClientRect()` is zeroes), so "the
 card is in the document" passes with the card in a 24px-tall container.
@@ -43,10 +47,9 @@ card is in the document" passes with the card in a 24px-tall container.
 Chrome, signs in, walks the named runbook surfaces at all six viewports,
 probes and runs axe, and fails on any broken Floor (`scripts/ui-gate/floors.ts`,
 ADR 0132). A surface it could not reach prints `UNWALKED` and reds the run:
-a coverage failure, not a pass. `check:ui -- --scope-only` still prints which
-surfaces a diff reaches (`uiWalkOwed`, `scripts/lib/ui-scope.ts`) — a hint for
-what to look at, no longer a debt. Drive CDP by hand only for what the lane
-does not cover, or to diagnose what it flagged.
+a coverage failure, not a pass. No diff picks the surfaces for you: name the
+ones your change renders (the scoper is gone, ADR 0191 §6). Drive CDP by hand
+only for what the lane does not cover, or to diagnose what it flagged.
 
 **Six viewports per surface touched** (ADR 0101, ADR 0168), via `emulate`:
 desktop `1440x900x2` (and `1440x900x1`, DPR 1 in the full Chromium, on a
@@ -58,8 +61,7 @@ card surface), phone `390x844x3,mobile,touch` and
 are there" — that is how the bug above shipped. Run the probe
 (`scripts/ui-gate/probe.js`, the same file the lane injects) and report
 `zero / occ / stranded / starved / small` per viewport plus
-`list_console_messages {types:["error"]}`. A UI PR with no receipt and no
-"cannot reach the DOM" note is not done.
+`list_console_messages {types:["error"]}`.
 
 **Tooling:** the `chrome-devtools-mcp` plugin (CDP; the Claude-in-Chrome
 extension does not work in Arc). Prefer `take_snapshot` (a11y tree + uids)

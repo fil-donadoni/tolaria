@@ -16,8 +16,8 @@
  *
  * and each promise is evaluated at EVERY viewport, on the Settled Screen, and
  * printed as its own line of the Verdict Block (`assert <surface> <viewport>
- * PASS|FAIL <label>`), which `land` re-derives. A label is therefore part of
- * the receipt's fixed text: renaming one changes what a PR must paste.
+ * PASS|FAIL <label>`). A label is therefore part of the verdict's fixed text
+ * and of the nightly issue's cell name: renaming one reads as a new cell.
  *
  * THE THREE CHECKS.
  *
@@ -269,7 +269,7 @@ export function assertionTableProblems(
 
 /**
  * The labels each surface promises, in declaration order — the vocabulary the
- * receipt is rendered from and the one `verify-receipt.ts` re-derives against.
+ * verdict block is rendered from.
  */
 export function assertLabelsBySurface(
     surfaces: readonly AssertingSurface[]

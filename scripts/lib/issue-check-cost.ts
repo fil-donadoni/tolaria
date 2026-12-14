@@ -9,9 +9,10 @@
 
 import { classifyPath } from "../check-lane";
 import { matchesBotGlob } from "./bot-globs";
-import { owedByPath } from "./ui-owed-by-path";
 
-/** 1 = light (docs, cards), 2 = engine, 3 = heavy (Chrome + Vite, Bot, full). */
+/** 1 = light (docs, cards), 2 = engine or skin, 3 = heavy (Bot, full). No
+ *  session owes a browser walk since ADR 0191 §6 (issue #12435): a skin diff
+ *  is no heavier than an engine one. */
 export type CheckWeight = 1 | 2 | 3;
 
 export interface IssueCheckCost {
@@ -27,7 +28,6 @@ export interface IssueCheckCostInput {
 }
 
 const HEAVY_AREA_LABELS: ReadonlySet<string> = new Set([
-    "area:ui-ux",
     "area:game-bot",
     "area:limited-bot",
 ]);
@@ -46,23 +46,10 @@ export function pathCheckCost(path: string): IssueCheckCost {
             return { weight: 1, why: `${path} (${cls})` };
         case "engine":
         case "data":
+        case "skin":
             return { weight: 2, why: `${path} (${cls})` };
         case "full":
             return { weight: 3, why: `${path} (full)` };
-        case "skin": {
-            // A wildcard names files we cannot read: it may reach layout.
-            const base = path.slice(path.lastIndexOf("/") + 1);
-            if (/[*?{]/.test(path) || !base.includes(".")) {
-                return {
-                    weight: 3,
-                    why: `${path} (skin glob or directory, may reach layout)`,
-                };
-            }
-            const owed = owedByPath(path);
-            return owed === null
-                ? { weight: 2, why: `${path} (skin, no layout)` }
-                : { weight: 3, why: `${path} (skin: ${owed} owes check:ui)` };
-        }
     }
 }
 

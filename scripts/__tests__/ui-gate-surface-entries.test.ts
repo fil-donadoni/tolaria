@@ -1,12 +1,12 @@
 // Every `check:ui` surface declares the route module(s) it measures, and each
 // is a real route module (issue #3627). Without this, renaming a route leaves a
-// surface pointing at nothing: its closure is empty, no diff ever selects it,
-// and it drops out of every scoped run with no red anywhere.
+// surface pointing at nothing, and the UI census (`ui-census.ts`), which reads
+// the entries, counts its route as unwalked with no red anywhere.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createImportGraph } from "../lib/import-graph";
-import { isRouteModulePath, ROUTER_MODULE } from "../lib/ui-scope";
+import { isRouteModulePath, ROUTER_MODULE } from "../lib/ui-staff-routes";
 import { SURFACES } from "../ui-gate/surfaces";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -40,12 +40,11 @@ describe("check:ui surface table — route entries", () => {
     );
 });
 
-// A specimen row is scoped by its section and its mounts instead of its route
-// entries (issue #4913, `scripts/lib/ui-scope.ts`). The scoper's model is
-// "the section mounts it": a section outside the entries' closure is a frame
-// the page never renders, and a mount the section does not itself import is
-// opened by something the section-level closure does not see — either way
-// the row would be selected for the wrong diffs, and nothing else reds.
+// A specimen row opens its section and its mounts instead of a route
+// (issue #4913). Its model is "the section mounts it": a section outside the
+// entries' closure is a frame the page never renders, and a mount the section
+// does not itself import is opened by something else — either way the row
+// claims coverage of a layer it does not measure, and nothing else reds.
 describe("check:ui surface table — specimen rows (issue #4913)", () => {
     const specimens = SURFACES.filter((s) => s.specimen !== undefined);
 

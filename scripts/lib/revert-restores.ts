@@ -1,15 +1,11 @@
 /**
- * Does a tree restore paths to the parent of the commits it reverts? The one
- * predicate behind two exemptions (ADR 0156 Amendment II, issue #6071; issue
- * #7658):
+ * Does a tree restore paths to the parent of the commits it reverts? The
+ * predicate behind the lane's exemption (issue #7658): a **pure revert**
+ * (`pureRevertOf`: every changed path, whatever its class) runs the short
+ * `revert` lane (`check:lane`). `check:ui`'s twin exemption died with the
+ * scoper (ADR 0191 §6, issue #12435).
  *
- *  - `check:ui`'s — a ladder revert owes no walk when every DOM-reachable
- *    changed path is back to its culprit's parent (`landingRestoresParent`,
- *    `scripts/ui-gate/verify-receipt.ts`, which passes only those paths);
- *  - the lane's — a **pure revert** (`pureRevertOf`: every changed path,
- *    whatever its class) runs the short `revert` lane (`check:lane`).
- *
- * Both say the same thing: these files return to bytes that already landed
+ * It says only this: these files return to bytes that already landed
  * through the gate; nothing else is claimed. Git is the only I/O, and any
  * read that fails answers "not restored": the exemption is lost, never
  * granted.
@@ -136,4 +132,27 @@ export function pureRevertOf(base: string, root: string): string[] | null {
             return null;
     }
     return restoresParent(reverted, changed, root) ? reverted : null;
+}
+
+/**
+ * The PR-body line the RED ladder's revert carries (issue #6071, ADR 0156
+ * Amendment II): it names the reverted commit. It was `check:ui`'s exemption
+ * line until the scoper was deleted (ADR 0191 §6, issue #12435); the
+ * ladder's revert set still reads it back (`scenario-retire.ts`).
+ */
+export function revertRestoresLine(culpritSha: string): string {
+    return `check:ui: revert of ${culpritSha} restores its parent on every DOM path`;
+}
+const REVERT_RESTORES_LINE =
+    /^check:ui: revert of ([0-9a-f]{40}) restores its parent on every DOM path[ \t]*$/m;
+/** Every full sha a `revertRestoresLine` names — one per reverted commit of
+ *  a revert set (issue #6766) — in body order. */
+export function revertedCommitsOf(prBody: string): string[] {
+    return [
+        ...prBody.matchAll(new RegExp(REVERT_RESTORES_LINE.source, "gm")),
+    ].map((m) => m[1]);
+}
+/** The full sha a `revertRestoresLine` names, or `null` when there is none. */
+export function revertedCommitOf(prBody: string): string | null {
+    return REVERT_RESTORES_LINE.exec(prBody)?.[1] ?? null;
 }

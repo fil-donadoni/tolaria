@@ -40,24 +40,6 @@ describe("liveLaneSourceCalls — the rule", () => {
         expect(live("inertClassifyLane(files);")).toEqual([]);
     });
 
-    it("flags a skinReceiptInvalidForDiff relying on the live scopeOf", () => {
-        expect(live("skinReceiptInvalidForDiff(p, root, body);")).toHaveLength(
-            1
-        );
-        expect(
-            live("skinReceiptInvalidForDiff(p, root, body, () => scope);")
-        ).toEqual([]);
-    });
-
-    it("flags landingDiffScope unless marked live-walk", () => {
-        expect(live("landingDiffScope(diff, root);")).toHaveLength(1);
-        expect(
-            live(
-                "// live-walk: the scope a real diff derives\nlandingDiffScope(diff, root);"
-            )
-        ).toEqual([]);
-    });
-
     it("ignores a classifyLane that is not check-lane's (pr-fixup's)", () => {
         expect(
             liveLaneSourceCalls(
@@ -76,15 +58,13 @@ describe("liveLaneSourceCalls — the rule", () => {
 
     it("ignores a declaration and counts commas inside nested calls once", () => {
         expect(live("function classifyLane(\n...a\n) {}")).toEqual([]);
-        expect(
-            live("skinReceiptInvalidForDiff(f(a, b), r, 'x, y');")
-        ).toHaveLength(1);
+        expect(live("classifyLane(f(a, b), r, 'x, y');")).toHaveLength(1);
     });
 });
 
 describe("scripts/__tests__ — no test pays the live lane-source walk unmarked (issue #7884)", () => {
     const own = resolve(__dirname, "lane-sources-injected.test.ts");
-    it("every classifyLane / skinReceiptInvalidForDiff / landingDiffScope call injects its sources or is a named live-walk test", () => {
+    it("every classifyLane call injects its sources or is a named live-walk test", () => {
         const offenders = testFiles(TESTS)
             .filter((f) => f !== own)
             .flatMap((f) =>

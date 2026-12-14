@@ -106,8 +106,8 @@ export function rendererOf(viewport: Viewport): "shell" | "chrome" {
 
 /** Whether `viewport` walks `surface`: every viewport walks every surface,
  *  except a `cardsOnly` viewport, which walks only a surface that declares
- *  `cards` (ADR 0168). The one rule `index.ts` (the walk), `receipt.ts` (the
- *  cells owed) and `verify-receipt.ts` (the re-derivation) all read. */
+ *  `cards` (ADR 0168). The one rule `index.ts` (the walk) and `receipt.ts` (the
+ *  cells owed) both read. */
 export function viewportWalks(
     viewport: Pick<Viewport, "cardsOnly">,
     surface: { readonly cards?: boolean }

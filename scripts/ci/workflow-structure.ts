@@ -243,10 +243,6 @@ export const LANE_JOBS: ReadonlyMap<string, string> = new Map([
     [".github/workflows/queue-lane.yml#queue-lane", "every merge"],
     [".github/workflows/health.yml#gate", "the base's GREEN/RED verdict"],
     [".github/workflows/release.yml#release", "the release branch"],
-    // The batch walk needs the lane machine's local Convex deployment and
-    // the lane slot (issue #9264); the hosted probe keeps an empty tick off
-    // the runner, so it holds the slot only while a PR is owed.
-    [".github/workflows/ui-batch.yml#collect", "every `ui-owed` PR's landing"],
 ]);
 
 /** The runner role a gate holds (ADR 0160). */
@@ -286,12 +282,13 @@ export const DERIVE_JOBS: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** The pipeline of ADR 0191 §2 (rule `pipeline-hosted`, issue #12433): the
- *  gate, Scheduled Health and the refresh of queued PRs wholly, and the one
- *  commit that regenerates derived state on the base. None may name a
- *  self-hosted runner. */
+ *  gate, Scheduled Health, the nightly UI walk (§ 6, issue #12435) and the
+ *  refresh of queued PRs wholly, and the one commit that regenerates derived
+ *  state on the base. None may name a self-hosted runner. */
 export const HOSTED_PIPELINE_WORKFLOWS: ReadonlySet<string> = new Set([
     ".github/workflows/gate.yml",
     ".github/workflows/scheduled-health.yml",
+    ".github/workflows/ui-nightly.yml",
     ".github/workflows/pr-refresh.yml",
 ]);
 export const HOSTED_PIPELINE_JOBS: ReadonlySet<string> = new Set([

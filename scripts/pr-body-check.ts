@@ -5,18 +5,18 @@
 // never becomes a PR. It names EVERY missing line at once, with the line to
 // paste.
 //
-// Since the cut (ADR 0191 §5, issue #12433) a PR is SHORT: it owes no receipt
+// Since the cut (ADR 0191 §5) a PR is SHORT: it owes no receipt
 // of any kind — no `proof-receipt`, no `check:ui` receipt, no preset scenario.
 // What is left:
 //
 //   docs      the `Docs: <files>` / `Docs: none (<why>)` line (CLAUDE.md
 //             § Development cycle)
 //   convex-io the `Convex I/O:` line, when the diff reaches Convex data (ADR
-//             0188, issue #11454)
+//             0188)
 //   review    the `review: <level> · <model> · blocking N · minor M` line
 //             of a code diff
 //   retired-rows / draft-audit / robustness-baseline — the `pr-checks` ones,
-//             until issue #12436 places each guard
+//             until the guard table places each one
 //
 // The diff is `origin/<base>...HEAD` of the working tree (run it in the
 // branch's worktree).

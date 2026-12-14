@@ -6,7 +6,6 @@
 // check (`docs/guides/github-pipeline.md`), `land:ready` runs them all before
 // it queues a PR.
 //
-//   ui-receipt          the `check:ui` receipt, re-derived from the diff's scope
 //   scenario            the `## Preset scenario` block (ADR 0044)
 //   retired-rows        the `## Retired rows` line (ADR 0114 §1)
 //   robustness-baseline a PR that closes a baseline row's owner leaves the row
@@ -41,11 +40,9 @@ import {
 import { robustnessBaselineRefusal } from "./lib/robustness-baseline-refusal";
 import { pivotRepairIssues } from "./lib/health-pivot";
 import {
-    SKIN_RECEIPT_REFUSAL,
     safeDraftAuditRefusal,
     safeRetirementRefusal,
     safeScenarioRefusal,
-    safeSkinReceiptInvalid,
 } from "./lib/pr-refusals";
 import {
     fileReadsFittedWeights,
@@ -55,7 +52,6 @@ import {
 } from "./lib/repair-proof";
 
 export const PR_CHECK_NAMES = [
-    "ui-receipt",
     "scenario",
     "retired-rows",
     "robustness-baseline",
@@ -65,11 +61,10 @@ export const PR_CHECK_NAMES = [
 export type PrCheckName = (typeof PR_CHECK_NAMES)[number];
 
 /** The checks a session no longer owes since the cut (ADR 0191 §5, issue
- *  #12433): no verified receipt of any kind, no preset scenario, and no RED
- *  whose repair must be proven. They stay runnable by name until issue
- *  #12440 deletes them. */
+ *  #12433): no preset scenario, and no RED whose repair must be proven.
+ *  They stay runnable by name until issue #12440 deletes them. The
+ *  `check:ui` receipt check is gone with its parser (issue #12435). */
 export const RETIRED_AT_THE_CUT: readonly PrCheckName[] = [
-    "ui-receipt",
     "scenario",
     "repair-proof",
 ];
@@ -175,12 +170,6 @@ export function runPrCheck(
     ctx: PrCheckContext
 ): PrCheckResult {
     switch (name) {
-        case "ui-receipt":
-            return {
-                refusal: safeSkinReceiptInvalid(ctx.cwd, ctx.prBody)
-                    ? SKIN_RECEIPT_REFUSAL
-                    : null,
-            };
         case "scenario":
             return { refusal: safeScenarioRefusal(ctx.cwd, ctx.prBody) };
         case "retired-rows":

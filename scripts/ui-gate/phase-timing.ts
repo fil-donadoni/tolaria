@@ -10,8 +10,7 @@
  * diagnostic block closes with a per-phase total the levers are judged on.
  *
  * DIAGNOSTIC ONLY. Every line here lands in the diagnostic block or on a cell
- * line, neither of which `land` reads (`verify-receipt.ts` re-derives the
- * verdict block alone), so a timing can never invalidate a pasted receipt.
+ * line, never in the verdict block, so a timing can never change a verdict.
  *
  * Pure: the caller measures with `timed`, the rest is arithmetic on the
  * numbers it collected.

@@ -87,7 +87,7 @@ import {
 } from "../lib/oracle-state-regressions";
 import { repairItems } from "../lib/queue-plan";
 import { closingIssueRefs } from "../lib/red-land-gate";
-import { hasNoWalkOwedLine, revertedCommitOf } from "../lib/ui-scope";
+import { revertedCommitOf } from "../lib/revert-restores";
 import { prNumberOfUrl } from "../health-revert";
 import { radiusRefusal } from "../lib/radius-check";
 import { changedRetiredRows, retirementRefusal } from "../lib/retirement-ack";
@@ -980,10 +980,8 @@ describe("the ladder's facts and texts", () => {
         });
         expect(closingIssueRefs(body)).toEqual([6001]);
         expect(body).toMatch(/^## Preset scenario$/m);
-        // The verified revert line, never the bare no-walk claim `land`
-        // refuses for an owed diff (issue #6071).
+        // The revert line names the culprit (issue #6071).
         expect(revertedCommitOf(body)).toBe("c".repeat(40));
-        expect(hasNoWalkOwedLine(body)).toBe(false);
     });
 
     it("the revert branch names its repair issue, so a land-failed revert is a repair pick (issue #6071)", () => {

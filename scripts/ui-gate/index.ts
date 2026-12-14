@@ -1,16 +1,18 @@
 #!/usr/bin/env bun
 /**
  * `bun run check:ui` — the headless six-viewport + axe lane (issue #2580,
- * base slice #2512; the sixth viewport since issue #8321).
+ * the sixth viewport since ADR 0168).
  *
- * WHY THIS EXISTS. `.claude/rules/chrome-debug.md` demands a browser receipt
- * for any diff that can change what a user sees, and until now that rule was
- * enforced by nothing: the `dom` vitest project runs on happy-dom, which has
- * no layout engine, so "the card is in the document" passes on a screen where
+ * WHY THIS EXISTS. The `dom` vitest project runs on happy-dom, which has no
+ * layout engine, so "the card is in the document" passes on a screen where
  * the card sits in a 24px window. #2511 shipped exactly that with the whole
- * `dom` project green — 90 of 95 card images occluded at 390x844. CLAUDE.md's
- * own norm applies: a rule that CAN be enforced mechanically belongs in a
- * script the gate runs.
+ * `dom` project green — 90 of 95 card images occluded at 390x844.
+ *
+ * WHO RUNS IT (ADR 0191 §6). No PR owes a walk. The whole walk
+ * (`--all`) runs once a night on a hosted runner
+ * (`.github/workflows/ui-nightly.yml`); `ui:nightly-report` files an issue
+ * per surface family with a broken Floor and diffs every shot against the
+ * previous night. By hand, `--surface=<ids>` is the tool to SEE a change.
  *
  * WHAT IT DOES. Owns the whole lifecycle, so a run is reproducible and nothing
  * about it depends on what the developer happens to have open:
@@ -29,7 +31,9 @@
  *      compared;
  *   6. screenshots a FAILING cell only, its offenders outlined, and posts the
  *      run's shots as one comment on the branch's PR or issue
- *      (`failure-shot.ts`, `publish-shots.ts`) — never a verdict.
+ *      (`failure-shot.ts`, `publish-shots.ts`) — never a verdict; with
+ *      `--shots=<dir>` it also shoots EVERY measured cell plain, for the
+ *      nightly visual diff.
  *
  * COVERAGE IS AN ASSERTION, NOT A BEST EFFORT. A surface that could not be
  * reached — the scenario row is missing, an active game blocks the route,
@@ -38,11 +42,11 @@
  * never happens is a silent green. The shapes and their handling are
  * documented in `receipt.ts`.
  *
- * THE RECEIPT HAS TWO BLOCKS (ADR 0132 §6): the verdict block — banner, one
- * line per surface × viewport, coverage line — which `land` re-derives from the
- * diff's scope, then `DIAGNOSTIC_SEPARATOR` and the diagnostic block — Shape
- * Readings, infra signatures, load, console errors, wall time — which it never
- * reads.
+ * THE OUTPUT HAS TWO BLOCKS (ADR 0132 §6): the verdict block — banner, one
+ * line per surface × viewport, coverage line — and, after
+ * `DIAGNOSTIC_SEPARATOR`, the diagnostic block — Shape Readings, infra
+ * signatures, load, console errors, wall time. `--report=<file>` writes the
+ * verdict rows as JSON.
  *
  * THE MACHINE IS NOT THE TREE. A walk cut short by the machine —
  * a backend function past its execution limit, a Convex server error, a
@@ -54,27 +58,17 @@
  * Screen (`settle.ts`), and the diagnostic block prints the machine load at the
  * start and end of the run.
  *
- * NOT PART OF `check:all`. The full gate is offline by contract and already
- * mutex-held; booting a browser inside it would tax every session that never
- * touches the DOM. This is a standalone command a UI diff runs, and its output
- * is the receipt that goes in the PR.
+ * NOT PART OF `check:all`. The full gate is offline by contract; booting a
+ * browser inside it would tax every session that never touches the DOM.
  *
- * Usage:
- *   bun run check:ui
+ * Usage (a run names its surfaces, or `--all`):
  *   bun run check:ui -- --surface=lobby,deck-builder     # subset, same rules
  *   bun run check:ui -- --keep-user                     # leave the run's
  *                                                        # account in place and
  *                                                        # print its credentials
- *   bun run check:ui -- --scope-only                     # print the diff's
- *                                                        # scope and whether a
- *                                                        # walk is owed (`walk:
- *                                                        # owed` / `not owed`
- *                                                        # + the rule), no browser
- *   bun run check:ui -- --all                            # force the full scope
+ *   bun run check:ui -- --all                            # every surface
  *   bun run check:ui -- --parallel=1                     # override the count
  *                                                        # the machine sized
- *   bun run check:ui -- --scope-only --base=<ref>        # scope of the diff
- *                                                        # against another ref
  *   bun run check:ui -- --no-publish                     # keep failure shots
  *                                                        # local (no PR/issue
  *                                                        # comment)
@@ -86,10 +80,10 @@
  *                                                        # exit 2 (#11849)
  *   bun run check:ui -- --raster-dump=<dir>              # 3× crops of every
  *                                                        # sampled face
- *   bun run check:ui -- --batch=9071,9096                # ONE walk for several
- *                                                        # PRs merged together,
- *                                                        # red attributed per PR
- *                                                        # (`batch-run.ts`)
+ *   bun run check:ui -- --all --report=<file.json>       # the verdict rows
+ *                                                        # as JSON
+ *   bun run check:ui -- --all --shots=<dir>              # every measured cell
+ *                                                        # shot plain
  *
  * SPEED IS SIZED TO THE MACHINE (`parallel.ts`). The five
  * viewports are walked `viewportParallelism(ncpu, totalMemory)` at a time —
@@ -101,21 +95,7 @@
  * lobby gate would otherwise serialise the contexts. The count changes the
  * WALL TIME and nothing else: cells are
  * collected and printed in the fixed Viewport Matrix order (`parallel.ts`), so
- * the verdict block `land` re-derives is byte-identical whatever N was.
- *
- * SCOPE (ADR 0131). Every run starts by printing which
- * surfaces the diff against the base branch can reach
- * (`scripts/lib/ui-scope.ts`), or FULL and why. A run started with neither
- * `--surface=` nor `--all` walks exactly that scope: FULL prints `RECEIPT`, a
- * narrower scope prints `SCOPED` naming the base and the surfaces, and an empty
- * scope prints a `SCOPED` receipt that walked nothing — no deployment, no
- * browser. `land` re-derives the scope from the PR's diff and refuses a
- * `SCOPED` receipt that does not match it. A hand-picked `--surface=` subset
- * is still a `DIAGNOSTIC`. A specimen row (`Surface.specimen`) is scoped by
- * its section + mount, not by the design-system page's whole closure, and a
- * type-only import is no edge. `--all` is what batch health
- * runs, as its last step (`HEALTH_SCRIPTS`): the every-surface walk backstops
- * what a scoped PR receipt accepts not to see, and never runs on a PR.
+ * the verdict block is byte-identical whatever N was.
  *
  * Env:
  *   VITE_CONVEX_URL   the deployment to talk to (environment, else the
@@ -157,18 +137,13 @@ import { blurredOf, describeRaster, softWhy } from "./raster.ts";
 import { measureRaster, type RasterDump } from "./raster-measure.ts";
 import {
     DIAGNOSTIC_SEPARATOR,
-    DIGEST_HEADER,
     diagnosticLines,
     evaluateRun,
     verdictBlockLines,
-    verdictDigestLines,
     type Evaluation,
-    type DiffScope,
     type InfraCell,
     type SurfaceWalk,
 } from "./receipt.ts";
-import { landingDiffScope, landingWalkOwed } from "./verify-receipt.ts";
-import { parseBatchHeadsFlag, type BatchHead } from "./batch-receipt.ts";
 import {
     assertLabelsBySurface,
     evaluateAssertions,
@@ -227,15 +202,6 @@ import {
     reachable,
     readEnvLocal,
 } from "../lib/convex-reachable.ts";
-import {
-    renderUiScope,
-    renderScopeDecision,
-    isAfkSession,
-    scopeStopExit,
-    renderWalkOwed,
-    type UiScope,
-    type WalkOwed,
-} from "../lib/ui-scope.ts";
 import { FUNCTION_TIMEOUT_PATTERN, type RetryPolicy } from "./infra-verdict.ts";
 import {
     convexProbe,
@@ -381,7 +347,7 @@ function loadAverage(): number {
     return os.loadavg()[0];
 }
 
-/** Printed in the diagnostic block, which `land` never reads: the load is what
+/** Printed in the diagnostic block: the load is what
  *  a reader needs to judge an INFRA cell, and it differs between two runs of
  *  one tree without meaning anything. */
 function machineLoadLine(start: number, end: number): string {
@@ -393,7 +359,6 @@ function machineLoadLine(start: number, end: number): string {
 function evaluate(
     knownIds: readonly string[],
     walks: readonly SurfaceWalk[],
-    diffScope: DiffScope | null,
     matrix: readonly Viewport[] = VIEWPORTS
 ): Evaluation {
     const viewportsOf = (surface: string) =>
@@ -408,19 +373,21 @@ function evaluate(
         viewportsOf,
         drawsCards: (surface) => SURFACE_BY_ID.get(surface)?.cards === true,
         unwalked: UNWALKED_SURFACES,
-        diffScope,
         assertsBySurface: assertLabelsBySurface(SURFACES),
-        // A viewport subset is never a receipt (issue #8321): the rows it
-        // owes are fewer than the scope's, and `land` would refuse them.
+        // A viewport subset is never the full walk (issue #8321).
         ...(matrix.length !== VIEWPORTS.length
             ? {
-                  diagnosticReason: `--viewport= subset (${matrix.map((v) => v.id).join(", ")}) — the scope owes every viewport`,
+                  diagnosticReason: `--viewport= subset (${matrix.map((v) => v.id).join(", ")}) — the full walk is every viewport`,
               }
             : {}),
     });
 }
 
 const SURFACE_BY_ID = new Map(SURFACES.map((s) => [s.id, s] as const));
+
+/** `--report=<file>`, set once in `main`: `printReceipt` writes the verdict
+ *  rows there. */
+let reportPath: string | null = null;
 
 /**
  * Print the receipt — the verdict block, the separator, the diagnostic block
@@ -433,15 +400,18 @@ function printReceipt(
 ): number {
     log("\n─── check:ui ───────────────────────────────────────────────────");
     for (const line of verdictBlockLines(ev)) log(line);
-    // The digest form, right under the block it stands for (issue #4419).
-    // The block outgrew GitHub's 65,536-character pull-request body at 52
-    // surfaces, and the PR paste is this lane's whole enforcement; these
-    // three lines carry the same claim, and `verify-receipt` accepts either.
-    log(DIGEST_HEADER);
-    for (const line of verdictDigestLines(ev)) log(line);
     log(DIAGNOSTIC_SEPARATOR);
     for (const line of diagnosticLines(ev)) log(line);
     for (const line of runFacts) log(line);
+    if (reportPath !== null) {
+        // The nightly walk's input (`ui:nightly-report`, issue #12435): the
+        // verdict rows, nothing a reader must re-derive.
+        fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+        fs.writeFileSync(
+            reportPath,
+            `${JSON.stringify({ kind: ev.receiptKind, rows: ev.rows, assertFailures: ev.assertFailures }, null, 2)}\n`
+        );
+    }
     if (ev.failures.length > 0) {
         log("\n✗ check:ui FAILED");
         for (const f of ev.failures) log(`  · ${f}`);
@@ -863,16 +833,11 @@ interface Options {
     headed: boolean;
     /** Skip the lane account's teardown and print its credentials. */
     keepUser: boolean;
-    /** Print the diff's scope and exit, before any browser or deployment. */
-    scopeOnly: boolean;
-    /** Force the full scope whatever the diff. */
+    /** Every surface; the default when no `--surface=` names a subset. */
     all: boolean;
     /** `--parallel=N`: walk N viewports at once instead of the count the
      *  machine's cores and memory size (issue #3653, re-sized in #4687). */
     parallel: number | null;
-    /** The ref the diff is taken against; the configured base branch unless
-     *  `--base=` names another (same flag as `check:lane`). */
-    base: string;
     /** `--serve=dev|build`: the dev server or a production build (issue #4687). */
     serve: ServeMode;
     /** `--no-publish`: keep the failure shots local instead of commenting
@@ -884,15 +849,12 @@ interface Options {
     /** `--viewport=<id,…>`: walk a subset of the Viewport Matrix — to
      *  reproduce one cell, never a receipt (issue #8321). */
     viewports: string[] | null;
-    /** `--batch=<PR#,…>`: build base + every PR merged and walk it once
-     *  (`batch-run.ts`, issue #9106). */
-    batch: number[] | null;
-    /** `--batch-heads=`: set by `batch-run.ts` on the walk it starts inside
-     *  the merged tree — the heads the BATCH banner names. Never by hand. */
-    batchHeads: BatchHead[] | null;
-    /** `--write-receipts` (with `--batch=`): write each clean PR's receipt
-     *  into its body. */
-    writeReceipts: boolean;
+    /** `--report=<file>`: write the verdict rows as JSON — the nightly
+     *  walk's input (`ui:nightly-report`, issue #12435). */
+    report: string | null;
+    /** `--shots=<dir>`: shoot EVERY measured cell, plain, into `<dir>` — the
+     *  nightly walk's visual diff against the previous night (issue #12435). */
+    shots: string | null;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -900,52 +862,26 @@ function parseArgs(argv: string[]): Options {
         surfaces: null,
         headed: false,
         keepUser: false,
-        scopeOnly: false,
         all: false,
         parallel: null,
-        base: ORIGIN_BASE,
         serve: DEFAULT_SERVE,
         publish: true,
         rasterDump: null,
         viewports: null,
-        batch: null,
-        batchHeads: null,
-        writeReceipts: false,
+        report: null,
+        shots: null,
     };
     for (const arg of argv) {
         // `--record` and `--accept=` died with the budget file (ADR 0132): a
         // Floor has no number to record, so they fall through to `unknown flag`.
         if (arg === "--headed") opts.headed = true;
         else if (arg === "--keep-user") opts.keepUser = true;
-        else if (arg === "--scope-only") opts.scopeOnly = true;
         else if (arg === "--all") opts.all = true;
         else if (arg === "--no-publish") opts.publish = false;
-        // Read by `batch-run.ts` off the raw argv; only valid with --batch=.
-        else if (arg === "--write-receipts") opts.writeReceipts = true;
-        else if (arg.startsWith("--base=")) {
-            opts.base = arg.slice("--base=".length);
-        } else if (arg.startsWith("--batch=")) {
-            const prs = arg
-                .slice("--batch=".length)
-                .split(",")
-                .map((s) => Number(s.trim().replace(/^#/, "")));
-            if (
-                prs.length < 1 ||
-                prs.some((n) => !Number.isInteger(n) || n <= 0)
-            ) {
-                throw new FatalError(
-                    `--batch= takes PR numbers, comma-separated; got ${arg.slice("--batch=".length) || "nothing"}`
-                );
-            }
-            opts.batch = [...new Set(prs)];
-        } else if (arg.startsWith("--batch-heads=")) {
-            try {
-                opts.batchHeads = parseBatchHeadsFlag(
-                    arg.slice("--batch-heads=".length)
-                );
-            } catch (err) {
-                throw new FatalError((err as Error).message);
-            }
+        else if (arg.startsWith("--report=")) {
+            opts.report = path.resolve(arg.slice("--report=".length));
+        } else if (arg.startsWith("--shots=")) {
+            opts.shots = path.resolve(arg.slice("--shots=".length));
         } else if (arg.startsWith("--raster-dump=")) {
             opts.rasterDump = path.resolve(arg.slice("--raster-dump=".length));
         } else if (arg.startsWith("--viewport=")) {
@@ -1010,74 +946,9 @@ function gitOrNull(args: string[]): string | null {
     }
 }
 
-/**
- * Every path this checkout differs in from the base branch: committed since
- * the merge-base, uncommitted, and untracked — the tree Vite actually serves.
- * Deletions are kept: the scoper places them fail-closed. `-z` for the
- * non-ASCII symbol filenames under `public/` (same reason as `check:lane`).
- */
-function changedSinceBase(base: string): string[] {
-    const mergeBase = git(["merge-base", base, "HEAD"]).trim();
-    const tracked = git(["diff", "-z", "--name-only", mergeBase]);
-    const untracked = git(["ls-files", "-z", "--others", "--exclude-standard"]);
-    const paths = `${tracked}\0${untracked}`.split("\0").filter(Boolean);
-    return [...new Set(paths)];
-}
-
-function computeRunScope(opts: Options): UiScope {
-    if (opts.all) return { kind: "full", reason: "--all" };
-    // A scope that cannot be computed walks MORE, never less: an unfetched
-    // base ref or a shallow clone degrades to FULL, never to an empty scope.
-    let changed: string[];
-    try {
-        changed = changedSinceBase(opts.base);
-    } catch (err) {
-        return {
-            kind: "undecided",
-            reasons: [`scope unavailable: ${(err as Error).message}`],
-        };
-    }
-    // The same derivation `land` re-runs on the PR's diff (issue #3628).
-    return landingDiffScope(changed, REPO_ROOT);
-}
-
-/** Whether the diff owes a walk at all (issue #5459): `--all` always does; a
- *  diff that cannot be read is owed, like `computeRunScope`'s fail-closed. */
-function computeWalkOwed(opts: Options): WalkOwed {
-    if (opts.all) return { owed: true, rule: "--all", path: "(every surface)" };
-    try {
-        return landingWalkOwed(
-            changedSinceBase(opts.base),
-            REPO_ROOT,
-            opts.base
-        );
-    } catch (err) {
-        return {
-            owed: true,
-            rule: `diff unavailable: ${(err as Error).message}`,
-            path: "(unknown)",
-        };
-    }
-}
-
 async function main(): Promise<number> {
     const opts = parseArgs(process.argv.slice(2));
-    if (opts.batch) {
-        // The batch is an orchestration over this same walk (issue #9106):
-        // it builds the merged tree and runs THIS script inside it.
-        const { runBatch } = await import("./batch-run.ts");
-        return runBatch(opts.batch, process.argv.slice(2), REPO_ROOT, log);
-    }
-    if (opts.writeReceipts) {
-        throw new FatalError(
-            "--write-receipts writes a batch's receipts: it needs --batch="
-        );
-    }
-    if (opts.batchHeads && (opts.all || opts.surfaces || opts.viewports)) {
-        throw new FatalError(
-            "--batch-heads= is a SCOPED walk of the merged tree: --all, --surface= and --viewport= contradict it"
-        );
-    }
+    reportPath = opts.report;
     if (opts.all && opts.surfaces) {
         throw new FatalError(
             "--all and --surface= contradict each other: one forces every surface, the other picks a subset"
@@ -1086,46 +957,16 @@ async function main(): Promise<number> {
     // Re-sampled once the lane lock is held (below): after a queue wait the
     // load this run met is not the load it was launched into.
     let loadAtStart = loadAverage();
-    const scope = computeRunScope(opts);
-    log(renderUiScope(scope, opts.base));
-    // A FULL or UNDECIDED scope walks nothing by itself (issue #6144): no path
-    // produces `--all` automatically. Only an explicit `--all` / `--surface=`
-    // spends browser time; otherwise the impact is printed and the run exits.
-    const stop = scopeStopExit(scope, {
-        scopeOnly: opts.scopeOnly,
-        all: opts.all,
-        surfaces: opts.surfaces !== null && opts.surfaces !== undefined,
-    });
-    if (stop !== null) {
-        log(
-            opts.scopeOnly
-                ? renderWalkOwed(computeWalkOwed(opts))
-                : renderScopeDecision(
-                      scope as Exclude<UiScope, { kind: "scoped" }>,
-                      SURFACE_IDS,
-                      VIEWPORT_IDS.length,
-                      isAfkSession()
-                  )
+    // No diff decides what is walked (ADR 0191 §6): a run names its
+    // surfaces, or `--all` walks every one — the nightly walk.
+    if (!opts.all && !opts.surfaces) {
+        throw new FatalError(
+            `name what to walk: --surface=<id,…> (known: ${SURFACE_IDS.join(", ")}) or --all (every surface, the nightly walk's run)`
         );
-        return stop;
     }
-
-    // A run the diff scoped walks exactly its scope and prints SCOPED; a
-    // hand-picked `--surface=` subset never carries a diff scope, so it stays
-    // DIAGNOSTIC even when it names the same surfaces (issue #3628).
-    const diffScope: DiffScope | null =
-        !opts.surfaces && scope.kind === "scoped"
-            ? {
-                  base: opts.base,
-                  surfaces: scope.surfaces,
-                  ...(opts.batchHeads ? { batch: opts.batchHeads } : {}),
-              }
-            : null;
     const selected = opts.surfaces
         ? SURFACES.filter((s) => opts.surfaces!.includes(s.id))
-        : diffScope
-          ? SURFACES.filter((s) => diffScope.surfaces.includes(s.id))
-          : SURFACES;
+        : SURFACES;
     if (opts.surfaces && selected.length === 0) {
         throw new FatalError(
             `--surface matched nothing. Known surfaces: ${SURFACE_IDS.join(", ")}`
@@ -1152,10 +993,10 @@ async function main(): Promise<number> {
     const walkable = selected.filter((s) => !unwalkedIds.has(s.id));
 
     if (walkable.length === 0) {
-        // Nothing to walk — an empty scope, or one made only of declared
-        // unwalked surfaces — owes no browser time: the receipt says so.
+        // Nothing to walk — a subset made only of declared unwalked
+        // surfaces — owes no browser time: the verdict block says so.
         return printReceipt(
-            evaluate(knownIds, [], diffScope),
+            evaluate(knownIds, []),
             [machineLoadLine(loadAtStart, loadAverage())],
             " — nothing to walk"
         );
@@ -1440,8 +1281,7 @@ async function main(): Promise<number> {
                         joinTableId: fleet.joinTableId,
                         createdGame: false,
                         // Buffered with the cells (never logged live: five
-                        // viewports would interleave); diagnostic, unread by
-                        // `land`.
+                        // viewports would interleave); diagnostic.
                         log: (message) => lines.push(`    · ${message}`),
                     };
                     const lines: string[] = [];
@@ -1458,8 +1298,8 @@ async function main(): Promise<number> {
                      * that is exactly what cannot survive parallelism: which
                      * viewport fails FIRST is a function of the machine, so the
                      * reason printed on the surface's UNWALKED row would differ
-                     * between an N=1 and an N=5 run of one tree, and `land`
-                     * byte-compares that row.
+                     * between an N=1 and an N=5 run of one tree, and the
+                     * nightly walk files by that row.
                      *
                      * The price, paid only on the failure path, is that a
                      * broadly broken surface now spends its INFRA retry budget
@@ -1473,8 +1313,8 @@ async function main(): Promise<number> {
                     const consoleErrors: string[] = [];
                     /** Every walk on which the SHELL RETURN BAND was mounted, and how many
                      *  controls `probe.js` culled for it (issue #3337). Reported in the
-                     *  diagnostic block, which `land` never reads, so a new line here can
-                     *  never invalidate a pasted receipt. */
+                     *  diagnostic block, never in the verdict, so a new line here can
+                     *  never change one. */
                     const bandWalks: { where: string; excluded: number }[] = [];
                     /** Every cell's phase timings (issue #4687), diagnostic. */
                     const timings: CellTiming[] = [];
@@ -1697,6 +1537,27 @@ async function main(): Promise<number> {
                                     targets: surface.settleTargets,
                                 }).catch(() => {});
                             }
+                        }
+
+                        // The nightly walk's plain shot (`--shots=`, issue
+                        // #12435): the screen as measured, before any outline
+                        // or assertion moves it. The run's own account name
+                        // and fixture labels carry its 12-hex id: masked, so
+                        // two nights of one screen compare equal.
+                        if (opts.shots !== null) {
+                            fs.mkdirSync(opts.shots, { recursive: true });
+                            await timed(t, "screenshot", () =>
+                                p.screenshot({
+                                    path: path.join(
+                                        opts.shots!,
+                                        shotFileName(surface.id, viewport.id)
+                                    ),
+                                    scale: "css",
+                                    animations: "disabled",
+                                    caret: "hide",
+                                    mask: [p.getByText(/[0-9a-f]{12}/)],
+                                })
+                            );
                         }
 
                         // Shot only on failure, outlined (issue #6145). The
@@ -2197,7 +2058,7 @@ async function main(): Promise<number> {
                         : `shell return band: MOUNTED on ${bandWalks.length} walk(s) — ${excluded} control(s) excluded from those counts (the run's lane account has a game or event in flight; issue #3337)`;
                 const wallMs = Date.now() - startedAt;
                 const exitCode = printReceipt(
-                    evaluate(knownIds, collected.walks, diffScope, matrix),
+                    evaluate(knownIds, collected.walks, matrix),
                     [
                         machineLoadLine(loadAtStart, loadAverage()),
                         parallelLine(

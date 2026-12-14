@@ -1,11 +1,12 @@
 # Browser Verification Rules — resident index
 
-**No PR owes a browser walk** (ADR 0191 §5, §6, in effect since the cut,
-issue #12433): no `check:ui` receipt, no scope line, no `ui-owed` label. A
-layout regression is found after the merge — the walk moves to a nightly run
-that files issues (issue #12435) — and is repaired forward. The Batch Gate's
-browser smoke (log in, start a match, one move, the Bot answers) is the only
-browser check a merge waits on, and it runs on the batch, not in a session.
+**No PR owes a browser walk** (ADR 0191 §5, §6): no `check:ui` receipt, no
+scope line, no label. The full walk runs once a night (`ui-nightly.yml`):
+one `health-red` issue per surface family with a broken Floor, and a visual
+diff against the previous night. A layout regression is found there, after
+the merge, and repaired forward. The Batch Gate's browser smoke (log in,
+start a match, one move, the Bot answers) is the only browser check a merge
+waits on, and it runs on the batch, not in a session.
 
 **`bun run check:ui` is a tool, run by hand** when you want to SEE a change
 (`--surface=<ids>` for the ones you touched): own Vite + headless Chrome,

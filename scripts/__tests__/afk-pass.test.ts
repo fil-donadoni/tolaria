@@ -194,12 +194,12 @@ describe("afk-pass outcome", () => {
         labels: ["ready-to-land"],
     };
 
-    it("a PR waiting on the ui-owed batch walk is a hand-off (issue #9122)", () => {
+    it("a leftover `ui-owed` label is no hand-off: the UI batch is gone (issue #12435)", () => {
         expect(
             passOutcome(
                 facts({ pr: { ...ready, labels: ["ui-owed"] }, exitCode: 0 })
             )
-        ).toBe("handed-off");
+        ).not.toBe("handed-off");
     });
 
     it("a PR in the queue is a hand-off, whatever else happened", () => {

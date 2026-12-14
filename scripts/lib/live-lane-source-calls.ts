@@ -1,13 +1,10 @@
-// A test that asserts what the lane classifier PLANS, or what a receipt
-// DECISION is, must not pay the whole-tree import-graph walk (issue #7884):
+// A test that asserts what the lane classifier PLANS must not pay the whole-tree import-graph walk (issue #7884):
 // ~2 s standalone, ~40x that in batch health under CPU contention. This finds
 // the calls that fall back to the live defaults.
 //
 //   classifyLane(...)            needs its first seven parameters (related,
 //                                overrides, botReach, scanGuards, sentinels
 //                                are the walkers) — or `inertClassifyLane`.
-//   skinReceiptInvalidForDiff()  needs `scopeOf` (the fourth argument).
-//   landingDiffScope()           IS the walk: always a live-walk test.
 //
 // A live-walk test says so: `live-walk: <reason>` in a comment on the call's
 // line or in the 8 lines above it, or `live-walk-file: <reason>` anywhere in
@@ -21,12 +18,9 @@ export interface LiveCall {
 /** Parameters that must be present, per callee. */
 const REQUIRED_ARGS: Readonly<Record<string, number>> = {
     classifyLane: 7,
-    skinReceiptInvalidForDiff: 4,
-    landingDiffScope: Number.POSITIVE_INFINITY,
 };
 
-const CALL =
-    /(?<![\w$.])(classifyLane|skinReceiptInvalidForDiff|landingDiffScope)\(/g;
+const CALL = /(?<![\w$.])(classifyLane)\(/g;
 const MARKER_WINDOW = 8;
 
 /** Top-level argument count of the call whose `(` is at `open`. */

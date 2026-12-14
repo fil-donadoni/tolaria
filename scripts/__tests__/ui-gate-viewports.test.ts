@@ -11,7 +11,6 @@ import {
     zeroReadings,
     type SurfaceWalk,
 } from "../ui-gate/receipt";
-import { landableVerdictBlock } from "../ui-gate/verify-receipt";
 import { SURFACES } from "../ui-gate/surfaces";
 
 /**
@@ -171,22 +170,6 @@ describe("evaluateRun owes a cardsOnly viewport only to a surface that draws car
             unwalked: [],
         });
         expect(ev.failures).toEqual(["game-board @ 1440x900x1: not measured"]);
-    });
-
-    it("the re-derived landable block owes the same rows (verify-receipt)", () => {
-        const lines = landableVerdictBlock(
-            ["game-board", "settings"],
-            {
-                surfaceIds: ["game-board", "settings"],
-                viewportIds,
-                viewportsOf,
-                unwalked: [],
-                assertsBySurface: {},
-            },
-            null
-        );
-        expect(lines.filter((l) => l.startsWith("PASS"))).toHaveLength(3);
-        expect(lines.some((l) => /settings\s+1440x900x1/.test(l))).toBe(false);
     });
 
     it("a --viewport= subset is DIAGNOSTIC whatever its surfaces", () => {

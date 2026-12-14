@@ -14,10 +14,12 @@ changes who regenerates derived state in [ADR 0157][adr-0157].
 PRs on hosted runners, the RED hold off, the slimmed hand-off and
 `/next-ticket`. The old workflows are switched off, not deleted, for a week
 (issue #12440). **What still follows as tickets:** release as a deploy (§ 4,
-issue #12434), the nightly UI walk (§ 6, issue #12435), the guard table
+issue #12434), the guard table
 (issue #12436), the repairs-only threshold (issue #12437), formatting out of
 the gates (issue #12438), the Bot's scheduled work (issue #12439). Until each
-lands, the tool it replaces keeps running as it was.
+lands, the tool it replaces keeps running as it was. **Landed since:** the
+nightly UI walk (§ 6, issue #12435, `ui-nightly.yml`), which deleted the
+scoper, `ui-batch.yml` and the receipt parser outright.
 
 ## Context
 

@@ -52,6 +52,18 @@ export const HEALTH_BAND: BoardPriority = "P0";
 /** The full-suite Bot-against-Bot smoke's step (ADR 0191 §3). */
 export const BOT_SMOKE_STEP = "smoke:tier1";
 
+/** The nightly UI walk's step (ADR 0191 §6, issue #12435): its families are
+ *  surface families (`lib/ui-nightly.ts`), filed through this same filer by
+ *  `bun run ui:nightly-report`, never by `health:report`. */
+export const UI_WALK_STEP = "check:ui";
+
+/** Who files a family's issue, and the command that keeps it. */
+function filerOf(step: string): { who: string; command: string } {
+    return step === UI_WALK_STEP
+        ? { who: "The nightly UI walk", command: "ui:nightly-report" }
+        : { who: "Scheduled Health", command: "health:report" };
+}
+
 /** A red that is already tracked elsewhere and must not count, nor be filed,
  *  while its issue stays open (PRD issue #12421 § Further Notes). */
 export interface KnownRed {
@@ -401,6 +413,7 @@ const BOT_PATTERNS = BOT_GLOBS.map(globToRegExp);
 /** The `area:*` a family is stamped with, read from what fails. */
 export function familyArea(f: Pick<FailureFamily, "step" | "group">): string {
     if (f.step === BOT_SMOKE_STEP) return "area:game-bot";
+    if (f.step === UI_WALK_STEP) return "area:ui-ux";
     const path = f.group;
     if (/(?:^|\/)limited\//.test(path)) return "area:limited-bot";
     if (
@@ -497,6 +510,8 @@ function familyLabel(f: FailureFamily): string {
 }
 
 export function issueTitle(f: FailureFamily): string {
+    if (f.step === UI_WALK_STEP)
+        return `UI walk red: ${f.group}: ${f.tests.length} cell${f.tests.length === 1 ? "" : "s"}`;
     const what =
         f.tests.length === 0
             ? `${f.step} fails`
@@ -504,6 +519,11 @@ export function issueTitle(f: FailureFamily): string {
               ? `${f.step}: ${f.tests.length} red`
               : `${f.group.split("/").pop()}: ${f.tests.length} red`;
     return `Health red: ${what}`;
+}
+
+/** The surfaces a UI family's cells name (`<surface> @ <viewport>…`). */
+function uiSurfacesOf(tests: readonly string[]): string[] {
+    return [...new Set(tests.map((t) => t.split(" @ ")[0]))].sort();
 }
 
 function testList(tests: readonly string[]): string {
@@ -528,7 +548,7 @@ export function issueBody(f: FailureFamily, ctx: RunContext): string {
         marker,
         "## What is red",
         "",
-        `Scheduled Health found this red on \`${short(ctx.sha)}\` (${ctx.at}): ${familyLabel(f)}.`,
+        `${filerOf(f.step).who} found this red on \`${short(ctx.sha)}\` (${ctx.at}): ${familyLabel(f)}.`,
         "",
         `- **step:** \`${f.step}\``,
         `- **fingerprint:** \`${f.fingerprint}\``,
@@ -541,7 +561,9 @@ export function issueBody(f: FailureFamily, ctx: RunContext): string {
     const foot = [
         "## What to do",
         "",
-        "Repair forward: make the family pass on the base branch. No revert, no bisect (ADR 0191 §3) — read the commit range above for the cause. `bun run health:report` (issue #12428) comments here while the family stays red and closes this issue when a run sees it green.",
+        f.step === UI_WALK_STEP
+            ? `Repair forward: make every cell above pass on the base branch (ADR 0191 §6). \`bun run check:ui --surface=${uiSurfacesOf(f.tests).join(",")}\` walks them by hand. \`bun run ui:nightly-report\` (issue #12435) comments here while the family stays red and closes this issue when a night walks it green.`
+            : "Repair forward: make the family pass on the base branch. No revert, no bisect (ADR 0191 §3) — read the commit range above for the cause. `bun run health:report` (issue #12428) comments here while the family stays red and closes this issue when a run sees it green.",
         "",
         ...(files.length > 0 ? ["## Target files", "", ...files, ""] : []),
     ].join("\n");
@@ -703,7 +725,7 @@ export function planHealthReport(input: {
         actions.push({
             kind: "close",
             issue: issue.number,
-            comment: `**green again** on \`${short(ctx.sha)}\` (${ctx.at}): no test of this family failed at \`${issue.marker.step}\`. Closed by \`bun run health:report\`.`,
+            comment: `**green again** on \`${short(ctx.sha)}\` (${ctx.at}): no test of this family failed at \`${issue.marker.step}\`. Closed by \`bun run ${filerOf(issue.marker.step).command}\`.`,
         });
     }
     const oldest = [...since].sort((a, b) => a.at.localeCompare(b.at))[0];

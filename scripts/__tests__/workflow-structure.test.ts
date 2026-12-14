@@ -92,6 +92,7 @@ describe("the pipeline runs on GitHub-hosted runners (ADR 0191 §2, issue #12433
     it.each([
         [".github/workflows/gate.yml", "engine-smoke"],
         [".github/workflows/scheduled-health.yml", "refit"],
+        [".github/workflows/ui-nightly.yml", "walk"],
         [".github/workflows/pr-refresh.yml", "refresh"],
         [".github/workflows/post-merge.yml", "housekeeping"],
     ])("refuses %s (job %s) on one of the owner's machines", (path, job) => {
@@ -934,7 +935,6 @@ describe("workflow structure guard", () => {
             ".github/workflows/queue-lane.yml#queue-lane",
             ".github/workflows/health.yml#gate",
             ".github/workflows/release.yml#release",
-            ".github/workflows/ui-batch.yml#collect",
         ]);
         const onLane = (runsOn: string) =>
             edit(SELF_HOSTED, "runs-on: [self-hosted, maint]", runsOn);

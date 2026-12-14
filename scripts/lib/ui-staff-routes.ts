@@ -6,8 +6,7 @@
  * under the same layout from a top-level route module. The layout module
  * itself frames the design-system page too, so it is not staff-only.
  *
- * Its own module so both the scope (`ui-scope.ts`) and the router-edit rules
- * (`ui-route-registration-edits.ts`, which `ui-scope.ts` imports) read it.
+ * Read by the UI census (`ui-census.ts`), which exempts staff-only routes.
  */
 export function isStaffOnlyRouteEntry(path: string): boolean {
     return (
@@ -15,4 +14,13 @@ export function isStaffOnlyRouteEntry(path: string): boolean {
             path
         ) || path === "src/routes/draft-lab.route.tsx"
     );
+}
+
+/** The module that mounts every route. A surface entry must be one of its
+ *  imports (`ui-gate-surface-entries.test.ts`). */
+export const ROUTER_MODULE = "src/router.tsx";
+
+/** `src/routes/**\/*.route.tsx` — the naming the router's route modules carry. */
+export function isRouteModulePath(path: string): boolean {
+    return /^src\/routes\/(?:[^/]+\/)*[^/]+\.route\.tsx$/.test(path);
 }

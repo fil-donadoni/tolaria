@@ -60,8 +60,7 @@ export type ClaimFacts = {
     /**
      * Where that PR stands after its pass (issue #5469, `landQueueState`):
      * `ready` = labelled `ready-to-land` (the session handed off, the queue
-     * lands it), `ui-owed` = handed to the UI batch walk (issue #12064),
-     * `failed` = labelled `land-failed` (a repair pick), `null` = none of
+     * lands it), `failed` = labelled `land-failed` (a repair pick), `null` = none of
      * these, or no open PR. Optional so every caller that predates the
      * runner keeps its verdicts.
      */
@@ -204,17 +203,13 @@ export function classifyClaim(
 ): ClaimVerdict {
     const run = facts.run ?? "none";
     // Handed off (issue #5469): the session ended at push + `ready-to-land`
-    // or `ui-owed` (issue #12064) BY DESIGN, so a dead owner here is the
-    // normal shape, not a corpse. Not `stranded` (nothing to resume — the
-    // queue or the UI batch has it), not `orphan` (the label must stand
-    // until the merge).
+    // BY DESIGN, so a dead owner here is the normal shape, not a corpse. Not
+    // `stranded` (nothing to resume — the queue has it), not `orphan` (the
+    // label must stand until the merge).
     if (facts.hasOpenPr && isHandedOff(facts.landQueue)) {
         return {
             state: "pr-open",
-            reason:
-                facts.landQueue === "ui-owed"
-                    ? "PR waiting for the UI batch walk (`ui-owed`) — holds no slot; the claim is released at merge"
-                    : "PR queued for the merge queue (`ready-to-land`) — holds no slot; the claim is released at merge",
+            reason: "PR queued for the merge queue (`ready-to-land`) — holds no slot; the claim is released at merge",
         };
     }
     // The pipeline's own pass is at work: nothing else needs reading.
