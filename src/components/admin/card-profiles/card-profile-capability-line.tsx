@@ -37,7 +37,7 @@ export default function CardProfileCapabilityLine({
     offers,
     needs,
 }: CardProfileCapabilityLineProps) {
-    const derived = row.bound !== undefined;
+    const derived = row.bound !== null;
     const [providesText, requiresText] = descriptionHalves(
         row.description,
         "PROVIDES:",

@@ -11,7 +11,8 @@
 // constant is metadata ABOUT the scorer (when did picking behaviour last
 // change), not part of the scoring model itself, so it can be bumped by
 // whoever changes `botDrafter.ts`/`cardProfiles.ts`/the Capability registry
-// (`convex/cards/capabilityRegistry.ts`) without editing those files' own diffs — and the Draft Lab replay surface
+// (`convex/cards/capabilityRegistry.ts`) without editing those files' own
+// diffs — and the Draft Lab replay surface
 // (`src/lib/limited/draftReplayEngine.ts`) imports it too, to show "drafted
 // under vN, current is vM" beside the historical-vs-recomputed diff.
 // v2 (issue #8890, ADR 0167): Card Capabilities are scope-free, so a

@@ -339,7 +339,7 @@ describe("CardProfilesPage (issue #1614)", () => {
             const provides = screen.queryByLabelText(
                 `Provides ${row.id} for Griselbrand`
             );
-            if (row.bound === undefined) {
+            if (row.bound === null) {
                 expect(provides, row.id).toBeTruthy();
             } else {
                 expect(provides, row.id).toBeNull();
