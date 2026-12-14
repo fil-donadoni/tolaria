@@ -333,10 +333,10 @@ export const squeesRevenge = defineCard(() => ({
 // 1 life." (CR 603.2 damage trigger, CR 700.2b modal triggered ability, CR
 // 119.3 life change for every player via `forEach { set: "players" }`.)
 //
-// Built by hand rather than through `damageDealtTrigger`: the factory has no
-// `modes` member, and the mode is announced as the ability goes on the stack
-// (CR 700.2b), not chosen at resolution. Any damage — combat or not, to any
-// recipient — fires it, so `matches` gates on the source alone.
+// A `damage-dealt` head carrying `modes`: the mode is announced as the
+// ability goes on the stack (CR 700.2b), not chosen at resolution. Any damage
+// — combat or not, to any recipient — fires it, so the head names the source
+// alone.
 // compiler-gap: Whenever this creature deals damage, choose one — • Each player loses 1 life. • Each player gains 1 life. (#8334)
 export const putridWarrior = defineCard(() => ({
     id: "17fce298-3338-4f41-8156-ab6322951a76", // APC 117
@@ -349,15 +349,13 @@ export const putridWarrior = defineCard(() => ({
     subtypes: ["Zombie", "Soldier", "Warrior"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "putrid-warrior-damage",
             oracleText:
                 "Whenever this creature deals damage, choose one — • Each player loses 1 life. • Each player gains 1 life.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id,
+            head: { kind: "damage-dealt", source: "self", recipient: "any" },
+            effects: [],
             modes: [
                 {
                     id: "each-player-loses-1",

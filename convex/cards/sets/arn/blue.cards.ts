@@ -7,8 +7,6 @@
 // cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { sacrificeSelfWhen } from "../../abilities/triggers/sacrificeSelfWhenTrigger";
 
 export const serendibDjinn = defineCard(() => ({
     id: "0458b733-d689-4cb5-8970-3b675c67fc4d",
@@ -22,29 +20,29 @@ export const serendibDjinn = defineCard(() => ({
     power: 5,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "serendib-djinn-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice a land. If you sacrifice an Island this way, Serendib Djinn deals 3 damage to you.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): "if you sacrifice an Island this way,
             // deal 3" needs an `if` predicate on the sacrificed permanent's
             // subtype (no subtype/binding predicate form), and the sacrifice
             // targets a chosen land — expressible — but the conditional-damage
             // clause is not. Stays resolve().
-            resolve: (ctx, _event, scopedPlayerId) => {
-                const lands = ctx.getBattlefieldIds(scopedPlayerId, {
+            // "Your" upkeep: the upkeep player is the controller.
+            resolve: (ctx) => {
+                const lands = ctx.getBattlefieldIds(ctx.controller, {
                     types: "Land",
                 });
                 if (lands.length === 0) return;
                 const picks = ctx.requestChoice({
-                    playerId: scopedPlayerId,
+                    playerId: ctx.controller,
                     choiceId: `serendib-djinn-${ctx.sourceInstanceId}`,
                     kind: "sacrifice-permanents",
                     zone: "battlefield",
-                    zoneOwnerId: scopedPlayerId,
+                    zoneOwnerId: ctx.controller,
                     filter: { types: "Land" },
                     count: 1,
                     prompt: "Serendib Djinn: choose a land to sacrifice.",
@@ -58,22 +56,22 @@ export const serendibDjinn = defineCard(() => ({
                 );
                 ctx.sacrifice(sacrificedId);
                 if (wasIsland) {
-                    ctx.dealDamage({ type: "player", id: scopedPlayerId }, 3);
+                    ctx.dealDamage({ type: "player", id: ctx.controller }, 3);
                 }
             },
-        }),
-        sacrificeSelfWhen({
+        },
+        {
             id: "serendib-djinn-no-lands",
             oracleText: "When you control no lands, sacrifice Serendib Djinn.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.types.includes("Land")
-                );
+            // CR 603.8 — a state trigger: the condition IS the trigger.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { types: "Land" },
+                atMost: 0,
             },
-        }),
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        },
     ],
 }));
 
@@ -98,19 +96,19 @@ export const dandan = defineCard(() => ({
                 defenderBattlefield.some((c) => c.subtypes.includes("Island")),
         },
     ],
-    triggeredAbilities: [
-        sacrificeSelfWhen({
+    triggerDescriptors: [
+        {
             id: "dandan-no-islands",
             oracleText: "When you control no Islands, sacrifice Dandân.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — a state trigger: the condition IS the trigger.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
-        }),
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        },
     ],
 }));
 
@@ -139,16 +137,15 @@ export const islandFishJasconius = defineCard(() => ({
                 defenderBattlefield.some((c) => c.subtypes.includes("Island")),
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "island-fish-untap-option",
             oracleText:
                 "At the beginning of your upkeep, you may pay {U}{U}{U}. If you do, untap Island Fish Jasconius.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // Migrated resolve()→effects[] (ADR 0045, #842): may pay {U}{U}{U};
             // if paid, untap the source (CR 117.3a, 701.26b). A `your`-scoped
-            // phaseTrigger so the scoped player == controller.
+            // phase head so the upkeep player == controller.
             effects: [
                 {
                     op: "mayPay",
@@ -169,20 +166,20 @@ export const islandFishJasconius = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        sacrificeSelfWhen({
+        },
+        {
             id: "island-fish-no-islands",
             oracleText:
                 "When you control no Islands, sacrifice Island Fish Jasconius.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — a state trigger: the condition IS the trigger.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
-        }),
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        },
     ],
 }));
 
@@ -243,19 +240,22 @@ export const unstableMutation = defineCard(() => ({
             toughness: 3,
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "unstable-mutation-decay",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, put a -1/-1 counter on that creature.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            // NOT DSL-migratable (ADR 0045): the counter target is the ENCHANTED
-            // creature (`getAttachedToId`), and no `EffectObjectSelector`
-            // names an Aura's attached object (only announced slots, `$source`,
-            // `$each`). The phaseTrigger `effects[]` site is also restricted to
-            // `scope: "your"`; this is `host-controller`. Stays resolve() until
-            // an attached-object selector exists.
+            // CR 603.2 + CR 303.4b — the upkeep of the HOST's controller.
+            head: {
+                kind: "phase",
+                phase: "UPKEEP",
+                scope: "host-controller",
+            },
+            // protocol card: the counter target is the ENCHANTED creature
+            // (`getAttachedToId`), and no `EffectObjectSelector` names an
+            // Aura's attached object (only announced slots, `$source`,
+            // `$each`), so the body stays an imperative `resolve` (ADR 0182
+            // §4).
             resolve: (ctx) => {
                 const hostId = ctx.getAttachedToId();
                 if (hostId) {
@@ -266,7 +266,7 @@ export const unstableMutation = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -349,28 +349,25 @@ export const merchantShip = defineCard(() => ({
                 defenderBattlefield.some((c) => c.subtypes.includes("Island")),
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "merchant-ship-unblocked-life",
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you gain 2 life.",
-            event: "ATTACKER_UNBLOCKED",
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerId === self.id,
+            head: { kind: "attacks-unblocked" },
             effects: [{ op: "gainLife", player: "controller", amount: 2 }],
         },
-        sacrificeSelfWhen({
+        {
             id: "merchant-ship-no-islands",
             oracleText: "When you control no Islands, sacrifice this creature.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return !controller?.battlefield.some((c) =>
-                    c.subtypes.includes("Island")
-                );
+            // CR 603.8 — a state trigger: the condition IS the trigger.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
             },
-        }),
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        },
     ],
 }));

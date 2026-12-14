@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 
 // The Flagbearer cycle (issue #3805). All three cards print the SAME
@@ -211,21 +210,23 @@ export const hauntedAngel = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "haunted-angel-exile-tokens",
             oracleText:
                 "When this creature dies, exile it and each other player creates a 3/3 black Angel creature token with flying.",
-            scope: "self",
-            resolve: (ctx, _event, deadCreature) => {
+            head: { kind: "died", scope: "self" },
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
+                const deadControllerId = event.creatureControllerId;
                 ctx.moveCardById(
-                    deadCreature.controllerId,
-                    deadCreature.id,
+                    deadControllerId,
+                    event.creatureInstanceId,
                     "graveyard",
                     "exile"
                 );
                 ctx.forEachPlayer((playerId) => {
-                    if (playerId === deadCreature.controllerId) return;
+                    if (playerId === deadControllerId) return;
                     ctx.createToken(
                         {
                             name: "Angel",
@@ -260,7 +261,7 @@ export const hauntedAngel = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 

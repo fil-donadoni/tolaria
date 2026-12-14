@@ -8,9 +8,6 @@
 
 import type { TargetSelection } from "../../types";
 import { defineCard, DAMAGEABLE_PERMANENT_TYPES } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 export const hasranOgress = defineCard(() => ({
     id: "9f310cf5-0985-4826-9779-19a713089d6d",
@@ -65,21 +62,22 @@ export const elHajjaj = defineCard(() => ({
     subtypes: ["Human", "Wizard"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "el-hajjaj-lifegain",
             oracleText:
                 "Whenever El-Hajjâj deals damage, you gain that much life.",
-            source: "self",
-            // NOT DSL-migratable (ADR 0045): the gained amount is event.amount
-            // (the damage just dealt), a runtime value with no EffectValue
-            // construct (literal / ref / count only); damageDealtTrigger also has
-            // no effects[] passthrough. Planned-migratable pending a
-            // triggering-event value ref.
+            // CR 120.3 — any damage, to any recipient.
+            head: { kind: "damage-dealt", source: "self", recipient: "any" },
+            // protocol card: the gained amount is the damage just dealt, a
+            // runtime value with no EffectValue construct (literal / ref /
+            // count only), so the body stays an imperative `resolve` (ADR
+            // 0182 §4).
             resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
                 ctx.gainLife(ctx.controller, event.amount);
             },
-        }),
+        },
     ],
 }));
 
@@ -94,19 +92,17 @@ export const khabalGhoul = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "khabal-ghoul-end-step",
             oracleText:
                 "At the beginning of each end step, put a +1/+1 counter on Khabál Ghoul for each creature that died this turn.",
-            phase: "END_STEP",
-            scope: "each",
-            // NOT DSL-migratable (ADR 0045): planned-migratable, blocked on a
-            // value construct. The counter count is "for each creature that
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
+            // protocol card: the counter count is "for each creature that
             // died this turn" (`getDeathsThisTurn`), a running game tally the
             // `count` grammar (battlefield/graveyard card sets only) cannot
-            // express. Stays resolve() until a deaths-this-turn value member
-            // exists.
+            // express, so the body stays an imperative `resolve` (ADR 0182
+            // §4).
             resolve: (ctx) => {
                 const deaths = ctx.getDeathsThisTurn();
                 if (deaths > 0) {
@@ -117,15 +113,15 @@ export const khabalGhoul = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
 // Erg Raiders — end-step self-damage unless it attacked, with a
 // "came under your control this turn" exemption (CR 603.4 intervening-if for
 // the attack clause + CR 603.2 trigger gate for the control-change clause).
-// Reuses the existing `phaseTrigger` factory (END_STEP, scope "your") and the
-// `dealDamage` primitive (cf. Juzám Djinn upkeep self-damage). The exemption
+// A `phase` head (END_STEP, scope "your") and the `dealDamage` primitive
+// (cf. Juzám Djinn upkeep self-damage). The exemption
 // reads `self.isSummoningSick`: that flag is set when a creature enters or
 // changes controller and is cleared at its controller's untap step, so it is
 // true for exactly the turn the creature came under your control.
@@ -140,23 +136,24 @@ export const ergRaiders = defineCard(() => ({
     subtypes: ["Human", "Warrior"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "erg-raiders-end-step",
             oracleText:
                 "At the beginning of your end step, if Erg Raiders didn't attack this turn, Erg Raiders deals 2 damage to you. This ability doesn't trigger if Erg Raiders came under your control this turn.",
-            phase: "END_STEP",
-            scope: "your",
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
             // CR 603.2 — the ability does not even trigger the turn Erg
-            // Raiders came under your control (summoning-sick this turn).
-            condition: (_event, self) => self.isSummoningSick !== true,
+            // Raiders came under your control (summoning-sick this turn): a
+            // firing test, so a declared narrowing predicate (ADR 0182 §4).
+            // compiler-gap: This ability doesn't trigger if Erg Raiders came under your control this turn. (#12781)
+            narrow: (_event, self) => self.isSummoningSick !== true,
             // CR 603.4 intervening-if — "if it didn't attack this turn".
-            // Re-checked at resolve; `hasAttackedThisTurn` persists to CLEANUP.
-            interveningIf: (_event, self) => self.hasAttackedThisTurn !== true,
+            // `hasAttackedThisTurn` persists to CLEANUP.
+            condition: { kind: "self-did-not-attack-this-turn" },
             effects: [
                 { op: "dealDamage", amount: 2, to: { player: "controller" } },
             ],
-        }),
+        },
     ],
 }));
 
@@ -224,17 +221,21 @@ export const oubliette = defineCard(() => ({
         "When this enchantment enters, target creature phases out until this enchantment leaves the battlefield. Tap that creature as it phases in this way. (Auras and Equipment phase out with it. While permanents are phased out, they're treated as though they don't exist.)",
     manaCost: { X: 1, B: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "oubliette-phase-out",
             oracleText:
                 "When this enchantment enters, target creature phases out until this enchantment leaves the battlefield. Tap that creature as it phases in this way.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d — "target creature" chosen when the trigger goes on the
             // stack (subject to hexproof / protection / ward), not a
             // resolution-time choice. The engine locks the target via
             // `raiseTriggerTargetSelection`; resolve reads `ctx.targets[0]`.
             targetRequirement: { type: "Creature", count: 1 },
+            // protocol card: the creature phases back in when this
+            // enchantment leaves, tapped — a source-bound return the
+            // `phaseOut` Op carries no field for — so the body stays an
+            // imperative `resolve` (ADR 0182 §4).
             resolve: (ctx) => {
                 const target = ctx.targets[0];
                 if (target?.type !== "permanent") return; // CR 608.2b — target left
@@ -246,7 +247,7 @@ export const oubliette = defineCard(() => ({
                     onPhaseIn: { tap: true },
                 });
             },
-        }),
+        },
     ],
 }));
 
