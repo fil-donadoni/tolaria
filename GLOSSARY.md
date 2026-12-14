@@ -1338,7 +1338,7 @@ The step between two **Games** of a **Match** where a **Player** may exchange ca
 _Avoid_: Swapping, boarding, side-in/side-out
 
 **Sideboarding Plan**:
-For the **Bot**'s **Deck** against one recognised opponent **Deck**: the cards that leave the **Maindeck** and the cards that enter from the **Sideboard**, in equal counts. Data, kept in the private **Playbook** repository and approved by the owner before the Playbook service serves it; never in this repository (`convex/gre/ai/playbook/sideboardingPlan.ts` holds only its contract and validation). No plan for the pair, or a plan the **Deck** no longer fits: the **Maindeck** stays.
+For the **Bot**'s **Deck** against one recognised opponent **Deck**: the cards that leave the **Maindeck** and the cards that enter from the **Sideboard**, in equal counts. Rejected by the owner on 2026-12-14 (issue #12028): a plan fixed to one pair of lists breaks when either list changes and teaches the **Bot** nothing about a deck it has not seen. No plan is written; the machinery that would serve one stays dormant, so the **Maindeck** always stays, until **Sideboarding** is redesigned as a choice the **Bot** reads from concepts and labelled data.
 _Avoid_: Sideboard guide, matchup swaps
 
 **Companion**:
