@@ -26,12 +26,12 @@ export const serendibDjinn = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, sacrifice a land. If you sacrifice an Island this way, Serendib Djinn deals 3 damage to you.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // NOT DSL-migratable (ADR 0045): "if you sacrifice an Island this way,
-            // deal 3" needs an `if` predicate on the sacrificed permanent's
-            // subtype (no subtype/binding predicate form), and the sacrifice
-            // targets a chosen land — expressible — but the conditional-damage
-            // clause is not. Stays resolve().
-            // "Your" upkeep: the upkeep player is the controller.
+            // protocol card: "if you sacrifice an Island this way, deal 3"
+            // needs an `if` predicate on the sacrificed permanent's subtype
+            // (no subtype/binding predicate form); the sacrifice of a chosen
+            // land is expressible, the conditional-damage clause is not, so
+            // the body stays an imperative `resolve` (ADR 0182 §4). "Your"
+            // upkeep: the upkeep player is the controller.
             resolve: (ctx) => {
                 const lands = ctx.getBattlefieldIds(ctx.controller, {
                     types: "Land",

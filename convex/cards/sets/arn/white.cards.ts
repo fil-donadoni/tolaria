@@ -277,7 +277,11 @@ export const jihad = defineCard(() => ({
                 jihadStateHolds(self, state),
             // protocol card: the CR 603.8 state is re-read as the ability
             // resolves (a headless descriptor carries no closure condition to
-            // re-check), off the stored colour and the live battlefield.
+            // re-check), off the stored colour and the live battlefield. The
+            // firing test reads each permanent's colour off its mana cost
+            // (the trigger view has no layered colour); this re-check reads
+            // the live colour, so a colour-changing effect can make the two
+            // disagree — closed by issue #12782's state head, which reads one.
             resolve: (ctx) => {
                 const color = ctx.getChosenModeId() as Color | undefined;
                 if (!color) return;
