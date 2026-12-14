@@ -83,7 +83,8 @@ function Panel({
     overlay = false,
     className,
     children,
-}: {
+    ...props
+}: Omit<React.ComponentProps<"div">, "children"> & {
     size?: PanelSize;
     tone?: PanelTone;
     /** Explicit rung for this Panel and its subtree — an override. Omitted
@@ -106,6 +107,7 @@ function Panel({
     if (overlay)
         return (
             <div
+                {...props}
                 data-slot="panel-frame"
                 aria-hidden
                 className={cn(
@@ -119,6 +121,7 @@ function Panel({
     return (
         <div
             data-slot="panel"
+            {...props}
             {...(density ? { "data-density": density } : {})}
             className={cn(
                 "panel-physical relative rounded-[var(--panel-radius)] border p-[var(--panel-pad)] text-text select-none",

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type { Id } from "@convex/_generated/dataModel";
 import { useNavigate } from "@tanstack/react-router";
 import type {
@@ -14,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "~/lib/utils";
 import LimitedHubArt from "./limited-hub-art";
+import { Panel } from "@/components/ui/panel";
 
 /** One of the viewer's in-progress events: Feature Card art, name, phase and
  *  exactly ONE primary action for that phase (PRD #5383). The CTA is disabled
@@ -50,20 +52,20 @@ export default function LimitedHubEventTile({
     };
 
     return (
-        <article
+        <Panel
+            tone="accent"
+            density="compact"
             data-limited-event-label={event.label}
             data-hub-tile="event"
             data-hub-phase={phase}
             className={cn(
-                "relative isolate flex flex-col justify-between overflow-hidden rounded-panel border border-accent/50 bg-surface p-4 shadow-resting",
+                "isolate flex flex-col justify-between overflow-hidden",
                 className
             )}
         >
             <LimitedHubArt source={packSourceForEvent(event, sources)} />
             <div className="flex items-start justify-between gap-2">
-                <span className="rounded-sm border border-accent/40 bg-surface/70 px-1.5 py-0.5 type-label font-semibold text-accent">
-                    {LIMITED_HUB_CHIP_LABEL[phase]}
-                </span>
+                <Badge>{LIMITED_HUB_CHIP_LABEL[phase]}</Badge>
                 <span className="type-label font-semibold text-parchment/80">
                     {event.gamesFormat === "bo1" ? "Bo1" : "Bo3"}
                 </span>
@@ -98,6 +100,6 @@ export default function LimitedHubEventTile({
                     </Button>
                 </div>
             </div>
-        </article>
+        </Panel>
     );
 }
