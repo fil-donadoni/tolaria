@@ -3,8 +3,10 @@
 // corpus AND every field either closure read is one the corpus varies.
 
 import { describe, expect, it } from "vitest";
+import { blockTrigger } from "../../convex/cards/abilities/triggers/blockTrigger";
 import { diedTrigger } from "../../convex/cards/abilities/triggers/diedTrigger";
 import { enteredTrigger } from "../../convex/cards/abilities/triggers/enteredTrigger";
+import { tappedTrigger } from "../../convex/cards/abilities/triggers/tappedTrigger";
 import { getAllCards } from "../../convex/cards/catalogue";
 import type {
     GameEvent,
@@ -69,6 +71,45 @@ describe("the read-set check (ADR 0182 §6)", () => {
         expect(result.disagreements).toEqual([]);
         expect(result.unvariedReads).toContain("self.faceDownBy");
         expect(result.equivalent).toBe(false);
+    });
+});
+
+/** A raw closure literal lifted off `built`, with the batch flag beside it
+ *  as a hand-written card writes it. */
+function rawBatched(built: TriggeredAbility): TriggeredAbility {
+    return {
+        ...BODY,
+        event: built.event,
+        matches: built.matches,
+        oncePerEventBatch: true,
+    };
+}
+
+describe("a closure's oncePerEventBatch (CR 603.2c)", () => {
+    it("is derived by the head: the inferred head carries it and proves", () => {
+        const old = rawBatched(
+            blockTrigger({ ...BODY, side: "either", perPair: true })
+        );
+        const set = inferredCandidates(old);
+        if (!set.ok) throw new Error(set.refusal.detail);
+        const head = {
+            kind: "blocks-or-becomes-blocked",
+            perPair: true,
+            oncePerEventBatch: true,
+        };
+        expect(set.candidates.map((c) => c.head)).toContainEqual(head);
+        const candidate = set.candidates.find(
+            (c) => JSON.stringify(c.head) === JSON.stringify(head)
+        )!;
+        expect(proveCandidate(old, candidate).equivalent).toBe(true);
+    });
+
+    it("refuses a closure whose answering head cannot say it", () => {
+        const old = rawBatched(tappedTrigger({ ...BODY, scope: "opponents" }));
+        const set = inferredCandidates(old);
+        expect(set.ok ? "" : set.refusal.item).toBe(
+            "head tapped oncePerEventBatch"
+        );
     });
 });
 
