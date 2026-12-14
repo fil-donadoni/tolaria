@@ -1002,7 +1002,7 @@ export const tsunami = defineCard(() => ({
 
 // Wanderlust — "Enchant creature. At the beginning of the upkeep of
 // enchanted creature's controller, this Aura deals 1 damage to that
-// player." (CR 303.4 aura, CR 603.6a phase trigger keyed on the host's
+// player." (CR 303.4 aura, CR 603.2b phase trigger keyed on the host's
 // controller, CR 120.3 source = this Aura instance.) The damage source is
 // the Aura itself, so death triggers on the Aura key from its
 // `sourceInstanceId`, not from the host's controller.
@@ -1021,20 +1021,16 @@ export const wanderlust = defineCard(() => ({
             id: "wanderlust-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, this Aura deals 1 damage to that player.",
-            // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
-            // CURRENT controller, read at RESOLVE time: `$host` is the implicit
-            // attachment-host snapshot every ability-site script gets
-            // (issue #1341), bound by `runEffectScript` on its FRESH entry from
-            // the live `ctx.getAttachedToId()` link, which is the moment CR 608.2
-            // fixes the ability's subject. `.controller` reads that snapshot's
-            // controller slot, so a control change between the trigger firing
-            // and its resolution is honoured and a later one is not.
+            // CR 603.2b — "that player" is the player whose upkeep began: the
+            // host-controller head fires only on the enchanted creature's
+            // controller's upkeep, so the event's active player IS that
+            // player, fixed when the ability triggers.
             head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             effects: [
                 {
                     op: "dealDamage",
                     amount: 1,
-                    to: { player: { ref: "$host.controller" } },
+                    to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
         },

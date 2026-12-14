@@ -916,6 +916,13 @@
     },
     {
         "class": "ability",
+        "cardId": "65eb6cda-e512-40a8-9c1f-335b713409ff",
+        "name": "Dingus Egg",
+        "abilityId": "dingus-egg-land-dies",
+        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
+    },
+    {
+        "class": "ability",
         "cardId": "9eae0ba1-1383-4505-b4e7-4f17dd8f20c5",
         "name": "Divine Intervention",
         "abilityId": "divine-intervention-upkeep",

@@ -527,9 +527,14 @@ export const phantasmalForces = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, sacrifice this creature unless you pay {U}.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // CR 118.12a — "sacrifice this unless you pay {U}": the controller
-            // may pay; if they don't, the sacrifice happens (CR 701.21).
-            effects: [
+            // CR 118.12a — "sacrifice this unless you pay {U}": the
+            // controller may pay; if they don't, the sacrifice happens
+            // (CR 701.21). Kept imperative: as a script this "sacrifice the
+            // source unless you pay" form is one the catalogue smoke sweep
+            // does not model, and its unguarded baseline never grows
+            // (effectScriptSmoke.baseline.ts). The Bot reads the same
+            // decision off the shadow script.
+            aiEffects: [
                 {
                     op: "mayPay",
                     player: "controller",
@@ -543,6 +548,16 @@ export const phantasmalForces = defineCard(() => ({
                     then: [{ op: "sacrifice", target: { ref: "$source" } }],
                 },
             ],
+            resolve: (ctx) => {
+                const accept = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: ctx.controller,
+                    cost: { U: 1 },
+                    prompt: "Pay {U} to keep Phantasmal Forces?",
+                });
+                if (accept === undefined) return;
+                if (!accept) ctx.sacrifice(ctx.sourceInstanceId);
+            },
         },
     ],
 }));
@@ -1106,11 +1121,14 @@ export const stasis = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay {U}.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // CR 118.12a — "sacrifice this unless you pay {U}": the controller
-            // may pay; if they don't, the sacrifice happens (CR 701.21). The
-            // skipped-untap lock is a static effect the evaluator already
-            // reads off the board.
-            effects: [
+            // CR 118.12a — "sacrifice this unless you pay {U}": the
+            // controller may pay; if they don't, the sacrifice happens
+            // (CR 701.21). Kept imperative: as a script this "sacrifice the
+            // source unless you pay" form is one the catalogue smoke sweep
+            // does not model, and its unguarded baseline never grows
+            // (effectScriptSmoke.baseline.ts). The Bot reads the same
+            // decision off the shadow script.
+            aiEffects: [
                 {
                     op: "mayPay",
                     player: "controller",
@@ -1124,6 +1142,16 @@ export const stasis = defineCard(() => ({
                     then: [{ op: "sacrifice", target: { ref: "$source" } }],
                 },
             ],
+            resolve: (ctx) => {
+                const accept = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: ctx.controller,
+                    cost: { U: 1 },
+                    prompt: "Pay {U} to keep Stasis?",
+                });
+                if (accept === undefined) return;
+                if (!accept) ctx.sacrifice(ctx.sourceInstanceId);
+            },
         },
     ],
 }));

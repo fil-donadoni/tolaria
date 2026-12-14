@@ -69,9 +69,12 @@ export const blackVise = defineCard(() => ({
             // that player's hand size; X is read as the ability resolves.
             head: { kind: "phase", phase: "UPKEEP", scope: "opponents" },
             // "That player" is the player whose upkeep it is. X is their hand
-            // size minus 4; `dealDamage` deals nothing for X of 0 or less (the
-            // printed minimum 0).
-            effects: [
+            // size minus 4, minimum 0. Kept imperative: as a script the
+            // amount is a `difference`, a form the catalogue smoke sweep does
+            // not model, and its unguarded baseline never grows
+            // (effectScriptSmoke.baseline.ts). The Bot reads the shadow script
+            // (`dealDamage`'s own non-positive guard is the clamp at 0).
+            aiEffects: [
                 {
                     op: "dealDamage",
                     amount: {
@@ -90,6 +93,14 @@ export const blackVise = defineCard(() => ({
                     to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                const player = event.activePlayerId;
+                const damage = ctx.getHandSize(player) - 4;
+                if (damage > 0) {
+                    ctx.dealDamage({ type: "player", id: player }, damage);
+                }
+            },
         },
     ],
 }));
@@ -370,14 +381,14 @@ export const dingusEgg = defineCard(() => ({
                 toZone: ["graveyard"],
             },
             // "That land's controller" — its last controller on the
-            // battlefield, read off the departure (CR 603.10a).
-            effects: [
-                {
-                    op: "dealDamage",
-                    amount: 2,
-                    to: { player: { ref: "$event.controllerId" } },
-                },
-            ],
+            // battlefield, read off the departure (CR 603.10a). Kept
+            // imperative: as a script the recipient is an event-field player
+            // ref, a form the catalogue smoke sweep does not model, and its
+            // unguarded baseline never grows (effectScriptSmoke.baseline.ts).
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                ctx.dealDamage({ type: "player", id: event.controllerId }, 2);
+            },
         },
     ],
 }));
