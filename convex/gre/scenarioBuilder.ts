@@ -5569,7 +5569,9 @@ export const STACK_DROPPED_PREFIX = "stack:";
  * `placeTriggersOnStack` always writes `triggerEvent`, this line refuses one
  * with no special case for it), `isCopy`, `chosenModeId`,
  * `targetAmounts`, `illegalTargetSlots`, `castCopySnapshot`, `delayedEffects`,
- * `sourceLki`, and every other announcement field.
+ * and every other announcement field. (`sourceLki` / `sourceLkiPower` are
+ * neither here nor refused: a departed source lowers them on its entry, and a
+ * source the spec cannot place refuses by that cause — `lowerStack`.)
  *
  * A fourth group, `resolutionStep` / `collectedChoices` (CR 608.2, issue
  * #5525), is allowlisted because `lowerStack` lowers the pair EXPLICITLY —
@@ -5909,9 +5911,9 @@ const STACK_ABILITY_CLONE_KEYS = CARD_STATE_ALLOWLIST;
  * `triggerEventBatch` (CR 603.3b, a `oncePerEventBatch` ability that fired on
  * several events at once) is deliberately NOT here: one entry carries one
  * event, so a batch is residue and refuses the stack, exactly as it did before
- * this slice. The same goes for `sourceLki` — a source that left the
- * battlefield AFTER its trigger went on the stack (CR 608.2h) is an object the
- * spec has no second entry for.
+ * this slice. A source that left the battlefield AFTER its trigger went on the
+ * stack is not residue here either way: its `sourceLki` is lowered beside the
+ * departed card (`departedSourceImage`).
  */
 const STACK_TRIGGER_ALLOWLIST = new Set<string>([
     "triggeredAbilityId",
