@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { hanweirWrithingTownshipFace } from "./hanweirWrithingTownshipFace.cards";
 
 // Hanweir Battlements — Land (EMN 204). "{T}: Add
@@ -101,12 +100,12 @@ export const emrakulThePromisedEnd = defineCard(() => ({
             countMode: "graveyard-card-types",
         },
     },
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "emrakul-promised-end-cast-control",
             oracleText:
                 "When you cast this spell, you gain control of target opponent during that player's next turn. After that turn, that player takes an extra turn.",
-            scope: "self",
+            head: { kind: "spell-cast", scope: "self" },
             targetRequirement: {
                 type: "player",
                 count: 1,
@@ -120,6 +119,6 @@ export const emrakulThePromisedEnd = defineCard(() => ({
                     after: "their-next-turn",
                 },
             ],
-        }),
+        },
     ],
 }));

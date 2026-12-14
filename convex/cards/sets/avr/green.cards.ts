@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Craterhoof Behemoth — {5}{G}{G}{G} Creature — Beast, 5/5 (AVR 172, Vintage
 // Cube top-end green finisher, issue #2372, parent PRD #1525). "Haste\nWhen
@@ -48,12 +47,12 @@ export const craterhoofBehemoth = defineCard(() => ({
     power: 5,
     toughness: 5,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "craterhoof-behemoth-etb",
             oracleText:
                 "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "forEach",
@@ -92,6 +91,6 @@ export const craterhoofBehemoth = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

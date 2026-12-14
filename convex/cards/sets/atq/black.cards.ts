@@ -13,9 +13,6 @@ import {
     type SpellContext,
     type TargetSelection,
 } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { abilityActivatedTrigger } from "../../abilities/triggers/abilityActivatedTrigger";
 
 // Yawgmoth Demon — {4}{B}{B} Creature — Phyrexian Demon, 6/6 with flying +
 // first strike. "At the beginning of your upkeep, you may sacrifice an
@@ -35,13 +32,12 @@ export const yawgmothDemon = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying", "first strike"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "yawgmoth-demon-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may sacrifice an artifact. If you don't, tap this creature and it deals 2 damage to you.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045, re-assessed): the `mayPay` Op's
             // `cost` union DOES now support a sacrifice leg (MayPayCost.sacrifice,
             // the Phyrexian Dreadnought / mir/colorless.cards.ts shape) — "you may
@@ -67,7 +63,12 @@ export const yawgmothDemon = defineCard(() => ({
             // the Op entirely, matching the else-branch, when the cost can't be
             // paid at all) — a genuine interpreter capability gap, not a missing
             // Op/value construct. Worth an issue if more cards need it.
-            resolve: (ctx, _event, playerId) => {
+            // protocol card: the may-sacrifice prompt is raised only when an
+            // artifact can be sacrificed (above). The upkeep is the
+            // controller's own (`scope: "your"`), so the player is
+            // `ctx.controller`.
+            resolve: (ctx) => {
+                const playerId = ctx.controller;
                 const self: TargetSelection = {
                     type: "permanent",
                     id: ctx.sourceInstanceId,
@@ -101,7 +102,7 @@ export const yawgmothDemon = defineCard(() => ({
                 ctx.tap(self);
                 ctx.dealDamage({ type: "player", id: playerId }, 2);
             },
-        }),
+        },
     ],
 }));
 
@@ -206,13 +207,16 @@ export const hauntingWind = defineCard(() => ({
         "Whenever an artifact becomes tapped or a player activates an artifact's ability without {T} in its activation cost, this enchantment deals 1 damage to that artifact's controller.",
     manaCost: { X: 3, B: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "haunting-wind-tapped",
             oracleText:
                 "Whenever an artifact becomes tapped, this enchantment deals 1 damage to that artifact's controller.",
-            scope: "any",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "tapped",
+                scope: "any",
+                filter: { types: "Artifact" },
+            },
             // The damage goes to the TAPPED ARTIFACT's controller, read off the
             // firing PERMANENT_TAPPED event (`$event.controllerId`, ADR 0049) —
             // the trigger is untargeted and `scope: "any"` (CR 109.5).
@@ -223,25 +227,24 @@ export const hauntingWind = defineCard(() => ({
                     to: { player: { ref: "$event.controllerId" } },
                 },
             ],
-        }),
-        abilityActivatedTrigger({
+        },
+        {
             id: "haunting-wind-ability",
             oracleText:
                 "Whenever a player activates an artifact's ability without {T} in its activation cost, this enchantment deals 1 damage to that artifact's controller.",
-            scope: "any",
-            filter: { types: "Artifact" },
-            // NOT DSL-migratable (ADR 0045/0049): `activated.controllerId` is
-            // ABILITY_ACTIVATED event payload with no EVENT_FIELD_REGISTRY row, and
-            // `abilityActivatedTrigger`'s args expose no `effects` passthrough.
-            // Blocked on: an `ABILITY_ACTIVATED: { controllerId: {...} } }`
-            // registry row + factory wiring. Planned-migratable.
-            resolve: (ctx, _event, activated) => {
-                ctx.dealDamage(
-                    { type: "player", id: activated.controllerId },
-                    1
-                );
+            head: {
+                kind: "ability-activated",
+                scope: "any",
+                filter: { types: "Artifact" },
             },
-        }),
+            // protocol card: the activated artifact's controller is
+            // ABILITY_ACTIVATED payload with no EVENT_FIELD_REGISTRY row, so a
+            // script cannot name the player; the body reads it off the event.
+            resolve: (ctx, event) => {
+                if (event.type !== "ABILITY_ACTIVATED") return;
+                ctx.dealDamage({ type: "player", id: event.controllerId }, 1);
+            },
+        },
     ],
 }));
 
@@ -249,8 +252,7 @@ export const hauntingWind = defineCard(() => ({
 // enchanted artifact becomes tapped or a player activates an ability of
 // enchanted artifact without {T} in its activation cost, this Aura deals 2
 // damage to that artifact's controller." (CR 303.4 aura attachment, 603.2.)
-// As with Psychic Venom, there is no `host` scope (ADR 0002) — `scope: "any"`
-// plus a `self.attachedTo` host-check condition is the idiomatic expression.
+// Both halves name the Aura's host through the `host` scope (CR 303.4b).
 export const artifactPossession = defineCard(() => ({
     id: "587d6ac8-fad8-49e0-862e-636e06628ff9",
     rarity: "common",
@@ -261,14 +263,13 @@ export const artifactPossession = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Artifact", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "artifact-possession-tapped",
             oracleText:
                 "Whenever enchanted artifact becomes tapped, this Aura deals 2 damage to that artifact's controller.",
-            scope: "any",
-            condition: (event, self) =>
-                !!self.attachedTo && event.permanentId === self.attachedTo,
+            // CR 303.4b — the enchanted artifact is the Aura's host.
+            head: { kind: "tapped", scope: "host" },
             // The enchanted artifact's controller, read off the tap event
             // exactly like Haunting Wind — not necessarily this Aura's
             // controller.
@@ -279,28 +280,20 @@ export const artifactPossession = defineCard(() => ({
                     to: { player: { ref: "$event.controllerId" } },
                 },
             ],
-        }),
-        abilityActivatedTrigger({
+        },
+        {
             id: "artifact-possession-ability",
             oracleText:
                 "Whenever a player activates an ability of enchanted artifact without {T} in its activation cost, this Aura deals 2 damage to that artifact's controller.",
-            scope: "any",
-            condition: (event, self) =>
-                !!self.attachedTo && event.permanentId === self.attachedTo,
-            // NOT DSL-migratable (ADR 0045/0049): as Haunting Wind's
-            // ability-activated trigger — `activated.controllerId` is
-            // ABILITY_ACTIVATED event payload, uncensused in
-            // EVENT_FIELD_REGISTRY, and `abilityActivatedTrigger`'s args expose
-            // no `effects` passthrough. Blocked on: an
-            // `ABILITY_ACTIVATED.controllerId` registry row + factory wiring.
-            // Planned-migratable.
-            resolve: (ctx, _event, activated) => {
-                ctx.dealDamage(
-                    { type: "player", id: activated.controllerId },
-                    2
-                );
+            head: { kind: "ability-activated", scope: "host" },
+            // protocol card: as Haunting Wind's ability-activated trigger —
+            // the activated artifact's controller is ABILITY_ACTIVATED payload
+            // with no EVENT_FIELD_REGISTRY row.
+            resolve: (ctx, event) => {
+                if (event.type !== "ABILITY_ACTIVATED") return;
+                ctx.dealDamage({ type: "player", id: event.controllerId }, 2);
             },
-        }),
+        },
     ],
 }));
 

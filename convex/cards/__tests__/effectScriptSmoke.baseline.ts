@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 522;
+export const UNGUARDED_SMOKE_SITES_CEILING = 521;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -358,7 +358,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Planeswalker\'s Favor (b3387540-93bf-451e-8e7a-fc78caab42b0) ability "planeswalkers-favor-reveal"',
     'Planeswalker\'s Mirth (0205d094-c846-4aa0-ade8-2a52c57b11da) ability "planeswalkers-mirth-reveal"',
     'Planeswalker\'s Scorn (8ed08376-836f-4313-83d0-481895ead9da) ability "planeswalkers-scorn-reveal"',
-    'Powder Keg (4d9715c2-9036-4ae2-a5b4-1b190d50c963) ability "powder-keg-detonate"',
     'Power Armor (ed1981dd-c0f3-4e9d-a1f1-8bea823326ef) ability "power-armor-pump"',
     'Power Leak (ccc982b6-35b2-4e33-ace2-86cb79123e4f) ability "power-leak-upkeep"',
     "Prismatic Ending (825969b9-3c70-4fca-8cab-696e9ca7cdb2)",

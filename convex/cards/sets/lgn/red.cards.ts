@@ -4,7 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { cyclingAbility, cycledTrigger } from "../../abilities/cycling";
+import { cyclingAbility } from "../../abilities/cycling";
 
 // Gempalm Incinerator — {2}{R} 2/1 Goblin whose whole job is to be cycled:
 // "Cycling {1}{R}" (CR 702.29a — an activated ability usable only from the
@@ -37,12 +37,13 @@ export const gempalmIncinerator = defineCard(() => ({
     subtypes: ["Goblin"],
     power: 2,
     toughness: 1,
-    activatedAbilities: [cyclingAbility({ X: 1, R: 1 })],
-    triggeredAbilities: [
-        cycledTrigger({
+    activatedAbilities: [cyclingAbility({ generic: 1, R: 1 })],
+    triggerDescriptors: [
+        {
             id: "gempalm-incinerator-cycled-bolt",
             oracleText:
                 "When you cycle this card, you may have it deal X damage to target creature, where X is the number of Goblins on the battlefield.",
+            head: { kind: "cycled" },
             targetRequirement: { type: "Creature", count: 1 },
             effects: [
                 {
@@ -69,6 +70,6 @@ export const gempalmIncinerator = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
