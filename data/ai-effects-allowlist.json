@@ -580,13 +580,6 @@
     },
     {
         "class": "ability",
-        "cardId": "9d816f98-6cb6-432c-b0a4-a0eed21658ac",
-        "name": "Armadillo Cloak",
-        "abilityId": "armadillo-cloak-lifegain",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "44a31889-6a8d-450c-a73d-381a7ff28bf9",
         "name": "Armageddon Clock",
         "abilityId": "armageddon-clock-ping",
@@ -993,13 +986,6 @@
     },
     {
         "class": "ability",
-        "cardId": "f395278e-6d74-4f35-af9d-21bad7b19763",
-        "name": "Elves of Deep Shadow",
-        "abilityId": "elves-of-deep-shadow-pain",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "00bd8485-d63a-4077-a3d1-4d0f2f4d8035",
         "name": "Elvish Healer",
         "abilityId": "elvish-healer-prevent",
@@ -1262,13 +1248,6 @@
         "cardId": "2cbb62fc-3cd9-41a6-804a-4ff9a766897f",
         "name": "Homarid Spawning Bed",
         "abilityId": "homarid-spawning-bed-spawn",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "a28ad983-ce91-40b6-a1ce-fe36ec7fbce8",
-        "name": "Horned Cheetah",
-        "abilityId": "horned-cheetah-lifegain",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1570,13 +1549,6 @@
         "cardId": "67330004-6720-46d9-9de0-c79230110583",
         "name": "Marhault Elsdragon",
         "abilityId": "rampage-1",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "109cce7a-96f7-4e67-878a-bd5c93ea8643",
-        "name": "Marsh Viper",
-        "abilityId": "marsh-viper-poison",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
