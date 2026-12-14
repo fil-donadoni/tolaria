@@ -35,6 +35,10 @@ import {
     planDispatch,
     planRepairsUnderHold,
     queueAdmission,
+    redPile,
+    redPileLine,
+    redAdmission,
+    dispatchAdmission,
     queueDepth,
     usageLimitResetAt,
     breakResumes,
@@ -1945,5 +1949,98 @@ describe("the resume breaker (issue #12065)", () => {
         );
         expect(parseAfkDispatchConfig(repo).zombieResumes).toBe(3);
         expect(repo.afkDispatch.zombieResumes).toBe(3);
+    });
+});
+
+// ADR 0191 §3, issue #12437: the dispatcher admits only health's issues while
+// red tests pile up.
+describe("red pile admission", () => {
+    const NOW = Date.parse("2026-12-14T12:00:00Z");
+    const CFG = parseAfkDispatchConfig({});
+    const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
+    const red = (issue: number, tests: number, h: number) => ({
+        issue,
+        tests,
+        createdAt: hoursAgo(h),
+    });
+
+    it("defaults: more than 10 red tests, or one older than 48 h", () => {
+        expect(CFG).toMatchObject({
+            redMaxCount: 10,
+            redMaxAgeHours: 48,
+            knownRedIssues: [],
+        });
+        expect(
+            parseAfkDispatchConfig({
+                afkDispatch: { redMaxCount: 3, knownRedIssues: [3590, "x"] },
+            })
+        ).toMatchObject({ redMaxCount: 3, knownRedIssues: [3590] });
+    });
+
+    it("below both thresholds admits anything", () => {
+        const pile = redPile([red(1, 10, 48)], CFG, NOW);
+        expect(pile).toMatchObject({ count: 10, active: false });
+        expect(redAdmission(pile)).toEqual({ kind: "open" });
+    });
+
+    it("11 red tests: active", () => {
+        const pile = redPile([red(1, 6, 1), red(2, 5, 1)], CFG, NOW);
+        expect(pile.active).toBe(true);
+        expect(redAdmission(pile).kind).toBe("red");
+    });
+
+    it("one red older than 48 h: active", () => {
+        const pile = redPile([red(1, 1, 49)], CFG, NOW);
+        expect(pile.active).toBe(true);
+        expect(pile.oldestHours).toBeCloseTo(49);
+    });
+
+    it("known reds are ignored", () => {
+        const cfg = { ...CFG, knownRedIssues: [3590] };
+        const pile = redPile([red(3590, 20, 500), red(2, 1, 1)], cfg, NOW);
+        expect(pile).toMatchObject({ count: 1, active: false });
+    });
+
+    it("a testless family counts one; no reds: no oldest", () => {
+        expect(redPile([red(1, 0, 1)], CFG, NOW).count).toBe(1);
+        expect(redPile([], CFG, NOW)).toEqual({
+            count: 0,
+            oldestHours: null,
+            active: false,
+        });
+    });
+
+    it("the summary line states count, oldest age and mode", () => {
+        const line = redPileLine(redPile([red(1, 11, 3)], CFG, NOW), CFG);
+        expect(line).toContain("red tests: 11 (max 10)");
+        expect(line).toContain("oldest 3.0 h");
+        expect(line).toContain("mode repairs-only");
+    });
+
+    it("a red admission dispatches health's issues, holds the rest; resumes and repairs run", () => {
+        const q = (n: number) => ({ number: n, model: "sonnet" }) as never;
+        const picked = {
+            resume: [{ number: 7, model: "sonnet", pr: 70 }],
+            plan: { batch: [q(1), q(2)] },
+            release: [],
+        } as never;
+        const pile = redPile([red(9, 11, 1)], CFG, NOW);
+        const p = planDispatch(
+            picked,
+            { free: ["a", "b", "c"], online: ["a"], pinned: false } as never,
+            () => null,
+            [],
+            dispatchAdmission({ ready: 0, failed: 0 }, pile, CFG),
+            new Set([2])
+        );
+        expect(p.dispatch.map((d) => d.issue)).toEqual([7, 2]);
+        expect(p.held).toEqual([1]);
+    });
+
+    it("a closed queue door wins over the pile", () => {
+        const pile = redPile([red(9, 11, 1)], CFG, NOW);
+        expect(dispatchAdmission({ ready: 0, failed: 4 }, pile, CFG).kind).toBe(
+            "failed"
+        );
     });
 });
