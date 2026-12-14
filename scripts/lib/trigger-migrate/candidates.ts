@@ -302,6 +302,16 @@ export function inferenceVocabulary(): TriggerHead[] {
             { excludeTypes: ["Creature"] },
         ])
             out.push(withFilter({ kind: "spell-cast", scope }, filter));
+    // CR 702.33d — "whenever [you / an opponent / a player] kicks a spell",
+    // with the same spell filters the cast head is tried with.
+    for (const scope of ["you", "opponents", "any"])
+        for (const filter of [
+            undefined,
+            { types: ["Creature"] },
+            { types: ["Instant", "Sorcery"] },
+            { excludeTypes: ["Creature"] },
+        ])
+            out.push(withFilter({ kind: "spell-kicked", scope }, filter));
     for (const phase of PHASES)
         for (const scope of ["your", "each", "opponents"])
             out.push({ kind: "phase", phase, scope });

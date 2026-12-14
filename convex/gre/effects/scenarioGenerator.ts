@@ -325,6 +325,8 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "library-searched": () => true,
     // CR 702.174c — the source watches its controller give a gift.
     "gift-given": () => true,
+    // CR 702.33d — the source watches a player kick a spell, and stays put.
+    "spell-kicked": () => true,
     // CR 700.14 — the source watches its controller pay for a spell.
     expend: () => true,
     // CR 701.61a — the source watches its controller forage.

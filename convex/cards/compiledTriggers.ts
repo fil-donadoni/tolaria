@@ -102,6 +102,10 @@ import {
 } from "./abilities/triggers/giftGivenTrigger";
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
+import {
+    spellKickedTrigger,
+    type SpellKickedScope,
+} from "./abilities/triggers/spellKickedTrigger";
 import { counterAddedTrigger } from "./abilities/triggers/counterAddedTrigger";
 import {
     type LifeChangeDirection,
@@ -516,6 +520,13 @@ export type TriggerHead =
       }
     /** CR 702.174c — "whenever you give a gift" (`giftGivenTrigger`). */
     | { readonly kind: "gift-given"; readonly scope: GiftGivenScope }
+    /** CR 702.33d — "whenever [you / an opponent / a player] kicks a spell"
+     *  (`spellKickedTrigger`): one firing per kick. */
+    | {
+          readonly kind: "spell-kicked";
+          readonly scope: SpellKickedScope;
+          readonly filter?: SpellFilter;
+      }
     /** CR 700.14 — "whenever you expend N" (`expendTrigger`). */
     | {
           readonly kind: "expend";
@@ -1726,6 +1737,12 @@ function resolveTriggerHead(
             return librarySearchedTrigger({ ...common, scope: head.scope });
         case "gift-given":
             return giftGivenTrigger({ ...common, scope: head.scope });
+        case "spell-kicked":
+            return spellKickedTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+            });
         case "expend":
             return expendTrigger({ ...common, amount: head.amount });
         case "foraged":
@@ -2211,6 +2228,7 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
         case "card-left-graveyard":
         case "counter-added":
         case "state":
+        case "spell-kicked":
             return true;
         default:
             return false;
@@ -2218,7 +2236,11 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
 }
 
 function isUnconditionedHead(kind: TriggerHead["kind"]): boolean {
-    return kind === "cards-put-into-library" || kind === "card-left-graveyard";
+    return (
+        kind === "cards-put-into-library" ||
+        kind === "card-left-graveyard" ||
+        kind === "spell-kicked"
+    );
 }
 
 function refuseUnplacedFields(descriptor: TriggerDescriptor): void {
