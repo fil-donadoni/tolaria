@@ -134,6 +134,14 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // holding permanent, the exiled host, its Auras). Captured
     // (`specFromState`) or hand-written, and carried through untouched.
     exileHeld: "preserved",
+    // CR 603.7a (issue #12470) — the delayed triggers, turn-scoped trigger
+    // grants and lifegain watches, `preserved` for the reason `exileHeld`
+    // is: each CROSS-REFERENCES the card list (what a trigger captured or
+    // watches) or a seat. Captured (`specFromState`) or hand-written, and
+    // carried through untouched.
+    delayedTriggers: "preserved",
+    turnScopedTriggerGrants: "preserved",
+    damageTriggeredLifegain: "preserved",
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind, `preserved` for the same reason `combat` is: a list of
     // records that CROSS-REFERENCES the card list by presented name, carrying
