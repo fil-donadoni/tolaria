@@ -276,7 +276,17 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     pendingMeldArrangements: MID_FLIGHT_WINDOWS,
     pendingGraveyardArrangements: MID_FLIGHT_WINDOWS,
     priorityAfterTriggerAnnouncement: MID_FLIGHT_WINDOWS,
-    pendingReveals: MID_FLIGHT_WINDOWS,
+    // CR 701.20a — the reveal/look dialog channel. What a reveal made public
+    // lasts in each card's own `knownTo`; this list is only the dialog the
+    // client shows until dismissed. Its one rule reader,
+    // `publicRevealAudience`, reads entries of the resolution in progress,
+    // and every resolution clears the channel first, so a stable point's
+    // entries are never read; the Bot ignores it (`IGNORED_STATE_KEYS`), the
+    // loop fingerprint compares live states only, and the rebuild opens no
+    // dialog, as after a dismissal.
+    pendingReveals: inert(
+        "display-only dialog: `publicRevealAudience` reads only the resolution in progress, and `resolveTopOfStack` clears the channel before any; its other readers are the client overlay, the Bot's `IGNORED_STATE_KEYS` and the loop fingerprint, which compares live states only"
+    ),
     nextRevealSeq: inert(
         "an id allocator for reveal announcements; the client dismisses by it, no rule reads it"
     ),
