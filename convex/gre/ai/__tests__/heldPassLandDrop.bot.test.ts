@@ -8,7 +8,7 @@
  * cast tops the material tie-break; the `last-window-deferral` hold keeps it
  * for the opponent's end step and answers the outcome-equal `pass`. Holding
  * the instant is not giving up the land drop: a land drop spends nothing the
- * held action needs, and the end step offers no land drop (CR 305.2). Before
+ * held action needs, and the end step offers no land drop (CR 305.1). Before
  * the fix the Brain answered `pass` on every seed.
  *
  * Runs through `handleBrainRequest`, the handler the Brain Worker runs, on the
@@ -31,7 +31,7 @@ import {
 const LABEL =
     "turn-1 land drop: plays a land when the held free instant is the search's pick";
 
-describe("a held action never costs the land drop (CR 305.2, issue #12452)", () => {
+describe("a held action never costs the land drop (CR 305.1, issue #12452)", () => {
     const entry = findBladeScenario(LABEL);
 
     it("the live consult handler plays a land on the reported position", () => {

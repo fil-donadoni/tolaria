@@ -7740,9 +7740,9 @@ export function selectRootMove(
         return rootMoveFor(edge, rootState);
     };
     // The land drop `free-development` takes over an outcome-equal `pass`
-    // (CR 305.2: a land drop spends no mana, the special action needs only
-    // the mover's own main phase and an empty stack), unless that `pass` line
-    // spends the turn's one drop on a land out of exile instead.
+    // (CR 305.1: a land drop is a special action, it spends no mana and needs
+    // only the mover's own main phase and an empty stack), unless that `pass`
+    // line spends the turn's one drop on a land out of exile instead.
     const isLandDropOver = (e: Edge, passEdge: Edge): boolean =>
         e.move.kind === "play-land" &&
         mean(e) >= bestMean - weights.outcomeEps &&
