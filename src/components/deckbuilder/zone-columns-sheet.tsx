@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MANUAL_COLUMN_LABEL_MAX, type ColumnId } from "@convex/deckLayout";
-import BottomSheet from "~/components/ui/bottom-sheet";
+import { Sheet, SheetContent } from "~/components/ui/sheet";
 import { Button } from "~/components/ui/button";
 import ZoneColumnsSheetRow from "./zone-columns-sheet-row";
 import type { ZoneColumnEntry } from "./zoneColumnEntries";
@@ -65,23 +65,24 @@ export default function ZoneColumnsSheet({
     );
 
     return (
-        <BottomSheet
-            open={open}
-            onClose={onClose}
-            title={`${zoneLabel} columns`}
-            marker="data-columns-sheet"
-            footer={footer}
-        >
-            <ul className="py-1">
-                {columns.map((entry) => (
-                    <ZoneColumnsSheetRow
-                        key={entry.id}
-                        entry={entry}
-                        onRename={onRename}
-                        onDelete={onDelete}
-                    />
-                ))}
-            </ul>
-        </BottomSheet>
+        <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+            <SheetContent
+                side="bottom"
+                title={`${zoneLabel} columns`}
+                data-columns-sheet=""
+                footer={footer}
+            >
+                <ul className="py-1">
+                    {columns.map((entry) => (
+                        <ZoneColumnsSheetRow
+                            key={entry.id}
+                            entry={entry}
+                            onRename={onRename}
+                            onDelete={onDelete}
+                        />
+                    ))}
+                </ul>
+            </SheetContent>
+        </Sheet>
     );
 }
