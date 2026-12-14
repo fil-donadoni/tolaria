@@ -228,6 +228,22 @@ describe("the vocabulary says what the refused enters and discard closures filte
         });
     });
 
+    it("tells a graveyard you own from one you do not: a stolen source (CR 400.3)", () => {
+        const old = raw(
+            "PERMANENT_ENTERED",
+            (event, self) =>
+                event.type === "PERMANENT_ENTERED" &&
+                event.instanceId === self.id &&
+                event.enteredFromGraveyard === true,
+            { etbAbility: true }
+        );
+        expect(provenHead(old)).not.toEqual({
+            kind: "entered",
+            scope: "self",
+            fromGraveyard: "yours",
+        });
+    });
+
     it("whenever a 1/1 creature you control enters, from the graveyard (CR 208.1)", () => {
         const old = raw(
             "PERMANENT_ENTERED",
