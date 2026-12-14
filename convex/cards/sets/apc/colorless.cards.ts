@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { CREATURE_SUBTYPES } from "../../../oracle/grammar/shared/subtypes";
 
 // Dragon Arch — {5} Artifact. "{2}, {T}: You may put a multicolored creature
@@ -98,12 +97,12 @@ export const brassHerald = defineCard(() => ({
             { kind: "subtypes", from: [...CREATURE_SUBTYPES], count: 1 },
         ],
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "brass-herald-reveal",
             oracleText:
                 "When this creature enters, reveal the top four cards of your library. Put all creature cards of the chosen type revealed this way into your hand and the rest on the bottom of your library in any order.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "lookDistribute",
@@ -120,7 +119,7 @@ export const brassHerald = defineCard(() => ({
                     prompt: "Put all creature cards of the chosen type revealed this way into your hand; the rest go on the bottom of your library in any order.",
                 },
             ],
-        }),
+        },
     ],
     staticEffects: [
         {

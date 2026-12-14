@@ -302,15 +302,12 @@ export const mijaeDjinn = defineCard(() => ({
     subtypes: ["Djinn"],
     power: 6,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "mijae-djinn-attack-flip",
             oracleText:
                 "Whenever this creature attacks, flip a coin. If you lose the flip, remove this creature from combat and tap it.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             resolve: (ctx) => {
                 // CR 705.2 / ADR 0023 — the trigger flips on the stack at
                 // declare-attackers and PAUSES to reveal the coin before
@@ -352,7 +349,7 @@ export const ydwenEfreet = defineCard(() => ({
     subtypes: ["Efreet"],
     power: 3,
     toughness: 6,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "ydwen-efreet-block-flip",
             oracleText:
@@ -362,11 +359,7 @@ export const ydwenEfreet = defineCard(() => ({
             // matching only the pair whose blocker is self and whose attacker
             // is the first one Ydwen blocked (so the flip runs once even when
             // Ydwen blocks a band).
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return event.blockerId === self.id;
-            },
+            head: { kind: "blocks", perPair: true },
             resolve: (ctx) => {
                 // CR 705.2 / ADR 0023 — flip a coin and PAUSE to reveal the
                 // outcome before applying it. `requestCoinFlip` draws the bit

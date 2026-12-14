@@ -238,7 +238,7 @@ export const nafsAsp = defineCard(() => ({
     subtypes: ["Snake"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             // Migrated resolve()→effects[] (ADR 0049, issue #865). The damaged
             // player is read off the firing event with `$event.damagedPlayer`
@@ -251,15 +251,7 @@ export const nafsAsp = defineCard(() => ({
             id: "nafs-asp-damage",
             oracleText:
                 "Whenever this creature deals damage to a player, that player loses 1 life at the beginning of their next draw step unless they pay {1} before that draw step.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) => {
-                if (event.type !== "DAMAGE_DEALT") return false;
-                // Self deals damage to a player (CR 120.3 / 603.4).
-                return (
-                    event.sourceInstanceId === self.id &&
-                    event.target.type === "player"
-                );
-            },
+            head: { kind: "damage-dealt", source: "self", recipient: "player" },
             effects: [
                 {
                     op: "delayedTrigger",

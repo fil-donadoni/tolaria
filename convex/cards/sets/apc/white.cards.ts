@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 
 // The Flagbearer cycle (issue #3805). All three cards print the SAME
@@ -150,13 +149,12 @@ export const gerrardCapashen = defineCard(() => ({
     subtypes: ["Human", "Soldier"],
     power: 3,
     toughness: 4,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "gerrard-capashen-upkeep-life",
             oracleText:
                 "At the beginning of your upkeep, you gain 1 life for each card in target opponent's hand.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             targetRequirement: {
                 type: "player",
                 count: 1,
@@ -171,7 +169,7 @@ export const gerrardCapashen = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

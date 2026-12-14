@@ -3,8 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Whirlpool Warrior. Its ETB half is the same clause Whirlpool Rider and Drake
 // ship COMPILED; only the activated half sits below the hand-tail floor, and a
@@ -31,12 +29,12 @@ export const whirlpoolWarrior = defineCard(() => ({
     subtypes: ["Merfolk", "Warrior"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "whirlpool-warrior-etb-redraw",
             oracleText:
                 "When this creature enters, shuffle the cards from your hand into your library, then draw that many cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "moveZone",
@@ -56,7 +54,7 @@ export const whirlpoolWarrior = defineCard(() => ({
                     count: { ref: "$handSize" },
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -214,12 +212,12 @@ export const iceCave = defineCard(() => ({
         "Whenever a player casts a spell, any other player may pay that spell's mana cost. If a player does, counter the spell. (Mana cost includes color.)",
     manaCost: { X: 3, U: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "ice-cave-pay-to-counter",
             oracleText:
                 "Whenever a player casts a spell, any other player may pay that spell's mana cost. If a player does, counter the spell.",
-            scope: "any",
+            head: { kind: "spell-cast", scope: "any" },
             effects: [
                 {
                     op: "mayPay",
@@ -242,6 +240,6 @@ export const iceCave = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

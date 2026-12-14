@@ -23,15 +23,12 @@ export const hasranOgress = defineCard(() => ({
     subtypes: ["Ogre"],
     power: 3,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "hasran-ogress-attack",
             oracleText:
                 "Whenever Hasran Ogress attacks, it deals 3 damage to you unless you pay {2}.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     // CR 117.3a — the controller ("you") decides whether to pay.
