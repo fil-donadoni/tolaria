@@ -23,8 +23,32 @@ import { useSheetSwipe } from "@/hooks/useSheetSwipe";
  * Portaled and unmounted when closed (base-ui dialog); Escape and the
  * dialog-over-dialog case are the dialog's own.
  */
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-    return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+/**
+ * The open sheet's own close, for the swipe (issue #12663). It goes through
+ * the dialog root's imperative `close` (`actionsRef`), which runs the same
+ * `onOpenChange(false)` a close button does, so a controlled and an
+ * uncontrolled sheet both end the same way — without the visually-hidden
+ * close button the swipe used to click, a zero-size control on every open
+ * bottom sheet (`check:ui`'s `ctrlsZero` Floor).
+ */
+const SheetDismissContext = React.createContext<() => void>(() => {});
+
+function Sheet({ actionsRef, ...props }: SheetPrimitive.Root.Props) {
+    const ownActions = React.useRef<SheetPrimitive.Root.Actions | null>(null);
+    const actions = actionsRef ?? ownActions;
+    const dismiss = React.useCallback(
+        () => actions.current?.close(),
+        [actions]
+    );
+    return (
+        <SheetDismissContext.Provider value={dismiss}>
+            <SheetPrimitive.Root
+                data-slot="sheet"
+                actionsRef={actions}
+                {...props}
+            />
+        </SheetDismissContext.Provider>
+    );
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
@@ -95,10 +119,7 @@ function SheetContent({
     footer?: React.ReactNode;
 }) {
     const bottom = side === "bottom";
-    // The swipe closes through the dialog's own close, so a controlled and an
-    // uncontrolled sheet both end the same way (reason `close-press`).
-    const closeRef = React.useRef<HTMLButtonElement>(null);
-    const swipe = useSheetSwipe(() => closeRef.current?.click());
+    const swipe = useSheetSwipe(React.useContext(SheetDismissContext));
     return (
         <SheetPortal>
             {showOverlay && <SheetOverlay scrim={bottom} />}
@@ -134,12 +155,6 @@ function SheetContent({
                         >
                             <div className="h-1 w-10 rounded-full bg-[var(--hairline-strong)]" />
                         </div>
-                        <SheetPrimitive.Close
-                            ref={closeRef}
-                            aria-hidden
-                            tabIndex={-1}
-                            className="sr-only"
-                        />
                         {title && (
                             <div className="flex shrink-0 items-center justify-between px-3">
                                 <SheetTitle className="text-display text-sm text-parchment">
