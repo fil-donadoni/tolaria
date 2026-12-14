@@ -65,7 +65,8 @@ const CHARACTERISTIC_FILTER_KEYS: ReadonlySet<string> = new Set([
  *  An all-players count ("the number of Clerics on the battlefield", "in all
  *  graveyards") SUMS every player's zone, the holder's among them, so cards
  *  posed on the holder's side raise it just the same. The smallest-per-player
- *  scope is a MIN the holder's side alone cannot raise: no claim. */
+ *  scope (neither field set) is a MIN the holder's side alone cannot raise:
+ *  no claim. */
 function countsHolderZone(
     spec: EffectCountSpec
 ): spec is EffectCountSpec & { zone: PosedZone } {
@@ -74,7 +75,6 @@ function countsHolderZone(
         (spec.acrossAllPlayers === true && spec.controller === undefined);
     return (
         holderScope &&
-        !spec.smallestAcrossPlayers &&
         spec.picks === undefined &&
         (spec.zone === "battlefield" || spec.zone === "graveyard")
     );
