@@ -11,7 +11,7 @@
 # Exit 1 when the backend never answers or a step fails.
 set -euo pipefail
 
-tmp="${RUNNER_TEMP:?RUNNER_TEMP is the job's temp directory}"
+tmp="${RUNNER_TEMP:?RUNNER_TEMP is the job temp directory}"
 log="$tmp/convex-dev.log"
 
 start=$(date +%s)
@@ -60,3 +60,6 @@ if ! bun run seed:preset --all >"$tmp/seed-preset.log" 2>&1; then
     exit 1
 fi
 echo "local-backend: Preset Decks seeded in $(($(date +%s) - start)) s"
+# The browser smoke's deck is an in-code preset the sweep above never writes
+# (issue #12637).
+bun scripts/ci/seed-smoke-preset.ts
