@@ -9,9 +9,8 @@
  * days also carrying a `Merge branch 'main' of …` — local `main` had diverged
  * from origin.
  *
- * That is not cosmetic, because DOCS ARE GATED. `format:check` covers
- * `**\/*.md`, `cr:lint` reads CR citations out of prose, and five guard tests
- * read documentation files directly. An unfinished ADR in the shared checkout
+ * That is not cosmetic, because DOCS ARE GATED. `cr:lint` reads CR citations
+ * out of prose, and five guard tests read documentation files directly. An unfinished ADR in the shared checkout
  * reds `check:all` for every other session on this machine — on a file that has
  * nothing to do with their work, which under the green-main invariant they then
  * have to stop and deal with.
@@ -22,8 +21,8 @@
  *
  * The lane is cheap on purpose. A documentation change cannot break the engine,
  * so it does not owe the heavy gate (`bun run test`, minutes, machine-wide
- * mutex): it owes `check:docs` — formatting, CR citations, and the guards that
- * actually read documentation — which is seconds and takes no lock. That is
+ * mutex): it owes `check:docs` — CR citations and the guards that actually
+ * read documentation — which is seconds and takes no lock. That is
  * what makes "a PR per discussion" affordable rather than a tax people route
  * around.
  *
@@ -89,6 +88,8 @@ export { DOC_GATE_TESTS } from "./lib/doc-gate-tests";
  * says so below.
  */
 export const DOC_GATE_TESTS_EXCLUDED: Record<string, string> = {
+    "scripts/__tests__/prettier-scope.test.ts":
+        "the .md paths are handed to prettier's ignore resolution by path; it reads no repo document",
     "scripts/__tests__/playbook-synthetic-paired.bot.test.ts":
         "the .md path is a synthetic --primer flag value the argument parser only stores; it reads no repo document",
     "scripts/__tests__/review-line.test.ts":
@@ -278,7 +279,7 @@ export function handOffOutcome(
  *  keeps the PR off `queue:plan`'s `unqueued` list (issue #11700). */
 export function shipPrBody(noMerge: boolean): string {
     const body =
-        "Documentation only. Gated with `bun run check:docs` (format, cr:lint, doc guards) — the heavy suite does not apply to prose.";
+        "Documentation only. Gated with `bun run check:docs` (cr:lint, doc guards) — the heavy suite does not apply to prose.";
     return noMerge ? `${body}\n\n${DOCS_NO_MERGE_MARKER}` : body;
 }
 
@@ -390,9 +391,7 @@ function cmdShip(argv: string[]): void {
     console.log(`docs-lane: shipping ${docs.length} file(s) on ${branch}`);
 
     if (!run("bun", ["run", "check:docs"], cwd)) {
-        fail(
-            "check:docs failed — fix it and re-run (bun run format repairs drift)."
-        );
+        fail("check:docs failed — fix it and re-run.");
     }
 
     if (git(["status", "--porcelain"], cwd) !== "") {

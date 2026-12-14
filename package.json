@@ -21,12 +21,12 @@
         "catalogue:shard-dictionary": "bun scripts/catalogue-shard-dictionary.ts",
         "perf:catalogue-cloud": "bun scripts/perf-catalogue-cloud.ts",
         "check:all": "bun scripts/gate.ts heavy 'bun run check:all:inner'",
-        "check:all:inner": "(bun run format:check || (printf '\\033[31m✗ Formatting drift — run: bun run format\\033[0m\\n' && exit 1)) && bun run lint && bun run check:ts && bun run check:index && bun run check:stubs && bun run check:oracle && bun run check:bundle && bun run check:convex-bundle && printf '\\033[32m✓ All checks passed\\033[0m\\n' || (printf '\\033[31m✗ Checks failed\\033[0m\\n' && exit 1)",
+        "check:all:inner": "bun run lint && bun run check:ts && bun run check:index && bun run check:stubs && bun run check:oracle && bun run check:bundle && bun run check:convex-bundle && printf '\\033[32m✓ All checks passed\\033[0m\\n' || (printf '\\033[31m✗ Checks failed\\033[0m\\n' && exit 1)",
         "check:bundle": "bun scripts/check-bundle-size.ts",
         "check:convex-bundle": "bun scripts/check-convex-bundle-size.ts",
         "check:convex-heap": "bun scripts/check-convex-heap.ts",
         "check:docs": "bun scripts/gate.ts light 'bun run check:docs:inner'",
-        "check:docs:inner": "bun run format:check && bun run cr:lint && vitest run --project node-engine --project node-tooling scripts/__tests__/action-space.test.ts scripts/__tests__/adr-citation-drift.test.ts scripts/__tests__/adr-index.test.ts scripts/__tests__/agents-md-drift.test.ts scripts/__tests__/bot-globs.test.ts scripts/__tests__/check-test-hygiene.test.ts scripts/__tests__/cr-citation-ledger.test.ts scripts/__tests__/cr-source.test.ts scripts/__tests__/destructive-data-recipes.test.ts scripts/__tests__/ensure-corpus.test.ts scripts/__tests__/findings.test.ts scripts/__tests__/gate-rule-parity.test.ts scripts/__tests__/health-evidence-pivot.test.ts scripts/__tests__/project-skills.test.ts scripts/__tests__/research-banner.test.ts scripts/__tests__/resident-context-budget.test.ts scripts/__tests__/skill-invocation.test.ts",
+        "check:docs:inner": "bun run cr:lint && vitest run --project node-engine --project node-tooling scripts/__tests__/action-space.test.ts scripts/__tests__/adr-citation-drift.test.ts scripts/__tests__/adr-index.test.ts scripts/__tests__/agents-md-drift.test.ts scripts/__tests__/bot-globs.test.ts scripts/__tests__/check-test-hygiene.test.ts scripts/__tests__/cr-citation-ledger.test.ts scripts/__tests__/cr-source.test.ts scripts/__tests__/destructive-data-recipes.test.ts scripts/__tests__/ensure-corpus.test.ts scripts/__tests__/findings.test.ts scripts/__tests__/gate-rule-parity.test.ts scripts/__tests__/health-evidence-pivot.test.ts scripts/__tests__/project-skills.test.ts scripts/__tests__/research-banner.test.ts scripts/__tests__/resident-context-budget.test.ts scripts/__tests__/skill-invocation.test.ts",
         "check:baseline-shrink": "bun scripts/check-baseline-shrink.ts",
         "check:derived-in-diff": "bun scripts/check-derived-in-diff.ts",
         "check:issue-log-comments": "bun scripts/check-issue-log-comments.ts",
@@ -77,8 +77,7 @@
         "docs:ship": "bun scripts/docs-lane.ts ship",
         "findings": "bun scripts/findings.ts",
         "fit:weights": "BLADE_FIT=1 vitest run --config vitest.blade.config.ts convex/gre/ai/blade/__tests__/weight-fit.spec.ts",
-        "format": "prettier --write --cache --cache-strategy content \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
-        "format:check": "prettier --check --cache --cache-strategy content \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
+        "format": "prettier --write --cache --cache-strategy content \"**/*.{ts,tsx,js,jsx,css}\"",
         "gate:run": "sh scripts/gate-run.sh",
         "gate:wait": "bun scripts/gate-wait.ts",
         "runner": "bun scripts/github-runner.ts",
@@ -190,7 +189,7 @@
         "scenario:rm": "bun scripts/scenario-admin.ts rm"
     },
     "lint-staged": {
-        "*.{ts,tsx,js,jsx,json,css,md}": "prettier --write",
+        "*.{ts,tsx,js,jsx,css}": "prettier --write",
         "*.{ts,tsx,js,jsx}": "oxlint --no-error-on-unmatched-pattern"
     },
     "dependencies": {

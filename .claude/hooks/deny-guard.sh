@@ -53,8 +53,8 @@ deny() {
 # have thought to isolate. Two of those 30 days also carry a
 # `Merge branch 'main' of …` commit: local `main` had diverged from origin.
 #
-# The damage is not cosmetic, because DOCS ARE GATED. `format:check` covers
-# `**/*.md`; `cr:lint` reads citations out of prose; `adr-index.test.ts`,
+# The damage is not cosmetic, because DOCS ARE GATED. `cr:lint` reads
+# citations out of prose; `adr-index.test.ts`,
 # `resident-context-budget.test.ts`, `findings.test.ts`, `project-skills.test.ts`
 # and `action-space.test.ts` all read files a discussion writes. A half-written
 # ADR sitting in the shared checkout therefore reds `check:all` for every OTHER
@@ -105,9 +105,9 @@ Edit | Write | MultiEdit | NotebookEdit)
     deny "BLOCKED: writing a versioned file in the shared main checkout.
   $target
 
-Other sessions gate this tree. Markdown is gated too (format:check, cr:lint,
-adr-index, resident-context-budget, findings, project-skills), so an unfinished
-ADR or a reformatted doc here reds check:all for everybody else — 'it is only a
+Other sessions gate this tree. Markdown is gated too (cr:lint, adr-index,
+resident-context-budget, findings, project-skills), so an unfinished ADR
+or a half-edited doc here reds check:all for everybody else — 'it is only a
 document' is exactly how ~40 such commits reached main. Work in a worktree:
 
   bun run wt:new <issue#>     # issue worktree, branched from origin/$base_branch
@@ -567,7 +567,7 @@ fi
 # `bun run <name>` before adding another):** `cr`, `cr:check`, `findings`,
 # `queue:plan`, `usage:window`, `format`.
 # Nothing else — in particular `lint`,
-# `format:check`, `check:ts`, `check:index` and `check:stubs`
+# `check:ts`, `check:index` and `check:stubs`
 # stay DENIED: piping any of those hides a real failure
 # exactly like piping the gate does. The rule sorting these is NOT "writers
 # fail closed, readers are informational" — `format` below is a writer too

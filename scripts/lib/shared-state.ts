@@ -211,8 +211,8 @@ export function writeSharedState(
         }),
         "commit-tree"
     );
-    // `--no-verify`: the ref is state, not code — the pre-push formatting
-    // hook has nothing to check and must not delay or refuse a write.
+    // `--no-verify`: the ref is state, not code — no pre-push hook has
+    // anything to check, and none may delay or refuse a write.
     const push = git(
         [
             "push",

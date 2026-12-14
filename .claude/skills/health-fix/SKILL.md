@@ -75,7 +75,7 @@ state does not survive between commands. Narrow before you run:
 | `failedStep`    | Run in the repro worktree                                                                                                                                                     |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `worktree:init` | `bun run worktree:init` — bootstrap itself; usually a missing generated artifact or a dependency change                                                                       |
-| `check:all`     | the **inner** script the log names (`lint`, `check:ts`, `check:index`, `check:stubs`, `check:oracle`, `check:bundle`, `check:convex-bundle`, `format:check`), not `check:all` |
+| `check:all`     | the **inner** script the log names (`lint`, `check:ts`, `check:index`, `check:stubs`, `check:oracle`, `check:bundle`, `check:convex-bundle`), not `check:all`                 |
 | `test`          | the failing **file** first (`bunx vitest run <path>`, light tier), then its suite (`test:app` / `test:bot` / `test:blade`) only to confirm                                    |
 
 Tear the worktree down when the diagnosis is done:
