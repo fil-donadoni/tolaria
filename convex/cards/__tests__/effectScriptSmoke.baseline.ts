@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 526;
+export const UNGUARDED_SMOKE_SITES_CEILING = 523;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -66,7 +66,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Black Widow, Super Spy (63ce0909-7d7d-410d-ab6c-c87fa3e23877) ability "black-widow-super-spy-combat-damage"',
     'Blade of the Bloodchief (7e4b42e5-0e60-4148-907e-456d9f3043be) ability "blade-of-the-bloodchief-counter"',
     'Bloodfire Infusion (2639e9b7-ed8c-48fd-a8b7-b99d8dad4bc0) ability "bloodfire-infusion-sweep"',
-    'Bloodtithe Harvester (f0192cf7-3391-4720-b9c8-72dec5dde01e) ability "bloodtithe-harvester-sac"',
     'Bonecrusher Giant (ff984a4c-1818-4f8f-a9d7-fce57e77937d) ability "bonecrusher-giant-targeted-ping"',
     "Boomerang Basics (17ab958a-abc6-472e-ad6a-97c731d89c74)",
     'Boseiju, Who Endures (2135ac5a-187b-4dc9-8f82-34e8d1603416) ability "boseiju-channel"',
@@ -209,7 +208,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Garruk, Curse Breaker (90ca5812-ceb5-46bd-b049-aed7ff10e6af) ability "garruk-curse-breaker-minus4"',
     'Gau, Feral Youth (89175ce1-0746-4ba1-970e-617d134b0527) ability "gau-feral-youth-end-step"',
     'Gauntlet of Might (da248001-ed75-4b68-9532-37d3cd5afc4c) ability "gauntlet-mana-bonus"',
-    'Gempalm Incinerator (2687c311-fd0c-4fe0-bce8-e3f412216796) ability "gempalm-incinerator-cycled-bolt"',
     'Generous Ent (85d22d5d-3875-42ff-b51e-c6e21db201f5) ability "cycling"',
     'Generous Plunderer (4c6cf93a-d073-48ac-88db-c46bf3e10beb) ability "generous-plunderer-upkeep-treasure"',
     "Gerrard's Verdict (583740c0-68cf-4205-b682-2f97c0880d42)",
@@ -239,7 +237,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Hex Magic (259bed47-1950-43ae-8efd-3009537529a8)",
     'Homarid (d6ffeab4-83b1-4414-ae72-e59a2354ea15) ability "homarid-tide-shed"',
     'Honorable Scout (bd311758-0352-4b7d-a24f-7f3f2b5d7b0f) ability "honorable-scout-etb"',
-    "Howl from Beyond (67ec17e1-174b-4d07-a27f-91a333c4b2fb)",
     'Hunting Kavu (8943304a-89c9-48b0-97b4-3e1aa690ca4d) ability "hunting-kavu-exile"',
     'Ice Cave (fc2877c2-4426-4c07-92a2-8ba5107d5e7e) ability "ice-cave-pay-to-counter"',
     'Icy Prison (39a7e496-8d2e-49db-b298-475d9017537a) ability "icy-prison-return"',

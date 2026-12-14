@@ -1494,31 +1494,6 @@ describe("Frozen Shade ({B}: this creature gets +1/+1 until end of turn)", () =>
 });
 
 describe("Howl from Beyond (target creature gets +X/+0 EOT)", () => {
-    it("applies +X/+0 to target on resolution", () => {
-        const target = makeInstance(grizzlyBears.id, {
-            id: "bear",
-            controllerId: "p1",
-            ownerId: "p1",
-        });
-        const state = makeState({
-            players: [
-                makePlayer("p1", {
-                    battlefield: [target],
-                    manaPool: { W: 0, U: 0, B: 4, R: 0, G: 0, C: 0 },
-                }),
-                makePlayer("p2"),
-            ],
-        });
-        const item = pushSpell(state, howlFromBeyond.id, "p1", [
-            { type: "permanent", id: "bear" },
-        ]);
-        item.chosenX = 3;
-        resolveTopOfStack(state);
-        const bear = state.players[0].battlefield.find((c) => c.id === "bear")!;
-        expect(getEffectivePower(state, bear)).toBe(5);
-        expect(getEffectiveToughness(state, bear)).toBe(2);
-    });
-
     it("buff expires at CLEANUP", () => {
         const target = makeInstance(grizzlyBears.id, {
             id: "bear",

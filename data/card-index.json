@@ -3378,6 +3378,16 @@
         "source": "compiled"
     },
     {
+        "name": "Angelic Captain",
+        "scryfallId": "ef0baf56-816a-4e0a-beb3-73b51487ff00",
+        "oracleId": "ffc56a2e-f3bd-493b-9b7b-5f04fad69382",
+        "firstSet": "bfz",
+        "firstPrintId": "ef0baf56-816a-4e0a-beb3-73b51487ff00",
+        "firstPrintSet": "bfz",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Angelic Curator",
         "scryfallId": "c63ba2da-6dea-44ac-8439-527222da565b",
         "oracleId": "cca29a9b-794f-4712-8e6c-36ce3da9cb8b",
@@ -6070,6 +6080,16 @@
         "firstSet": "ice",
         "firstPrintId": "7e973a84-7f7d-4524-9f2f-ec9a014d52ee",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Aurochs Herd",
+        "scryfallId": "d757b3ad-b808-4506-934e-727e065f66c1",
+        "oracleId": "b07bd1cd-4000-4e6b-b16b-283c76593377",
+        "firstSet": "csp",
+        "firstPrintId": "d757b3ad-b808-4506-934e-727e065f66c1",
+        "firstPrintSet": "csp",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Aurora Griffin",
@@ -13514,6 +13534,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bull Aurochs",
+        "scryfallId": "2d59bd4a-006b-4dd8-ab33-d931196f3a8a",
+        "oracleId": "edd5b228-f19f-4b27-8b92-75545389da14",
+        "firstSet": "csp",
+        "firstPrintId": "2d59bd4a-006b-4dd8-ab33-d931196f3a8a",
+        "firstPrintSet": "csp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bull Cerodon",
         "scryfallId": "bbae0fe2-5d52-434c-8ad1-4a5e42f4b7c4",
         "oracleId": "363f5ed8-a7a0-4cde-b09d-9baa26bad347",
@@ -15928,6 +15958,16 @@
         "firstSet": "eve",
         "firstPrintId": "ab1c1375-9908-4fe8-960a-595b9b58cd10",
         "firstPrintSet": "eve",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Cenn's Heir",
+        "scryfallId": "a7610d2f-e35f-42fa-a3fb-fcae54bf5a1d",
+        "oracleId": "42adcc63-cfb0-4b62-b8e1-dda01189652a",
+        "firstSet": "lrw",
+        "firstPrintId": "a7610d2f-e35f-42fa-a3fb-fcae54bf5a1d",
+        "firstPrintSet": "lrw",
         "rarity": "common",
         "source": "compiled"
     },
@@ -26069,6 +26109,16 @@
         "firstPrintId": "e0a104c5-61fb-4733-97ab-a31a15a49443",
         "firstPrintSet": "eoe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Dire Fleet Captain",
+        "scryfallId": "8200f8a3-d60b-470a-a558-0c3555d1f10b",
+        "oracleId": "68f1da0d-1143-457a-b709-1da3c060a45d",
+        "firstSet": "xln",
+        "firstPrintId": "8200f8a3-d60b-470a-a558-0c3555d1f10b",
+        "firstPrintSet": "xln",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -77037,6 +77087,16 @@
         "source": "compiled"
     },
     {
+        "name": "Profane Prayers",
+        "scryfallId": "bc8320ef-af97-4cf6-9aaf-17818174d842",
+        "oracleId": "6eb427e9-e679-4891-a29e-ea54b1935892",
+        "firstSet": "ons",
+        "firstPrintId": "bc8320ef-af97-4cf6-9aaf-17818174d842",
+        "firstPrintSet": "ons",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Profane Tutor",
         "scryfallId": "2afc6f7d-ab59-4d64-bd11-6bd0fd4bfcd2",
         "oracleId": "27a1f42c-0b86-4609-9609-1fa9cab7e7c9",
@@ -90009,6 +90069,16 @@
         "firstSet": "dmu",
         "firstPrintId": "39996722-e7f2-41e4-aa1e-2b6778d7b535",
         "firstPrintSet": "dmu",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Shaleskin Bruiser",
+        "scryfallId": "fc2de8a4-0d84-4f7c-bbe4-3a31172186ab",
+        "oracleId": "b90e370a-5080-485e-a957-93d5f60e6cdb",
+        "firstSet": "ons",
+        "firstPrintId": "fc2de8a4-0d84-4f7c-bbe4-3a31172186ab",
+        "firstPrintSet": "ons",
         "rarity": "uncommon",
         "source": "compiled"
     },
