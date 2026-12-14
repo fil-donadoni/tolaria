@@ -47,6 +47,7 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     sacrificed: true,
     "library-searched": true,
     "gift-given": true,
+    "spell-kicked": true,
     expend: true,
     foraged: true,
     "loyalty-ability-activated": true,
