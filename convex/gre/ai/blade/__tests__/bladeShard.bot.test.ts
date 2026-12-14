@@ -1,7 +1,8 @@
 /**
  * Blade shard partition (issue #4482, PRD #4480).
  *
- * The four `blade.shard-N.spec.ts` files split the tier by `bladeShardOf`.
+ * The `BLADE_SHARDS` `blade.shard-N.spec.ts` files split the tier by
+ * `bladeShardOf`.
  * Nothing else notices a scenario that no shard runs, so this proves the
  * partition over the REAL registry: every entry of every tier lands in exactly
  * one shard, and there is one spec file per shard.

@@ -6,7 +6,7 @@
  * heavy `blade.shard-N.spec.ts` files (each a slice of full ISMCTS searches)
  * landed on two of four runners and held the run to 41 min while the other
  * two finished in 8. Here the split is by name instead: shard file N goes to
- * job `N % jobs`, so the heavy files spread evenly, and every other spec file
+ * job `N % jobs + 1` (jobs count from 1), so the heavy files spread evenly, and every other spec file
  * (cheap, or skipped without its env) goes round-robin in sorted order.
  * Every spec file runs in exactly one job (`health-blade-split.test.ts`); the
  * workflow's matrix matching `HEALTH_BLADE_JOBS` is the structure guard's
