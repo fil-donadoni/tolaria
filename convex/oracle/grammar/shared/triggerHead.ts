@@ -450,6 +450,12 @@ export type TriggerHeadIR =
      */
     | { readonly kind: "turned-face-up" }
     /**
+     * CR 701.37a — "when this creature becomes monstrous": the source's own
+     * transition to monstrous, never a monstrosity on a permanent that
+     * already is. Self only: the corpus prints no other subject.
+     */
+    | { readonly kind: "became-monstrous" }
+    /**
      * CR 603.2 — "when this creature enters or dies": ONE Oracle line whose
      * trigger event is either of two events, each a head this grammar already
      * reads over the SAME subject (`matchUnionHead`). Lowers to one union
@@ -1397,6 +1403,12 @@ export const SELF_HEADS: readonly {
         tail: " is turned face up",
         ir: { kind: "turned-face-up" },
     },
+    // CR 701.37a — the source itself became monstrous.
+    {
+        opener: "when ",
+        tail: " becomes monstrous",
+        ir: { kind: "became-monstrous" },
+    },
     // CR 701.27e — the source transformed and has the named characteristic
     // right after. `{self}` names the face now up, and only that face carries
     // the ability, so the two openers read the same event (CR 603.1).
@@ -1561,6 +1573,9 @@ export function headPronounReferent(
             return head.scope === "host" ? "host" : "combatant";
         // CR 708.8 — the permanent turned face up is the source itself.
         case "turned-face-up":
+            return "source";
+        // CR 701.37a — the permanent that became monstrous is the source.
+        case "became-monstrous":
             return "source";
         // CR 701.27e — the permanent that transformed is the source itself.
         case "transforms":

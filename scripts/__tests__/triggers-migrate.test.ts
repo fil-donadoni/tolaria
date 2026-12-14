@@ -11,6 +11,8 @@ import { leftTrigger } from "../../convex/cards/abilities/triggers/leftTrigger";
 import { firstBlockerOf } from "../../convex/cards/abilities/triggers/rampageTrigger";
 import {
     additionalCostPaidCondition,
+    isDamageDealtEvent,
+    matchesSourceScope,
     wasKickedCondition,
 } from "../../convex/cards/abilities/triggers/shared";
 import { tappedTrigger } from "../../convex/cards/abilities/triggers/tappedTrigger";
@@ -84,6 +86,85 @@ describe("the read-set check (ADR 0182 §6)", () => {
         expect(result.disagreements).toEqual([]);
         expect(result.unvariedReads).toContain("self.faceDownBy");
         expect(result.equivalent).toBe(false);
+    });
+});
+
+/** "When this creature enters and whenever it deals combat damage to a
+ *  player" as a hand-written card writes it: one closure over two events. */
+function rawEntersOrCombatDamage(): TriggeredAbility {
+    return {
+        ...BODY,
+        event: ["PERMANENT_ENTERED", "DAMAGE_DEALT"],
+        etbAbility: false,
+        matches: (event: GameEvent, self: PermanentView) => {
+            if (event.type === "PERMANENT_ENTERED")
+                return event.instanceId === self.id;
+            if (!isDamageDealtEvent(event) || !event.isCombat) return false;
+            if (!matchesSourceScope(event, self, "self")) return false;
+            return event.target.type === "player";
+        },
+    };
+}
+
+/** "When this creature enters or becomes monstrous", the same way. */
+function rawEntersOrMonstrous(): TriggeredAbility {
+    return {
+        ...BODY,
+        event: ["PERMANENT_ENTERED", "PERMANENT_BECAME_MONSTROUS"],
+        etbAbility: false,
+        matches: (event: GameEvent, self: PermanentView) =>
+            (event.type === "PERMANENT_ENTERED" ||
+                event.type === "PERMANENT_BECAME_MONSTROUS") &&
+            event.instanceId === self.id,
+    };
+}
+
+/** The proven candidate's head, or the refusal / disagreement that stopped it. */
+function provenHead(old: TriggeredAbility): unknown {
+    const set = inferredCandidates(old);
+    if (!set.ok) return set.refusal.item;
+    const proven = set.candidates.find(
+        (c) => proveCandidate(old, c).equivalent
+    );
+    return proven?.head ?? "no candidate proves";
+}
+
+describe("a closure over two events is inferred as a union head (CR 603.2)", () => {
+    it("enters or deals combat damage to a player: each half a head the vocabulary has", () => {
+        expect(provenHead(rawEntersOrCombatDamage())).toMatchObject({
+            kind: "union",
+            heads: [
+                { kind: "entered", scope: "self" },
+                { kind: "combat-damage-to-player" },
+            ],
+        });
+    });
+
+    it("enters or becomes monstrous (CR 701.37b)", () => {
+        expect(provenHead(rawEntersOrMonstrous())).toEqual({
+            kind: "union",
+            heads: [
+                { kind: "entered", scope: "self" },
+                { kind: "became-monstrous", scope: "self" },
+            ],
+        });
+    });
+
+    it("refuses a half that answers as no vocabulary head does", () => {
+        const old: TriggeredAbility = {
+            ...rawEntersOrMonstrous(),
+            // Monstrous permanents an opponent controls, and only those that
+            // are not this one's: no scope says "an opponent's, not mine".
+            matches: (event: GameEvent, self: PermanentView) =>
+                event.type === "PERMANENT_ENTERED"
+                    ? event.instanceId === self.id
+                    : event.type === "PERMANENT_BECAME_MONSTROUS" &&
+                      event.controllerId !== self.controllerId &&
+                      event.types.includes("Artifact"),
+        };
+        expect(provenHead(old)).toBe(
+            "head for PERMANENT_BECAME_MONSTROUS+PERMANENT_ENTERED"
+        );
     });
 });
 

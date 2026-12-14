@@ -1045,6 +1045,7 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "gift-given": "GIFT_GIVEN",
     "spell-kicked": "SPELL_KICKED",
     "card-milled": "CARD_MILLED",
+    "became-monstrous": "PERMANENT_BECAME_MONSTROUS",
     expend: "MANA_EXPENDED",
     foraged: "FORAGED",
     "loyalty-ability-activated": "ABILITY_ACTIVATED",

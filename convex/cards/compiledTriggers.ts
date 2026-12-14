@@ -64,6 +64,7 @@ import { becameTargetTrigger } from "./abilities/triggers/becameTargetTrigger";
 import { transformsTrigger } from "./abilities/triggers/transformsTrigger";
 import { becameAttachedTrigger } from "./abilities/triggers/becameAttachedTrigger";
 import { turnedFaceUpTrigger } from "./abilities/triggers/turnedFaceUpTrigger";
+import { becameMonstrousTrigger } from "./abilities/triggers/becameMonstrousTrigger";
 import { attacksTrigger } from "./abilities/triggers/attacksTrigger";
 import { attacksOrBlocksTrigger } from "./abilities/triggers/attacksOrBlocksTrigger";
 import {
@@ -794,6 +795,11 @@ export type TriggerHead =
     /** CR 708.8 — "when this creature is turned face up". Self only. */
     | { readonly kind: "turned-face-up" }
     | { readonly kind: "transforms" }
+    /** CR 701.37a — "when this creature becomes monstrous"
+     *  (`becameMonstrousTrigger`): the transition only, so once per object
+     *  (CR 701.37b); the shared permanent scope reads the permanent that
+     *  became monstrous. */
+    | { readonly kind: "became-monstrous"; readonly scope: PermanentScope }
     /** CR 701.3a — "whenever this Equipment becomes attached to a creature"
      *  (`becameAttachedTrigger`): the source itself became attached to a host
      *  of `hostType`; absent is any host. */
@@ -2067,6 +2073,8 @@ function resolveTriggerHead(
             });
         case "turned-face-up":
             return turnedFaceUpTrigger(common);
+        case "became-monstrous":
+            return becameMonstrousTrigger({ ...common, scope: head.scope });
         case "transforms":
             return transformsTrigger(common);
         case "became-attached":
