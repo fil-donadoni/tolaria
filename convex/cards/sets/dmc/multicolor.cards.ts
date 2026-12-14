@@ -4,8 +4,7 @@
 // Founder of Benalia — Vintage Cube residue, issue #1305, parent PRD #620);
 // its earliest paper printing is Dominaria United Commander (ADR 0041).
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
+import { defineCard } from "../../types";
 
 const TORSTEN_FOUNDER_ID = "0783b426-a527-42c1-9271-be28b229e1c6";
 
@@ -27,10 +26,7 @@ const TORSTEN_FOUNDER_ID = "0783b426-a527-42c1-9271-be28b229e1c6";
 // library-bottom, the correct leg here.
 //
 // DIES (CR 700.4 / 603.2 death trigger): a plain `createToken` Op, `count:
-// 7`. Modeled as a raw `TriggeredAbility` literal (mirrors Haywire Mite,
-// bro/colorless.cards.ts's Third Path Iconoclast) rather than the `diedTrigger`
-// factory, since that factory only exposes a `resolve` closure, not
-// `effects` — the DSL-first site.
+// 7`, under a `died` self head.
 export const torstenFounderOfBenalia = defineCard(() => ({
     id: TORSTEN_FOUNDER_ID,
     name: "Torsten, Founder of Benalia",
@@ -43,12 +39,12 @@ export const torstenFounderOfBenalia = defineCard(() => ({
     subtypes: ["Human", "Soldier"],
     power: 7,
     toughness: 7,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "torsten-founder-etb",
             oracleText:
                 "When Torsten enters, reveal the top seven cards of your library. Put any number of creature and/or land cards from among them into your hand and the rest on the bottom of your library in a random order.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "lookDistribute",
@@ -67,15 +63,12 @@ export const torstenFounderOfBenalia = defineCard(() => ({
                     randomBottom: true,
                 },
             ],
-        }),
+        },
         {
             id: "torsten-founder-dies",
             oracleText:
                 "When Torsten dies, create seven 1/1 white Soldier creature tokens.",
-            event: "CREATURE_DIED",
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "CREATURE_DIED" &&
-                event.creatureInstanceId === self.id,
+            head: { kind: "died", scope: "self" },
             effects: [
                 {
                     op: "createToken",

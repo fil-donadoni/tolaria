@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import type {
     CardType,
-    GameEvent,
     ManaCost,
     PermanentView,
     SpellContext,
@@ -220,21 +219,16 @@ export const sinSpirasPunishment = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sin-spira-exile-copy-loop",
             oracleText:
                 "Whenever Sin enters or attacks, exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this process.",
             // CR 603.2 — ONE Oracle line spanning two engine events, so ONE
-            // ability with an array `event` (the Loafing Giant shape,
-            // `inv/red.cards.ts`); two abilities would render twice on the stack.
-            event: ["PERMANENT_ENTERED", "ATTACKERS_DECLARED"],
-            etbAbility: false, // issue #4758
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                (event.type === "PERMANENT_ENTERED" &&
-                    event.instanceId === self.id) ||
-                (event.type === "ATTACKERS_DECLARED" &&
-                    event.attackerIds.includes(self.id)),
+            // ability over the source's own entry and attack; two abilities
+            // would render twice on the stack. Not an ETB Ability (issue
+            // #4758): the head derives `etbAbility: false`.
+            head: { kind: "enters-or-attacks" },
             resolve: sinExileRandomPermanentAndCopy,
             // aiEffects (PRD #1423, issue #1519) — a bare `resolve()` body is
             // invisible to the bot's Effect Script value model, which would

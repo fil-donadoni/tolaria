@@ -5,7 +5,7 @@
 
 import type { GameEvent, PermanentView } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { equipAbility, jobSelect } from "../../abilities/equipment";
+import { equipAbility } from "../../abilities/equipment";
 
 // Astrologian's Planisphere (issue #2610) — {1}{U} Artifact — Equipment.
 // Oracle text: "Job select (When this Equipment enters, create a 1/1
@@ -18,8 +18,9 @@ import { equipAbility, jobSelect } from "../../abilities/equipment";
 // ability-word precedent (`tdm/red.cards.ts`), just without even an ability-word
 // registry row: it is card-specific flavour, not a shared vocabulary term.
 //
-//  - Job select (CR 702.182a) is the shared `jobSelect()` self-ETB trigger
-//    (`abilities/equipment.ts`) — the generalized Living Weapon factory
+//  - Job select (CR 702.182a) is the bare keyword: `expandEquipmentAttachTokens`
+//    (`abilities/equipment.ts`) builds its self-ETB trigger at the
+//    `getDefinition` seam — the generalized Living Weapon factory
 //    parametrized on `HERO_TOKEN` instead of the Germ.
 //  - "Equipped creature is a Wizard in addition to its other types" is a
 //    layer-4 `subtype-add` static (CR 305.7/611), the `Urborg, Tomb of
@@ -51,6 +52,9 @@ export const astrologiansPlanisphere = defineCard(() => ({
     manaCost: { generic: 1, U: 1 },
     types: ["Artifact"],
     subtypes: ["Equipment"],
+    // CR 702.182a — the bare keyword: `expandEquipmentAttachTokens` builds
+    // its Hero trigger at the `getDefinition` seam.
+    staticAbilities: ["job select"],
     staticEffects: [
         {
             kind: "subtype-add",
@@ -90,9 +94,6 @@ export const astrologiansPlanisphere = defineCard(() => ({
                 },
             ],
         },
-    ],
-    triggeredAbilities: [
-        jobSelect({ id: "astrologians-planisphere-job-select" }),
     ],
     activatedAbilities: [
         equipAbility({

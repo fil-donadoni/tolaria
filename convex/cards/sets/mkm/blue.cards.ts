@@ -3,8 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { investigateOp } from "../../abilities/tokens/clueToken";
 
 // Forensic Gadgeteer — {2}{U} Creature — Vedalken Artificer Detective, 2/3.
@@ -73,19 +71,20 @@ export const forensicGadgeteer = defineCard(() => ({
 // number of cards you've drawn this turn minus one."
 //
 // Three clauses, three shipped mechanisms and no new one:
-//  1. the ETB draw is a plain `enteredTrigger({ scope: "self" })` + `draw`;
+//  1. the ETB draw is a plain `entered` self head + `draw`;
 //  2. "no maximum hand size" is the CR 402.2 / 514.1 `hand-size-override`
 //     static effect Library of Leng established (`lea/colorless.cards.ts`) — read
 //     inline off the battlefield by `effectiveMaxHandSize` at CLEANUP, so no
 //     PlayerState bookkeeping and no enter/leave churn;
 //  3. the combat trigger is a CR 603.4 intervening-if ("if you've drawn more
 //     than one card this turn") over an amount that reads the SAME per-turn
-//     tally. The gate is a closure over `TriggerStateView` — an intervening-if
-//     is not an effect and never reaches the interpreter — while the amount is
+//     tally. The gate is a declared narrowing predicate over `TriggerStateView`
+//     (no condition kind names the tally yet) — an intervening-if is not an
+//     effect and never reaches the interpreter — while the amount is
 //     the DSL `{ cardsDrawnThisTurn: { of } }` value member (issue #3240)
-//     composed with `difference` for the "minus one". CR 603.4 makes the gate
-//     re-check at resolution, and both halves read one field, so a draw
-//     between trigger and resolution moves them together.
+//     composed with `difference` for the "minus one". The tally only grows
+//     until the turn ends, so the resolution re-check CR 603.4 owes reads the
+//     same answer the firing test did.
 //
 // The counters go on ONE target creature you control, announced when the
 // trigger goes on the stack (CR 603.3d) and re-checked at resolution
@@ -110,24 +109,30 @@ export const proftsEideticMemory = defineCard(() => ({
             value: "unlimited",
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "profts-eidetic-memory-etb-draw",
             oracleText: "When Proft's Eidetic Memory enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "profts-eidetic-memory-combat",
             oracleText:
                 "At the beginning of combat on your turn, if you've drawn more than one card this turn, put X +1/+1 counters on target creature you control, where X is the number of cards you've drawn this turn minus one.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
-            // CR 603.4 intervening-if — checked when the trigger would fire AND
-            // again as it resolves. "More than one card", so exactly one drawn
-            // card does nothing (X would be 0 anyway; the rule removes the
-            // ability from the stack rather than resolving a no-op).
-            interveningIf: (_event, self, state) =>
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
+            // CR 603.4 intervening-if — "more than one card", so exactly one
+            // drawn card does nothing (X would be 0 anyway; the rule removes
+            // the ability from the stack rather than resolving a no-op). No
+            // condition kind names the draw tally, so it is a declared
+            // narrowing predicate (ADR 0182 §4); the tally only grows until
+            // the turn ends, so the resolution re-check reads the same answer.
+            // compiler-gap: if you've drawn more than one card this turn (#12795)
+            narrow: (_event, self, state) =>
                 (state?.players.find((p) => p.id === self.controllerId)
                     ?.drawnThisTurn?.length ?? 0) > 1,
             targetRequirement: {
@@ -152,7 +157,7 @@ export const proftsEideticMemory = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 

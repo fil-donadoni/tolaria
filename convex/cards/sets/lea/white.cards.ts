@@ -21,7 +21,6 @@ import type {
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { makeCircleOfProtection, pickDamageSource } from "../../abilities";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Animate Wall — "Enchant Wall. Enchanted Wall can attack as though it didn't
@@ -479,15 +478,29 @@ export const conversion = defineCard(() => ({
             subtypes: ["Plains"],
         },
     ],
-    triggeredAbilities: [
-        makeUpkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "conversion-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice Conversion unless you pay {W}{W}.",
-            cost: { W: 2 },
-            prompt: "Pay {W}{W} to keep Conversion?",
-            onDecline: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — "sacrifice unless you pay": the may-pay, then the
+            // consequence on decline (Draco's shape, `pls/colorless.cards.ts`).
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { W: 2 },
+                    prompt: "Pay {W}{W} to keep Conversion?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
 }));
 
@@ -906,23 +919,24 @@ export const personalIncarnation = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "pinc-ltb",
             oracleText:
                 "When this creature dies, its owner loses half their life, rounded up.",
-            scope: "self",
-            toZone: "graveyard",
-            // NOT DSL-migratable (ADR 0045, issue #831): the loss is
+            head: { kind: "left", scope: "self", toZone: ["graveyard"] },
+            // protocol card (ADR 0045, issue #831): the loss is
             // Math.ceil(life/2) — arithmetic on a runtime read, which the value
             // grammar (literal | ref | count) forbids. Blocked on: arithmetic
-            // value construct (half-life).
-            resolve: (ctx, _event, leaving) => {
-                const life = ctx.getLife(leaving.ownerId);
+            // value construct (half-life). The owner is read off the
+            // departure event (CR 603.10a last known information).
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                const life = ctx.getLife(event.ownerId);
                 const loss = Math.ceil(life / 2);
-                if (loss > 0) ctx.loseLife(leaving.ownerId, loss);
+                if (loss > 0) ctx.loseLife(event.ownerId, loss);
             },
-        }),
+        },
     ],
 }));
 

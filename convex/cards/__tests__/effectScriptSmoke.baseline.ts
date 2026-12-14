@@ -45,7 +45,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Artifact Possession (587d6ac8-fad8-49e0-862e-636e06628ff9) ability "artifact-possession-tapped"',
     'Artist\'s Talent (8b9e51d9-189b-4dd6-87cb-628ea6373e81) ability "artists-talent-loot"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-granted-counter"',
-    'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-job-select"',
+    'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "job-select"',
     'Avatar of Burgeoning Echoes (5905995b-7a20-4602-a7cc-90aa5089a082) ability "avatar-of-burgeoning-echoes-landfall"',
     'Ba Sing Se (bdf3b2be-d0cd-4a3c-a10e-82d32c12d3bd) ability "ba-sing-se-earthbend"',
     "Backlash (dadf030d-5451-43fc-bf0c-c1629fdf88ec)",

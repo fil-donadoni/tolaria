@@ -2,7 +2,6 @@
 // authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { backupTrigger } from "../../abilities/triggers/backupTrigger";
 
 // Consuming Aetherborn — {3}{B} Creature — Aetherborn Vampire, 2/2. "Backup 1
 // (When this creature enters, put a +1/+1 counter on target creature. If
@@ -10,8 +9,9 @@ import { backupTrigger } from "../../abilities/triggers/backupTrigger";
 // turn.) Lifelink" (CR 702.165 backup, issue #1315 — the first catalogue card
 // proving the Backup keyword end-to-end). A SIMPLE Backup card on purpose:
 // its only granted ability is the single already-implemented keyword
-// `lifelink`, so `backupTrigger(1, ["lifelink"])` is the entire triggered-
-// ability body — no other unshipped mechanic involved.
+// `lifelink`, so the Backup trigger is the one `backupTrigger(1, ["lifelink"])`
+// builds, authored as its Trigger Descriptor — no other unshipped mechanic
+// involved.
 export const consumingAetherborn = defineCard(() => ({
     id: "7311ade8-eb75-40f8-b018-668762aa3b77", // MOM printing (scryfallId)
     name: "Consuming Aetherborn",
@@ -25,9 +25,42 @@ export const consumingAetherborn = defineCard(() => ({
     toughness: 2,
     // CR 702.165c — "backup N" is board-visible reminder data; "lifelink" is
     // the card's OWN printed ability (both applies to itself always, per CR
-    // 702.9, AND is what backupTrigger(1, [...]) grants a non-self target).
+    // 702.9, AND is what the Backup trigger grants a non-self target).
     staticAbilities: ["backup 1", "lifelink"],
-    triggeredAbilities: [backupTrigger(1, ["lifelink"])],
+    triggerDescriptors: [
+        {
+            id: "backup-1",
+            oracleText:
+                "Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following ability until end of turn.)",
+            head: { kind: "entered", scope: "self" },
+            // CR 702.165a — "target creature" (any creature, either
+            // battlefield).
+            targetRequirement: { type: "Creature", count: 1 },
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "+1/+1",
+                    target: { target: 0 },
+                    count: 1,
+                },
+                // CR 702.165a/c — "If that's another creature, it gains the
+                // [printed] ability until end of turn."
+                {
+                    op: "if",
+                    predicate: { targetIsAnother: { target: 0 } },
+                    then: [
+                        {
+                            op: "grantAbility",
+                            target: { target: 0 },
+                            ability: "lifelink",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 }));
 
 // Glistening Deluge — {1}{B}{B} Sorcery. "All creatures get -1/-1 until end of

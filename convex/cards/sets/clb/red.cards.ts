@@ -58,12 +58,11 @@ export const delayedBlastFireball = defineCard(() => ({
 // produces zero in-game battlefield behavior — omitted with no stub/marker,
 // same treatment the issue's own Agent Brief specifies.
 //
-// Attack trigger (CR 508.1): "whenever you attack" is the Adeline/Guide-of-
-// Souls shape (`sets/mid/white.cards.ts`) — `event: "ATTACKERS_DECLARED"`,
-// `matches` on `event.attackingPlayerId === self.controllerId` (fires once
-// per combat regardless of whether Gut itself is among the attackers — CR
-// ruling 2022-06-10 "Gut doesn't have to be among the attacking creatures"),
-// not the "this creature attacks" `attackerIds.includes(self.id)` variant.
+// Attack trigger (CR 508.1): "whenever you attack" is an `attacks` head over
+// creatures you control, once per declaration (`oncePerEventBatch`) — it
+// fires once per combat whether or not Gut itself is among the attackers
+// (ruling 2022-06-10 "Gut doesn't have to be among the attacking
+// creatures"), unlike the "this creature attacks" self head.
 //
 // "You may sacrifice ANOTHER creature or an artifact. If you do, ..." — NOT a
 // CR 603.12 reflexive triggered ability, despite the shape's surface
@@ -117,15 +116,14 @@ export const gutTrueSoulZealot = defineCard(() => ({
     subtypes: ["Goblin", "Shaman"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "gut-true-soul-zealot-attack-sacrifice",
             oracleText:
                 "Whenever you attack, you may sacrifice another creature or an artifact. If you do, create a 4/1 black Skeleton creature token with menace that's tapped and attacking.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackingPlayerId === self.controllerId,
+            // CR 508.3d + CR 603.2c — "whenever you attack": ONE firing for
+            // the declaration, not one per attacker.
+            head: { kind: "attacks", scope: "yours", oncePerEventBatch: true },
             effects: [
                 {
                     op: "choice",
