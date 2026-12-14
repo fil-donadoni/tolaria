@@ -245,13 +245,15 @@ export function inferenceVocabulary(): TriggerHead[] {
             out.push(withFilter({ kind: "exerted", scope }, filter));
         }
     for (const scope of PERMANENT_SCOPES) {
-        // CR 305.1 — "whenever [you / a player] PLAY[S] a land".
-        out.push({
-            kind: "entered",
-            scope,
-            filter: { types: ["Land"] },
-            played: true,
-        });
+        // CR 305.1 — "whenever [you / a player] PLAY[S] a land"; never
+        // the source itself, which is not played while it has the ability.
+        if (scope !== "self")
+            out.push({
+                kind: "entered",
+                scope,
+                filter: { types: ["Land"] },
+                played: true,
+            });
         // CR 400.3 — "enters from your graveyard".
         out.push({ kind: "entered", scope, fromGraveyard: "yours" });
         // CR 208.1 — "a 1/1 creature": an exact P/T, both bounds per axis.

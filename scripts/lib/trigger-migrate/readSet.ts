@@ -139,7 +139,8 @@ function walk(value: unknown, path: string, seen: Map<string, string[]>) {
 
 /** JSON with sorted keys; a function renders as its source, each line's
  *  indentation dropped: a body the rewrite nests at another depth is printed
- *  indented for that depth, and is the same body. */
+ *  indented for that depth, and is the same body. A multi-line template
+ *  literal loses its indentation too: harmless for a trigger closure. */
 export function stableJson(value: unknown): string {
     if (value === undefined) return "undefined";
     if (typeof value === "function")
