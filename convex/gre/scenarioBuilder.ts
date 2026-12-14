@@ -5953,8 +5953,37 @@ const STACK_CLONE_DIVERGENCE_IGNORED = new Set<string>([
     "exhaustedAbilities",
     "triggersThisTurn",
     "actionsTakenThisTurn",
+    // CR 400.7 — the "put into a graveyard this turn" stamp names a GRAVEYARD
+    // object, and its one reader is the card-kind target filter
+    // (`targetFilters.ts`), which tests a card in a zone, never a stack item.
+    // A dies-trigger spread from its card keeps the stamp after the card
+    // leaves the graveyard (`noteGraveyardDeparture` clears it on the card
+    // alone), so the item is one stamp ahead of its source and nothing can
+    // ask the difference.
+    "putIntoGraveyardThisTurn",
     ...Object.keys(wireOnlyDerivedKeys()),
     ...LAYER_DERIVED_INSTANCE_KEYS,
+]);
+
+/**
+ * CR 608.2h — the keys excluded from the drift comparison only while the
+ * clone's source is still ON THE BATTLEFIELD, where the resolution reads the
+ * live permanent rather than the item.
+ *
+ * `counters`: a counter put on or removed from the source while its ability
+ * waits (a second activation, a modular trigger resolving above it) leaves the
+ * item one count behind. Every reader of a stack item's counters answers from
+ * elsewhere while the source can still be named: `counterRecordOf`
+ * (`gre/state.ts`, behind `getCounterCount` / `getCounters`) reads the live
+ * permanent first; a departure stamps `sourceLki` from the live permanent
+ * (`removePermanentTo`), which it reads next; a phased-out source answers
+ * with its own counters (CR 702.26d); and a leaves-the-battlefield trigger
+ * reads its departure event. The item's own counters answer only for a source
+ * that had already left when the item was built, the departed case below,
+ * which stays compared.
+ */
+const STACK_CLONE_DIVERGENCE_IGNORED_ON_BATTLEFIELD = new Set<string>([
+    "counters",
 ]);
 
 /** The 0-based position of `instanceId` among the cards in `pool` — one
@@ -6614,6 +6643,12 @@ function lowerStack(
                             STACK_ABILITY_CLONE_KEYS.has(k) &&
                             !STACK_ITEM_ALLOWLIST.has(k) &&
                             !STACK_CLONE_DIVERGENCE_IGNORED.has(k) &&
+                            !(
+                                source &&
+                                STACK_CLONE_DIVERGENCE_IGNORED_ON_BATTLEFIELD.has(
+                                    k
+                                )
+                            ) &&
                             JSON.stringify(
                                 (item as Record<string, unknown>)[k]
                             ) !==
