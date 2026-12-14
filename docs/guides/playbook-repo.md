@@ -244,6 +244,14 @@ line saying why not.
 
 ## Sideboarding Plans
 
+**Dormant since 2026-12-14** (issue #12028): the owner rejected static
+per-pair plans — a plan fixed to one pair of lists breaks when either list
+changes and teaches the Bot nothing about a deck it has not seen. Write no
+plan. The machinery below stays in place and serves none, so the Maindeck
+always stays; Sideboarding is to be redesigned as a choice read from concepts
+and labelled data once issue #12508 (the Playbook Policy's reading) and PRD
+issue #3602 (derived Capabilities) are done.
+
 Written by issue #12026 (PRD issue #12020). A **Sideboarding Plan** names, for
 the Bot's deck against one recognised opponent deck, the cards that leave the
 Maindeck and the cards that enter from the Sideboard. Plans are data in the

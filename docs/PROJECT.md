@@ -792,7 +792,10 @@ assente: il Maindeck resta. Il `setReady` dell'umano mette ancora ready anche
 il Bot, quindi il Match non aspetta mai l'azione (una risposta tardiva è
 registrata `late`). Ogni passo scrive una riga `botSideboardings` (mazzo
 riconosciuto, esito, piano in vigore): è lì che l'owner legge cosa ha creduto
-il Bot.
+il Bot. **Dormiente dal 2026-12-14** (issue #12028): l'owner ha rifiutato i
+piani statici per coppia, nessun piano viene scritto, quindi il Maindeck resta
+sempre; il Sideboarding verrà riprogettato per concetti e dati etichettati
+dopo issue #12508 e PRD issue #3602.
 
 ### 8.2 Deck e Format
 
