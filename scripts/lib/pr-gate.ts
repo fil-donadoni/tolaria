@@ -34,15 +34,11 @@ import {
 export const TRUSTED_AUTHOR_CONTEXT = "trusted-author";
 export const BASE_HEALTH_CONTEXT = "base-health";
 
-/** What `scripts/pr-gate.ts` posts since the cut (ADR 0191 §3, issue
- *  #12645): `trusted-author`, the one status the ruleset requires beside
- *  `gate`. `base-health` and `declared-repair` read the pre-cut health
- *  lineage, which holds nothing any more; the helpers below that decide them
- *  are no longer called, and go with the old pipeline (issue #12440). */
-export const POSTED_CONTEXTS = [TRUSTED_AUTHOR_CONTEXT] as const;
-
-/** What a re-gate does to a PR's labels since the cut: a `queue:held` left by
- *  the pre-cut hold is removed — nothing holds a PR now. Pure. */
+/** What a re-gate does to a PR's labels since the cut (ADR 0191 §3, issue
+ *  #12645): `scripts/pr-gate.ts` posts `trusted-author` only, and a
+ *  `queue:held` left by the pre-cut hold is removed — nothing holds a PR now.
+ *  The `base-health` / hold / declared-repair helpers below are no longer
+ *  called; they go with the old pipeline (issue #12440). Pure. */
 export function gatePlan(input: { labels: readonly string[] }): {
     removeLabels: string[];
 } {

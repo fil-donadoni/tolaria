@@ -24,7 +24,6 @@ import {
     needsRequeue,
     ownRedAction,
     parseTrustedAuthors,
-    POSTED_CONTEXTS,
     protectedPaths,
     queuedPrs,
     redOwnership,
@@ -52,13 +51,7 @@ const pr = (over: Partial<GatePr> = {}): GatePr => ({
 
 const TRUSTED = ["fil-donadoni"];
 
-describe("since the cut, pr-gate posts trusted-author only and holds nothing (ADR 0191 §3, issue #12645)", () => {
-    it("posts no base-health and no declared-repair status", () => {
-        expect(POSTED_CONTEXTS).toEqual([TRUSTED_AUTHOR_CONTEXT]);
-        expect(POSTED_CONTEXTS).not.toContain(BASE_HEALTH_CONTEXT);
-        expect(POSTED_CONTEXTS).not.toContain(DECLARED_REPAIR_CONTEXT);
-    });
-
+describe("since the cut, pr-gate holds nothing (ADR 0191 §3, issue #12645)", () => {
     it("a leftover queue:held label is removed; any other PR is left alone", () => {
         expect(
             gatePlan({ labels: ["ready-to-land", "queued", "queue:held"] })
