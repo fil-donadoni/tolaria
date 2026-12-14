@@ -502,7 +502,8 @@ export interface BlockHeadFields {
     /** CR 509.3b / 509.3d — the object's characteristics ("becomes blocked by
      *  a GREEN creature", "blocks a WHITE creature"): the creature on the
      *  other side of the pair, read off the pair event's snapshot. Per pair
-     *  only — the object exists on no other block event. */
+     *  only: the object exists on no other block event, so without
+     *  `perPair` the filter fails closed and the ability never fires. */
     readonly objectFilter?: PermanentFilter;
     /** CR 603.2c — "by ONE OR MORE creatures" / "one or more creatures you
      *  control block": the confirmations one declaration emits fire the

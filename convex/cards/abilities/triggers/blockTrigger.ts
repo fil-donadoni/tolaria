@@ -86,8 +86,9 @@ export interface BlockTriggerArgs {
      *  on the other side of the block, instead of one per subject creature. */
     perPair?: true;
     /** CR 509.3b / 509.3d — the object's characteristics ("becomes blocked by
-     *  a GREEN creature"): the creature on the other side of the pair. Read
-     *  only under `perPair`, the one event that names both sides. */
+     *  a GREEN creature"): the creature on the other side of the pair. Only
+     *  `perPair`'s event names both sides; off a pair the filter fails
+     *  closed and the ability never fires. */
     objectFilter?: PermanentFilter;
     /** CR 603.2c — "blocks or becomes blocked by ONE OR MORE creatures": the
      *  pairs one block declaration confirms fire the ability once, not once
