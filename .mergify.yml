@@ -1,26 +1,26 @@
-# The merge queue (ADR 0156 §3 and §8, Amendment I; issue #5642). Since the
-# cut-over (issue #5643) Mergify is the only merger of a `ready-to-land` PR
-# and the land-runner is retired. `land:ready` adds `merge:manual` to a PR
-# the queue refuses: a marker `pr-refresh` reads (issues #5983, #6213), never
-# a condition here.
+# The merge queue (ADR 0191 §2, issue #12433). Mergify is the only merger of
+# a `ready-to-land` PR. It merges in BATCHES: up to `batch_size` PRs after a
+# short fill wait, checked together on one draft by the Batch Gate
+# (`.github/workflows/gate.yml`, GitHub-hosted), whose `gate` status is the
+# one check a merge waits on. A red batch is split by Mergify until the PR
+# that reds it is alone, and only that PR leaves the queue.
 #
 # Mergify reads this file from the BASE branch: a PR cannot loosen the rules
 # it is judged by, and a PR touching `.github/` or this file never enters the
 # queue: the owner merges it by hand. The structure guard pins the shape:
 # scripts/ci/workflow-structure.ts, rules `queue-entry`, `queue-merge`,
-# `queue-shape`, `queue-dequeue`. docs/guides/github-pipeline.md § The merge
-# queue.
+# `queue-dequeue`. docs/guides/github-pipeline.md § The merge queue.
+#
+# Rollback: docs/guides/github-pipeline.md § Rolling the cut back.
 
 merge_queue:
-    # One check at a time on the one `lane` runner (ADR 0160, overturning
-    # ADR 0156 §3's two): the second draft contains the first, so a second,
-    # 4–5× slower runner set the queue's pace instead of doubling it.
+    # One batch checked at a time: the next batch fills while this one runs.
     max_parallel_checks: 1
-    # A commit pushed to the base outside the queue (`gaps:sync` today,
-    # `derive:sync` of ADR 0157 Option 1b) must not reset the queued drafts:
+    # A commit pushed to the base outside the queue (`gaps:sync`, the
+    # `derive:sync` commit after a batch) must not reset the queued drafts:
     # Mergify's default `always` cancelled a draft 18 s after one (issue
-    # #6245). The draft is rebased on the tip it was cut from; the derived
-    # commit touches generated files the lane re-derives anyway.
+    # #6245). The derived commit touches generated files the gate re-derives
+    # in its own tree anyway.
     reset_on_external_merge: never
     # The repair pick reads `land-failed` (below), never Mergify's default
     # `dequeued` label.
@@ -28,38 +28,14 @@ merge_queue:
     # Mergify's own comment on a dequeued PR carries the failing check.
     status_comments: outcomes
 
-# FIFO by default; three kinds of PR jump the line (issue #6938). The RED
-# ladder's revert (its title is `Revert PR #N: …`) restores a GREEN base
-# that every other landing waits on; so does any declared repair of the
-# standing RED — a fix-forward or a hand revert closing a repair issue —
-# which `pr-gate` marks with a green `declared-repair` status (issue #7658);
-# and `queue:priority` is the owner's by-hand promotion. A high-priority PR
-# may interrupt a running draft's check: the interrupted PR is re-checked
-# behind it.
+# FIFO by default; `queue:priority` is the owner's by-hand promotion (issue
+# #6938). A high-priority PR may interrupt a running batch's check: the
+# interrupted PRs are re-checked behind it.
 priority_rules:
-    - name: the RED ladder's revert
-      conditions:
-          - title~=^Revert PR #
-      priority: high
-    - name: a declared repair of the standing RED
-      conditions:
-          - check-success=declared-repair
-      priority: high
     - name: owner promotion
       conditions:
           - label=queue:priority
       priority: high
-
-# `pr-gate` requeues the PRs a RED held with `@mergifyio requeue`, posted with
-# the job's `GITHUB_TOKEN` (`github-actions[bot]`), which has no repository
-# permission: under the default `sender-permission>=write` Mergify refused
-# every such requeue (issue #6957). The bot is admitted for `requeue` alone.
-commands_restrictions:
-    requeue:
-        conditions:
-            - or:
-                  - sender-permission>=write
-                  - sender=github-actions[bot]
 
 merge_protections_settings:
     # Queue a PR as soon as it is labelled; the queue rule's
@@ -72,65 +48,29 @@ queue_rules:
       queue_conditions:
           - label=ready-to-land
           - -label=land-failed
-          # A PR whose own advisory lane is already red would only red the
-          # draft behind it (issue #5643). Self-healing: a `pr-fixup` push
-          # re-runs it on the new head. `pr-check` skips the queue's drafts,
-          # so this condition never dequeues a queued PR (issue #5978).
-          - -check-failure=check:lane (advisory)
+          # The Batch Gate on the PR's own head: a PR red alone never joins
+          # a batch, and its session reads its own result.
+          - check-success=gate
           - check-success=trusted-author
-          - check-success=base-health
-          # The blade robustness audit on the PR's head (issue #9361): green
-          # at once when the health trigger says NONE for the diff.
-          - check-success=blade-robustness
           - -files~=^\.github/
           - -files=.mergify.yml
-      # The queue's draft (the PR rebased onto the tip) owes only the lane;
-      # the entry gates were proven on the PR itself. Mergify re-checks the
-      # entry conditions' checks on the draft while a PR is queued, so
-      # `pr-gate` posts both green on a draft (issue #5978).
+      # The batch's draft owes the same gate, where the browser smoke joins.
       merge_conditions:
-          - check-success=queue-lane
-      # Unset, Mergify derives the timeout from recent CI runtime (~88 min)
-      # and its clock counts the wait for the lane runner, which `health.yml`
-      # holds up to its `timeout-minutes: 300`: a long health run dequeued
-      # PR #7815 as `checks-timeout` → `land-failed` while its lane, once it
-      # started, went green in 7 min (issue #7950). 6 h = health's 300 min +
-      # `queue-lane`'s own `timeout-minutes: 60`. A hung lane is still bounded
-      # by that 60 min (→ `checks-failed`, a real repair pick); this timeout
-      # fires only on a lane runner dead for hours.
-      checks_timeout: 6 hours
-      # No batches: at a 15 % red rate a batch holds a bad PR more often than
-      # it saves a run (ADR 0156 §3).
-      batch_size: 1
+          - check-success=gate
+      # The gate is minutes on free runners; an hour bounds a runner that
+      # never starts (→ `checks-timeout`, a repair pick).
+      checks_timeout: 60 minutes
+      # ADR 0191 §2: up to about ten PRs after a short fill wait.
+      batch_size: 10
+      batch_max_wait_time: 5 minutes
+      # Always a draft, never the PR checked in place: the browser smoke runs
+      # on drafts only, and the tree that merges is the one it walked.
+      allow_inplace_checks: false
       merge_method: squash
 
 pull_request_rules:
-    #
-    # Not when `base-health` is red on the PR: a RED on the base is a hold,
-    # not the PR's red (issue #6110). The PR keeps `ready-to-land`, and the
-    # GREEN's re-gate (`pr-gate`) requeues it. A `queue-lane` red leaves
-    # `base-health` green, so it stays a repair pick.
-    # `queue:held` outlives the RED: once `base-health` is green again the
-    # dequeue reason still stands until the PR is requeued, and the rule
-    # below would match. `pr-gate` requeues the PR first and removes the
-    # label only once it is `queued` again, or the requeue did not take
-    # (issue #6957). A declared repair is requeued under the RED itself:
-    # its own `base-health` is green, and the RED clears only once it
-    # lands (issue #7140).
-    - name: a dequeue under a RED is a hold
-      conditions:
-          - check-failure=base-health
-          - or:
-                - queue-dequeue-reason=checks-failed
-                - queue-dequeue-reason=checks-timeout
-      actions:
-          label:
-              add:
-                  - queue:held
     - name: a PR the queue rejects is a repair pick
       conditions:
-          - -check-failure=base-health
-          - -label=queue:held
           - or:
                 - queue-dequeue-reason=checks-failed
                 - queue-dequeue-reason=checks-timeout
@@ -144,31 +84,16 @@ pull_request_rules:
               message: |
                   **merge queue: dequeued (`{{ queue_dequeue_reason }}`)** — labelled `land-failed`.
 
-                  The failing check: [`queue-lane` runs on the queue's drafts](https://github.com/fil-donadoni/tolaria/actions/workflows/queue-lane.yml?query=branch%3Amergify%2Fmerge-queue) — the run on this PR's draft is the one linked from Mergify's dequeue comment above.
-    # `land`'s refusals cannot be queue conditions: Mergify judges those on
-    # the queue's draft, whose body is Mergify's, so the four that read the
-    # PR body would dequeue every PR (issue #5978). `land:ready` runs them
-    # before the hand-off (issue #5956); one red after it (a body edit, a
-    # push) is the same repair pick as a dequeue (issue #5960).
-    #
-    # A red advisory lane on the PR's head is the same pick (issue #5643).
-    # The entry's `-check-failure` holds while the lane is still pending, so
-    # a PR can enter first and go red after: this rule labels it
-    # `land-failed` then, instead of leaving it dequeued on a failed
-    # condition with no repair pick (issue #5978's stranding). A draft
-    # carries no `ready-to-land`, so this rule never fires on one.
-    #
-    # Not under a RED: the lane tests the PR merged with the base, so a RED
-    # reds every PR's lane, and that red is the base's (issue #6256). The rule
-    # below holds the PR instead; while the RED stands `pr-refresh` rebases a
-    # held PR on every base push (a fresh lane on the moved base), and
-    # `pr-gate`'s GREEN requeues it (issue #6957).
-    - name: a red advisory lane on a queue PR is a repair pick
+                  The failing check: [`gate` runs on the queue's drafts](https://github.com/fil-donadoni/tolaria/actions/workflows/gate.yml) — the run on the batch that isolated this PR is the one linked from Mergify's dequeue comment above.
+    # A red gate on the PR's own head keeps it out of the queue, so no
+    # dequeue ever names it: this rule makes it the same repair pick instead
+    # of leaving it `ready-to-land` on a failed condition (issue #10633's
+    # stranding). A draft carries no `ready-to-land`, so it never fires on
+    # one.
+    - name: a red gate on a queue PR is a repair pick
       conditions:
           - label=ready-to-land
-          - -check-failure=base-health
-          - -label=queue:held
-          - check-failure=check:lane (advisory)
+          - check-failure=gate
       actions:
           label:
               add:
@@ -177,63 +102,6 @@ pull_request_rules:
                   - ready-to-land
           comment:
               message: |
-                  **merge queue: `check:lane (advisory)` is red on this PR** — labelled `land-failed`.
+                  **merge queue: `gate` is red on this PR** — labelled `land-failed`.
 
-                  The red check is the lane, not a refusal job: [its run on this branch](https://github.com/fil-donadoni/tolaria/actions/workflows/pr-check.yml?query=branch%3A{{ head }}) holds the failing step. Fix the PR, then `bun run land:ready <PR#>`.
-    - name: a red land refusal on a queue PR is a repair pick
-      conditions:
-          - label=ready-to-land
-          - -check-failure=base-health
-          - -label=queue:held
-          - or:
-                - check-failure=ui-receipt
-                - check-failure=scenario
-                - check-failure=retired-rows
-                - check-failure=robustness-baseline
-                - check-failure=repair-proof
-                - check-failure=draft-audit
-      actions:
-          label:
-              add:
-                  - land-failed
-              remove:
-                  - ready-to-land
-          comment:
-              message: |
-                  **merge queue: a `land` refusal is red on this PR** — labelled `land-failed`.
-
-                  The red check is one of `pr-check`'s refusal jobs (`ui-receipt`, `scenario`, `retired-rows`, `robustness-baseline`, `repair-proof`, `draft-audit`): [its run on this branch](https://github.com/fil-donadoni/tolaria/actions/workflows/pr-check.yml?query=branch%3A{{ head }}) names which. Fix the PR — a body edit re-runs them — then `bun run land:ready <PR#>`.
-    # A red blade robustness audit on the PR's head is the same pick (issue
-    # #10633): `check-success=blade-robustness` keeps the PR out of the
-    # queue, so no dequeue ever names it, and `queue:plan` skips every
-    # `ready-to-land` PR — without this rule it strands, holding its target
-    # files. An entry that reds on the base too (noise-pinned, every PR's
-    # audit red on it) is not the PR's: the repair names the baseline issue
-    # owning it instead of chasing it here. The structure guard's
-    # `queue-dequeue` row reds any entry check with no such rule.
-    - name: a red blade robustness audit on a queue PR is a repair pick
-      conditions:
-          - label=ready-to-land
-          - -check-failure=base-health
-          - -label=queue:held
-          - check-failure=blade-robustness
-      actions:
-          label:
-              add:
-                  - land-failed
-              remove:
-                  - ready-to-land
-          comment:
-              message: |
-                  **merge queue: `blade-robustness` is red on this PR** — labelled `land-failed`.
-
-                  The red check is the blade robustness audit: [its run on this branch](https://github.com/fil-donadoni/tolaria/actions/workflows/blade-robustness.yml?query=branch%3A{{ head }}) names the entry and the leg in its summary. Fix the PR, then `bun run land:ready <PR#>`. An entry that also reds on the base (noise-pinned: every PR's audit red on it) is not this PR's: hand off naming the baseline issue that owns it (find it with `gh issue list --search "<entry title>"`, or file one), never re-fit it here.
-    - name: a red advisory lane under a RED is a hold
-      conditions:
-          - label=ready-to-land
-          - check-failure=base-health
-          - check-failure=check:lane (advisory)
-      actions:
-          label:
-              add:
-                  - queue:held
+                  [Its run on this branch](https://github.com/fil-donadoni/tolaria/actions/workflows/gate.yml?query=branch%3A{{ head }}) holds the failing job. Fix the PR, then `bun run land:ready <PR#>`.

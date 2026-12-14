@@ -6,6 +6,8 @@ accepted (2026-11-04, owner decision in a design interview; amends
 [ADR 0116][adr-0116] on stacking work over a RED tip and [ADR 0156][adr-0156]
 on what a RED holds; [ADR 0158][adr-0158]'s revert-first ladder is unchanged).
 
+Superseded by ADR 0191 (2026-12-13, the cut, issue #12433): the landing, health and release model this record describes was replaced; it is kept as history.
+
 ## Context
 
 Every RED health verdict holds the merge queue and the AFK dispatcher until a

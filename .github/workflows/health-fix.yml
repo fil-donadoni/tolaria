@@ -1,3 +1,9 @@
+# SWITCHED OFF at the cut (ADR 0191, issue #12433): nothing dispatches this
+# workflow any more (the old health did); it keeps its manual trigger, so the cut can be rolled back by restoring its `on:`
+# block (docs/guides/github-pipeline.md § Rolling the cut back). Issue #12440
+# deletes it a week after the cut. What follows describes the pipeline it
+# served.
+#
 # health-fix — the RED ladder's last rungs (ADR 0156 Amendment I § A RED base
 # is repaired by a bounded ladder, issue #5646). `health.yml` dispatches it,
 # with the host of the `lane` runner that saw the RED, once its flake check

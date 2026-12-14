@@ -13,6 +13,7 @@ import {
     GUARD_BUDGET_S,
     GUARD_TABLE,
     HARNESS_TSCONFIG,
+    jobSteps,
     judgeFailures,
     oneHopTests,
     parseRedList,
@@ -223,6 +224,60 @@ describe("planGate — owed tests and jobs", () => {
     });
 });
 
+describe("jobSteps — the plan split into the workflow's parallel jobs", () => {
+    const ids = (steps: { id: string }[]) => steps.map((s) => s.id);
+
+    it("a Bot diff: the refit and every bot test are the Bot job's, never the tests job's", () => {
+        const plan = planGate(
+            input(["convex/gre/ai/policy.ts", "convex/gre/combat.ts"])
+        );
+        expect(ids(jobSteps(plan, "bot"))).toEqual([
+            "derived",
+            "bot:refit",
+            "vitest(bot)",
+        ]);
+        expect(ids(jobSteps(plan, "tests"))).toEqual(["derived", "vitest"]);
+        expect(ids(jobSteps(plan, "types")).slice(0, 2)).toEqual([
+            "derived",
+            "tsc",
+        ]);
+    });
+
+    it("no Bot job owed: the Bot job runs nothing and a changed bot test stays with the tests job", () => {
+        const plan = planGate(
+            input(["convex/cards/__tests__/leaBot.bot.test.ts"])
+        );
+        expect(jobSteps(plan, "bot")).toEqual([]);
+        expect(ids(jobSteps(plan, "tests"))).toEqual([
+            "derived",
+            "vitest(bot)",
+        ]);
+    });
+
+    it("the three jobs together run every step of the plan, each once but the derived state", () => {
+        for (const changed of [
+            ["convex/gre/ai/policy.ts", "convex/gre/combat.ts"],
+            ["convex/cards/__tests__/leaBot.bot.test.ts"],
+            ["scripts/lib/thing.ts"],
+        ]) {
+            const plan = planGate(input(changed));
+            const split = (["types", "tests", "bot"] as const)
+                .flatMap((j) => ids(jobSteps(plan, j)))
+                .filter((id) => id !== "derived");
+            expect(split.sort()).toEqual(
+                ids(gateSteps(plan))
+                    .filter((id) => id !== "derived")
+                    .sort()
+            );
+        }
+    });
+
+    it("a job with nothing but the derived state runs nothing", () => {
+        const plan = planGate(input(["LICENSE"]));
+        expect(jobSteps(plan, "tests")).toEqual([]);
+    });
+});
+
 describe("planGate — a declared repair the tree cannot hold", () => {
     it("names a repair whose test file is not in the tree, and plans nothing for it", () => {
         const plan = planGate(
@@ -341,6 +396,22 @@ describe("the gate's inputs from text", () => {
             "a.test.ts > x",
             "b.test.ts",
         ]);
+    });
+
+    it("parseRedList reads Scheduled Health's red-tests file: its `red` ids and its red steps", () => {
+        expect(
+            parseRedList(
+                JSON.stringify({
+                    sha: "abc",
+                    at: "2026-12-13T10:00:00Z",
+                    red: ["a.test.ts > x"],
+                    redSteps: ["check:all"],
+                    known: [],
+                    lastGreen: null,
+                })
+            )
+        ).toEqual(["a.test.ts > x"]);
+        expect(() => parseRedList('{"sha":"abc"}')).toThrow(/red/);
     });
 
     it("failuresOf names failing tests and whole files, and flags a run that died", () => {

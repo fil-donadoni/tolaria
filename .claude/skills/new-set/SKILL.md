@@ -502,12 +502,11 @@ nothing.
   `botReach` today. A graduated card owes the manual three-seam walk of
   `.claude/rules/gre-development.md` § Bot reachability over the Ops its rule
   emits: `enumerateMoves`, the choice surface, `OP_VALUERS` + `OP_BENEFICENCE`.
-- **A preset scenario per slice** (ADR 0044) — a graduated card is a new card in
-  the catalogue, so the ```json `{ "label", "spec": { "cards" } }`fence under`## Preset scenario`is owed;`land` refuses the merge without it and seeds it
-  post-merge. "None owed" only when nothing graduated.
+- **No preset scenario is owed** (ADR 0191 §5): `bun run seed:scenario` seeds
+  one by hand when you want to play a graduate.
 - **Cadence**: targeted runs while iterating
-  (`bunx vitest run convex/oracle convex/cards/__tests__`); no pre-PR lane gate
-  — `land` pays the lane once on the rebased tip (ADR 0136).
+  (`bunx vitest run convex/oracle convex/cards/__tests__`); no pre-PR gate —
+  the Batch Gate runs on the PR's head (ADR 0191).
 
 ## Model routing recap (two axes — don't conflate them)
 

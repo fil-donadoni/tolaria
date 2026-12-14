@@ -73,6 +73,6 @@ describe("ownerMergeSummary", () => {
         });
         expect(s).toContain("[#42 — a b](https://github.com/o/r/pull/42)");
         expect(s).toContain("touches .github/x");
-        expect(s).toContain("`base-health`");
+        expect(s).toContain("`gate`");
     });
 });

@@ -60,31 +60,61 @@ describe("the repository's workflows", () => {
 });
 
 describe("the queue's repairs stay off the maint slot (issue #10721)", () => {
+    it.each([["pr-fixup", "fixup"]])(
+        "refuses %s on maint, where it waits behind the replay",
+        (name, job) => {
+            const input = repoInput();
+            const path = `.github/workflows/${name}.yml`;
+            const moved = input.workflows.map((w) =>
+                w.path === path
+                    ? {
+                          ...w,
+                          text: edit(
+                              w.text,
+                              "self-hosted, derive]",
+                              "self-hosted, maint]"
+                          ),
+                      }
+                    : w
+            );
+            expect(
+                checkStructure({ ...input, workflows: moved }).map((v) => [
+                    v.file,
+                    v.job,
+                    v.rule,
+                ])
+            ).toEqual([[path, job, "derive-slot"]]);
+        }
+    );
+});
+
+describe("the pipeline runs on GitHub-hosted runners (ADR 0191 §2, issue #12433)", () => {
     it.each([
-        ["pr-refresh", "refresh"],
-        ["pr-fixup", "fixup"],
-    ])("refuses %s on maint, where it waits behind the replay", (name, job) => {
+        [".github/workflows/gate.yml", "engine-smoke"],
+        [".github/workflows/scheduled-health.yml", "refit"],
+        [".github/workflows/pr-refresh.yml", "refresh"],
+        [".github/workflows/post-merge.yml", "housekeeping"],
+    ])("refuses %s (job %s) on one of the owner's machines", (path, job) => {
         const input = repoInput();
-        const path = `.github/workflows/${name}.yml`;
-        const moved = input.workflows.map((w) =>
-            w.path === path
-                ? {
-                      ...w,
-                      text: edit(
-                          w.text,
-                          "self-hosted, derive]",
-                          "self-hosted, maint]"
-                      ),
-                  }
-                : w
-        );
-        expect(
-            checkStructure({ ...input, workflows: moved }).map((v) => [
-                v.file,
-                v.job,
-                v.rule,
-            ])
-        ).toEqual([[path, job, "derive-slot"]]);
+        const text = input.workflows.find((w) => w.path === path)!.text;
+        const at = text.indexOf(`\n    ${job}:\n`);
+        expect(at).toBeGreaterThan(-1);
+        const moved =
+            text.slice(0, at) +
+            edit(
+                text.slice(at),
+                "runs-on: ubuntu-24.04",
+                "runs-on: [self-hosted, derive]"
+            );
+        const found = checkStructure({
+            ...input,
+            workflows: input.workflows.map((w) =>
+                w.path === path ? { ...w, text: moved } : w
+            ),
+        })
+            .filter((v) => v.job === job)
+            .map((v) => v.rule);
+        expect(found).toContain("pipeline-hosted");
     });
 });
 
@@ -208,19 +238,17 @@ queue_rules:
     queue_conditions:
       - label=ready-to-land
       - -label=land-failed
-      - -check-failure=check:lane (advisory)
+      - check-success=gate
       - check-success=trusted-author
-      - check-success=base-health
       - -files~=^\\.github/
       - -files=.mergify.yml
     merge_conditions:
-      - check-success=queue-lane
-    batch_size: 1
+      - check-success=gate
+    batch_size: 10
+    allow_inplace_checks: false
 pull_request_rules:
   - name: dequeued
     conditions:
-      - -check-failure=base-health
-      - -label=queue:held
       - or:
           - queue-dequeue-reason=checks-failed
           - queue-dequeue-reason=checks-timeout
@@ -233,23 +261,13 @@ pull_request_rules:
   - name: refusal
     conditions:
       - label=ready-to-land
-      - -check-failure=base-health
-      - -label=queue:held
       - or:
-          - check-failure=check:lane (advisory)
+          - check-failure=gate
           - check-failure=scenario
     actions:
       label:
         add: [land-failed]
         remove: [ready-to-land]
-  - name: refusal under a RED
-    conditions:
-      - label=ready-to-land
-      - check-failure=base-health
-      - check-failure=check:lane (advisory)
-    actions:
-      label:
-        add: [queue:held]
 `;
 
 interface Over {
@@ -733,14 +751,12 @@ describe("workflow structure guard", () => {
 
     it("requires a shared post-merge duty to run one at a time by a job-level group, and admits exactly that (issue #5873)", () => {
         const group =
-            "    concurrency:\n      group: post-merge-housekeeping\n      cancel-in-progress: false\n";
+            "    concurrency:\n      group: post-merge-nightly\n      cancel-in-progress: false\n";
         const serialised = edit(
             SELF_HOSTED,
             "    timeout-minutes: 30\n",
             `    timeout-minutes: 30\n${group}`
-        )
-            .replace("  lane:\n", "  housekeeping:\n")
-            .replace("self-hosted, maint]", "self-hosted, derive]");
+        ).replace("  lane:\n", "  nightly:\n");
         const postMerge = (text: string): StructureInput => ({
             ...fixture(),
             workflows: [
@@ -751,20 +767,11 @@ describe("workflow structure guard", () => {
         expect(rules(postMerge(serialised))).toEqual([]);
         // No group: two machines could move one watermark twice.
         expect(
-            rules(
-                postMerge(
-                    SELF_HOSTED.replace(
-                        "  lane:\n",
-                        "  housekeeping:\n"
-                    ).replace("self-hosted, maint]", "self-hosted, derive]")
-                )
-            )
+            rules(postMerge(SELF_HOSTED.replace("  lane:\n", "  nightly:\n")))
         ).toEqual(["dispatcher-serialised"]);
         // A job of the same workflow that is not a shared duty keeps the ban.
         expect(
-            rules(
-                postMerge(serialised.replace("  housekeeping:\n", "  sync:\n"))
-            )
+            rules(postMerge(serialised.replace("  nightly:\n", "  sync:\n")))
         ).toEqual(["concurrency-group"]);
         // Cancelling a RUNNING run is still refused.
         expect(
@@ -876,11 +883,9 @@ describe("workflow structure guard", () => {
         expect(rules(fixture({ self: replay }))).toContain("host-pinned");
     });
 
-    it("keeps the derive slot clear: derive-slot refuses housekeeping off the derive role and a long job on it (issue #7855)", () => {
+    it("keeps the derive slot clear: derive-slot refuses a short duty off the derive role and a long job on it (issue #7855)", () => {
         expect([...DERIVE_JOBS.keys()]).toEqual([
-            ".github/workflows/post-merge.yml#housekeeping",
             ".github/workflows/post-merge.yml#repair-watch",
-            ".github/workflows/pr-refresh.yml#refresh",
             ".github/workflows/pr-fixup.yml#fixup",
         ]);
         expect([...LONG_JOBS]).toEqual([
@@ -905,12 +910,12 @@ describe("workflow structure guard", () => {
                 ),
             } as StructureInput;
         };
-        // The derive commit on the shared `maint` slot is the 2026-11-02 RED.
-        expect(rules(asJob("[self-hosted, maint]", "housekeeping"))).toContain(
+        // A short duty on the shared `maint` slot queues behind the replay.
+        expect(rules(asJob("[self-hosted, maint]", "repair-watch"))).toContain(
             "derive-slot"
         );
         expect(
-            rules(asJob("[self-hosted, derive]", "housekeeping"))
+            rules(asJob("[self-hosted, derive]", "repair-watch"))
         ).not.toContain("derive-slot");
         expect(
             rules(asJob("[self-hosted, derive, host:huawei]", "repair-watch"))
@@ -1137,9 +1142,8 @@ describe("workflow structure guard", () => {
         for (const line of [
             "      - label=ready-to-land\n",
             "      - -label=land-failed\n",
-            "      - -check-failure=check:lane (advisory)\n",
+            "      - check-success=gate\n      - check-success=trusted-author\n",
             "      - check-success=trusted-author\n",
-            "      - check-success=base-health\n",
             "      - -files~=^\\.github/\n",
             "      - -files=.mergify.yml\n",
         ]) {
@@ -1151,29 +1155,30 @@ describe("workflow structure guard", () => {
         ).toContain("queue-entry");
     });
 
-    it("requires the queue lane, and nothing else, to merge (issue #5642)", () => {
+    it("requires the Batch Gate, and nothing else, to merge — on a draft, never in place (ADR 0191 §2)", () => {
+        const merge = "    merge_conditions:\n      - check-success=gate\n";
         for (const [from, to] of [
-            ["      - check-success=queue-lane\n", ""],
-            ["check-success=queue-lane", "check-success=lane"],
+            [merge, "    merge_conditions: []\n"],
             [
-                "      - check-success=queue-lane\n",
-                "      - check-success=queue-lane\n      - check-success=trusted-author\n",
+                merge,
+                "    merge_conditions:\n      - check-success=queue-lane\n",
             ],
+            [merge, `${merge}      - check-success=trusted-author\n`],
+            // the browser smoke runs on the batch's draft only
+            ["    allow_inplace_checks: false\n", ""],
+            ["allow_inplace_checks: false", "allow_inplace_checks: true"],
         ] as const) {
             const mergify = edit(MERGIFY, from, to);
             expect(rules(fixture({ mergify })), to).toEqual(["queue-merge"]);
         }
-    });
-
-    it("requires one check at a time and no batches (issue #5642, ADR 0160)", () => {
-        for (const [from, to] of [
-            ["max_parallel_checks: 1", "max_parallel_checks: 2"],
-            ["merge_queue:\n  max_parallel_checks: 1\n", ""],
-            ["batch_size: 1", "batch_size: 2"],
-        ] as const) {
-            const mergify = edit(MERGIFY, from, to);
-            expect(rules(fixture({ mergify })), to).toEqual(["queue-shape"]);
-        }
+        // batches are the shape, of any size
+        expect(
+            rules(
+                fixture({
+                    mergify: edit(MERGIFY, "batch_size: 10", "batch_size: 3"),
+                })
+            )
+        ).toEqual([]);
     });
 
     it("requires a red dequeue to relabel the PR land-failed with a link (issue #5642)", () => {
@@ -1183,16 +1188,8 @@ describe("workflow structure guard", () => {
             ["remove: [ready-to-land]", "remove: []"],
             ["https://example.test/run", "see the queue"],
             ["      - or:\n", "      - not:\n"],
-            // a RED is a hold, not a repair pick (issue #6110)
-            ["      - -check-failure=base-health\n", ""],
-            ["      - -label=queue:held\n", ""],
-            [
-                "      - -check-failure=base-health\n      - -label=queue:held\n      - or:\n",
-                "      - -label=queue:held\n      - or:\n          - -check-failure=base-health\n",
-            ],
         ] as const) {
             const mergify = edit(MERGIFY, from, to);
-            // dropping the hold exemption also reds `queue-refusal-hold`
             expect(rules(fixture({ mergify })), from).toContain(
                 "queue-dequeue"
             );
@@ -1200,10 +1197,22 @@ describe("workflow structure guard", () => {
     });
 
     it("requires a repair rule for every check the queue entry reads (issue #10633)", () => {
+        // the gate itself: red on the PR's head, the PR never enters the queue
+        expect(
+            rules(
+                fixture({
+                    mergify: edit(
+                        MERGIFY,
+                        "          - check-failure=gate\n",
+                        ""
+                    ),
+                })
+            )
+        ).toEqual(["queue-dequeue"]);
         const audit = edit(
             MERGIFY,
-            "      - check-success=base-health\n",
-            "      - check-success=base-health\n      - check-success=blade-robustness\n"
+            "      - check-success=trusted-author\n",
+            "      - check-success=trusted-author\n      - check-success=blade-robustness\n"
         );
         // an entry check no rule turns into `land-failed` strands the PR
         expect(rules(fixture({ mergify: audit }))).toEqual(["queue-dequeue"]);
@@ -1221,8 +1230,8 @@ describe("workflow structure guard", () => {
             ],
             // and drop `ready-to-land`
             [
-                "        remove: [ready-to-land]\n  - name: refusal under",
-                "        remove: []\n  - name: refusal under",
+                "          - check-failure=blade-robustness\n    actions:\n      label:\n        add: [land-failed]\n        remove: [ready-to-land]",
+                "          - check-failure=blade-robustness\n    actions:\n      label:\n        add: [land-failed]\n        remove: []",
             ],
             // a `not:` inverts the condition looked for
             [
@@ -1235,31 +1244,8 @@ describe("workflow structure guard", () => {
                 "queue-dequeue"
             );
         }
-        // the entry's own exemptions owe no repair rule
+        // the entry's own exemption (`trusted-author`) owes no repair rule
         expect(rules(fixture())).toEqual([]);
-    });
-
-    it("holds a PR whose lane is red under a RED, never land-failed (issue #6256)", () => {
-        for (const [from, to] of [
-            [
-                "      - label=ready-to-land\n      - -check-failure=base-health\n      - -label=queue:held\n      - or:\n          - check-failure=check:lane",
-                "      - label=ready-to-land\n      - -label=queue:held\n      - or:\n          - check-failure=check:lane",
-            ],
-            [
-                "      - -check-failure=base-health\n      - -label=queue:held\n      - or:\n          - check-failure=check:lane",
-                "      - -check-failure=base-health\n      - or:\n          - check-failure=check:lane",
-            ],
-            ["        add: [queue:held]", "        add: [land-failed]"],
-            [
-                "      - check-failure=base-health\n      - check-failure=check:lane (advisory)\n    actions:\n      label:\n        add: [queue:held]",
-                "      - check-failure=check:lane (advisory)\n    actions:\n      label:\n        add: [queue:held]",
-            ],
-        ] as const) {
-            const mergify = edit(MERGIFY, from, to);
-            expect(rules(fixture({ mergify })), to).toContain(
-                "queue-refusal-hold"
-            );
-        }
     });
 
     it("reports a file it cannot parse", () => {

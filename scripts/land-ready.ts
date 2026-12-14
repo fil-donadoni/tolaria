@@ -1,53 +1,45 @@
 #!/usr/bin/env bun
 /**
- * `bun run land:ready <PR#>` — a session's LAST act: hand the
- * pushed PR to the merge queue. One verb, so the two halves never split:
+ * `bun run land:ready <PR#>` — a session's hand-off: give the pushed PR to
+ * the merge queue (ADR 0191 §5, issue #12433). One verb, so the two halves
+ * never split:
  *
  *   1. the PR is labelled `ready-to-land` (and loses `land-failed`, so a
  *      repaired PR re-queues with the same command) and, when the Mergify
- *      queue refuses it, `merge:manual` — a marker `pr-refresh` reads; the
- *      queue lands every `ready-to-land` PR. The land-runner is retired: a
- *      PR the queue refuses (one touching `.github/` or `.mergify.yml`) is
- *      merged by the owner with `bun run merge:manual <PR#>`, which refuses
- *      until the PR's advisory lane is green on its up-to-date head;
+ *      queue refuses it, `merge:manual` — a marker `pr-refresh` reads. The
+ *      queue batches every `ready-to-land` PR whose Batch Gate is green on
+ *      its own head; a PR the queue refuses (one touching `.github/` or
+ *      `.mergify.yml`) is merged by the owner with `bun run merge:manual
+ *      <PR#>`, which refuses until the PR's gate is green on its up-to-date
+ *      head;
  *   2. the issue gets the `pr-open` label beside `in-progress`, so the board
  *      shows the hand-off (every release path removes it).
  *
- * BEFORE it queues, it runs the lane's seconds-cost steps on the PR's own
- * worktree (issue #5554, `lib/pre-queue-steps.ts`): a red step means the
- * PR carries an error the runner would only report as `land-failed`, minutes
- * later, to a session that has already exited. Red → exit 1, no label, no
- * `pr-open` row; fix it here. The announced, logged escape for a red that is
- * base's, not the PR's: `TOLARIA_PREQUEUE_RED_OK=1`.
+ * The session then waits for the gate on its PR head: `bun run gate:wait
+ * <PR#>`.
  *
- * The cheap tier (offline scripts, `isCheapStep`) runs first and
- * ALL of it, the body/diff refusals beside it, and one run names every red;
- * the tests behind a red cheap tier never start. The hand-off push retries a
- * transient rejection (3 attempts, never a non-fast-forward).
+ * WHAT IT CHECKS FIRST, and nothing more — a session owes no receipt of any
+ * kind, no UI walk and no preset scenario:
  *
- * It also runs the PR's body/diff refusals FIRST (`pr-checks.ts`, the same
- * functions `pr-check`'s jobs call, never a copy): a missing `check:ui`
- * receipt or preset scenario refuses here while the session can still edit the
- * PR body. No escape: a refusal is the PR's.
+ *   - the PR's body/diff refusals still owed (`LAND_CHECK_NAMES`,
+ *     `pr-checks.ts`) and the `review:` line of a code PR. No escape: a
+ *     refusal is the PR's;
+ *   - `tsc` green locally: `bun run batch:gate --job=types`, the gate's own
+ *     job (derived state rebuilt in the tree, the product type-check, the
+ *     admitted guards). Red → exit 1, no label; the announced, logged escape
+ *     for a red that is base's: `TOLARIA_PREQUEUE_RED_OK=1`;
+ *   - a head whose gate already concluded red is not handed off.
  *
- * BEFORE the pre-queue check it puts the derived whole-file state back
- * (ADR 0157 § Option 1b, issue #6248): the generators write the lockfile's
- * header hashes and `data/catalogue/*` locally — a worktree's tests need
- * fresh bytes — but the base writes them after each merge (`derive:sync`),
- * and a PR that still carries them collides with every other PR in the
- * queue. `restoreDerivedState` checks the catalogue files out at the
- * merge-base, rewrites the header hashes to the merge-base's (rows kept,
+ * BEFORE that it puts the derived whole-file state back (ADR 0157 § Option
+ * 1b, issue #6248): the generators write the lockfile's header hashes and
+ * `data/catalogue/*` locally — a worktree's tests need fresh bytes — but the
+ * base writes them in one commit after each batch (`derive:sync`), and a PR
+ * that still carries them collides with every other PR in the batch.
+ * `restoreDerivedState` checks the catalogue files out at the merge-base,
+ * rewrites the header hashes to the merge-base's (rows kept,
  * `lib/derived-in-pr.ts`), commits with `--no-verify` and pushes — the
- * hand-off push. Nothing carried = no commit. Either way the pre-queue
- * steps judge the tree as a DRAFT (`TOLARIA_TREE_ROLE=draft`, the queue's
- * own role, `handOff`) — a tree carrying nothing holds the
- * merge-base's derived state, never its own: `check:oracle` judges
- * rows per row — with the corpus cache, copied from the primary checkout
- * when the worktree lacks it — never the header the base owns.
- *
- * A code-lane PR (`engine`, `skin`, `full`) owes a `bun run proof` receipt
- * for its head in the body (`lib/proof-receipt.ts`); its refusal stands
- * beside the others, and the queue never reads it.
+ * hand-off push. Nothing carried = no commit. The hand-off push retries a
+ * transient rejection (3 attempts, never a non-fast-forward).
  *
  * Refuses a PR that is not open or does not target the base branch.
  * The decisions are `lib/queue-hand-off.ts` and `lib/claim-labels.ts`; this file
@@ -56,22 +48,12 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-    addedPaths,
-    changedPaths,
-    classifyLane,
-    contentClasses,
-    runPlan,
-    type LanePlan,
-    type RunResult,
-} from "./check-lane";
+import { runPlan, type LanePlan, type RunResult } from "./check-lane";
 import { BASE_BRANCH, ORIGIN_BASE } from "./lib/branches";
 import {
     laneStepFailedTests,
-    liveContainedTolerance,
     type ContainedTolerance,
 } from "./lib/contained-tolerance";
-import { pureRevertOf } from "./lib/revert-restores";
 import {
     buildReceipt,
     measureDrift,
@@ -103,8 +85,9 @@ import {
     RESTORE_COMMIT_SUBJECT,
     type DerivedCarried,
 } from "./lib/derived-in-pr";
+import type { GateJob } from "./lib/gate-plan";
 import { gh } from "./lib/gh";
-import { advisoryRedRefusal, type CheckRunView } from "./lib/merge-manual";
+import { gateRedRefusal, type CheckRunView } from "./lib/merge-manual";
 import { issueOfBranch } from "./lib/issue-worktree";
 import {
     lastDequeueAt,
@@ -112,12 +95,7 @@ import {
     readBackVerdict,
     type PrComment,
 } from "./lib/land-requeue";
-import {
-    FAILED_LABEL,
-    MANUAL_LABEL,
-    READY_LABEL,
-    UI_OWED_LABEL,
-} from "./lib/land-labels";
+import { FAILED_LABEL, MANUAL_LABEL, READY_LABEL } from "./lib/land-labels";
 import {
     healTwinBeforeLabel,
     parseTwinCheckRuns,
@@ -147,10 +125,9 @@ import {
     preQueueSteps,
 } from "./lib/pre-queue-steps";
 import { primaryCheckout } from "./lib/primary-checkout";
-import { proofReceiptRefusal } from "./lib/proof-receipt";
 import { safeReviewLineRefusal } from "./lib/review-line";
 import {
-    PR_CHECK_NAMES,
+    LAND_CHECK_NAMES,
     runPrCheck,
     type PrCheckContext,
     type PrCheckName,
@@ -159,6 +136,8 @@ import {
 
 /** The announced escape for a red that is base's, not the PR's. */
 export const PREQUEUE_ESCAPE_ENV = "TOLARIA_PREQUEUE_RED_OK";
+/** The one job of the Batch Gate a session runs before the hand-off. */
+const LOCAL_GATE_JOB: GateJob = "types";
 
 export interface PreQueueDeps {
     /** Run one command in the worktree; its output goes to the terminal. */
@@ -298,8 +277,9 @@ export function runPreQueue(deps: PreQueueDeps): {
 }
 
 /**
- * The refusals of the PR's body and diff (issue #5956): every `pr-checks`
- * check, through `runPrCheck`. Returns each refusal as
+ * The refusals of the PR's body and diff (issue #5956): the `pr-checks`
+ * checks a session still owes (`LAND_CHECK_NAMES`: no receipt, no preset
+ * scenario since ADR 0191 §5), through `runPrCheck`. Returns each refusal as
  * `land:ready: refusing — <reason>`; empty = none. A note (a
  * check that could not decide) is logged, never a refusal.
  */
@@ -312,7 +292,7 @@ export function landRefusals(
     ) => PrCheckResult = runPrCheck
 ): string[] {
     const refusals: string[] = [];
-    for (const name of PR_CHECK_NAMES) {
+    for (const name of LAND_CHECK_NAMES) {
         const r = check(name, ctx);
         if (r.note) log(`land:ready: ${name} — NOTE: ${r.note}`);
         if (r.refusal) refusals.push(`land:ready: refusing — ${r.refusal}`);
@@ -728,106 +708,59 @@ function ensureCorpusForDraft(cwd: string): void {
         console.log(`land:ready: corpus cache ${seed.how} for the pin`);
 }
 
-function preQueueGate(
-    pr: number,
-    headOid: string,
-    pushedHead: string,
-    prBody: string,
-    role: TreeRole
-): void {
+function preQueueGate(pr: number, headOid: string, prBody: string): void {
     assertPrWorktree(pr, headOid);
     const cwd = process.cwd();
     // Body/diff refusals are cheap: collected, not exited on, so one run names
-    // them beside the pre-queue reds (issue #6620).
+    // them all (issue #6620).
     const refusals = landRefusals({ cwd, prBody }, console.log);
     // The review line of a code PR (issue #12430, ADR 0191 §5).
     const reviewRefusal = safeReviewLineRefusal(cwd, prBody);
     if (reviewRefusal) refusals.push(`land:ready: refusing — ${reviewRefusal}`);
-    const all = changedPaths(ORIGIN_BASE, cwd, true);
-    const present = changedPaths(ORIGIN_BASE, cwd, false);
-    // A pure revert (issue #7658) plans the `revert` lane here as in the
-    // queue: no tests, and no proof receipt owed (it adds no test).
-    const plan = classifyLane(
-        all,
-        present,
-        undefined,
-        contentClasses(all, ORIGIN_BASE, cwd),
-        undefined,
-        undefined,
-        undefined,
-        pureRevertOf(ORIGIN_BASE, cwd)
-    );
-    // Issue #7655 — land:ready's own refusal, not a `pr-checks` one: the
-    // queue never reads the receipt. The head this run judges (its rebase or
-    // restore, when it made one), or the one the session pushed.
-    const proof = proofReceiptRefusal({
-        lane: plan.lane,
-        prBody,
-        heads: [headOid, pushedHead],
-    });
-    if (proof !== null) refusals.push(`land:ready: refusing — ${proof}`);
-    const t0 = Date.now();
-    const { failed, failedAll, timeoutOnly, result } = runPreQueue({
-        skipCostly: refusals.length > 0,
-        plan,
-        present,
-        added: addedPaths(ORIGIN_BASE, cwd),
-        exec: (command) => execLight(command, cwd, role),
-        log: console.log,
-        tolerate: liveContainedTolerance(cwd, console.error),
-        regenerate: () =>
-            execLight("bun run derive:regenerate", cwd, "draft").ok,
-        restore: () => {
-            git(["checkout", "-q", "HEAD", "--", ...DERIVED_PATHS]);
-        },
-    });
-    const seconds = Math.round((Date.now() - t0) / 1000);
     if (refusals.length > 0) {
         for (const r of refusals) console.error(`✗ ${r}`);
-        if (failedAll.length > 0)
-            console.error(
-                `✗ land:ready: red steps: ${failedAll.map((id) => `\`${id}\``).join(", ")} (${result.outcomes.map((o) => `${o.id}:${o.status}`).join(" ")}, ${seconds}s)`
-            );
         console.error(
             `✗ land:ready: PR #${pr} NOT queued — its checks refuse it. Fix the PR body or diff, push, re-run.`
         );
         process.exit(1);
     }
-    if (failed === null) {
-        console.log(`land:ready: pre-queue check green in ${seconds}s`);
-        return;
-    }
-    if (timeoutOnly) {
-        // Issue #8063: a timeout under load says nothing the queue's own lane
-        // will not re-judge; an assertion beside it would not reach here.
-        const note = `land:ready: pre-queue check — ${failedAll.map((id) => `\`${id}\``).join(", ")} red only by \`Test timed out\` after ${seconds}s (load, not an assertion) — queued anyway; the queue's lane re-judges it`;
-        console.log(note);
-        gh(["pr", "comment", String(pr), "--body", note]);
+    // What a session owes locally (ADR 0191 §5): `tsc` green on product
+    // code, the gate's own `types` job — derived state rebuilt in the tree,
+    // the type-check, the admitted guards — and nothing else. The tests are
+    // the PR-head gate's (`bun run gate:wait`).
+    const t0 = Date.now();
+    const types = execLight(
+        `bun run batch:gate --job=${LOCAL_GATE_JOB}`,
+        cwd,
+        "draft"
+    );
+    const seconds = Math.round((Date.now() - t0) / 1000);
+    if (types.ok) {
+        console.log(
+            `land:ready: batch:gate --job=${LOCAL_GATE_JOB} green in ${seconds}s`
+        );
         return;
     }
     if (process.env[PREQUEUE_ESCAPE_ENV] === "1") {
-        const note = `land:ready: pre-queue check OVERRIDDEN (${PREQUEUE_ESCAPE_ENV}=1) — ${failedAll.map((id) => `\`${id}\``).join(", ")} red and queued anyway`;
+        const note = `land:ready: batch:gate --job=${LOCAL_GATE_JOB} OVERRIDDEN (${PREQUEUE_ESCAPE_ENV}=1) — red and queued anyway`;
         console.error(note);
         gh(["pr", "comment", String(pr), "--body", note]);
         return;
     }
     console.error(
-        `✗ land:ready: ${failedAll.length} red step(s): ${failedAll.map((id) => `\`${id}\``).join(", ")} after ${seconds}s (${result.outcomes.map((o) => `${o.id}:${o.status}`).join(" ")}) — PR #${pr} NOT queued.\n` +
-            (failedAll.includes(REGENERATE_STEP)
-                ? `  ${REGENERATE_STEP}: ${REGENERATE_FIX}.\n`
-                : "") +
-            `  Fix them all in this session, commit, push, re-run. Only a red you KNOW is base's: ${PREQUEUE_ESCAPE_ENV}=1 bun run land:ready ${pr} (announced, commented on the PR).`
+        `✗ land:ready: \`bun run batch:gate --job=${LOCAL_GATE_JOB}\` is red after ${seconds}s — PR #${pr} NOT queued.\n` +
+            `  Fix it in this session, commit, push, re-run. Only a red you KNOW is base's: ${PREQUEUE_ESCAPE_ENV}=1 bun run land:ready ${pr} (announced, commented on the PR).`
     );
     process.exit(1);
 }
 
 /**
- * Issue #8181 — refuse a head whose `check:lane (advisory)` is already red:
- * Mergify's repair rule would bounce the label within a minute. A head the
- * restore commit just pushed has no run yet, so nothing refuses. The same
- * announced escape as the pre-queue steps covers a red that is base's.
+ * Issue #8181 — refuse a head whose Batch Gate is already red: Mergify's
+ * repair rule would bounce the label within a minute. A head the restore
+ * commit just pushed has no run yet, so nothing refuses. The same announced
+ * escape as the local type-check covers a red that is base's.
  */
-function advisoryLaneGate(pr: number, head: string): void {
+function redGateRefusal(pr: number, head: string): void {
     const runs = gh([
         "api",
         "--paginate",
@@ -838,10 +771,10 @@ function advisoryLaneGate(pr: number, head: string): void {
         .split("\n")
         .filter(Boolean)
         .map((line) => JSON.parse(line) as CheckRunView);
-    const refusal = advisoryRedRefusal(runs, head);
+    const refusal = gateRedRefusal(runs, head);
     if (refusal === null) return;
     if (process.env[PREQUEUE_ESCAPE_ENV] === "1") {
-        const note = `land:ready: advisory lane red OVERRIDDEN (${PREQUEUE_ESCAPE_ENV}=1) — ${refusal}; queued anyway`;
+        const note = `land:ready: red gate OVERRIDDEN (${PREQUEUE_ESCAPE_ENV}=1) — ${refusal}; queued anyway`;
         console.error(note);
         gh(["pr", "comment", String(pr), "--body", note]);
         return;
@@ -992,12 +925,6 @@ function main(): void {
         );
         process.exit(1);
     }
-    if (view.labels.some((l) => l.name === UI_OWED_LABEL)) {
-        console.error(
-            `✗ land:ready: PR #${pr} wears \`${UI_OWED_LABEL}\` — its check:ui walk is owed and not done; \`bun run check:ui:batch\` walks every such PR in one batch and lands the clean ones (issue #9122)`
-        );
-        process.exit(1);
-    }
     const issue = issueOfBranch(view.headRefName);
     // The claim is checked before any label write (issue #5996).
     if (issue !== null) {
@@ -1012,13 +939,9 @@ function main(): void {
             process.exit(1);
         }
     }
-    const { head, role } = restoreAndPush(
-        pr,
-        view.headRefOid,
-        view.headRefName
-    );
-    preQueueGate(pr, head, view.headRefOid, view.body, role);
-    advisoryLaneGate(pr, head);
+    const { head } = restoreAndPush(pr, view.headRefOid, view.headRefName);
+    preQueueGate(pr, head, view.body);
+    redGateRefusal(pr, head);
     if (issue !== null) {
         const body = bodyWithClosingRef(
             view.body,
@@ -1047,8 +970,8 @@ function main(): void {
     }
     console.log(
         (toQueue
-            ? `land:ready: PR #${pr} labelled \`${READY_LABEL}\` — the Mergify queue lands it`
-            : `land:ready: PR #${pr} labelled \`${READY_LABEL}\` + \`${MANUAL_LABEL}\` — the owner merges it with \`bun run merge:manual ${pr}\` once its advisory lane is green (the queue refuses it: ${admission.description}); the \`owner-merge\` run emails them`) +
+            ? `land:ready: PR #${pr} labelled \`${READY_LABEL}\` — the Mergify queue batches it once its gate is green: \`bun run gate:wait ${pr}\``
+            : `land:ready: PR #${pr} labelled \`${READY_LABEL}\` + \`${MANUAL_LABEL}\` — the owner merges it with \`bun run merge:manual ${pr}\` once its gate is green (the queue refuses it: ${admission.description}); the \`owner-merge\` run emails them`) +
             (issue === null
                 ? ""
                 : `; issue #${issue} labelled \`${PR_OPEN_LABEL}\`, its claim is now pr-open`)

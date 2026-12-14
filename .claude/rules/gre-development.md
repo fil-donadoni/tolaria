@@ -43,9 +43,9 @@ Tests in `convex/gre/__tests__/`, each naming its CR section.
 
 ## Proof-of-failure (mandatory for every new guarding test)
 
-**A test you have never seen fail is not evidence.** `bun run proof` breaks
-the code, sees red, reverts, prints the receipt `land:ready` wants — for every
-test meant to catch something. SURFACE assertions traverse
+**A test you have never seen fail is not evidence.** Write it first and see
+it fail; then `bun run proof` breaks the code, sees red and reverts — a tool,
+run on every test meant to catch something (ADR 0191 §5: no receipt is owed). SURFACE assertions traverse
 `projectPublicState` / `buildTriggerStateView`; a hand-built view does not
 count.
 
@@ -79,7 +79,7 @@ new card (censuses cover valuation only; the `blade` receipt fires on
 `BOT_GLOBS`, never `cards/sets/**`). **Walk three seams**: `enumerateMoves`
 (reachable?), the choice surface (can it answer?), `OP_VALUERS` +
 `OP_BENEFICENCE` (does it want to? — sign fails open to neutral). Declare the
-outcome in the PR like a preset scenario: a `must` blade entry, or one line
+outcome in the PR: a `must` blade entry, or one line
 naming the covering seam. Walk: `docs/guides/bot-reachability.md`. **Ignored
 and frozen are both unshipped.**
 

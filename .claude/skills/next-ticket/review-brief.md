@@ -6,17 +6,18 @@ Fill the `<…>` slots; paste nothing else. Read-only: you report, the session f
 Review PR <N> (issue #<M>), diff `origin/<base>...HEAD`, scoped to the issue's
 `Target files:`. Block only on a defect that would be wrong on the base tip.
 
-Proof receipt (must be present for every new guarding test; absent → block):
-<paste the `proof-receipt` lines for the pushed head>
+Every new test was written first and seen failing; `bun run proof` broke the
+code under each one (ADR 0191 §5). A new test that cannot fail → block.
 
-Lane plan skipped these files (ten lines at most; `bun run check:lane --plan --skips`):
+The gate leaves these files to Scheduled Health (ten lines at most, the
+`left to Scheduled Health` lines of `bun run batch:gate --plan`):
 <paste the output>
 
-One mechanical question: which of the skipped files can THIS diff break?
+One mechanical question: which of those files can THIS diff break?
 Name each file and the changed symbol/path that reaches it, or say "none".
 Do not hunt beyond that list, do not propose a second round.
 
-Reply: blocking findings (file:line, one sentence), then the skipped files to run.
+Reply: blocking findings (file:line, one sentence), then the files to run.
 ```
 
 ## The review line

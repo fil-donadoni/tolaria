@@ -1,34 +1,38 @@
 # Land and release
 
 **The whole delivery path, in order: a worktree off the [base branch](#g-base-branch),
-a PR handed to its merger (the Mergify queue, or the owner's
-`bun run merge:manual` for a PR the queue would refuse, issue #5952), which
-pays the [lane gate](#g-lane-gate),
-once — and, when a human decides, `release`.** Six commands. Everything else in the repository's workflow tooling serves one of
-them or is history.
+a short PR, the gate on its head, and Mergify merging it in a batch (or the
+owner's `bun run merge:manual` for a PR the queue would refuse, issue #5952)
+— and, when a human decides, `release`.** Seven commands.
 
 ```bash
 cd "$(bun run --silent wt:new <N>)"   # 1. worktree off origin/<base>   (--fix for a bug)
-…                                      # 2. implement; bunx vitest run <path> while iterating
+…                                      # 2. the test first, seen failing; bun run proof on each new test
 git add -A && git commit               # 3. commit
-git push -u origin feat/issue-<N>      # 4. no pre-PR gate (ADR 0136 §1)
+git push -u origin feat/issue-<N>      # 4. push
 bun run pr:body-check --body-file /abs/body.md   # 5. every owed body line, in seconds
 gh pr create --body-file /abs/body.md  #    base = the base branch (GitHub default), no --base
-bun run land:ready <PR#>               # 6. hand off: the merge queue rebases, gates, merges
+bun run land:ready <PR#>               # 6. hand off: derived state back, tsc, ready-to-land
+bun run gate:wait <PR#>                # 7. the gate on your head: 0 green, 1 red, 75 still running
 ```
 
-A session ends at step 6: `land:ready` labels the PR `ready-to-land` and the
-**Mergify queue** rebases it in a draft, runs the lane there and merges, tree
-landed = tree gated ([GitHub pipeline](github-pipeline.md)). `land` itself is
-gone (issue #7990), a RED repair included. A red lane relabels the PR
-`land-failed`; `queue:plan` makes it a repair pick.
+A session ends at step 7, on the gate's green (ADR 0191 §5,
+[GitHub pipeline](github-pipeline.md#gate)). The **Mergify queue** then takes
+the PR into a batch, runs the same gate on the batch's draft and merges. A red
+gate relabels the PR `land-failed`; `queue:plan` makes it a repair pick.
+
+> **Since the cut (ADR 0191, issue #12433)** the sections below "The
+> `housekeeping` cron" — the batch health gate, the RED path, the glossary's
+> lane and health gates — describe what `release` still runs and what the
+> queue no longer does: Scheduled Health reports and never holds
+> ([github-pipeline.md](github-pipeline.md#scheduled-health)). Release is
+> unchanged until issue #12434.
 
 ```bash
 cd /Users/filippo/code/mtg/tolaria     # the primary checkout, on the release branch
 bun run release --dry-run              # what would move, nothing moves
 bun run release                        # full gate on the base tip, then main fast-forwards
 bun run release --no-fix               # ... but refuse on RED instead of starting a fix
-bun run health:fix                     # repair a standing RED without a release
 ```
 
 Branch names are not in this guide because they are not in the scripts either:
@@ -56,74 +60,62 @@ markdown included.
 
 ### 2. Implement
 
-Targeted runs only: `bunx vitest run <path>`. The full suites are blocked
-inside an issue worktree by design. Every guarding test is proven to fail
-once (break the subject, watch red, revert, say what you broke).
+The test first, and seen failing (ADR 0191 §5). Then `bun run proof --break
+<file>:<pattern> --test <path>` on each new test: it breaks the subject, sees
+red, reverts. It is a tool — nothing reads its output. Targeted runs only:
+`bunx vitest run <path>`; the full suites are blocked inside an issue
+worktree by design.
 
 ### 3. Commit
 
-`land` refuses a dirty tree, and the lane it runs is keyed on the rebased
-tip's sha — a tree that is not committed is not a tree anything gated.
+`land:ready` refuses a dirty tree: a tree that is not committed is not a tree
+the gate will see.
 
-### 4. No pre-PR gate — the [lane gate](#g-lane-gate) is the queue's
+### 4. No pre-PR gate
 
-There is no `check:lane` before the PR (ADR 0136 §1). At 2.5 PR/h the base tip
-moved while that gate ran, so it certified a tree that never landed and the
-landing paid the lane again on the rebased one: two lane runs plus 1.35
-landings per issue, ≈ 17 min of gate. The session's signal before the PR is its
-targeted vitest runs and the review round. The lane is paid once, by the
-queue, on its draft.
+Nothing runs between the commit and the PR. `bun run batch:gate --plan`
+prints what the gate will run for the diff (`tsc`, the admitted guards, the
+tests one import hop away, the Bot job when owed) and runs nothing;
+`--job=types` runs the compile share locally, which `land:ready` does for
+you. `bun run gate:run check:lane` is still a runnable command, and no merge
+waits on it. On formatting drift run `bun run format`.
 
-A hand-run `bun run gate:run check:lane` stays available and ungated — no
-preflight refuses a stale tree any more (issue #3286's was retired with the
-pre-PR gate). It classifies the diff against
-`origin/<base>` and runs exactly what that lane owes:
-
-| Lane     | Diff                                                           | Runs                                                                                                                         | Measured |
-| -------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `skin`   | `src/**`, `public/**`, `index.html` only                       | format, lint, `check:ts` (app + scripts), bundle, `dom` + `node`/src, plus each bot project the diff can reach (issue #3435) | ~222 s   |
-| `engine` | no `src/**`, or a `src/**` + `convex/**` mix (+ reached `dom`) | format, lint, whole `check:ts`, index/stubs, bot fast lane, `node`                                                           | ~175 s   |
-| `docs`   | markdown only                                                  | `check:docs` — seconds                                                                                                       |          |
-| `full`   | dependencies, lockfile, build/test/type config, unknown path   | `check:pr` verbatim                                                                                                          | ~305 s   |
-
-**Never hand-pick a subset of `check:pr`.** On formatting drift run
-`bun run format` and re-run; the gate verifies, it does not repair.
-
-A diff that can change what a user sees also owes **`bun run check:ui`** — five
-viewports, the occlusion probe, axe — and its output pasted byte-exact in the
-PR ([Browser verification](browser-verification.md)). `land:ready` and
-`pr-check`'s `ui-receipt` job re-derive that receipt and refuse a PR whose
-receipt does not match.
+No PR owes a browser walk: `bun run check:ui --surface=<ids>` is a tool for
+looking at a change ([Browser verification](browser-verification.md)).
 
 ### 5. The PR
 
 `gh pr create` targets the [base branch](#g-base-branch) because it is the
-repository's default branch — no `--base`. The body is a file at a literal
-path: `bun run pr:body-check --body-file <path>` names every line it still
-owes, and `deny-guard.sh` § 9 re-runs that check on `gh pr create` and denies
-an inline, stdin or unchecked body (issue #10394). It carries: proof-of-failure
-receipts for new guarding tests or `proof: none owed (<reason>)` on a code lane,
-`Docs: <files>` / `Docs: none (<why>)`, a `Convex I/O:` line when the diff
-reaches Convex data (ADR 0188), a `## Preset scenario` fence for any
-`convex/{cards/sets,gre}` change (or "none owed"), the `check:ui` line (receipt,
-`check:ui: no walk owed (<reason>)`, or the `ui-owed` label when owed), the Bot
-reachability outcome.
+repository's default branch — no `--base`. The body is short — what changed
+and why — and is a file at a literal path: `bun run pr:body-check --body-file
+<path>` names every line it still owes, and `deny-guard.sh` § 9 re-runs that
+check on `gh pr create` and denies an inline, stdin or unchecked body (issue
+#10394). It owes: the `review:` line on a code PR, `Docs: <files>` / `Docs:
+none (<why>)`, a `Convex I/O:` line when the diff reaches Convex data (ADR
+0188), `draft:audit:` lines on a drafter diff, and — when the PR repairs a
+test already red on the base — `Repairs: <test file> [> suite > test]`.
 
 ### 6. `land:ready <PR#>` — the hand-off
 
 Rebases a branch the base outran, restores the derived state the base owns
-(ADR 0157), runs the lane's seconds-cost steps and the PR's refusals
-(`lib/pr-refusals.ts`, `pr-checks.ts`) on the worktree, labels the PR
+(ADR 0157), runs the refusals still owed (`LAND_CHECK_NAMES`,
+`scripts/pr-checks.ts`) and `bun run batch:gate --job=types` on the worktree,
+refuses a head whose gate already concluded red, labels the PR
 `ready-to-land` and moves the claim to `pr-open`. Red → nothing queued; fix it
 in the session.
 
-The queue admits the PR, rebases it in a draft, runs `check:lane` there and
-merges. **Every merge to the base fires `post-merge.yml`:** the seed, the
-fast-forward, the worktree teardown and telemetry, whoever merged. A PR the
-queue refuses (one touching `.github/` or `.mergify.yml`) is merged by the owner
-with `bun run merge:manual <PR#>`. `deny-guard.sh` § 1 denies a hand-typed
-`gh pr merge` everywhere; `TOLARIA_ALLOW_MANUAL_MERGE=1` is the per-command
-hatch for a real recovery.
+### 7. `gate:wait <PR#>` — the gate on your head
+
+Polls the `gate` check of the PR's head for up to 480 s: exit 0 green, 1 red
+(the red jobs named), 75 still running — re-run the identical command. Green
+is the end of the session. The queue then admits the PR into a batch, runs
+the gate on the batch's draft and merges
+([github-pipeline.md § The merge queue](github-pipeline.md#the-merge-queue)).
+A PR the queue refuses (one touching `.github/` or `.mergify.yml`) is merged
+by the owner with `bun run merge:manual <PR#>`, which itself refuses a red or
+missing gate. `deny-guard.sh` § 1 denies a hand-typed `gh pr merge`
+everywhere; `TOLARIA_ALLOW_MANUAL_MERGE=1` is the per-command hatch for a real
+recovery.
 
 ### The `housekeeping` cron — the GitHub-bound post-merge steps
 
@@ -165,14 +157,16 @@ for a backfill, `--dry-run` prints the plan and writes nothing. Exit 0 =
 nothing to do or all done, 1 = something left to retry — and the owner is
 notified, once per distinct failure.
 
-It runs as the `housekeeping` job of `post-merge.yml` on any `lane` runner,
-on every push to the base and hourly
+It runs as the `housekeeping` job of `post-merge.yml` on a GitHub-hosted
+runner, on every push to the base and hourly
 ([github-pipeline.md § post-merge](github-pipeline.md#post-merge)).
 
 Until a PR's steps have run, its issue may still carry `in-progress`: that is
 harmless, since the session cap counts OPEN claimed issues only.
 
 ### The batch health gate — a schedule, not a cadence
+
+> **Replaced at the cut** by [Scheduled Health](github-pipeline.md#scheduled-health): `health.yml` runs on dispatch only, and no verdict holds a pick or the queue. The text below is the record; `release` still runs this gate on the tip (issue #12434).
 
 The full offline gate is not a landing's business, but it is not a release's
 either: between releases the base tip could stand red for the 1–2 days

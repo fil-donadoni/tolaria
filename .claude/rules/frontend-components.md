@@ -11,6 +11,6 @@ at the first read of a file under `src/`.
 - Types from `convex/`, constants/helpers from `convex/gre/constants.ts`;
   authority stays server-side (ADR 0074) — CLAUDE.md § Code Organization,
   § Key boundary.
-- After changes: targeted `bunx vitest run <paths touched>` (no pre-PR
-  `check:all`, ADR 0136); **`bun run check:ui`** when the diff can reach the
-  DOM (`chrome-debug.md`).
+- After changes: targeted `bunx vitest run <paths touched>`. No PR owes a
+  browser walk (ADR 0191 §5); `bun run check:ui --surface=<ids>` is the tool
+  when you want to see a change (`chrome-debug.md`).

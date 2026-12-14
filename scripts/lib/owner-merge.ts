@@ -51,9 +51,8 @@ export function ownerMergeSummary(input: {
         "",
         "**Checklist**",
         "",
-        "- [ ] `check:lane (advisory)` is green on the PR",
-        "- [ ] `base-health` is green on the PR",
-        "- [ ] merge it by hand",
+        "- [ ] `gate` is green on the PR",
+        "- [ ] merge it by hand (`bun run merge:manual`)",
         "",
     ].join("\n");
 }

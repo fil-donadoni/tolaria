@@ -2,7 +2,7 @@
 /**
  * `bun run merge:manual <PR#>` — the owner's merge of a `merge:manual` PR
  * (one the Mergify queue refuses). Refuses unless `lib/merge-manual.ts`
- * admits it — advisory lane green on the up-to-date head — then merges
+ * admits it — the Batch Gate green on the up-to-date head — then merges
  * through `scripts/pr-merge.ts`. The web UI's merge button bypasses this;
  * use the command.
  */

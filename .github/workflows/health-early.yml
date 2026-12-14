@@ -1,3 +1,9 @@
+# SWITCHED OFF at the cut (ADR 0191, issue #12433): this workflow keeps a
+# manual trigger only, so the cut can be rolled back by restoring its `on:`
+# block (docs/guides/github-pipeline.md § Rolling the cut back). Issue #12440
+# deletes it a week after the cut. What follows describes the pipeline it
+# served.
+#
 # health-early — early detection on a free GitHub-hosted runner (ADR 0156
 # Amendment I, issue #5645): after a merge batch, `health-main --early` runs
 # the offline health gate on the base tip, so fewer PRs separate the last
@@ -49,8 +55,7 @@
 name: health-early
 
 on:
-    push:
-        branches: [staging]
+    workflow_dispatch:
 
 permissions:
     contents: read

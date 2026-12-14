@@ -2,7 +2,8 @@
 /**
  * `bun run batch:gate` — the Batch Gate of ADR 0191 §2 (issue #12427): plans
  * what the diff owes (`lib/gate-plan.ts`) and runs it. It sits BESIDE
- * `check:lane`, which keeps gating until the cut; nothing calls this yet.
+ * `check:lane`, switched off at the cut (issue #12433); `gate.yml` calls it,
+ * one `--job` per runner.
  *
  * Usage:
  *   bun run batch:gate                     # plan HEAD against the base, run it
@@ -15,6 +16,9 @@
  *   bun run batch:gate --pr-body=<file>
  *        # the PR body: each `Repairs: <test>` line plans that test and makes
  *        # it count even when red on the base
+ *   bun run batch:gate --job=<types|tests|bot>
+ *        # one of the gate workflow's parallel jobs (`jobSteps`); without it,
+ *        # the whole plan in one process
  *
  * Refuses a dirty tree, like `check:lane`: the derived-state step rewrites
  * files, and they are put back to HEAD when the run ends — the gate commits
@@ -28,12 +32,15 @@ import { ORIGIN_BASE } from "./lib/branches";
 import { readBotBudget, readBotTestCosts } from "./lib/bot-test-costs";
 import {
     failuresOf,
+    GATE_JOBS,
     gateSteps,
+    jobSteps,
     judgeFailures,
     parseRedList,
     parseRepairs,
     planGate,
     plannedTestCount,
+    type GateJob,
     type GatePlan,
     type GateProject,
     type GateStep,
@@ -69,6 +76,7 @@ interface Args {
     json: boolean;
     redOnBase: string | null;
     prBody: string | null;
+    job: GateJob | null;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -78,6 +86,7 @@ function parseArgs(argv: string[]): Args {
         json: false,
         redOnBase: null,
         prBody: null,
+        job: null,
     };
     for (const a of argv) {
         if (a === "--plan") out.plan = true;
@@ -87,9 +96,14 @@ function parseArgs(argv: string[]): Args {
             out.redOnBase = a.slice("--red-on-base=".length);
         else if (a.startsWith("--pr-body="))
             out.prBody = a.slice("--pr-body=".length);
-        else
+        else if (a.startsWith("--job=")) {
+            const job = a.slice("--job=".length);
+            if (!(GATE_JOBS as readonly string[]).includes(job))
+                fail(`unknown job \`${job}\` — one of ${GATE_JOBS.join(", ")}`);
+            out.job = job as GateJob;
+        } else
             fail(
-                `unknown argument \`${a}\` — usage: bun run batch:gate [--plan] [--json] [--base=<ref>] [--red-on-base=<file>] [--pr-body=<file>]`
+                `unknown argument \`${a}\` — usage: bun run batch:gate [--plan] [--json] [--base=<ref>] [--red-on-base=<file>] [--pr-body=<file>] [--job=<${GATE_JOBS.join("|")}>]`
             );
     }
     return out;
@@ -122,7 +136,11 @@ export function planTree(
 }
 
 /** The plan, human-readable. */
-export function renderPlan(plan: GatePlan, head: string): string {
+export function renderPlan(
+    plan: GatePlan,
+    head: string,
+    job: GateJob | null = null
+): string {
     const out: string[] = [
         `batch:gate — HEAD ${head.slice(0, 12)}, ${plan.files.length} changed path(s)${plan.harness ? ", harness touched" : ""}`,
         `type-check: ${plan.typecheck.join(" ")}`,
@@ -149,8 +167,10 @@ export function renderPlan(plan: GatePlan, head: string): string {
     for (const id of plan.unknownRepairs)
         out.push(`declared repair names no test file: ${id}`);
     out.push(`total test files: ${plannedTestCount(plan)}`);
-    out.push("steps:");
-    for (const s of gateSteps(plan)) out.push(`  [${s.id}] ${s.command}`);
+    const steps = job === null ? gateSteps(plan) : jobSteps(plan, job);
+    out.push(job === null ? "steps:" : `steps of job \`${job}\`:`);
+    for (const s of steps) out.push(`  [${s.id}] ${s.command}`);
+    if (steps.length === 0) out.push("  none owed");
     return out.join("\n");
 }
 
@@ -205,26 +225,25 @@ function main(): void {
         repairs
     );
 
+    const steps =
+        args.job === null ? gateSteps(plan) : jobSteps(plan, args.job);
+
     if (args.plan) {
         console.log(
             args.json
-                ? JSON.stringify(
-                      { head, plan, steps: gateSteps(plan) },
-                      null,
-                      2
-                  )
-                : renderPlan(plan, head)
+                ? JSON.stringify({ head, plan, steps }, null, 2)
+                : renderPlan(plan, head, args.job)
         );
         return;
     }
 
-    if (!args.json) console.log(renderPlan(plan, head));
+    if (!args.json) console.log(renderPlan(plan, head, args.job));
     const results: StepResult[] = [];
     const failing: string[] = [];
     let unattributed: string | null = null;
     let stepRed: string | null = null;
     try {
-        for (const step of gateSteps(plan)) {
+        for (const step of steps) {
             const r = runStep(step, cwd, args.json);
             results.push(r);
             if (r.ok) continue;

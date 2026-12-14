@@ -105,7 +105,7 @@ describe("the inlined rules actually reach the other harnesses", () => {
         },
         {
             rule: "chrome-debug.md",
-            text: "Its output IS the receipt",
+            text: "No PR owes a browser walk",
         },
         {
             rule: "frontend-components.md",

@@ -1,36 +1,99 @@
 # GitHub pipeline — runners, labels, pause/resume, repository settings
 
-ADR 0156 and its amendments moved everything after the PR — verification
-scheduling, the merge queue, post-merge jobs, health, release — onto GitHub
-Actions and Mergify. Nearly every job runs on a [self-hosted runner](#g-runner)
-on one of the owner's two machines. This guide is the operating manual of that
-stack, and what it says is what runs.
+Since the cut (ADR 0191, issue #12433) the pipeline is four things, all on
+**GitHub-hosted runners**: a [gate](#gate) of minutes on every PR head and
+every Mergify batch, [Mergify](#the-merge-queue) merging in batches, a
+[Scheduled Health](#scheduled-health) run that files issues and never holds,
+and one commit that regenerates derived state on the base after each batch
+([`post-merge`](#post-merge) `housekeeping`). The owner's two machines run
+agent passes ([`afk-pass`](#afk-pass)) and keep their own checkouts in sync;
+no pipeline job names a [self-hosted runner](#g-runner). This guide is the
+operating manual of that stack, and what it says is what runs.
 
 | Read this                                                                                                         | When you want                                                             |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [The runners on a machine](#the-runners-on-a-machine), [Install](#install), [Pause and resume](#pause-and-resume) | set up, stop or restart a machine                                         |
-| [Jobs](#jobs)                                                                                                     | the shape every job shares, and the [structure guard](#g-structure-guard) |
+| [gate](#gate), [scheduled-health](#scheduled-health), [The merge queue](#the-merge-queue)                         | what a merge waits on, what finds the rest, how a batch lands             |
+| [Secrets](#secrets), [Repository settings](#repository-settings-checklist)                                        | what GitHub must be configured with                                       |
+| [Rolling the cut back](#rolling-the-cut-back)                                                                     | the steps that restore the pipeline of before the cut                     |
 | [Workflows](#workflows)                                                                                           | one section per workflow: its trigger, runner, and what it does           |
-| [The merge queue](#the-merge-queue)                                                                               | how a `ready-to-land` PR gets merged, or held                             |
+| [The runners on a machine](#the-runners-on-a-machine), [Install](#install), [Pause and resume](#pause-and-resume) | set up, stop or restart a machine (agent passes)                          |
+| [Jobs](#jobs)                                                                                                     | the shape every job shares, and the [structure guard](#g-structure-guard) |
 | [A pass inside a job](#a-pass-inside-a-job)                                                                       | what an AFK session may and may not do                                    |
-| [Repository settings](#repository-settings-checklist-adr-0156-8)                                                  | what GitHub must be configured with                                       |
-| [Where the flow fails](#where-the-flow-fails)                                                                     | before adding a check: each failure class and the step that owns it       |
 | [Troubleshooting](#troubleshooting), [Glossary](#glossary)                                                        | a symptom, or a term                                                      |
 
 **The path of one PR.** A session or an [`afk-pass`](#afk-pass) hands off with
-`bun run land:ready <PR#>`; [`pr-check`](#pr-check) and [`pr-gate`](#pr-gate)
-post its statuses; the queue rebases it into a draft, [`queue-lane`](#queue-lane)
-runs `check:lane` there, and Mergify merges; [`post-merge`](#post-merge) does what
-the merge obliges; [`health`](#health) gates the base per batch; a human
-dispatches [`release`](#release). A PR the queue refuses (`.github/`,
-`.mergify.yml`) goes to the owner's `bun run merge:manual <PR#>`
-([`owner-merge`](#owner-merge)). `bun run land` is retired (issue #7990): a `/health-fix` RED repair goes through the queue like any PR.
+`bun run land:ready <PR#>` and waits for [`gate`](#gate) on its head
+(`bun run gate:wait <PR#>`). Green, Mergify takes the PR into a batch, rebases
+the batch into a draft, the same `gate` runs there with the browser smoke, and
+the batch is squashed in. `housekeeping` regenerates the derived state in one
+commit; [`pr-refresh`](#pr-refresh) rebases the queued PRs the batch
+conflicts with. Every three hours [`scheduled-health`](#scheduled-health) runs
+the full suite on the tip and files what it finds. A PR the queue refuses
+(`.github/`, `.mergify.yml`) goes to the owner's `bun run merge:manual <PR#>`
+([`owner-merge`](#owner-merge)). Release is unchanged until issue #12434.
 
-The migration is over (PRD #5620): the land-runner, the AFK loop driver, the gate
-mutex, machine and session admission, the health cadence and the reaper are
-deleted. A change edits the section it concerns and leaves the rest alone: this
-was the most conflicted file in the repo while every slice touched one shared
-paragraph (issue #5942).
+**At the cut, an open PR has no `gate` run** — the trigger does not fire
+retroactively, so a PR already `ready-to-land` waits forever and `gate:wait`
+answers 75. One push, or close and reopen, starts it.
+
+**Switched off at the cut, not deleted** (issue #12440 deletes them after a
+week): [`queue-lane`](#queue-lane), [`pr-check`](#pr-check),
+[`health`](#health) and `health-early`, [`health-fix`](#health-fix),
+[`ui-batch`](#ui-batch), and `post-merge`'s `seed`, `bot-replay`, `nightly`
+and `repair-watch` jobs. Each keeps only a manual trigger; its section below
+is the record of what it did, and [Rolling the cut back](#rolling-the-cut-back)
+is how it returns. A change edits the section it concerns and leaves the rest
+alone (issue #5942).
+
+## Rolling the cut back
+
+The cut is one squashed commit on the base plus two settings the owner
+changed by hand. To go back to the pipeline of before it, in this order:
+
+1. **Ruleset first** (Settings → Rules → the base branch's ruleset): the
+   required status checks go back to what they were before the cut
+   (`trusted-author` only; `gate` removed). The revert deletes `gate.yml`,
+   so no `gate` check can ever appear on the revert's own head.
+2. **Revert the commit**: `git revert <the cut's sha>` on a branch, PR, merged
+   by the owner by hand with the hatch (`TOLARIA_ALLOW_MANUAL_MERGE=1 gh pr
+merge <PR#> --squash --admin`; `merge:manual` refuses a head with no
+   `gate` run, and the queue never takes a `.github/` PR). That one revert
+   restores everything in the repository: the `on:` triggers of
+   `queue-lane.yml`, `pr-check.yml`, `health.yml`, `health-early.yml`,
+   `ui-batch.yml` and of `post-merge.yml`'s `seed`, `bot-replay`, `nightly`
+   and `repair-watch` jobs; the self-hosted `derive` runner of `housekeeping`
+   and `pr-refresh`; the old `.mergify.yml` (one PR per draft, `queue-lane`
+   the merge condition, the RED ladder's priorities and holds); the RED hold
+   in `queue:plan` and the dispatcher; the old `land:ready`, `pr:body-check`,
+   skill and docs.
+3. **A partial rollback, without the revert** — re-enable one old workflow:
+   restore its `on:` block from `git show <the cut's sha>^:.github/workflows/<file>`;
+   the queue alone: `git checkout <the cut's sha>^ -- .mergify.yml`. Either
+   is a `.github/`/`.mergify.yml` PR the owner merges by hand.
+4. **Runners**: `bun run runner status` on both machines must list the `lane`
+   and `derive` runners online before the reverted workflows fire; they were
+   never uninstalled by the cut.
+5. **Health**: dispatch `health` once (`gh workflow run health.yml -f
+job=gate`) so a verdict exists on the tip — `base-health` reads it.
+6. **Open PRs** get the old checks at their next push.
+
+The secrets of [§ Secrets](#secrets) can stay: nothing of the old pipeline
+reads them.
+
+## Secrets
+
+The cut adds two repository secrets (Settings → Secrets and variables →
+Actions), created by the owner; [`prints-sync`](#prints-sync) reads a third,
+`CONVEX_DEPLOY_KEY`, described in its section. A workflow from a fork never receives a secret, and both are
+read only by jobs that run this repository's own code.
+
+| Secret                     | What it is                                                                                                                                               | Read by                                                                                                                                                                                                         | Missing                                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VERDICT_STORE_READER_KEY` | the JSON of the Verdict Store's **read-only** service account key (`~/.config/tolaria/verdict-store-reader.json` on the owner's machines)                | `gate`'s `bot` job and `scheduled-health`'s `refit`: they pull the Verdict pack to refit the Bot's coefficients                                                                                                 | the weight fit is dropped with a printed notice (a fork PR, always): the pins are re-recorded over the committed weights and the reached Bot tests run on them |
+| `STAGING_PUSH_TOKEN`       | a **classic** personal access token of the admin account, scopes `repo` + `project` (a fine-grained one cannot write the board, which is a user project) | `post-merge` `housekeeping` (pushes the derived-state commit to the base, bypassing the ruleset as admin), `pr-refresh` (force-pushes rebased PRs), `scheduled-health` `report` (files issues, sets their band) | `housekeeping` and `pr-refresh` fail at checkout; `report` falls back to the job token and files issues without a board band                                   |
+
+A push made with `GITHUB_TOKEN` does not start workflows; one made with the
+PAT does, which is what lets a refreshed PR's `gate` run again.
 
 ## The runners on a machine
 
@@ -365,31 +428,81 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 
 ## Workflows
 
-| Workflow                                  | Trigger                                                                                | Runner                                          | What it proves                                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`pr-check`](#pr-check)                   | `pull_request` (open, push)                                                            | GitHub-hosted `ubuntu-24.04`                    | the PR's full `check:lane`, on the merge ref — advisory                                                  |
-| [`pr-check`](#required-checks) `refusals` | same                                                                                   | same                                            | one job per `land` refusal (five), `scripts/pr-checks.ts`                                                |
-| [`release`](#release)                     | dispatch (`dry_run`)                                                                   | `[self-hosted, lane]`                           | the full gate + walk on the base tip, then the release fast-forward, under an Environment                |
-| [`lane-timing`](#lane-timing)             | dispatch (`host`), push of a `lane-timing/**` branch                                   | `[self-hosted, maint, host:<machine>]`          | the same lane on an owner's machine, to compare timings (phase 0)                                        |
-| [`pr-refresh`](#pr-refresh)               | push to the base branch; every 30 min                                                  | `[self-hosted, derive]`                         | rebases the queued PRs the push conflicts with or touches                                                |
-| [`post-merge`](#post-merge)               | push to the base branch, two schedules, dispatch                                       | `maint` per machine, `seed`                     | fast-forward, worktree cleanup, seed, housekeeping, nightly                                              |
-| [`afk-dispatch`](#afk-dispatch)           | `ready-for-agent` label, every 30 min, dispatch                                        | `[self-hosted, pass]`, one at a time            | picks, claims and dispatches AFK passes, or holds                                                        |
-| [`afk-pass`](#afk-pass)                   | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                    | `[self-hosted, pass]` (+ `host:` for a resume)  | one `/next-ticket` pass, its WIP push and its record                                                     |
-| [`pr-gate`](#pr-gate)                     | `pull_request_target`, a `health` status, every 15 min, dispatch                       | GitHub-hosted `ubuntu-24.04`                    | the [`trusted-author`](#g-trusted-author) and [`base-health`](#g-base-health) statuses                   |
-| [`owner-merge`](#owner-merge)             | `pull_request_target`, `labeled` (`ready-to-land` only)                                | GitHub-hosted `ubuntu-24.04`                    | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                     |
-| [`queue-lane`](#queue-lane)               | push of a `mergify/merge-queue/**` branch                                              | `[self-hosted, lane]`                           | the lane on the queue's rebased draft, one flaky re-run                                                  |
-| [`pr-fixup`](#pr-fixup)                   | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                  | `[self-hosted, derive]`                         | regenerates a stale generated artefact and pushes it                                                     |
-| [`health`](#health)                       | every 2 h, dispatch (`gate`, or `ladder` with a `sha`)                                 | `[self-hosted, lane]`                           | the base tip's `health` verdict; a RED's flake check and bisect                                          |
-| [`health-early`](#health)                 | push to the base branch, one run at a time (a declared repair's tip has its own group) | GitHub-hosted `ubuntu-24.04`                    | the offline gate after a merge batch — its RED only                                                      |
-| [`health-fix`](#health-fix)               | dispatch (`sha`, `host`) — from `health` or itself                                     | `[self-hosted, pass, host:<machine>]`           | one rung of the RED ladder: a fixer attempt, the revert of the culprit, or the stop                      |
-| [`corpus-repin`](#corpus-repin)           | Sunday 22:00 UTC, dispatch (`dry_run`)                                                 | `[self-hosted, maint]`                          | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR             |
-| [`bot-costs-refresh`](#bot-costs-refresh) | daily 04:30 UTC, dispatch                                                              | `[self-hosted, maint, host:macbook]`            | re-derives the bot test cost table from health's walls; a data PR only when a row changed                |
-| [`prints-sync`](#prints-sync)             | daily 03:17 UTC, dispatch                                                              | GitHub-hosted `ubuntu-24.04`                    | production's Card Prints tables match the release branch's definition set and Scryfall                   |
-| [`ui-batch`](#ui-batch)                   | every 30 min, dispatch                                                                 | GitHub-hosted probe, then `[self-hosted, lane]` | one `check:ui` batch walk of every `ui-owed` PR; lands, fails or holds each                              |
-| [`blade-census`](#blade-census)           | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)                | GitHub-hosted `ubuntu-24.04`, 16 slices         | one arm of a Bot flip census, off the owner's machines — a report, never a gate                          |
-| [`blade-robustness`](#blade-robustness)   | `pull_request` (opened, synchronize, reopened)                                         | GitHub-hosted `ubuntu-24.04`, plan + 8 parts    | the robustness audit on a Bot diff before landing — a queue condition (`check-success=blade-robustness`) |
+| Workflow                                                                                                                                        | Trigger                                                                              | Runner                                                              | What it proves                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [`gate`](#gate)                                                                                                                                 | `pull_request` (opened, synchronize, reopened) — PR heads and Mergify's batch drafts | GitHub-hosted `ubuntu-24.04`                                        | the Batch Gate: types, reached tests, Bot (when owed), engine smoke; the browser smoke on a draft. The one required check |
+| [`scheduled-health`](#scheduled-health)                                                                                                         | every 3 h at `:20`, dispatch                                                         | GitHub-hosted `ubuntu-24.04`, 4 shards                              | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                      |
+| [`post-merge`](#post-merge)                                                                                                                     | push to the base branch, hourly, dispatch                                            | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                      |
+| [`pr-refresh`](#pr-refresh)                                                                                                                     | push to the base branch; every 30 min                                                | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                 |
+| [`release`](#release)                                                                                                                           | dispatch (`dry_run`)                                                                 | `[self-hosted, lane]`                                               | the full gate + walk on the base tip, then the release fast-forward, under an Environment                                 |
+| [`lane-timing`](#lane-timing)                                                                                                                   | dispatch (`host`), push of a `lane-timing/**` branch                                 | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                         |
+| [`afk-dispatch`](#afk-dispatch)                                                                                                                 | `ready-for-agent` label, every 30 min, dispatch                                      | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                         |
+| [`afk-pass`](#afk-pass)                                                                                                                         | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                  | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                      |
+| [`pr-gate`](#pr-gate)                                                                                                                           | `pull_request_target`, a `health` status, every 15 min, dispatch                     | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) and [`base-health`](#g-base-health) statuses                                    |
+| [`owner-merge`](#owner-merge)                                                                                                                   | `pull_request_target`, `labeled` (`ready-to-land` only)                              | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                      |
+| [`pr-fixup`](#pr-fixup)                                                                                                                         | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                      |
+| [`corpus-repin`](#corpus-repin)                                                                                                                 | Sunday 22:00 UTC, dispatch (`dry_run`)                                               | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                              |
+| [`bot-costs-refresh`](#bot-costs-refresh)                                                                                                       | daily 04:30 UTC, dispatch                                                            | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                 |
+| [`prints-sync`](#prints-sync)                                                                                                                   | daily 03:17 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                    |
+| [`blade-census`](#blade-census)                                                                                                                 | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)              | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines — a report, never a gate                                           |
+| [`blade-robustness`](#blade-robustness)                                                                                                         | `pull_request` (opened, synchronize, reopened)                                       | GitHub-hosted `ubuntu-24.04`, plan + 8 parts                        | the robustness audit on a Bot diff — a report on the PR since the cut, no longer a queue condition                        |
+| [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix), [`ui-batch`](#ui-batch) | dispatch only — **switched off at the cut**                                          | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                        |
+
+### gate
+
+`.github/workflows/gate.yml` — the Batch Gate (ADR 0191 §1, §2). It runs on
+every PR head (`opened`, `synchronize`, `reopened`; never `edited`: it reads
+the diff, and the body only for `Repairs:` lines) and, through the same
+trigger, on the draft PR Mergify opens for a batch (head
+`mergify/merge-queue/**`). A new push cancels the run of the old head
+(`concurrency: gate-<PR>`). What a diff owes is decided by one pure planner,
+`scripts/lib/gate-plan.ts`; `bun run batch:gate --plan` prints it locally and
+`--job=<types|tests|bot>` runs one job's share.
+
+| Job             | Runs on        | Does                                                                                                                                                                                                                                                                               |
+| --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types`         | head and draft | regenerates derived state in its own tree (never commits), then `tsc` on product code and the guards the planner admits for the diff                                                                                                                                               |
+| `tests`         | head and draft | the tests ONE import hop from the diff plus the lane sentinels                                                                                                                                                                                                                     |
+| `bot`           | head and draft | only when the diff touches the Bot: writes the Verdict Store reader key ([§ Secrets](#secrets)), refits, re-records the pinned artefacts, runs the reached Bot tests under their budget. A fork PR has no key: the fit is dropped, the pins re-recorded over the committed weights |
+| `engine-smoke`  | head and draft | `bun run smoke:engine`: the engine throws nothing, priority advances, the state reloads                                                                                                                                                                                            |
+| `browser-smoke` | draft only     | a local Convex deployment (`scripts/ci/local-backend.sh`), headless Chrome: log in, start a match, reach the board, one move, the Bot answers. Retried once on its infra exits (2, 3)                                                                                              |
+| `gate`          | always         | the verdict: red when any job above failed or was cancelled. Its context, `gate`, is the required check and the queue's condition                                                                                                                                                  |
+
+**A test already red on the base does not count** (ADR 0191 §1). `tests` and
+`bot` begin with the step `Tests red on the base`: it downloads the
+`red-tests` artifact of the last [`scheduled-health`](#scheduled-health) run
+and passes it to the planner, which prints each such test as `forgiven`. No
+artifact yet (the first hours after the cut) → nothing is forgiven. A PR
+whose body carries `Repairs: <test file> [> suite > test]` un-forgives that
+test: it must pass. On a batch draft the body is Mergify's, so `Repairs:` is
+read on PR heads only — the head's own gate is where a repair is proven.
+
+A red gate on a PR head labels a `ready-to-land` PR `land-failed`
+(`.mergify.yml`); a red gate on a draft makes Mergify split the batch.
+`bun run gate:wait <PR#>` is how a session waits for its head's verdict
+(exit 0 green, 1 red with the red jobs named, 75 still running).
+
+### scheduled-health
+
+`.github/workflows/scheduled-health.yml` (ADR 0191 §3). Every three hours, and
+on dispatch. **It reports; it never blocks**: no commit status is read by the
+queue, `queue:plan` or the dispatcher.
+
+| Job      | Does                                                                                                                                                                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tip`    | on a schedule, skips the run when the last `red-tests` artifact was built on this very sha (the base did not move); a dispatch always runs                                                                                                                             |
+| `refit`  | refits the Bot's coefficients from the Verdict pack and re-records the pins, so a stale fit is never reported as a red test                                                                                                                                            |
+| `suite`  | the full vitest suite in four shards, each file retried once (`--retry=1`), each shard's output written as a section of the health log                                                                                                                                 |
+| `report` | `bun run health:report`: groups the failures by family, opens one issue per family (`health-red`, `ready-for-agent`, P0, with the commits since the last green run), comments `still red` on one that persists, closes one that went green; uploads `red-tests` (30 d) |
+
+`red-tests.json` is `{ sha, at, red[], redSteps[], known, lastGreen }`: the
+list [`gate`](#gate) forgives. The guards outside vitest (`check:guards` and
+the measured `HEALTH_ONLY_GUARDS`) are not in this run until issue #12436
+places each one; the Bot's long scheduled work is issue #12439.
 
 ### pr-check
+
+> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
 
 `.github/workflows/pr-check.yml`: on every PR open and push, the full
 `check:lane` on a free GitHub-hosted runner, on the merge ref (the PR merged
@@ -430,6 +543,14 @@ Measured on the same commit (PR #5674, full lane): **hosted `ubuntu-24.04`
 794 s** (on a machine also carrying Claude sessions).
 
 ### Required checks
+
+**Since the cut** the base branch's ruleset requires two contexts: **`gate`**
+([§ gate](#gate)) and **`trusted-author`** ([`pr-gate`](#pr-gate)). The
+refusals still owed before a hand-off — `retired-rows`, `robustness-baseline`,
+`draft-audit` — are run by `land:ready` (`LAND_CHECK_NAMES`,
+`scripts/pr-checks.ts`) and are not statuses. `ui-receipt`, `scenario` and
+`repair-proof` are retired with the debt they checked (ADR 0191 §5). The rest
+of this section records the `refusals` matrix of the switched-off `pr-check`.
 
 The same `pr-check` workflow also holds `refusals`, a matrix of six jobs —
 one per refusal `land` applies before a merge, each `bun run pr:checks <name>`
@@ -475,6 +596,11 @@ since, `repair-proof` and `robustness-baseline` can be stale, which the
 migration accepts.
 
 ### pr-refresh
+
+**Since the cut** this job runs on a GitHub-hosted runner: it checks the
+repository out with `STAGING_PUSH_TOKEN` ([§ Secrets](#secrets)), commits as
+`tolaria-pipeline`, and its force-push starts the refreshed PR's `gate` again.
+Where the text below says "a `derive` runner", read "the hosted job".
 
 `.github/workflows/pr-refresh.yml`: GitHub and Mergify do not run our merge
 drivers, and 37 % of PRs touch a driven file, so a queued PR conflicts on a
@@ -537,6 +663,8 @@ cannot read `tolaria.config.json`. Renaming the base (ADR 0116) means editing
 that line too.
 
 ### queue-lane
+
+> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
 
 `.github/workflows/queue-lane.yml`: the check Mergify's queue runs — `check:lane`
 on the queue's draft branch (the PR rebased onto the tip), on a
@@ -666,6 +794,16 @@ failed step carrying the test files its captured output named), so the
 decision sees the same `outcomes` the queue's lane does.
 
 ### post-merge
+
+**Since the cut**: `housekeeping` runs on a GitHub-hosted runner with
+`STAGING_PUSH_TOKEN` ([§ Secrets](#secrets)) and is the ONE commit that
+regenerates derived state on the base after each batch (ADR 0157 as amended by
+ADR 0191), hourly as a backstop. `sync` and `sweep` stay on each machine's
+`maint` runner — they tidy that machine's own checkout and worktrees, which
+is not pipeline work. `seed` (preset scenarios are no longer owed),
+`bot-replay`, `nightly` (issue #12439) and `repair-watch` (no RED to watch)
+run on dispatch only: `gh workflow run post-merge.yml -f job=<name>`. The
+table below is the record of the jobs as they were.
 
 `.github/workflows/post-merge.yml`: what a merge to the base obliges, now that
 `land` is losing it (issue #5644; `land` is frozen and still runs its own copy of the fast-forward, seed and teardown, all idempotent, until PRD #5620 retires it). Seven jobs:
@@ -902,6 +1040,8 @@ Orders that hold:
 
 ### health
 
+> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
+
 Batch health runs as two workflows (issue #5645; the Huawei's health runner
 was deleted by issue #5655). Both run `health-main` — kept whole: one re-run of a failed vitest
 project (issue #5461), the [INFRA](#g-infra) classification, the evidence on
@@ -1072,6 +1212,8 @@ Orders that hold:
   `branches:` does.
 
 ### health-fix
+
+> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
 
 `.github/workflows/health-fix.yml` is the RED ladder's last three rungs
 (ADR 0156 Amendment I, issue #5646). Each run takes ONE rung, decided by
@@ -1254,6 +1396,8 @@ Orders that hold:
   offline gate again.
 
 ### ui-batch
+
+> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
 
 `.github/workflows/ui-batch.yml` (issue #9264): the check:ui batch collector
 (`bun run check:ui:batch`, issue #9122) on its own, so a `ui-owed` PR never
@@ -1907,26 +2051,41 @@ runs (11 cancelled, 4 failure) = 2.14 per merge, 15 `pr-refresh` runs.
 
 ## The merge queue
 
-`.mergify.yml` (ADR 0156 §3 and §8, Amendment I; issue #5642). Mergify reads
-it from the **base** branch, so a PR is judged by the rules already merged,
-never by its own. Since [the cut-over](#the-cut-over) (issue #5643) it is the
-only merger of a `ready-to-land` PR. `land:ready` adds `merge:manual` to a PR the
+`.mergify.yml` (ADR 0191 §2). Mergify reads it from the **base** branch, so a
+PR is judged by the rules already merged, never by its own. It is the only
+merger of a `ready-to-land` PR. `land:ready` adds `merge:manual` to a PR the
 queue refuses — a marker [`pr-refresh`](#pr-refresh) reads, never a
-condition; a queue PR carries none. A PR touching `.github/` or `.mergify.yml`
-never enters the queue: the owner merges it by hand.
+condition. A PR touching `.github/` or `.mergify.yml` never enters the queue:
+the owner merges it by hand.
 
-| Rule                       | Value                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Auto-queue                 | `merge_protections_settings.auto_merge_conditions`: `label=ready-to-land` — no `@mergifyio queue` comment needed                                                                                                                                                                                                                                             |
-| Entry (`queue_conditions`) | `ready-to-land`, no `land-failed`, no red `check:lane (advisory)` ([`pr-check`](#pr-check)), [`trusted-author`](#g-trusted-author), [`base-health`](#g-base-health) and [`blade-robustness`](#blade-robustness) green, no file under `.github/`, no `.mergify.yml`                                                                                           |
-| Merge (`merge_conditions`) | [`queue-lane`](#queue-lane) green on the queue's draft — and nothing else: the entry gates were proven on the PR                                                                                                                                                                                                                                             |
-| Parallel checks            | `merge_queue.max_parallel_checks: 1` — one draft at a time on the one [`lane`](#g-lane) runner (ADR 0160)                                                                                                                                                                                                                                                    |
-| Out-of-queue push          | `merge_queue.reset_on_external_merge: never` (ADR 0157, issue #6245) — a commit pushed to the base outside the queue (`gaps:sync`, `derive:sync`) no longer resets the queued drafts; Mergify's default `always` cancelled a draft 18 s after one                                                                                                            |
-| Priority                   | `priority_rules` (issue #6938): FIFO by default; `high` for the RED ladder's revert (`title~=^Revert PR #`), for a declared repair of the standing RED (`check-success=declared-repair`, posted by `pr-gate`, issue #7658) and for a PR the owner labels `queue:priority`. A high PR may interrupt a running draft's check, which re-runs behind it          |
-| Batch                      | `batch_size: 1` — no batches (at a 15 % red rate a batch holds a bad PR more often than it saves a run)                                                                                                                                                                                                                                                      |
-| Merge method               | `squash`, as `land` merges                                                                                                                                                                                                                                                                                                                                   |
-| Dequeue                    | on `checks-failed` or `checks-timeout`: `ready-to-land` → `land-failed`, plus a comment naming the reason and linking the `queue-lane` runs; Mergify's own dequeue comment (`status_comments: outcomes`) links the failing run of this PR's draft. **Not** when [`base-health`](#g-base-health) is red on the PR: that is [a hold](#a-red-dequeue-is-a-hold) |
-| Red entry check            | a red entry check keeps a PR out of the queue, so no dequeue names it: a `pull_request_rules` entry per check labels the `ready-to-land` PR `land-failed` — `check:lane (advisory)`, `blade-robustness` (issue #10633); `base-health` red is a hold, `trusted-author` the owner's                                                                            |
+| Rule                       | Value                                                                                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auto-queue                 | `merge_protections_settings.auto_merge_conditions`: `label=ready-to-land` — no `@mergifyio queue` comment needed                                                                                          |
+| Entry (`queue_conditions`) | `ready-to-land`, no `land-failed`, [`gate`](#gate) green on the PR's own head, [`trusted-author`](#g-trusted-author) green, no file under `.github/`, no `.mergify.yml`                                   |
+| Merge (`merge_conditions`) | [`gate`](#gate) green on the batch's draft — and nothing else                                                                                                                                             |
+| Batch                      | `batch_size: 10`, `batch_max_wait_time: 5 minutes`: a batch closes at ten PRs or five minutes after its first                                                                                             |
+| Draft, never in place      | `allow_inplace_checks: false`: even a batch of one is checked on a draft, so the browser smoke always runs before a merge                                                                                 |
+| Parallel checks            | `max_parallel_checks: 1` — one batch at a time                                                                                                                                                            |
+| Timeout                    | `checks_timeout: 60 minutes`                                                                                                                                                                              |
+| Out-of-queue push          | `reset_on_external_merge: never` (issue #6245) — the derived-state commit does not reset a running batch                                                                                                  |
+| Priority                   | FIFO; `high` for a PR the owner labels `queue:priority`                                                                                                                                                   |
+| Merge method               | `squash`                                                                                                                                                                                                  |
+| A red batch                | Mergify splits it and re-checks the halves until the culprit is alone; the others merge. The culprit is dequeued: `ready-to-land` → `land-failed`, plus a comment linking the `gate` runs — a repair pick |
+| Red on its own head        | a red `gate` keeps a PR out of the queue, so no dequeue names it: a `pull_request_rules` entry labels the `ready-to-land` PR `land-failed`                                                                |
+
+**Nothing holds the queue.** There is no `base-health` condition, no
+`queue:held`, no RED ladder priority, no hold of non-repairs: a red base is
+Scheduled Health's to report (ADR 0191 §3). `pr-gate` still posts
+`base-health` beside `trusted-author` until issue #12440 removes it; nothing
+reads it.
+
+**If batches are refused by the plan.** Batching on Mergify's Open Source
+plan is the one part of the cut not provable before it runs. Should a queue
+of several PRs keep landing one draft at a time, or Mergify report the
+feature unavailable, set `batch_size: 1` (a `.mergify.yml` PR, merged by
+hand): everything else — the gate, health, the debt — stands unchanged.
+
+The text below is the record of the queue before the cut.
 
 **Why `never` covers hand merges too** (issue #7068). Mergify offers
 `always` or `never`, nothing conditional on what the external commit
@@ -2202,7 +2361,7 @@ runner also carries and GitHub matches case-insensitively — is self-hosted.
 `.mergify.yml` and `scripts/ci/`, so a diff touching only a workflow file
 still runs the guard in its lane.
 
-## Repository settings checklist (ADR 0156 §8)
+## Repository settings checklist
 
 The repository is public: these settings, not the workflow files, are what
 keep an outsider's code off the [runners](#g-runner). Set once, by the owner,
@@ -2222,9 +2381,14 @@ in the repository's Settings; a slice that needs a new one adds its row here.
       `AFK_BUDGET_MAX_PCT`, `AFK_BUDGET_HOURS`) before the
       [dispatcher](#g-dispatcher) is meant to start passes
       ([§ afk-dispatch](#afk-dispatch)); unset, it holds.
-- [ ] **No secret in a PR job.** Claude's and `gh`'s credentials stay on the
-      machines, in the owner's user; a workflow never reads them from GitHub
-      secrets.
+- [ ] **The secrets of [§ Secrets](#secrets)** exist. No workflow reads any
+      other: Claude's and `gh`'s credentials stay on the
+      machines, in the owner's user.
+- [ ] **Rules → the base branch's ruleset → Require status checks:**
+      `gate` and `trusted-author`. Admin bypass stays on (the derived-state
+      commit and `merge:manual` use it).
+- [ ] **Mergify** is installed on the repository; its batch settings are in
+      `.mergify.yml`, nothing in its dashboard.
 - [ ] **Actions → Runners** lists every [runner](#g-runner) of both machines
       online, with its [labels](#g-label) (`bun run runner status` prints the
       same).
@@ -2238,9 +2402,8 @@ in the repository's Settings; a slice that needs a new one adds its row here.
       (`bun run runner install`), so their units export
       `TOLARIA_PRIMARY_CHECKOUT`.
 
-`pr-check` stays advisory: no ruleset requires it. `pr-gate` needs nothing
-beyond `TRUSTED_AUTHORS`: its token asks for `statuses: write` itself. Later
-slices add: the queue's required checks and entry conditions (Phase 1).
+`pr-gate` needs nothing beyond `TRUSTED_AUTHORS`: its token asks for
+`statuses: write` itself.
 
 ## Where the flow fails
 

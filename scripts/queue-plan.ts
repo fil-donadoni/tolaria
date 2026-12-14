@@ -15,9 +15,8 @@
 //   bun run queue:plan --inferred '{"2104":["convex/cards/sets/ice/**"]}'
 //   bun run queue:plan --lineage 2180   # only PRD #2180's open children
 //
-// It REFUSES to plan while the release-health `RED` marker is up (ADR 0136
-// §6): it prints the way out (`bun run health:fix`) and exits non-zero,
-// which is what stops a driver rather than letting a pass pick for itself.
+// It refuses nothing on health (ADR 0191 §3): a red base files issues, and
+// the queue keeps admitting work.
 // Claims are labels (ADR 0156): no session cap is counted here.
 //
 // The `--inferred` map is the fallback for issues predating the `Target files:`
@@ -60,7 +59,6 @@ import {
     parkedPrItems,
     buildPlanRecord,
     lineageRefusal,
-    redRefusal,
     parseAreaModels,
     planBatch,
     planFilename,
@@ -81,8 +79,7 @@ import {
     type QueuePort,
 } from "./lib/queue-plan";
 import { CONFIG_PATH, ORIGIN_BASE } from "./lib/branches";
-import { primaryCheckout } from "./lib/primary-checkout";
-import { infraNotice, type InfraRecord } from "./lib/health-verdict";
+import type { InfraRecord } from "./lib/health-verdict";
 import {
     lineageBlocks,
     readVerdictLineage,
@@ -948,13 +945,9 @@ export function liveQueuePort(): QueuePort {
 }
 
 function main(): void {
-    // RED first, and before the first `gh` round-trip: it needs neither the
-    // queue nor the network, and a session on a broken base should not pay a
-    // queue read plus a detail fetch per candidate to be told it may not pick.
-    const health = redRefusal(readHealthMarker(primaryCheckout()));
-    if (!health.admitted) die(health.message);
-    const infra = readHealthInfra(primaryCheckout());
-    if (infra) console.error(`queue:plan: ${infraNotice(infra)}`);
+    // No RED hold (ADR 0191 §3, issue #12433): Scheduled Health files issues
+    // and holds nothing, so a red base never refuses a pick. `redRefusal`
+    // and the marker readers below stay until issue #12440 deletes them.
 
     // Parsed before the first round-trip too: a malformed `--lineage` is a
     // typo, and paying a queue read and a board read to be told so is two

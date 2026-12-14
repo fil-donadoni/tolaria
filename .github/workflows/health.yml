@@ -1,3 +1,9 @@
+# SWITCHED OFF at the cut (ADR 0191, issue #12433): this workflow keeps a
+# manual trigger only, so the cut can be rolled back by restoring its `on:`
+# block (docs/guides/github-pipeline.md § Rolling the cut back). Issue #12440
+# deletes it a week after the cut. What follows describes the pipeline it
+# served.
+#
 # health — batch health on the owner's machines (ADR 0156 Amendment I,
 # issue #5645): every two hours `health-main` gates the base tip on a `lane`
 # runner (`--scheduled`: the offline gate, one re-run of a failed vitest
@@ -33,8 +39,6 @@ name: health
 run-name: "health ${{ github.event_name == 'schedule' && 'gate' || inputs.job }}"
 
 on:
-    schedule:
-        - cron: "50 */2 * * *"
     workflow_dispatch:
         inputs:
             job:

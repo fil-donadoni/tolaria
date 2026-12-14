@@ -7,6 +7,7 @@ import {
     RECORD_PIN_TEST_TIMEOUT_MS,
     REFIT_ARTIFACT_PATHS,
     VERIFY_STEPS,
+    fitUnreadable,
     refitPlan,
 } from "../lib/bot-refit";
 
@@ -33,6 +34,12 @@ describe("bot:refit plan (issue #6690)", () => {
             expect(step.env.BLADE_FIT_WRITE).toBeUndefined();
             expect(step.argv).not.toContain("-u");
         }
+    });
+
+    it("only a hosted runner WITHOUT the read key drops the fit (ADR 0191 §2: the Bot job refits where the secret reaches)", () => {
+        expect(fitUnreadable({ hosted: true, readKey: false })).toBe(true);
+        expect(fitUnreadable({ hosted: true, readKey: true })).toBe(false);
+        expect(fitUnreadable({ hosted: false, readKey: false })).toBe(false);
     });
 
     it("an unknown flag is refused rather than ignored", () => {

@@ -140,7 +140,7 @@ rules in `sba.ts`; cards declare only `sbaMods` exceptions.
 
 **Autonomous**: Claude implements, tests, validates end-to-end; user sets
 features and strategy. Ask only on significant architecture choices or genuine
-CR ambiguity affecting behavior — or an **undecided `check:ui` scope** (attended: ask once, encode a scoper rule; AFK: walk nothing, #6144).
+CR ambiguity affecting behavior.
 
 **Asking the owner** (issue #10864): the picture FIRST, in plain words —
 finding, options, recommendation — then a short question; no data in the dialog.
@@ -168,7 +168,7 @@ Intake converges on `/grill` → `/to-prd` → `/to-tickets` → issues labelled
 (ADR 0110, single-session pipeline). Pick by where work comes FROM:
 
 - `/next-ticket` (drain queue): ONE issue, pick → worktree → implement →
-  review → land
+  review → hand off → gate
 - `/new-card` (one card): compile state decides artefacts (`ready`) /
   mechanic / rule / hand tail
 - `/new-set` (set rollout): compile-first scope, ranked Grammar Gap tickets,
@@ -200,107 +200,91 @@ not invariants.
 2. **Verify rules** — `/rules-check`: CR text + current status
 3. **Plan** — scope: implement now vs defer
 4. **Implement** — DSL-first (§ Card Definition System)
-5. **Test** — **the LANE decides what is owed** (ADR 0136 §8,
-   `check:lane --plan`): `cards` diff owes no test, proof-of-failure or seam
-   walk (a test there = unexercised Op → `/new-op`). Else `resolve()` cards and
-   new Ops owe ALL layers (GRE unit, game.ts integration, frontend utils, wire
-   format) + one full-path GRE → game.ts → UI test; DSL cards on exercised Ops
-   owe none. **Frontend wiring not optional**; **every guarding test proven to
-   fail** (`gre-development.md` § Frontend wiring analysis, § Proof-of-failure).
-6. **Validate** — targeted runs + review; no pre-PR gate, the queue pays the lane
-   once (ADR 0136 §1)
-7. **Preset scenario** — any new card/gameplay feature (ADR 0044; DB is source
-   of truth, #770/#1455): `json` fence `{ "label", "spec": { "cards" } }` under
-   a `## Preset scenario` heading. **`land:ready` refuses without one** on a
-   `convex/{cards/sets,gre}/**` diff, `post-merge` seeds it; a refactor owes
-   nothing (say so there). `owner` only `"me"`/`"opp"` (else silently `"me"`).
-   Sweep: `bun run seed:backlog`.
-8. **Bot reachability** — Bot must PLAY it (`gre-development.md` § Bot
+5. **Test** — **first, and seen failing**; then `bun run proof` on each new
+   test (a mutation run, used as a tool: no receipt). A diff of only
+   `convex/cards/sets/**` on exercised Ops owes no test (a test there =
+   unexercised Op → `/new-op`). `resolve()` cards and new Ops owe ALL layers
+   (GRE unit, game.ts integration, frontend utils, wire format) + one
+   full-path GRE → game.ts → UI test. **Frontend wiring not optional**
+   (`gre-development.md` § Frontend wiring analysis, § Proof-of-failure).
+6. **Validate** — targeted `bunx vitest run <paths touched>` green, `tsc`
+   green locally (`land:ready` runs it), review. No UI walk, no receipt of
+   any kind, no preset scenario (`seed:scenario` stays a manual command).
+7. **Bot reachability** — Bot must PLAY it (`gre-development.md` § Bot
    reachability)
-9. **UI verify** — `bun run check:ui` iff the diff can reach the DOM
-   (`.claude/rules/chrome-debug.md`)
-10. **Docs follow the change** (`docs/agents/docs-follow-the-change.md`): a
-    diff moving a default, knob, count, metric or workflow step updates every
-    doc naming it in the SAME PR; PR line `Docs: <files>` / `Docs: none
+8. **Docs follow the change** (`docs/agents/docs-follow-the-change.md`): a
+   diff moving a default, knob, count, metric or workflow step updates every
+   doc naming it in the SAME PR; PR line `Docs: <files>` / `Docs: none
 (<why>)`; numbers only in `docs/research/`, dated by sha.
+9. **Hand off, then wait for the gate** — a SHORT PR, `bun run land:ready
+<PR#>`, `bun run gate:wait <PR#>`; a red gate on your head is yours to
+   repair before the batch forms.
 
-### Quality gates (mandatory, no exceptions)
+### The pipeline (ADR 0191, in effect since the cut, issue #12433)
 
-Rationale, lanes, measurements: `docs/agents/quality-gates.md`. **A PR owes at
-landing only what it can break and what costs seconds** (ADR 0154: 10 issues/h
-over two machines); the rest is batch health's.
+Jobs, numbers, rollback: `docs/agents/quality-gates.md`,
+`docs/guides/github-pipeline.md`.
 
+- **Only a Blocking Break stops a merge**: the app does not compile or
+  deploy, a user cannot log in or reach the board, a game hangs. Everything
+  else — one card crashing its own game, a layout regression, a ratchet, a
+  census, a Bot preference — is found AFTER the merge and repaired forward.
+  The base may be red for hours.
 - **Iterating**: targeted only, `bunx vitest run <path>`; formatting automatic.
-- **Pre-PR**: `bunx vitest run <paths touched>` + review — **no lane gate** (ADR 0136).
-- **Merge**: session → `bun run land:ready <PR#>` (step 0 = `base:drift`
-  preflight, issue #6647: behind → rebases, overlap → refuses); the **Mergify
-  queue** rebases the PR in a draft, runs **`check:lane`**, merges (ADR 0136);
-  red → `land-failed`. **Release**: **`bun run release`** (`release.yml`) — full gate on base
-  tip, then fast-forward release branch (ADR 0116).
-- **`check:lane` paid ONCE, by the queue (`queue-lane`), on the rebased tip** (skipped if tip
-  and base already gated green). Lanes: `skin` (`src/**`) / `engine`
-  (`convex/**`, `scripts/**`, `data/**`, `.claude/**` tooling, repo config,
-  scripts-only `package.json`; a `src/**` mix adds reached `dom`, ADR 0154
-  §14) / `cards` / `docs` (prose, `check:docs`, incl. `.claude/skills/**/*.md`,
-  `.claude/rules/*.md`) / `full` (dependencies, lockfile, config, unknown
-  path) = `check:pr` **verbatim**, **never hand-picked**; prose beside code
-  adds `node[docs]`. **The lane runs the tests reachable from the diff through
-  the import graph** + `tsc`, diff format / lint, `cr:lint`, drift and cheap
-  guards; an unreachable test is health's (ADR 0154 overturns ADR 0104).
-- **Guard tier = measured cost** (issue #4963): ≤ 10 s → lane (admitted by
-  diff: `check:gaps`/`check:targets`/`check:test-hygiene`); above →
-  `HEALTH_ONLY_GUARDS` with its cost (`smoke:browser`, bot fast lane =
-  `test:bot`, `check:bundle`). A new guard's PR states its cost.
-- **`check:all` VERIFIES formatting**, never repairs: drift → `bun run format`,
-  re-run (#1807).
-- **`bun run test` = `test:app` → `test:bot` → `test:blade`.** **New bot/AI
-  test → `*.bot.test.ts`** (`bot-suite-boundary.test.ts`). Wall-clock
-  asserts → `*.perf.test.ts` (`test:perf`, 4th suite, never gated, #3123).
-- **Jobs run on the owner's self-hosted runners** (ADR 0156, ADR 0160;
-  `docs/guides/github-pipeline.md`): one `lane` on the MacBook (`queue-lane`,
-  health's `gate`, `release`), `pass` and `maint` on both machines. Full suite
-  **per batch**: health fires at the 20th landing since the newest verdict
-  (`health-early`; the 2-hourly cron and the heartbeat are the fallback); a
-  failed vitest project is re-run once before RED. **The verdict is shared**
-  (`health` commit status on the gated sha, read through the verdict store by
-  `queue:plan`, `base-health`); `release` re-proves the tip.
-- **Worker caps, no admission** (`scripts/gate.ts`, ADR 0156 Amendments I,
-  VII): **heavy** = `bun run test`, `test:app`, `test:bot`, `check:all` →
-  `min(ncpu - 1, 4)` workers (RAM-capped); **light** = `bunx vitest run`,
-  `check:pr` → vitest ≤2 workers
-  (`TOLARIA_VITEST_WORKERS`). No mutex, no load wait. **Full gate blocked in
-  issue worktrees** (exit 1). **Exit 77 = INFRA, nothing ran, never a red lane**
-  (re-issue).
-- **Claims are labels** (ADR 0156): `in-progress` + assignee. `queue:plan`
-  refuses only when a `RED` stands on the latest gated tip; under RED the queue
-  holds every PR that is not a declared repair (`base-health`, `queue:held`).
-  The AFK dispatcher admits by queue depth (`afkDispatch.*`, issue #6988).
+- **The Batch Gate** (`.github/workflows/gate.yml`; `bun run batch:gate
+--plan` prints what a diff owes): on every PR head and on every Mergify
+  batch, in parallel — `tsc` on product code and the admitted guards, the
+  tests ONE import hop from the diff plus the lane sentinels, an engine smoke,
+  and — only when the diff touches the Bot — refit, re-recorded pins and the
+  reached Bot tests under their budget. The browser smoke (log in, start a
+  match, one move, the Bot answers) runs on the batch only. `gate` is the one
+  required check.
+- **A test already red on the base does not count against a PR**, unless its
+  body declares `Repairs: <test>` — then that test must pass.
+- **Mergify merges in batches** (≤ 10 PRs, 5 min fill wait). A red batch is
+  split until the culprit is alone: it is labelled `land-failed`, a repair
+  pick (`/next-ticket`'s `land-failures.md`). A PR touching `.github/` or
+  `.mergify.yml` never enters the queue: the owner merges it
+  (`merge:manual`).
+- **Scheduled Health** (`scheduled-health.yml`): every three hours, only
+  when the base moved, after a refit — the full suite. **It reports, never
+  blocks**: one issue per failure family (`health-red`, `ready-for-agent`,
+  P0), a `still red` comment while it persists, closed when green. No hold
+  in `queue:plan` or the dispatcher, no revert, no bisect. Never silence a
+  test to close one.
+- **Derived state** (the lockfile header, `data/catalogue/*`) never rides a
+  PR: `land:ready` puts it back, the gate regenerates it in its own tree, and
+  ONE commit regenerates it on the base after each batch (ADR 0157 as
+  amended).
+- **Every pipeline job runs on a GitHub-hosted runner.** The owner's
+  machines run agent passes and keep their own checkouts in sync, nothing
+  else (structure guard, rule `pipeline-hosted`).
+- **Release** is unchanged until issue #12434: `bun run release`
+  (`release.yml`).
+- **`bun run test` = `test:app` → `test:bot` → `test:blade`** — Scheduled
+  Health's, **blocked in issue worktrees** (exit 1). **New bot/AI test →
+  `*.bot.test.ts`** (`bot-suite-boundary.test.ts`). Wall-clock asserts →
+  `*.perf.test.ts` (`test:perf`, never gated, #3123).
+- **Worker caps, no admission** (`scripts/gate.ts`): heavy = `bun run test`,
+  `test:app`, `test:bot` → `min(ncpu - 1, 4)` workers; light = `bunx vitest
+run`, `batch:gate` → vitest ≤ 2 workers (`TOLARIA_VITEST_WORKERS`). **Exit
+  77 = INFRA, nothing ran, never a red** (re-issue).
+- **Claims are labels**: `in-progress` + assignee. The AFK dispatcher admits
+  by queue depth (`afkDispatch.*`, issue #6988).
 
 **Worktree isolation — shared checkout is read-only.** Every authored file →
-worktree, **even one markdown line** (unfinished ADR there reds `check:all` for
-all sessions). Docs-only: `bun run wt:docs <slug>` → write →
-`bun run docs:ship` (`check:docs` in seconds, then the queue); else `bun run wt:new <N>` (`quality-gates.md`
+worktree, **even one markdown line**. Docs-only: `bun run wt:docs <slug>` →
+write → `bun run docs:ship`; else `bun run wt:new <N>` (`quality-gates.md`
 § Worktree isolation). **Fresh worktree needs `bun run worktree:init`** —
 `216 files failed, 0 tests failed` = missing bootstrap, not red baseline.
 
-**Branches are configuration** (ADR 0116): `tolaria.config.json` names
-**base** (PRs target it, the queue merges into it) and **release** (production);
-only `lib/branches.ts`, `deny-guard.sh`, `gate-run.sh` read it; an
+**Branches are configuration**: `tolaria.config.json` names **base** (PRs
+target it, the queue merges into it) and **release** (production); only
+`lib/branches.ts`, `deny-guard.sh`, `gate-run.sh` read it; an
 `origin/<name>` literal elsewhere reds `branches.test.ts`.
 
-**Merging goes through the Mergify queue** (#2537, issue #5643): it rebases
-the PR in a draft, runs `check:lane` there, merges (tree landed = tree gated);
-no health per landing. **Rebase first, verify after** (issue #6647):
-`bun run base:drift --rebase` before the review or any verification beyond
-targeted tests. Red landing: `/next-ticket`'s `land-failures.md`.
-
-**Green-at-release (ADR 0116): release branch moves only to a health-proven
-base tip.** The queue proves the lane, batch health the rest, `release` re-proves
-the exact tip. Failure leaves durable `RED` marker (`bun run health:status`):
-revert FIRST, fix-forward as the reopened issue's pass (ADR 0158). **A RED
-blocks unless the bisect made it a Contained RED** (ADR 0163): it stops the
-release, not the queue, and a lane tolerates exactly its test names. Never stack
-work on a blocking RED, never silence a test; "not my test" is no exemption.
+**Rebase first, verify after** (issue #6647): `bun run base:drift --rebase`
+before the review or any verification beyond targeted tests.
 
 ## Rules Implementation Process
 
@@ -401,37 +385,21 @@ You are in the Bot — read `/bot-change` first (full seam map + doctrine).
 
 <!-- source: .claude/rules/chrome-debug.md -->
 
-**A change that can alter what a user SEES is not done until a real browser has
-shown it.** happy-dom has no layout: "the card is in the document" passes while
+**No PR owes a browser walk** (ADR 0191 §5, §6, in effect since the cut,
+issue #12433): no `check:ui` receipt, no scope line, no `ui-owed` label. A
+layout regression is found after the merge — the walk moves to a nightly run
+that files issues (issue #12435) — and is repaired forward. The Batch Gate's
+browser smoke (log in, start a match, one move, the Bot answers) is the only
+browser check a merge waits on, and it runs on the batch, not in a session.
+
+**`bun run check:ui` is a tool, run by hand** when you want to SEE a change
+(`--surface=<ids>` for the ones you touched): own Vite + headless Chrome,
+signs in, walks the runbook surfaces at six viewports (ADR 0101/0168), probes,
+runs axe. happy-dom has no layout: "the card is in the document" passes while
 the card sits in a 24px-tall container.
 
-**Owed only when the diff can move layout** (issue #5459; predicate in
-`src/CLAUDE.md`, whatever the lane): `bun run check:ui -- --scope-only` says
-`owed`/`not owed`; not owed → PR line `check:ui: no walk owed (<reason>)`
-replaces the receipt. Leaf components, copy, handlers, tests, non-`src/` diffs:
-say so in one line, move on.
-
-**Exit 5 = `UNDECIDED`/`FULL`, no browser** (issue #6144; `src/CLAUDE.md`): AFK
-walks nothing, PR line `check:ui: scope undecided, not walked (<reasons>)`.
-
-**Run `bun run check:ui`** (#2580): own Vite + headless Chrome, signs in, walks
-the runbook surfaces at six viewports (ADR 0101/0168), probes, runs axe; ten
-Floors at zero (ADR 0132). It is a gate outside `check:all` (offline; this
-needs a deployment + browser), so the PR receipt is the whole enforcement.
-**Its output IS the receipt — paste it byte-exact** (#2760); `bun run land:ready`
-re-derives its verdict block, refusing a mismatch or a non-`PASS` line. The
-block no longer fits a PR body (GitHub caps it at 65,536 characters): paste the
-three lines under `receipt digest` — banner, `verdict-sha256:`, coverage —
-which `land:ready` accepts on the same terms (#4419). A no-flag run walks the diff's
-surfaces and prints `SCOPED` (ADR 0131), re-derived by `land:ready`; `RECEIPT` covers
-any diff; never `DIAGNOSTIC`; never reflow a row. **The full walk (`--all`) is run by hand only — no automated run, `release` included** (issue #6143).
-
-**Unreached prints `UNWALKED`; a walk the machine cut short, `INFRA` (#3644)** —
-both red the run: unproven, not a pass.
-
 **Measure, never eyeball** — a screenshot of a clipped row reads as "the cards
-are there". A UI PR with neither receipt nor "cannot reach the DOM" note is not
-done.
+are there".
 
 **Gameplay checks use solo mode** — one user, both seats; never a second tab
 for the opponent.
@@ -448,9 +416,9 @@ for the opponent.
 - Types from `convex/`, constants/helpers from `convex/gre/constants.ts`;
   authority stays server-side (ADR 0074) — CLAUDE.md § Code Organization,
   § Key boundary.
-- After changes: targeted `bunx vitest run <paths touched>` (no pre-PR
-  `check:all`, ADR 0136); **`bun run check:ui`** when the diff can reach the
-  DOM (`chrome-debug.md`).
+- After changes: targeted `bunx vitest run <paths touched>`. No PR owes a
+  browser walk (ADR 0191 §5); `bun run check:ui --surface=<ids>` is the tool
+  when you want to see a change (`chrome-debug.md`).
 
 ## GRE Development Rules
 
@@ -495,9 +463,9 @@ Tests in `convex/gre/__tests__/`, each naming its CR section.
 
 ### Proof-of-failure (mandatory for every new guarding test)
 
-**A test you have never seen fail is not evidence.** `bun run proof` breaks
-the code, sees red, reverts, prints the receipt `land:ready` wants — for every
-test meant to catch something. SURFACE assertions traverse
+**A test you have never seen fail is not evidence.** Write it first and see
+it fail; then `bun run proof` breaks the code, sees red and reverts — a tool,
+run on every test meant to catch something (ADR 0191 §5: no receipt is owed). SURFACE assertions traverse
 `projectPublicState` / `buildTriggerStateView`; a hand-built view does not
 count.
 
@@ -531,7 +499,7 @@ new card (censuses cover valuation only; the `blade` receipt fires on
 `BOT_GLOBS`, never `cards/sets/**`). **Walk three seams**: `enumerateMoves`
 (reachable?), the choice surface (can it answer?), `OP_VALUERS` +
 `OP_BENEFICENCE` (does it want to? — sign fails open to neutral). Declare the
-outcome in the PR like a preset scenario: a `must` blade entry, or one line
+outcome in the PR: a `must` blade entry, or one line
 naming the covering seam. Walk: `docs/guides/bot-reachability.md`. **Ignored
 and frozen are both unshipped.**
 

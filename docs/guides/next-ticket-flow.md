@@ -9,55 +9,51 @@ label timelines); the local telemetry readers were removed (issue #12424).
 
 ```mermaid
 flowchart TD
-    P["1 · Pick<br/><code>queue:plan --cap 1</code> — refuses only on a RED tip<br/><code>gh issue view N --json …</code>"]
+    P["1 · Pick<br/><code>queue:plan --cap 1</code> — nothing holds a pick<br/><code>gh issue view N --json …</code>"]
     C["2 · Claim + ephemeral worktree<br/><code>gh issue edit --add-label in-progress</code> · <code>cd $(wt:new N)</code>"]
-    I["3 · Implement in this context<br/>read/edit · <code>bunx vitest run &lt;path&gt;</code> · commit · <code>base:drift --rebase</code><br/><b>engine/skin</b>: proof-of-failure, cr:ledger, scenario JSON, bot + frontend walks<br/><b>cards lane</b> (decided by the diff, read with <code>check:lane --plan</code>): definition, scenario, regenerated artefacts"]
+    I["3 · Implement in this context<br/>the test first, seen failing · <code>bun run proof</code> on each new test<br/><code>bunx vitest run &lt;path&gt;</code> · commit · <code>base:drift --rebase</code>"]
     R["4 · Review — one round, the session waits<br/>opus for any code, none for docs<br/>blocking findings → fix here → targeted tests"]
-    PR["5 · Push + PR<br/>body: scenario JSON, proof receipts, <code>check:ui</code> receipt or its one line"]
-    HO["<code>land:ready</code> — seconds-cost lane steps + body refusals, then <code>ready-to-land</code><br/>the session reports and STOPS"]
+    PR["5 · Push + a short PR<br/>body: <code>review:</code>, <code>Docs:</code>, <code>Convex I/O:</code> when owed"]
+    HO["<code>land:ready</code> — derived state put back, <code>tsc</code>, then <code>ready-to-land</code>"]
+    GW["<code>gate:wait</code> — the gate on the PR's head, minutes<br/>green → the session reports and STOPS"]
     subgraph Q["The Mergify queue (no session)"]
         direction TB
-        Q1["entry statuses: <code>trusted-author</code>, <code>base-health</code>, advisory <code>check:lane</code>"] --> Q2["rebase into a draft"]
-        Q2 --> Q3["<code>queue-lane</code>: <code>check:lane</code> on that tip, one flaky re-run"]
-        Q3 --> Q4["merge"]
+        Q1["entry: <code>gate</code> green on the head, <code>trusted-author</code>"] --> Q2["up to ten PRs rebased into one draft"]
+        Q2 --> Q3["<code>gate</code> on the draft, with the browser smoke"]
+        Q3 --> Q4["squash-merge the batch"]
     end
-    POST["<code>post-merge</code><br/>seed the scenario · sync machines · <code>derive:sync</code> · release the claim"]
-    H["<code>health</code> — per batch<br/>at the 20th landing since the newest verdict; 2-hourly cron and heartbeat as the fallback"]
-    REL["<code>release</code> — a human's dispatch<br/>requires GREEN on the exact base tip · fast-forwards the release branch"]
+    POST["<code>post-merge</code><br/>one commit regenerates derived state · release the claim"]
+    H["<code>scheduled-health</code> — every 3 h when the base moved<br/>full suite after a refit · files issues, never holds"]
 
-    P --> C --> I --> R --> PR --> HO --> Q --> POST
+    P --> C --> I --> R --> PR --> HO --> GW --> Q --> POST
     R -. "blocking findings" .-> I
-    HO -. "red → fix in this session" .-> I
-    Q3 -. "regenerable → <code>pr-fixup</code>" .-> Q2
-    Q3 -. "red → <code>land-failed</code> → a repair pick" .-> P
+    HO -. "refused → fix in this session" .-> I
+    GW -. "red → fix in this session" .-> I
+    Q3 -. "red → split the batch; the culprit is <code>land-failed</code> → a repair pick" .-> P
     POST --> H
-    H -- "GREEN" --> REL
-    H -. "RED → the ladder" .-> L["flake check → bisect → revert the culprit → reopened issue's pass"]
+    H -. "a red test → a <code>health-red</code> issue → an ordinary pick" .-> P
 ```
 
-Step 3's two paths are chosen by the classifier, never by the session:
-`bun run check:lane --plan` prints the lane and runs nothing. A session that finds
-itself writing a test on a `cards` diff has found an unexercised Op and stops
-(`/new-op`).
+A diff of only `convex/cards/sets/**` on exercised Ops owes no hand-written
+test: a session that finds itself writing one has found an unexercised Op and
+stops (`/new-op`). `bun run batch:gate --plan` prints what the gate will run
+for the diff and runs nothing.
 
-A session never runs the lane before the hand-off (ADR 0136 §1): the base moves
-under a pre-PR gate, and it would be paid twice. `land:ready`'s seconds-cost steps
-catch what the session can still fix for free.
+The session waits for the gate on its OWN head and never for the batch: a red
+head is the session's to fix while the context is warm; a red batch is
+split by Mergify and comes back as a repair pick.
 
-## 2. The rules of a RED
+## 2. A red base holds nothing (ADR 0191 §3)
 
-- **Who sees it**: `health` writes the `health` commit status on the gated sha.
-  `queue:plan` and [`base-health`](github-pipeline.md#g-base-health) read
-  it through the verdict store, on every machine.
-- **What stops**: new picks, and the queue for every PR that is not a declared
-  repair. A queued PR is [held](github-pipeline.md#a-red-dequeue-is-a-hold), never
-  blamed, and the GREEN requeues it. A session mid-issue finishes and hands off.
-- **What runs**: the [RED ladder](github-pipeline.md#g-red-ladder) reverts a named
-  culprit first; fix-forward is the reopened issue's pass (ADR 0158). `health-fix`
-  takes what it cannot name, `bun run health:fix` by hand. A declared repair's tip
-  is proven by the RED's own evidence (ADR 0156 Amendment V).
-- **Coverage**: health gates the tip current at its start, so one run covers
-  everything landed meanwhile.
+- **Who sees it**: `scheduled-health` opens one issue per failure family
+  (`health-red`, `ready-for-agent`, P0) with the commits since the last green
+  run, and comments `still red` while it persists.
+- **What stops**: nothing. Picks continue, the queue merges, the dispatcher
+  admits. Only a Blocking Break stops a merge, and the gate is what finds it.
+- **What a PR owes to it**: nothing — the gate forgives a test the last health
+  run listed as red, unless the PR declares `Repairs: <test>`.
+- **The repair**: the issue is an ordinary pick at the top band. No revert,
+  no bisect, no ladder. Never silence a test to close it.
 
 ## 3. Project skills only — the one local step
 

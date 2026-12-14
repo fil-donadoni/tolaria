@@ -1,3 +1,9 @@
+# SWITCHED OFF at the cut (ADR 0191, issue #12433): this workflow keeps a
+# manual trigger only, so the cut can be rolled back by restoring its `on:`
+# block (docs/guides/github-pipeline.md § Rolling the cut back). Issue #12440
+# deletes it a week after the cut. What follows describes the pipeline it
+# served.
+#
 # pr-check — the full `check:lane` when a PR opens or updates, on a free
 # GitHub-hosted runner (ADR 0156 Amendment I § Duties, issue #5636). ADVISORY:
 # no ruleset requires it; `land` still pays the lane that gates the merge. It
@@ -18,8 +24,7 @@
 name: pr-check
 
 on:
-    pull_request:
-        types: [opened, synchronize, reopened, edited]
+    workflow_dispatch:
 
 permissions:
     contents: read
