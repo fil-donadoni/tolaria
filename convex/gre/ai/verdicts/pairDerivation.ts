@@ -180,6 +180,16 @@ export function clearTurnScopedZoneChange(card: ScenarioCard): void {
     if (Object.keys(zoneChange).length === 0) delete card.zoneChange;
 }
 
+/** Issue #12471 — a new turn clears `card`'s saddled designation, which
+ *  lasts "until the end of the turn" (CR 702.171b), and the overlays block
+ *  with it when nothing lasting is left. */
+export function clearTurnScopedOverlays(card: ScenarioCard): void {
+    const overlays = card.overlays;
+    if (!overlays) return;
+    delete overlays.saddled;
+    if (Object.keys(overlays).length === 0) delete card.overlays;
+}
+
 /** CR 509.1b — the combat pile a divider put a creature in lasts the combat
  *  (the engine clears it at end of combat): a step outside combat drops it,
  *  and `cardChoices` with it when nothing lasting is left. */
@@ -249,6 +259,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         delete card.controlChangedThisTurn;
         clearTurnScopedHistory(card);
         clearTurnScopedZoneChange(card);
+        clearTurnScopedOverlays(card);
         clearCombatScopedChoices(card);
     }
 }
