@@ -4,9 +4,7 @@
 // generic mana is encoded as `X: n` (e.g. {1}{G} → { X: 1, G: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 import type {
-    GameEvent,
     PermanentFilter,
-    PermanentView,
     SpellContext,
     TargetSelection,
 } from "../../types";
@@ -18,15 +16,6 @@ import {
     EFFECT_AFFECTS_SELF,
 } from "../../types";
 import { legalTargetSlots } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { discardTrigger } from "../../abilities/triggers/discardTrigger";
-import { lifeLostTrigger } from "../../abilities/triggers/lifeLostTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Black free tranche (#632)
@@ -77,13 +66,12 @@ export const abyssalSpecter = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "abyssal-specter-discard",
             oracleText:
                 "Whenever this creature deals damage to a player, that player discards a card.",
-            source: "self",
-            target: { kind: "player", player: { relation: "any" } },
+            head: { kind: "damage-dealt", source: "self", recipient: "player" },
             // NOT DSL-migratable (ADR 0045, re-assessed migration PRD #795):
             // `damageDealtTrigger`'s `effects[]` site binds only `$source`
             // and the ability's own controller — NOT the DAMAGED player,
@@ -93,9 +81,10 @@ export const abyssalSpecter = defineCard(() => ({
             // Seizures' tapped-permanent-controller gap.
             // Blocked on: a damaged-player selector reachable from a
             // `damageDealtTrigger` script.
-            resolve: (ctx, _event, damage) => {
-                if (damage.target.type !== "player") return;
-                const pid = damage.target.id;
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                if (event.target.type !== "player") return;
+                const pid = event.target.id;
                 if (ctx.getHandSize(pid) === 0) return;
                 const picks = ctx.requestChoice({
                     playerId: pid,
@@ -108,7 +97,7 @@ export const abyssalSpecter = defineCard(() => ({
                 if (picks === undefined) return; // suspended for the choice
                 for (const id of picks) ctx.discardCard(pid, id);
             },
-        }),
+        },
     ],
 }));
 // Ashen Ghoul — {3}{B} 3/1 Zombie. "Haste\n{B}: Return this card from your
@@ -281,16 +270,12 @@ export const cloakOfConfusion = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1, controller: "you" },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "cloak-of-confusion-unblocked",
             oracleText:
                 "Whenever enchanted creature attacks and isn't blocked, you may have it assign no combat damage this turn. If you do, defending player discards a card at random.",
-            event: "ATTACKER_UNBLOCKED",
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                self.attachedTo !== undefined &&
-                event.attackerId === self.attachedTo,
+            head: { kind: "attacks-unblocked", scope: "host" },
             resolve: (ctx: SpellContext, event) => {
                 if (event?.type !== "ATTACKER_UNBLOCKED") return;
                 const attacker = {
@@ -374,12 +359,12 @@ export const danceOfTheDead = defineCard(() => ({
     // schedule the tap as a one-step body after attachment via a self-ETB
     // trigger instead. (Paralyze taps the EXISTING host in resolve(); here the
     // host doesn't exist on the battlefield yet, so we tap on enter.)
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "dance-of-the-dead-enter-tapped",
             oracleText:
                 "Put enchanted creature card onto the battlefield tapped under your control.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // NOT DSL-migratable (ADR 0045, re-assessed migration PRD #795):
             // `enteredTrigger` DOES now have an `effects[]` site (that half of
             // the old blocker is stale — see e.g. Krovikan Fetish's ETB above).
@@ -392,21 +377,26 @@ export const danceOfTheDead = defineCard(() => ({
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
                 if (hostId) ctx.tap({ type: "permanent", id: hostId });
             },
-        }),
-        phaseTrigger({
+        },
+        {
             id: "dance-of-the-dead-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature.",
-            phase: "UPKEEP",
-            scope: "host-controller",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             // NOT DSL-migratable (ADR 0045): untaps the ENCHANTED host
             // (`getAttachedTo` — no attached-object selector) on a
             // `host-controller`-scoped trigger (scoped player ≠ controller, so
             // `effects` is disallowed on the phaseTrigger).
             // Blocked on: attached-object selector + non-"your" trigger effects.
-            resolve: (ctx, _event, hostController) => {
+            resolve: (ctx) => {
+                // "That player" is the enchanted creature's controller as the
+                // ability resolves (CR 303.4b): read off the live host.
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
                 if (!hostId) return;
+                const hostController = ctx.getController({
+                    type: "permanent",
+                    id: hostId,
+                });
                 const accept = ctx.requestMayPay({
                     playerId: hostController,
                     choiceId: hostController,
@@ -416,12 +406,12 @@ export const danceOfTheDead = defineCard(() => ({
                 if (accept === undefined) return;
                 if (accept) ctx.untap({ type: "permanent", id: hostId });
             },
-        }),
-        leftTrigger({
+        },
+        {
             id: "dance-of-the-dead-ltb",
             oracleText:
                 "When this Aura leaves the battlefield, that creature's controller sacrifices it.",
-            scope: "self",
+            head: { kind: "left", scope: "self" },
             // NOT DSL-migratable (ADR 0045): sacrifices the HOST the Aura was
             // attached to immediately before leaving (`leaving.attachedToBeforeLeave`,
             // CR 603.10 last-known information) — `leftTrigger`'s `effects[]`
@@ -430,11 +420,12 @@ export const danceOfTheDead = defineCard(() => ({
             // `attachedToBeforeLeave`, is a separate `resolve`-only argument.
             // Blocked on: an attached-object-before-leave selector reachable
             // from a `leftTrigger` script.
-            resolve: (ctx, _event, leaving) => {
-                const hostId = leaving.attachedToBeforeLeave;
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                const hostId = event.attachedToBeforeLeave;
                 if (hostId) ctx.sacrifice(hostId);
             },
-        }),
+        },
     ],
 }));
 // Dark Banishing — "Destroy target nonblack creature. It can't be regenerated."
@@ -582,13 +573,12 @@ export const dreadWight = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "dread-wight-end-of-combat",
             oracleText:
                 "At end of combat, put a paralyzation counter on each creature blocking or blocked by this creature and tap those creatures.",
-            phase: "END_OF_COMBAT",
-            scope: "each",
+            head: { kind: "phase", phase: "END_OF_COMBAT", scope: "each" },
             // NOT DSL-migratable (ADR 0045), the Kjeldoran Frostbeast
             // justification verbatim: "creatures blocking or blocked by this
             // creature" is a COMBAT-RELATIONSHIP selector (walking
@@ -694,7 +684,7 @@ export const dreadWight = defineCard(() => ({
                     });
                 }
             },
-        }),
+        },
     ],
 }));
 // Drift of the Dead — Defender Wall whose P/T is a characteristic-defining
@@ -940,18 +930,23 @@ export const gazeOfPain = defineCard(() => ({
         // isn't blocked, …" — arm the rider for this turn.
         ctx.grantTurnScopedTrigger(ctx.controller);
     },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "gaze-of-pain-unblocked",
             zone: "graveyard",
             oracleText:
                 "Whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
-            event: "ATTACKER_UNBLOCKED",
-            matches: (event, self, state) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerControllerId === self.controllerId &&
-                (state?.turnScopedTriggerGrants?.includes(self.controllerId) ??
-                    false),
+            // CR 509.1h / 508.3f — "a creature you control attacks and isn't
+            // blocked".
+            head: { kind: "attacks-unblocked", scope: "yours" },
+            // CR 603.7a / 603.7b — "until end of turn": the delayed trigger
+            // this spell's own resolution armed (`grantTurnScopedTrigger`),
+            // read as the event occurs. Not a property of the attacker, so no
+            // head filter says it.
+            // compiler-gap: Until end of turn, whenever a creature you control attacks and isn't blocked (#12803)
+            narrow: (_event, self, state) =>
+                state?.turnScopedTriggerGrants?.includes(self.controllerId) ??
+                false,
             resolve: (ctx: SpellContext, event) => {
                 if (event?.type !== "ATTACKER_UNBLOCKED") return;
                 const attacker = {
@@ -1034,12 +1029,12 @@ export const hecatomb = defineCard(() => ({
         "When this enchantment enters, sacrifice this enchantment unless you sacrifice four creatures.\nTap an untapped Swamp you control: This enchantment deals 1 damage to any target.",
     manaCost: { X: 1, B: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "hecatomb-etb",
             oracleText:
                 "When this enchantment enters, sacrifice this enchantment unless you sacrifice four creatures.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // NOT DSL-migratable (ADR 0045, re-assessed migration PRD #795):
             // the `mayPay` Op's `cost` union DOES now support a sacrifice leg
             // (a `{ filter: { type: "Creature" }, count: 4 }` "sacrifice four
@@ -1095,7 +1090,7 @@ export const hecatomb = defineCard(() => ({
                 }
                 for (const id of picked) ctx.sacrifice(id);
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1246,13 +1241,12 @@ export const infernalDenizen = defineCard(() => ({
     subtypes: ["Demon"],
     power: 5,
     toughness: 7,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "infernal-denizen-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice two Swamps. If you can't, tap this creature, and an opponent may gain control of a creature you control of their choice for as long as this creature remains on the battlefield.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): although the gainControl Op (#848)
             // is COVERED (the card's ACTIVATED ability migrated), this UPKEEP
             // trigger also reads APNAP order (`ctx.apNapOrder()`) to pick the
@@ -1308,7 +1302,7 @@ export const infernalDenizen = defineCard(() => ({
                     });
                 }
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1452,13 +1446,12 @@ export const krovikanFetish = defineCard(() => ({
     staticEffects: [
         { kind: "pt-buff", applies: AURA_AFFECTS_HOST, power: 1, toughness: 1 },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "krovikan-fetish-etb",
             oracleText:
                 "When this Aura enters, draw a card at the beginning of the next turn's upkeep.",
-            scope: "self",
-            // Migrated resolve()→effects[] (ADR 0045, issue #1264): schedules
+            head: { kind: "entered", scope: "self" }, // Migrated resolve()→effects[] (ADR 0045, issue #1264): schedules
             // the next-upkeep draw cantrip via the ADR 0048 `delayedTrigger`
             // Op with an inline `draw` body.
             effects: [
@@ -1470,7 +1463,7 @@ export const krovikanFetish = defineCard(() => ({
                     effects: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Krovikan Vampire — "At the beginning of each end step, if a creature dealt
@@ -1497,13 +1490,18 @@ export const krovikanVampire = defineCard(() => ({
     subtypes: ["Vampire"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "krovikan-vampire-mark",
             oracleText:
                 "Whenever a creature dealt damage by this creature this turn dies, reanimate it under your control at the beginning of the end step.",
-            scope: "any-other",
-            condition: (event, self) =>
+            head: { kind: "died", scope: "any-other" },
+            // CR 603.2 — "a creature dealt damage by this creature this turn"
+            // is part of the trigger event, read off the death's damage
+            // history (`CREATURE_DIED.damagedBySources`) as the event occurs.
+            // compiler-gap: a creature dealt damage by this creature this turn dies (#12721)
+            narrow: (event, self) =>
+                event.type === "CREATURE_DIED" &&
                 event.damagedBySources.includes(self.id),
             // CR 603.7c / 400.7e: a delayed trigger created off a death
             // trigger; the dying card is captured from the firing event
@@ -1527,7 +1525,7 @@ export const krovikanVampire = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Legions of Lim-Dûl — snow swampwalk (CR 702.14 / 205.4a): can't be blocked
@@ -1582,13 +1580,16 @@ export const leshracsSigil = defineCard(() => ({
         "Whenever an opponent casts a green spell, you may pay {B}{B}. If you do, look at that player's hand and choose a card from it. The player discards that card.\n{B}{B}: Return this enchantment to its owner's hand.",
     manaCost: { B: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "leshracs-sigil-green-discard",
             oracleText:
                 "Whenever an opponent casts a green spell, you may pay {B}{B}. If you do, look at that player's hand and choose a card from it. The player discards that card.",
-            scope: "opponents",
-            filter: { colors: ["G"] },
+            head: {
+                kind: "spell-cast",
+                scope: "opponent",
+                filter: { colors: ["G"] },
+            },
             // NOT DSL-migratable (ADR 0045, re-assessed migration PRD #795):
             // `spellCastTrigger`'s `effects[]` site binds only `$source` and
             // the source's controller (an event-independent effect only) —
@@ -1598,8 +1599,9 @@ export const leshracsSigil = defineCard(() => ({
             // no `$event.<field>` player-ref site for a spell-cast trigger.
             // Blocked on: a caster selector reachable from a spellCastTrigger
             // script.
-            resolve: (ctx, _event, spell) => {
-                const caster = spell.casterId;
+            resolve: (ctx, event) => {
+                if (event.type !== "SPELL_CAST") return;
+                const caster = event.casterId;
                 const accept = ctx.requestMayPay({
                     playerId: ctx.controller,
                     choiceId: `leshracs-sigil-${ctx.sourceInstanceId}`,
@@ -1621,7 +1623,7 @@ export const leshracsSigil = defineCard(() => ({
                 if (picks === undefined) return;
                 for (const id of picks) ctx.discardCard(caster, id);
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1659,16 +1661,12 @@ export const limDLsCohort = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "lim-duls-cohort-no-regen",
             oracleText:
                 "Whenever this creature blocks or becomes blocked by a creature, that creature can't be regenerated this turn.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event: GameEvent, self: PermanentView) =>
-                event.type === "BLOCKERS_CONFIRMED" &&
-                (event.attackerId === self.id || event.blockerId === self.id),
-            // Migrated resolve()→effects[] (ADR 0045, issue #2762). "That
+            head: { kind: "blocks-or-becomes-blocked", perPair: true }, // Migrated resolve()→effects[] (ADR 0045, issue #2762). "That
             // creature" is the OTHER creature in the attacker/blocker pair
             // (CR 509.1h), which the censused `$event.otherCombatant` row
             // (ADR 0049, `cards/mechanicsRegistry.ts`) names relative to this
@@ -1704,13 +1702,12 @@ export const limDLsHex = defineCard(() => ({
         "At the beginning of your upkeep, for each player, this enchantment deals 1 damage to that player unless they pay {B} or {3}.",
     manaCost: { X: 1, B: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "lim-duls-hex-upkeep",
             oracleText:
                 "At the beginning of your upkeep, for each player, this enchantment deals 1 damage to that player unless they pay {B} or {3}.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "forEach",
@@ -1751,7 +1748,7 @@ export const limDLsHex = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Mind Ravel — {2}{B} Sorcery. "Target player discards a card" (CR 701.9 —
@@ -1849,21 +1846,26 @@ export const mindWhip = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "mind-whip-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, that player may pay {3}. If they don't, this Aura deals 2 damage to that player and you tap that creature.",
-            phase: "UPKEEP",
-            scope: "host-controller",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             // NOT DSL-migratable (ADR 0045): on decline, taps the ENCHANTED host
             // (`getAttachedTo` — no attached-object selector) on a
             // `host-controller`-scoped trigger (scoped player ≠ controller, so
             // `effects` is disallowed on the phaseTrigger).
             // Blocked on: attached-object selector + non-"your" trigger effects.
-            resolve: (ctx, _event, hostController) => {
+            resolve: (ctx) => {
+                // "That player" is the enchanted creature's controller as the
+                // ability resolves (CR 303.4b): read off the live host.
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
                 if (!hostId) return;
+                const hostController = ctx.getController({
+                    type: "permanent",
+                    id: hostId,
+                });
                 const accept = ctx.requestMayPay({
                     playerId: hostController,
                     choiceId: hostController,
@@ -1876,7 +1878,7 @@ export const mindWhip = defineCard(() => ({
                     ctx.tap({ type: "permanent", id: hostId });
                 }
             },
-        }),
+        },
     ],
 }));
 // Minion of Leshrac — "Protection from black. At the beginning of your upkeep,
@@ -1900,13 +1902,12 @@ export const minionOfLeshrac = defineCard(() => ({
     power: 5,
     toughness: 5,
     staticAbilities: ["protection from black"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "minion-of-leshrac-upkeep",
             oracleText:
                 "At the beginning of your upkeep, this creature deals 5 damage to you unless you sacrifice a creature other than this creature. If this creature deals damage to you this way, tap it.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045, re-assessed migration PRD #795):
             // the `mayPay` Op's `cost` union DOES now support a sacrifice leg
             // (MayPayCost.sacrifice) and `if !$paid` covers the declined
@@ -1946,7 +1947,7 @@ export const minionOfLeshrac = defineCard(() => ({
                     ctx.tap({ type: "permanent", id: ctx.sourceInstanceId });
                 }
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1976,14 +1977,12 @@ export const minionOfTeveshSzat = defineCard(() => ({
     subtypes: ["Demon", "Minion"],
     power: 4,
     toughness: 4,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "minion-tevesh-szat-upkeep",
             oracleText:
                 "At the beginning of your upkeep, this creature deals 2 damage to you unless you pay {B}{B}.",
-            phase: "UPKEEP",
-            scope: "your",
-            // Migrated resolve()→effects[] (ADR 0045, migration PRD #795):
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // Migrated resolve()→effects[] (ADR 0045, migration PRD #795):
             // mayPay {B}{B} (CR 117.3a) then, on decline, 2 damage to the
             // controller (`your`-scoped, so `"controller"` == the scoped
             // player) — the same mayPay + if shape as Force Spike
@@ -2008,7 +2007,7 @@ export const minionOfTeveshSzat = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -2105,7 +2104,7 @@ export const necropotence = defineCard(() => ({
     // 1. CR 504 / 614 — "Skip your draw step." Suppresses the turn-based draw
     //    unconditionally (no DRAW phaseTrigger, unlike the "may skip" cards).
     drawStepReplacement: true,
-    triggeredAbilities: [
+    triggerDescriptors: [
         // 2. CR 701.9 / 603 — "Whenever you discard a card, exile that card from
         //    your graveyard." Fires off the CARD_DISCARDED choke point.
         // NOT DSL-migratable (ADR 0045, migration PRD #795): the `discardTrigger`
@@ -2115,21 +2114,22 @@ export const necropotence = defineCard(() => ({
         // (the body is a plain `moveCardById` graveyard→exile, an already-
         // covered Op primitive).
         // Blocked on: an `effects[]` site on the discardTrigger factory.
-        discardTrigger({
+        {
             id: "necropotence-discard-exile",
             oracleText:
                 "Whenever you discard a card, exile that card from your graveyard.",
-            scope: "your",
-            resolve: (ctx, _event, discardingPlayerId, discardedId) => {
+            head: { kind: "card-discarded", scope: "your" },
+            resolve: (ctx, event) => {
+                if (event.type !== "CARD_DISCARDED") return;
                 // The discarded card is in the graveyard; exile it face up.
                 ctx.moveCardById(
-                    discardingPlayerId,
-                    discardedId,
+                    event.playerId,
+                    event.cardInstanceId,
                     "graveyard",
                     "exile"
                 );
             },
-        }),
+        },
     ],
     activatedAbilities: [
         // 3. CR 119.4 — "Pay 1 life: Exile the top card of your library face
@@ -2331,12 +2331,12 @@ export const oathOfLimDul = defineCard(() => ({
         "Whenever you lose life, for each 1 life you lost, sacrifice a permanent other than this enchantment unless you discard a card. (Damage dealt to you causes you to lose life.)\n{B}{B}: Draw a card.",
     manaCost: { X: 3, B: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        lifeLostTrigger({
+    triggerDescriptors: [
+        {
             id: "oath-of-lim-dul-life-loss",
             oracleText:
                 "Whenever you lose life, for each 1 life you lost, sacrifice a permanent other than this enchantment unless you discard a card.",
-            scope: "your",
+            head: { kind: "life-lost", scope: "your" },
             // NOT DSL-migratable (ADR 0045, migration PRD #795): the
             // `lifeLostTrigger` factory (convex/cards/abilities/triggers/
             // lifeLostTrigger.ts) has no `effects[]` alternative — `resolve` is
@@ -2350,7 +2350,10 @@ export const oathOfLimDul = defineCard(() => ({
             // don't parametrize per loop index.
             // Blocked on: an effects[] site on lifeLostTrigger + a numeric
             // repeat construct.
-            resolve: (ctx, _event, losingPlayerId, amount) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "LIFE_LOST") return;
+                const losingPlayerId = event.playerId;
+                const amount = event.amount;
                 // CR 603 — repeat the punisher resolution once per point of
                 // life lost. The loop is replay-stable: each iteration's
                 // choices key under unique `choiceId`s, so a suspended
@@ -2403,7 +2406,7 @@ export const oathOfLimDul = defineCard(() => ({
                     if (chosen.length > 0) ctx.sacrifice(chosen[0]);
                 }
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -2602,14 +2605,15 @@ export const seizures = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "seizures-tapped",
             oracleText:
                 "Whenever enchanted creature becomes tapped, this Aura deals 3 damage to that creature's controller unless that player pays {3}.",
-            // CR 303.4b — keyed on the enchanted creature (the Aura's host).
-            scope: "host",
-            // "That creature's controller" pays or takes the damage — read off
+            head: {
+                kind: "tapped", // CR 303.4b — keyed on the enchanted creature (the Aura's host).
+                scope: "host",
+            }, // "That creature's controller" pays or takes the damage — read off
             // the firing PERMANENT_TAPPED event (`$event.controllerId`); the
             // enchanted host's controller need not be Seizures' own controller.
             effects: [
@@ -2634,7 +2638,7 @@ export const seizures = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Songs of the Damned — "Add {B} for each creature card in your graveyard."
@@ -2924,26 +2928,28 @@ export const witheringWisps = defineCard(() => ({
         "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.\n{B}: This enchantment deals 1 damage to each creature and each player. Activate no more times each turn than the number of snow Swamps you control.",
     manaCost: { X: 1, B: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "withering-wisps-end-step-sacrifice",
             oracleText:
                 "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.",
-            phase: "END_STEP",
-            scope: "each",
-            // CR 603.4 intervening-if — only sacrifice when the battlefield
-            // holds no creatures at all.
-            interveningIf: (_event, _self, state) =>
-                !(state?.players ?? []).some((p) =>
-                    p.battlefield.some((c) => c.types.includes("Creature"))
-                ),
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
+            // CR 603.4 intervening-if — "if no creatures are on the
+            // battlefield" (each player controls none, CR 110.2) is checked as
+            // the step begins and again immediately before resolve.
+            condition: {
+                kind: "controls",
+                player: "each-player",
+                filter: { types: ["Creature"] },
+                atMost: 0,
+            },
             // Migrated resolve()→effects[] (ADR 0045, migration PRD #795):
             // self-sacrifice via `$source` (issue #807) — the `interveningIf`
             // above already re-checks the "no creatures" condition (CR
             // 603.4) — mirrors Drop of Honey's `stateTrigger` shape
             // (arn/green.cards.ts).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
