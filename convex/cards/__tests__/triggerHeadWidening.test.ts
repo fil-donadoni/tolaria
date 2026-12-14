@@ -1186,6 +1186,17 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
             },
         ],
         [
+            "one or more on a card-milled head functioning from a graveyard (CR 603.2c)",
+            {
+                head: {
+                    kind: "card-milled",
+                    scope: "opponents",
+                    oncePerEventBatch: true,
+                },
+                zone: "graveyard",
+            },
+        ],
+        [
             "a non-graveyard zone on a self card-milled head (CR 113.6k)",
             {
                 head: { kind: "card-milled", scope: "self" },

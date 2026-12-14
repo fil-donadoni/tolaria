@@ -2360,8 +2360,19 @@ function cardMilledFilter(
 
 /** CR 113.6b / 113.6k — the zone a card-milled head functions from: the
  *  self form always the graveyard the card was milled into (the factory
- *  places it), any other a graveyard only when the descriptor says so. */
+ *  places it), any other a graveyard only when the descriptor says so.
+ *  CR 603.2c — the graveyard scan fires per event and folds no batch, so
+ *  "one or more" is refused on a head that functions there. */
 function cardMilledZone(descriptor: TriggerDescriptor): { zone?: "graveyard" } {
+    const head = descriptor.head;
+    if (
+        head.kind === "card-milled" &&
+        head.oncePerEventBatch === true &&
+        (head.scope === "self" || descriptor.zone !== undefined)
+    )
+        throw new Error(
+            `trigger ${descriptor.id}: a card-milled head functioning from a graveyard folds no batch (CR 603.2c)`
+        );
     if (descriptor.zone === undefined) return {};
     if (descriptor.zone !== "graveyard")
         throw new Error(

@@ -74,6 +74,10 @@ export function matchCardMilledHead(span: string): CardMilledHeadIR | null {
         const oneOrMore = active[2] !== undefined;
         // CR 603.2c — "a card" is singular, "one or more cards" plural.
         if (lower.endsWith(" cards") !== oneOrMore) return null;
+        // CR 603.2c — "a player mills one or more" is one occurrence per
+        // player who milled; a batch fold would fire once for both players'
+        // mills, so only a one-player miller takes "one or more".
+        if (oneOrMore && active[1] === "a player mills") return null;
         return head(MILLERS.get(active[1]!)!, active[3], oneOrMore);
     }
     const passive = PASSIVE.exec(lower);

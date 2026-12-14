@@ -7,10 +7,12 @@
 //     as its type filter, and "one or more" as one firing per batch
 //     (CR 603.2c).
 //  2. REFUSED — the neighbours no reading spells: a narrowing the event does
-//     not snapshot ("legendary"), a count ("two cards"), a non-card noun.
+//     not snapshot ("legendary"), a count ("two cards"), a non-card noun,
+//     and "a player mills one or more" (Zellix), one occurrence per player
+//     who milled, which no batch fold counts (CR 603.2c).
 //
 // No GOLDEN fixture: every corpus card with this head (Glowing One, Infesting
-// Radroach, Mirelurk Queen, Zellix, Screeching Scorchbeast, The Wise
+// Radroach, Mirelurk Queen, Screeching Scorchbeast, The Wise
 // Mothman) carries another line the grammar refuses, so none compiles whole.
 
 import { describe, expect, it } from "vitest";
@@ -66,10 +68,10 @@ describe("card-milled head (CR 701.17a)", () => {
         ],
         // CR 603.2c — "one or more": one firing per batch.
         [
-            "Whenever a player mills one or more creature cards",
+            "Whenever you mill one or more creature cards",
             {
                 kind: "card-milled",
-                scope: "any",
+                scope: "yours",
                 filter: { types: ["Creature"] },
                 oncePerEventBatch: true,
             },
@@ -90,9 +92,11 @@ describe("card-milled head (CR 701.17a)", () => {
     it.each([
         "Whenever a player mills a legendary card, you gain 1 life.",
         "Whenever a player mills two cards, you gain 1 life.",
+        // CR 603.2c — one occurrence per player who milled: no batch fold.
+        "Whenever a player mills one or more creature cards, you gain 1 life.",
         // CR 603.2c — the article and the noun agree in number.
         "Whenever a player mills a creature cards, you gain 1 life.",
-        "Whenever a player mills one or more creature card, you gain 1 life.",
+        "Whenever you mill one or more creature card, you gain 1 life.",
         "Whenever a player mills a nonland permanent, you gain 1 life.",
         "Whenever a nonland card is milled, you gain 1 life.",
         "Whenever one or more nonland cards are milled by you, you gain 1 life.",
