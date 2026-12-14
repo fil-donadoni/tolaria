@@ -86,6 +86,7 @@ import {
     confirmSetupStep,
     currentSetupStep,
 } from "./ui-gate/surfaces";
+import { smokePresetPayload } from "./lib/smoke-preset";
 import { classifyWalkFailure, standingVerdict } from "./ui-gate/infra-verdict";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -129,8 +130,9 @@ const PASS_LABEL = /^\s*Pass(?!\s*(?:Turn|Until))/;
 /** The deck both seats play (the Bot's seat on Mirror, the flow's default):
  *  the freeform burn preset — no card in it asks its opponent for a choice,
  *  so nothing but a priority pass is ever owed by the player. The smoke's
- *  card coverage is this list (ADR 0191, Consequences). */
-const SMOKE_DECK = "Mono Red Burn";
+ *  card coverage is this list (ADR 0191, Consequences). The CI backend seeds
+ *  it (`scripts/ci/seed-smoke-preset.ts`, issue #12637). */
+const SMOKE_DECK = smokePresetPayload().name;
 const BOARD_TEXT = "text=/Pass|YOUR GO|Untap|Upkeep|Library/i";
 
 type GameKind = "solo" | "bot";
