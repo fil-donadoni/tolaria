@@ -1,5 +1,6 @@
-// /settings route smoke test (issue #2595): all four sections mount, and the
-// page sets its document title.
+// /settings route smoke test (issue #2595): all four sections mount, the
+// page sets its document title, and its option groups are the radiogroups the
+// nightly UI walk promises (issue #12667).
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import SettingsRoute from "../settings.route";
