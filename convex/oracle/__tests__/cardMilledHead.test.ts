@@ -90,6 +90,9 @@ describe("card-milled head (CR 701.17a)", () => {
     it.each([
         "Whenever a player mills a legendary card, you gain 1 life.",
         "Whenever a player mills two cards, you gain 1 life.",
+        // CR 603.2c — the article and the noun agree in number.
+        "Whenever a player mills a creature cards, you gain 1 life.",
+        "Whenever a player mills one or more creature card, you gain 1 life.",
         "Whenever a player mills a nonland permanent, you gain 1 life.",
         "Whenever a nonland card is milled, you gain 1 life.",
         "Whenever one or more nonland cards are milled by you, you gain 1 life.",
