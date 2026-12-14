@@ -22,7 +22,10 @@
 // same authority the static validator types refs with). A key whose family
 // this module cannot establish is refused BY NAME, never carried verbatim:
 // a numeral copied across a rebuild that reassigns every id would read as a
-// different object with nothing reporting it.
+// different object with nothing reporting it. The keys the interpreter writes
+// on its own account (a cascade's walk, a resolve-time cast's offer and
+// targets) are declared by no Op; their layout is the writer's own table,
+// `INTERNAL_ANSWER_KEYS`.
 
 import type { EffectOp } from "../cards/types";
 import type { StackItem } from "./state";
@@ -30,7 +33,12 @@ import { tryGetDefinition } from "../cards";
 import { bindingDeclarationsOf } from "./effects/validate";
 import { childOpArrays } from "./ai/effectOpChildren";
 import { effectScriptOfStackItem } from "./stackItemScript";
-import { SNAP_CONTROLLER, SNAP_ID, SNAP_OWNER } from "./effects/interpreter";
+import {
+    INTERNAL_ANSWER_KEYS,
+    SNAP_CONTROLLER,
+    SNAP_ID,
+    SNAP_OWNER,
+} from "./effects/interpreter";
 import type {
     ScenarioEventValue,
     ScenarioObjectRef,
@@ -74,6 +82,11 @@ export type ResolutionCheckpointLowering =
            *  `collectedChoices:<key>` per answer the spec cannot carry. */
           ok: false;
           fields: string[];
+          /** The subset of `fields` whose layout IS known and which still
+           *  names an object or player the spec cannot place (a card in a
+           *  library, a token that has left the battlefield): refused by
+           *  design, where the rest are a key with no layout yet. */
+          unplaceable: string[];
       };
 
 // Moved to a leaf module so the client Bot view reads it without the validator;
@@ -175,16 +188,21 @@ export function lowerResolutionCheckpoint(
     const families = collectedAnswerFamilies(effectScriptOfStackItem(item));
     const collected: Record<string, ScenarioEventValue[]> = {};
     const fields: string[] = [];
+    const unplaceable: string[] = [];
     const entries2 = Object.entries(item.collectedChoices ?? {}).sort(
         ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)
     );
     for (let i = 0; i < entries2.length; i++) {
         const [key, values] = entries2[i];
         const lowered = lowerAnswer(key, values, families, ports);
-        if (lowered === undefined) fields.push(`collectedChoices:${key}`);
-        else collected[key] = lowered;
+        if (lowered === "no-layout" || lowered === "unplaceable") {
+            fields.push(`collectedChoices:${key}`);
+            if (lowered === "unplaceable") {
+                unplaceable.push(`collectedChoices:${key}`);
+            }
+        } else collected[key] = lowered;
     }
-    if (fields.length > 0) return { ok: false, fields };
+    if (fields.length > 0) return { ok: false, fields, unplaceable };
     return {
         ok: true,
         checkpoint: {
@@ -194,13 +212,49 @@ export function lowerResolutionCheckpoint(
     };
 }
 
+/** The families `lowerBindingRow` lowers; any other (`list`, `iterated`,
+ *  ambiguous, absent) has no per-entry shape. */
+const LOWERABLE_FAMILIES = new Set<BindingFamily | "ambiguous" | undefined>([
+    "snapshot",
+    "picks",
+    "player",
+    "number",
+    "boolean",
+]);
+
+/** One collected answer: a declared binding by its family, else an
+ *  interpreter-written key by its writer's layout (`INTERNAL_ANSWER_KEYS`).
+ *  `"no-layout"` when neither says what the values are; `"unplaceable"` when
+ *  one does and a value names what the ports cannot. */
 function lowerAnswer(
     key: string,
     values: string[],
     families: Map<string, BindingFamily | "ambiguous">,
     ports: CollectedAnswerLoweringPorts
-): ScenarioEventValue[] | undefined {
-    return lowerBindingRow(choiceIdOfKey(key), values, families, ports);
+): ScenarioEventValue[] | "no-layout" | "unplaceable" {
+    const name = choiceIdOfKey(key);
+    const declared = IMPLICIT_SNAPSHOT_BINDINGS.has(name)
+        ? "snapshot"
+        : families.get(name);
+    if (declared !== undefined) {
+        if (!LOWERABLE_FAMILIES.has(declared)) return "no-layout";
+        return lowerBindingRow(name, values, families, ports) ?? "unplaceable";
+    }
+    const internal = INTERNAL_ANSWER_KEYS.find((row) => row.pattern.test(name));
+    if (internal === undefined) return "no-layout";
+    const out: ScenarioEventValue[] = [];
+    for (let i = 0; i < values.length; i++) {
+        const value = values[i];
+        const slots = internal.slots;
+        if (slots[Math.min(i, slots.length - 1)] === "scalar") {
+            out.push({ kind: "scalar", value });
+            continue;
+        }
+        const ref = ports.object(value);
+        if (ref === undefined) return "unplaceable";
+        out.push({ kind: "object", ref });
+    }
+    return out;
 }
 
 /** One binding row, lowered slot by slot by the FAMILY its `name` declares

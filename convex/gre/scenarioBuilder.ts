@@ -7237,6 +7237,32 @@ const LKI_SUPERSEDED_CLONE_KEYS = new Set<string>([
 ]);
 
 /**
+ * CR 608.2 — why one collected answer of a checkpointed resolution could not
+ * be carried, in three shapes. No layout: neither the script nor the
+ * interpreter (`INTERNAL_ANSWER_KEYS`) says what its values are — a gap.
+ * A card in a library: the object vocabulary names no library card, though a
+ * spec does lower an open look's window by position — a gap too. Anything
+ * else the ports could not name is gone or hidden (a token that left the
+ * battlefield, CR 111.7; a face-down or hidden-hand card) — by design.
+ */
+function collectedAnswerRefusal(
+    state: GameState,
+    key: string,
+    values: readonly string[],
+    unplaceable: boolean
+): string {
+    if (!unplaceable) {
+        return `its collected answer "${key}" belongs to a binding whose family its script does not declare and to no key the interpreter declares (\`INTERNAL_ANSWER_KEYS\`), so a numeral in it cannot be told from an instance id (CR 608.2)`;
+    }
+    const inLibrary = state.players.some((p) =>
+        p.library.some((c) => values.includes(c.id))
+    );
+    return inLibrary
+        ? `its collected answer "${key}" names a card in a library, which no object reference reaches — a spec places a library's cards only as an open look's window (CR 608.2)`
+        : `its collected answer "${key}" names an object no spec can place: gone (a token that left the battlefield ceased to exist, CR 111.7) or hidden (face down, an unseen hand) — refused by design, no rebuild of this resolution can name it (CR 608.2)`;
+}
+
+/**
  * CR 405.1 / 601.2 / 602.2a (issue #3513, PRD #3397) — lower the objects in
  * flight onto `spec.stack`, reporting what the spec cannot carry.
  *
@@ -7284,8 +7310,8 @@ function lowerStack(
         dropped.push(
             `${STACK_DROPPED_PREFIX} ${pending.length} choice(s) awaiting input: ${
                 top === undefined || top.resolutionStep === undefined
-                    ? "the resolution that raised them has no checkpoint (an imperative resolve() body, or a stackless entry choice) — a rebuild would re-run it from its first statement (CR 608.2)"
-                    : "a choice belongs to an object that is not the top of the stack (CR 608.1)"
+                    ? "the resolution that raised them has no checkpoint (an imperative resolve() body, or a stackless entry choice) — a rebuild would re-run it from its first statement (CR 608.2): refused by design"
+                    : "a choice belongs to an object that is not the top of the stack (CR 608.1): refused by design"
             }`
         );
     }
@@ -7802,21 +7828,21 @@ function lowerStack(
                     index,
                     label,
                     "resolutionStep",
-                    "it is partway through resolving but is not the top of the stack — only the top object resolves (CR 608.1)"
+                    "it is partway through resolving but is not the top of the stack — only the top object resolves (CR 608.1), so no resume can continue it: refused by design"
                 );
             } else if (item.resolutionStep === undefined) {
                 refuse(
                     index,
                     label,
                     "collectedChoices",
-                    "it carries collected answers with no checkpoint — an imperative resolve() body re-runs whole on resume (CR 608.2), so the answers have no step to belong to"
+                    "it carries collected answers with no checkpoint — an imperative resolve() body re-runs whole on resume (CR 608.2), so the answers have no step to belong to: refused by design"
                 );
             } else if (!resumable) {
                 refuse(
                     index,
                     label,
                     "resolutionStep",
-                    "it is checkpointed but no Pending Choice of its own awaits input — a mid-flight target selection or an interrupted resolution, which a resume cannot reproduce (CR 608.2)"
+                    "it is checkpointed but no Pending Choice of its own awaits input — a mid-flight target selection or an interrupted resolution, which a resume cannot reproduce (CR 608.2): refused by design"
                 );
             } else {
                 const lowered = lowerResolutionCheckpoint(item, {
@@ -7835,11 +7861,17 @@ function lowerStack(
                     const fieldList2 = lowered.fields;
                     for (let i = 0; i < fieldList2.length; i++) {
                         const field = fieldList2[i];
+                        const key = field.slice("collectedChoices:".length);
                         refuse(
                             index,
                             label,
                             field,
-                            `its collected answer "${field.slice("collectedChoices:".length)}" names an object the spec cannot place, or belongs to a binding whose family its script does not declare (CR 608.2)`
+                            collectedAnswerRefusal(
+                                state,
+                                key,
+                                item.collectedChoices?.[key] ?? [],
+                                lowered.unplaceable.includes(field)
+                            )
                         );
                     }
                 }
