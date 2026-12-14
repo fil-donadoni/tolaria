@@ -43,7 +43,8 @@
 //
 //   What the prefill does NOT imply, and leaves to the tester's touch-up: the
 //   new turn holder's untap step (its permanents may have been tapped since),
-//   continuous effects and animations that ended with the anchor's turn, and
+//   continuous effects, animations, delayed triggers and lifegain watches that
+//   ended or fired with the anchor's turn, and
 //   the stack — carried unchanged, although a step ends only with an empty
 //   stack (CR 500.2), because a trigger may well be waiting in the new one.
 // - `card` adds one named card or removes one copy of it.
@@ -134,6 +135,8 @@ export const PER_TURN_SPEC_KEYS = [
     // Issue #12463 — the turn-history ledgers; its speed stamp names the
     // ended turn, which no later turn's check can equal (CR 702.179d).
     "turnHistory",
+    // CR 514.2 — a turn-scoped trigger grant ends with the turn's cleanup.
+    "turnScopedTriggerGrants",
 ] as const satisfies readonly (keyof ScenarioSpec)[];
 
 /** Issue #12465 — the keys of `ScenarioCard.history` that last a turn: the
