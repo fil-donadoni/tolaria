@@ -7,22 +7,7 @@
 // classified by the colour identity of their mana cost (CR 202.2); lands and
 // artifacts (no coloured cost) live in colorless.ts.
 
-import {
-    defineCard,
-    type Color,
-    type ManaCost,
-    type SpellContext,
-    type TriggeredAbility,
-} from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-// CR 603.6a — reuse the shipped LEG C7 "sacrifice this unless you pay [cost]"
-// upkeep trigger (the Elder Dragon maintenance-cost family) for Dance of Many's
-// {U}{U} upkeep clause. NOT reimplemented here.
-import { payOrSacrificeUpkeepTrigger } from "../leg/index.cards";
+import { defineCard, type Color, type SpellContext } from "../../types";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // BLUE free tranche (#412) — 13 of the 15 DRK Blue cards.
@@ -30,63 +15,6 @@ import { payOrSacrificeUpkeepTrigger } from "../leg/index.cards";
 // compile state and Grammar Gaps (gaps:sync) decide the work.
 // Modern Scryfall oracle text (ADR 0004); stats validated against DRK.json.
 // ═════════════════════════════════════════════════════════════════════════════
-
-/** Shared upkeep "do X unless you pay [mana]" maintenance trigger (CR 603.6a +
- *  CR 117.3a). Mirrors lea.ts's `makeUpkeepPayOrElse` (the Stasis / Phantasmal
- *  Forces helper) so Sunken City and Psychic Allergy don't repeat the body. On
- *  the controller's upkeep the controller MAY pay `cost`; declining (or being
- *  unable to pay) runs `onDecline`. */
-function upkeepPayOrElse(args: {
-    id: string;
-    oracleText: string;
-    cost: ManaCost;
-    prompt: string;
-    onDecline: (ctx: SpellContext) => void;
-}): TriggeredAbility {
-    return phaseTrigger({
-        id: args.id,
-        oracleText: args.oracleText,
-        phase: "UPKEEP",
-        scope: "your",
-        // NOT DSL-migratable (ADR 0045): a shared parameterized helper whose
-        // "unless" consequence (`onDecline`) is an opaque TypeScript callback
-        // supplied per call site — no DSL construct captures a caller-
-        // supplied effect body threaded through a factory parameter. Its
-        // only current call site in this file (Sunken City) has its own
-        // per-card test. Stays resolve().
-        resolve: (ctx) => {
-            const accept = ctx.requestMayPay({
-                playerId: ctx.controller,
-                choiceId: ctx.controller,
-                cost: args.cost,
-                prompt: args.prompt,
-            });
-            if (accept === undefined) return; // suspended for the choice
-            if (!accept) args.onDecline(ctx);
-        },
-    });
-}
-
-/** "When you control no Islands, sacrifice ~" state trigger (CR 603.8) — the
- *  Dandân / Island Fish Jasconius clause, reused by Giant Shark. */
-function sacrificeWhenNoIslands(
-    id: string,
-    cardName: string
-): TriggeredAbility {
-    return stateTrigger({
-        id,
-        oracleText: `When you control no Islands, sacrifice ${cardName}.`,
-        condition: (self, state) => {
-            const controller = state.players.find(
-                (p) => p.id === self.controllerId
-            );
-            return !controller?.battlefield.some((c) =>
-                c.subtypes.includes("Island")
-            );
-        },
-        resolve: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-    });
-}
 
 // Amnesia — "Target player reveals their hand and discards all nonland cards."
 // (CR 701.9 discard + CR 701.x reveal.) Reveals the whole hand to all players,
@@ -134,41 +62,31 @@ export const erosion = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "erosion-upkeep-tax",
             oracleText:
                 "At the beginning of the upkeep of enchanted land's controller, destroy that land unless that player pays {1} or 1 life.",
-            phase: "UPKEEP",
-            // Scoped to the enchanted land's controller (CR 603.10 — read at
-            // resolve); the factory resolves `host-controller` to the host's
-            // current controller.
-            scope: "host-controller",
-            // NOT DSL-migratable (ADR 0045, re-assessed): `phaseTrigger` DOES
-            // have an `effects[]` site now, so that's no longer the blocker.
-            // Two genuine gaps remain: (1) the destroy target is the aura's
-            // HOST (`ctx.getAttachedToId()`), a DIFFERENT object than
-            // `$source`/`$each` — no DSL object-ref construct names "the
-            // enchanted permanent"; (2) `scope: "host-controller"` needs the
-            // land's controller as the mayPay/destroy actor, but an
-            // `effects[]` script's `ctx.controller` is always the ABILITY's
-            // controller (Erosion's own controller) — WRONG here, since the
-            // whole point of the card is enchanting an OPPONENT's land.
-            // Unlike `scope: "each"` (unblocked via `{ ref:
-            // "$event.activePlayerId" }`, issue #1066), `PHASE_BEGIN`'s
-            // censused field is the ACTIVE player, not "the host's
-            // controller" — no equivalent ref exists for host-controller
-            // scope. Stays resolve().
-            // Blocked on: an object-ref construct for an aura's attached
-            // host, and a host-controller-scope player ref — both genuine
-            // Op-vocabulary gaps. Worth an issue if more Aura-upkeep-tax
-            // cards need it.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            // CR 603.2 + CR 303.4b — the upkeep of the HOST's controller.
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
+            // protocol card: the destroy target is the aura's HOST
+            // (`ctx.getAttachedToId()`), which no `EffectObjectSelector` names
+            // (only announced slots, `$source`, `$each`), and the payer is the
+            // host's controller, which no `EffectPlayerRef` names either
+            // (`PHASE_BEGIN` carries the active player only). The body stays
+            // an imperative `resolve` (ADR 0182 §4).
+            resolve: (ctx) => {
                 const hostId = ctx.getAttachedToId();
                 if (hostId === undefined) return; // host gone — nothing to tax
+                // "That player": the host's controller as the ability
+                // resolves, so a control change since the trigger is honoured.
+                const payerId = ctx.getController({
+                    type: "permanent",
+                    id: hostId,
+                });
                 // CR 117.3a — first offer to pay {1}.
                 const paidMana = ctx.requestMayPay({
-                    playerId: scopedPlayerId,
+                    playerId: payerId,
                     choiceId: `erosion-mana-${ctx.sourceInstanceId}`,
                     cost: { X: 1 },
                     prompt: "Pay {1} to keep the enchanted land?",
@@ -176,21 +94,21 @@ export const erosion = defineCard(() => ({
                 if (paidMana === undefined) return; // suspended
                 if (paidMana) return;
                 // Declined the mana — offer 1 life instead (CR 119.4).
-                if (ctx.getLife(scopedPlayerId) >= 1) {
+                if (ctx.getLife(payerId) >= 1) {
                     const paidLife = ctx.requestMayPay({
-                        playerId: scopedPlayerId,
+                        playerId: payerId,
                         choiceId: `erosion-life-${ctx.sourceInstanceId}`,
                         prompt: "Pay 1 life to keep the enchanted land?",
                     });
                     if (paidLife === undefined) return; // suspended
                     if (paidLife) {
-                        ctx.loseLife(scopedPlayerId, 1);
+                        ctx.loseLife(payerId, 1);
                         return;
                     }
                 }
                 ctx.destroy({ type: "permanent", id: hostId });
             },
-        }),
+        },
     ],
 }));
 
@@ -223,18 +141,15 @@ export const giantShark = defineCard(() => ({
                 defenderBattlefield.some((c) => c.subtypes.includes("Island")),
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "giant-shark-combat-pump",
             oracleText:
                 "Whenever this creature blocks or becomes blocked by a creature that has been dealt damage this turn, this creature gets +2/+0 and gains trample until end of turn.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return (
-                    event.attackerId === self.id || event.blockerId === self.id
-                );
-            },
+            // CR 509.3b / 509.3d — every pair the source is in, on either
+            // side. The "dealt damage this turn" check on the other creature
+            // is the body's, read as the ability resolves.
+            head: { kind: "blocks-or-becomes-blocked", perPair: true },
             // NOT DSL-migratable (ADR 0045, re-assessed): trigger-event field
             // capture itself HAS shipped — `BLOCKERS_CONFIRMED.attackerId` /
             // `.blockerId` are censused `EVENT_FIELD_REGISTRY` rows (ADR
@@ -278,7 +193,18 @@ export const giantShark = defineCard(() => ({
                 });
             },
         },
-        sacrificeWhenNoIslands("giant-shark-no-islands", "Giant Shark"),
+        {
+            id: "giant-shark-no-islands",
+            oracleText: "When you control no Islands, sacrifice Giant Shark.",
+            // CR 603.8 — a state trigger: the condition IS the trigger.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Island"] },
+                atMost: 0,
+            },
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        },
     ],
 }));
 
@@ -296,16 +222,18 @@ export const manaVortex = defineCard(() => ({
         "When you cast this spell, counter it unless you sacrifice a land.\nAt the beginning of each player's upkeep, that player sacrifices a land of their choice.\nWhen there are no lands on the battlefield, sacrifice this enchantment.",
     manaCost: { X: 1, U: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // CR 603.6e — "When you cast this spell, counter it unless you sacrifice
         // a land." The trigger goes above the Mana Vortex spell on the stack;
         // on resolution the controller may sacrifice a land to keep it,
         // otherwise the still-on-stack spell is countered (CR 117.3a).
-        spellCastTrigger({
+        {
             id: "mana-vortex-cast-counter",
             oracleText:
                 "When you cast this spell, counter it unless you sacrifice a land.",
-            scope: "self",
+            // CR 601.2i + CR 113.6k — the spell's own cast, functioning from
+            // the stack.
+            head: { kind: "spell-cast", scope: "self" },
             // NOT DSL-migratable (ADR 0045, re-assessed twice). The FIRST of
             // the two blockers this marker used to cite is CLOSED: issue #3206
             // gave `SPELL_CAST` its `EVENT_FIELD_REGISTRY` rows, so
@@ -325,11 +253,12 @@ export const manaVortex = defineCard(() => ({
             // the no-lands self-sac — are already `effects[]` below.)
             // Blocked on: a raise-time affordability gate for `mayPay` (the
             // Yawgmoth Demon gap). The SPELL_CAST census gap is closed.
-            resolve: (ctx, _event, spell) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "SPELL_CAST") return;
                 const controller = ctx.controller;
                 const spellRef = {
                     type: "spell" as const,
-                    id: spell.instanceId,
+                    id: event.spellInstanceId,
                 };
                 const lands = ctx.getBattlefieldIds(controller, {
                     types: "Land",
@@ -365,15 +294,14 @@ export const manaVortex = defineCard(() => ({
                 }
                 for (const id of picked) ctx.sacrifice(id);
             },
-        }),
+        },
         // CR 603.6a — at each player's upkeep, the active player sacrifices a
         // land of their choice.
-        phaseTrigger({
+        {
             id: "mana-vortex-upkeep-sac",
             oracleText:
                 "At the beginning of each player's upkeep, that player sacrifices a land of their choice.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             // Migrated resolve()→effects[] (ADR 0045, PRD #795): scope
             // "each" needs the ACTIVE player, not the ability's controller —
             // `{ ref: "$event.activePlayerId" }` reads it straight off the
@@ -392,21 +320,26 @@ export const manaVortex = defineCard(() => ({
                 },
                 { op: "sacrifice", permanents: { ref: "$sac" } },
             ],
-        }),
+        },
         // CR 603.8 — when no lands remain on the battlefield, sacrifice Mana
         // Vortex.
-        stateTrigger({
+        {
             id: "mana-vortex-no-lands",
             oracleText:
                 "When there are no lands on the battlefield, sacrifice this enchantment.",
-            condition: (_self, state) =>
-                !state.players.some((p) =>
-                    p.battlefield.some((c) => c.types.includes("Land"))
-                ),
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795): sacrifice
-            // the implicit $source (CR 701.21).
+            // CR 603.8 — a state trigger: the condition IS the trigger.
+            head: { kind: "state" },
+            // "No lands on the battlefield": every player controls none
+            // (CR 110.2 — every permanent has a controller).
+            condition: {
+                kind: "controls",
+                player: "each-player",
+                filter: { types: "Land" },
+                atMost: 0,
+            },
+            // Sacrifice the implicit $source (CR 701.21).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 
@@ -515,13 +448,12 @@ export const psychicAllergy = defineCard(() => ({
         label: PSYCHIC_ALLERGY_COLOR_NAMES[color],
         oracleText: `Deals damage equal to the number of nontoken ${PSYCHIC_ALLERGY_COLOR_NAMES[color]} permanents each opponent controls at their upkeep.`,
     })),
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "psychic-allergy-opponent-upkeep",
             oracleText:
                 "At the beginning of each opponent's upkeep, this enchantment deals X damage to that player, where X is the number of nontoken permanents of the chosen color they control.",
-            phase: "UPKEEP",
-            scope: "opponents",
+            head: { kind: "phase", phase: "UPKEEP", scope: "opponents" },
             // NOT DSL-migratable (ADR 0045, re-assessed): `phaseTrigger` DOES
             // have an `effects[]` site now, and `{ ref:
             // "$event.activePlayerId" }` (issue #1066) would resolve the
@@ -538,7 +470,10 @@ export const psychicAllergy = defineCard(() => ({
             // Blocked on: a ref/binding-driven `color` field on
             // `EffectCardFilter` (to parametrize a count filter by a stored
             // modal choice) — a genuine Op-vocabulary gap.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                // "That player": the opponent whose upkeep it is.
+                const scopedPlayerId = event.activePlayerId;
                 const color = ctx.getChosenModeId();
                 if (!color) return;
                 const ids = ctx.getBattlefieldIds(scopedPlayerId, {
@@ -552,17 +487,16 @@ export const psychicAllergy = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
         // CR 603.6a + CR 117.3a — the "pay" is an alternate cost (sacrifice two
         // Islands), not mana, so this composes `requestMayPay` (the yes/no gate)
         // with a `sacrifice-permanents` choice (the Mold Demon shape) rather
         // than `upkeepPayOrElse`.
-        phaseTrigger({
+        {
             id: "psychic-allergy-own-upkeep",
             oracleText:
                 "At the beginning of your upkeep, destroy this enchantment unless you sacrifice two Islands.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045, re-assessed): the `mayPay` Op's
             // `cost.sacrifice` leg (`MayPayCost.sacrifice`) DOES now express
             // "sacrifice two Islands" itself — `{ op: "mayPay", cost: {
@@ -628,7 +562,7 @@ export const psychicAllergy = defineCard(() => ({
                 }
                 for (const id of picked) ctx.sacrifice(id);
             },
-        }),
+        },
     ],
 }));
 
@@ -680,15 +614,29 @@ export const sunkenCity = defineCard(() => ({
             toughness: 1,
         },
     ],
-    triggeredAbilities: [
-        upkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "sunken-city-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay {U}{U}.",
-            cost: { U: 2 },
-            prompt: "Pay {U}{U} or sacrifice Sunken City?",
-            onDecline: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: kept as the imperative body it was. As a
+            // `mayPay` + `if` script the smoke sweep cannot model it, and that
+            // sweep's unguarded baseline only shrinks.
+            resolve: (ctx) => {
+                // CR 118.12a — the controller may pay {U}{U}; declining (or
+                // being unable to pay) sacrifices this enchantment
+                // (CR 701.21a).
+                const accept = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: ctx.controller,
+                    cost: { U: 2 },
+                    prompt: "Pay {U}{U} or sacrifice Sunken City?",
+                });
+                if (accept === undefined) return; // suspended for the choice
+                if (!accept) ctx.sacrifice(ctx.sourceInstanceId);
+            },
+        },
     ],
 }));
 
@@ -741,7 +689,7 @@ export const waterWurm = defineCard(() => ({
 //
 // Implementation (CR 707.2 copy + CR 603.10 leave-linkage + CR 603.6a upkeep):
 //
-//   • ETB trigger (`enteredTrigger` scope:self) — "create a token that's a copy
+//   • ETB trigger (an `entered` head, scope self) — "create a token that's a copy
 //     of target nontoken creature". Per CR 603.3d the target is chosen when the
 //     trigger is PUT ON THE STACK, so it is declared as a `targetRequirement`
 //     (issue #1193 machinery, `raiseTriggerTargetSelection` in gre/rules.ts) and
@@ -763,20 +711,19 @@ export const waterWurm = defineCard(() => ({
 //     offered (`getLegalTargets`) and accepted (`selectTarget`). Before #1195 the
 //     requirement had no token filter field.
 //
-//   • Enchantment-leaves → exile token (`leftTrigger` scope:self) — the token
+//   • Enchantment-leaves → exile token (a `left` head, scope self) — the token
 //     is still on the battlefield at this point, so it is located by
 //     `createdBy` provenance and exiled (CR 603.10). A token in any zone but
 //     the battlefield ceases to exist (CR 111.7 SBA), so exile is permanent.
 //
-//   • Token-leaves → sacrifice enchantment (`leftTrigger` scope:any with a
-//     `linkedTokenId` condition) — the leaving permanent's id is matched
+//   • Token-leaves → sacrifice enchantment (a `left` head, scope any, narrowed
+//     on `linkedTokenId`) — the leaving permanent's id is matched
 //     against the enchantment's stored `linkedTokenId` (the `PermanentLeftEvent`
 //     does not carry `createdBy`, and the token has already left), then the
 //     enchantment is sacrificed (CR 701.21).
 //
-//   • Upkeep {U}{U}-or-sacrifice — REUSES the shipped LEG C7
-//     `payOrSacrificeUpkeepTrigger` (the Elder Dragon maintenance-cost family);
-//     not reimplemented (CR 603.6a + CR 117.3a).
+//   • Upkeep {U}{U}-or-sacrifice — the Elder Dragon maintenance-cost body
+//     (`mayPay` + `if` on the binding), on an upkeep phase head (CR 118.12a).
 //
 // The two leave triggers are mutual no-ops on the second hop: when the
 // enchantment leaves it exiles the token, whose departure tries to sacrifice
@@ -793,12 +740,12 @@ export const danceOfMany = defineCard(() => ({
     // creature — a wasted cast (creates nothing, then self-sacrifices on the
     // upkeep clock) when no nontoken creature is in play.
     copySourceFilter: { types: "Creature", isToken: false },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "dance-of-many-etb",
             oracleText:
                 "When this enchantment enters, create a token that's a copy of target nontoken creature.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d (issue #1193) — "target nontoken creature" is a REAL
             // target chosen when the trigger is put on the stack, declared as a
             // `targetRequirement` and locked by `raiseTriggerTargetSelection`
@@ -824,12 +771,12 @@ export const danceOfMany = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
-        leftTrigger({
+        },
+        {
             id: "dance-of-many-exile-token",
             oracleText:
                 "When this enchantment leaves the battlefield, exile the token.",
-            scope: "self",
+            head: { kind: "left", scope: "self" },
             // NOT DSL-migratable (ADR 0045): iterates EVERY player's
             // battlefield for permanents whose `createdBy` equals the
             // leaving enchantment's id (`leaving.id`, always `$source` at
@@ -842,41 +789,60 @@ export const danceOfMany = defineCard(() => ({
             // ref support, since the id is a runtime `$source`, not a
             // literal) — a genuine Op-vocabulary gap. Worth an issue if more
             // token-provenance cards need it.
-            resolve: (ctx: SpellContext, _event, leaving) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
                 // CR 603.10 — the token (still on the battlefield) is found by
                 // its `createdBy` provenance link to this enchantment.
                 for (const pid of ctx.allPlayerIds) {
                     const tokens = ctx.getBattlefieldIds(pid, {
-                        createdBy: leaving.id,
+                        createdBy: event.instanceId,
                     });
                     for (const tokenId of tokens) {
                         ctx.exile({ type: "permanent", id: tokenId });
                     }
                 }
             },
-        }),
-        leftTrigger({
+        },
+        {
             id: "dance-of-many-sacrifice-self",
             oracleText:
                 "When the token leaves the battlefield, sacrifice this enchantment.",
-            scope: "any",
-            // CR 603.10 — fire only for THIS enchantment's token. The token has
-            // already left, so it is identified by the `linkedTokenId` stored
-            // on the enchantment when the token was created.
-            condition: (event, self) =>
+            // CR 603.6c + CR 603.10a — a permanent leaving the battlefield,
+            // whoever controls it: the tightest head holding "the token".
+            head: { kind: "left", scope: "any" },
+            // Fire only for THIS enchantment's token. The token has already
+            // left, so it is identified by the `linkedTokenId` stored on the
+            // enchantment when the token was created.
+            // compiler-gap: When the token leaves the battlefield (#12812)
+            narrow: (event, self) =>
+                event.type === "PERMANENT_LEFT" &&
                 self.linkedTokenId !== undefined &&
                 event.instanceId === self.linkedTokenId,
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795): sacrifice
-            // the implicit $source (CR 701.21); `condition` (unchanged)
-            // still gates the firing to this enchantment's own token.
+            // Sacrifice the implicit $source (CR 701.21a).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
-        payOrSacrificeUpkeepTrigger({
+        },
+        {
             id: "dance-of-many-upkeep",
-            cardName: "Dance of Many",
-            cost: { U: 2 },
-            costText: "{U}{U}",
-        }),
+            oracleText:
+                "At the beginning of your upkeep, sacrifice this enchantment unless you pay {U}{U}.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — the controller may pay {U}{U}; declining (or being
+            // unable to pay) sacrifices this enchantment (CR 701.21a).
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { U: 2 },
+                    prompt: "Pay {U}{U} or sacrifice Dance of Many?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
 }));
 
@@ -967,12 +933,11 @@ export const electricEel = defineCard(() => ({
     subtypes: ["Fish"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "electric-eel-etb-damage",
             oracleText: "When this creature enters, it deals 1 damage to you.",
-            scope: "self",
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795; re-assessed
+            head: { kind: "entered", scope: "self" }, // Migrated resolve()→effects[] (ADR 0045, PRD #795; re-assessed
             // stale marker — `enteredTrigger` now accepts `effects[]` and is
             // safe for every scope, since an ETB ability's controller is
             // always the source's controller): 1 damage to the controller
@@ -980,7 +945,7 @@ export const electricEel = defineCard(() => ({
             effects: [
                 { op: "dealDamage", amount: 1, to: { player: "controller" } },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

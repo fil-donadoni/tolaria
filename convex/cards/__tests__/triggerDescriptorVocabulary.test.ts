@@ -318,6 +318,58 @@ describe("Trigger Descriptor vocabulary for batch 01 (issue #12696)", () => {
         });
     });
 
+    it("self-exiled-with-counter: the card in exile carries a counter of that kind (CR 122.1, CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            zone: "exile",
+            condition: {
+                kind: "self-exiled-with-counter",
+                counterType: "scream",
+            },
+            effects: DRAW,
+        });
+        const ability = def.triggeredAbilities![0];
+        const upkeep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+        };
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE, { zone: "exile" });
+            const exiledWith = (counters: Record<string, number>) =>
+                board({ exile: [{ ...self, counters }] });
+            // Checked as the ability triggers and again as it resolves.
+            for (const check of [ability.matches, ability.interveningIf!]) {
+                expect(check(upkeep, self, exiledWith({ scream: 2 }))).toBe(
+                    true
+                );
+                expect(check(upkeep, self, exiledWith({ scream: 0 }))).toBe(
+                    false
+                );
+                expect(check(upkeep, self, exiledWith({ time: 1 }))).toBe(
+                    false
+                );
+                // Left exile: the graveyard copy carries the counter, and
+                // the condition is false.
+                expect(
+                    check(
+                        upkeep,
+                        self,
+                        board({
+                            graveyard: [
+                                {
+                                    ...self,
+                                    zone: "graveyard",
+                                    counters: { scream: 1 },
+                                },
+                            ],
+                        })
+                    )
+                ).toBe(false);
+            }
+        });
+    });
+
     it("tapped-for-mana, yours: a creature you control tapped for mana (CR 605.1b)", () => {
         const ability = watcher({
             head: {

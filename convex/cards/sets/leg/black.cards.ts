@@ -4,16 +4,13 @@
 // generic mana is encoded as `X: n` (e.g. {3}{G}{W} → { X: 3, G: 1, W: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
-import { combatPairKill } from "../../abilities/triggers/combatPairKillTrigger";
+import { combatPairKillResolve } from "../../abilities/triggers/combatPairKillTrigger";
 
-import { defineCard, type SpellContext } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { exiledCardCounterCount } from "../../exileCounters";
+import {
+    defineCard,
+    type DelayedTriggerDef,
+    type SpellContext,
+} from "../../types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Black free tranche (#373) — every mono-black Legends card expressible with
@@ -83,14 +80,16 @@ export const theAbyss = defineCard(() => ({
     manaCost: { X: 3, B: 1 },
     types: ["Enchantment"],
     supertypes: ["World"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "the-abyss-upkeep-destroy",
             oracleText:
                 "At the beginning of each player's upkeep, destroy target nonartifact creature that player controls of their choice. It can't be regenerated.",
-            phase: "UPKEEP",
-            scope: "each",
-            resolve: (ctx, _event, scopedPlayerId) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                // "That player": the player whose upkeep it is.
+                const scopedPlayerId = event.activePlayerId;
                 // CR 603.2c — only the active player's nonartifact creatures
                 // are legal; with none, the ability resolves doing nothing.
                 const candidates = ctx.getBattlefieldIds(scopedPlayerId, {
@@ -119,7 +118,7 @@ export const theAbyss = defineCard(() => ({
                     { cantBeRegenerated: true }
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -179,13 +178,12 @@ export const blight = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "blight-destroy-land",
             oracleText: "When enchanted land becomes tapped, destroy it.",
-            scope: "any",
-            // Fire only for the aura's own host (CR 303.4b).
-            condition: (event, self) => event.permanentId === self.attachedTo,
+            // CR 701.26a + CR 303.4b — the aura's own host becoming tapped.
+            head: { kind: "tapped", scope: "host" },
             // NOT DSL-migratable (ADR 0045): `tappedTrigger`'s `effects[]` opt-in
             // binds only `ctx.controller` / `$source` (the Aura itself) — it does
             // NOT surface the tapped permanent's id, and "destroy it" here means
@@ -199,7 +197,7 @@ export const blight = defineCard(() => ({
                 const host = ctx.getAttachedToId();
                 if (host) ctx.destroy({ type: "permanent", id: host });
             },
-        }),
+        },
     ],
 }));
 
@@ -347,29 +345,30 @@ export const cyclopeanMummy = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "cyclopean-mummy-exile",
             oracleText: "When this creature dies, exile it.",
-            scope: "self",
+            head: { kind: "died", scope: "self" },
             // NOT DSL-migratable (ADR 0045, #839): the moveZone Op acts on an
             // announced target or the `$source` snapshot (a permanent on the
             // battlefield). This trigger acts on the DIES event's dead-creature
             // payload — a card already in the graveyard — which no Op selector
             // references. Blocked on: a moveZone selector for a leaves-the-
             // battlefield / dies-trigger object. Stays resolve().
-            resolve: (ctx, _event, deadCreature) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
                 // The card is in its owner's graveyard by the time the trigger
                 // resolves (CR 603.10); move that exact object to exile
                 // (CR 406 zone change).
                 ctx.moveCardById(
-                    deadCreature.controllerId,
-                    deadCreature.id,
+                    event.creatureControllerId,
+                    event.creatureInstanceId,
                     "graveyard",
                     "exile"
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -404,13 +403,12 @@ export const cosmicHorror = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["first strike"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "cosmic-horror-upkeep",
             oracleText:
                 "At the beginning of your upkeep, destroy this creature unless you pay {3}{B}{B}{B}. If this creature is destroyed this way, it deals 7 damage to you.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): the self-damage rider ("If this
             // creature is destroyed this way, it deals 7 damage to you") is
             // conditioned on `ctx.destroy`'s ACTUAL runtime outcome (it can be
@@ -420,9 +418,9 @@ export const cosmicHorror = defineCard(() => ({
             // picksMatchFilter) has no form that reads a `destroy` Op's
             // success/failure. Blocked on: a destroy-outcome predicate.
             // Planned-migratable if one is added; stays resolve() until then.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            resolve: (ctx) => {
                 const paid = ctx.requestMayPay({
-                    playerId: scopedPlayerId,
+                    playerId: ctx.controller,
                     choiceId: `cosmic-horror-${ctx.sourceInstanceId}`,
                     cost: { X: 3, B: 3 },
                     prompt: "Pay {3}{B}{B}{B} or destroy Cosmic Horror?",
@@ -437,10 +435,10 @@ export const cosmicHorror = defineCard(() => ({
                     id: ctx.sourceInstanceId,
                 });
                 if (destroyed) {
-                    ctx.dealDamage({ type: "player", id: scopedPlayerId }, 7);
+                    ctx.dealDamage({ type: "player", id: ctx.controller }, 7);
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -461,13 +459,12 @@ export const moldDemon = defineCard(() => ({
     subtypes: ["Fungus", "Demon"],
     power: 6,
     toughness: 6,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "mold-demon-etb",
             oracleText:
                 "When this creature enters, sacrifice it unless you sacrifice two Swamps.",
-            scope: "self",
-            // Migrated resolve()→effects[] (ADR 0045): the unpayable-cost
+            head: { kind: "entered", scope: "self" }, // Migrated resolve()→effects[] (ADR 0045): the unpayable-cost
             // short-circuit (CR 117.3a — fewer than two Swamps means no real
             // choice) is a `count`-vs-literal comparison predicate; the
             // pay-or-sacrifice decision composes `mayPay` + `choice(kind:
@@ -527,7 +524,7 @@ export const moldDemon = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -580,14 +577,13 @@ export const spiritShackle = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "spirit-shackle-tap",
             oracleText:
                 "Whenever enchanted creature becomes tapped, put a -0/-2 counter on it.",
-            scope: "any",
-            // CR 303.4b — only the aura's host firing matters.
-            condition: (event, self) => event.permanentId === self.attachedTo,
+            // CR 701.26a + CR 303.4b — the aura's own host becoming tapped.
+            head: { kind: "tapped", scope: "host" },
             // NOT DSL-migratable (ADR 0045) — RE-ASSESSED: `tappedTrigger` now
             // DOES have an `effects[]` opt-in (it binds only `ctx.controller` /
             // `$source`, the Aura itself), so the stale "no effects[] site"
@@ -600,14 +596,15 @@ export const spiritShackle = defineCard(() => ({
             // Blocked on: an "attached-to"/host object selector or a
             // PERMANENT_TAPPED event-field row (same gap as Blight, above).
             // Stays resolve().
-            resolve: (ctx, _event, tapped) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_TAPPED") return;
                 ctx.addCounter(
-                    { type: "permanent", id: tapped.id },
+                    { type: "permanent", id: event.permanentId },
                     "-0/-2",
                     1
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -662,16 +659,17 @@ export const allHallowsEve = defineCard(() => ({
     manaCost: { X: 2, B: 2 },
     types: ["Sorcery"],
     effects: [{ op: "exileSelf", withCounters: { scream: 2 } }],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "all-hallows-eve-scream",
             oracleText:
                 "At the beginning of your upkeep, if this card is exiled with a scream counter on it, remove a scream counter from it. If there are no more scream counters on it, put it into your graveyard and each player returns all creature cards from their graveyard to the battlefield.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             zone: "exile",
-            interveningIf: (_event, self, state) =>
-                (exiledCardCounterCount(state, self, "scream") ?? 0) > 0,
+            condition: {
+                kind: "self-exiled-with-counter",
+                counterType: "scream",
+            },
             effects: [
                 {
                     op: "counters",
@@ -718,7 +716,7 @@ export const allHallowsEve = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -742,13 +740,13 @@ export const pitScorpion = defineCard(() => ({
     subtypes: ["Scorpion"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "pit-scorpion-poison",
             oracleText:
                 "Whenever this creature deals damage to a player, that player gets a poison counter.",
-            source: "self",
-            target: { kind: "player", player: { relation: "any" } },
+            // CR 120.3 — damage to any player, combat or not.
+            head: { kind: "damage-dealt", source: "self", recipient: "player" },
             effects: [
                 {
                     op: "addPlayerCounter",
@@ -757,7 +755,7 @@ export const pitScorpion = defineCard(() => ({
                     amount: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -805,12 +803,12 @@ export const netherVoid = defineCard(() => ({
     manaCost: { X: 3, B: 1 },
     types: ["Enchantment"],
     supertypes: ["World"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "nether-void-tax",
             oracleText:
                 "Whenever a player casts a spell, counter it unless that player pays {3}.",
-            scope: "any",
+            head: { kind: "spell-cast", scope: "any" },
             // NOT DSL-migratable (ADR 0045): the ability must counter and bill
             // the tax to THE SPELL THAT CAUSED THIS TRIGGER, but a SPELL_CAST
             // trigger has no target-announcement mechanism naming that spell
@@ -821,19 +819,21 @@ export const netherVoid = defineCard(() => ({
             // `mayPay`'s `player` and `counter`'s `target` need exactly that.
             // Blocked on: a SPELL_CAST event-field row (or an equivalent
             // targeting mechanism) for the causing spell. Stays resolve().
-            resolve: (ctx, _event, spell) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "SPELL_CAST") return;
                 // CR 117.3a — the spell's controller may pay {3} to keep it;
                 // declining (or being unable to pay) counters it (CR 701.6a).
                 const paid = ctx.requestMayPay({
-                    playerId: spell.casterId,
-                    choiceId: `nether-void-pay-${spell.instanceId}`,
+                    playerId: event.casterId,
+                    choiceId: `nether-void-pay-${event.spellInstanceId}`,
                     cost: { X: 3 },
                     prompt: "Pay {3} or your spell is countered (Nether Void)?",
                 });
                 if (paid === undefined) return; // suspended on the may-pay
-                if (!paid) ctx.counter({ type: "spell", id: spell.instanceId });
+                if (!paid)
+                    ctx.counter({ type: "spell", id: event.spellInstanceId });
             },
-        }),
+        },
     ],
 }));
 
@@ -871,13 +871,12 @@ export const wallOfTombstones = defineCard(() => ({
     power: 0,
     toughness: 1,
     staticAbilities: ["defender"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "wall-of-tombstones-set-toughness",
             oracleText:
                 "At the beginning of your upkeep, change this creature's base toughness to 1 plus the number of creature cards in your graveyard.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): the `setBasePT` Op (CR 613.4b layer
             // 7b, issue #1318) now ships, BUT it takes a LITERAL toughness. This
             // sets base toughness to "1 PLUS the number of creature cards in the
@@ -885,12 +884,12 @@ export const wallOfTombstones = defineCard(() => ({
             // count with only `count`'s fixed `times` MULTIPLIER, no addition of
             // a literal offset to a count. Blocked on: an additive-count value
             // construct, NOT the setBasePT Op. Stays resolve().
-            resolve: (ctx, _event, scopedPlayerId) => {
+            resolve: (ctx) => {
                 // CR 611.2 — the count is read once, at resolution, and the
                 // resulting set value is locked (it does NOT track the
                 // graveyard afterwards).
                 const creatureCards = ctx
-                    .getGraveyardCards(scopedPlayerId)
+                    .getGraveyardCards(ctx.controller)
                     .filter((c) => c.types.includes("Creature")).length;
                 ctx.setBasePT(
                     { type: "permanent", id: ctx.sourceInstanceId },
@@ -899,7 +898,7 @@ export const wallOfTombstones = defineCard(() => ({
                     "indefinite"
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -912,17 +911,17 @@ export const wallOfTombstones = defineCard(() => ({
 // the BLOCKERS_CONFIRMED event, never a state lookup.
 const ABOMINATION_ID = "a69e2cf8-5ecb-485a-92a2-b4e0a7959f1f";
 
-const abominationCombatKill = combatPairKill({
-    cardId: ABOMINATION_ID,
-    triggerId: "abomination-combat-kill",
-    delayedTriggerId: "abomination-destroy",
-    oracleText:
-        "Whenever this creature blocks or becomes blocked by a green or white creature, destroy that creature at end of combat.",
-    delayedOracleText: "Destroy that creature at end of combat.",
-    combatant: "self",
-    opponentFilter: (opponent) =>
-        opponent.colors.includes("G") || opponent.colors.includes("W"),
-});
+/** CR 603.7a + CR 701.8 — the delayed end-of-combat destroy a combat-kill
+ *  trigger schedules on the OTHER creature in the pair
+ *  (`combatPairKillResolve`), keyed by `id`. */
+function endOfCombatDestroy(id: string): DelayedTriggerDef {
+    return {
+        id,
+        oracleText: "Destroy that creature at end of combat.",
+        timing: "next-end-of-combat",
+        effects: [{ op: "destroy", target: { ref: "$targetId" } }],
+    };
+}
 
 // compiler-gap: "Whenever this creature blocks or becomes blocked by a green or white creature, destroy that creature at end of combat." (#1009)
 export const abomination = defineCard(() => ({
@@ -936,8 +935,33 @@ export const abomination = defineCard(() => ({
     subtypes: ["Horror"],
     power: 2,
     toughness: 6,
-    triggeredAbilities: [abominationCombatKill.trigger],
-    delayedTriggers: [abominationCombatKill.delayed],
+    triggerDescriptors: [
+        {
+            id: "abomination-combat-kill",
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by a green or white creature, destroy that creature at end of combat.",
+            // CR 509.3b / 509.3d — every pair the source is in, on either
+            // side, when the creature on the other side is green or white
+            // (read off the pair event's colour snapshot).
+            head: {
+                kind: "blocks-or-becomes-blocked",
+                perPair: true,
+                objectFilter: { colors: ["G", "W"] },
+            },
+            // AI-only shadow (never executed): the paired creature is
+            // destroyed.
+            aiEffects: [{ op: "destroy", target: { ref: "$event.blockerId" } }],
+            // protocol card: the creature to destroy is the OTHER side of the
+            // pair the event names, captured into a delayed trigger
+            // (CR 603.7a) the card declares beside it.
+            resolve: combatPairKillResolve({
+                cardId: ABOMINATION_ID,
+                delayedTriggerId: "abomination-destroy",
+                combatant: "self",
+            }),
+        },
+    ],
+    delayedTriggers: [endOfCombatDestroy("abomination-destroy")],
 }));
 
 // Infernal Medusa — {3}{B}{B} 2/4. TWO Oracle lines, so TWO triggered
@@ -948,29 +972,6 @@ export const abomination = defineCard(() => ({
 //     that creature at end of combat." — the OTHER creature is a blocker, and
 //     the non-Wall gate applies to this line ONLY (a Wall it blocks still dies).
 const INFERNAL_MEDUSA_ID = "26a5333f-2761-42b8-ae8b-1d360b109daf";
-
-const infernalMedusaBlocks = combatPairKill({
-    cardId: INFERNAL_MEDUSA_ID,
-    triggerId: "infernal-medusa-blocks",
-    delayedTriggerId: "infernal-medusa-blocks-destroy",
-    oracleText:
-        "Whenever this creature blocks a creature, destroy that creature at end of combat.",
-    delayedOracleText: "Destroy that creature at end of combat.",
-    combatant: "self",
-    opponentFilter: (opponent) => opponent.role === "attacker",
-});
-
-const infernalMedusaBlocked = combatPairKill({
-    cardId: INFERNAL_MEDUSA_ID,
-    triggerId: "infernal-medusa-blocked",
-    delayedTriggerId: "infernal-medusa-blocked-destroy",
-    oracleText:
-        "Whenever this creature becomes blocked by a non-Wall creature, destroy that creature at end of combat.",
-    delayedOracleText: "Destroy that creature at end of combat.",
-    combatant: "self",
-    opponentFilter: (opponent) =>
-        opponent.role === "blocker" && !opponent.subtypes.includes("Wall"),
-});
 
 // compiler-gap: "Whenever this creature blocks a creature, destroy that creature at end of combat." (#1009)
 // compiler-gap: "Whenever this creature becomes blocked by a non-Wall creature, destroy that creature at end of combat." (#1009)
@@ -985,13 +986,52 @@ export const infernalMedusa = defineCard(() => ({
     subtypes: ["Gorgon"],
     power: 2,
     toughness: 4,
-    triggeredAbilities: [
-        infernalMedusaBlocks.trigger,
-        infernalMedusaBlocked.trigger,
+    triggerDescriptors: [
+        {
+            id: "infernal-medusa-blocks",
+            oracleText:
+                "Whenever this creature blocks a creature, destroy that creature at end of combat.",
+            // CR 509.3b — one firing per creature the source blocks.
+            head: { kind: "blocks", perPair: true },
+            // AI-only shadow (never executed): the blocked attacker is
+            // destroyed.
+            aiEffects: [{ op: "destroy", target: { ref: "$event.blockerId" } }],
+            // protocol card: the attacker to destroy is the OTHER side of the
+            // pair the event names, captured into a delayed trigger
+            // (CR 603.7a) the card declares beside it.
+            resolve: combatPairKillResolve({
+                cardId: INFERNAL_MEDUSA_ID,
+                delayedTriggerId: "infernal-medusa-blocks-destroy",
+                combatant: "self",
+            }),
+        },
+        {
+            id: "infernal-medusa-blocked",
+            oracleText:
+                "Whenever this creature becomes blocked by a non-Wall creature, destroy that creature at end of combat.",
+            // CR 509.3d — one firing per creature blocking the source, when
+            // that blocker is not a Wall (read off the pair event's type-line
+            // snapshot).
+            head: {
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { excludeSubtypes: "Wall" },
+            },
+            // AI-only shadow (never executed): the blocker is destroyed.
+            aiEffects: [{ op: "destroy", target: { ref: "$event.blockerId" } }],
+            // protocol card: the blocker to destroy is the OTHER side of the
+            // pair the event names, captured into a delayed trigger
+            // (CR 603.7a) the card declares beside it.
+            resolve: combatPairKillResolve({
+                cardId: INFERNAL_MEDUSA_ID,
+                delayedTriggerId: "infernal-medusa-blocked-destroy",
+                combatant: "self",
+            }),
+        },
     ],
     delayedTriggers: [
-        infernalMedusaBlocks.delayed,
-        infernalMedusaBlocked.delayed,
+        endOfCombatDestroy("infernal-medusa-blocks-destroy"),
+        endOfCombatDestroy("infernal-medusa-blocked-destroy"),
     ],
 }));
 

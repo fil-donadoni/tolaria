@@ -133,6 +133,7 @@ import {
     graveyardSize,
 } from "./graveyardOrder";
 import { holdsExileBundle } from "./abilities/exileBundle";
+import { exiledCardCounterCount } from "./exileCounters";
 import { stateTrigger } from "./abilities/triggers/stateTrigger";
 import { phaseTrigger } from "./abilities/triggers/phaseTrigger";
 import {
@@ -402,6 +403,19 @@ export type TriggerCondition =
      * fails closed. Functions from the graveyard (`zone`).
      */
     | { readonly kind: "self-in-graveyard" }
+    /**
+     * CR 122.1 + CR 603.4 — "if this card is exiled with a <kind> counter on
+     * it": the source sits in some player's exile carrying at least one
+     * counter of `counterType`, read off the LIVE exile pile
+     * (`exiledCardCounterCount`), checked as the trigger would trigger and
+     * again as it resolves. A card that left exile, or lost its last such
+     * counter, fails; an absent view fails closed. Functions from exile
+     * (`zone`, CR 113.6b).
+     */
+    | {
+          readonly kind: "self-exiled-with-counter";
+          readonly counterType: string;
+      }
     /**
      * CR 122.1 + CR 603.4 (issue #11428) — the object carries a counter of
      * ANY kind, checked as the trigger would trigger and again as it
@@ -1447,6 +1461,11 @@ function conditionHolds(
     }
     if (condition.kind === "self-in-graveyard")
         return cardIsInOwnerGraveyard(state, self);
+    if (condition.kind === "self-exiled-with-counter")
+        return (
+            (exiledCardCounterCount(state, self, condition.counterType) ?? 0) >
+            0
+        );
     if (condition.kind === "self-on-battlefield")
         return state.players.some((p) =>
             p.battlefield.some((permanent) => permanent.id === self.id)
