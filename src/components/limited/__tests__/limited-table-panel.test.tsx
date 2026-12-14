@@ -8,6 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, fireEvent, cleanup, screen } from "@testing-library/react";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import LimitedTablePanel from "../limited-table-panel";
+import { FLOATING_TRIGGER_PHONE_CLEARANCE } from "~/lib/floating-trigger-clearance";
 
 // `LimitedTableRing` imports `lucide-react` icons and `@convex/limited/
 // draftEngine`'s `passDirection` — both real, cheap, no mocking needed. It
@@ -80,6 +81,20 @@ describe("LimitedTablePanel — compact avatar row + Table Ring dialog (issue #2
         expect(tile.className).toContain("md:hidden");
         expect(tile.querySelector("[aria-label='Table seats']")).toBeTruthy();
         expect(tile.textContent).toContain("2 seats · 1 human · 1 open");
+    });
+
+    // Issue #12666: below `md` the router-root bug-report trigger floats at
+    // the right edge, and at 390x844 it sat over `View Table`'s hit point —
+    // the nightly walk could not open the Ring. The tile reserves the
+    // trigger's phone clearance on its right, so its right-most action is
+    // never the control under it.
+    it("reserves the floating bug-report trigger's phone clearance on the tile (issue #12666)", () => {
+        const { container } = render(
+            <LimitedTablePanel event={makeEvent()} showProgress={false} />
+        );
+
+        const tile = container.querySelector("[data-slot=table-tile]")!;
+        expect(tile.className).toContain(FLOATING_TRIGGER_PHONE_CLEARANCE);
     });
 
     it("does not render the Ring dialog content until View Table is clicked", () => {
