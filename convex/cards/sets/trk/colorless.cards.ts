@@ -107,7 +107,6 @@ export const temporalAnomaly = defineCard(() => ({
             cost: { tap: true },
             useStack: false,
             manaProduced: { C: 1 },
-            effects: [{ op: "addMana", mana: { C: 1 } }],
         },
         {
             id: "temporal-anomaly-mill-planet",
