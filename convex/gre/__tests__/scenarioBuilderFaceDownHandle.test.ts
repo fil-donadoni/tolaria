@@ -78,8 +78,8 @@ describe("specFromState — an Equipment on a face-down creature (CR 301.5 / 708
         expect(
             collectUnresolvedCardNames(
                 spec,
-                (name) => tryGetCardByName(name) !== undefined,
-                (name) => findTokenSpec(name) !== undefined
+                (name) => Boolean(tryGetCardByName(name)),
+                (name) => Boolean(findTokenSpec(name))
             )
         ).toEqual([]);
     });
