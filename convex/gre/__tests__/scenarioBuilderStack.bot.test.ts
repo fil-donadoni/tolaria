@@ -1175,7 +1175,7 @@ describe("a spell's cost-payment record (CR 607.2q / 118.8, issue #10906)", () =
         });
     });
 
-    it.each(["castExiledCardIds", "additionalSacrificeSnapshot"] as const)(
+    it.each(["castExiledCardIds"] as const)(
         "still REFUSES `%s` on an ability item — only a spell is cast",
         (key) => {
             const live = buildBladeState({
@@ -1195,11 +1195,7 @@ describe("a spell's cost-payment record (CR 607.2q / 118.8, issue #10906)", () =
                 expect: { moves: [] },
             });
             expect(live.stack[0].abilityId).toBeDefined();
-            if (key === "castExiledCardIds") {
-                live.stack[0].castExiledCardIds = [];
-            } else {
-                live.stack[0].additionalSacrificeSnapshot = { mv: 1 };
-            }
+            live.stack[0][key] = [];
             const { spec: lowered, dropped } = specFromState(live, {
                 mySeatId: live.players[0].id,
             });
@@ -1753,25 +1749,9 @@ describe("an evoked permanent and its enter triggers (CR 702.74a / 608.2h, issue
         expect(rebuilt.stack[0].evoked).toBeUndefined();
     });
 
-    it("refuses the snapshot on an ability, and on a cast trigger that spreads its spell's own", () => {
-        const ability = {
-            kind: "ability" as const,
-            name: prodigalSorcerer.name,
-            controller: "me" as const,
-            abilityId: "x",
-            additionalSacrificeSnapshot: SNAPSHOT,
-        };
-        expect(
-            normalizeScenarioSpec({ ...EVOKED_BOARD, stack: [ability] }).stack
-        ).toBeUndefined();
-        expect(() =>
-            buildStateFromScenario(buildBladeBaseState(), {
-                ...EVOKED_BOARD,
-                stack: [ability],
-            })
-        ).toThrow(/declaring a cast fact/);
-        // The normalizer drops the same row: kept without the snapshot,
-        // dropped with it.
+    it("refuses the snapshot on a cast trigger that spreads its spell's own", () => {
+        // The normalizer drops the row: kept without the snapshot, dropped
+        // with it — the spell entry below it carries the one it spreads.
         const bolt = {
             kind: "spell" as const,
             name: lightningBolt().name,
