@@ -59,6 +59,8 @@ export const DERIVED_RAW_FIELDS: ReadonlySet<string> = new Set([
     "phaseScope",
     "phaseStep",
     "sourceTapCondition",
+    // CR 603.2c — "one or more": the heads that can say it carry it.
+    "oncePerEventBatch",
 ]);
 
 /** How one candidate is written back: a head field's source, or JSON. */
@@ -384,23 +386,51 @@ export function inferredCandidates(old: TriggeredAbility): CandidateSet {
             "no head kind listens to this event set"
         );
     const sig = signature(old, events);
-    const hits = sameEvents.filter((p) => p.signature === sig);
-    if (hits.length === 0)
+    const answering = sameEvents.filter((p) => p.signature === sig);
+    if (answering.length === 0)
         return refuse(
             `head for ${events.join("+")}`,
             "no vocabulary head answers as the closure does"
         );
+    const heads =
+        old.oncePerEventBatch === true
+            ? answering
+                  .map((p) => ({ ...p.head, oncePerEventBatch: true }))
+                  .filter(carriesBatch)
+            : answering.map((p) => p.head);
+    if (heads.length === 0)
+        return refuse(
+            `head ${[...new Set(answering.map((p) => p.head.kind))].join("|")} oncePerEventBatch`,
+            "no answering head kind carries oncePerEventBatch (CR 603.2c)"
+        );
     return {
         ok: true,
-        candidates: hits.map((p) => ({
-            head: p.head,
+        candidates: heads.map((head) => ({
+            head: head as TriggerHead,
             descriptor: {
                 ...bodyOf(old),
                 ...carried(old),
-                head: p.head,
+                head,
             } as AuthoredTriggerDescriptor,
         })),
     };
+}
+
+/** Whether `head`'s kind says CR 603.2c's "one or more": its expansion
+ *  through the seam keeps the flag. A kind with no such field drops it. */
+function carriesBatch(head: object): boolean {
+    try {
+        return (
+            resolveCompiledTrigger({
+                id: "probe",
+                oracleText: "probe",
+                head: head as TriggerHead,
+                effects: [],
+            }).oncePerEventBatch === true
+        );
+    } catch {
+        return false;
+    }
 }
 
 /** The descriptor fields a raw literal carries over verbatim. */

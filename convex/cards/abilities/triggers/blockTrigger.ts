@@ -79,6 +79,10 @@ export interface BlockTriggerArgs {
     /** CR 509.3b / 509.3d — the object "a creature": one firing per creature
      *  on the other side of the block, instead of one per subject creature. */
     perPair?: true;
+    /** CR 603.2c — "blocks or becomes blocked by ONE OR MORE creatures": the
+     *  pairs one block declaration confirms fire the ability once, not once
+     *  per pair (`TriggeredAbility.oncePerEventBatch`). */
+    oncePerEventBatch?: true;
     /** CR 603.4 check-time predicate, evaluated after scope and filter pass. */
     condition?: (
         event: GameEvent,
@@ -206,6 +210,7 @@ export function blockTrigger(args: BlockTriggerArgs): TriggeredAbility {
             if (!fires(event, self)) return false;
             return args.condition ? args.condition(event, self, state) : true;
         },
+        ...(args.oncePerEventBatch === true ? { oncePerEventBatch: true } : {}),
         effects: args.effects,
     };
     if (args.interveningIf) {

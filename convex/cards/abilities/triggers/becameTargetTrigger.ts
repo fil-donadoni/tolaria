@@ -54,6 +54,11 @@ export interface BecameTargetTriggerArgs {
     /** CR 603.2 — "This ability triggers only N times each turn", counted per
      *  source object (`TriggeredAbility.maxTriggersPerTurn`). */
     maxTriggersPerTurn?: number;
+    /** CR 603.2c — "whenever you or ONE OR MORE permanents you control
+     *  become the target": the targets one spell or ability announces fire
+     *  the ability once, not once per target
+     *  (`TriggeredAbility.oncePerEventBatch`). */
+    oncePerEventBatch?: true;
     /** Effect Script (ADR 0045). */
     effects: EffectOp[];
 }
@@ -90,6 +95,7 @@ export function becameTargetTrigger(
         ...(args.maxTriggersPerTurn !== undefined
             ? { maxTriggersPerTurn: args.maxTriggersPerTurn }
             : {}),
+        ...(args.oncePerEventBatch === true ? { oncePerEventBatch: true } : {}),
         effects: args.effects,
     };
     if (args.interveningIf) {

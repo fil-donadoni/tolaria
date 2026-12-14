@@ -213,6 +213,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             by: { head: "by" },
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
         }
     ),
     "triggers/blockTrigger.ts": row<BlockTriggerArgs>(
@@ -226,6 +227,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             filter: { head: "filter" },
             perPair: { head: "perPair" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
         }
     ),
     "triggers/cardLeftGraveyardTrigger.ts": row<CardLeftGraveyardTriggerArgs>(
