@@ -4701,6 +4701,19 @@ function counterRecordOf(
     if (departed) return departed;
     const found = findOnBattlefield(state, target.id);
     if (found) return found.card.counters ?? NO_COUNTERS;
+    const sourceId = item.triggerSourceId ?? item.id;
+    // CR 608.2h / 702.26d — a source that has PHASED OUT since the item went
+    // on the stack is treated as though it is not on the battlefield, so its
+    // last known information answers. Phasing is not a zone change: no
+    // `sourceLki` was stamped, and the counters stay on the permanent, so
+    // the phased-out permanent's own counters are that information, not the
+    // item's older copy of them.
+    if (target.id === sourceId) {
+        const phased = phasedOutPermanents(state).find(
+            (card) => card.id === sourceId
+        );
+        if (phased) return phased.counters ?? NO_COUNTERS;
+    }
     // CR 608.2h last-known information: a "Sacrifice this artifact:
     // ... equal to the number of [counter] counters on it" ability
     // (Engineered Explosives, Powder Keg) pays its sacrifice cost at
@@ -4716,7 +4729,7 @@ function counterRecordOf(
     // carries `countersAtLeave` too, but is keyed by `triggerSourceId`
     // (its own `id` is a fresh stack id) — the gate the `sourceLki`
     // branch above already uses.
-    if (target.id === (item.triggerSourceId ?? item.id)) {
+    if (target.id === sourceId) {
         return item.countersAtLeave ?? item.counters ?? NO_COUNTERS;
     }
     return NO_COUNTERS;
