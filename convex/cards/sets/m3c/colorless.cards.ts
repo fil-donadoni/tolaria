@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Talon Gates of Madara — Land — Gate (Vintage Cube, issue #7253).
 // "When this land enters, up to one target creature phases out.
@@ -31,18 +30,18 @@ export const talonGatesOfMadara = defineCard(() => ({
         "When this land enters, up to one target creature phases out.\n{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\n{4}: Put this card from your hand onto the battlefield.",
     types: ["Land"],
     subtypes: ["Gate"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "talon-gates-of-madara-etb",
             oracleText:
                 "When this land enters, up to one target creature phases out.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "Creature",
                 count: { min: 0, max: 1 },
             },
             effects: [{ op: "phaseOut", target: { target: 0 } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

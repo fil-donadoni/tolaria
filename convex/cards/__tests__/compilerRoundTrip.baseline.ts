@@ -1058,12 +1058,6 @@ export interface LineMismatchRow {
 
 export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
     {
-        card: "Astrologian's Planisphere",
-        line: "Job select",
-        direction: "undetermined",
-        note: "card builds the keyword's token-and-attach trigger by hand; compiled line is the `job select` keyword",
-    },
-    {
         card: "Bolas's Citadel",
         line: "{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.",
         direction: "undetermined",
@@ -1115,4 +1109,4 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
 
 /** The row count when the per-line comparison shipped. Lower it as rows
  *  leave; never raise it — a new mismatch is fixed or filed, not parked. */
-export const LINE_MISMATCH_CEILING = 9;
+export const LINE_MISMATCH_CEILING = 8;

@@ -56,7 +56,7 @@ function fireJobSelect(
         ...planisphere,
         zone: "stack",
         castById: planisphere.controllerId,
-        triggeredAbilityId: "astrologians-planisphere-job-select",
+        triggeredAbilityId: "job-select",
         triggerSourceId: planisphere.id,
         triggerEvent: {
             type: "PERMANENT_ENTERED",

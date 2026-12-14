@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Aftermath Analyst — {1}{G} Creature — Elf Detective, 1/3.
 // "When this creature enters, mill three cards. {3}{G}, Sacrifice this
@@ -24,13 +23,13 @@ export const aftermathAnalyst = defineCard(() => ({
     subtypes: ["Elf", "Detective"],
     power: 1,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "aftermath-analyst-etb",
             oracleText: "When this creature enters, mill three cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "mill", player: "controller", count: 3 }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

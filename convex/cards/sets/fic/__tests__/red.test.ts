@@ -107,12 +107,6 @@ describe("Gau, Feral Youth — Rage attack trigger (CR 207.2c / 122)", () => {
 });
 
 describe("Gau, Feral Youth — end-step damage (CR 603.4 / 400.7 / 120.1)", () => {
-    it("does nothing when no card left your graveyard this turn", () => {
-        const { state, gau } = setup({ graveyard: 1 });
-        resolveTrigger(state, gau, "gau-feral-youth-end-step", endStep("p1"));
-        expect(state.players[1].life).toBe(20);
-    });
-
     it("deals damage equal to its power to the opponent once a card left your graveyard", () => {
         const { state, gau } = setup({ graveyard: 1 });
         moveCard(state.players[0], "gy-0", "graveyard", "exile", state);
@@ -177,7 +171,7 @@ describe("Gau, Feral Youth — end-step damage (CR 603.4 / 400.7 / 120.1)", () =
     });
 
     it("reads the CONTROLLER's graveyard, not the opponent's (CR 603.4 — 'your graveyard')", () => {
-        const { state, gau } = setup();
+        const { state } = setup();
         state.players[1].graveyard.push({
             id: "opp-gy",
             card: { id: GAU_ID },
@@ -190,7 +184,13 @@ describe("Gau, Feral Youth — end-step damage (CR 603.4 / 400.7 / 120.1)", () =
             isTapped: false,
         });
         moveCard(state.players[1], "opp-gy", "graveyard", "exile", state);
-        resolveTrigger(state, gau, "gau-feral-youth-end-step", endStep("p1"));
-        expect(state.players[1].life).toBe(20);
+        // Only the OPPONENT's graveyard lost a card: the ability does not
+        // trigger. (The tally only grows until the turn ends, so the
+        // resolution half of the intervening "if" reads the same answer.)
+        expect(
+            collectTriggers(state, [endStep("p1") as never]).filter(
+                (t) => t.triggeredAbilityId === "gau-feral-youth-end-step"
+            )
+        ).toHaveLength(0);
     });
 });

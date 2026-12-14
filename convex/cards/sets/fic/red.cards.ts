@@ -3,8 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Gau, Feral Youth — {1}{R} Legendary Creature — Human Berserker, 2/2.
 // "Rage — Whenever Gau attacks, put a +1/+1 counter on it.\nAt the beginning
@@ -52,11 +50,11 @@ export const gauFeralYouth = defineCard(() => ({
     supertypes: ["Legendary"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "gau-feral-youth-rage",
             oracleText: "Whenever Gau attacks, put a +1/+1 counter on it.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     op: "counters",
@@ -66,17 +64,21 @@ export const gauFeralYouth = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "gau-feral-youth-end-step",
             oracleText:
                 "At the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent.",
-            phase: "END_STEP",
-            scope: "each",
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // CR 603.4 — "your graveyard" is the SOURCE's controller's, not the
             // player whose end step it is: the condition reads the same tally
-            // at both end steps of the turn.
-            interveningIf: (_event, self, state) =>
+            // at both end steps of the turn. No condition kind names the
+            // tally, so the intervening "if" is a declared narrowing
+            // predicate (ADR 0182 §4). The tally only grows until the turn
+            // ends, so the resolution re-check a condition would add reads
+            // the same answer.
+            // compiler-gap: if a card left your graveyard this turn (#12794)
+            narrow: (_event, self, state) =>
                 (state?.players.find((p) => p.id === self.controllerId)
                     ?.leftGraveyardThisTurn ?? 0) > 0,
             effects: [
@@ -89,7 +91,7 @@ export const gauFeralYouth = defineCard(() => ({
                     to: { player: "opponent" },
                 },
             ],
-        }),
+        },
     ],
 }));
 

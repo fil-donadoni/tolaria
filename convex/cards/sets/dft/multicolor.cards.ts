@@ -1,8 +1,6 @@
 // dft — multicolor cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
 import type { PermanentView, StaticEffectStateView } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { cardsExiledTrigger } from "../../abilities/triggers/cardsExiledTrigger";
 
 /** CR 406.1 — total cards across every player's exile zone; an unseen exile
  *  zone (a view without one) reads as empty. */
@@ -34,12 +32,12 @@ export const brightglassGearhulk = defineCard(() => ({
     staticAbilities: ["first strike", "trample"],
     oracleText:
         "First strike, trample\nWhen this creature enters, you may search your library for up to two artifact, creature, and/or enchantment cards with mana value 1 or less, reveal them, put them into your hand, then shuffle.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "brightglass-gearhulk-etb-search",
             oracleText:
                 "When this creature enters, you may search your library for up to two artifact, creature, and/or enchantment cards with mana value 1 or less, reveal them, put them into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -68,7 +66,7 @@ export const brightglassGearhulk = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
 }));
 
@@ -124,19 +122,27 @@ export const ketramoseTheNewDawn = defineCard(() => ({
                 "Ketramose can't block unless there are seven or more cards in exile.",
         },
     ],
-    triggeredAbilities: [
-        cardsExiledTrigger({
+    triggerDescriptors: [
+        {
             id: "ketramose-exile-draw-lose-life",
             oracleText:
                 "Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, you draw a card and lose 1 life.",
-            scope: "any",
-            fromZones: ["graveyard", "battlefield"],
-            condition: (_event, self, state) =>
+            head: {
+                kind: "cards-exiled",
+                scope: "any",
+                fromZones: ["graveyard", "battlefield"],
+            },
+            // CR 603.2 — "during your turn" is part of the trigger event,
+            // tested once as the exile happens (not an intervening "if").
+            // The `cards-exiled` head has no turn field, so it is a declared
+            // narrowing predicate (ADR 0182 §4).
+            // compiler-gap: during your turn (#12793)
+            narrow: (_event, self, state) =>
                 state?.activePlayerId === self.controllerId,
             effects: [
                 { op: "draw", player: "controller", count: 1 },
                 { op: "loseLife", player: "controller", amount: 1 },
             ],
-        }),
+        },
     ],
 }));

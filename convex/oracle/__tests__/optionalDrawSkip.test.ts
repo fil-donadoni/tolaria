@@ -24,6 +24,7 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { islandSanctuary } from "../../cards/sets/lea/white.cards";
+import { expandCompiledTriggers } from "../../cards/compiledTriggers";
 import { advancePhase } from "../../gre/phases";
 import { resolveTopOfStack } from "../../gre/state";
 import type { GameState } from "../../gre/state";
@@ -203,10 +204,12 @@ describe("Optional draw skip — golden fixture (CR 614.1a)", () => {
     });
 
     it("the hand-written catalogue card's own text compiles (Guard C)", () => {
-        // The catalogue card carries a closure trigger (`phaseTrigger`), so
-        // the comparator reports it `incomparable`: producing a definition at
-        // all is the verdict a closure card owes (`gold.ts`).
-        expect(roundTripCard(islandSanctuary()).verdict.ok).toBe(true);
+        // The catalogue card authors a Trigger Descriptor (ADR 0182), so it is
+        // compared through the same expansion seam every engine read sees,
+        // and it round-trips to its compiled twin.
+        expect(
+            roundTripCard(expandCompiledTriggers(islandSanctuary())).verdict
+        ).toEqual({ ok: true, kind: "equal" });
     });
 });
 

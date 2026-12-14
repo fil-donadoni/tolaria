@@ -381,12 +381,19 @@ describe("Pyrogoyf trigger matches predicate (CR 603.2 — this or another Lhurg
         staticAbilities: [],
     } as unknown as PermanentView;
 
-    function enterEvent(instanceId: string, controllerId: string) {
+    /** CR 603.10 — the entry event carries the entering permanent's
+     *  type-line snapshot (`emitPermanentEntered`), which the head reads. */
+    function enterEvent(
+        instanceId: string,
+        controllerId: string,
+        subtypes: string[] = []
+    ) {
         return {
             type: "PERMANENT_ENTERED" as const,
             instanceId,
             controllerId,
             types: ["Creature"] as CardType[],
+            subtypes,
         };
     }
 
@@ -400,14 +407,22 @@ describe("Pyrogoyf trigger matches predicate (CR 603.2 — this or another Lhurg
 
     it("matches Pyrogoyf's own ETB (this creature)", () => {
         expect(
-            ability.matches(enterEvent("goyf", "p1"), self, stateWith([]))
+            ability.matches(
+                enterEvent("goyf", "p1", ["Lhurgoyf"]),
+                self,
+                stateWith([])
+            )
         ).toBe(true);
     });
 
     it("matches another Lhurgoyf creature you control", () => {
         const other = creature("other", "p1", 4, 4, ["Lhurgoyf"]);
         expect(
-            ability.matches(enterEvent("other", "p1"), self, stateWith([other]))
+            ability.matches(
+                enterEvent("other", "p1", ["Lhurgoyf"]),
+                self,
+                stateWith([other])
+            )
         ).toBe(true);
     });
 
@@ -421,7 +436,11 @@ describe("Pyrogoyf trigger matches predicate (CR 603.2 — this or another Lhurg
     it("does NOT match a Lhurgoyf an opponent controls", () => {
         const oppGoyf = creature("opp", "p2", 3, 3, ["Lhurgoyf"]);
         expect(
-            ability.matches(enterEvent("opp", "p2"), self, stateWith([oppGoyf]))
+            ability.matches(
+                enterEvent("opp", "p2", ["Lhurgoyf"]),
+                self,
+                stateWith([oppGoyf])
+            )
         ).toBe(false);
     });
 });

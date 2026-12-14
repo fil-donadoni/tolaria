@@ -3,8 +3,6 @@
 import { defineCard } from "../../types";
 import { WRENN_AND_SIX_EMBLEM_ID } from "../../emblems";
 import { ninjutsuAbility } from "../../abilities/ninjutsu";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Hogaak, Arisen Necropolis — {5}{B/G}{B/G} Legendary Creature — Avatar, 8/8
 // (issue #1338, PRD #702, ADR 0063). "You can't spend mana to cast this spell.
@@ -97,50 +95,47 @@ export const fallenShinobi = defineCard(() => ({
     toughness: 4,
     // CR 702.49a — the keyword ability, usable only from hand.
     activatedAbilities: [ninjutsuAbility({ X: 2, U: 1, B: 1 })],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...damageDealtTrigger({
-                id: "fallen-shinobi-combat-damage",
-                oracleText:
-                    "Whenever this creature deals combat damage to a player, that player exiles the top two cards of their library. Until end of turn, you may play those cards without paying their mana costs.",
-                source: "self",
-                target: { kind: "player", player: { relation: "any" } },
-                isCombat: true,
-                resolve: (ctx, _event, damage) => {
-                    if (damage.target.type !== "player") return;
-                    const damagedPlayerId = damage.target.id;
-                    // CR 608.2b — "the top TWO cards" takes as many as are
-                    // there; a one-card library exiles one, an empty one none.
-                    const top = ctx.peekLibraryTop(damagedPlayerId, 2);
-                    for (const cardId of top) {
-                        // CR 406.3 — exiled FACE UP, in the DAMAGED player's
-                        // own exile (CR 400.7): the oracle text says nothing
-                        // about a face-down exile, so both players — the
-                        // card's owner included — may examine it (issue
-                        // #3001). Only the permission below is one-sided.
-                        ctx.moveCardById(
-                            damagedPlayerId,
-                            cardId,
-                            "library",
-                            "exile"
-                        );
-                        // CR 601.3 / 305.9 / 118.9 — the cross-player grant:
-                        // the card stays owned by (and exiled in) the DAMAGED
-                        // player's zone (CR 400.7) while THIS card's controller
-                        // may play it until end of turn, paying nothing.
-                        ctx.grantCastFromExile(
-                            cardId,
-                            ctx.controller,
-                            damagedPlayerId,
-                            "this-turn",
-                            {
-                                withoutPayingManaCost: true,
-                                includesLand: true,
-                            }
-                        );
-                    }
-                },
-            }),
+            id: "fallen-shinobi-combat-damage",
+            oracleText:
+                "Whenever this creature deals combat damage to a player, that player exiles the top two cards of their library. Until end of turn, you may play those cards without paying their mana costs.",
+            head: { kind: "combat-damage-to-player" },
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                if (event.target.type !== "player") return;
+                const damagedPlayerId = event.target.id;
+                // CR 608.2b — "the top TWO cards" takes as many as are
+                // there; a one-card library exiles one, an empty one none.
+                const top = ctx.peekLibraryTop(damagedPlayerId, 2);
+                for (const cardId of top) {
+                    // CR 406.3 — exiled FACE UP, in the DAMAGED player's
+                    // own exile (CR 400.7): the oracle text says nothing
+                    // about a face-down exile, so both players — the
+                    // card's owner included — may examine it (issue
+                    // #3001). Only the permission below is one-sided.
+                    ctx.moveCardById(
+                        damagedPlayerId,
+                        cardId,
+                        "library",
+                        "exile"
+                    );
+                    // CR 601.3 / 305.9 / 118.9 — the cross-player grant:
+                    // the card stays owned by (and exiled in) the DAMAGED
+                    // player's zone (CR 400.7) while THIS card's controller
+                    // may play it until end of turn, paying nothing.
+                    ctx.grantCastFromExile(
+                        cardId,
+                        ctx.controller,
+                        damagedPlayerId,
+                        "this-turn",
+                        {
+                            withoutPayingManaCost: true,
+                            includesLand: true,
+                        }
+                    );
+                }
+            },
             // aiEffects (PRD #1423) — the shadow script for the closure above.
             // Two impulse-drawn cards, valued through the same
             // `CARD_SELECTION_VALUE` lever `lookDistribute`/`digMatchingToHand`
@@ -259,12 +254,12 @@ export const iceFangCoatl = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ice-fang-coatl-enters-draw",
             oracleText: "When this creature enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
 }));

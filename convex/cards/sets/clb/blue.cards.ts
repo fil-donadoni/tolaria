@@ -1,7 +1,6 @@
 // clb — blue cards (ADR 0043 colour split).
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import type { GameEvent, PermanentView } from "../../types";
 
 // Displacer Kitten — {3}{U} Creature — Cat Beast, 2/2 (issue #1375, closes
 // the #1308 residue stub). "Avoidance — Whenever you cast a noncreature
@@ -42,18 +41,18 @@ export const displacerKitten = defineCard(() => ({
     subtypes: ["Cat", "Beast"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "displacer-kitten-blink",
             oracleText:
                 "Avoidance — Whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield under its owner's control.",
-            event: "SPELL_CAST",
             // CR 603.2 — fires only when the source's controller is the caster
             // and the cast spell is NOT a creature spell (CR 601.2i).
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "SPELL_CAST" &&
-                event.casterId === self.controllerId &&
-                !event.spellTypes.includes("Creature"),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: ["Creature"] },
+            },
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 count: { min: 0, max: 1 },
@@ -62,7 +61,12 @@ export const displacerKitten = defineCard(() => ({
             },
             effects: [
                 { op: "exile", target: { target: 0 }, bind: "$c" },
-                { op: "moveZone", target: { ref: "$c" }, to: "battlefield" },
+                {
+                    op: "moveZone",
+                    target: { ref: "$c" },
+                    from: "exile",
+                    to: "battlefield",
+                },
             ],
         },
     ],

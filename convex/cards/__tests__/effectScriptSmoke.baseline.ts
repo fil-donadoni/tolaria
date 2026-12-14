@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 521;
+export const UNGUARDED_SMOKE_SITES_CEILING = 520;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -45,7 +45,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Artifact Possession (587d6ac8-fad8-49e0-862e-636e06628ff9) ability "artifact-possession-tapped"',
     'Artist\'s Talent (8b9e51d9-189b-4dd6-87cb-628ea6373e81) ability "artists-talent-loot"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-granted-counter"',
-    'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-job-select"',
+    'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "job-select"',
     'Avatar of Burgeoning Echoes (5905995b-7a20-4602-a7cc-90aa5089a082) ability "avatar-of-burgeoning-echoes-landfall"',
     'Ba Sing Se (bdf3b2be-d0cd-4a3c-a10e-82d32c12d3bd) ability "ba-sing-se-earthbend"',
     "Backlash (dadf030d-5451-43fc-bf0c-c1629fdf88ec)",
@@ -179,7 +179,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Fact or Fiction (7fd4d018-dcf3-4439-8445-02d66e44f7d3)",
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
     'Fanatic of Rhonas (1f9fb33a-3b39-4aff-93b8-aedafe0ea694) ability "eternalize"',
-    'Farmstead (3455b006-9ea5-4aef-8ad2-d0701eb0cacf) ability "farmstead-upkeep"',
     'Feedback (0eb8f591-d763-49bf-8ef9-86265aaa72f7) ability "feedback-upkeep"',
     'Feldon\'s Cane (bb6af436-bcfd-4d47-a1aa-e84b587a725a) ability "feldons-cane-shuffle"',
     'Fertile Ground (091dda35-59e5-456d-8804-61513a610aed) ability "fertile-ground-extra-mana"',
