@@ -206,7 +206,7 @@ const JIHAD_COLOR_NAMES: Record<Color, string> = {
 const JIHAD_COLORS: Color[] = ["W", "U", "B", "R", "G"];
 
 /** CR 603.8 — Jihad's state: the chosen player (the opponent) controls no
- *  nontoken permanent of the colour chosen as it entered (CR 700.2c). */
+ *  nontoken permanent of the colour chosen as it entered (`chosenModeId`). */
 function jihadStateHolds(
     self: PermanentView,
     state: TriggerStateView
