@@ -377,6 +377,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "blocks-or-becomes-blocked": () => true,
     // CR 708.8 — the source was turned face up where it stands.
     "turned-face-up": () => true,
+    // CR 701.37a — the source watches a permanent become monstrous where it
+    // stands, no zone change.
+    "became-monstrous": () => true,
     // CR 701.27a — the source turned over where it stands, no zone change.
     transforms: () => true,
     // CR 701.3a — the source itself became attached; it stays on the

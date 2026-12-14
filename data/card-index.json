@@ -4090,6 +4090,16 @@
         "source": "compiled"
     },
     {
+        "name": "Arbor Colossus",
+        "scryfallId": "dfbd7c65-ebe5-47a6-8d2f-9a8c63a30a7b",
+        "oracleId": "bec585af-0c59-46a7-838f-d747c80a9e97",
+        "firstSet": "ths",
+        "firstPrintId": "dfbd7c65-ebe5-47a6-8d2f-9a8c63a30a7b",
+        "firstPrintSet": "ths",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Arbor Elf",
         "scryfallId": "6d32a4ed-6b43-4473-91ec-08cd5414f2f0",
         "oracleId": "4567a528-75f0-4ea6-b927-3a500caf76ac",
@@ -30914,6 +30924,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ember Swallower",
+        "scryfallId": "e2715851-9def-42a0-bed4-0923e599e19a",
+        "oracleId": "0cdc86c4-8c68-4ba6-8165-511f32156a4c",
+        "firstSet": "ths",
+        "firstPrintId": "e2715851-9def-42a0-bed4-0923e599e19a",
+        "firstPrintSet": "ths",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Ember-Eye Wolf",
         "scryfallId": "98fe1e1e-b14a-4efe-894b-b9da635f007f",
         "oracleId": "0b21ab85-2405-4410-9624-fb3c7d11ba56",
@@ -55005,6 +55025,16 @@
         "firstPrintId": "b63a69ae-99ce-4d26-88b7-784793c43cd4",
         "firstPrintSet": "leg",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Keepsake Gorgon",
+        "scryfallId": "ac988f7b-9a10-4b48-8215-50376dc8678c",
+        "oracleId": "3aa58e5a-1b5e-4fb3-bf2d-9bad8126b6e6",
+        "firstSet": "ths",
+        "firstPrintId": "ac988f7b-9a10-4b48-8215-50376dc8678c",
+        "firstPrintSet": "ths",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -97715,6 +97745,16 @@
         "source": "compiled"
     },
     {
+        "name": "Splitting Slime",
+        "scryfallId": "c940f17e-7ddd-4a1a-8d6b-a012ced97cf9",
+        "oracleId": "c2153f2b-4a9f-40b6-8862-0e4143686c8c",
+        "firstSet": "cn2",
+        "firstPrintId": "c940f17e-7ddd-4a1a-8d6b-a012ced97cf9",
+        "firstPrintSet": "cn2",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Spock, Always Your Friend",
         "scryfallId": "1be731d5-8b21-4883-91c0-dd9070b1eadd",
         "oracleId": "bdfe5809-17d4-4239-a9ee-6accdef99035",
@@ -118802,6 +118842,16 @@
         "firstPrintId": "b69cfcb0-db68-4494-a3e1-7c2ca279fcf5",
         "firstPrintSet": "p02",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Wildfire Cerberus",
+        "scryfallId": "d7a26c23-abb9-41c3-aea1-bb241093119d",
+        "oracleId": "2e6be9ad-d726-4598-92a7-1ba7eda317a5",
+        "firstSet": "jou",
+        "firstPrintId": "d7a26c23-abb9-41c3-aea1-bb241093119d",
+        "firstPrintSet": "jou",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

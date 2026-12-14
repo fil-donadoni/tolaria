@@ -388,6 +388,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "attacks-unblocked" };
         case "turned-face-up":
             return { kind: "turned-face-up" };
+        case "became-monstrous":
+            return { kind: "became-monstrous", scope: "self" };
         case "transforms":
             return { kind: "transforms" };
         case "becomes-attached":
@@ -470,6 +472,7 @@ function anotherExcludesSource(head: TriggerHeadIR): boolean {
             return head.scope === "self";
         case "enters-or-attacks":
         case "turned-face-up":
+        case "became-monstrous":
             return true;
         case "phase":
             return head.scope === "your";
