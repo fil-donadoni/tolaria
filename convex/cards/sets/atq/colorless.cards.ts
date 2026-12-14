@@ -372,10 +372,13 @@ export const ivoryTower = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // "Hand size minus 4" is `count`'s `zone: "hand"` member (CR 402.2)
-            // under the value grammar's one subtraction; the clamp at 0 is
-            // `gainLife`'s own non-positive guard (CR 107.1b).
-            effects: [
+            // protocol card: the smoke sweep cannot model a `difference`
+            // amount over a hand count, so the body stays imperative. AI
+            // shadow (issue #4141, never executed): "hand size minus 4" is
+            // `count`'s `zone: "hand"` member (CR 402.1) under the value
+            // grammar's one subtraction; the clamp at 0 is `gainLife`'s own
+            // non-positive guard (CR 107.1b).
+            aiEffects: [
                 {
                     op: "gainLife",
                     player: "controller",
@@ -392,6 +395,10 @@ export const ivoryTower = defineCard(() => ({
                     },
                 },
             ],
+            resolve: (ctx) => {
+                const x = ctx.getHandSize(ctx.controller) - 4;
+                if (x > 0) ctx.gainLife(ctx.controller, x);
+            },
         },
     ],
 }));
@@ -738,8 +745,8 @@ export const batteringRam = defineCard(() => ({
             // via `$event.blockerId` (object family, ADR 0049) and an inline
             // delayedTrigger body (ADR 0048) destroys it at end of combat. The
             // id is captured at trigger-fire and re-bound fresh at the
-            // end-of-combat body run; a Wall already gone is a no-op (CR 608.2b
-            // + 701.7c).
+            // end-of-combat body run; a Wall that has left the battlefield is
+            // a new object, so the destroy is a no-op (CR 400.7).
             effects: [
                 {
                     op: "delayedTrigger",
@@ -1487,7 +1494,7 @@ export const cursedRack = defineCard(() => ({
 // The Rack — {1} Artifact. "As this artifact enters, choose an opponent. At the
 // beginning of the chosen player's upkeep, this artifact deals X damage to that
 // player, where X is 3 minus the number of cards in their hand." (CR 614.1c
-// as-enters choice; CR 603.6a upkeep trigger, scoped to the stored chosen
+// as-enters choice; CR 603.2b upkeep trigger, scoped to the stored chosen
 // player.)
 export const theRack = defineCard(() => ({
     id: "ec0686ba-1277-4412-a397-7a6227808311",
@@ -1510,7 +1517,7 @@ export const theRack = defineCard(() => ({
             id: "the-rack-upkeep-damage",
             oracleText:
                 "At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand.",
-            // CR 614.1c / 603.6a — the upkeep of the opponent chosen as this
+            // CR 614.1c / 603.2b — the upkeep of the opponent chosen as this
             // artifact entered (`chosen-player` reads `chosenPlayerId`).
             head: { kind: "phase", phase: "UPKEEP", scope: "chosen-player" },
             // protocol card: the damage is 3 minus that player's hand size,
