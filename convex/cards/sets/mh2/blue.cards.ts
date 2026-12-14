@@ -1,11 +1,9 @@
 // mh2 — blue cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { cardLeftGraveyardTrigger } from "../../abilities/triggers/cardLeftGraveyardTrigger";
 import { evokeTrigger } from "../../abilities/evoke";
 import { affinityForArtifacts } from "../../abilities/affinity";
 import { additionalCostPaidCondition } from "../../abilities/triggers/shared";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { wardAbility } from "../../abilities/ward";
 
 // Subtlety — {2}{U}{U} Creature — Elemental Incarnation, 3/3 (MH2, issue #1205).
@@ -122,13 +120,13 @@ export const thoughtMonitor = defineCard(() => ({
     power: 2,
     toughness: 2,
     ...affinityForArtifacts(["flying"]),
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thought-monitor-etb-draw",
             oracleText: "When this creature enters, draw two cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 2 }],
-        }),
+        },
     ],
 }));
 
@@ -161,13 +159,16 @@ export const murktideRegent = defineCard(() => ({
             },
         ],
     },
-    triggeredAbilities: [
-        cardLeftGraveyardTrigger({
+    triggerDescriptors: [
+        {
             id: "murktide-regent-grow",
             oracleText:
                 "Whenever an instant or sorcery card leaves your graveyard, put a +1/+1 counter on this creature.",
-            graveyard: "yours",
-            cardTypes: ["Instant", "Sorcery"],
+            head: {
+                kind: "card-left-graveyard",
+                graveyard: "yours",
+                cardTypes: ["Instant", "Sorcery"],
+            },
             effects: [
                 {
                     op: "counters",
@@ -177,7 +178,7 @@ export const murktideRegent = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -367,13 +368,13 @@ export const svyelunOfSeaAndSky = defineCard(() => ({
             costLabel: "{1}",
         }),
     ],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "svyelun-of-sea-and-sky-attack-draw",
             oracleText: "Whenever Svyelun attacks, draw a card.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
 }));
 

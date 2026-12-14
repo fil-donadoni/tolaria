@@ -131,12 +131,12 @@ export const sanctifierEnVec = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["protection from black", "protection from red"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "sanctifier-en-vec-etb",
             oracleText:
                 "When this creature enters, exile all cards that are black or red from all graveyards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "moveZone",
@@ -153,7 +153,7 @@ export const sanctifierEnVec = defineCard(() => ({
                     to: "exile",
                 },
             ],
-        }),
+        },
     ],
     replacementEffects: [
         {

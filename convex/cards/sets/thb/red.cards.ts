@@ -1,7 +1,6 @@
 // thb — red cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Underworld Breach — {1}{R} Enchantment.
 // "Each nonland card in your graveyard has escape. The escape cost is equal to
@@ -23,17 +22,19 @@ export const underworldBreach = defineCard(() => ({
     // CR 702.138 — grant escape to every nonland card in the controller's
     // graveyard; the granted escape cost exiles three OTHER graveyard cards.
     grantsEscapeToOwnGraveyard: { exileOtherCount: 3 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "underworld-breach-end-step-sacrifice",
             oracleText:
                 "At the beginning of the end step, sacrifice this enchantment.",
-            phase: "END_STEP",
-            // "the end step" is unqualified — it fires on each player's end step
-            // (CR 500.1); in practice Breach is sacrificed at its controller's
-            // own end step, the turn it was cast.
-            scope: "each",
+            head: {
+                kind: "phase",
+                phase: "END_STEP", // "the end step" is unqualified — it fires on each player's end step
+                // (CR 500.1); in practice Breach is sacrificed at its controller's
+                // own end step, the turn it was cast.
+                scope: "each",
+            },
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));

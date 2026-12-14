@@ -1,7 +1,6 @@
 // thb — blue cards (ADR 0043 colour split).
 
 import { defineCard, type EffectOp } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Thassa's Oracle's ETB (CR 401.4 look/distribute + CR 700.5 Devotion +
 // CR 104.2a alternate win, issue #2070): look at the top X cards of the
@@ -60,13 +59,13 @@ export const thassasOracle = defineCard(() => ({
     subtypes: ["Merfolk", "Wizard"],
     power: 1,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thassas-oracle-etb",
             oracleText:
                 "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: thassasOracleValue,
-        }),
+        },
     ],
 }));

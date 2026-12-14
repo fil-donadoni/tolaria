@@ -3,7 +3,6 @@
 // resolves through thb/index.cards.ts. Modern Scryfall oracle text is authoritative
 // (ADR 0004); generic mana is encoded as `X: n` (e.g. {1} → { X: 1 }).
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Soul-Guide Lantern — {1} Artifact. Graveyard hate plus a sacrifice-cantrip
 // (CR 603.6a self-ETB trigger exiles one graveyard card; CR 605 two activated
@@ -26,20 +25,18 @@ export const soulGuideLantern = defineCard(() => ({
         "When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "soul-guide-lantern-etb-exile",
             oracleText:
                 "When this artifact enters, exile target card from a graveyard.",
-            scope: "self",
-            // CR 603.3d — target chosen when the trigger goes on the stack.
+            head: { kind: "entered", scope: "self" }, // CR 603.3d — target chosen when the trigger goes on the stack.
             targetRequirement: {
                 type: "card",
                 count: 1,
                 zone: "graveyard",
                 controller: "any",
-            },
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795): the
+            }, // Migrated resolve()→effects[] (ADR 0045, PRD #795): the
             // announced target is a `graveyard-card` TargetSelection, so the
             // `moveZone` Op's `target`-shape (CR 400.7, issue #839) routes it
             // through the SAME `ctx.moveCardById(owner, id, "graveyard",
@@ -47,7 +44,7 @@ export const soulGuideLantern = defineCard(() => ({
             // "battlefield"` branch involved, matching the old `t?.type !==
             // "graveyard-card"` / `!t.playerId` guard's CR 608.2b skip.
             effects: [{ op: "moveZone", target: { target: 0 }, to: "exile" }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

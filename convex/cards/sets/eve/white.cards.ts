@@ -1,7 +1,6 @@
 // eve — white cards (ADR 0043 colour split).
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 const FLICKERWISP_ID = "5bb3cb5c-8d66-4f5e-a9a9-917e6045f024";
 
@@ -39,13 +38,12 @@ export const flickerwisp = defineCard(() => ({
     power: 3,
     toughness: 1,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "flickerwisp-etb",
             oracleText:
                 "When this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
-            scope: "self",
-            // CR 603.3d — "another target permanent": a real target chosen when
+            head: { kind: "entered", scope: "self" }, // CR 603.3d — "another target permanent": a real target chosen when
             // the trigger is put on the stack (not a resolution-time choice),
             // so it is subject to hexproof / protection / ward and fires
             // "becomes the target" triggers. `type: PERMANENT_TYPES` = any
@@ -74,6 +72,6 @@ export const flickerwisp = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

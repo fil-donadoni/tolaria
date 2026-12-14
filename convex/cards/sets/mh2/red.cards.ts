@@ -302,18 +302,18 @@ export const dragonsRageChanneler = defineCard(() => ({
     subtypes: ["Human", "Shaman"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "dragons-rage-channeler-surveil",
             oracleText: "Whenever you cast a noncreature spell, surveil 1.",
-            event: "SPELL_CAST",
             // CR 603.2 — fires when the source's controller casts a spell that
             // is NOT a creature (the Displacer Kitten / Third Path Iconoclast
             // shape, `clb/blue.cards.ts`).
-            matches: (event, self) =>
-                event.type === "SPELL_CAST" &&
-                event.casterId === self.controllerId &&
-                !event.spellTypes.includes("Creature"),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: ["Creature"] },
+            },
             effects: [
                 {
                     op: "scryReorder",
@@ -416,12 +416,12 @@ export const obsidianCharmaw = defineCard(() => ({
             producible: "C",
         },
     },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "obsidian-charmaw-etb",
             oracleText:
                 "When this creature enters, destroy target nonbasic land an opponent controls.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "Land",
                 count: 1,
@@ -429,7 +429,7 @@ export const obsidianCharmaw = defineCard(() => ({
                 excludeSupertypes: "Basic",
             },
             effects: [{ op: "destroy", target: { target: 0 } }],
-        }),
+        },
     ],
 }));
 

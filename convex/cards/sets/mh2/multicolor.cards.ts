@@ -3,7 +3,6 @@ import type { SpellContext, TargetSelection, TokenSpec } from "../../types";
 import { defineCard, countDomain, EFFECT_AFFECTS_SELF } from "../../types";
 import { INSECT_TOKEN, literalTokenPT } from "../../sharedTokens";
 import { cardIsInOwnerGraveyard } from "../../graveyardOrder";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 
 // Master of Death — {1}{U}{B} Creature — Zombie Wizard, 3/1. "When this
 // creature enters, surveil 2.\nAt the beginning of your upkeep, if this card
@@ -343,12 +342,12 @@ export const territorialKavu = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "territorial-kavu-attacks",
             oracleText:
                 "Whenever this creature attacks, choose one —\n• Discard a card. If you do, draw a card.\n• Exile up to one target card from a graveyard.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             modes: [
                 {
                     id: "loot",
@@ -415,6 +414,6 @@ export const territorialKavu = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

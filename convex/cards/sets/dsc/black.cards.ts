@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Metamorphosis Fanatic — {4}{B}{B} Creature — Human Cleric 4/4.
 // "Lifelink
@@ -32,13 +31,12 @@ export const metamorphosisFanatic = defineCard(() => ({
     toughness: 4,
     staticAbilities: ["lifelink"],
     miracle: { X: 1, B: 1 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "metamorphosis-fanatic-etb",
             oracleText:
                 "When this creature enters, return up to one target creature card from your graveyard to the battlefield with a lifelink counter on it.",
-            scope: "self",
-            // CR 603.3d / 601.2c — "up to one target": chosen as the trigger
+            head: { kind: "entered", scope: "self" }, // CR 603.3d / 601.2c — "up to one target": chosen as the trigger
             // goes on the stack, zero allowed.
             targetRequirement: {
                 type: "Creature",
@@ -54,6 +52,6 @@ export const metamorphosisFanatic = defineCard(() => ({
                     entersWithCounters: { lifelink: 1 },
                 },
             ],
-        }),
+        },
     ],
 }));

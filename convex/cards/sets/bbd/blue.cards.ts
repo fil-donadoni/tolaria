@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../../../convex/cards/types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Spellseeker — {2}{U} Creature. "When this creature enters, you may search
 // your library for an instant or sorcery card with mana value 2 or less,
@@ -26,12 +25,12 @@ export const spellseeker = defineCard(() => ({
     toughness: 1,
     oracleText:
         "When this creature enters, you may search your library for an instant or sorcery card with mana value 2 or less, reveal it, put it into your hand, then shuffle.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "spellseeker-etb-search",
             oracleText:
                 "When this creature enters, you may search your library for an instant or sorcery card with mana value 2 or less, reveal it, put it into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -60,6 +59,6 @@ export const spellseeker = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
 }));

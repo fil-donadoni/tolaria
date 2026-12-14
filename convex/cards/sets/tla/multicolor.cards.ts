@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { waterbendCost } from "../../abilities/waterbend";
@@ -58,12 +56,12 @@ export const aangAtTheCrossroads = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "aang-at-the-crossroads-etb",
             oracleText:
                 "When Aang enters, look at the top five cards of your library. You may put a creature card with mana value 4 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "lookDistribute",
@@ -77,13 +75,16 @@ export const aangAtTheCrossroads = defineCard(() => ({
                     prompt: "You may put a creature card with mana value 4 or less onto the battlefield.",
                 },
             ],
-        }),
-        leftTrigger({
+        },
+        {
             id: "aang-at-the-crossroads-transform",
             oracleText:
                 "When another creature you control leaves the battlefield, transform Aang at the beginning of the next upkeep.",
-            scope: "another-yours",
-            filter: { types: "Creature" },
+            head: {
+                kind: "left",
+                scope: "another-yours",
+                filter: { types: "Creature" },
+            },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -93,7 +94,7 @@ export const aangAtTheCrossroads = defineCard(() => ({
                     effects: [{ op: "transform", target: { ref: "$aang" } }],
                 },
             ],
-        }),
+        },
     ],
     backFace: {
         name: "Aang, Destined Savior",
@@ -192,19 +193,19 @@ export const aangSwiftSavior = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["flash", "flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "aang-swift-savior-airbend",
             oracleText:
                 "When Aang enters, airbend up to one other target creature or spell.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: ["Creature", "spell"],
                 count: { min: 0, max: 1 },
                 excludeSource: true,
             },
             effects: [{ op: "airbend", target: { target: 0 } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
