@@ -155,6 +155,11 @@ import {
     SCENARIO_ZONE_CHANGE_VALUE_KEYS,
     type ScenarioExileHeld,
     type ScenarioZoneChange,
+    type ScenarioDelayedTrigger,
+    type ScenarioDelayedPayloadValue,
+    type ScenarioDamageTriggeredLifegain,
+    type ScenarioContinuousEffectDuration,
+    isDelayedTriggerTiming,
     SCENARIO_CARD_CHOICE_VALUE_KEYS,
     type ScenarioCardChoices,
     type ScenarioCapturedBinding,
@@ -175,6 +180,7 @@ import {
 import { raiseTriggerTargetSelection } from "./rules";
 import {
     type CardInstanceState,
+    type DelayedTriggerInstance,
     type ExileReturnBundle,
     type Duration,
     type GameState,
@@ -707,6 +713,400 @@ function lowerCardChoices(
     return Object.keys(out).length > 0
         ? (out as ScenarioCardChoices)
         : undefined;
+}
+
+/** A spec duration's boundary on the rebuilt board: the seat becomes that
+ *  seat's player id (every rebuild reassigns them). */
+function durationFromSpec(
+    state: GameState,
+    spec: ScenarioContinuousEffectDuration,
+    mySeatId: string
+): Duration {
+    const duration: Duration = { phase: spec.phase };
+    if (spec.skip !== undefined) duration.skip = spec.skip;
+    if (spec.player !== undefined) {
+        duration.playerId = seatPlayerId(state, spec.player, mySeatId);
+    }
+    return duration;
+}
+
+/** The inverse of {@link durationFromSpec}. */
+function durationToSpec(
+    duration: Duration,
+    mySeatId: string
+): ScenarioContinuousEffectDuration {
+    const out: ScenarioContinuousEffectDuration = { phase: duration.phase };
+    if (duration.skip !== undefined) out.skip = duration.skip;
+    if (duration.playerId !== undefined) {
+        out.player = duration.playerId === mySeatId ? "me" : "opp";
+    }
+    return out;
+}
+
+/** The rebuilt player id a seat names. */
+function seatPlayerId(
+    state: GameState,
+    seat: "me" | "opp",
+    mySeatId: string
+): string {
+    return seat === "me"
+        ? mySeatId
+        : state.players.find((p) => p.id !== mySeatId)!.id;
+}
+
+/** CR 603.7a (issue #12470) — the delayed triggered abilities waiting for
+ *  their event (`spec.delayedTriggers`), each object resolved to its rebuilt
+ *  instance on the finished board and each seat to its player, in the
+ *  declared order (the order the engine fires simultaneous ones in). A carried
+ *  `delayed-N` handle is kept, and the allocator moved past it, so a handle
+ *  minted later never repeats one; an entry with none gets a fresh one. */
+function seedDelayedTriggers(
+    state: GameState,
+    pending: readonly ScenarioDelayedTrigger[] | undefined,
+    mySeatId: string
+): void {
+    if (!pending || pending.length === 0) return;
+    for (let i = 0; i < pending.length; i++) {
+        const seq = delayedHandleSeq(pending[i].id);
+        if (seq !== undefined && seq > (state.nextDelayedSeq ?? 0)) {
+            state.nextDelayedSeq = seq;
+        }
+    }
+    const out: DelayedTriggerInstance[] = [];
+    for (let i = 0; i < pending.length; i++) {
+        const entry = pending[i];
+        const where = `delayedTriggers[${i}]`;
+        if (!isDelayedTriggerTiming(entry.timing)) {
+            throw new Error(
+                `buildStateFromScenario: ${where}.timing "${entry.timing}" is no delayed-trigger timing the engine fires.`
+            );
+        }
+        const resolve = (ref: ScenarioZoneObjectRef, role: string) =>
+            resolveScenarioZoneRef(state, ref, mySeatId, `${where}.${role}`).id;
+        let id = entry.id;
+        if (id === undefined) {
+            state.nextDelayedSeq = (state.nextDelayedSeq ?? 0) + 1;
+            id = `delayed-${state.nextDelayedSeq}`;
+        }
+        const payload: Record<string, string | string[]> = {};
+        const payloadEntries = Object.entries(entry.payload ?? {});
+        for (let j = 0; j < payloadEntries.length; j++) {
+            const [key, value] = payloadEntries[j];
+            const role = `payload.${key}`;
+            payload[key] =
+                value.kind === "player"
+                    ? seatPlayerId(state, value.seat, mySeatId)
+                    : value.kind === "object"
+                      ? resolve(value.ref, role)
+                      : value.refs.map((ref) => resolve(ref, role));
+        }
+        const instance: DelayedTriggerInstance = {
+            id,
+            sourceCardId: combatDefId(entry.card),
+            triggerId: entry.triggerId,
+            controller: seatPlayerId(state, entry.controller, mySeatId),
+            timing: entry.timing,
+            payload,
+        };
+        if (entry.effects) instance.effects = structuredClone(entry.effects);
+        if (entry.oracleText !== undefined) {
+            instance.oracleText = entry.oracleText;
+        }
+        if (entry.targetPlayer) {
+            instance.targetPlayerId = seatPlayerId(
+                state,
+                entry.targetPlayer,
+                mySeatId
+            );
+        }
+        if (entry.scheduledOnTurn !== undefined) {
+            instance.scheduledOnTurn = entry.scheduledOnTurn;
+        }
+        if (entry.watch)
+            instance.watchInstanceId = resolve(entry.watch, "watch");
+        if (entry.source) {
+            instance.sourceInstanceId = resolve(entry.source, "source");
+        }
+        if (entry.blockerColors) {
+            instance.blockerColors = entry.blockerColors.slice();
+        }
+        if (entry.preventedSourceColors) {
+            instance.preventedSourceColors =
+                entry.preventedSourceColors.slice();
+        }
+        if (entry.reboundCard) {
+            instance.reboundCardInstanceId = resolve(
+                entry.reboundCard,
+                "reboundCard"
+            );
+        }
+        if (entry.warpCard) {
+            instance.warpCardInstanceId = resolve(entry.warpCard, "warpCard");
+        }
+        out.push(instance);
+    }
+    state.delayedTriggers = out;
+}
+
+/** N of an engine `delayed-N` handle, or `undefined` for any other string. */
+function delayedHandleSeq(id: string | undefined): number | undefined {
+    const match = id === undefined ? null : /^delayed-(\d+)$/.exec(id);
+    return match ? Number(match[1]) : undefined;
+}
+
+/** CR 603.7 / 514.2 (issue #12470) — the seats holding a turn-scoped
+ *  trigger grant, as their rebuilt player ids. */
+function seedTurnScopedTriggerGrants(
+    state: GameState,
+    seats: readonly ("me" | "opp")[] | undefined,
+    mySeatId: string
+): void {
+    if (!seats || seats.length === 0) return;
+    const ids: string[] = [];
+    for (let i = 0; i < seats.length; i++) {
+        const id = seatPlayerId(state, seats[i], mySeatId);
+        if (!ids.includes(id)) ids.push(id);
+    }
+    state.turnScopedTriggerGrants = ids;
+}
+
+/** CR 603.7 / 514.2 (issue #12470) — the lifegain watches, each watched
+ *  permanent resolved to its rebuilt instance. */
+function seedDamageTriggeredLifegain(
+    state: GameState,
+    watches: readonly ScenarioDamageTriggeredLifegain[] | undefined,
+    mySeatId: string
+): void {
+    if (!watches || watches.length === 0) return;
+    state.damageTriggeredLifegain = watches.map((entry, i) => ({
+        instanceId: resolveScenarioZoneRef(
+            state,
+            entry.watch,
+            mySeatId,
+            `damageTriggeredLifegain[${i}].watch`
+        ).id,
+        controllerId: seatPlayerId(state, entry.controller, mySeatId),
+        duration: durationFromSpec(state, entry.duration, mySeatId),
+    }));
+}
+
+/** Where an id a delayed trigger names sits, as the spec can say it: a zone
+ *  reference; `"nowhere"` when no zone of the game holds it (a token that
+ *  ceased to exist, CR 111.7), so a lookup at fire time finds nothing; or
+ *  `"unplaceable"` when the game holds it where the spec places nothing (a
+ *  library, the stack, a face-down or hidden card, a phased-out bundle). */
+function lowerDelayedObject(
+    state: GameState,
+    id: string,
+    seatOf: (playerId: string) => "me" | "opp"
+): ScenarioZoneObjectRef | "nowhere" | "unplaceable" {
+    const ref = lowerZoneObjectRef(state, id, seatOf);
+    if (ref === undefined) return "unplaceable";
+    if (ref !== "absent") return ref;
+    if (findCardInAnyZone(state, id)) return "unplaceable";
+    if (state.stack.some((item) => item.id === id)) return "unplaceable";
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const player = playerList[i];
+        if (player.companion && player.companion.instance.id === id) {
+            return "unplaceable";
+        }
+        if ((player.outsideGame ?? []).some((c) => c.id === id)) {
+            return "unplaceable";
+        }
+    }
+    const bundles = state.phasedOut ?? [];
+    for (let i = 0; i < bundles.length; i++) {
+        if (bundles[i].cards.some((c) => c.id === id)) return "unplaceable";
+    }
+    return "nowhere";
+}
+
+/** Whether `t`'s body reads its payload through `runDelayedTriggerBody`,
+ *  which looks each value up (a player, a card in a zone, or nothing): an
+ *  inline Effect Script, or a template whose definition gives it one. A
+ *  `resolve()` template reads its payload in code, where an id and a number
+ *  are the same string, so its values have no kind the spec could name. */
+function payloadReadByLookup(t: DelayedTriggerInstance): boolean {
+    if (t.effects) return true;
+    const template = tryGetDefinition(t.sourceCardId)?.delayedTriggers?.find(
+        (d) => d.id === t.triggerId
+    );
+    return template?.effects !== undefined;
+}
+
+/** CR 603.7a / 603.7c (issue #12470) — one pending delayed trigger as the
+ *  spec says it, or the reason it cannot be. Each payload value is lowered
+ *  in the kind the firing body's lookup gives it: a player, a card, or —
+ *  when no zone holds it, so the lookup binds nothing — left out, which binds
+ *  nothing too. A list member no zone holds is left out the same way: a
+ *  forEach skips it (CR 608.2b). */
+function lowerDelayedTrigger(
+    state: GameState,
+    t: DelayedTriggerInstance,
+    mySeatId: string
+): ScenarioDelayedTrigger | string {
+    const seatOf = (playerId: string): "me" | "opp" =>
+        playerId === mySeatId ? "me" : "opp";
+    const isPlayer = (id: string) => state.players.some((p) => p.id === id);
+    if (t.spellToCopy) {
+        return "an epic copy trigger carries the whole spell it copies (CR 702.50a)";
+    }
+    const card = displayNameForDefId(
+        t.sourceCardId,
+        isSynthesizedTokenDefinitionId(t.sourceCardId)
+    );
+    let cardRoundTrips = false;
+    try {
+        cardRoundTrips = combatDefId(card) === t.sourceCardId;
+    } catch {
+        cardRoundTrips = false;
+    }
+    if (!cardRoundTrips) {
+        return `its card "${t.sourceCardId}" has no name the spec places it back by`;
+    }
+    const out: ScenarioDelayedTrigger = {
+        id: t.id,
+        card,
+        triggerId: t.triggerId,
+        controller: seatOf(t.controller),
+        timing: t.timing,
+    };
+    const payloadEntries = Object.entries(t.payload);
+    if (payloadEntries.length > 0 && !payloadReadByLookup(t)) {
+        return "its payload is read by a resolve() body, which gives a value no kind the spec can name (an id or a number)";
+    }
+    const payload: Record<string, ScenarioDelayedPayloadValue> = {};
+    for (let i = 0; i < payloadEntries.length; i++) {
+        const [key, value] = payloadEntries[i];
+        if (Array.isArray(value)) {
+            const refs: ScenarioZoneObjectRef[] = [];
+            for (let j = 0; j < value.length; j++) {
+                const member = lowerDelayedObject(state, value[j], seatOf);
+                if (member === "unplaceable") {
+                    return `payload "${key}" names a card in no zone the spec places`;
+                }
+                if (member !== "nowhere") refs.push(member);
+            }
+            payload[key] = { kind: "objects", refs };
+            continue;
+        }
+        if (isPlayer(value)) {
+            payload[key] = { kind: "player", seat: seatOf(value) };
+            continue;
+        }
+        const ref = lowerDelayedObject(state, value, seatOf);
+        if (ref === "unplaceable") {
+            return `payload "${key}" names a card in no zone the spec places`;
+        }
+        if (ref !== "nowhere") payload[key] = { kind: "object", ref };
+    }
+    if (Object.keys(payload).length > 0) out.payload = payload;
+    if (t.effects) out.effects = structuredClone(t.effects);
+    if (t.oracleText !== undefined) out.oracleText = t.oracleText;
+    if (t.targetPlayerId !== undefined) {
+        if (!isPlayer(t.targetPlayerId)) return "its target player is no seat";
+        out.targetPlayer = seatOf(t.targetPlayerId);
+    }
+    if (t.scheduledOnTurn !== undefined) {
+        out.scheduledOnTurn = t.scheduledOnTurn;
+    }
+    if (t.blockerColors) out.blockerColors = t.blockerColors.slice();
+    if (t.preventedSourceColors) {
+        out.preventedSourceColors = t.preventedSourceColors.slice();
+    }
+    // The watched object and the Rebound/Warp card are what the trigger acts
+    // on or waits for: one the spec cannot name refuses, never vanishes.
+    const named = [
+        ["watch", t.watchInstanceId],
+        ["reboundCard", t.reboundCardInstanceId],
+        ["warpCard", t.warpCardInstanceId],
+    ] as const;
+    for (let i = 0; i < named.length; i++) {
+        const [key, id] = named[i];
+        if (id === undefined) continue;
+        const ref = lowerDelayedObject(state, id, seatOf);
+        if (ref === "unplaceable" || ref === "nowhere") {
+            return `its ${key} names a card in no zone the spec places`;
+        }
+        out[key] = ref;
+    }
+    // CR 603.7d / 603.7e — the source is read only against a permanent it
+    // may have transformed (CR 701.27f): a source no zone holds matches none,
+    // whether named or left out.
+    if (t.sourceInstanceId !== undefined) {
+        const ref = lowerDelayedObject(state, t.sourceInstanceId, seatOf);
+        if (ref === "unplaceable") {
+            return "its source is a card in no zone the spec places";
+        }
+        if (ref !== "nowhere") out.source = ref;
+    }
+    return out;
+}
+
+/** CR 603.7a (issue #12470) — the inverse of {@link seedDelayedTriggers},
+ *  {@link seedTurnScopedTriggerGrants} and {@link seedDamageTriggeredLifegain}.
+ *  A delayed trigger or lifegain watch the spec cannot carry REFUSES the
+ *  position: it is an ability that will still trigger, and a rebuild without
+ *  it is a different game. */
+function lowerTriggerState(
+    state: GameState,
+    spec: ScenarioSpec,
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): void {
+    const seatOf = (playerId: string): "me" | "opp" =>
+        playerId === mySeatId ? "me" : "opp";
+    const pending = state.delayedTriggers ?? [];
+    const lowered: ScenarioDelayedTrigger[] = [];
+    let refusedTriggers = false;
+    for (let i = 0; i < pending.length; i++) {
+        const entry = lowerDelayedTrigger(state, pending[i], mySeatId);
+        if (typeof entry === "string") {
+            dropped.push(
+                `delayedTriggers: ${pending[i].id} (${pending[i].triggerId}) — ${entry} — not lowered`
+            );
+            refusedTriggers = true;
+        } else {
+            lowered.push(entry);
+        }
+    }
+    if (refusedTriggers) {
+        notCaptured.push({ where: "game state", field: "delayedTriggers" });
+    } else if (lowered.length > 0) {
+        spec.delayedTriggers = lowered;
+    }
+    const grants = state.turnScopedTriggerGrants ?? [];
+    if (grants.length > 0) {
+        spec.turnScopedTriggerGrants = grants.map((id) => seatOf(id));
+    }
+    const watches = state.damageTriggeredLifegain ?? [];
+    const loweredWatches: ScenarioDamageTriggeredLifegain[] = [];
+    for (let i = 0; i < watches.length; i++) {
+        const watch = watches[i];
+        const ref = lowerDelayedObject(state, watch.instanceId, seatOf);
+        // A watch on an object no zone holds can never see it dealt damage.
+        if (ref === "nowhere") continue;
+        if (ref === "unplaceable") {
+            dropped.push(
+                `damageTriggeredLifegain: a watch names a card in no zone the scenario spec can place — not lowered`
+            );
+            notCaptured.push({
+                where: "game state",
+                field: "damageTriggeredLifegain",
+            });
+            return;
+        }
+        loweredWatches.push({
+            watch: ref,
+            controller: seatOf(watch.controllerId),
+            duration: durationToSpec(watch.duration, mySeatId),
+        });
+    }
+    if (loweredWatches.length > 0) {
+        spec.damageTriggeredLifegain = loweredWatches;
+    }
 }
 
 /** Issue #12466 — the inverse of {@link applyZoneChangeValues} and
@@ -1482,6 +1882,13 @@ export function buildStateFromScenario(
     // loaded game would arm a return trigger on a source the spec never
     // linked to anything.
     state.exileHeld = undefined;
+    // CR 603.7a (issue #12470) — the delayed triggers and turn-scoped trigger
+    // state are re-seeded from the spec once the board is placed; one
+    // inherited from the loaded game would fire on a board the spec never
+    // scheduled it on.
+    state.delayedTriggers = undefined;
+    state.turnScopedTriggerGrants = undefined;
+    state.damageTriggeredLifegain = undefined;
 
     // CR 508.1c (issue #3450) — Arboria's turn history joins the per-turn
     // family above, and the frozen LAST-turn flag with it: a scenario places
@@ -2827,6 +3234,11 @@ export function buildStateFromScenario(
     // exile-and-return records, on the finished board for the same reason.
     seedZoneChangeRefs(state, pendingZoneChangeRefs, mySeatId);
     seedExileHeld(state, spec.exileHeld, mySeatId);
+    // CR 603.7a (issue #12470) — the delayed triggers and turn-scoped trigger
+    // state, on the finished board for the same reason.
+    seedDelayedTriggers(state, spec.delayedTriggers, mySeatId);
+    seedTurnScopedTriggerGrants(state, spec.turnScopedTriggerGrants, mySeatId);
+    seedDamageTriggeredLifegain(state, spec.damageTriggeredLifegain, mySeatId);
     // CR 608.2h — the captured rows, on the finished board for the same
     // reason.
     seedCapturedBindings(state, pendingCapturedBindings, mySeatId);
@@ -7363,7 +7775,6 @@ const BESPOKE_REPORTED_GAME_KEYS: ReadonlySet<string> = new Set<
     "pendingReflexiveTriggers",
     "madnessCastWindow",
     "reboundCastWindow",
-    "delayedTriggers",
     "emblems",
     "gameOver",
     "extraTurns",
@@ -8499,6 +8910,7 @@ export function specFromState(
     lowerContinuousEffects(state, spec, dropped, me, opp);
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
+    lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {
         dropped.push(
             `pendingCast: a spell payment is mid-flight — not lowered`
@@ -8538,11 +8950,6 @@ export function specFromState(
     if (state.reboundCastWindow) {
         dropped.push(
             `reboundCastWindow: an open Rebound cast window — not lowered`
-        );
-    }
-    if (state.delayedTriggers && state.delayedTriggers.length > 0) {
-        dropped.push(
-            `delayedTriggers: ${state.delayedTriggers.length} pending — not lowered`
         );
     }
     if (state.emblems && state.emblems.length > 0) {
