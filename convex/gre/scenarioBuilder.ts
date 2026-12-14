@@ -4014,7 +4014,9 @@ export type StackBlocker = {
     /** What blocked it: a `StackItem` key the spec has no field for
      *  (`triggerEvent`), `snapshot:<key>` for a CR 608.2h clone that drifted
      *  from its source, `target:<type>` for an announced target the spec
-     *  cannot name, `source-left-battlefield`, or `faceDown`. */
+     *  cannot name, `ability-source-not-on-battlefield` /
+     *  `trigger-source-not-on-battlefield`, `sourceLki:<key>` for a departed
+     *  source's last known fact the spec cannot rebuild, or `faceDown`. */
     field: string;
 };
 
@@ -6853,7 +6855,11 @@ function lowerStack(
                 // from the card (`departedSourceImage`) must BE the live one,
                 // key by key: a fact the departure took and the spec does not
                 // declare (a class level, a combat flag, an attachment) is
-                // refused by name rather than rebuilt without it.
+                // refused by name rather than rebuilt without it. The keys
+                // skipped are the clone comparison's ignored set: per-turn
+                // tallies whose readers look at the PERMANENT or its card,
+                // and layer-derived output the rebuild re-derives — none is
+                // read off `sourceLki`.
                 if (departedImage) {
                     const lki = item.sourceLki as unknown as Record<
                         string,

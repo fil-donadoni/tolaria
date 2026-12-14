@@ -204,10 +204,12 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
                 ? ` spans[${item.modeTargetCounts.join(",")}]`
                 : "",
         ].join("");
-        // CR 608.2h — a source that LEFT after the object went on the stack:
-        // where the card now is (an activated ability names its source by
-        // nothing else; a trigger's `source=` above already does) and the
-        // last known information its resolution reads in place of it.
+        // CR 608.2h — an activated ability whose source is no longer on the
+        // battlefield (it left as the cost was paid, or after the ability
+        // went on the stack): where the card now is — an ability names its
+        // source by nothing else; a trigger's `source=` above already does —
+        // and, when it left afterwards, the last known information its
+        // resolution reads in place of it.
         // Appended only when present, so every other fingerprint is unchanged.
         const departedSource =
             item.abilityId !== undefined &&
