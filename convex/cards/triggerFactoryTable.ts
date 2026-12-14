@@ -118,7 +118,7 @@ const AI_EFFECTS = {
         "the Bot's stand-in for a `resolve` body; a descriptor's `effects` value themselves",
 } as const;
 /** CR 700.2b — the descriptor's `modes`, on the heads whose factory takes
- *  them (entered, attacks, tapped). */
+ *  them (entered, attacks, tapped, damage-dealt). */
 const MODES = { descriptor: "modes" } as const;
 /** The descriptor's `condition`, on a factory that never re-checks one as
  *  it resolves: the expansion refuses it rather than drop the CR 603.4
@@ -357,6 +357,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             resolve: RESOLVE,
             aiEffects: AI_EFFECTS,
             targetRequirement: TARGET,
+            modes: MODES,
         }
     ),
     "triggers/damageTakenTrigger.ts": row<DamageTakenTriggerArgs>(

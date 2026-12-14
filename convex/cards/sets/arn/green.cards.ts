@@ -8,8 +8,6 @@
 
 import type { SpellContext } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 
 // Erhnam Djinn — "At the beginning of your upkeep, target non-Wall creature an
 // opponent controls gains forestwalk until your next upkeep." (CR 603.6a upkeep
@@ -48,27 +46,24 @@ export const erhnamDjinn = defineCard(() => ({
     subtypes: ["Djinn"],
     power: 4,
     toughness: 5,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...phaseTrigger({
-                id: "erhnam-djinn-forestwalk",
-                oracleText:
-                    "At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next upkeep.",
-                phase: "UPKEEP",
-                scope: "your",
-                // CR 603.3d — the target was chosen when the trigger went on
-                // the stack (`ctx.targets[0]` / `{ target: 0 }`); absent/left
-                // the battlefield is a no-op (CR 608.2b, `grantAbility`'s own
-                // skip-when-gone behavior).
-                effects: [
-                    {
-                        op: "grantAbility",
-                        target: { target: 0 },
-                        ability: "forestwalk",
-                        duration: { phase: "upkeep", player: "controller" },
-                    },
-                ],
-            }),
+            id: "erhnam-djinn-forestwalk",
+            oracleText:
+                "At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next upkeep.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 603.3d — the target was chosen when the trigger went on
+            // the stack (`ctx.targets[0]` / `{ target: 0 }`); absent/left
+            // the battlefield is a no-op (CR 608.2b, `grantAbility`'s own
+            // skip-when-gone behavior).
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { target: 0 },
+                    ability: "forestwalk",
+                    duration: { phase: "upkeep", player: "controller" },
+                },
+            ],
             // CR 603.3d — "target non-Wall creature an opponent controls":
             // a real target locked at stack placement (issue #1193), subject to
             // hexproof / protection / ward. `controller: "opponent"` filters to
@@ -173,7 +168,8 @@ function uniqueMostLife(
 
 // Ghazbán Ogre — at your upkeep, an indefinite control reassign to the unique
 // most-life player (no revert condition). Intervening-if gates on a strict
-// unique maximum (CR 603.4).
+// unique maximum (CR 603.4): the `life-more` condition, checked as the
+// trigger would trigger and again as it resolves.
 export const ghazbanOgre = defineCard(() => ({
     id: "f9d613d5-36a2-4633-b5af-64511bb29cc2",
     rarity: "common",
@@ -185,25 +181,23 @@ export const ghazbanOgre = defineCard(() => ({
     subtypes: ["Ogre"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ghazban-ogre-upkeep",
             oracleText:
                 "At the beginning of your upkeep, if a player has more life than each other player, the player with the most life gains control of Ghazbán Ogre.",
-            phase: "UPKEEP",
-            scope: "your",
-            interveningIf: (_event, _self, state) =>
-                !!state &&
-                uniqueMostLife(
-                    state.players.map((p) => ({ id: p.id, life: p.life }))
-                ) !== null,
-            // NOT DSL-migratable (ADR 0045): the recipient is a RUNTIME-computed
-            // player — the unique player with the most life (uniqueMostLife over
-            // live life totals), not a declarative player ref (controller /
-            // opponent / target slot). The gainControl Op (#848) is COVERED, but
-            // no player-ref selector can name "the player with the most life".
-            // Blocked on: a computed-player selector (a value-grammar gap, not an
-            // Op) — stays resolve().
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            condition: {
+                kind: "life-more",
+                subject: { kind: "any-player" },
+                than: "each-other-player",
+            },
+            // protocol card: the recipient is a RUNTIME-computed player — the
+            // unique player with the most life (uniqueMostLife over live life
+            // totals), not a declarative player ref (controller / opponent /
+            // target slot). The gainControl Op (#848) is COVERED, but no
+            // player-ref selector can name "the player with the most life", so
+            // the body stays an imperative `resolve` (ADR 0182 §4).
             resolve: (ctx) => {
                 const leader = uniqueMostLife(
                     ctx.allPlayerIds.map((id) => ({
@@ -217,7 +211,7 @@ export const ghazbanOgre = defineCard(() => ({
                     leader
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -238,7 +232,7 @@ export const nafsAsp = defineCard(() => ({
     subtypes: ["Snake"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             // Migrated resolve()→effects[] (ADR 0049, issue #865). The damaged
             // player is read off the firing event with `$event.damagedPlayer`
@@ -251,15 +245,7 @@ export const nafsAsp = defineCard(() => ({
             id: "nafs-asp-damage",
             oracleText:
                 "Whenever this creature deals damage to a player, that player loses 1 life at the beginning of their next draw step unless they pay {1} before that draw step.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) => {
-                if (event.type !== "DAMAGE_DEALT") return false;
-                // Self deals damage to a player (CR 120.3 / 603.4).
-                return (
-                    event.sourceInstanceId === self.id &&
-                    event.target.type === "player"
-                );
-            },
+            head: { kind: "damage-dealt", source: "self", recipient: "player" },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -306,21 +292,20 @@ export const cyclone = defineCard(() => ({
         "At the beginning of your upkeep, put a wind counter on this enchantment, then sacrifice this enchantment unless you pay {G} for each wind counter on it. If you pay, this enchantment deals damage equal to the number of wind counters on it to each creature and each player.",
     manaCost: { X: 2, G: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "cyclone-upkeep",
             oracleText:
                 "At the beginning of your upkeep, put a wind counter on this enchantment, then sacrifice this enchantment unless you pay {G} for each wind counter on it. If you pay, this enchantment deals damage equal to the number of wind counters on it to each creature and each player.",
-            phase: "UPKEEP",
-            scope: "your",
-            // NOT DSL-migratable (ADR 0045): planned-migratable, blocked on
-            // value constructs. The `mayPay` cost is dynamic ({G} PER wind
-            // counter, `getCounterCount` + arithmetic) and the damage amount is
-            // the wind-counter tally — neither expressible by the `count`
-            // grammar (battlefield/graveyard card sets only, no counter counts,
-            // no arithmetic). Stays resolve() until a counter-count value member
-            // exists.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: the `mayPay` cost is dynamic ({G} PER wind
+            // counter, `getCounterCount` + arithmetic) and the damage amount
+            // is the wind-counter tally — neither expressible by the `count`
+            // grammar (battlefield/graveyard card sets only, no counter
+            // counts, no arithmetic) — so the body stays an imperative
+            // `resolve` (ADR 0182 §4). "Your" upkeep: the payer is the
+            // controller.
+            resolve: (ctx) => {
                 const self = {
                     type: "permanent" as const,
                     id: ctx.sourceInstanceId,
@@ -328,7 +313,7 @@ export const cyclone = defineCard(() => ({
                 // Cost basis = counters after the (not-yet-applied) increment.
                 const windCount = ctx.getCounterCount(self, "wind") + 1;
                 const paid = ctx.requestMayPay({
-                    playerId: scopedPlayerId,
+                    playerId: ctx.controller,
                     choiceId: "cyclone-pay",
                     cost: { G: windCount },
                     prompt: `Pay {G} for each wind counter (×${windCount}) or sacrifice Cyclone?`,
@@ -345,7 +330,7 @@ export const cyclone = defineCard(() => ({
                     players: true,
                 });
             },
-        }),
+        },
     ],
 }));
 
@@ -360,19 +345,19 @@ export const dropOfHoney = defineCard(() => ({
         "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.\nWhen there are no creatures on the battlefield, sacrifice this enchantment.",
     manaCost: { G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "drop-of-honey-upkeep",
             oracleText:
                 "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.",
-            phase: "UPKEEP",
-            scope: "your",
-            // NOT DSL-migratable (ADR 0045): "destroy the creature with the least
-            // power" requires a min-power selection across the battlefield with a
-            // tie-break choice — no declarative selector or predicate expresses
-            // "least power". The no-creatures state trigger below sacrifices the
-            // source, which `sacrifice` also cannot express. Stays resolve().
-            resolve: (ctx, _event, scopedPlayerId) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: "destroy the creature with the least power"
+            // requires a min-power selection across the battlefield with a
+            // tie-break choice — no declarative selector or predicate
+            // expresses "least power" — so the body stays an imperative
+            // `resolve` (ADR 0182 §4). "Your" upkeep: the chooser is the
+            // controller.
+            resolve: (ctx) => {
                 const creatureIds = ctx.allPlayerIds.flatMap((pid) =>
                     ctx.getBattlefieldIds(pid, { types: "Creature" })
                 );
@@ -387,7 +372,7 @@ export const dropOfHoney = defineCard(() => ({
                 let victimId = tied[0];
                 if (tied.length > 1) {
                     const picks = ctx.requestChoice({
-                        playerId: scopedPlayerId,
+                        playerId: ctx.controller,
                         choiceId: "drop-of-honey-tie",
                         kind: "choose-permanents",
                         zone: "battlefield",
@@ -403,22 +388,27 @@ export const dropOfHoney = defineCard(() => ({
                     { cantBeRegenerated: true }
                 );
             },
-        }),
+        },
         // Migrated resolve()→effects[] (ADR 0045): a single clause,
         // `sacrifice` (issue #807) targeting `$source` — the same
         // self-sacrifice shape as Underworld Breach (thb/red.cards.ts). No
         // resolution-time choice or filter beyond the state condition, which
-        // the factory already re-checks via `interveningIf`.
-        stateTrigger({
+        // the state head re-checks as the ability resolves (CR 603.8).
+        {
             id: "drop-of-honey-sacrifice",
             oracleText:
                 "When there are no creatures on the battlefield, sacrifice this enchantment.",
-            condition: (_self, state) =>
-                state.players.every((p) =>
-                    p.battlefield.every((c) => !c.types.includes("Creature"))
-                ),
+            head: { kind: "state" },
+            // "No creatures on the battlefield": every player controls none
+            // (CR 110.2 — every permanent has a controller).
+            condition: {
+                kind: "controls",
+                player: "each-player",
+                filter: { types: "Creature" },
+                atMost: 0,
+            },
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 

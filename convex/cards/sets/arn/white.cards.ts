@@ -10,12 +10,12 @@ import {
     defineCard,
     type Color,
     type ManaCost,
+    type PermanentView,
     type SpellContext,
+    type TriggerStateView,
 } from "../../types";
 import { pickDamageSource } from "../../abilities";
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 
 export const armyOfAllah = defineCard(() => ({
     id: "3d170015-b125-49a6-a15e-8fd116bbcb14",
@@ -128,26 +128,26 @@ export const abuJafar = defineCard(() => ({
     subtypes: ["Human"],
     power: 0,
     toughness: 1,
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "abu-jafar-death",
             oracleText:
                 "When this creature dies, destroy all creatures blocking or blocked by it. They can't be regenerated.",
-            scope: "self",
-            // NOT DSL-migratable (ADR 0045): iterates deadCreature.combatPartnerIds,
-            // an opaque event-snapshot set that no declarative forEach selector
-            // (players / permanents-by-type) can express; diedTrigger also has no
-            // effects[] passthrough. Planned-migratable pending a combat-partner
-            // forEach selector.
-            resolve: (ctx, _event, deadCreature) => {
-                for (const partnerId of deadCreature.combatPartnerIds) {
+            head: { kind: "died", scope: "self" },
+            // protocol card: iterates the death event's `combatPartnerIds`,
+            // an opaque event-snapshot set that no declarative forEach
+            // selector (players / permanents-by-type) can express, so the
+            // body stays an imperative `resolve` (ADR 0182 §4).
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
+                for (const partnerId of event.combatPartnerIds ?? []) {
                     ctx.destroy(
                         { type: "permanent", id: partnerId },
                         { cantBeRegenerated: true }
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -205,6 +205,22 @@ const JIHAD_COLOR_NAMES: Record<Color, string> = {
 
 const JIHAD_COLORS: Color[] = ["W", "U", "B", "R", "G"];
 
+/** CR 603.8 — Jihad's state: the chosen player (the opponent) controls no
+ *  nontoken permanent of the colour chosen as it entered (`chosenModeId`). */
+function jihadStateHolds(
+    self: PermanentView,
+    state: TriggerStateView
+): boolean {
+    const color = self.chosenModeId as Color | undefined;
+    if (!color) return false;
+    return !opponentControlsChosenColor(
+        state.players.flatMap((p) => p.battlefield),
+        self.controllerId,
+        color,
+        permanentColors
+    );
+}
+
 export const jihad = defineCard(() => ({
     id: "b6c7705a-2987-4ef1-92b1-2c55d989ec6f",
     rarity: "rare",
@@ -244,24 +260,43 @@ export const jihad = defineCard(() => ({
             },
         ],
     })),
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "jihad-sacrifice",
             oracleText:
                 "When the chosen player controls no nontoken permanents of the chosen color, sacrifice Jihad.",
-            condition: (self, state) => {
-                // The cast-time modal pick (CR 700.2c) is the chosen colour.
-                const color = self.chosenModeId as Color | undefined;
-                if (!color) return false;
-                const perms = state.players.flatMap((p) => p.battlefield);
-                return !opponentControlsChosenColor(
-                    perms,
-                    self.controllerId,
-                    color,
-                    permanentColors
-                );
+            // CR 603.8 — a state trigger, probed at every state check. No
+            // condition kind names the chosen player and colour, and a state
+            // head IS its condition, so no head is an honest superset: a
+            // declared headless descriptor (ADR 0182 §4).
+            event: "STATE_CHECK",
+            // compiler-gap: When the chosen player controls no nontoken permanents of the chosen color (#12782)
+            matches: (event, self, state) =>
+                event.type === "STATE_CHECK" &&
+                state !== undefined &&
+                jihadStateHolds(self, state),
+            // protocol card: the CR 603.8 state is re-read as the ability
+            // resolves (a headless descriptor carries no closure condition to
+            // re-check), off the stored colour and the live battlefield. The
+            // firing test reads each permanent's colour off its mana cost
+            // (the trigger view has no layered colour); this re-check reads
+            // the live colour, so a colour-changing effect can make the two
+            // disagree — closed by issue #12782's state head, which reads one.
+            resolve: (ctx) => {
+                const color = ctx.getChosenModeId() as Color | undefined;
+                if (!color) return;
+                const opponentHasOne = ctx.allPlayerIds
+                    .filter((id) => id !== ctx.controller)
+                    .some(
+                        (id) =>
+                            ctx.getBattlefieldIds(id, {
+                                colors: [color],
+                                isToken: false,
+                            }).length > 0
+                    );
+                if (opponentHasOne) return;
+                ctx.sacrifice(ctx.sourceInstanceId);
             },
-            resolve: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-        }),
+        },
     ],
 }));

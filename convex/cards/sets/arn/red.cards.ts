@@ -7,7 +7,6 @@
 // cost) live in colorless.ts.
 
 import { defineCard, type TargetSelection } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 
 const RUKH_EGG_ID = "b28f9e63-e5e4-44b5-a17e-8301ff17c623";
@@ -24,12 +23,8 @@ export const rukhEgg = defineCard(() => ({
     power: 0,
     toughness: 3,
     // Migrated resolve()→effects[] (ADR 0045, playbook: effect-script-
-    // migration.md). The `diedTrigger` factory has no `effects[]` site
-    // (its `resolve` is the only body it exposes), so this is authored as a
-    // raw `TriggeredAbility` — the SAME shape as Nafs Asp (`arn/green.cards.ts`)
-    // and Third Path Iconoclast (`bro/multicolor.cards.ts`) — with an inline
-    // `matches` that reproduces `diedTrigger({ scope: "self" })`'s own check
-    // (`event.creatureInstanceId === self.id`, CR 700.4/603.2 death trigger).
+    // migration.md). A `died` head on the source itself (CR 700.4 / 603.2
+    // death trigger), so the Bot reads it as firing on its own departure.
     // The `delayedTrigger` Op (issue #838, ADR 0048) covers the
     // "at the beginning of the next end step" scheduling; its nested body's
     // `createToken` Op (issue #847) covers the Bird token. No `capture`
@@ -40,15 +35,12 @@ export const rukhEgg = defineCard(() => ({
     // `controller: item.castById` (`scheduleDelayedTrigger`, `gre/state.ts`)
     // — the exact no-capture shape Forth Eorlingas! (`ltc/multicolor.cards.ts`)
     // documents for the same reason.
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "rukh-egg-death",
             oracleText:
                 "When Rukh Egg dies, create a 4/4 red Bird creature token with flying at the beginning of the next end step.",
-            event: "CREATURE_DIED",
-            matches: (event, self) =>
-                event.type === "CREATURE_DIED" &&
-                event.creatureInstanceId === self.id,
+            head: { kind: "died", scope: "self" },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -236,23 +228,22 @@ export const magneticMountain = defineCard(() => ({
             untapEscapeCost: MAGNETIC_MOUNTAIN_ESCAPE_COST,
         }),
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "magnetic-mountain-upkeep",
             oracleText:
                 "At the beginning of each player's upkeep, that player may choose any number of tapped blue creatures they control and pay {4} for each creature chosen this way. If the player does, untap those creatures.",
-            phase: "UPKEEP",
-            scope: "each",
-            // NOT DSL-migratable (ADR 0045): the `each`-scope block is closed
-            // (issue #1066 — `phaseTrigger` now accepts `effects` under
-            // `scope: "each"` via `{ ref: "$event.activePlayerId" }`), but the
-            // pay cost is {4} × (chosen creatures) — a runtime-arithmetic mana
-            // cost the `EffectValue` grammar still cannot express (no "amount
-            // times a runtime count of prior picks" construct; `mayPay`'s cost
-            // is a static `MayPayCost` or a single-object `DynamicMayPayManaCost`,
-            // never a picks-count-scaled one).
-            // Blocked on: an arithmetic/picks-count-scaled mayPay cost.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            // protocol card: the pay cost is {4} × (chosen creatures) — a
+            // runtime-arithmetic mana cost the `EffectValue` grammar cannot
+            // express (no "amount times a runtime count of prior picks"
+            // construct; `mayPay`'s cost is a static `MayPayCost` or a
+            // single-object `DynamicMayPayManaCost`, never a picks-count-scaled
+            // one) — so the body stays an imperative `resolve` (ADR 0182 §4).
+            resolve: (ctx, event) => {
+                // "That player": the player whose upkeep it is.
+                if (event.type !== "PHASE_BEGIN") return;
+                const scopedPlayerId = event.activePlayerId;
                 const eligible = ctx.getBattlefieldIds(scopedPlayerId, {
                     types: "Creature",
                     colors: ["U"],
@@ -287,7 +278,7 @@ export const magneticMountain = defineCard(() => ({
                     }
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -302,15 +293,12 @@ export const mijaeDjinn = defineCard(() => ({
     subtypes: ["Djinn"],
     power: 6,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "mijae-djinn-attack-flip",
             oracleText:
                 "Whenever this creature attacks, flip a coin. If you lose the flip, remove this creature from combat and tap it.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             resolve: (ctx) => {
                 // CR 705.2 / ADR 0023 — the trigger flips on the stack at
                 // declare-attackers and PAUSES to reveal the coin before
@@ -352,7 +340,7 @@ export const ydwenEfreet = defineCard(() => ({
     subtypes: ["Efreet"],
     power: 3,
     toughness: 6,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "ydwen-efreet-block-flip",
             oracleText:
@@ -362,11 +350,7 @@ export const ydwenEfreet = defineCard(() => ({
             // matching only the pair whose blocker is self and whose attacker
             // is the first one Ydwen blocked (so the flip runs once even when
             // Ydwen blocks a band).
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return event.blockerId === self.id;
-            },
+            head: { kind: "blocks", perPair: true },
             resolve: (ctx) => {
                 // CR 705.2 / ADR 0023 — flip a coin and PAUSE to reveal the
                 // outcome before applying it. `requestCoinFlip` draws the bit
