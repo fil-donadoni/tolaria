@@ -461,6 +461,18 @@ describe("scenario spec field ownership", () => {
                 },
                 keywordsAtLeave: ["flying"],
             },
+            cardChoices: {
+                chosenName: "Lightning Bolt",
+                capturedBindings: [
+                    {
+                        name: "$exiled",
+                        values: [
+                            { kind: "scalar" as const, value: "2" },
+                            { kind: "player" as const, seat: "opp" as const },
+                        ],
+                    },
+                ],
+            },
             history: {
                 exhaustedAbilities: ["exhaust"],
                 damagedBySources: [

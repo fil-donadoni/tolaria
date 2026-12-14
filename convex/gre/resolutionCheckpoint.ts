@@ -26,6 +26,7 @@
 
 import type { EffectOp } from "../cards/types";
 import type { StackItem } from "./state";
+import { tryGetDefinition } from "../cards";
 import { bindingDeclarationsOf } from "./effects/validate";
 import { childOpArrays } from "./ai/effectOpChildren";
 import { effectScriptOfStackItem } from "./stackItemScript";
@@ -86,6 +87,37 @@ export { effectScriptOfStackItem };
 export function collectedAnswerFamilies(
     script: readonly EffectOp[] | undefined
 ): Map<string, BindingFamily | "ambiguous"> {
+    return bindingFamiliesOf([script]);
+}
+
+/** CR 608.2h / 607.2a — the families of every binding ANY Effect Script on a
+ *  card's definition declares (its spell script, every activated and
+ *  triggered ability's), for the rows its abilities capture onto the card
+ *  (`CardInstanceState.capturedBindings`): the capture persists a binding its
+ *  own script declared, and the row names no ability. A name two scripts
+ *  declare under two families is ambiguous, as within one script. An
+ *  imperative body or a definition the catalogue does not hold declares
+ *  nothing, so its rows refuse. */
+export function definitionBindingFamilies(
+    cardId: string | undefined
+): Map<string, BindingFamily | "ambiguous"> {
+    const def = cardId ? tryGetDefinition(cardId) : undefined;
+    if (!def) return new Map();
+    const scripts: (readonly EffectOp[] | undefined)[] = [def.effects];
+    const activatedList = def.activatedAbilities ?? [];
+    for (let i = 0; i < activatedList.length; i++) {
+        scripts.push(activatedList[i].effects);
+    }
+    const triggeredList = def.triggeredAbilities ?? [];
+    for (let i = 0; i < triggeredList.length; i++) {
+        scripts.push(triggeredList[i].effects);
+    }
+    return bindingFamiliesOf(scripts);
+}
+
+function bindingFamiliesOf(
+    scripts: readonly (readonly EffectOp[] | undefined)[]
+): Map<string, BindingFamily | "ambiguous"> {
     const families = new Map<string, BindingFamily | "ambiguous">();
     const walk = (ops: readonly EffectOp[]): void => {
         for (let i = 0; i < ops.length; i++) {
@@ -111,7 +143,10 @@ export function collectedAnswerFamilies(
             }
         }
     };
-    if (script) walk(script);
+    for (let i = 0; i < scripts.length; i++) {
+        const script = scripts[i];
+        if (script) walk(script);
+    }
     return families;
 }
 
@@ -162,13 +197,27 @@ function lowerAnswer(
     families: Map<string, BindingFamily | "ambiguous">,
     ports: CollectedAnswerLoweringPorts
 ): ScenarioEventValue[] | undefined {
+    return lowerBindingRow(choiceIdOfKey(key), values, families, ports);
+}
+
+/** One binding row, lowered slot by slot by the FAMILY its `name` declares
+ *  (module header): a player slot to its seat, an object slot to the spec's
+ *  reference, the rest as scalars; `undefined` when the family is unknown,
+ *  ambiguous or a list, or a slot names what the ports cannot. Shared by the
+ *  resolution checkpoint's collected answers and a card's captured rows
+ *  (`CardInstanceState.capturedBindings`). */
+export function lowerBindingRow(
+    name: string,
+    values: string[],
+    families: Map<string, BindingFamily | "ambiguous">,
+    ports: CollectedAnswerLoweringPorts
+): ScenarioEventValue[] | undefined {
     // An EMPTY answer carries no id whatever its family: a barred pick
     // (`choiceFeedsBarredAction`), a `choice` that found nothing to offer.
     if (values.length === 0) return [];
-    const choiceId = choiceIdOfKey(key);
-    const family = IMPLICIT_SNAPSHOT_BINDINGS.has(choiceId)
+    const family = IMPLICIT_SNAPSHOT_BINDINGS.has(name)
         ? "snapshot"
-        : families.get(choiceId);
+        : families.get(name);
     const scalar = (value: string): ScenarioEventValue => ({
         kind: "scalar",
         value,

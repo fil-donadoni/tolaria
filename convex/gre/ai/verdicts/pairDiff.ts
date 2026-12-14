@@ -36,6 +36,7 @@ import type { ScenarioCard, ScenarioSpec } from "../../../debugScenarioSpec";
 import type { Discriminant } from "./types";
 import {
     PER_TURN_SPEC_KEYS,
+    clearCombatScopedChoices,
     clearTurnScopedHistory,
     clearTurnScopedZoneChange,
     type PairPosition,
@@ -215,6 +216,15 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
     const keys = newTurn ? STEP_KEYS.concat(NEW_TURN_KEYS) : STEP_KEYS;
     const a = without(anchor, keys);
     const b = without(half, keys);
+    // CR 509.1b — `combat` is a step key, so the combat pile labels that
+    // live and die with it are too.
+    const halves = [a, b];
+    for (let i = 0; i < halves.length; i++) {
+        const cardList = halves[i].spec.cards;
+        for (let j = 0; j < cardList.length; j++) {
+            clearCombatScopedChoices(cardList[j]);
+        }
+    }
     if (newTurn) {
         const positionList = [a, b];
         for (let i = 0; i < positionList.length; i++) {
