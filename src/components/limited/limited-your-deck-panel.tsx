@@ -3,6 +3,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useLimitedSeatDeck } from "~/hooks/useLimitedSeatDeck";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 
 /** The viewer's own deck for this Seat, and the way into the builder — shown
  *  for EVERY state once the Pool is final, never hidden.
@@ -37,12 +38,12 @@ export default function LimitedYourDeckPanel({
     const illegal = deck !== undefined && !deck.isLegal;
 
     return (
-        <div
+        <Panel
+            tone="accent"
+            density="compact"
             className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-sm border px-4 py-3",
-                illegal
-                    ? "border-danger/50 bg-danger/5"
-                    : "border-accent/40 bg-accent/5"
+                "flex flex-wrap items-center justify-between gap-3",
+                illegal && "border-danger/50"
             )}
         >
             <div className="flex min-w-0 flex-col">
@@ -67,6 +68,6 @@ export default function LimitedYourDeckPanel({
             <Button size="large" variant="primary" onClick={openBuilder}>
                 {deck === undefined ? "Build Deck" : "Edit Deck"}
             </Button>
-        </div>
+        </Panel>
     );
 }

@@ -62,7 +62,7 @@ describe("PreparedBadge (CR 722.3a)", () => {
         );
         expect(
             container.querySelector('[data-prepared="true"]')!.className
-        ).toContain("top-7");
+        ).toContain("top-8");
     });
 
     it("shows nothing once the permanent is unprepared (CR 722.3b)", () => {

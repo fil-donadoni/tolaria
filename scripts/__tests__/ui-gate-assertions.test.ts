@@ -357,6 +357,10 @@ describe("check:ui surface table — Named Assertions", () => {
                 "visible role=dialog name=Turn phases",
                 "reachable role=button name=Close phase list",
             ],
+            "dlg-controller-phase-sheet": [
+                "visible [data-phase-sheet]",
+                "reachable role=button name=Close phase list",
+            ],
             "dlg-convoke": [
                 "visible role=dialog name=Convoke",
                 "reachable role=button name=Tap 1/2",
@@ -519,7 +523,7 @@ describe("check:ui surface table — Named Assertions", () => {
      *    behind the scrim, so `.first()` could answer with either;
      *  - the two viewport-SPLIT rows (`deck-builder-filters`,
      *    `deck-builder-basics`) promise a control INSIDE the panel, the same
-     *    node whether it sits in a BottomSheet, a popover or inline.
+     *    node whether it sits in a bottom sheet, a popover or inline.
      */
     it("the lobby, deck and banlist layers promise their entry points", () => {
         const confirm = [
