@@ -2185,6 +2185,9 @@ export function buildStateFromScenario(
         hostName: string;
         ownerId: string;
     }[] = [];
+    // CR 708.6 — every face-down permanent placed under a spec `handle`, for
+    // `attachedTo` and the combat lists to bind before any name lookup.
+    const handles = new Map<string, CardInstanceState>();
 
     // CR 208.2 / 611.1 / 613.7 (issue #3459) — battlefield permanents the spec
     // says are ANIMATED, queued here and executed AFTER the static-effect pass
@@ -2230,6 +2233,9 @@ export function buildStateFromScenario(
         const player = entry.owner === "me" ? p1 : p2;
         const zone = entry.zone ?? "battlefield";
         const count = entry.count ?? 1;
+        if (entry.handle !== undefined) {
+            assertHandleEntry(entry, zone, count, handles);
+        }
         // CR 111 / 707.2 — a TOKEN entry names a shape in the token catalogue,
         // not a card in the registry, and is created through the engine's own
         // token primitive (which synthesizes + registers its CardDefinition,
@@ -2492,6 +2498,12 @@ export function buildStateFromScenario(
                               ? "morph"
                               : "manifest"
                     );
+                    if (entry.handle !== undefined) {
+                        handles.set(
+                            entry.handle,
+                            instance as CardInstanceState
+                        );
+                    }
                 } else if (entry.transformed && !entry.copyOf) {
                     // CR 712.8e — a nonmodal double-faced permanent with its
                     // back face up, staged through the engine's own entry
@@ -2663,6 +2675,13 @@ export function buildStateFromScenario(
     // first and the opponent's second; the first match wins.
     for (let j = 0; j < pendingAttach.length; j++) {
         const { aura, hostName, ownerId } = pendingAttach[j];
+        // CR 708.6 — a face-down host is named by its handle: it has no name
+        // (CR 708.2a) a definition match could find.
+        const handled = handles.get(hostName);
+        if (handled) {
+            aura.attachedTo = handled.id;
+            continue;
+        }
         // The host may be a TOKEN (enchant a Saproling): a token's placed
         // instance carries the content-derived definition id of its shape, so
         // the same by-def-id match works once the name is resolved through the
@@ -3392,9 +3411,9 @@ export function buildStateFromScenario(
     // reads a permanent's CHARACTERISTICS (`validateDeclaredBlockers`), and it
     // must read the ones the captured position had rather than the printed
     // ones. Nothing here needs the combat.
-    seedContinuousEffects(state, spec, mySeatId);
+    seedContinuousEffects(state, spec, mySeatId, handles);
 
-    seedDeclaredCombat(state, spec, mySeatId);
+    seedDeclaredCombat(state, spec, mySeatId, handles);
 
     // CR 405.1 / 601.2 (issue #3513) — the objects in flight, seeded LAST: an
     // `ability` entry clones a permanent the combat seeding may have marked
@@ -3415,6 +3434,40 @@ export function buildStateFromScenario(
     if (state.turn === 1) beginLifeSeries(state);
 
     return state;
+}
+
+/** CR 708.6 — a spec `handle` names ONE face-down permanent: an entry that
+ *  places anything else, places several, or reuses another entry's handle is
+ *  a THROW, for the reason `resolveCombatants` gives — a reference that binds
+ *  the wrong object rebuilds a different position under the same label. */
+function assertHandleEntry(
+    entry: ScenarioCard,
+    zone: string,
+    count: number,
+    handles: ReadonlyMap<string, CardInstanceState>
+): void {
+    if (
+        !entry.faceDown ||
+        entry.token ||
+        zone !== "battlefield" ||
+        count !== 1
+    ) {
+        throw new Error(
+            `buildStateFromScenario: "${entry.name}" carries the handle "${entry.handle}", which only a single face-down permanent (faceDown, battlefield, count 1) may carry (CR 708.6).`
+        );
+    }
+    // A handle binds before any name lookup, so one spelled like a card or a
+    // token would silently take every reference meant for that name.
+    if (tryGetCardByName(entry.handle!) || findTokenSpec(entry.handle!)) {
+        throw new Error(
+            `buildStateFromScenario: the handle "${entry.handle}" is a card or token name, which every reference by that name would bind to instead (CR 708.6).`
+        );
+    }
+    if (handles.has(entry.handle!)) {
+        throw new Error(
+            `buildStateFromScenario: the handle "${entry.handle}" is carried by two entries; a handle names one face-down permanent (CR 708.6).`
+        );
+    }
 }
 
 /** The definition id a combat reference resolves to — a token shape's
@@ -3440,10 +3493,28 @@ function combatDefId(name: string): string {
 function resolveCombatants(
     battlefields: CardInstanceState[][],
     names: string[],
-    role: string
+    role: string,
+    handles: ReadonlyMap<string, CardInstanceState>
 ): CardInstanceState[] {
     const taken = new Set<string>();
     return names.map((name) => {
+        // CR 708.6 — a face-down permanent's handle binds that one permanent,
+        // on the same battlefields a name is searched on.
+        const handled = handles.get(name);
+        if (handled) {
+            if (
+                taken.has(handled.id) ||
+                !battlefields.some((battlefield) =>
+                    battlefield.includes(handled)
+                )
+            ) {
+                throw new Error(
+                    `buildStateFromScenario: combat names the handle "${name}" as ${role}, but that face-down permanent is taken or not on the battlefield it must be on.`
+                );
+            }
+            taken.add(handled.id);
+            return handled;
+        }
         const defId = combatDefId(name);
         for (let i = 0; i < battlefields.length; i++) {
             const battlefield = battlefields[i];
@@ -3583,7 +3654,8 @@ function seedAttackerSlots(
 function seedDeclaredCombat(
     state: GameState,
     spec: ScenarioSpec,
-    mySeatId: string
+    mySeatId: string,
+    handles: ReadonlyMap<string, CardInstanceState>
 ): void {
     const combat = spec.combat;
     if (!combat) return;
@@ -3594,7 +3666,8 @@ function seedDeclaredCombat(
     const attackers = resolveCombatants(
         [active.battlefield],
         combat.attackers ?? [],
-        "an attacker"
+        "an attacker",
+        handles
     );
     const blockerEntries = combat.blockers ?? [];
     // PRESENCE, not content: an empty-but-present combat object is the OPEN
@@ -3638,7 +3711,8 @@ function seedDeclaredCombat(
         const blockers = resolveCombatants(
             [defending.battlefield],
             blockerEntries.map((entry) => entry.blocker),
-            "a blocker"
+            "a blocker",
+            handles
         );
         const blockedSlots = (blocker: string, blocking: number[]): string[] =>
             blocking.map((slot) => {
@@ -3734,7 +3808,8 @@ function seedDeclaredCombat(
         const cardList = resolveCombatants(
             [player.battlefield],
             combat.attackedThisTurn?.[seat] ?? [],
-            `${seat}'s, having attacked this turn`
+            `${seat}'s, having attacked this turn`,
+            handles
         );
         for (let j = 0; j < cardList.length; j++) {
             const card = cardList[j];
@@ -3743,7 +3818,8 @@ function seedDeclaredCombat(
         const cardList2 = resolveCombatants(
             [player.battlefield],
             combat.blockedThisTurn?.[seat] ?? [],
-            `${seat}'s, having blocked this turn`
+            `${seat}'s, having blocked this turn`,
+            handles
         );
         for (let j = 0; j < cardList2.length; j++) {
             const card = cardList2[j];
@@ -3791,7 +3867,8 @@ function seedDeclaredCombat(
 function seedContinuousEffects(
     state: GameState,
     spec: ScenarioSpec,
-    mySeatId: string
+    mySeatId: string,
+    handles: ReadonlyMap<string, CardInstanceState>
 ): void {
     const entries = spec.continuousEffects;
     if (!entries?.length) return;
@@ -3803,12 +3880,14 @@ function seedContinuousEffects(
         const affected: CardInstanceState[] = resolveCombatants(
             [p1.battlefield],
             entry.affected.me ?? [],
-            "a continuous effect's affected permanent (me)"
+            "a continuous effect's affected permanent (me)",
+            handles
         ).concat(
             resolveCombatants(
                 [p2.battlefield],
                 entry.affected.opp ?? [],
-                "a continuous effect's affected permanent (opp)"
+                "a continuous effect's affected permanent (opp)",
+                handles
             )
         );
         if (affected.length === 0) continue;
@@ -4878,9 +4957,9 @@ function nonmodalTransformedFrontId(
 export const HIDDEN_IDENTITY_DROPPED_PREFIX = "hidden identity:";
 
 /**
- * Prefix of the note for an attachment whose host is FACE DOWN (CR 708.2,
- * issue #3554): the Aura or Equipment is lowered, the link is not, so the
- * rebuilt board differs — which `lowerDecision` refuses on by this prefix.
+ * Prefix of the note for an attachment whose host is FACE DOWN with no spec
+ * handle (CR 708.2 / 708.6, issue #3554 — see `faceDownHandles`): the Aura or
+ * Equipment is lowered, the link is not, so the rebuilt board differs — which `lowerDecision` refuses on by this prefix.
  */
 export const FACE_DOWN_HOST_DROPPED_PREFIX = "face-down host:";
 
@@ -4896,6 +4975,29 @@ function hidesIdentity(card: CardInstanceState): boolean {
         isFaceDownSentinelId((card.card as { id?: string }).id) &&
         !(card.faceDown && card.faceDownOf)
     );
+}
+
+/** CR 708.2a / 708.6 — the spec handle of every face-down permanent the
+ *  lowering places face down, keyed by instance id: `face-down #N`, numbered
+ *  over the spec's own seat order ("me" first) in battlefield order. A
+ *  face-down permanent has no name, so a reference by presented name cannot
+ *  point at it; the handle can, and says only what the board shows — that
+ *  there is an Nth face-down permanent. Left out: a face-down TOKEN (lowered
+ *  face up under its token name) and one whose identity the state does not
+ *  carry (not lowered at all). */
+function faceDownHandles(
+    me: PlayerState,
+    opp: PlayerState
+): ReadonlyMap<string, string> {
+    const handles = new Map<string, string>();
+    const permanents = me.battlefield.concat(opp.battlefield);
+    for (let i = 0; i < permanents.length; i++) {
+        const card = permanents[i];
+        if (card.faceDown && !card.isToken && !hidesIdentity(card)) {
+            handles.set(card.id, `face-down #${handles.size + 1}`);
+        }
+    }
+    return handles;
 }
 
 /** `cards`, minus every one whose identity the state does not carry — each
@@ -5454,7 +5556,8 @@ function lowerCard(
     zone: LowerableZone,
     owner: "me" | "opp",
     dropped: string[],
-    notCaptured: UncapturedField[]
+    notCaptured: UncapturedField[],
+    handles: ReadonlyMap<string, string>
 ): ScenarioCard {
     const { name, copyOf, copyExcept, transformed } = entryIdentity(card);
     const label = `${name} (${owner}${zone === "battlefield" ? "" : `, ${zone}`})`;
@@ -5635,6 +5738,9 @@ function lowerCard(
                 lowerCopy(entry, copyOf, copyExcept);
             } else {
                 entry.faceDown = true;
+                // CR 708.6 — the reference `attachedTo` and combat point at it.
+                const handle = handles.get(card.id);
+                if (handle !== undefined) entry.handle = handle;
                 // CR 701.58a — the producer the builder cannot re-derive from
                 // the staged card (a morph or a manifest it can).
                 if (card.faceDownBy === "cloak") entry.cloaked = true;
@@ -5665,11 +5771,16 @@ function lowerCard(
             const host = state.players[0].battlefield
                 .concat(state.players[1].battlefield)
                 .find((c) => c.id === card.attachedTo);
-            if (host?.faceDown) {
-                // CR 708.2 — the same refusal a face-down stack TARGET gets
-                // (`lowerStackTarget`): a reference resolves on the PRESENTED
-                // definition, which is the sentinel, and `getCardByName`
-                // cannot resolve that.
+            const hostHandle = host ? handles.get(host.id) : undefined;
+            if (hostHandle !== undefined) {
+                // CR 301.5 / 708.6 — a face-down host has no name (CR 708.2a);
+                // its handle is the reference the builder binds.
+                entry.attachedTo = hostHandle;
+            } else if (host?.faceDown) {
+                // CR 708.2 — a face-down host with no handle (a face-down
+                // token, or one whose identity the state does not carry): a
+                // reference resolves on the PRESENTED definition, which is
+                // the sentinel, and `getCardByName` cannot resolve that.
                 dropped.push(
                     `${FACE_DOWN_HOST_DROPPED_PREFIX} ${label} is attached to a FACE-DOWN permanent (CR 708.2), which has no name the spec can reference — attachment dropped`
                 );
@@ -6003,7 +6114,8 @@ function lowerCombat(
     state: GameState,
     spec: ScenarioSpec,
     dropped: string[],
-    mySeatId: string
+    mySeatId: string,
+    handles: ReadonlyMap<string, string>
 ): void {
     const onBattlefield = (id: string): CardInstanceState | undefined =>
         state.players[0].battlefield.find((c) => c.id === id) ??
@@ -6020,9 +6132,14 @@ function lowerCombat(
     const activeSide = seatOrder.find((p) => p.id === state.activePlayerId);
     const defendingSide = seatOrder.find((p) => p.id !== state.activePlayerId);
 
+    /** CR 708.6 — what a combat list names `card` by: its handle when it is
+     *  face down (it has no name, CR 708.2a), its presented name otherwise. */
+    const referenceOf = (card: CardInstanceState): string =>
+        handles.get(card.id) ?? presentedName(card);
     /** The instances the BUILDER's `resolveCombatants` would bind these names
-     *  to — first untaken match by presented name, in the given battlefield
-     *  order. `null` when a name has no match at all. */
+     *  to — a handle's own permanent, else the first untaken match by
+     *  presented name, in the given battlefield order. `null` when a name has
+     *  no match at all. */
     const asTheBuilderWould = (
         battlefields: CardInstanceState[][],
         names: string[]
@@ -6033,15 +6150,15 @@ function lowerCombat(
             const name = names[i];
             const found = battlefields
                 .flat()
-                // A face-down permanent never matches: it presents the
-                // sentinel, whose name the catalogue cannot resolve (issue
-                // #3554), and the combat lowering refuses face-down combatants
-                // on its own.
+                // A face-down permanent matches only by its handle: it
+                // presents the sentinel, whose name the catalogue cannot
+                // resolve (issue #3554).
                 .find(
                     (c) =>
                         !taken.has(c.id) &&
-                        !c.faceDown &&
-                        presentedName(c) === name
+                        (c.faceDown
+                            ? handles.get(c.id) === name
+                            : presentedName(c) === name)
                 );
             if (!found) return null;
             taken.add(found.id);
@@ -6137,12 +6254,11 @@ function lowerCombat(
                 );
                 continue;
             }
-            if (attacker.faceDown) {
-                // A face-down permanent PRESENTS as the CR 708.2 sentinel,
-                // which is not a catalogue name the builder could resolve —
-                // and the card entry beside it is lowered under its real name
-                // plus `faceDown`, so neither spelling names the placed
-                // instance. Reported rather than named wrong.
+            if (attacker.faceDown && !handles.has(id)) {
+                // A face-down permanent with no handle (a face-down token, or
+                // one whose identity the state does not carry) PRESENTS as
+                // the CR 708.2 sentinel, which is not a catalogue name the
+                // builder could resolve. Reported rather than named wrong.
                 dropped.push(
                     `${COMBAT_DROPPED_PREFIX} a FACE-DOWN permanent is in combat — a face-down creature has no card name for the spec to reference`
                 );
@@ -6152,7 +6268,7 @@ function lowerCombat(
             attackerSlots.push(id);
         }
         lowered.attackers = attackerIds.map((id) =>
-            presentedName(onBattlefield(id)!)
+            referenceOf(onBattlefield(id)!)
         );
         lowered.confirmed = combat.confirmed;
         lowered.blockers = [];
@@ -6171,14 +6287,14 @@ function lowerCombat(
                 );
                 continue;
             }
-            if (blocker?.faceDown) {
+            if (blocker?.faceDown && !handles.has(blockerId)) {
                 dropped.push(
                     `${COMBAT_DROPPED_PREFIX} a FACE-DOWN permanent is in combat — a face-down creature has no card name for the spec to reference`
                 );
                 continue;
             }
             const named = blocker
-                ? `"${presentedName(blocker)}"`
+                ? `"${referenceOf(blocker)}"`
                 : "a blocker that left the battlefield";
             // The attackers it was declared against, as INDEXES into the
             // attacker slots — the one edge two identical attacking creatures
@@ -6208,7 +6324,7 @@ function lowerCombat(
                 continue;
             }
             lowered.blockers.push({
-                blocker: presentedName(blocker),
+                blocker: referenceOf(blocker),
                 blocking,
             });
             blockerIds.push(blockerId);
@@ -6293,14 +6409,18 @@ function lowerCombat(
     for (let index = 0; index < seatOrder.length; index++) {
         const player = seatOrder[index];
         const seat = index === 0 ? ("me" as const) : ("opp" as const);
+        // A face-down permanent is listed by its handle; one with none has
+        // no reference at all (see `faceDownHandles`).
+        const referable = (card: CardInstanceState) =>
+            !card.faceDown || handles.has(card.id);
         const attacked = player.battlefield.filter(
-            (card) => card.hasAttackedThisTurn && !card.faceDown
+            (card) => card.hasAttackedThisTurn && referable(card)
         );
         const blocked = player.battlefield.filter(
-            (card) => card.hasBlockedThisTurn && !card.faceDown
+            (card) => card.hasBlockedThisTurn && referable(card)
         );
         if (attacked.length > 0) {
-            attackedThisTurn[seat] = attacked.map(presentedName);
+            attackedThisTurn[seat] = attacked.map(referenceOf);
             bindsBack(
                 [player.battlefield],
                 attackedThisTurn[seat],
@@ -6309,7 +6429,7 @@ function lowerCombat(
             );
         }
         if (blocked.length > 0) {
-            blockedThisTurn[seat] = blocked.map(presentedName);
+            blockedThisTurn[seat] = blocked.map(referenceOf);
             bindsBack(
                 [player.battlefield],
                 blockedThisTurn[seat],
@@ -8779,6 +8899,7 @@ export function specFromState(
     const dropped: string[] = [];
     const notCaptured: UncapturedField[] = [];
     const cards: ScenarioCard[] = [];
+    const handles = faceDownHandles(me, opp);
 
     // CR 722.3b — the builder stages every "enters prepared" card prepared,
     // so a spec cannot say one has already been unprepared.
@@ -8812,7 +8933,16 @@ export function specFromState(
         for (let j = 0; j < cardList2.length; j++) {
             const card = cardList2[j];
             cards.push(
-                lowerCard(state, me, card, zone, "me", dropped, notCaptured)
+                lowerCard(
+                    state,
+                    me,
+                    card,
+                    zone,
+                    "me",
+                    dropped,
+                    notCaptured,
+                    handles
+                )
             );
         }
         const cardList3 = nameableCards(
@@ -8824,7 +8954,16 @@ export function specFromState(
         for (let j = 0; j < cardList3.length; j++) {
             const card = cardList3[j];
             cards.push(
-                lowerCard(state, opp, card, zone, "opp", dropped, notCaptured)
+                lowerCard(
+                    state,
+                    opp,
+                    card,
+                    zone,
+                    "opp",
+                    dropped,
+                    notCaptured,
+                    handles
+                )
             );
         }
     }
@@ -8851,7 +8990,7 @@ export function specFromState(
         dropped
     );
     const meHand = meNamedHand.map((card) =>
-        lowerCard(state, me, card, "hand", "me", dropped, notCaptured)
+        lowerCard(state, me, card, "hand", "me", dropped, notCaptured, handles)
     );
     const meLastDrawnIdx = me.lastDrawnCardId
         ? meNamedHand.findIndex((c) => c.id === me.lastDrawnCardId)
@@ -8865,7 +9004,16 @@ export function specFromState(
     for (let i = 0; i < oppNamedHand.length; i++) {
         const card = oppNamedHand[i];
         cards.push(
-            lowerCard(state, opp, card, "hand", "opp", dropped, notCaptured)
+            lowerCard(
+                state,
+                opp,
+                card,
+                "hand",
+                "opp",
+                dropped,
+                notCaptured,
+                handles
+            )
         );
     }
     if (
@@ -9150,7 +9298,7 @@ export function specFromState(
     // rows for. The spec carries the fact now, so the notes are gone rather
     // than relaxed; what remains reported is only what `spec.combat` genuinely
     // cannot express (`reportCombatResidue` below).
-    lowerCombat(state, spec, dropped, opts.mySeatId);
+    lowerCombat(state, spec, dropped, opts.mySeatId, handles);
     // CR 611.2a / 613 (issue #3488) — the registry entries a RESOLVED spell
     // left behind. Runs after `lowerCombat` for readability only; it reads the
     // registry and the two battlefields, neither of which the combat lowering
