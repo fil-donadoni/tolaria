@@ -11,8 +11,6 @@ import type {
     StaticEffectContext,
 } from "../../types";
 import { countDomain, defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Shared "as long as no opponent controls a white or blue creature" gate (CR
 // 611.2c) — Skittish Kavu's `pt-buff.condition` and Kavu Runner's
@@ -384,13 +382,9 @@ export const kavuAggressor = defineCard(() => ({
 // trample. Whenever another Kavu enters, put a +1/+1 counter on this
 // creature." (CR 702.19 trample anthem via `keyword-grant` scanning subtypes
 // board-wide — no controller restriction, matching every Kavu including
-// itself; CR 603.6a ETB trigger. The `PERMANENT_ENTERED` event carries no
-// subtypes (`enteredTrigger`'s `filter` hard-codes an empty subtypes array
-// for its subject), so the "Kavu" check rides the trigger's `condition`
-// callback instead, reading the entering permanent's live subtypes off
-// `state` — the sanctioned "arbitrary domain logic the scope/filter can't
-// express" escape hatch documented on `EnteredTriggerArgs.condition`, not
-// `resolve()`.)
+// itself; CR 603.6a ETB trigger. "Another Kavu" is an `any-other` entered
+// head filtered on the subtypes the `PERMANENT_ENTERED` event snapshots,
+// CR 205.3.)
 export const kavuMonarch = defineCard(() => ({
     id: "ea63dfd5-d8d7-45b8-8219-1cc2b3de5666",
     rarity: "rare",
@@ -409,18 +403,15 @@ export const kavuMonarch = defineCard(() => ({
             keyword: "trample",
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "kavu-monarch-tribal-counter",
             oracleText:
                 "Whenever another Kavu enters, put a +1/+1 counter on this creature.",
-            scope: "any-other",
-            condition: (event, _self, state) => {
-                if (!state) return false;
-                const entering = state.players
-                    .flatMap((p) => p.battlefield)
-                    .find((c) => c.id === event.instanceId);
-                return entering?.subtypes.includes("Kavu") ?? false;
+            head: {
+                kind: "entered",
+                scope: "any-other",
+                filter: { subtypes: ["Kavu"] },
             },
             effects: [
                 {
@@ -431,7 +422,7 @@ export const kavuMonarch = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -838,7 +829,6 @@ export const tectonicInstability = defineCard(() => ({
             id: "tectonic-instability-tap",
             oracleText:
                 "Whenever a land enters, tap all lands its controller controls.",
-            // issue #4758
             head: {
                 kind: "entered",
                 scope: "any",
@@ -1089,9 +1079,11 @@ export const lightningDart = defineCard(() => ({
 // An empty library mills nothing and binds nothing (CR 608.2b), which the
 // same predicate reads as false.
 //
-// The two-event `event: [...]` + `matches` shape is the standing "one Oracle
-// line = ONE TriggeredAbility" multi-event form (CR 603.2), same as
-// Smuggler's Copter (`kld/colorless.cards.ts`).
+// "Attacks or blocks" is ONE Oracle line, so ONE ability (CR 603.2): the
+// `attacks-or-blocks` head. CR 509.3a — "whenever [a creature] blocks"
+// triggers once each combat for that creature, even if it blocks several
+// attackers, so the block half listens to the one declaration per blocker,
+// never to each attacker/blocker pair.
 export const loafingGiant = defineCard(() => ({
     id: "fab5f738-04d0-44c9-88ec-28469b668040",
     name: "Loafing Giant",
@@ -1103,17 +1095,12 @@ export const loafingGiant = defineCard(() => ({
     subtypes: ["Giant"],
     power: 4,
     toughness: 6,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "loafing-giant-mill",
             oracleText:
                 "Whenever this creature attacks or blocks, mill a card. If a land card was milled this way, prevent all combat damage this creature would deal this turn.",
-            event: ["ATTACKERS_DECLARED", "BLOCKERS_CONFIRMED"],
-            matches: (event, self) =>
-                (event.type === "ATTACKERS_DECLARED" &&
-                    event.attackerIds.includes(self.id)) ||
-                (event.type === "BLOCKERS_CONFIRMED" &&
-                    event.blockerId === self.id),
+            head: { kind: "attacks-or-blocks", scope: "self" },
             effects: [
                 {
                     op: "mill",

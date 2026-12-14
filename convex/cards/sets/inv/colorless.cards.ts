@@ -2,10 +2,8 @@
 // oracle text is authoritative (ADR 0004). Colourless artifacts (no coloured
 // cost) live here per the colour-split convention.
 
-import type { GameEvent, SpellContext, StaticEffectContext } from "../../types";
+import type { SpellContext, StaticEffectContext } from "../../types";
 import { controlsSubtype, defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { firstBlockerOf } from "../../abilities/triggers/rampageTrigger";
 import {
     hasNonManaActivatedAbility,
     untapRestriction,
@@ -225,9 +223,9 @@ export const planarPortal = defineCard(() => ({
 // becomes blocked, it gets +1/+1 until end of turn for each creature blocking
 // it." (CR 509.1h becomes-blocked trigger.)
 //
-// The non-Rampage sibling of `rampageTrigger` (CR 702.23): same event
-// (`BLOCKERS_CONFIRMED`), same once-per-becomes-blocked dedupe (the exported
-// `firstBlockerOf`), same `getBlockersByAttacker` + `addTemporaryPTBuff`
+// The non-Rampage sibling of `rampageTrigger` (CR 702.23): fires once each
+// combat it becomes blocked (CR 509.3c, the `becomes-blocked` head), and
+// counts with the same `getBlockersByAttacker` + `addTemporaryPTBuff`
 // primitives — but EVERY blocker counts (no "beyond the first" subtraction),
 // so this isn't the Rampage keyword and doesn't share its factory or
 // `staticAbilities` entry.
@@ -238,9 +236,8 @@ export const planarPortal = defineCard(() => ({
 // `combatPartners` list selector is restricted to `delayedTrigger` capture
 // position only (validate.ts `isListCaptureSource`), never a general
 // forEach/count selector. Blocked on: a live-blockers-of-source count
-// selector in the `EffectValue`/`forEach` grammar. A small dedicated trigger
-// mirrors the shipped `rampageTrigger` shape exactly, reusing its exported
-// dedupe helper rather than duplicating it.
+// selector in the `EffectValue`/`forEach` grammar, so the body stays a
+// declared `resolve`.
 export const sparringGolem = defineCard(() => ({
     id: "d829d9de-83fa-4feb-8efc-0075315163c6",
     rarity: "uncommon",
@@ -252,21 +249,15 @@ export const sparringGolem = defineCard(() => ({
     subtypes: ["Golem"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sparring-golem-becomes-blocked",
             oracleText:
                 "Whenever this creature becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event: GameEvent, self, state) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (event.attackerId !== self.id) return false;
-                const first = firstBlockerOf(state, self.id);
-                if (first === undefined) return true;
-                return event.blockerId === first;
-            },
-            resolve: (ctx: SpellContext, event: GameEvent) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return;
+            head: { kind: "becomes-blocked" },
+            // protocol card: no Effect Script value counts the creatures
+            // blocking the source (see the paragraph above).
+            resolve: (ctx: SpellContext) => {
                 const attackerId = ctx.sourceInstanceId;
                 // CR 509.1h — count blockers AT RESOLUTION, only those still on
                 // the battlefield (mirrors rampageTrigger's live-blocker filter).

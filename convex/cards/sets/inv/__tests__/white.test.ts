@@ -42,7 +42,10 @@ import {
 import { collectTriggers } from "../../../../gre/triggers";
 import { validateEffectScript } from "../../../../gre/effects/validate";
 import { compactState, expandState } from "../../../../gre/serialize";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyMayPaySubmit,
+    applyPendingChoiceSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
 import { raiseTriggerTargetSelection } from "../../../../gre/rules";
 import {
     activateAbilityOnState,
@@ -921,22 +924,29 @@ function reyaUpkeepTriggerOnStack(
 
 /** Drives the CR 603.3d graveyard-target choice through the real machinery:
  *  `raiseTriggerTargetSelection` raises the `kind:"trigger"` PendingTarget
- *  (count 0..1), then `finalizeTargetSelection` writes the chosen
- *  graveyard-card (or the empty "decline" set) onto the on-stack trigger. */
+ *  (or announces a lone legal target itself), then `finalizeTargetSelection`
+ *  writes the chosen graveyard-card onto the on-stack trigger. */
 function chooseReyaTarget(
     state: GameState,
-    target: { id: string; playerId: string } | null
+    target: { id: string; playerId: string }
 ) {
-    const raised = raiseTriggerTargetSelection(state);
-    expect(raised).toBe(true);
-    state.pendingTarget!.selected = target
-        ? [{ type: "graveyard-card", id: target.id, playerId: target.playerId }]
-        : [];
-    finalizeTargetSelection(
-        state,
-        state.pendingTarget!,
-        state.pendingTarget!.playerId
-    );
+    const selected = [
+        {
+            type: "graveyard-card" as const,
+            id: target.id,
+            playerId: target.playerId,
+        },
+    ];
+    // A lone legal target is announced with no choice to make (CR 603.3d).
+    if (raiseTriggerTargetSelection(state)) {
+        state.pendingTarget!.selected = selected;
+        finalizeTargetSelection(
+            state,
+            state.pendingTarget!,
+            state.pendingTarget!.playerId
+        );
+    }
+    expect(state.stack[state.stack.length - 1].targets).toEqual(selected);
 }
 
 describe("Reya Dawnbringer (CR 603.3d targeted upkeep reanimation, issue #1193)", () => {
@@ -963,7 +973,9 @@ describe("Reya Dawnbringer (CR 603.3d targeted upkeep reanimation, issue #1193)"
         });
         reyaUpkeepTriggerOnStack(state, reya);
         chooseReyaTarget(state, { id: "dead-lion", playerId: "p1" });
-        expect(resolveTopOfStack(state)).not.toBeNull();
+        // CR 608.2d — the "you may" is answered as the ability resolves.
+        expect(resolveTopOfStack(state)).toBeNull();
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
 
         expect(
             state.players[0].battlefield.find((c) => c.id === "dead-lion")
@@ -973,7 +985,7 @@ describe("Reya Dawnbringer (CR 603.3d targeted upkeep reanimation, issue #1193)"
         ).toBeUndefined();
     });
 
-    it("declines (up-to-one, empty target set) — the creature stays in the graveyard", () => {
+    it("declines the may — the targeted creature stays in the graveyard", () => {
         const reya = makeInstance(reyaDawnbringer.id, {
             id: "reya",
             controllerId: "p1",
@@ -995,8 +1007,9 @@ describe("Reya Dawnbringer (CR 603.3d targeted upkeep reanimation, issue #1193)"
             ],
         });
         reyaUpkeepTriggerOnStack(state, reya);
-        chooseReyaTarget(state, null);
-        resolveTopOfStack(state);
+        chooseReyaTarget(state, { id: "dead-lion", playerId: "p1" });
+        expect(resolveTopOfStack(state)).toBeNull();
+        applyMayPaySubmit(state, { playerId: "p1", accept: false });
 
         expect(
             state.players[0].graveyard.find((c) => c.id === "dead-lion")

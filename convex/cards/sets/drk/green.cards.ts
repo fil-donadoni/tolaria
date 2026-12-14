@@ -9,8 +9,6 @@
 
 import type { SpellContext } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 
 // Gaea's Touch — "{0}: You may put a basic Forest card from your hand onto the
 // battlefield. Activate only as a sorcery and only once each turn.\nSacrifice
@@ -130,10 +128,11 @@ export const tracker = defineCard(() => ({
 // Elves of Deep Shadow — {G} 1/1 Elf Druid, "{T}: Add {B}. This creature deals
 // 1 damage to you." A painland-style mana creature (CR 605.1a mana ability —
 // `useStack: false`, resolves without the stack). The self-damage is wired as a
-// separate PERMANENT_TAPPED trigger gated on `forMana: true` (CR 603.6),
-// mirroring the engine's established painland idiom (City of Brass). Tapping for
-// the mana ability is the only way this creature taps for mana, so the trigger
-// fires exactly when the printed "deals 1 damage to you" clause should.
+// separate trigger on the source's own tap for mana (a `tapped-for-mana` head,
+// `scope: "self"`), mirroring the engine's established painland idiom (City of
+// Brass). Tapping for the mana ability is the only way this creature taps for
+// mana, so the trigger fires exactly when the printed "deals 1 damage to you"
+// clause should. Its body is no `addMana`, so it uses the stack (CR 605.1b).
 export const elvesOfDeepShadow = defineCard(() => ({
     id: "f395278e-6d74-4f35-af9d-21bad7b19763",
     rarity: "uncommon",
@@ -144,20 +143,15 @@ export const elvesOfDeepShadow = defineCard(() => ({
     subtypes: ["Elf", "Druid"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "elves-of-deep-shadow-pain",
             oracleText: "This creature deals 1 damage to you.",
-            scope: "self",
-            forMana: true,
-            // NOT DSL-migratable (ADR 0045): built via the `tappedTrigger`
-            // factory, which owns the `resolve` closure and exposes no
-            // `effects[]` site. Stays resolve() until the trigger factories
-            // accept effects.
-            resolve: (ctx) => {
-                ctx.dealDamage({ type: "player", id: ctx.controller }, 1);
-            },
-        }),
+            head: { kind: "tapped-for-mana", scope: "self" },
+            effects: [
+                { op: "dealDamage", amount: 1, to: { player: "controller" } },
+            ],
+        },
     ],
     activatedAbilities: [
         {
@@ -487,7 +481,8 @@ export const spittingSlug = defineCard(() => ({
             id: "spitting-slug-first-strike",
             oracleText:
                 "Whenever this creature blocks or becomes blocked, you may pay {1}{G}. If you do, this creature gains first strike until end of turn. Otherwise, each creature blocking or blocked by this creature gains first strike until end of turn.",
-            head: { kind: "blocks-or-becomes-blocked", perPair: true }, // NOT DSL-migratable (ADR 0045): reads trigger-event fields
+            head: { kind: "blocks-or-becomes-blocked", perPair: true },
+            // NOT DSL-migratable (ADR 0045): reads trigger-event fields
             // (event.attackerId / blockerId) to compute the paired combat
             // creature, then grants first strike to self OR that runtime-
             // computed creature depending on the may-pay outcome — no DSL
@@ -551,8 +546,8 @@ export const venom = defineCard(() => ({
     // creature in the pair" is expressed as TWO triggered abilities rather than
     // an id-equality conditional pick (out of scope: the two role-split triggers are
     // behaviourally equivalent to one pick, so the `$id-equality` classifier is not needed):
-    // role discrimination stays in the imperative `matches`
-    // (host-is-attacker vs host-is-blocker), and each ability captures the
+    // role discrimination is the head's side (host-is-attacker vs
+    // host-is-blocker), and each ability captures the
     // single relevant `$event` field (the blocker when the host attacks, the
     // attacker when the host blocks). BLOCKERS_CONFIRMED is emitted per
     // attacker-blocker pair (phases.ts), so the split fires correctly under
@@ -564,7 +559,14 @@ export const venom = defineCard(() => ({
             id: "venom-combat-kill-attacker",
             oracleText:
                 "Whenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.",
-            head: { kind: "becomes-blocked", scope: "host", perPair: true },
+            // CR 509.3d — "becomes blocked by a non-Wall creature": the blocker
+            // of each pair, as the event snapshotted its subtypes.
+            head: {
+                kind: "becomes-blocked",
+                scope: "host",
+                perPair: true,
+                objectFilter: { excludeSubtypes: ["Wall"] },
+            },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -579,7 +581,14 @@ export const venom = defineCard(() => ({
             id: "venom-combat-kill-blocker",
             oracleText:
                 "Whenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.",
-            head: { kind: "blocks", scope: "host", perPair: true },
+            // CR 509.3b — "blocks a non-Wall creature": the attacker of each
+            // pair.
+            head: {
+                kind: "blocks",
+                scope: "host",
+                perPair: true,
+                objectFilter: { excludeSubtypes: ["Wall"] },
+            },
             effects: [
                 {
                     op: "delayedTrigger",
@@ -656,10 +665,10 @@ export const whippoorwill = defineCard(() => ({
 // Marsh Viper — "Whenever this creature deals damage to a player, that player
 // gets two poison counters." (modern Oracle, ADR 0004). The trigger fires on
 // ANY damage to a player (CR 120.3) — combat or otherwise — not combat-gated,
-// so `damageDealtTrigger` carries a player target with NO `isCombat`
-// constraint. Reuses the ARN poison precedent (Nafs Asp) and the C1.1 poison
-// seam (ADR 0032): `addPoisonCounters` adds two counters to the damaged player;
-// the >=10 loss is the global SBA (CR 704.5c), not the card's concern.
+// so the `damage-dealt` head names a player recipient with no `combat`.
+// The C1.1 poison seam (ADR 0032): `addPlayerCounter` gives the damaged player
+// (`$event.damagedPlayer`) two poison counters; the >=10 loss is the global
+// SBA (CR 704.5c), not the card's concern.
 export const marshViper = defineCard(() => ({
     id: "109cce7a-96f7-4e67-878a-bd5c93ea8643",
     rarity: "common",
@@ -671,17 +680,20 @@ export const marshViper = defineCard(() => ({
     subtypes: ["Snake"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "marsh-viper-poison",
             oracleText:
                 "Whenever this creature deals damage to a player, that player gets two poison counters.",
-            source: "self",
-            target: { kind: "player", player: { relation: "any" } },
-            resolve: (ctx, event) => {
-                if (event.target.type !== "player") return;
-                ctx.addPoisonCounters(event.target.id, 2);
-            },
-        }),
+            head: { kind: "damage-dealt", source: "self", recipient: "player" },
+            effects: [
+                {
+                    op: "addPlayerCounter",
+                    player: { ref: "$event.damagedPlayer" },
+                    counter: "poison",
+                    amount: 2,
+                },
+            ],
+        },
     ],
 }));

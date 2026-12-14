@@ -38,8 +38,6 @@ import {
     PERMANENT_TYPES,
 } from "../../types";
 import { COLORED_MANA_COLORS } from "../../../gre/constants";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Cost-modifier static effect (CR 601.2f, layer-agnostic — scanned at cast
@@ -518,10 +516,8 @@ export const restrain = defineCard(() => ({
 // ─────────────────────────────────────────────────────────────────────────
 
 // Rewards of Diversity — "Whenever an opponent casts a multicolored spell,
-// you gain 4 life." Multicolored isn't a `SpellFilter` field, so the check
-// runs in the factory's `condition` closure (a plain predicate over the
-// event's own `spellColors`, no board scan — same category as every other
-// `spellCastTrigger.condition` usage elsewhere in the catalogue).
+// you gain 4 life." Multicolored is two or more colours (CR 105.2b): the
+// spell filter's `colorCountAtLeast: 2`.
 export const rewardsOfDiversity = defineCard(() => ({
     id: "04116b38-8fb1-47c6-b68d-060d0fc4a60d",
     rarity: "uncommon",
@@ -530,15 +526,18 @@ export const rewardsOfDiversity = defineCard(() => ({
         "Whenever an opponent casts a multicolored spell, you gain 4 life.",
     manaCost: { X: 2, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "rewards-of-diversity-lifegain",
             oracleText:
                 "Whenever an opponent casts a multicolored spell, you gain 4 life.",
-            scope: "opponents",
-            condition: (event) => event.spellColors.length >= 2,
+            head: {
+                kind: "spell-cast",
+                scope: "opponent",
+                filter: { colorCountAtLeast: 2 },
+            },
             effects: [{ op: "gainLife", player: "controller", amount: 4 }],
-        }),
+        },
     ],
 }));
 
@@ -578,22 +577,35 @@ export const reyaDawnbringer = defineCard(() => ({
             id: "reya-dawnbringer-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may return target creature card from your graveyard to the battlefield.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 603.3d — "you may return TARGET creature card from your
-            // graveyard": a real announced target chosen at stack placement.
-            // `count: {min:0,max:1}` = the "you may" up-to-one (empty set =
-            // decline); `zone: "graveyard"` + `controller: "you"` scopes to the
-            // controller's own graveyard.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 603.3d — "you may return TARGET creature card from your
+            // graveyard": a real announced target chosen at stack placement;
+            // `zone: "graveyard"` + `controller: "you"` scopes to the
+            // controller's own graveyard. The "may" is decided as the ability
+            // resolves (CR 608.2d).
             targetRequirement: {
                 type: "Creature",
-                count: { min: 0, max: 1 },
+                count: 1,
                 zone: "graveyard",
                 controller: "you",
             },
             effects: [
                 {
-                    op: "moveZone",
-                    target: { target: 0 },
-                    to: "battlefield",
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Return the target creature card to the battlefield?",
+                    bind: "$return",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$return" },
+                    then: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "battlefield",
+                        },
+                    ],
                 },
             ],
         },

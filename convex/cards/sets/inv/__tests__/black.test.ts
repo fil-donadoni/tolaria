@@ -1732,7 +1732,7 @@ describe("Hypnotic Cloud (Kicker {4} → discard 1 card, or 3 if kicked; CR 702.
 });
 
 describe("Crypt Angel (ETB → return target blue or red creature card from graveyard to hand; CR 702.9 / 702.16 / 603.6a)", () => {
-    it("offers only blue/red graveyard creatures and returns the chosen one to hand", () => {
+    it("targets only blue/red graveyard creatures and returns the target to hand", () => {
         const angel = makeInstance(cryptAngel.id, {
             id: "angel",
             controllerId: "p1",
@@ -1761,22 +1761,27 @@ describe("Crypt Angel (ETB → return target blue or red creature card from grav
                 makePlayer("p2"),
             ],
         });
-        resolveTrigger(state, angel, "crypt-angel-etb", {
-            type: "PERMANENT_ENTERED",
-            instanceId: "angel",
-            controllerId: "p1",
-            types: ["Creature"],
+        state.stack.push({
+            ...angel,
+            zone: "stack",
+            castById: "p1",
+            triggeredAbilityId: "crypt-angel-etb",
+            triggerSourceId: "angel",
+            triggerEvent: {
+                type: "PERMANENT_ENTERED",
+                instanceId: "angel",
+                controllerId: "p1",
+                types: ["Creature"],
+            } as StackItem["triggerEvent"],
+            targets: undefined,
         });
-        const head = state.pendingChoices![0];
-        expect(head.kind).toBe("choose-graveyard-card");
-        expect(head.candidateIds).toEqual(["gy-red"]); // the off-color card is filtered out
-        applyPendingChoiceSubmit(state, {
-            playerId: "p1",
-            stackItemId: head.stackItemId,
-            step: head.step,
-            choiceId: head.choiceId,
-            cardInstanceIds: ["gy-red"],
-        });
+        // CR 603.3d — the off-colour card is no legal target, so the red one
+        // is the lone legal target, announced with no choice to make.
+        expect(raiseTriggerTargetSelection(state)).toBe(false);
+        expect(state.stack[0].targets).toEqual([
+            { type: "graveyard-card", id: "gy-red", playerId: "p1" },
+        ]);
+        resolveTopOfStack(state);
         expect(state.players[0].hand.some((c) => c.id === "gy-red")).toBe(true);
         expect(state.players[0].graveyard.some((c) => c.id === "gy-red")).toBe(
             false

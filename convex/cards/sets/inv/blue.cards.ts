@@ -64,7 +64,6 @@ import {
     LANDWALK_KEYWORD_BY_BASIC_TYPE,
     PERMANENT_TYPES,
 } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import {
     chooseColorEffects,
     colorChoiceModes,

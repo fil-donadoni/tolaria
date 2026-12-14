@@ -2,16 +2,12 @@
 // `import * as inv from "./sets/inv/index.cards"` re-exports this module. Modern
 // Scryfall oracle text is authoritative (ADR 0004).
 
-import type { EffectOp, StaticKeywordGrant } from "../../types";
+import type { StaticKeywordGrant } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-
 import {
-    enteringEffectivePower,
-    additionalCostPaidCondition,
-} from "../../abilities/triggers/shared";
-import { chooseColorEffects } from "../../abilities/chooseColor";
+    chooseColorEffects,
+    colorChoiceModes,
+} from "../../abilities/chooseColor";
 import { protectionColorModes } from "../../abilities";
 
 // Blurred Mongoose — "This spell can't be countered. Shroud (This creature
@@ -275,9 +271,9 @@ export const jadeLeech = defineCard(() => ({
 // was stale. `{ ref: "$event.controllerId" }` reads the entering permanent's
 // controller straight off the firing event, bypassing `ctx.controller`
 // entirely, exactly like Ankh of Mishra's `dealDamage` (`lea/colorless.cards.ts`)
-// already does at this SAME `enteredTrigger` `effects[]` site. Power is
-// still read from the trigger's `TriggerStateView` snapshot in `condition`
-// (printed/base power — the event payload itself carries no power field).
+// already does at this SAME entered-head `effects[]` site. "Power 4 or
+// greater" is the head filter's `powerAtLeast`, read off the event's power
+// snapshot.
 export const kavuLair = defineCard(() => ({
     id: "f4581b53-23a0-4ca6-a77c-97d79e7a6570",
     rarity: "rare",
@@ -286,19 +282,21 @@ export const kavuLair = defineCard(() => ({
         "Whenever a creature with power 4 or greater enters, its controller draws a card.",
     manaCost: { X: 2, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "kavu-lair-power-4",
             oracleText:
                 "Whenever a creature with power 4 or greater enters, its controller draws a card.",
-            scope: "any",
-            filter: { types: "Creature" },
             // CR 603.2 / 613.4 (issue #1852) — "power 4 or greater" is read
             // through the layer pipeline: the entering creature's EFFECTIVE
             // power, counters it entered with and anthems already in play
-            // included, not its printed characteristic.
-            condition: (event, _self, state) =>
-                (enteringEffectivePower(event, state) ?? 0) >= 4,
+            // included, not its printed characteristic. The event snapshots
+            // it (`emitPermanentEntered`).
+            head: {
+                kind: "entered",
+                scope: "any",
+                filter: { types: ["Creature"], powerAtLeast: 4 },
+            },
             effects: [
                 {
                     op: "draw",
@@ -306,7 +304,7 @@ export const kavuLair = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -452,37 +450,6 @@ export const pincerSpider = defineCard(() => ({
     entersWith: { counters: [{ type: "+1/+1", count: "kicker" }] },
 }));
 
-// The five colours a "choose a color" mana-ability picker offers, mirroring
-// Kavu Chameleon's `KAVU_CHAMELEON_COLOR_OPTIONS` above and Fertile Ground's
-// own copy below (each card keeps its own named const, per file convention).
-// Written as an explicit literal list (not `.map`-generated) so each mode's
-// `mana` object stays a plain `EffectManaPool` literal, not a computed-key
-// type the interpreter's Op union can't narrow.
-const QUIRION_SENTINEL_COLOR_MODES: NonNullable<
-    Extract<EffectOp, { op: "optionChoice" }>["modes"]
-> = [
-    {
-        label: "Add {W}",
-        effects: [{ op: "addMana", player: "controller", mana: { W: 1 } }],
-    },
-    {
-        label: "Add {U}",
-        effects: [{ op: "addMana", player: "controller", mana: { U: 1 } }],
-    },
-    {
-        label: "Add {B}",
-        effects: [{ op: "addMana", player: "controller", mana: { B: 1 } }],
-    },
-    {
-        label: "Add {R}",
-        effects: [{ op: "addMana", player: "controller", mana: { R: 1 } }],
-    },
-    {
-        label: "Add {G}",
-        effects: [{ op: "addMana", player: "controller", mana: { G: 1 } }],
-    },
-];
-
 // Quirion Sentinel — {1}{G} Creature — Elf Druid, 2/1. "When this creature
 // enters, add one mana of any color." (CR 603.6a ETB; CR 106.1 mana; CR 700.2
 // modal "choose one" skinning the runtime colour pick — `optionChoice` +
@@ -505,9 +472,10 @@ export const quirionSentinel = defineCard(() => ({
             effects: [
                 {
                     op: "optionChoice",
-                    player: "controller",
                     prompt: "Add one mana of which color?",
-                    modes: QUIRION_SENTINEL_COLOR_MODES,
+                    modes: colorChoiceModes((color) => [
+                        { op: "addMana", mana: { [color]: 1 } },
+                    ]),
                 },
             ],
         },
@@ -535,26 +503,44 @@ export const quirionTrailblazer = defineCard(() => ({
             oracleText:
                 "When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
             head: { kind: "entered", scope: "self" },
+            // CR 608.2d — "you may search": the cost-free `mayPay` decides
+            // whether the search happens at all.
             effects: [
                 {
-                    op: "choice",
-                    kind: "search-library",
+                    op: "mayPay",
                     player: "controller",
-                    zone: "library",
-                    filter: { type: "Land", supertype: "Basic" },
-                    count: { min: 0, max: 1 },
-                    prompt: "Search your library for a basic land card.",
-                    bind: "$land",
+                    prompt: "Search your library for a basic land card?",
+                    bind: "$search",
                 },
                 {
-                    op: "moveZone",
-                    cards: { ref: "$land" },
-                    player: "controller",
-                    from: "library",
-                    to: "battlefield",
-                    tapped: true,
+                    op: "if",
+                    predicate: { binding: "$search" },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic land card.",
+                            bind: "$land",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$land" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
                 },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
         },
     ],
@@ -810,13 +796,20 @@ export const rootingKavu = defineCard(() => ({
     subtypes: ["Kavu"],
     power: 4,
     toughness: 3,
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "rooting-kavu-exile-shuffle",
             oracleText:
                 "When this creature dies, you may exile it. If you do, shuffle all creature cards from your graveyard into your library.",
-            scope: "self",
-            resolve: (ctx, _event, deadCreature) => {
+            head: { kind: "died", scope: "self" },
+            // protocol card: the dead creature is read off the firing
+            // CREATURE_DIED event (see the paragraph above).
+            resolve: (ctx, event) => {
+                if (event.type !== "CREATURE_DIED") return;
+                const deadCreature = {
+                    id: event.creatureInstanceId,
+                    controllerId: event.creatureControllerId,
+                };
                 const paid = ctx.requestMayPay({
                     playerId: deadCreature.controllerId,
                     choiceId: `rooting-kavu-exile-${deadCreature.id}`,
@@ -852,7 +845,7 @@ export const rootingKavu = defineCard(() => ({
             // shadow already conveys without needing the library-shuffle
             // side effect modeled.
             aiEffects: [{ op: "exileSelf" }],
-        }),
+        },
     ],
 }));
 
@@ -905,8 +898,8 @@ export const saprolingSymbiosis = defineCard(() => ({
 // all other cards revealed this way into your library."
 //
 // CR 603.4 — the intervening "if it was kicked" is the Verdeloth pair below:
-// `conditionOnSelf: additionalCostPaidCondition("kicker")` at trigger time,
-// the `additionalCostPaid` branch again at resolution. The "you may" is the
+// the `kicker-paid` condition at trigger time, the `additionalCostPaid`
+// branch again at resolution. The "you may" is the
 // cost-free `mayPay` + `if` pair (Oath of Druids, `exo/green.cards.ts`), and
 // the dig is one `revealUntilMatch` with `rest: "shuffleIntoLibrary"`: the
 // creature goes onto the battlefield, the other revealed cards never leave
@@ -931,13 +924,13 @@ export const thicketElemental = defineCard(() => ({
             mana: { X: 1, G: 1 },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thicket-elemental-kicked",
             oracleText:
                 "When this creature enters, if it was kicked, you may reveal cards from the top of your library until you reveal a creature card. If you do, put that card onto the battlefield and shuffle all other cards revealed this way into your library.",
-            scope: "self",
-            conditionOnSelf: additionalCostPaidCondition("kicker"),
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "kicker-paid", kickerId: "kicker" },
             effects: [
                 {
                     op: "if",
@@ -969,7 +962,7 @@ export const thicketElemental = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1251,7 +1244,7 @@ export const tangle = defineCard(() => ({
 // paid, so an unkicked cast announces none (`paidKickersAnnounceX`).
 // CR 107.3m — the ETB trigger's X is the X of the spell that became this
 // permanent. The trigger is the Verduran Emissary pair (check-time
-// `conditionOnSelf` + resolution-time `additionalCostPaid` branch).
+// `kicker-paid` condition + resolution-time `additionalCostPaid` branch).
 // CR 613.4c — the anthem covers every Saproling and every OTHER Treefolk.
 // Token art: the Card Prints table's Token Prints keyed by this card's id.
 // compiler-gap: "Saproling creatures and other Treefolk creatures get +1/+1." (#2693)
@@ -1287,14 +1280,14 @@ export const verdelothTheAncient = defineCard(() => ({
             toughness: 1,
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "verdeloth-the-ancient-kicked",
             oracleText:
                 "When Verdeloth enters, if it was kicked, create X 1/1 green Saproling creature tokens.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 check-time gate — see Verduran Emissary above.
-            conditionOnSelf: additionalCostPaidCondition("kicker"),
+            condition: { kind: "kicker-paid", kickerId: "kicker" },
             effects: [
                 {
                     op: "if",
@@ -1320,7 +1313,7 @@ export const verdelothTheAncient = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 

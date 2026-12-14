@@ -1143,3 +1143,30 @@ describe("Trigger Descriptor vocabulary for batch 02 (issue #12697)", () => {
         expect(firings(def, turnOf("p2"), [cast])).toBe(0);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 12 (issue #12707)", () => {
+    it("tapped-for-mana, self: the source's own tap for mana fires a rider that uses the stack (CR 605.1b)", () => {
+        const ability = watcher({
+            head: { kind: "tapped-for-mana", scope: "self" },
+            effects: [
+                { op: "dealDamage", amount: 1, to: { player: "controller" } },
+            ],
+        }).triggeredAbilities![0];
+        const self = card(BEARS_ID, SOURCE);
+        const tapped = (permanentId: string, forMana: boolean): GameEvent => ({
+            type: "PERMANENT_TAPPED",
+            permanentId,
+            controllerId: "p1",
+            permanentTypes: ["Creature"],
+            permanentSubtypes: [],
+            forMana,
+        });
+        const state = board({ battlefield: [self, card(BEARS_ID, "other")] });
+        const fires = (event: GameEvent) => ability.matches(event, self, state);
+        expect(fires(tapped(SOURCE, true))).toBe(true);
+        expect(fires(tapped(SOURCE, false))).toBe(false);
+        expect(fires(tapped("other", true))).toBe(false);
+        // CR 605.1b — a body that adds no mana is no mana ability.
+        expect(ability.manaAbility).toBeUndefined();
+    });
+});
