@@ -1036,7 +1036,7 @@ const CASES: readonly Case[] = [
         ],
     },
     {
-        name: "became-monstrous: the shared permanent scope reads the monstrous permanent's controller (CR 701.37a + CR 109.2)",
+        name: "became-monstrous: the shared permanent scope reads the monstrous permanent's controller (CR 701.37a + CR 109.5)",
         head: { kind: "became-monstrous", scope: "opponents" },
         answers: [
             [[monstrous("opp-bear", "p2")], 1],

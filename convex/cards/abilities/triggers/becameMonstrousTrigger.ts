@@ -26,8 +26,9 @@ import {
 export interface BecameMonstrousTriggerArgs {
     id: string;
     oracleText: string;
-    /** Source-relative scope (CR 109.2), tested against the permanent that
-     *  became monstrous and its controller at that moment. */
+    /** Source-relative scope, tested against the permanent that became
+     *  monstrous and its controller at that moment (CR 109.5 — "you" is the
+     *  source's controller). */
     scope: PermanentScope;
     /** CR 603.4 check-time predicate. */
     condition?: (
