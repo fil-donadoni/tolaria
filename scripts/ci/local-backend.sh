@@ -59,6 +59,11 @@ if ! bun run seed:preset --all >"$tmp/seed-preset.log" 2>&1; then
     tail -30 "$tmp/seed-preset.log"
     exit 1
 fi
+if ! bun scripts/seed-smoke-preset.ts >>"$tmp/seed-preset.log" 2>&1; then
+    echo "local-backend: the browser smoke's preset failed"
+    tail -30 "$tmp/seed-preset.log"
+    exit 1
+fi
 echo "local-backend: Preset Decks seeded in $(($(date +%s) - start)) s"
 # The browser smoke's deck is an in-code preset the sweep above never writes
 # (issue #12637).
