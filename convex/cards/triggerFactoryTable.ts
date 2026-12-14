@@ -33,6 +33,7 @@ import type { EnteredTriggerArgs } from "./abilities/triggers/enteredTrigger";
 import type { EntersOrAttacksTriggerArgs } from "./abilities/triggers/entersOrAttacksTrigger";
 import type { EntersOrLeavesTriggerArgs } from "./abilities/triggers/entersOrLeavesTrigger";
 import type { EntersOrUpkeepTriggerArgs } from "./abilities/triggers/entersOrUpkeepTrigger";
+import type { ExertedTriggerArgs } from "./abilities/triggers/exertedTrigger";
 import type { ExpendTriggerArgs } from "./abilities/triggers/expendTrigger";
 import type { ForagedTriggerArgs } from "./abilities/triggers/foragedTrigger";
 import type { GiftGivenTriggerArgs } from "./abilities/triggers/giftGivenTrigger";
@@ -432,6 +433,21 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         "entersOrUpkeepTrigger",
         ["enters-or-upkeep"],
         COMMON_EFFECTS_ONLY
+    ),
+    "triggers/exertedTrigger.ts": row<ExertedTriggerArgs>(
+        "exertedTrigger",
+        ["exerted"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            scope: { head: "scope" },
+            filter: { head: "filter" },
+            targetRequirement: TARGET,
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            effects: EFFECTS,
+            resolve: RESOLVE,
+        }
     ),
     "triggers/expendTrigger.ts": row<ExpendTriggerArgs>(
         "expendTrigger",

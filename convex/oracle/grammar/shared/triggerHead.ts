@@ -457,6 +457,17 @@ export type TriggerHeadIR =
           readonly filter?: SubjectFilterIR;
       }
     /**
+     * CR 701.43a — "whenever you exert a creature": a permanent of `scope`
+     * matching `filter` exerted, by either payment site (the attack cost,
+     * CR 701.43d, or an activation cost, CR 602.1a). Only a permanent's
+     * controller chooses to exert it, so "you exert" is `yours`.
+     */
+    | {
+          readonly kind: "exerted";
+          readonly scope: "self" | SubjectScope;
+          readonly filter?: SubjectFilterIR;
+      }
+    /**
      * CR 603.2 + CR 115.1 — "whenever this creature becomes the target of a
      * spell or ability": the source named as a target by any spell or ability,
      * its controller's or not (Ward's opponent narrowing is CR 702.21a's own).
@@ -1079,6 +1090,14 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever you sacrifice a permanent",
         { kind: "sacrificed", scope: "yours" },
     ],
+    // CR 701.43a — only a permanent's controller chooses to exert it, so
+    // "you exert" is a creature YOU control exerted, by either payment site
+    // (the attack cost, CR 701.43d, or an activation cost, CR 602.1a). A land
+    // exerted (Arena of Glory) is no creature.
+    [
+        "whenever you exert a creature",
+        { kind: "exerted", scope: "yours", filter: { types: ["Creature"] } },
+    ],
     // CR 701.23a — the act of searching triggers it, found or not; "their
     // library" is the searcher's own.
     [
@@ -1570,6 +1589,10 @@ export function headPronounReferent(
                 : head.scope === "self"
                   ? "source"
                   : null;
+        // CR 701.43a — the exerted permanent: the source itself; behind any
+        // other subject a permanent the event picks, which "it" never names.
+        case "exerted":
+            return head.scope === "self" ? "source" : null;
         // CR 603.2 — the targeted permanent: the source itself, or the
         // Aura's host (CR 303.4b).
         // `yours` names a creature the event picks, which "it" never does.
