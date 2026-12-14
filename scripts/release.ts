@@ -248,7 +248,7 @@ async function main(): Promise<void> {
         process.exit(2);
     }
     const target = productionUrl(process.env.PRODUCTION_URL);
-    if ("error" in target) {
+    if ("error" in target && !args.dryRun) {
         console.error(`release: ${target.error}`);
         process.exit(2);
     }
@@ -282,8 +282,15 @@ async function main(): Promise<void> {
         );
     }
 
-    const deployFailure = await awaitDeploy(sha);
+    let deployFailure: string | null;
+    try {
+        deployFailure = await awaitDeploy(sha);
+    } catch (err) {
+        // A transient `gh` failure mid-wait is still a failure after the push.
+        deployFailure = `the deploy of ${sha.slice(0, 8)} could not be read: ${(err as Error).message}`;
+    }
     if (deployFailure !== null) fail(sha, deployFailure);
+    if ("error" in target) process.exit(2);
     const answerFailure = await checkAppAnswers(target.url);
     if (answerFailure !== null) fail(sha, answerFailure);
     console.log(

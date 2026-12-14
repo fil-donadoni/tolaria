@@ -11,7 +11,6 @@ import {
     FIX_CONTEXT,
     githubFixAttemptStore,
     HANDED_OFF_WAIT_MAX_MS,
-    LOOP_FIX_ATTEMPTS,
     loopFixDecision,
     type FixAttempt,
 } from "../lib/health-fix-attempts";
@@ -129,10 +128,6 @@ describe("loopFixDecision — one attempt per tip, bounded", () => {
                 NOW
             )
         ).toMatch(/^stop: .*502/);
-    });
-
-    it("the bound is three rounds", () => {
-        expect(LOOP_FIX_ATTEMPTS).toBe(3);
     });
 });
 

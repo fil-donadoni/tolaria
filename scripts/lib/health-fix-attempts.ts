@@ -201,7 +201,7 @@ export function fixAttemptStore(
 }
 
 /** Repairs one unattended run may attempt: three rounds, the bound `release`
- *  had before it became a deploy (ADR 0191 §4); a test pins the value. */
+ *  had before it became a deploy (ADR 0191 §4). */
 export const LOOP_FIX_ATTEMPTS = 3;
 
 /** How long a handed-off repair may leave its RED standing before the loop
