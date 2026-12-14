@@ -137,19 +137,12 @@ export const badgermoleCub = defineCard(() => ({
             // CR 605.1b / 605.4 — a lone addMana body: a mana ability that
             // resolves without the stack, its {G} declared to the predictive
             // potential-mana models (castability gate + auto-tap solver).
-            // The tapping player is the controller under a `yours` scope.
             head: {
                 kind: "tapped-for-mana",
                 scope: "yours",
                 filter: { types: "Creature" },
             },
-            effects: [
-                {
-                    op: "addMana",
-                    mana: { G: 1 },
-                    player: { ref: "$event.controllerId" },
-                },
-            ],
+            effects: [{ op: "addMana", mana: { G: 1 } }],
         },
     ],
 }));

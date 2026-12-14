@@ -2065,7 +2065,10 @@ function resolveTriggerHead(
                 common.effects !== undefined &&
                 common.effects.length > 0 &&
                 common.effects.every((op) => op.op === "addMana");
-            const bonus = fixedExtraMana(common.effects);
+            const bonus = fixedExtraMana(
+                common.effects,
+                head.scope === "yours"
+            );
             if (head.filter !== undefined && head.scope !== "yours")
                 throw new Error(
                     `compiled trigger ${descriptor.id}: a tapped-for-mana filter narrows a "yours" scope only, never ${head.scope}`
@@ -2683,23 +2686,27 @@ export function expandCompiledTriggers(raw: CardDefinition): CardDefinition {
 }
 
 /** CR 605.4 — the constant mana a script of lone `addMana` Ops adds, or
- *  undefined when any pip is not a plain count (the models then see none). */
+ *  undefined when any pip is not a plain count (the models then see none).
+ *  `tapperIsController` is a head whose tapped permanent the ability's
+ *  controller controls (`yours`), so the controller is the tapper too. */
 function fixedExtraMana(
-    effects: EffectOp[] | undefined
+    effects: EffectOp[] | undefined,
+    tapperIsController = false
 ): Partial<Record<Color, number>> | undefined {
     if (effects === undefined || effects.length === 0) return undefined;
     const total: Partial<Record<Color, number>> = {};
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
         if (op.op !== "addMana") return undefined;
-        // The models credit the TAPPED land's controller: any other
+        // The models credit the TAPPED permanent's controller: any other
         // recipient gets no bonus.
-        if (
-            typeof op.player !== "object" ||
-            !("ref" in op.player) ||
-            op.player.ref !== "$event.controllerId"
-        )
-            return undefined;
+        const toTapper =
+            (typeof op.player === "object" &&
+                "ref" in op.player &&
+                op.player.ref === "$event.controllerId") ||
+            (tapperIsController &&
+                (op.player === undefined || op.player === "controller"));
+        if (!toTapper) return undefined;
         const entries2 = Object.entries(op.mana);
         for (let j = 0; j < entries2.length; j++) {
             const [color, amount] = entries2[j];

@@ -1094,12 +1094,6 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
         note: "a level band's keyword, read alone as an unconditional printed keyword",
     },
     {
-        card: "Kaldra Compleat",
-        line: "Living weapon",
-        direction: "undetermined",
-        note: "card builds the keyword's Germ trigger by hand; compiled line is the `living weapon` keyword",
-    },
-    {
         card: "Keen-Eyed Curator",
         line: "{1}: Exile target card from a graveyard.",
         direction: "compiler-gap",
@@ -1112,12 +1106,6 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
         note: "hand pick: `choice` kind `choose-hand-card` vs `discard-hand`",
     },
     {
-        card: "Nettlecyst",
-        line: "Living weapon",
-        direction: "undetermined",
-        note: "card builds the keyword's Germ trigger by hand; compiled line is the `living weapon` keyword",
-    },
-    {
         card: "Sword of the Meek",
         line: "Equip {2}",
         direction: "undetermined",
@@ -1127,4 +1115,4 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
 
 /** The row count when the per-line comparison shipped. Lower it as rows
  *  leave; never raise it — a new mismatch is fixed or filed, not parked. */
-export const LINE_MISMATCH_CEILING = 11;
+export const LINE_MISMATCH_CEILING = 9;

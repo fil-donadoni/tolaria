@@ -325,13 +325,7 @@ describe("Trigger Descriptor vocabulary for batch 01 (issue #12696)", () => {
                 scope: "yours",
                 filter: { types: "Creature" },
             },
-            effects: [
-                {
-                    op: "addMana",
-                    mana: { G: 1 },
-                    player: { ref: "$event.controllerId" },
-                },
-            ],
+            effects: [{ op: "addMana", mana: { G: 1 } }],
         }).triggeredAbilities![0];
         const self = card(BEARS_ID, SOURCE);
         const tapped = (
