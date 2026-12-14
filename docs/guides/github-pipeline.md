@@ -263,12 +263,12 @@ Check one: `systemctl --user status tolaria-gh-runner@<name>.service`,
 two-hourly 3–5 times. The schedules stay, but the clock is the heartbeat (ADR
 0156 Amendment IV): every ten minutes `bun run heartbeat`
 (`scripts/heartbeat.ts`, decisions in `scripts/lib/heartbeat.ts`) dispatches
-
-- `afk-dispatch.yml` when its newest run, of any event, is older than 30 min
-  and none is queued or running;
-- `health.yml` `job=gate` (`--ref staging`) when the base tip has no verdict,
-  no health run is queued, running or on the pivot, and the newest
-  `health.yml` run is older than 2 h.
+`afk-dispatch.yml` when its newest run, of any event, is older than 30 min and
+none is queued or running. It dispatches no health run (issue #12645): it used
+to dispatch `health.yml` `job=gate` on a tip with no verdict, which after the
+cut kept the old self-hosted health — and its `health-fix` chain — running on
+the owner's machine. [Scheduled Health](#scheduled-health) is GitHub's
+schedule and holds nothing.
 
 A disabled workflow (the kill switch) is never dispatched; an unreadable
 fact dispatches nothing (the next tick is ten minutes away). Both machines
@@ -441,7 +441,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`lane-timing`](#lane-timing)                                                                                          | dispatch (`host`), push of a `lane-timing/**` branch                                 | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                         |
 | [`afk-dispatch`](#afk-dispatch)                                                                                        | `ready-for-agent` label, every 30 min, dispatch                                      | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                         |
 | [`afk-pass`](#afk-pass)                                                                                                | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                  | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                      |
-| [`pr-gate`](#pr-gate)                                                                                                  | `pull_request_target`, a `health` status, every 15 min, dispatch                     | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) and [`base-health`](#g-base-health) statuses                                    |
+| [`pr-gate`](#pr-gate)                                                                                                  | `pull_request_target`, every 15 min, dispatch                                        | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) status                                                                          |
 | [`owner-merge`](#owner-merge)                                                                                          | `pull_request_target`, `labeled` (`ready-to-land` only)                              | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                      |
 | [`pr-fixup`](#pr-fixup)                                                                                                | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                      |
 | [`corpus-repin`](#corpus-repin)                                                                                        | Sunday 22:00 UTC, dispatch (`dry_run`)                                               | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                              |
@@ -1752,87 +1752,36 @@ Run one by hand (the issue must already be claimed — the job never claims):
 
 ### pr-gate
 
-`.github/workflows/pr-gate.yml` posts two commit statuses on a PR's head
-sha; `scripts/pr-gate.ts` is the I/O, `scripts/lib/pr-gate.ts` the two
-decisions. It runs on `pull_request_target` (`opened`, `synchronize`,
-`reopened`, `edited` — the body decides a repair — and `labeled`), so it is
-the **base's** workflow and code that run, with a token that can write
-statuses: the job checks out the base only and reads the PR as data —
-author, body, file list — through the API, never its tree.
+`.github/workflows/pr-gate.yml` posts one commit status on a PR's head sha,
+`trusted-author`, the one the base's ruleset requires beside [`gate`](#gate);
+`scripts/pr-gate.ts` is the I/O, `scripts/lib/pr-gate.ts`'s
+`trustedAuthorStatus` the decision. It runs on `pull_request_target`
+(`opened`, `synchronize`, `reopened`, `labeled`), so it is the **base's**
+workflow and code that run, with a token that can write statuses: the job
+checks out the base only and reads the PR as data — author, file list —
+through the API, never its tree. A 15-minute `schedule` sweeps every
+`ready-to-land` PR.
 
-| Status                                | Green when                                                                                                                                                                                                       | Red when                                                                                                                                                     |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`trusted-author`](#g-trusted-author) | the author is in [`TRUSTED_AUTHORS`](#g-trusted-authors); Mergify's own queue PRs (`mergify[bot]`, `mergify/merge-queue/…`, same repository) always                                                              | the author is not, or the PR touches `.github/`, `.mergify/` or `.mergify.yml` (a rename counts both names), or its file list is truncated (over 3000 files) |
-| [`base-health`](#g-base-health)       | no blocking RED stands on the base's health lineage (GREEN, AMBER, INFRA, no verdict yet, a Contained RED), or the PR closes a repair issue declared on the pivot (`health-fix`); Mergify's own queue PRs always | a blocking RED or second RED stands and the PR closes none of its declared repair issues                                                                     |
+| Status                                | Green when                                                                                                                                          | Red when                                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`trusted-author`](#g-trusted-author) | the author is in [`TRUSTED_AUTHORS`](#g-trusted-authors); Mergify's own queue PRs (`mergify[bot]`, `mergify/merge-queue/…`, same repository) always | the author is not, or the PR touches `.github/`, `.mergify/` or `.mergify.yml` (a rename counts both names), or its file list is truncated (over 3000 files) |
 
-`base-health` is the RED rule, `healthAdmission`. A commit status stands until
-something re-posts it, so on an unreadable verdict store `pr-gate`
-posts `base-health` **`pending`** instead (held, not blamed) and the run
-goes red; the next sweep decides again. Each status is decided on its own:
-a failed file-list read never leaves an old `base-health` standing. A PR
-touching `.github/` — this workflow's own PRs included — is never
-queueable: the owner merges it by hand. **Known gap:** the gate's own code
-outside `.github/` (`scripts/pr-gate.ts`, `scripts/lib/pr-gate.ts`, the
-health modules it imports, `tolaria.config.json`) is queueable today, as
-ADR 0156 §8 names only `.github/` and `.mergify.yml`.
+**Since the cut it holds nothing** (ADR 0191 §3, issue #12645). It used to post
+`base-health` from the pre-cut health lineage, hold the queue under a RED
+(`queue:held`, `@mergifyio requeue`), label a PR's own red `land-failed` and
+post `declared-repair`; `.mergify.yml` reads none of that since the cut, and
+the lineage it read was written only by the old `health.yml` the heartbeat
+kept dispatching. Now it posts no `base-health`, and removes a leftover
+`queue:held` (`gatePlan`). The pure helpers that decided the rest stay in
+`scripts/lib/pr-gate.ts` until the old pipeline is deleted (issue #12440).
 
-**Mergify's queue PRs pass both.** Mergify judges a queued PR's entry
-conditions on its draft ([the merge queue](#the-merge-queue)), so a red there
-dequeues the PR. `trusted-author` would be red because the draft's author,
-`mergify[bot]`, is no trusted author; `base-health` under a RED because the
-draft's body is Mergify's and declares no repair (issue #5978).
-
-**Re-gate.** A `health` or `health-fix` commit status — a verdict written,
-or a repair issue recorded on the pivot — fires the workflow's `status`
-trigger, which re-posts both statuses on every open PR labelled
-`ready-to-land`: a RED holds the queue, a GREEN or AMBER reopens it and requeues the PRs the
-RED held (`@mergifyio requeue`, [a hold](#a-red-dequeue-is-a-hold)), a newly
-declared repair is admitted. Only a status written with a personal token
-fires it (the machines' `gh` login writes the verdicts; a status written
-with a job's `GITHUB_TOKEN` fires nothing — so the [`health`](#health)
-workflows dispatch `pr-gate` explicitly when they end). GitHub cannot filter `status` by context, so every
-OTHER status written with a personal token (`health-run`) shows
-as a **skipped** `pr-gate` run — expected, not a failure. A 15-minute
-`schedule` sweeps the same queue: it heals a `pending` left by an outage and
-a race between a PR's own run and a re-gate. By hand: Actions → pr-gate → Run workflow (input
-`pr` = one PR, empty = the queue), or locally, posting nothing:
+A PR touching `.github/` — this workflow's own PRs included — is never
+queueable: the owner merges it by hand. By hand: Actions → pr-gate → Run
+workflow (input `pr` = one PR, empty = the queue), or locally, posting nothing:
 
 ```bash
 TRUSTED_AUTHORS=<login> bun scripts/pr-gate.ts --dry-run --pr <N>
 ```
-
-Both statuses are entry conditions of [the merge queue](#the-merge-queue)
-(the [structure guard](#g-structure-guard)'s `queue-entry` rule).
-
-**A cancelled twin** (issue #8291). A push and a body edit a moment apart make
-two [`pr-check`](#pr-check) runs on one head, and its concurrency group cancels
-one. Mergify judges a check name by the run in the highest check suite and
-reads `cancelled` as `check-failure`, so the shape matters: a cancelled run in
-the lower suite is ignored (22 of the 80 PRs measured, all landed), one in the
-higher suite refuses the PR however green its twin (PR #8266). Neither the
-check-run id nor `started_at` tells them apart; only the suite does. The cure
-is to re-run that run, which goes back into the same suite:
-
-- `land:ready` does it before it labels, and waits for the check to flip: with
-  the cancelled check standing, the repair-pick rule would turn the label into
-  `land-failed` at once;
-- `housekeeping` does it for every queue PR, on each base push and hourly. It
-  has the owner's credentials; `pr-gate`'s token (`actions: read`) cannot;
-- `pr-gate` keeps `queue:held` on such a PR (`heldPrAction` → `twin`), never
-  requeues or releases it, and says why on the PR, once per head.
-
-A re-run replays its event's payload, so `pr:checks` reads the live PR body from
-the second attempt on (`jobPrBody`): the cancelled half of a push plus a body
-edit would otherwise judge the body from before the edit.
-
-**Known gap:** a twin that appears after the label, on a PR not `queue:held`,
-still reaches the repair-pick rule. Only `.mergify.yml` or `pr-check.yml` can
-close that. [The repair pass](#the-merge-queue) sees a red lane that is not
-red, and `land:ready` heals it.
-
-When a requeue does not take within `REQUEUE_GRACE_MS` for any other reason,
-`pr-gate` removes the label as before and says which `pr-check` jobs are not
-green.
 
 ### owner-merge
 

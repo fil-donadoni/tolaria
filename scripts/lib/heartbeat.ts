@@ -5,12 +5,11 @@
  * machine timer beside the runners (`scripts/runner-units/`, installed by
  * `bun run runner install`) asks every ten minutes whether either clock has
  * gone quiet, and dispatches the workflow itself when it has:
- *
- *  - `afk-dispatch.yml` when its newest run, of ANY event, is older than
- *    `AFK_DISPATCH_STALE_MS` and none is queued or running;
- *  - `health.yml` (`job=gate`) when the base tip has no verdict, no health
- *    run is queued, running or on the pivot, and the newest `health.yml` run
- *    is older than `HEALTH_GATE_STALE_MS`.
+ * `afk-dispatch.yml`, when its newest run, of ANY event, is older than
+ * `AFK_DISPATCH_STALE_MS` and none is queued or running. It dispatches no
+ * health run: Scheduled Health is a GitHub-hosted schedule that holds
+ * nothing (ADR 0191 §3), and the old `health.yml` it used to dispatch ran
+ * the pre-cut pipeline on the owner's machine (issue #12645).
  *
  * Both machines run it: the facts are re-read on every tick, right before the
  * dispatch, and each workflow's concurrency group serialises a double fire —
@@ -26,7 +25,7 @@
  * each draft waits and nothing turns red. It dispatches nothing; a flag makes
  * the tick exit 1 and shows in `runner status`.
  *
- * The decisions are pure (`clockDue`, `healthGateDue`, `queueGateFlags`);
+ * The decisions are pure (`clockDue`, `queueGateFlags`);
  * `tick` reads and acts
  * through injected effects; the last tick is written to `HEARTBEAT_STATE` so
  * `bun run runner status` shows a dead heartbeat.
@@ -50,10 +49,6 @@ export const HEARTBEAT_DEAD_MS = 3 * HEARTBEAT_INTERVAL_MS;
 /** `afk-dispatch.yml`'s cron period: the dispatcher is owed a run when its
  *  newest one is older. */
 export const AFK_DISPATCH_STALE_MS = 30 * 60 * 1000;
-
-/** `health.yml`'s cron period: the gate is owed when the tip has had no
- *  verdict and no run this long. */
-export const HEALTH_GATE_STALE_MS = 2 * 60 * 60 * 1000;
 
 /** A `ready-to-land` PR or queue draft with no `trusted-author` status on its
  *  head this long is stalled: pr-gate's `*\/15` sweep plus slack. */
@@ -92,13 +87,6 @@ export interface RunFact {
     conclusion?: string | null;
     /** The run's page, named in a startup-failure flag. */
     url?: string;
-}
-
-/** A health verdict that settles the tip: GREEN or RED. An INFRA is
- *  re-gated (`--retry-infra`) and an AMBER is a run in flight or dead, so
- *  neither stops the heartbeat. Pure. */
-export function settlesTip(status: string | null | undefined): boolean {
-    return status === "green" || status === "red";
 }
 
 /** What a clock knows about its workflow. */
@@ -145,34 +133,6 @@ export function clockDue(
     return age >= staleMs
         ? { fire: true, reason: `last run ${ago(age)} — stale` }
         : { fire: false, reason: `last run ${ago(age)}` };
-}
-
-/** What the health clock knows beyond its workflow's runs. */
-export interface HealthFacts extends WorkflowClock {
-    /** The base tip's short sha, for the reason line. */
-    tip: string;
-    /** The base tip carries a settling verdict (`settlesTip`). */
-    tipHasVerdict: boolean;
-    /** A health run holds the pivot (any machine). */
-    pivotInFlight: boolean;
-}
-
-/** The health gate's rule, pure: the tip has no verdict, nothing is in
- *  flight, and the workflow's clock is stale. */
-export function healthGateDue(
-    facts: HealthFacts,
-    now: number,
-    staleMs: number = HEALTH_GATE_STALE_MS
-): ClockDecision {
-    if (facts.tipHasVerdict)
-        return { fire: false, reason: `tip ${facts.tip} has a verdict` };
-    if (facts.pivotInFlight)
-        return { fire: false, reason: "a health run holds the pivot" };
-    const clock = clockDue(facts, now, staleMs);
-    return {
-        fire: clock.fire,
-        reason: `tip ${facts.tip} has no verdict; ${clock.reason}`,
-    };
 }
 
 /** A workflow's newest runs, for the startup-failure check. */
@@ -274,7 +234,6 @@ export interface HeartbeatState {
     at: string;
     host: string;
     afkDispatch: ClockOutcome;
-    health: ClockOutcome;
     /** Absent in a state file written before issue #9065. */
     queueGate?: QueueGateOutcome;
     /** Absent in a state file written before issue #9227. */
@@ -286,7 +245,6 @@ export interface HeartbeatState {
 /** The effects a tick needs — `scripts/heartbeat.ts` wires them to `gh`. */
 export interface HeartbeatDeps {
     afkDispatchClock(): WorkflowClock;
-    healthFacts(): HealthFacts;
     queueGateFacts(): QueueGateFacts;
     /** Probe the backend (restarting a wedged one) and read the sizes. */
     convexTick(): ConvexOutcome;
@@ -295,7 +253,6 @@ export interface HeartbeatDeps {
     /** Publish a sampled report to the verdict store. */
     publishHostLoad?(report: HostLoadReport): void;
     dispatchAfk(): void;
-    dispatchHealthGate(): void;
     now(): number;
     host: string;
     dryRun?: boolean;
@@ -384,7 +341,7 @@ function convexLines(c: ConvexOutcome | undefined): string[] {
         : [head];
 }
 
-/** One heartbeat: read both clocks, dispatch the stale ones. Total. */
+/** One heartbeat: read the dispatcher's clock, dispatch it when stale. Total. */
 export function tick(deps: HeartbeatDeps): HeartbeatState {
     const dryRun = deps.dryRun ?? false;
     return {
@@ -398,11 +355,6 @@ export function tick(deps: HeartbeatDeps): HeartbeatState {
                     AFK_DISPATCH_STALE_MS
                 ),
             deps.dispatchAfk,
-            dryRun
-        ),
-        health: settle(
-            () => healthGateDue(deps.healthFacts(), deps.now()),
-            deps.dispatchHealthGate,
             dryRun
         ),
         queueGate: readQueueGate(deps),
@@ -448,7 +400,6 @@ export function heartbeatLines(text: string | null, now: number): string[] {
     return [
         `  heartbeat        last fire ${Number.isFinite(age) ? ago(age) : s.at}${dead ? " — DEAD (the fallback clock is stopped)" : ""}`,
         `    afk-dispatch   ${outcomeLine(s.afkDispatch)}`,
-        `    health gate    ${outcomeLine(s.health)}`,
         ...queueGateLines(s.queueGate),
         ...convexLines(s.convex),
         ...hostLoadLines(s.hostLoad),
