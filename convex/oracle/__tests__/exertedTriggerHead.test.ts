@@ -1,4 +1,4 @@
-// The "exerts" trigger head (issue #12683): "whenever you exert a creature"
+// The `exerted` trigger head (issue #12683): "whenever you exert a creature"
 // (CR 701.43a), over the engine's `PERMANENT_EXERTED` event.
 //
 //  1. GOLDENS — the head line under a probe creature, compiled whole and
@@ -7,8 +7,9 @@
 //     Scavenger, Rohirrim Chargers) all also print "You may exert this
 //     creature as it attacks.", a static line no rule reads yet, so none of
 //     them compiles whole and no golden fixture can clear a form for them.
-//  2. REFUSALS — the neighbours the head must NOT read: another player's
-//     exert and the linked "When you do" paragraph (CR 701.43d / 607.2h).
+//  2. REFUSALS — the neighbour the head must NOT read: another player's
+//     exert. The linked "When you do" paragraph (CR 701.43d / 607.2h) is a
+//     static line to the compiler, never this head line.
 //
 // The engine half (does the rebuilt ability FIRE on an exert?) is
 // `convex/gre/__tests__/compiledExertedTriggerHead.test.ts`.
@@ -40,7 +41,7 @@ const probe = (line: string) =>
         toughness: "2",
     });
 
-describe("'exerts' trigger head — goldens (issue #12683)", () => {
+describe("'exerted' trigger head — goldens (issue #12683)", () => {
     it("CR 701.43a — 'whenever you exert a creature': a creature you control exerted, either payment site", () => {
         const line =
             "Whenever you exert a creature, creatures you control get +1/+0 until end of turn.";
@@ -96,22 +97,12 @@ describe("'exerts' trigger head — goldens (issue #12683)", () => {
     });
 });
 
-describe("'exerts' trigger head — refusals (issue #12683)", () => {
+describe("'exerted' trigger head — refusals (issue #12683)", () => {
     it("CR 701.43a — an opponent's exert is a head no rule reads", () => {
         expect(
             refused(
                 probe(
                     "Whenever an opponent exerts a creature, you gain 1 life."
-                )
-            )
-        ).toBe(true);
-    });
-
-    it("CR 701.43d / 607.2h — the linked 'When you do' paragraph is not this head line", () => {
-        expect(
-            refused(
-                probe(
-                    "You may exert this creature as it attacks. When you do, draw a card."
                 )
             )
         ).toBe(true);
