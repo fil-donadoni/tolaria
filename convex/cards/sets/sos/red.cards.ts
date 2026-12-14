@@ -4,6 +4,7 @@
 // cost (CR 202.2): lands and colourless artifacts (no coloured cost) live in
 // colorless.ts.
 import { defineCard } from "../../types";
+import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Impractical Joke — {R} Sorcery (SOS). "Damage can't be prevented this turn.
 // Impractical Joke deals 3 damage to up to one target creature or
@@ -48,5 +49,71 @@ export const impracticalJoke = defineCard(() => ({
     effects: [
         { op: "suppressDamagePrevention" },
         { op: "dealDamage", amount: 3, to: { target: 0 } },
+    ],
+}));
+
+// Tablet of Discovery — {2}{R} Artifact (SOS). "When this artifact enters, mill
+// a card. You may play that card this turn. (To mill a card, put the top card
+// of your library into your graveyard.)\n{T}: Add {R}.\n{T}: Add {R}{R}. Spend
+// this mana only to cast instant and sorcery spells."
+//
+// CR 701.17a — the trigger's `mill` Op publishes the milled card as a picks
+// binding (`bindAll`); `grantCastFromGraveyard` then names exactly that card
+// (never the whole graveyard). CR 116.2a / 305.1 — the Oracle says "PLAY", so
+// `includesLand: true` lets a milled land be played from the graveyard under
+// the ordinary land drop and timing (issue #12577); a nonland is cast as
+// usual. The grant lasts this turn (`window: "this-turn"`, CR 611.2a).
+// CR 106.6 — the second mana ability's rider is `manaRestriction:
+// "instant-or-sorcery-spell"` (the shape Great Hall of the Biblioplex uses).
+// compiler-gap: When this artifact enters, mill a card. You may play that card this turn. (#8496)
+// hand-tail: {T}: Add {R}{R}. Spend this mana only to cast instant and sorcery spells. (#11571)
+export const tabletOfDiscovery = defineCard(() => ({
+    id: "13059664-a940-4a66-8100-0c90b884bab4",
+    name: "Tablet of Discovery",
+    rarity: "uncommon",
+    oracleText:
+        "When this artifact enters, mill a card. You may play that card this turn. (To mill a card, put the top card of your library into your graveyard.)\n{T}: Add {R}.\n{T}: Add {R}{R}. Spend this mana only to cast instant and sorcery spells.",
+    manaCost: { X: 2, R: 1 },
+    types: ["Artifact"],
+    triggeredAbilities: [
+        enteredTrigger({
+            id: "tablet-of-discovery-etb",
+            oracleText:
+                "When this artifact enters, mill a card. You may play that card this turn.",
+            scope: "self",
+            effects: [
+                {
+                    op: "mill",
+                    player: "controller",
+                    count: 1,
+                    bindAll: "$milled",
+                },
+                {
+                    op: "grantCastFromGraveyard",
+                    card: { ref: "$milled" },
+                    player: "controller",
+                    window: "this-turn",
+                    includesLand: true,
+                },
+            ],
+        }),
+    ],
+    activatedAbilities: [
+        {
+            id: "tablet-of-discovery-mana",
+            oracleText: "{T}: Add {R}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { R: 1 },
+        },
+        {
+            id: "tablet-of-discovery-mana-2",
+            oracleText:
+                "{T}: Add {R}{R}. Spend this mana only to cast instant and sorcery spells.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { R: 2 },
+            manaRestriction: "instant-or-sorcery-spell",
+        },
     ],
 }));
