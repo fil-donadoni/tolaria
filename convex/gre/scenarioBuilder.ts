@@ -144,6 +144,8 @@ import {
     type ScenarioCastModeFlag,
     type ScenarioCostSnapshot,
     type ScenarioCostTapped,
+    type ScenarioSourceLki,
+    type ScenarioDepartedSource,
     type ScenarioExiledCardRef,
     KEYWORD_TRIGGER_SUBJECT_ZONE,
     SCENARIO_CAST_MODE_FLAGS,
@@ -3352,21 +3354,18 @@ function seedDeclaredStack(
     };
 
     /** CR 603.10a / 608.2h — the departed CARD a leaves-the-battlefield
-     *  trigger is sourced from, in a graveyard or in exile. A face-down exiled
-     *  card has no name to be found by (CR 406.3), so it is refused rather
-     *  than matched on what it hides. */
+     *  trigger, or an ability or trigger whose source left after it went on
+     *  the stack, is sourced from, in a graveyard or in exile. A face-down
+     *  exiled card has no name to be found by (CR 406.3), so it is refused
+     *  rather than matched on what it hides. */
     const departedSource = (
         entry: ScenarioStackItem,
-        source: {
-            zone: "graveyard" | "exile";
-            seat: "me" | "opp";
-            nth?: number;
-        },
+        source: ScenarioDepartedSource,
         index: number
     ): CardInstanceState => {
         if (entry.sourceSeat !== undefined || entry.sourceNth !== undefined) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "trigger" naming its source both in ${source.zone} and by sourceSeat / sourceNth.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" naming its source both in ${source.zone} and by sourceSeat / sourceNth.`
             );
         }
         const seat = seatPlayer(source.seat);
@@ -3378,10 +3377,26 @@ function seedDeclaredStack(
         );
         if (isFaceDownExile(card)) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a trigger sourced from a FACE-DOWN exiled card (CR 406.3), which has no name the spec can source it by.`
+                `buildStateFromScenario: stack index ${index} is a ${entry.kind} sourced from a FACE-DOWN exiled card (CR 406.3), which has no name the spec can source it by.`
             );
         }
         return card;
+    };
+
+    /** CR 608.2h — what a departed-source entry's item is cloned or spread
+     *  from: the permanent as it last existed (`departedSourceImage`) when the
+     *  entry declares last known information — the source left after the
+     *  object went on the stack — else the card itself (a sacrifice paid as
+     *  the cost, a dies trigger). */
+    const departedCloneSource = (
+        entry: ScenarioStackItem,
+        source: ScenarioDepartedSource,
+        index: number
+    ): CardInstanceState => {
+        const card = departedSource(entry, source, index);
+        return entry.sourceLki
+            ? departedSourceImage(card, entry.sourceLki)
+            : card;
     };
 
     const base = state.stack.length;
@@ -3428,6 +3443,16 @@ function seedDeclaredStack(
             (target) => resolveTarget(target, index)
         );
 
+        // CR 608.2h — last known information is a DEPARTED source's; on any
+        // other entry the rebuild would stamp a snapshot of nothing.
+        if (
+            entry.sourceLki !== undefined &&
+            (entry.source === undefined || entry.source.zone === "stack")
+        ) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} declares sourceLki without a departed source in a graveyard or in exile.`
+            );
+        }
         // CR 602.2b — only an activation taps a permanent to pay its cost.
         if (entry.kind !== "ability" && entry.costTapped !== undefined) {
             throw new Error(
@@ -3441,13 +3466,23 @@ function seedDeclaredStack(
                     `buildStateFromScenario: stack index ${index} is an "ability" with no abilityId.`
                 );
             }
-            const sourceSeat = seatPlayer(entry.sourceSeat ?? entry.controller);
-            const source = pick(
-                sourceSeat.battlefield,
-                entry.name,
-                entry.sourceNth ?? 0,
-                `the source of stack index ${index}`
-            );
+            if (entry.source?.zone === "stack") {
+                throw new Error(
+                    `buildStateFromScenario: stack index ${index} is an "ability" sourced from the stack — only a cast trigger functions from there (CR 702.85a).`
+                );
+            }
+            // CR 608.2h — a departed source is the card in its new zone, or
+            // the permanent it last was (`departedCloneSource`).
+            const source =
+                entry.source !== undefined
+                    ? departedCloneSource(entry, entry.source, index)
+                    : pick(
+                          seatPlayer(entry.sourceSeat ?? entry.controller)
+                              .battlefield,
+                          entry.name,
+                          entry.sourceNth ?? 0,
+                          `the source of stack index ${index}`
+                      );
             // The engine's own commit primitive, never a hand-built item: it is
             // what makes the item a CLONE of the source that keeps its `id`
             // (CR 113.7a), and a literal here would drift from it silently.
@@ -3496,6 +3531,8 @@ function seedDeclaredStack(
                         : {}),
                 };
             }
+            // CR 608.2h — the departed source's last known information.
+            if (entry.sourceLki) stampSourceLki(item, source, entry.sourceLki);
             state.stack.push(item);
             return;
         }
@@ -3545,7 +3582,7 @@ function seedDeclaredStack(
             // lowered (`countersAtLeave`, CR 608.2h), so the item does too.
             const source =
                 entry.source !== undefined
-                    ? departedSource(entry, entry.source, index)
+                    ? departedCloneSource(entry, entry.source, index)
                     : pick(
                           seatPlayer(entry.sourceSeat ?? entry.controller)
                               .battlefield,
@@ -3595,6 +3632,14 @@ function seedDeclaredStack(
                     : {}),
                 ...announced,
             });
+            // CR 608.2h — the departed source's last known information.
+            if (entry.sourceLki) {
+                stampSourceLki(
+                    state.stack[state.stack.length - 1],
+                    source,
+                    entry.sourceLki
+                );
+            }
             return;
         }
 
@@ -6264,6 +6309,112 @@ function departedTriggerSource(
     return undefined;
 }
 
+/** CR 603.10a — the facts the departure funnel (`removePermanentTo`) stamps
+ *  on the card in its NEW zone, which the permanent it was never had. */
+const DEPARTURE_STAMP_KEYS = [
+    "putIntoGraveyardThisTurn",
+    "countersAtLeave",
+    "keywordsAtLeave",
+    "abilitiesAtLeave",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/**
+ * CR 608.2h — the source of a stack object AS IT LAST EXISTED ON THE
+ * BATTLEFIELD, derived from the card it now is in a graveyard or in exile:
+ * the shape `removePermanentTo` stamps as `StackItem.sourceLki`. The card in
+ * its new zone keeps the permanent's characteristics and history, so the
+ * snapshot starts from it; what the departure took away comes back from the
+ * two places that keep it — the counters it left with (`countersAtLeave`,
+ * CR 122.2) and the battlefield facts the spec declares (`lki`: tapped,
+ * damage, summoning sickness, CR 302.6 / 120.3). The departure's own stamps
+ * go.
+ *
+ * Shared by both ends: the rebuild derives the snapshot from the REBUILT card,
+ * and `lowerStack` derives it from the LIVE card and compares the result with
+ * the live snapshot key by key, refusing every key the two differ on — so
+ * whatever this derivation cannot reproduce (a level, an attachment, a combat
+ * flag the departure cleared) is a named refusal, never a silent loss.
+ */
+export function departedSourceImage(
+    card: CardInstanceState,
+    lki: ScenarioSourceLki
+): CardInstanceState {
+    const image: CardInstanceState = { ...card, zone: "battlefield" };
+    for (let i = 0; i < DEPARTURE_STAMP_KEYS.length; i++) {
+        delete image[DEPARTURE_STAMP_KEYS[i]];
+    }
+    delete image.counters;
+    delete image.damageMarked;
+    delete image.isSummoningSick;
+    image.isTapped = lki.tapped === true;
+    if (lki.damageMarked) image.damageMarked = lki.damageMarked;
+    if (lki.summoningSick) image.isSummoningSick = true;
+    const counters = card.countersAtLeave;
+    if (counters && Object.keys(counters).length > 0) {
+        image.counters = { ...counters };
+    }
+    return image;
+}
+
+/** CR 608.2h — the battlefield facts of a live `sourceLki` the spec declares
+ *  (`ScenarioSourceLki`), and its effective power. Only present facts: an
+ *  untapped, undamaged, non-sick source declares nothing but its power. */
+function sourceLkiFacts(item: StackItem): ScenarioSourceLki {
+    const lki = item.sourceLki!;
+    return {
+        ...(item.sourceLkiPower !== undefined
+            ? { power: item.sourceLkiPower }
+            : {}),
+        ...(lki.isTapped ? { tapped: true } : {}),
+        ...(lki.damageMarked ? { damageMarked: lki.damageMarked } : {}),
+        ...(lki.isSummoningSick ? { summoningSick: true } : {}),
+    };
+}
+
+/** CR 608.2h — stamp a rebuilt stack object with its departed source's last
+ *  known information, the way `removePermanentTo` does: a copy of the
+ *  permanent's record with its own counter map, and the effective power. */
+function stampSourceLki(
+    item: StackItem,
+    image: CardInstanceState,
+    lki: ScenarioSourceLki
+): void {
+    item.sourceLki = structuredClone(image);
+    if (lki.power !== undefined) item.sourceLkiPower = lki.power;
+}
+
+/** One `sourceLki` value as the comparison reads it: an absent, `false`, zero
+ *  or empty value is the engine's own "none" (`{ ...creature }` copies a
+ *  cleared key as `undefined`, a counter map can be left empty). */
+function lkiComparable(value: unknown): string | undefined {
+    if (value === undefined || value === null || value === false) {
+        return undefined;
+    }
+    if (value === 0) return undefined;
+    if (typeof value === "object" && Object.keys(value).length === 0) {
+        return undefined;
+    }
+    return JSON.stringify(value);
+}
+
+/**
+ * CR 608.2h — the clone keys a stack object's item and its source's last known
+ * information legitimately disagree on, excluded from the drift comparison
+ * once the item carries `sourceLki`. The item was cloned or spread from the
+ * permanent when it went on the stack; the snapshot is the same permanent when
+ * it LEFT, and whatever happened in between (the damage that killed it, a
+ * counter added in response) lives in the snapshot. The rebuild clones the item
+ * from the snapshot, so it is that much AHEAD of the live item, and nothing can
+ * ask the difference: every reader of the source's counters answers from
+ * `sourceLki` first (`counterRecordOf`), and nothing reads a stack item's own
+ * damage record.
+ */
+const LKI_SUPERSEDED_CLONE_KEYS = new Set<string>([
+    "counters",
+    "damageMarked",
+    "damagedBySources",
+]);
+
 /**
  * CR 405.1 / 601.2 / 602.2a (issue #3513, PRD #3397) — lower the objects in
  * flight onto `spec.stack`, reporting what the spec cannot carry.
@@ -6425,11 +6576,27 @@ function lowerStack(
         // agree. Only a public zone where the card can be named: a hidden
         // zone, a face-down exiled card (CR 406.3), a token that has ceased
         // to exist (CR 111.7) are refused below.
+        //
+        // CR 608.2h — an activated ability, or a trigger put on the stack
+        // while its source was still there, whose source then LEFT (a
+        // sacrifice in response, a removal, a sacrifice cost): the card in its
+        // new zone names it the same way, and the item carries the source's
+        // last known information (`sourceLki`), which the entry lowers as the
+        // facts the card no longer keeps and the drift comparison below
+        // checks against the snapshot derived from the card. Without one (a
+        // sacrifice paid as the cost, a dies trigger) the item was cloned or
+        // spread from the card itself.
         const departed =
-            isTrigger && !source && stackSourceIndex === -1
+            isClone && !source && stackSourceIndex === -1
                 ? departedTriggerSource(state, sourceId, name, seatOf)
                 : undefined;
-        const cloneOf = source ?? departed?.card;
+        const departedLki =
+            departed && item.sourceLki ? sourceLkiFacts(item) : undefined;
+        const departedImage =
+            departed && departedLki
+                ? departedSourceImage(departed.card, departedLki)
+                : undefined;
+        const cloneOf = source ?? departedImage ?? departed?.card;
         // CR 118.8 / 608.2h — the cost snapshot an ability's or a trigger's
         // ITEM holds, which its resolution reads there: the one an activation
         // paid ("Sacrifice an artifact: …", CR 602.2b), or the one the item
@@ -6454,6 +6621,13 @@ function lowerStack(
                   (!isClone && STACK_SPELL_ALLOWLIST.has(k)) ||
                   (isClone && STACK_ABILITY_CLONE_KEYS.has(k)) ||
                   (isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) ||
+                  // CR 608.2h — the departed source's last known
+                  // information: lowered as `sourceLki` below when the card
+                  // can be named, else refused once, by the cause (the
+                  // source the spec cannot place), never again as residue.
+                  (isClone &&
+                      !source &&
+                      (k === "sourceLki" || k === "sourceLkiPower")) ||
                   (selfCastExpected !== undefined &&
                       selfCastExpected[k] !== undefined);
         const keyList = Object.keys(item)
@@ -6604,10 +6778,8 @@ function lowerStack(
                     label,
                     isTrigger
                         ? "trigger-source-not-on-battlefield"
-                        : "source-left-battlefield",
-                    isTrigger
-                        ? `its source is ${triggerSourceZone(state, sourceId)}, not on the battlefield, on the stack or a face-up card in a graveyard or in exile (CR 603.10a) — the spec describes a trigger by a source it can place`
-                        : "its source permanent is no longer on the battlefield (CR 608.2h) — the spec describes an ability by its source, and there is none to name"
+                        : "ability-source-not-on-battlefield",
+                    `its source is ${triggerSourceZone(state, sourceId)}, not on the battlefield${isTrigger ? ", on the stack" : ""} or a face-up card in a graveyard or in exile (CR 603.10a / 608.2h) — the spec describes ${isTrigger ? "a trigger" : "an ability"} by a source it can place`
                 );
             } else {
                 // A departed source is compared the same way: the card in its
@@ -6649,6 +6821,10 @@ function lowerStack(
                                     k
                                 )
                             ) &&
+                            !(
+                                departedLki !== undefined &&
+                                LKI_SUPERSEDED_CLONE_KEYS.has(k)
+                            ) &&
                             JSON.stringify(
                                 (item as Record<string, unknown>)[k]
                             ) !==
@@ -6670,6 +6846,41 @@ function lowerStack(
                         `snapshot:${key}`,
                         `its CR 608.2h snapshot has drifted from the source ${source ? "permanent" : `card in ${departed!.ref.zone}`} on "${key}" — the spec has one entry for the ${source ? "permanent" : "card"}, not two`
                     );
+                }
+                // CR 608.2h — the last known information the rebuild derives
+                // from the card (`departedSourceImage`) must BE the live one,
+                // key by key: a fact the departure took and the spec does not
+                // declare (a class level, a combat flag, an attachment) is
+                // refused by name rather than rebuilt without it.
+                if (departedImage) {
+                    const lki = item.sourceLki as unknown as Record<
+                        string,
+                        unknown
+                    >;
+                    const derived = departedImage as unknown as Record<
+                        string,
+                        unknown
+                    >;
+                    const lkiKeys = [
+                        ...new Set(
+                            Object.keys(lki).concat(Object.keys(derived))
+                        ),
+                    ]
+                        .filter(
+                            (k) =>
+                                !STACK_CLONE_DIVERGENCE_IGNORED.has(k) &&
+                                lkiComparable(lki[k]) !==
+                                    lkiComparable(derived[k])
+                        )
+                        .sort();
+                    for (let i = 0; i < lkiKeys.length; i++) {
+                        refuse(
+                            index,
+                            label,
+                            `sourceLki:${lkiKeys[i]}`,
+                            `its source's last known information differs on "${lkiKeys[i]}" from what the card in ${departed!.ref.zone} and the declared facts rebuild (CR 608.2h)`
+                        );
+                    }
                 }
             }
         }
@@ -6853,8 +7064,13 @@ function lowerStack(
                 : {}),
             ...(departed
                 ? {
-                      abilityId: item.triggeredAbilityId,
+                      abilityId: isAbility
+                          ? item.abilityId
+                          : item.triggeredAbilityId,
                       source: departed.ref,
+                      ...(departedLki !== undefined
+                          ? { sourceLki: departedLki }
+                          : {}),
                   }
                 : {}),
             ...(isClone && source && sourceBattlefield && sourceSeat

@@ -962,6 +962,27 @@ export const scenarioResolutionCheckpointValidator = v.object({
  * the item is its `keyword` plus the SUBJECT card the keyword acts on, and the
  * rebuild stamps the engine's marker with the rebuilt subject's instance id.
  */
+/** CR 608.2h — the last known information of a stack object's DEPARTED
+ *  source (`StackItem.sourceLki` / `sourceLkiPower`): the permanent as it last
+ *  existed on the battlefield, which the object's resolution reads in place of
+ *  the card it now is. The card itself is the entry's `source`, and the rebuild
+ *  derives the snapshot from it (`departedSourceImage`): its characteristics
+ *  and history are the card's, its counters the ones it left with
+ *  (`countersAtLeave`). These are the facts the card in its new zone does not
+ *  keep. */
+export const scenarioSourceLkiValidator = v.object({
+    /** CR 608.2h / 613.4 — its EFFECTIVE power, layer-folded at departure
+     *  (`StackItem.sourceLkiPower`): "damage equal to its power". Absent for a
+     *  source that was not a creature. */
+    power: v.optional(v.number()),
+    /** CR 302.6 / 120.3 / 110.5 — whether it was tapped, the damage marked on
+     *  it, whether it was summoning sick. Absent means untapped, undamaged,
+     *  not sick. */
+    tapped: v.optional(v.boolean()),
+    damageMarked: v.optional(v.number()),
+    summoningSick: v.optional(v.boolean()),
+});
+
 export const scenarioStackItemValidator = v.object({
     kind: v.union(
         v.literal("spell"),
@@ -1002,12 +1023,15 @@ export const scenarioStackItemValidator = v.object({
     source: v.optional(
         v.union(
             v.object({ zone: v.literal("stack"), index: v.number() }),
-            /** CR 603.10a / 608.2h — a DEPARTED source: a leaves-the-
-             *  battlefield trigger ("when this dies", modular, persist) whose
-             *  source is now the card in a graveyard or in exile, named by
-             *  its seat and `nth` among the same-named cards there (`name` is
-             *  the card's). Never a hidden zone, never a face-down exiled
-             *  card (CR 406.3): the spec has no name to give either. */
+            /** `kind: "trigger"` or `"ability"` — CR 603.10a / 608.2h, a
+             *  DEPARTED source: a leaves-the-battlefield trigger ("when this
+             *  dies", modular, persist), or an ability or trigger still on the
+             *  stack after its source was sacrificed, destroyed or exiled,
+             *  whose source is now the card in a graveyard or in exile, named
+             *  by its seat and `nth` among the same-named cards there (`name`
+             *  is the card's). Never a hidden zone, never a face-down exiled
+             *  card (CR 406.3), never a token that ceased to exist
+             *  (CR 111.7): the spec has no name to give any of them. */
             v.object({
                 zone: v.union(v.literal("graveyard"), v.literal("exile")),
                 seat: v.union(v.literal("me"), v.literal("opp")),
@@ -1015,6 +1039,11 @@ export const scenarioStackItemValidator = v.object({
             })
         )
     ),
+    /** With a departed `source` only — CR 608.2h, the source's LAST KNOWN
+     *  INFORMATION as it last existed on the battlefield
+     *  (`StackItem.sourceLki`), present exactly when the source left AFTER the
+     *  object was put on the stack. See `scenarioSourceLkiValidator`. */
+    sourceLki: v.optional(scenarioSourceLkiValidator),
     /** REQUIRED for `kind: "ability"` and for `kind: "trigger"`, and rejected
      *  for a `spell` — the ability's id on the source's definition
      *  (`StackItem.abilityId` / `StackItem.triggeredAbilityId`). */
@@ -1999,10 +2028,28 @@ export const KEYWORD_TRIGGER_SUBJECT_ZONE: Record<
 
 /** A `trigger` entry's source when it is not a battlefield permanent: its
  *  spell on the stack (CR 702.85a), or the departed card in a graveyard or in
- *  exile (CR 603.10a). See `scenarioStackItemValidator.source`. */
+ *  exile (CR 603.10a) — the one form an `ability` entry may carry too. See
+ *  `scenarioStackItemValidator.source`. */
 export type ScenarioTriggerSource =
     | { zone: "stack"; index: number }
-    | { zone: "graveyard" | "exile"; seat: "me" | "opp"; nth?: number };
+    | ScenarioDepartedSource;
+
+/** CR 603.10a / 608.2h — a departed source, the card in a graveyard or in
+ *  exile. */
+export type ScenarioDepartedSource = {
+    zone: "graveyard" | "exile";
+    seat: "me" | "opp";
+    nth?: number;
+};
+
+/** CR 608.2h — a departed source's last known information. See
+ *  `scenarioSourceLkiValidator`. */
+export type ScenarioSourceLki = {
+    power?: number;
+    tapped?: boolean;
+    damageMarked?: number;
+    summoningSick?: boolean;
+};
 
 /** CR 405.1 (issue #3513, #3516) — one object on the declared stack. See
  *  `scenarioStackItemValidator` for the shape's rationale. */
@@ -2014,6 +2061,7 @@ export type ScenarioStackItem = {
     subject?: ScenarioObjectRef;
     sourceSeat?: "me" | "opp";
     source?: ScenarioTriggerSource;
+    sourceLki?: ScenarioSourceLki;
     abilityId?: string;
     event?: ScenarioTriggerEvent;
     targets?: ScenarioStackTarget[];
@@ -3547,6 +3595,29 @@ function normalizeTriggerSource(
     return { zone: raw.zone, seat, ...(nth !== undefined ? { nth } : {}) };
 }
 
+/** CR 608.2h — a departed source's stored last known information, or
+ *  `undefined` when a present field has the wrong type (the row is then
+ *  dropped: a snapshot rebuilt without it resolves on other values). */
+function normalizeSourceLki(raw: unknown): ScenarioSourceLki | undefined {
+    if (!isRecord(raw)) return undefined;
+    const lki: ScenarioSourceLki = {};
+    const numbers = ["power", "damageMarked"] as const;
+    for (const key of numbers) {
+        if (raw[key] === undefined) continue;
+        const n = pickNumber(raw[key]);
+        if (n === undefined) return undefined;
+        lki[key] = n;
+    }
+    const flags = ["tapped", "summoningSick"] as const;
+    for (const key of flags) {
+        if (raw[key] === undefined) continue;
+        const flag = pickBoolean(raw[key]);
+        if (flag === undefined) return undefined;
+        lki[key] = flag;
+    }
+    return lki;
+}
+
 /**
  * CR 601.2c (issue #3513) — one announced target of a declared stack object,
  * read off a raw stored row. `undefined` means "not a target this vocabulary
@@ -3722,18 +3793,31 @@ function normalizeStackItem(
         if (resolution === undefined) return undefined;
     }
     // CR 702.85a / 405.1 — a trigger sourced from a spell on the stack names
-    // it by an index BELOW its own; CR 603.10a — one whose source departed
-    // names the card in a graveyard or in exile. The builder throws on any
-    // other shape, and on a permanent pin beside either, so the row is
-    // dropped here instead.
+    // it by an index BELOW its own; CR 603.10a — a trigger or an ability whose
+    // source departed names the card in a graveyard or in exile. The builder
+    // throws on any other shape, and on a permanent pin beside either, so the
+    // row is dropped here instead.
     let source: ScenarioTriggerSource | undefined;
     if (raw.source !== undefined) {
         source = normalizeTriggerSource(raw.source, index);
         if (
             source === undefined ||
-            kind !== "trigger" ||
+            (kind !== "trigger" &&
+                (kind !== "ability" || source.zone === "stack")) ||
             raw.sourceSeat !== undefined ||
             raw.sourceNth !== undefined
+        ) {
+            return undefined;
+        }
+    }
+    // CR 608.2h — last known information belongs to a DEPARTED source only.
+    let sourceLki: ScenarioSourceLki | undefined;
+    if (raw.sourceLki !== undefined) {
+        sourceLki = normalizeSourceLki(raw.sourceLki);
+        if (
+            sourceLki === undefined ||
+            source === undefined ||
+            source.zone === "stack"
         ) {
             return undefined;
         }
@@ -3742,6 +3826,7 @@ function normalizeStackItem(
     set(item, "abilityId", abilityId);
     set(item, "event", event);
     set(item, "source", source);
+    set(item, "sourceLki", sourceLki);
     set(item, "sourceSeat", pickSeat(raw.sourceSeat));
     set(item, "sourceNth", pickNumber(raw.sourceNth));
     set(item, "targets", targets);
