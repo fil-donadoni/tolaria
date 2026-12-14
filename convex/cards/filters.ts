@@ -203,6 +203,10 @@ export interface PermanentFilter {
     /** Inclusive lower bound on effective toughness. Matches only if
      *  `card.toughness !== undefined` and `card.toughness >= toughnessAtLeast`. */
     toughnessAtLeast?: number;
+    /** Inclusive UPPER bound on effective toughness (CR 208.1) — with
+     *  `toughnessAtLeast`, an exact toughness ("a 1/1 creature"). Mirror of
+     *  `powerAtMost`, FAIL-CLOSED on a missing toughness the same way. */
+    toughnessAtMost?: number;
     /** Controller relation between the permanent and the trigger's source
      *  (resolved via `FilterMatchContext`). "self" — the permanent IS the
      *  source; "you" — same controller as the source; "opponents" — different
@@ -606,6 +610,10 @@ export function matchesPermanentFilter(
     if (filter.toughnessAtLeast !== undefined) {
         if (card.toughness === undefined) return false;
         if (card.toughness < filter.toughnessAtLeast) return false;
+    }
+    if (filter.toughnessAtMost !== undefined) {
+        if (card.toughness === undefined) return false;
+        if (card.toughness > filter.toughnessAtMost) return false;
     }
     if (
         filter.controllerRelation !== undefined &&

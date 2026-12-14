@@ -67,6 +67,17 @@ export interface EnteredTriggerArgs {
      *  narrowing describes only the OTHER permanents. Every other entrant is
      *  still gated by `scope` and `filter`. */
     orSelf?: boolean;
+    /** CR 305.1 — "whenever you PLAY a land": only a land played as the
+     *  special action (`PermanentEnteredEvent.wasPlayed`), never one an
+     *  effect puts onto the battlefield (a fetched or reanimated land). */
+    played?: boolean;
+    /** CR 400.3 — "enters FROM YOUR GRAVEYARD": the entrant moved straight
+     *  out of a graveyard, and that graveyard is the ability controller's —
+     *  a card goes only to its owner's graveyard, so the entrant is owned by
+     *  that player. A permanent spell cast from a graveyard does not count:
+     *  it moved to the stack first (CR 601.2a) and enters from there
+     *  (CR 608.3a), though its event carries `enteredFromGraveyard` too. */
+    fromGraveyard?: "yours";
     /** CR 603.3d (issue #1193) — announcement-time target requirement for a
      *  TARGETED ETB trigger (Fury's "deals 4 damage divided among target
      *  creatures/planeswalkers", Subtlety's "target creature or planeswalker
@@ -168,6 +179,28 @@ export interface EnteredTriggerArgs {
     aiEffects?: EffectOp[];
 }
 
+/**
+ * CR 400.3 — whether the entrant came out of the graveyard of `self`'s
+ * controller: straight out of a graveyard (not cast from one, CR 601.2a), and
+ * owned by that player. The source's own entry reads its owner off `self`;
+ * another permanent's off the battlefield view, failing closed when absent.
+ */
+function enteredFromYourGraveyard(
+    event: PermanentEnteredEvent,
+    self: PermanentView,
+    state: TriggerStateView | undefined
+): boolean {
+    if (event.enteredFromGraveyard !== true || event.wasCast === true)
+        return false;
+    const ownerId =
+        event.instanceId === self.id
+            ? self.ownerId
+            : state?.players
+                  .flatMap((p) => p.battlefield)
+                  .find((p) => p.id === event.instanceId)?.ownerId;
+    return ownerId === self.controllerId;
+}
+
 /** Whether a JSON-shaped node mentions the `$source` binding anywhere. */
 function mentionsSource(node: unknown): boolean {
     if (node === "$source") return true;
@@ -255,6 +288,12 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
                 controllerId: event.controllerId,
             };
             if (!matchesPermanentScope(args.scope, identity, self))
+                return false;
+            if (args.played === true && event.wasPlayed !== true) return false;
+            if (
+                args.fromGraveyard === "yours" &&
+                !enteredFromYourGraveyard(event, self, state)
+            )
                 return false;
             const ownEntry =
                 args.orSelf === true && event.instanceId === self.id;
