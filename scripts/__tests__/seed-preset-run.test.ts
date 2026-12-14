@@ -13,7 +13,9 @@
 
 import { describe, expect, it } from "vitest";
 import { dirname, join } from "node:path";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import {
     DEPLOY_KEY_ENV_VARS,
     parsePresetSeedDigest,
@@ -194,6 +196,63 @@ describe("the hosting build does only what a deploy needs (issue #12432, ADR 019
         );
         expect(workflow).toMatch(/schedule:/);
         expect(workflow).toContain("bun run prints:sync:deploy");
+    });
+
+    // Runs the workflow step's own `run:` block with the sync swapped for
+    // `sync` — never the real command: no `bun run`, no deploy key.
+    function runSyncStep(sync: string) {
+        const workflow = readFileSync(
+            join(ROOT, ".github/workflows/prints-sync.yml"),
+            "utf8"
+        );
+        const block =
+            /- name: prints:sync\n[\s\S]*?run: \|\n([\s\S]*?)(?:\n\s*- (?:name|uses):|$)/.exec(
+                workflow
+            )?.[1];
+        expect(block).toBeDefined();
+        const indent = /^( *)/.exec(block ?? "")?.[1].length ?? 0;
+        const script = (block ?? "")
+            .split("\n")
+            .map((line) => line.slice(indent))
+            .join("\n")
+            .replace("bun run prints:sync:deploy", sync);
+        expect(script).not.toContain("bun run");
+        const dir = mkdtempSync(join(tmpdir(), "prints-sync-step-"));
+        try {
+            const summary = join(dir, "summary.txt");
+            const env: NodeJS.ProcessEnv = {
+                ...process.env,
+                RUNNER_TEMP: dir,
+                GITHUB_STEP_SUMMARY: summary,
+            };
+            delete env.CONVEX_DEPLOY_KEY;
+            // GitHub runs `shell: bash` as `bash --noprofile --norc -eo pipefail`.
+            const r = spawnSync(
+                "bash",
+                ["--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+                { env, encoding: "utf8", timeout: 10_000 }
+            );
+            const text = existsSync(summary)
+                ? readFileSync(summary, "utf8")
+                : "";
+            return { r, summary: text };
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    }
+
+    it("a skipped sync leaves the step green, its summary saying so", () => {
+        // the old script's skip: no `scanned` / `SYNC` line at all
+        const { r, summary } = runSyncStep(
+            "echo 'prints-sync: tables synced for the current definition set, skipping.'"
+        );
+        expect(r.status, `signal=${r.signal} stderr=${r.stderr}`).toBe(0);
+        expect(summary).toContain("no sync line printed");
+    });
+
+    it("a failed sync still fails the step", () => {
+        const { r } = runSyncStep("(echo 'prints-sync: boom'; exit 3)");
+        expect(r.status, `signal=${r.signal} stderr=${r.stderr}`).toBe(3);
     });
 });
 
