@@ -13,7 +13,8 @@
  *
  * Runs through `handleBrainRequest`, the handler the Brain Worker runs, on the
  * Bot's own projection with the seats' decklists as deck knowledge — the
- * inputs a live consult has — and through the blade entry the suite gates.
+ * inputs a live consult has — one case per seed of the blade entry the suite
+ * gates (each case pays a single search).
  */
 
 import { describe, expect, it } from "vitest";
@@ -24,37 +25,33 @@ import {
     bladeScenarioSeeds,
     buildBladeState,
     findBladeScenario,
-    runBladeScenario,
     seatPlayerId,
 } from "../blade";
 
 const LABEL =
     "turn-1 land drop: plays a land when the held free instant is the search's pick";
+const scenario = findBladeScenario(LABEL);
 
 describe("a held action never costs the land drop (CR 305.1, issue #12452)", () => {
-    const entry = findBladeScenario(LABEL);
+    it("the blade entry exists", () => {
+        expect(scenario, `blade entry "${LABEL}" must exist`).toBeDefined();
+    });
 
-    it("the live consult handler plays a land on the reported position", () => {
-        expect(entry, `blade entry "${LABEL}" must exist`).toBeDefined();
-        const scenario = entry!;
-        for (const seed of bladeScenarioSeeds(scenario)) {
-            const state = buildBladeState(scenario);
-            const botId = seatPlayerId(state, scenario.bot);
+    it.each(scenario ? bladeScenarioSeeds(scenario) : [])(
+        "the live consult handler plays a land at seed %i",
+        (seed) => {
+            const state = buildBladeState(scenario!);
+            const botId = seatPlayerId(state, scenario!.bot);
             const res = handleBrainRequest({
                 id: seed,
                 state: projectPublicState(state, 1, botId),
                 botId,
-                budget: scenario.budget,
-                deckKnowledge: bladeDeckKnowledge(state, scenario),
+                budget: scenario!.budget,
+                deckKnowledge: bladeDeckKnowledge(state, scenario!),
                 seed,
             });
-            expect(res.error, `seed ${seed}`).toBeUndefined();
-            expect(res.move?.kind, `seed ${seed}`).toBe("play-land");
+            expect(res.error).toBeUndefined();
+            expect(res.move?.kind).toBe("play-land");
         }
-    });
-
-    it("the blade entry plays a land on every seed", () => {
-        const result = runBladeScenario(entry!);
-        expect(result.ok, result.failureMessage).toBe(true);
-    });
+    );
 });
