@@ -490,6 +490,16 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // the exile zone the way `combat` coheres with the attackers it names.
     exileHeld:
         "an exile-and-return record must name the permanent holding a card it exiled — captured, never generated",
+    // CR 603.7a (issue #12470) — a delayed trigger, a turn-scoped trigger
+    // grant and a lifegain watch are each left behind by a resolved effect and
+    // name the cards and seats it acted on, so they cohere with the board's
+    // history the way `castTimingFlashGrants` does.
+    delayedTriggers:
+        "a delayed trigger is created by a resolved effect and names what it captured — captured, never generated",
+    turnScopedTriggerGrants:
+        "a turn-scoped trigger grant is left behind by a resolved effect — captured, never generated",
+    damageTriggeredLifegain:
+        "a lifegain watch is left behind by a resolved effect and names its permanent — captured, never generated",
     // CR 611.2a / 613 (issue #3488) — a registry entry left behind by a
     // RESOLVED spell has to cohere with the board the way `combat` does: its
     // affected permanents must be on the battlefield it names them on, its
