@@ -24,6 +24,7 @@ import {
     tryGetCardByName,
     tryGetDefinition,
 } from "../cards";
+import { declaresLayer2to5StaticEffect } from "../cards/registry";
 import { INSET_SPELL_KINDS, insetSpellDefinitionId } from "../cards/insetSpell";
 import { splitSideOfDefinitionId } from "../cards/splitCard";
 import { isTwinDefinitionId, parentIdOfTwin } from "../cards/twinId";
@@ -110,6 +111,8 @@ function placedCard(
     return { def: front, backFaceUp: zone === "battlefield" };
 }
 import { ensureLayer6Base, INDEFINITE_SOURCE_ID, syncLayer6 } from "./layer6";
+import { ensureLayers2to5Base, syncLayers2to5 } from "./layers2to5";
+import { CREATURE_SUBTYPES } from "../oracle/grammar/shared/subtypes";
 import { basicLandsForColors, getColorsFromCost } from "../cards/colors";
 import { findTokenSpec, listTokenCatalogue } from "../cards/tokenCatalogue";
 import { currentAbilityId } from "../cards/retiredAbilityIds";
@@ -162,6 +165,7 @@ import {
     isDelayedTriggerTiming,
     SCENARIO_CARD_CHOICE_VALUE_KEYS,
     type ScenarioCardChoices,
+    type ScenarioCardOverlays,
     type ScenarioCapturedBinding,
     type ScenarioCapturedValue,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
@@ -188,6 +192,7 @@ import {
     type RestrictedMana,
     type StackItem,
     allocInstanceId,
+    allocStaticTimestamp,
     animatePermanentAsCreature,
     applyKeywordCounterGrant,
     beginApplyingStaticEffects,
@@ -713,6 +718,99 @@ function lowerCardChoices(
     return Object.keys(out).length > 0
         ? (out as ScenarioCardChoices)
         : undefined;
+}
+
+/** Issue #12471 — stamp the designations a permanent carries
+ *  (`ScenarioCard.overlays`): monstrous (CR 701.37b), saddled (CR 702.171b)
+ *  and its level (CR 716.2b). Each is a marker the ability that reads it
+ *  checks, written by an action the rebuild never replays, so a placed
+ *  permanent without it would read as never having become monstrous or
+ *  levelled up. The added subtypes wait for the board's own sources
+ *  ({@link seedSubtypeAdds}). */
+function applyOverlayDesignations(
+    card: CardInstanceState,
+    entry: ScenarioCard
+): void {
+    const overlays = entry.overlays;
+    if (!overlays) return;
+    if (overlays.monstrous) card.monstrous = true;
+    if (overlays.saddled) card.saddled = true;
+    if (overlays.classLevel !== undefined)
+        card.classLevel = overlays.classLevel;
+}
+
+/** One placed permanent whose overlays add subtypes, applied once the board's
+ *  own sources are stamped ({@link seedSubtypeAdds}). */
+type PendingSubtypeAdds = {
+    card: CardInstanceState;
+    subtypes: string[];
+};
+
+/** CR 205.1b / 613.1d / 613.7 (issue #12471) — re-write each placed
+ *  permanent's ledger of subtypes added "in addition to its other types", in
+ *  the lowered order, each with a timestamp minted NOW: after the static-effect
+ *  pass and the animations, so the adds order above every source on the
+ *  rebuilt board, as a re-executed animation does. The ledger is the engine's
+ *  own (`subtypeAddHolds`, the one `SpellContext.addSubtype` writes); the
+ *  layer-4 derivation adds the subtypes from it. */
+function seedSubtypeAdds(
+    state: GameState,
+    pending: PendingSubtypeAdds[]
+): void {
+    if (pending.length === 0) return;
+    for (let i = 0; i < pending.length; i++) {
+        const { card, subtypes } = pending[i];
+        ensureLayers2to5Base(card);
+        const holds: { subtype: string; seq: number }[] = [];
+        for (let j = 0; j < subtypes.length; j++) {
+            holds.push({
+                subtype: subtypes[j],
+                seq: allocStaticTimestamp(state),
+            });
+            // `allocStaticTimestamp` derives from what is live, so each row
+            // must be on the card before the next is minted.
+            card.subtypeAddHolds = holds.slice();
+        }
+    }
+    syncLayers2to5(state);
+}
+
+/** Issue #12471 — the inverse of {@link applyOverlayDesignations} and
+ *  {@link seedSubtypeAdds}: the overlays a battlefield permanent carries, or
+ *  `undefined` when it carries none. The added subtypes are lowered in
+ *  CR 613.7 timestamp order without their stamps, which the rebuild
+ *  re-mints above the board's own sources; where a stored layer-4 effect
+ *  also names the permanent, that order is a loss and `dropped` says so (the
+ *  animation's `reportAnimationOrderLoss` reason). */
+function lowerOverlays(
+    state: GameState,
+    card: CardInstanceState,
+    label: string,
+    dropped: string[]
+): ScenarioCardOverlays | undefined {
+    const out: ScenarioCardOverlays = {};
+    const holds = card.subtypeAddHolds ?? [];
+    if (holds.length > 0) {
+        out.subtypeAdds = holds
+            .slice()
+            .sort((a, b) => a.seq - b.seq)
+            .map((h) => h.subtype);
+        const competing = (state.continuousEffects ?? []).filter(
+            (entry) =>
+                entry.layer === 4 &&
+                entry.affected.kind === "instances" &&
+                entry.affected.instanceIds.includes(card.id)
+        );
+        if (competing.length > 0) {
+            dropped.push(
+                `${label}: added subtype(s) AND affected by ${competing.length} other layer 4 continuous effect(s) — the rebuild re-mints the adds' CR 613.7 timestamps above them whatever the live order was`
+            );
+        }
+    }
+    if (card.monstrous) out.monstrous = true;
+    if (card.saddled) out.saddled = true;
+    if (card.classLevel !== undefined) out.classLevel = card.classLevel;
+    return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** A spec duration's boundary on the rebuilt board: the seat becomes that
@@ -1540,6 +1638,8 @@ function placeScenarioTokens(
         // CR 614.12a — a token copy of a naming permanent chose as it
         // entered too.
         applyCardChoiceValues(token, entry);
+        // Issue #12471 — and its own designations (a monstrous token copy).
+        applyOverlayDesignations(token, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
         // seeded (the scenario is staging a specific board); no counters in the
         // spec leaves the token's own entry counters in place.
@@ -2104,6 +2204,8 @@ export function buildStateFromScenario(
     /** CR 608.2h — placed cards whose captured rows name players or
      *  objects. */
     const pendingCapturedBindings: PendingCapturedBindings[] = [];
+    /** Issue #12471 — placed permanents whose overlays add subtypes. */
+    const pendingSubtypeAdds: PendingSubtypeAdds[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -2136,6 +2238,12 @@ export function buildStateFromScenario(
                     pendingCapturedBindings.push({
                         card: token,
                         bindings: entry.cardChoices.capturedBindings,
+                    });
+                }
+                if (entry.overlays?.subtypeAdds) {
+                    pendingSubtypeAdds.push({
+                        card: token,
+                        subtypes: entry.overlays.subtypeAdds,
                     });
                 }
                 if (entry.attachedTo) {
@@ -2221,6 +2329,19 @@ export function buildStateFromScenario(
                     card: instance as CardInstanceState,
                     bindings: entry.cardChoices.capturedBindings,
                 });
+            }
+            // Issue #12471 — the overlays a resolved effect left on a
+            // permanent, which all end as it leaves (CR 400.7): its
+            // designations now, its added subtypes once the board's own
+            // sources are stamped.
+            if (zone === "battlefield") {
+                applyOverlayDesignations(instance as CardInstanceState, entry);
+                if (entry.overlays?.subtypeAdds) {
+                    pendingSubtypeAdds.push({
+                        card: instance as CardInstanceState,
+                        subtypes: entry.overlays.subtypeAdds,
+                    });
+                }
             }
             if (zone === "hand") {
                 player.hand.push(instance);
@@ -2681,6 +2802,9 @@ export function buildStateFromScenario(
         const { card, spec: animateSpec } = pendingAnimations[j];
         animatePermanentAsCreature(state, card, animateSpec, card.controllerId);
     }
+    // CR 205.1b / 613.7 (issue #12471) — the subtypes a resolved effect
+    // added, after the animations for the same reason they run here.
+    seedSubtypeAdds(state, pendingSubtypeAdds);
 
     // CR 122.1b / 613.7c (issue #3488) — replay the KEYWORD-COUNTER grants the
     // placement loop bypassed. A counter's grant is a registry entry with a
@@ -4908,6 +5032,9 @@ function reportCharacteristicDrift(
     /** CR 707.9b — the lowered "except" clause of the copy this permanent
      *  is: the rebuild re-applies it, so its values are the baseline. */
     copyExcept: CopyExcept | undefined,
+    /** CR 205.1b (issue #12471) — the lowered added subtypes, which the
+     *  rebuild writes back into the layer-4 ledger. */
+    subtypeAdds: readonly string[] | undefined,
     dropped: string[]
 ): void {
     const defId = (card.card as { id?: string }).id ?? "";
@@ -4938,15 +5065,29 @@ function reportCharacteristicDrift(
         subtypes: animated
             ? [
                   ...new Set(
-                      (def.subtypes ?? []).concat(
-                          animated.subtype === undefined
-                              ? []
-                              : [animated.subtype]
-                      )
+                      (def.subtypes ?? [])
+                          .concat(
+                              animated.subtype === undefined
+                                  ? []
+                                  : [animated.subtype]
+                          )
+                          // Issue #12471 — every subtype the animate call
+                          // adds (Inkmoth Nexus's Phyrexian Blinkmoth), and
+                          // CR 205.3m's every creature type (Mutavault): the
+                          // layer-4 derivation adds them from the record.
+                          .concat(animated.subtypes ?? [])
+                          .concat(
+                              animated.allCreatureTypes
+                                  ? [...CREATURE_SUBTYPES]
+                                  : []
+                          )
                   ),
               ]
             : (def.subtypes ?? []),
     };
+    if (subtypeAdds && subtypeAdds.length > 0) {
+        baseline.subtypes = [...new Set(baseline.subtypes.concat(subtypeAdds))];
+    }
     const drifted: string[] = [];
     if (card.power !== baseline.power) drifted.push("power");
     if (card.toughness !== baseline.toughness) drifted.push("toughness");
@@ -5169,6 +5310,52 @@ function sourceStillOnBattlefield(state: GameState, sourceId: string): boolean {
     );
 }
 
+/** CR 613.1d / 613.1e (issue #12471) — the layer 4-5 DERIVED OUTPUT keys
+ *  (`grantedSupertypes`, `removedSupertypes`, `grantedColors`, `colorSet`)
+ *  THIS CARD may treat as rebuild behaviour: `syncLayers2to5` overwrites them
+ *  at every sync, so they come back exactly when what they are derived FROM
+ *  does. Each is skipped only when every row names, as its source, a
+ *  permanent still on the battlefield whose definition declares a layer 2-5
+ *  static ability (Super-Soldier Serum's "equipped creature is legendary") —
+ *  the board source `beginApplyingStaticEffects` re-derives on the rebuild.
+ *  A row attributed to anything else (a resolved effect's ledger, a registry
+ *  entry, a colour override — `INDEFINITE_SOURCE_ID` /
+ *  `COLOR_OVERRIDE_SOURCE_ID`) keeps its line: its producer is a field of its
+ *  own, and this output is what refuses the position while that producer is
+ *  not lowered. */
+function derivedLayerOutputRebuildKeys(
+    state: GameState,
+    card: CardInstanceState
+): ReadonlySet<string> | undefined {
+    const boardSource = (sourceId: string): boolean => {
+        for (let i = 0; i < state.players.length; i++) {
+            const found = state.players[i].battlefield.find(
+                (c) => c.id === sourceId
+            );
+            if (found) {
+                return declaresLayer2to5StaticEffect(
+                    (found.card as { id?: string }).id ?? ""
+                );
+            }
+        }
+        return false;
+    };
+    const allowed = new Set<string>();
+    const rowLists = [
+        ["grantedSupertypes", card.grantedSupertypes],
+        ["removedSupertypes", card.removedSupertypes],
+        ["grantedColors", card.grantedColors],
+        ["colorSet", card.colorSet ? [card.colorSet] : undefined],
+    ] as const;
+    for (let i = 0; i < rowLists.length; i++) {
+        const [key, rows] = rowLists[i];
+        if (rows && rows.every((row) => boardSource(row.sourceId))) {
+            allowed.add(key);
+        }
+    }
+    return allowed.size > 0 ? allowed : undefined;
+}
+
 /** `removedKeywords`/`abilitiesSuppressedBy` are source-keyed (`sourceId`),
  *  not duration-keyed like the three `granted*` arrays above.
  *
@@ -5351,6 +5538,13 @@ function lowerCard(
         notCaptured
     );
     if (cardChoices) entry.cardChoices = cardChoices;
+    // Issue #12471 — the continuous-effect overlays a resolved effect left
+    // on the permanent: battlefield only, every one ends as it leaves
+    // (CR 400.7).
+    if (zone === "battlefield") {
+        const overlays = lowerOverlays(state, card, label, dropped);
+        if (overlays) entry.overlays = overlays;
+    }
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;
@@ -5484,6 +5678,7 @@ function lowerCard(
             label,
             animated,
             entry.copyExcept,
+            entry.overlays?.subtypeAdds,
             dropped
         );
     } else if (zone === "exile") {
@@ -5527,8 +5722,13 @@ function lowerCard(
         notCaptured,
         unionKeys(
             unionKeys(
-                animationRebuildKeys(card, entry.animated),
-                modalBackFaceRebuildKeys(card, zone)
+                unionKeys(
+                    animationRebuildKeys(card, entry.animated),
+                    modalBackFaceRebuildKeys(card, zone)
+                ),
+                zone === "battlefield"
+                    ? derivedLayerOutputRebuildKeys(state, card)
+                    : undefined
             ),
             unionKeys(
                 // CR 712.8e — the two markers `stampBackFaceForEntry`

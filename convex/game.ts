@@ -30,6 +30,7 @@ import {
     scenarioCardHistoryValidator,
     scenarioZoneChangeValidator,
     scenarioCardChoicesValidator,
+    scenarioCardOverlaysValidator,
     scenarioExileHeldValidator,
     scenarioDelayedTriggerValidator,
     scenarioDamageTriggeredLifegainValidator,
@@ -16049,6 +16050,9 @@ export const debugSetupScenario = mutation({
                 // CR 614.12a / 608.2h — the choices kept on the card; see
                 // `scenarioCardChoicesValidator`.
                 cardChoices: v.optional(scenarioCardChoicesValidator),
+                // Issue #12471 — the continuous-effect overlays left on the
+                // permanent; see `scenarioCardOverlaysValidator`.
+                overlays: v.optional(scenarioCardOverlaysValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in

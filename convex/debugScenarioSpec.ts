@@ -374,6 +374,32 @@ export const scenarioCardChoicesValidator = v.object({
 });
 
 /**
+ * Issue #12471 — the continuous-effect overlays a resolved effect left on a
+ * permanent, which the layer system reads to compute what the permanent IS
+ * and which nothing on the rebuilt board could re-derive
+ * (`ScenarioCard.overlays`). Battlefield only: every one of them ends when
+ * the permanent leaves (CR 400.7).
+ *
+ *  - `subtypeAdds` — CR 205.1b / 613.1d: the subtypes an effect added "in
+ *    addition to its other types" (`CardInstanceState.subtypeAddHolds`,
+ *    amass's "It becomes an Orc", Guide of Souls' Angel), in CR 613.7
+ *    timestamp order. The timestamps are not carried: the rebuild re-mints
+ *    them, in this order, above the board's own sources (the animation's
+ *    precedent), and `specFromState` reports the order loss where a competing
+ *    layer-4 effect names the permanent.
+ *  - `monstrous` — CR 701.37b: the monstrous designation.
+ *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
+ *    turn.
+ *  - `classLevel` — CR 716.2b: the level a permanent reached.
+ */
+export const scenarioCardOverlaysValidator = v.object({
+    subtypeAdds: v.optional(v.array(v.string())),
+    monstrous: v.optional(v.literal(true)),
+    saddled: v.optional(v.literal(true)),
+    classLevel: v.optional(v.number()),
+});
+
+/**
  * CR 610.3 / 603.7a (issue #12466) — ONE exile-and-return holding record
  * (`GameState.exileHeld`): a permanent exiled "until" its source leaves the
  * battlefield (or, for a coffin, becomes untapped), returned when the
@@ -573,6 +599,9 @@ export const scenarioCardValidator = v.object({
     // CR 614.12a / 608.2h — the choices kept on the card; see
     // `scenarioCardChoicesValidator`.
     cardChoices: v.optional(scenarioCardChoicesValidator),
+    // Issue #12471 — the continuous-effect overlays left on the permanent;
+    // see `scenarioCardOverlaysValidator`.
+    overlays: v.optional(scenarioCardOverlaysValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -2005,6 +2034,9 @@ export type ScenarioCard = {
     /** CR 614.12a / 608.2h — the choices kept on the card. See
      *  `scenarioCardChoicesValidator`. */
     cardChoices?: ScenarioCardChoices;
+    /** Issue #12471 — the continuous-effect overlays left on the permanent.
+     *  See `scenarioCardOverlaysValidator`. */
+    overlays?: ScenarioCardOverlays;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -2664,6 +2696,49 @@ export type ScenarioCardChoicesValidatorLock = [
             | Exclude<
                   keyof ScenarioCardChoices,
                   keyof ScenarioCardChoicesValidated
+              >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
+
+/** Issue #12471 — the overlays left on one permanent. See
+ *  `scenarioCardOverlaysValidator`. */
+export type ScenarioCardOverlays = {
+    subtypeAdds?: string[];
+    monstrous?: true;
+    saddled?: true;
+    classLevel?: number;
+};
+
+/** What the validator accepts on the write path. */
+type ScenarioCardOverlaysValidated = Infer<
+    typeof scenarioCardOverlaysValidator
+>;
+
+/** Compile-time lock between the validator and its type, both directions
+ *  (the cast-route lock's reason). */
+export type ScenarioCardOverlaysValidatorLock = [
+    AssertTrue<
+        ScenarioCardOverlaysValidated extends ScenarioCardOverlays
+            ? true
+            : false
+    >,
+    AssertTrue<
+        ScenarioCardOverlays extends ScenarioCardOverlaysValidated
+            ? true
+            : false
+    >,
+    AssertTrue<
+        [
+            | Exclude<
+                  keyof ScenarioCardOverlaysValidated,
+                  keyof ScenarioCardOverlays
+              >
+            | Exclude<
+                  keyof ScenarioCardOverlays,
+                  keyof ScenarioCardOverlaysValidated
               >,
         ] extends [never]
             ? true
@@ -3717,6 +3792,22 @@ function normalizeCardChoices(raw: unknown): ScenarioCardChoices | undefined {
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** Issue #12471 — the stored overlays block: each field kept only when it
+ *  reads as its own shape (a designation only as `true`, a level only as a
+ *  positive whole number). A block with nothing left is an absence. */
+function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCardOverlays = {};
+    set(out, "subtypeAdds", pickStringArray(raw.subtypeAdds));
+    if (raw.monstrous === true) out.monstrous = true;
+    if (raw.saddled === true) out.saddled = true;
+    const level = pickNumber(raw.classLevel);
+    if (level !== undefined && Number.isInteger(level) && level > 0) {
+        out.classLevel = level;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** CR 608.2h — one stored captured row, dropped WHOLE when its name or any
  *  slot is malformed: a row that lost a slot would read every later slot one
  *  place off. */
@@ -3997,6 +4088,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "history", normalizeCardHistory(raw.history));
     set(card, "zoneChange", normalizeZoneChange(raw.zoneChange));
     set(card, "cardChoices", normalizeCardChoices(raw.cardChoices));
+    set(card, "overlays", normalizeCardOverlays(raw.overlays));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;

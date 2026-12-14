@@ -696,9 +696,12 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     skipNextUntap: TURN_STRUCTURE,
     returnToHandAtUntapOf: ZONE_CHANGE_RIDERS,
     canAttackDespiteDefenderThisTurn: COMBAT_RULES,
-    classLevel: CHARACTERISTIC_OVERLAYS,
-    monstrous: CHARACTERISTIC_OVERLAYS,
-    saddled: CHARACTERISTIC_OVERLAYS,
+    // CR 716.2b / 701.37b / 702.171b (issue #12471) — the level and the two
+    // designations, lowered into `ScenarioCard.overlays`; a new turn clears
+    // `saddled` from a derived half (`clearTurnScopedOverlays`).
+    classLevel: LOWERED,
+    monstrous: LOWERED,
+    saddled: LOWERED,
     // CR 608.2h / 603.10a — `ScenarioCard.countersAtLeave`, any zone.
     countersAtLeave: LOWERED,
     // CR 603.10a (issue #12466) — `ScenarioCard.zoneChange`, any zone.
@@ -706,7 +709,11 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     abilitiesAtLeave: ZONE_CHANGE_RIDERS,
     capturedBindings: LOWERED,
     worldSeq: CHARACTERISTIC_OVERLAYS,
-    zoneStaticSeq: CHARACTERISTIC_OVERLAYS,
+    // CR 613.7d (issue #12471) — rebuild behaviour, the graveyard twin of
+    // `staticSeq`: `buildStateFromScenario` calls `stampGraveyardStaticSources`
+    // over the placed graveyards, which mints the stamp afresh exactly as the
+    // card's arrival there did.
+    zoneStaticSeq: LOWERED,
     // CR 702.177a / 603.2 / 603.2h (issue #12465) — `ScenarioCard.history`,
     // keyed by ability id (a definition's, which the rebuild keeps): a spent
     // exhaust ability, a capped trigger's tally, a once-each-turn action.
@@ -721,13 +728,21 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     cantBeRegeneratedThisTurn: DAMAGE_SHIELDS,
     mustAttackThisTurn: COMBAT_RULES,
     grantedAttackRequirements: COMBAT_RULES,
+    // CR 613.1d / 613.1e — layer 4-5 DERIVED OUTPUT. Rebuild behaviour FOR
+    // ONE CARD when every row names a board source that declares a layer 2-5
+    // static (`derivedLayerOutputRebuildKeys` in `scenarioBuilder.ts`); a row
+    // attributed to a ledger, a registry entry or a colour override stays
+    // here until its producer is lowered.
     grantedColors: CHARACTERISTIC_OVERLAYS,
     colorSet: CHARACTERISTIC_OVERLAYS,
     grantedSupertypes: CHARACTERISTIC_OVERLAYS,
     removedSupertypes: CHARACTERISTIC_OVERLAYS,
     textChangeHolds: CHARACTERISTIC_OVERLAYS,
     typeLineHolds: CHARACTERISTIC_OVERLAYS,
-    subtypeAddHolds: CHARACTERISTIC_OVERLAYS,
+    // CR 205.1b / 613.1d (issue #12471) — lowered into
+    // `ScenarioCard.overlays.subtypeAdds` in timestamp order; the rebuild
+    // re-mints the stamps above the board's sources (`seedSubtypeAdds`).
+    subtypeAddHolds: LOWERED,
     supertypeHolds: CHARACTERISTIC_OVERLAYS,
     adventureOf: COPY_AND_FACE_OVERLAYS,
     splitHalfOf: COPY_AND_FACE_OVERLAYS,
