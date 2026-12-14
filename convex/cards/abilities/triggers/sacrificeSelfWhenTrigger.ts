@@ -1,0 +1,36 @@
+// "When you control no <X>, sacrifice this" factory (CR 603.8).
+//
+// A state trigger (`stateTrigger`) whose whole body is the registered
+// `sacrifice` Op applied to the ability's own source, which the interpreter
+// binds as `$source` for every effects[] ability (ADR 0045). The card declares
+// only the persistent-state predicate.
+
+import type {
+    PermanentView,
+    TriggerStateView,
+    TriggeredAbility,
+} from "../../types";
+import { stateTrigger } from "./stateTrigger";
+
+export interface SacrificeSelfWhenArgs {
+    /** Unique-per-card ability id. Surfaces on the stack item and in tests. */
+    id: string;
+    /** Oracle text rendered on the stack and in context menus. */
+    oracleText: string;
+    /** Persistent-state predicate: probed at every `STATE_CHECK` and
+     *  re-checked at resolution (CR 603.8). */
+    condition: (self: PermanentView, state: TriggerStateView) => boolean;
+}
+
+/** Builds the CR 603.8 "when <state>, sacrifice this" ability. */
+export function sacrificeSelfWhen(
+    args: SacrificeSelfWhenArgs
+): TriggeredAbility {
+    const { id, oracleText, condition } = args;
+    return stateTrigger({
+        id,
+        oracleText,
+        condition,
+        effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+    });
+}
