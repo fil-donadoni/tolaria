@@ -302,6 +302,7 @@ export const CARD_FIELD_LIFECYCLE = {
     // The graveyard twin of the exile window (issue #1344).
     castableFromGraveyardBy:    { codec: "scalar",  reset: ["custom:turn"] },
     castableFromGraveyardUntilTurn: { codec: "defined", reset: ["custom:turn"] },
+    castableFromGraveyardIncludesLand: { codec: "flag", reset: ["custom:turn"] },
     castFromGraveyardExilesOnResolve: { codec: "flag", reset: NONE },
     // Consumed by the permanent's entry; a spell leaving the stack any other
     // way drops them (issue #1239).

@@ -1701,6 +1701,17 @@ export type CardInstanceState = {
      *  primitive's "while-exiled" default; no shipped card needs this shape
      *  yet). */
     castableFromGraveyardUntilTurn?: number;
+    /** CR 305.1 / 116.2a — rides alongside {@link castableFromGraveyardBy};
+     *  true iff the GRANTING effect's Oracle text says "play" (not merely
+     *  "cast") that card: "Mill a card. You may play that card this turn."
+     *  (Tablet of Discovery). ONLY then is a LAND under the grant a legal
+     *  "play" source from the graveyard — for THAT card, not every graveyard
+     *  land (the per-card twin of the player-wide `play-land` graveyard play
+     *  permission) — read through `hasGraveyardLandPlayGrant`
+     *  (`gre/rules.ts`). The graveyard twin of {@link
+     *  castableFromExileIncludesLand}. Consumed when the land is played,
+     *  cleared with `castableFromGraveyardBy` everywhere else. */
+    castableFromGraveyardIncludesLand?: boolean;
     /** CR 601.3 / 118.9 (issue #1344) — a cost waiver riding {@link
      *  castableFromGraveyardBy}: when both are set, the named player may
      *  cast this card WITHOUT PAYING ITS MANA COST (Malcolm's "without

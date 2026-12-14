@@ -3366,6 +3366,7 @@ export function finalizeCleanup(state: GameState): void {
             ) {
                 delete card.castableFromGraveyardBy;
                 delete card.castableFromGraveyardUntilTurn;
+                delete card.castableFromGraveyardIncludesLand;
                 delete card.castFromGraveyardWithoutPayingManaCost;
             }
         }

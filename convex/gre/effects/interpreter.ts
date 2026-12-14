@@ -4576,6 +4576,9 @@ export const OP_EXECUTORS: {
             // issue #2380 — "If that spell would be put into your graveyard,
             // exile it instead" (Jace, Telepath Unbound's −3).
             ...(op.exilesOnResolve ? { exilesOnResolve: true } : {}),
+            // CR 305.1 / 116.2a — "you may PLAY that card": a land under the
+            // grant may be played from the graveyard (Tablet of Discovery).
+            ...(op.includesLand ? { includesLand: true } : {}),
         });
     },
     // CR 702.34a (issue #4756) — grant flashback until end of turn to the

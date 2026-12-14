@@ -59,7 +59,8 @@ import {
 import { clearZoneCharacteristics } from "./zoneCharacteristics";
 import { checkStateBasedActions } from "./sba";
 import {
-    canPlayLandsFromGraveyard,
+    graveyardLandPlayPermitted,
+    hasGraveyardLandPlayGrant,
     isPlayableLibraryTopLand,
     spendGraveyardPlayPermission,
     stampGraveyardPermissionRider,
@@ -499,6 +500,18 @@ function consumeExilePlayGrant(card: CardInstanceState): void {
     delete card.castableFromExileCondition;
 }
 
+/** CR 305.1 / 400.7 — the per-card graveyard play grant
+ *  (`castableFromGraveyardBy` + its land-inclusive marker) is consumed the
+ *  moment the land is played out of the graveyard; drop every flag riding it,
+ *  as the cast-commit clear does for a card cast under the same grant. */
+function consumeGraveyardPlayGrant(card: CardInstanceState): void {
+    delete card.castableFromGraveyardBy;
+    delete card.castableFromGraveyardUntilTurn;
+    delete card.castableFromGraveyardIncludesLand;
+    delete card.castFromGraveyardWithoutPayingManaCost;
+    delete card.castFromGraveyardExilesOnResolve;
+}
+
 /** CR 305 / 305.1-analog — play a LAND from the GRAVEYARD under an
  *  unconditional, player-wide play-from-graveyard permission (Icetill
  *  Explorer, issue #1190; see `canPlayLandsFromGraveyard` in `rules.ts`).
@@ -703,9 +716,10 @@ export function resolvePlayLandSourceZone(
     if (isPlayableLibraryTopLand(state, player, cardInstanceId)) {
         return "library-top";
     }
+    const graveyardLand = player.graveyard.find((c) => c.id === cardInstanceId);
     if (
-        player.graveyard.some((c) => c.id === cardInstanceId) &&
-        canPlayLandsFromGraveyard(state, player)
+        graveyardLand &&
+        graveyardLandPlayPermitted(state, player, graveyardLand)
     ) {
         return "graveyard";
     }
@@ -758,7 +772,19 @@ export function applyPlayLandFromAnyZone(
             const graveyardCard = player.graveyard.find(
                 (c) => c.id === cardInstanceId
             );
-            if (graveyardCard) {
+            // CR 305.1 / 400.7 — a per-card play grant on THIS land ("you may
+            // play that card this turn") is the permission used, before any
+            // player-wide one: it names the card and dies with the turn, so
+            // using it never spends a once-per-turn permission the player
+            // still has. Consumed as the special action is taken — the land
+            // leaving the graveyard is a new object (CR 400.7) the grant no
+            // longer names, so nothing may stay stamped on it.
+            if (
+                graveyardCard &&
+                hasGraveyardLandPlayGrant(graveyardCard, player.id)
+            ) {
+                consumeGraveyardPlayGrant(graveyardCard);
+            } else if (graveyardCard) {
                 // Issue #1239 — the spent permission's rider rides
                 // the land through any CR 614.12 park to its entry.
                 stampGraveyardPermissionRider(
