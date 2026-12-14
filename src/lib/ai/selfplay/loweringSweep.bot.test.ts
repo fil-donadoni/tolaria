@@ -99,6 +99,27 @@ describe("lowering sweep: dropped-message classes (issue #3461)", () => {
         );
     });
 
+    it("masks a comma-separated list of card labels, so one cause is one row (CR 708.2)", () => {
+        // The face-down-host refusal names every Equipment it lost: one cause,
+        // whichever Equipment and however many — a card name with its own
+        // comma included.
+        const one = droppedMessageClass(
+            `Bonesplitter (me) is attached to a face-down permanent the scenario spec cannot reference (CR 708.2), so the rebuilt board would lose the attachment`
+        );
+        expect(
+            droppedMessageClass(
+                `Short Sword (opp), Ashiok, Dream Render (opp), Bonesplitter (opp) is attached to a face-down permanent the scenario spec cannot reference (CR 708.2), so the rebuilt board would lose the attachment`
+            )
+        ).toBe(one);
+        expect(one).not.toContain("Bonesplitter");
+        // A sentence that opens in lower case is not a card label.
+        expect(
+            droppedMessageClass(
+                `an unprepared preparation card (me) — the builder stages it prepared`
+            )
+        ).toContain("an unprepared preparation card");
+    });
+
     it("keeps genuinely different causes apart", () => {
         // Masking must not be so aggressive that two distinct gaps merge —
         // a ranked table whose top row is "everything" orders nothing either.

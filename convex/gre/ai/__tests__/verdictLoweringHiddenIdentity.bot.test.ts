@@ -79,35 +79,89 @@ describe("verdict lowering — a face-down card in exile (issue #3554, CR 406.3)
     });
 });
 
-describe("verdict lowering — an Aura on a face-down permanent (issue #3554, CR 708.2)", () => {
-    it("refuses as lowering-threw rather than judge a board where the Aura fell off", () => {
+describe("verdict lowering — an Equipment on a face-down creature (CR 301.5 / 708.6)", () => {
+    it("lowers through the host's handle and rebuilds the same candidate list", () => {
         const state = buildVerdictPosition({
             ...OPP_HIDEAWAY_EXILE,
             cards: [
                 { name: "Mountain", owner: "me", zone: "battlefield" },
                 { name: "Mountain", owner: "me", zone: "hand" },
                 { name: "Shivan Dragon", owner: "me", faceDown: true },
-                { name: "Fear", owner: "me" },
+                { name: "Hill Giant", owner: "me", faceDown: true },
+                { name: "Bonesplitter", owner: "me" },
                 { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
             ],
         });
         const botId = state.players[0].id;
-        const [morph] = state.players[0].battlefield.filter((c) => c.faceDown);
-        const fear = state.players[0].battlefield.find(
-            (c) => !c.faceDown && c.types.includes("Enchantment")
+        const [, giant] = state.players[0].battlefield.filter(
+            (c) => c.faceDown
+        );
+        const bonesplitter = state.players[0].battlefield.find(
+            (c) => !c.faceDown && c.subtypes.includes("Equipment")
         )!;
-        // The raw board holds the link; no spec can stage it, because the
-        // builder resolves a host by its PRESENTED identity.
-        fear.attachedTo = morph.id;
+        bonesplitter.attachedTo = giant.id;
 
         const outcome = lowerDecision(state, botId, chosen(state, botId));
 
-        expect(outcome.ok).toBe(false);
-        if (outcome.ok) return;
-        expect(outcome.kind).toBe("lowering-threw");
-        expect(outcome.error).toContain("attached to a face-down permanent");
+        expect(outcome.ok).toBe(true);
+        if (!outcome.ok) return;
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const host = rebuilt.players[0].battlefield.find(
+            (c) => c.faceDown && c.faceDownOf === giant.faceDownOf
+        )!;
         expect(
-            outcome.dropped.some((note) => note.startsWith("face-down host:"))
-        ).toBe(true);
+            rebuilt.players[0].battlefield.find(
+                (c) => c.subtypes.includes("Equipment") && !c.faceDown
+            )?.attachedTo
+        ).toBe(host.id);
+        expect(outcome.lowered.candidates.map((c) => c.description)).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
+    });
+});
+
+describe("verdict lowering — a face-down creature in combat (CR 509.1 / 708.6)", () => {
+    it("lowers the face-down attacker by handle and rebuilds the same blocks", () => {
+        const state = buildVerdictPosition({
+            ...OPP_HIDEAWAY_EXILE,
+            cards: [
+                { name: "Shivan Dragon", owner: "opp", faceDown: true },
+                { name: "Hill Giant", owner: "opp", faceDown: true },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+            ],
+            activePlayer: "opp",
+            phase: "DECLARE_BLOCKERS",
+            turn: 4,
+        });
+        const botId = state.players[0].id;
+        const [, attacker] = state.players[1].battlefield.filter(
+            (c) => c.faceDown
+        );
+        attacker.isAttacking = true;
+        attacker.hasAttackedThisTurn = true;
+        attacker.isTapped = true;
+        state.creatureAttackedThisTurn = true;
+        state.combat = {
+            attackerIds: [attacker.id],
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: false,
+        };
+        state.priorityPlayerId = botId;
+        expect(candidateMoves(state, botId).length).toBeGreaterThan(1);
+
+        const outcome = lowerDecision(state, botId, chosen(state, botId));
+
+        expect(outcome.ok, outcome.ok ? "" : outcome.error).toBe(true);
+        if (!outcome.ok) return;
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const rebuiltAttacker = rebuilt.players[1].battlefield.find(
+            (c) => c.faceDown && c.faceDownOf === attacker.faceDownOf
+        )!;
+        expect(rebuilt.combat?.attackerIds).toEqual([rebuiltAttacker.id]);
+        expect(outcome.lowered.candidates.map((c) => c.description)).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
     });
 });
