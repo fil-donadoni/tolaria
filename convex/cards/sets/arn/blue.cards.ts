@@ -6,47 +6,9 @@
 // identity of their mana cost (CR 202.2); lands and artifacts (no coloured
 // cost) live in colorless.ts.
 
-import {
-    defineCard,
-    type PermanentView,
-    type TriggeredAbility,
-    type TriggerStateView,
-} from "../../types";
+import { defineCard } from "../../types";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-
-/** Local builder for the "when you control no <X>, sacrifice this" shape
- *  shared by Serendib Djinn, Dandân and Island Fish Jasconius (CR 603.8).
- *  Mirrors `stateTrigger()`'s CR 603.8 wiring (STATE_CHECK narrowing +
- *  `interveningIf` re-check baked from the same `condition`) but plugs the
- *  effect into the `effects[]` dispatch seam (ADR 0045) instead of
- *  `resolve` — `stateTrigger()` itself only exposes `resolve` today, so a
- *  file-scoped migration reproduces its exact event wiring here rather than
- *  widening the shared factory. `{ op: "sacrifice", target: { ref: "$source" } }`
- *  is the registered `sacrifice` Op (`EFFECT_OP_REGISTRY`) applied to the
- *  triggered ability's own source, which the interpreter binds as `$source`
- *  for every effects[] ability regardless of which factory built it. */
-function sacrificeSelfWhen(args: {
-    id: string;
-    oracleText: string;
-    condition: (self: PermanentView, state: TriggerStateView) => boolean;
-}): TriggeredAbility {
-    const { id, oracleText, condition } = args;
-    return {
-        id,
-        oracleText,
-        event: "STATE_CHECK",
-        matches: (event, self, state) => {
-            if (event.type !== "STATE_CHECK") return false;
-            if (!state) return false;
-            return condition(self, state);
-        },
-        interveningIf: (_event, self, state) => {
-            if (!state) return false;
-            return condition(self, state);
-        },
-        effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-    };
-}
+import { sacrificeSelfWhen } from "../../abilities/triggers/sacrificeSelfWhenTrigger";
 
 export const serendibDjinn = defineCard(() => ({
     id: "0458b733-d689-4cb5-8970-3b675c67fc4d",
