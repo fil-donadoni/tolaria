@@ -45,7 +45,7 @@ import {
     type ScopeCard,
     type GetDbRating,
 } from "../cardRatingsCore";
-import { isRegisteredCapability } from "../capabilityRegistry";
+import { isRegisteredCapability } from "../../cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED_IDS } from "../archetypeCatalogueCore";
 import { CUBE_SOURCE_KEY } from "../cube";
 import {

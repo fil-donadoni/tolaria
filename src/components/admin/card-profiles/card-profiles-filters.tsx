@@ -1,5 +1,5 @@
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
-import { CAPABILITY_REGISTRY } from "@convex/limited/capabilityRegistry";
+import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
 import MultiCombobox from "~/components/lobby/deck-builder/multi-combobox";
 import { Input } from "~/components/ui/input";
 import {

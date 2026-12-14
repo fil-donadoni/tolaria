@@ -1,6 +1,6 @@
 import { Checkbox } from "~/components/ui/checkbox";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
-import type { CapabilityRow } from "@convex/limited/capabilityRegistry";
+import type { CapabilityRow } from "@convex/cards/capabilityRegistry";
 import CardProfileHelpTip from "./card-profile-help-tip";
 import CardProfileRelatedCards from "./card-profile-related-cards";
 import { descriptionHalves } from "./card-profiles-model";

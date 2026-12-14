@@ -30,7 +30,7 @@ what it may write is enforced by `bun run census:check` (pure validator
 ## The rubric — read before tagging
 
 - **Capabilities**: `CAPABILITY_REGISTRY` in
-  `convex/limited/capabilityRegistry.ts` — each row's `description` (both
+  `convex/cards/capabilityRegistry.ts` — each row's `description` (both
   sides, PROVIDES / REQUIRES), `gloss` and `example`. Closed vocabulary.
 - **Archetypes**: `data/archetype-catalogue.json` — each row's `TAG WHEN:` /
   `NOT:` description, gloss and example card. Closed vocabulary (seed; a row
@@ -143,7 +143,7 @@ gloss, cluster and example, and tag its providers and requirers (unreviewed).
 
 ## Target files
 
-- `convex/limited/capabilityRegistry.ts`
+- `convex/cards/capabilityRegistry.ts`
 - `data/card-profiles/capabilities.json`
 ```
 
