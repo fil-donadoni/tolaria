@@ -85,7 +85,7 @@ export const citanulDruid = defineCard(() => ({
                 "Whenever an opponent casts an artifact spell, put a +1/+1 counter on this creature.",
             head: {
                 kind: "spell-cast",
-                scope: "opponents",
+                scope: "opponent",
                 filter: { types: "Artifact" },
             },
             // Migrated to Effect Script (ADR 0045): `spellCastTrigger` now
