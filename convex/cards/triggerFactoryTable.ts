@@ -58,6 +58,7 @@ import type { TurnedFaceUpTriggerArgs } from "./abilities/triggers/turnedFaceUpT
 import type { UnionTriggerArgs } from "./abilities/triggers/unionTrigger";
 import type { UntappedTriggerArgs } from "./abilities/triggers/untapTrigger";
 import type { cycledTrigger } from "./abilities/cycling";
+import type { EnduringReturnArgs } from "./abilities/enduringReturn";
 import type { classLevelGainedTrigger } from "./abilities/classLevels";
 import type { TriggerDescriptor, TriggerHead } from "./compiledTriggers";
 
@@ -784,6 +785,23 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         keywordExpander:
             "CR 702.92a — Living weapon, built by expandEquipmentAttachTokens from the bare `living weapon` keyword",
     },
+    // CR 700.4 / 603.4 — the DSK Enduring cycle's "when this dies, if it was a
+    // creature, return it ... as an enchantment": `diedTrigger` with scope
+    // `self`, an intervening-if over the death event's last-known types
+    // (CR 603.10) and the type-line-setting `moveZone` body, all fixed by the
+    // factory. The `died` head has no place for the "was a creature" check, so
+    // the one argument left is the card name, spelled into the oracle text.
+    "enduringReturn.ts": row<EnduringReturnArgs>(
+        "enduringReturnTrigger",
+        ["died"],
+        {
+            id: ID,
+            cardName: {
+                exception:
+                    "the card's printed name, spelled into the oracle text (ADR 0004); the factory also fixes scope `self`, the CR 603.4 \"if it was a creature\" intervening-if over the death event's last-known types and the entersAs-Enchantment body, none of which a `died` head field says: the batch writes the descriptor by hand",
+            },
+        }
+    ),
     "classLevels.ts": row<Parameters<typeof classLevelGainedTrigger>[0]>(
         "classLevelGainedTrigger",
         ["class-level-gained"],

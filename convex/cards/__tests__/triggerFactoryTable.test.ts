@@ -16,6 +16,8 @@ import { stateTrigger } from "../abilities/triggers/stateTrigger";
 import type { TriggerHead } from "../compiledTriggers";
 import { TRIGGER_FACTORY_TABLE } from "../triggerFactoryTable";
 import type { CardDefinition, TriggeredAbility } from "../types";
+import { enduringReturnTrigger } from "../abilities/enduringReturn";
+import { factoryCandidates } from "../../../scripts/lib/trigger-migrate/candidates";
 
 const ABILITIES_DIR = join(__dirname, "..", "abilities");
 
@@ -172,5 +174,30 @@ describe("trigger factory table (ADR 0182 §3)", () => {
         });
         expect(dataOf(built)).toEqual(dataOf(viaState));
         expect(built.event).toBe("STATE_CHECK");
+    });
+
+    // The DSK Enduring cycle's dies-trigger lives beside the abilities, not
+    // under `triggers/`: the row serves the `died` head, and its one argument
+    // with no head place — the card name spelled into the oracle text, beside
+    // the fixed "if it was a creature" intervening-if (CR 603.4) the `died`
+    // head cannot say — is a named exception the migration batch writes by hand.
+    it("rows enduringReturnTrigger on the died head, refusing at its cardName", () => {
+        const row = TRIGGER_FACTORY_TABLE["enduringReturn.ts"];
+        expect(row !== undefined && "kinds" in row && row.kinds).toEqual([
+            "died",
+        ]);
+        const built = enduringReturnTrigger({
+            id: "enduring-test-return",
+            cardName: "Enduring Test",
+        });
+        const set = factoryCandidates(
+            "enduringReturnTrigger",
+            ["id", "cardName"],
+            built
+        );
+        expect(set.ok).toBe(false);
+        expect(!set.ok && set.refusal.item).toBe(
+            "enduringReturnTrigger.cardName"
+        );
     });
 });
