@@ -12,8 +12,8 @@ export const FLOATING_TRIGGER_CLEARANCE =
 /** Right-hand padding, below `md` only, for a page row whose right-most
  *  action sits where the phone trigger floats (`right-3`, 8.5rem up): the
  *  Limited event page's table tile put `View Table`'s hit point under it at
- *  390x844 (issue #12666). Clearance = the plate + a 0.5rem gap; the inset
- *  is NOT added because the row already sits inside the page's own padding
- *  (1rem), which is wider than the trigger's `right-3` (0.75rem). */
+ *  390x844 (issue #12666). Clearance = the plate + 0.5rem; the inset is NOT
+ *  added because the row already sits inside the page's own padding (1rem),
+ *  wider than the trigger's `right-3` (0.75rem), so the real gap is 0.75rem. */
 export const FLOATING_TRIGGER_PHONE_CLEARANCE =
     "pr-[calc(max(2rem,var(--touch-min))+0.5rem)] md:pr-0";
