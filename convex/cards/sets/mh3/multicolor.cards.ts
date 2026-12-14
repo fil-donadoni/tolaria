@@ -162,7 +162,8 @@ export const phlageTitanOfFiresFury = defineCard(() => ({
             id: "phlage-enters-value",
             oracleText:
                 "Whenever Phlage enters, it deals 3 damage to any target and you gain 3 life.",
-            head: { kind: "entered", scope: "self" }, // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
+            head: { kind: "entered", scope: "self" },
+            // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
             // the stack (subject to hexproof/protection/ward), not at
             // resolution. count 1 = a single required target.
             targetRequirement: { type: "any", count: 1 },
@@ -172,7 +173,8 @@ export const phlageTitanOfFiresFury = defineCard(() => ({
             id: "phlage-attacks-value",
             oracleText:
                 "Whenever Phlage attacks, it deals 3 damage to any target and you gain 3 life.",
-            head: { kind: "attacks", scope: "self" }, // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
+            head: { kind: "attacks" },
+            // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
             // the stack (subject to hexproof/protection/ward), not at
             // resolution. count 1 = a single required target.
             targetRequirement: { type: "any", count: 1 },

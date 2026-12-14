@@ -59,7 +59,7 @@ export const fearOfMissingOut = defineCard(() => ({
                     op: "choice",
                     player: "controller",
                     zone: "hand",
-                    kind: "discard-hand",
+                    kind: "choose-hand-card",
                     count: 1,
                     prompt: "Discard a card",
                     bind: "$disc",

@@ -430,7 +430,7 @@ export const six = defineCard(() => ({
             id: "six-attack-mill",
             oracleText:
                 "Whenever Six attacks, mill three cards. You may put a land card from among them into your hand.",
-            head: { kind: "attacks", scope: "self" },
+            head: { kind: "attacks" },
             effects: [
                 {
                     op: "mill",
