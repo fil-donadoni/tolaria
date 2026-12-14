@@ -975,7 +975,7 @@ export const scenarioSourceLkiValidator = v.object({
      *  (`StackItem.sourceLkiPower`): "damage equal to its power". Absent for a
      *  source that was not a creature. */
     power: v.optional(v.number()),
-    /** CR 302.6 / 120.3 / 110.5 — whether it was tapped, the damage marked on
+    /** CR 110.5 / 120.3 / 302.6 — whether it was tapped, the damage marked on
      *  it, whether it was summoning sick. Absent means untapped, undamaged,
      *  not sick. */
     tapped: v.optional(v.boolean()),

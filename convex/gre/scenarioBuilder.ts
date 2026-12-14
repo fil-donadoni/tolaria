@@ -6328,8 +6328,8 @@ const DEPARTURE_STAMP_KEYS = [
  * snapshot starts from it; what the departure took away comes back from the
  * two places that keep it — the counters it left with (`countersAtLeave`,
  * CR 122.2) and the battlefield facts the spec declares (`lki`: tapped,
- * damage, summoning sickness, CR 302.6 / 120.3). The departure's own stamps
- * go.
+ * damage, summoning sickness, CR 110.5 / 120.3 / 302.6). The departure's own
+ * stamps go.
  *
  * Shared by both ends: the rebuild derives the snapshot from the REBUILT card,
  * and `lowerStack` derives it from the LIVE card and compares the result with
