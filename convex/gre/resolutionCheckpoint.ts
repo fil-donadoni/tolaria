@@ -96,8 +96,11 @@ export function collectedAnswerFamilies(
  *  (`CardInstanceState.capturedBindings`): the capture persists a binding its
  *  own script declared, and the row names no ability. A name two scripts
  *  declare under two families is ambiguous, as within one script. An
- *  imperative body or a definition the catalogue does not hold declares
- *  nothing, so its rows refuse. */
+ *  imperative body, a definition the catalogue does not hold, and every
+ *  script this does not read (a back face, an adventure or split half, a
+ *  granted ability, a delayed trigger's body) declare nothing, so a row only
+ *  they wrote has no family and REFUSES: the expected outcome, never a
+ *  guess. */
 export function definitionBindingFamilies(
     cardId: string | undefined
 ): Map<string, BindingFamily | "ambiguous"> {

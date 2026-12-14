@@ -105,7 +105,7 @@ export class PairDerivationError extends Error {
 }
 
 /** CR 506.1 — the steps a declared combat can exist in. */
-const COMBAT_STEPS: ReadonlySet<string> = new Set<Phase>([
+export const COMBAT_STEPS: ReadonlySet<string> = new Set<Phase>([
     "BEGINNING_OF_COMBAT",
     "DECLARE_ATTACKERS",
     "DECLARE_BLOCKERS",

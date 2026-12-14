@@ -662,9 +662,15 @@ function lowerCardChoices(
             (card.card as { id?: string }).id
         );
         const bindings: ScenarioCapturedBinding[] = [];
+        const undeclared: string[] = [];
         const refused: string[] = [];
         for (let i = 0; i < captured.length; i++) {
             const [name, row] = captured[i];
+            const family = families.get(name);
+            if (family === undefined || family === "ambiguous") {
+                undeclared.push(name);
+                continue;
+            }
             const values = lowerBindingRow(name, row, families, {
                 object: (id) => {
                     const ref = lowerZoneObjectRef(state, id, seatOf);
@@ -682,10 +688,17 @@ function lowerCardChoices(
                     values: values as ScenarioCapturedValue[],
                 });
         }
+        if (undeclared.length > 0) {
+            dropped.push(
+                `${label}: captured binding(s) ${undeclared.join(", ")} belong to no binding the card's own Effect Scripts declare under one family, so no slot can be told from an id (CR 608.2h) — not lowered`
+            );
+        }
         if (refused.length > 0) {
             dropped.push(
-                `${label}: captured binding(s) ${refused.join(", ")} name an object the spec cannot place, or belong to a binding whose family the card's scripts do not declare (CR 608.2h) — not lowered`
+                `${label}: captured binding(s) ${refused.join(", ")} name an object the spec cannot place, or have a family (a list) whose slots the spec cannot carry (CR 608.2h) — not lowered`
             );
+        }
+        if (undeclared.length > 0 || refused.length > 0) {
             notCaptured.push({ where: label, field: "capturedBindings" });
         } else {
             out.capturedBindings = bindings;

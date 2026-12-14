@@ -341,6 +341,16 @@ describe("choices kept on a card lower (issue #12469)", () => {
         expect(step("COMBAT_DAMAGE").map((c) => c.cardChoices)).toEqual(
             spec.cards.map((c) => c.cardChoices)
         );
+        // Inside combat the piles still stand, so a half that lost one is a
+        // second difference beside the step.
+        const lost = half("COMBAT_DAMAGE");
+        delete lost.spec.cards[1].cardChoices;
+        expect(
+            pairPositionDefect(anchor, lost, {
+                kind: "step",
+                detail: "inside combat",
+            })
+        ).not.toBeNull();
     });
 
     it("a stored row keeps every well-formed field and drops a malformed one (ADR 0044 tolerant load)", () => {
