@@ -13,7 +13,6 @@ import type {
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import type { Phase } from "../../../gre/types";
 import { countSnowLands } from "../../snowReads";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
@@ -855,14 +854,12 @@ export const infiniteHourglass = defineCard(() => ({
             }),
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "infinite-hourglass-accrue",
             oracleText:
                 "At the beginning of your upkeep, put a time counter on this artifact.",
-            phase: "UPKEEP",
-            scope: "your",
-            // CR 122 (issue #841) — put one time counter on the source.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 122 (issue #841) — put one time counter on the source.
             effects: [
                 {
                     op: "counters",
@@ -872,7 +869,7 @@ export const infiniteHourglass = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1387,14 +1384,12 @@ export const soldeviGolem = defineCard(() => ({
     power: 5,
     toughness: 3,
     staticAbilities: ["does-not-untap"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "soldevi-golem-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may untap target tapped creature an opponent controls. If you do, untap this creature.",
-            phase: "UPKEEP",
-            scope: "your",
-            // CR 603.3d — "target tapped creature an opponent controls":
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 603.3d — "target tapped creature an opponent controls":
             // mandatory single target (CR 603.3c gates the trigger off the
             // stack when no opponent tapped creature exists).
             targetRequirement: {
@@ -1427,7 +1422,7 @@ export const soldeviGolem = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Staff of the Ages — Creatures with landwalk abilities can be blocked as
@@ -1495,14 +1490,12 @@ export const timeBomb = defineCard(() => ({
         "At the beginning of your upkeep, put a time counter on this artifact.\n{1}, {T}, Sacrifice this artifact: This artifact deals damage equal to the number of time counters on it to each creature and each player.",
     manaCost: { X: 4 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "time-bomb-accrue",
             oracleText:
                 "At the beginning of your upkeep, put a time counter on this artifact.",
-            phase: "UPKEEP",
-            scope: "your",
-            // CR 122 (issue #841) — put one time counter on the source.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 122 (issue #841) — put one time counter on the source.
             effects: [
                 {
                     op: "counters",
@@ -1512,7 +1505,7 @@ export const timeBomb = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1752,11 +1745,11 @@ export const glacialChasm = defineCard(() => ({
         },
     ],
     cumulativeUpkeep: { life: 2 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "glacial-chasm-etb-sacrifice-land",
             oracleText: "When this land enters, sacrifice a land.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -1770,7 +1763,7 @@ export const glacialChasm = defineCard(() => ({
                 },
                 { op: "sacrifice", permanents: { ref: "$sac" } },
             ],
-        }),
+        },
     ],
 }));
 // Halls of Mist — Land (issue #727). Cumulative upkeep {1} plus a single

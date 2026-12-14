@@ -10,7 +10,6 @@
 
 import type { PermanentView } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { abilityActivatedTrigger } from "../../abilities/triggers/abilityActivatedTrigger";
 
@@ -81,14 +80,16 @@ export const citanulDruid = defineCard(() => ({
     subtypes: ["Human", "Druid"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "citanul-druid-grow",
             oracleText:
                 "Whenever an opponent casts an artifact spell, put a +1/+1 counter on this creature.",
-            scope: "opponents",
-            filter: { types: "Artifact" },
-            // Migrated to Effect Script (ADR 0045): `spellCastTrigger` now
+            head: {
+                kind: "spell-cast",
+                scope: "opponents",
+                filter: { types: "Artifact" },
+            }, // Migrated to Effect Script (ADR 0045): `spellCastTrigger` now
             // exposes an `effects[]` site (mutually exclusive with `resolve`)
             // for a spell-cast trigger whose effect doesn't need to inspect
             // the firing spell. `counters` `target: { ref: "$source" }` is
@@ -102,7 +103,7 @@ export const citanulDruid = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 

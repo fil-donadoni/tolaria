@@ -22,7 +22,6 @@ import type {
     TriggeredAbility,
 } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
@@ -238,14 +237,16 @@ export const urzasChalice = defineCard(() => ({
         "Whenever a player casts an artifact spell, you may pay {1}. If you do, you gain 1 life.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "urzas-chalice-life",
             oracleText:
                 "Whenever a player casts an artifact spell, you may pay {1}. If you do, you gain 1 life.",
-            scope: "any",
-            filter: { types: "Artifact" },
-            // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { types: "Artifact" },
+            }, // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
             // then gainLife 1 gated on the $paid outcome — same mayPay + if
             // shape as Fasting (drk/white.cards.ts), riding the same Pending Choice
             // pipeline `requestMayPay` used.
@@ -263,7 +264,7 @@ export const urzasChalice = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -342,15 +343,17 @@ export const tabletOfEpityr = defineCard(() => ({
         "Whenever an artifact you control is put into a graveyard from the battlefield, you may pay {1}. If you do, you gain 1 life.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "tablet-of-epityr-life",
             oracleText:
                 "Whenever an artifact you control is put into a graveyard from the battlefield, you may pay {1}. If you do, you gain 1 life.",
-            scope: "yours",
-            toZone: "graveyard",
-            filter: { types: "Artifact" },
-            // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
+            head: {
+                kind: "left",
+                scope: "yours",
+                toZone: "graveyard",
+                filter: { types: "Artifact" },
+            }, // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
             // then gainLife 1 gated on the $paid outcome, riding
             // `leftTrigger`'s `effects` site.
             effects: [
@@ -367,7 +370,7 @@ export const tabletOfEpityr = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));
 

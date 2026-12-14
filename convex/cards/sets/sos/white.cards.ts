@@ -3,7 +3,6 @@
 // sos/index.cards.ts. Cards are classified by the colour identity of their mana
 // cost (CR 202.2): lands and colourless artifacts (no coloured cost) live in
 // colorless.ts.
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { INKLING_TOKEN } from "../../sharedTokens";
 import type { SpellContext } from "../../types";
 import { defineCard, isBasicLandCard } from "../../types";
@@ -90,12 +89,12 @@ export const emeritusOfTruce = defineCard(() => ({
     subtypes: ["Cat", "Cleric"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "emeritus-of-truce-inkling",
             oracleText:
                 "When this creature enters, target player creates a 1/1 white and black Inkling creature token with flying. Then if an opponent controls more creatures than you, this creature becomes prepared.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: { type: "player", count: 1 },
             effects: [
                 {
@@ -127,7 +126,7 @@ export const emeritusOfTruce = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     insetSpell: {
         kind: "prepare",
