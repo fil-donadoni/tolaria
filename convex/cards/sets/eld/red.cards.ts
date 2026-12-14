@@ -44,15 +44,12 @@ export const robberOfTheRich = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["reach", "haste"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "robber-of-the-rich-attack",
             oracleText:
                 "Whenever this creature attacks, if defending player has more cards in hand than you, exile the top card of their library. During any turn you attacked with a Rogue, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             resolve: (ctx: SpellContext) => {
                 const defenderId = ctx.allPlayerIds.find(
                     (p) => p !== ctx.controller
@@ -157,16 +154,10 @@ export const bonecrusherGiant = defineCard(() => ({
     subtypes: ["Giant"],
     power: 4,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bonecrusher-giant-targeted-ping",
-            event: "BECAME_TARGET",
-            matches: (event, self) =>
-                event.type === "BECAME_TARGET" &&
-                (event.sourceKind === "spell" ||
-                    event.sourceKind === "spell-new-target") &&
-                event.target.type === "permanent" &&
-                event.target.id === self.id,
+            head: { kind: "became-target", sourceKind: "spell" },
             oracleText:
                 "Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller.",
             effects: [

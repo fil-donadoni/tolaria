@@ -7,22 +7,14 @@ import { defineCard } from "../../../../convex/cards/types";
 // Titania, Protector of Argoth — {3}{G}{G} Legendary Creature. "When Titania
 // enters, return target land card from your graveyard to the battlefield.
 // Whenever a land you control is put into a graveyard from the battlefield,
-// create a 5/3 green Elemental creature token." (CR 603.6a ETB + CR 603.6e /
+// create a 5/3 green Elemental creature token." (CR 603.6a ETB + CR 603.6c /
 // 603.10 leaves-the-battlefield trigger.)
 //
-// `TriggeredAbility` carries no `targetRequirement` (only `CardDefinition` /
-// `ActivatedAbility` do), so the ETB's "target land card from YOUR graveyard"
-// pick is modeled as a `choose-graveyard-card` resolution choice scoped to
-// the controller's own graveyard (ADR 0002 precedent: Banishing Light) —
-// chooser and zone owner coincide here ("your graveyard"), so the `choice`
-// Op's single `player` field (chooser AND zone owner) fits exactly. The
-// `choice` Op's graveyard branch now honours a type filter (issue #680 — it
-// used to ignore `filter` entirely, unlike hand/library), so "a LAND card"
-// is enforced; the reanimation itself is the `moveZone` cards-shape's new
-// `from: "graveyard"` source (issue #680), paired with `to: "battlefield"`.
+// CR 603.3d — "target land card from YOUR graveyard" is a real announced
+// target, chosen as the ETB goes on the stack; the reanimation is `moveZone`
+// on that target.
 const TITANIA_ID = "224d904a-5972-4152-878a-9a922e7a55b6";
 
-// hand-tail: Whenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token. (#8505)
 export const titaniaProtectorOfArgoth = defineCard(() => ({
     id: TITANIA_ID,
     name: "Titania, Protector of Argoth",
@@ -35,32 +27,22 @@ export const titaniaProtectorOfArgoth = defineCard(() => ({
     subtypes: ["Elemental"],
     power: 5,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "titania-etb-return-land",
             oracleText:
                 "When Titania enters, return target land card from your graveyard to the battlefield.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: true, // issue #4758
-            matches: (event, self) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.instanceId === self.id,
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: ["Land"],
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
             effects: [
                 {
-                    op: "choice",
-                    kind: "choose-graveyard-card",
-                    player: "controller",
-                    zone: "graveyard",
-                    filter: { type: "Land" },
-                    count: 1,
-                    prompt: "Return target land card from your graveyard to the battlefield.",
-                    bind: "$land",
-                },
-                {
                     op: "moveZone",
-                    cards: { ref: "$land" },
-                    player: "controller",
-                    from: "graveyard",
+                    target: { target: 0 },
                     to: "battlefield",
                 },
             ],
@@ -69,12 +51,11 @@ export const titaniaProtectorOfArgoth = defineCard(() => ({
             id: "titania-land-dies-elemental",
             oracleText:
                 "Whenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token.",
-            event: "PERMANENT_LEFT",
-            matches: (event, self) =>
-                event.type === "PERMANENT_LEFT" &&
-                event.toZone === "graveyard" &&
-                event.controllerId === self.controllerId &&
-                event.types.includes("Land"),
+            head: {
+                kind: "left-to-graveyard",
+                scope: "yours",
+                filter: { types: ["Land"] },
+            },
             effects: [
                 {
                     op: "createToken",

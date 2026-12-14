@@ -4,7 +4,6 @@
 // (CR 202.2).
 
 import { defineCard } from "../../types";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 
 // Scythecat Cub — {X}{G} Creature — Cat, 2/2, Trample. "Landfall — Whenever a
 // land you control enters, put a +1/+1 counter on target creature you
@@ -41,37 +40,41 @@ export const scythecatCub = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...landfallTrigger({
-                id: "scythecat-cub-landfall",
-                oracleText:
-                    "Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control. If this is the second time this ability has resolved this turn, double the number of +1/+1 counters on that creature instead.",
-                resolve: (ctx) => {
-                    // CR 603.3d — the target was locked when the trigger went
-                    // on the stack (`raiseTriggerTargetSelection`); read it
-                    // from the announced slot rather than picking now.
-                    const target = ctx.targets[0];
-                    if (!target) return; // CR 603.3c — required target gone / illegal
-                    if (ctx.getAbilityResolutionCount() === 2) {
-                        // "double the number of +1/+1 counters on that creature
-                        // instead" — add a number of counters equal to the
-                        // count already present (CR 122.6, mirrors Bristly
-                        // Bill's own doubling activated ability).
-                        const current = ctx.getCounterCount(target, "+1/+1");
-                        ctx.addCounter(target, "+1/+1", current);
-                    } else {
-                        ctx.addCounter(target, "+1/+1", 1);
-                    }
-                },
-            }),
+            id: "scythecat-cub-landfall",
+            oracleText:
+                "Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control. If this is the second time this ability has resolved this turn, double the number of +1/+1 counters on that creature instead.",
+            // CR 603.6a / 109.2 — Landfall: a land its controller controls
+            // enters.
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Land"] },
+            },
             // CR 603.3d — "target creature you control": a real announced
-            // target chosen at stack placement (issue #1193). `landfallTrigger`
-            // does not forward `targetRequirement`, so it is attached here.
+            // target chosen at stack placement (issue #1193).
             targetRequirement: {
                 type: "Creature",
                 count: 1,
                 controller: "you",
+            },
+            resolve: (ctx) => {
+                // CR 603.3d — the target was locked when the trigger went
+                // on the stack (`raiseTriggerTargetSelection`); read it
+                // from the announced slot rather than picking now.
+                const target = ctx.targets[0];
+                if (!target) return; // CR 603.3c — required target gone / illegal
+                if (ctx.getAbilityResolutionCount() === 2) {
+                    // "double the number of +1/+1 counters on that creature
+                    // instead" — add a number of counters equal to the
+                    // count already present (CR 122.6, mirrors Bristly
+                    // Bill's own doubling activated ability).
+                    const current = ctx.getCounterCount(target, "+1/+1");
+                    ctx.addCounter(target, "+1/+1", current);
+                } else {
+                    ctx.addCounter(target, "+1/+1", 1);
+                }
             },
         },
     ],

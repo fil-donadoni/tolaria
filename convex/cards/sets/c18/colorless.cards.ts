@@ -2,7 +2,6 @@
 // registry's `import * as c18 from "./sets/c18/index.cards"` re-exports this module.
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Retrofitter Foundry — {1} Artifact (Vintage Cube token maker, issue #678).
 // A colorless token engine of four activated abilities (CR 602). Every token
@@ -105,7 +104,7 @@ export const retrofitterFoundry = defineCard(() => ({
 // Coveted Jewel — {6} Artifact (Cube FREE residue, issue #1308). Three
 // clauses, all DSL-first (ADR 0045):
 //   • "When this artifact enters, draw three cards." — a self-scoped
-//     `enteredTrigger` (CR 603.6a) running a single `draw` Op, the Tsabo's
+//     `entered` head (CR 603.6a) running a single `draw` Op, the Tsabo's
 //     Web / Elvish Visionary shape.
 //   • "{T}: Add three mana of any one color." — a plain `manaChoices` mana
 //     ability (CR 605.1a, `useStack: false`), the Implements of Sacrifice
@@ -135,18 +134,22 @@ export const covetedJewel = defineCard(() => ({
         "When this artifact enters, draw three cards.\n{T}: Add three mana of any one color.\nWhenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it.",
     manaCost: { X: 6 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "coveted-jewel-etb-draw",
             oracleText: "When this artifact enters, draw three cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 3 }],
-        }),
+        },
         {
             id: "coveted-jewel-steal",
             oracleText:
                 "Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it.",
             event: "ATTACKER_UNBLOCKED",
+            // ADR 0182 §4 — headless: the `attacks-unblocked` head names the
+            // source itself only, so no head is an honest superset of an
+            // opponent's unblocked attackers.
+            // compiler-gap: Whenever one or more creatures an opponent controls attack you and aren't blocked (#12777)
             matches: (event, self) =>
                 event.type === "ATTACKER_UNBLOCKED" &&
                 event.attackerControllerId !== self.controllerId,
