@@ -15,8 +15,14 @@
  * through it.
  */
 
-/** Number of blade spec files — one per worker the heavy tier grants. */
-export const BLADE_SHARDS = 4;
+/**
+ * Number of blade spec files. Four matched the heavy tier's workers, but a
+ * quarter of the tier is 24–28 min of search on a hosted runner, one file to
+ * one worker; Scheduled Health runs twelve, two to each of its six blade jobs
+ * (issue #12635, `scripts/lib/health-blade-split.ts`), so no file holds its
+ * job past ~16 min. The robustness audit's shard files follow the same count.
+ */
+export const BLADE_SHARDS = 12;
 
 /** The shard (0-based) that owns the entry at `index` of a tier's list. */
 export function bladeShardOf(index: number, shards = BLADE_SHARDS): number {

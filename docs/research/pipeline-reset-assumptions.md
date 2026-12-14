@@ -131,3 +131,32 @@ jobs after it (each from checkout to last step), to the nearest minute:
 
 For Scheduled Health every three hours (**issue #12428**): 4 shards, 25–39
 min per run, well inside the interval.
+
+### Scheduled Health's first run, and the blade split (issue #12635)
+
+> **Measured at `5045a7a51` (2026-12-14)**, run 49241608112, the first
+> `scheduled-health` run after the cut, four `suite` jobs on hosted
+> `ubuntu-24.04`. The projection below is computed from that run's per-test
+> times, not measured on a run of its own.
+
+| shard | `test:app` | `test:bot` | `test:blade` | job wall |
+| ----- | ---------- | ---------- | ------------ | -------- |
+| 1/4   | 224 s      | 414 s      | 1,700 s      | 41 min   |
+| 2/4   | 238 s      | 248 s      | 1,544 s      | 36 min   |
+| 3/4   | 156 s      | 149 s      | 28 s         | 8 min    |
+| 4/4   | 161 s      | 224 s      | 8 s          | 8 min    |
+
+`--shard` put all four `blade.shard-N.spec.ts` on shards 1 and 2, two per
+runner, run side by side by the `light` cap's two workers: 1,431–1,683 s
+each. Everything else in the blade config took 30 s together.
+
+The split that replaced it (issue #12635): twelve shard files
+(`BLADE_SHARDS`), six `blade` jobs of two shard files each, the same two
+workers. Summing that run's per-test times over the twelve index-modulo
+slices gives 407–734 s of search per file, and a job's wall is its slower
+file: 7–12 min of tests per `blade` job, plus ~2.5 min of setup (the 8-min
+jobs above ran 5.5 min of tests). Eight files over four jobs would leave
+the slowest at ~17 min of tests, ~20 min with setup. Splitting by the
+entries' declared cost (iterations × seeds) instead of by index balances no
+better: the declared cost correlates 0.29 with the measured time, and the
+heaviest single entry is 289 s. The `suite` jobs keep 5–11 min of tests.

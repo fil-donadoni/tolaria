@@ -5,8 +5,8 @@
 # on the base tip, and REPORTS: no PR or push trigger, no check a merge waits
 # on.
 #
-#   audit  — eight PARTS jobs; each runs all four `robustness.shard-N.spec.ts`
-#            files on the runner's four vCPUs, narrowed by
+#   audit  — eight PARTS jobs; each runs all twelve `robustness.shard-N.spec.ts`
+#            files (`BLADE_SHARDS`) on the runner's four vCPUs, narrowed by
 #            `BLADE_ROBUSTNESS_PART=<part>/<PARTS>` to a cost-balanced part of
 #            each shard (`costBalancedSlice`). The part count is the matrix
 #            length (`strategy.job-total`), nowhere else. A part ran 21-61 min

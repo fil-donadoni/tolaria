@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { HEALTH_BLADE_JOBS } from "../lib/health-blade-split";
 import { historyQuery } from "../lib/health-verdict-store";
 import {
     checkStructure,
@@ -1332,5 +1333,58 @@ describe("health.yml's Verdict step sends no email for a Contained RED (issue #8
         const text = real.replaceAll(',"escalate"', "");
         expect(text).not.toBe(real);
         expect(check(text)).toContain("health-verdict-contained");
+    });
+});
+
+describe("Scheduled Health's blade jobs split the blade files by name (issue #12635)", () => {
+    const real = readFileSync(
+        join(REPO, ".github/workflows/scheduled-health.yml"),
+        "utf8"
+    );
+    const check = (text: string) =>
+        rules({
+            ...fixture(),
+            workflows: [
+                { path: ".github/workflows/scheduled-health.yml", text },
+            ],
+        });
+    const MATRIX = `index: [${Array.from(
+        { length: HEALTH_BLADE_JOBS },
+        (_, i) => i + 1
+    ).join(", ")}]`;
+    const CALL = "scripts/ci/health-blade-files.ts ${{ matrix.index }}";
+
+    it("admits the shipped workflow", () => {
+        expect(check(real)).not.toContain("health-blade-split");
+    });
+
+    it("refuses a matrix that leaves a blade job out: its files run nowhere", () => {
+        const shorter = MATRIX.replace(`, ${HEALTH_BLADE_JOBS}]`, "]");
+        expect(check(edit(real, MATRIX, shorter))).toContain(
+            "health-blade-split"
+        );
+    });
+
+    it("refuses a workflow where no job asks for its blade files", () => {
+        const text = edit(
+            real,
+            CALL,
+            "scripts/ci/other.ts ${{ matrix.index }}"
+        );
+        expect(check(text)).toContain("health-blade-split");
+    });
+
+    it("refuses a blade job that names one fixed job instead of its index", () => {
+        const text = edit(real, CALL, "scripts/ci/health-blade-files.ts 1");
+        expect(check(text)).toContain("health-blade-split");
+    });
+
+    it("refuses the blade config under vitest's cost-blind `--shard`", () => {
+        const text = edit(
+            real,
+            "--config vitest.blade.config.ts",
+            "--config vitest.blade.config.ts --shard=$SHARD"
+        );
+        expect(check(text)).toContain("health-blade-split");
     });
 });

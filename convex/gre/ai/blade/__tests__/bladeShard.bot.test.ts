@@ -1,7 +1,8 @@
 /**
  * Blade shard partition (issue #4482, PRD #4480).
  *
- * The four `blade.shard-N.spec.ts` files split the tier by `bladeShardOf`.
+ * The `BLADE_SHARDS` `blade.shard-N.spec.ts` files split the tier by
+ * `bladeShardOf`.
  * Nothing else notices a scenario that no shard runs, so this proves the
  * partition over the REAL registry: every entry of every tier lands in exactly
  * one shard, and there is one spec file per shard.
@@ -20,6 +21,9 @@ import {
     parseBladePart,
 } from "../shard";
 import { entrySearchIterations } from "./robustnessShardRunner.helper";
+
+const shardIndex = (file: string) =>
+    Number(/-(\d+)\.spec\.ts$/.exec(file)?.[1]);
 
 describe("blade shard partition (issue #4482)", () => {
     for (const tier of ["must", "stretch"] as const) {
@@ -76,7 +80,8 @@ describe("blade shard partition (issue #4482)", () => {
                 .filter((f) =>
                     new RegExp(`^${prefix}\\.shard-\\d+\\.spec\\.ts$`).test(f)
                 )
-                .sort();
+                // By index, not by name: `shard-10` sorts before `shard-2`.
+                .sort((a, b) => shardIndex(a) - shardIndex(b));
             expect(files).toEqual(
                 Array.from(
                     { length: BLADE_SHARDS },

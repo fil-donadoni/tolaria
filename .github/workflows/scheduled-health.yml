@@ -8,9 +8,13 @@
 #            its files go to every shard.
 #   guards — `health:guards`: the non-vitest guards and `check:ts` over the
 #            test files (issue #12436), reported like a failing suite;
-#   suite  — `test:app`, `test:bot`, `test:blade` in four shards (25–39 min,
-#            docs/research/pipeline-reset-assumptions.md § 4), each failing
-#            test retried once in place.
+#   suite  — `test:app`, `test:bot` in four vitest shards, each failing test
+#            retried once in place.
+#   blade  — `test:blade` (`must`) in six jobs, each running the spec files
+#            `scripts/ci/health-blade-files.ts` names for its index: two of
+#            the twelve heavy `blade.shard-N.spec.ts` each, so the slowest
+#            job no longer holds two quarters of the tier (issue #12635,
+#            docs/research/pipeline-reset-assumptions.md § 4).
 #   report — `health:report`: one issue per failure family, a `still red`
 #            comment while it persists, a close when it is green again
 #            (scripts/lib/health-issues.ts); and the `red-tests` artifact the
@@ -169,7 +173,7 @@ jobs:
             # the health log carries the script name `health:report` groups
             # by and the exit it judges. `--retry=1`: a test that passes its
             # second try in place is no red.
-            - name: test:app, test:bot, test:blade (shard)
+            - name: test:app, test:bot (shard)
               shell: bash
               run: |
                   out="$RUNNER_TEMP/health/${{ matrix.index }}-suite.log"
@@ -188,11 +192,61 @@ jobs:
                   }
                   suite test:app heavy "bunx vitest run --retry=1 --project node-engine --project node-tooling --project dom --project dom-shared --shard=$SHARD"
                   suite test:bot heavy "bunx vitest run --retry=1 --project bot-node --project bot-dom --shard=$SHARD"
-                  suite test:blade light "BLADE_TIER=must bunx vitest run --retry=1 --config vitest.blade.config.ts --shard=$SHARD"
             - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
               with:
                   name: health-log-${{ matrix.index }}
                   path: ${{ runner.temp }}/health/${{ matrix.index }}-suite.log
+                  retention-days: 14
+
+    # The blade `must` tier, split by name (issue #12635): vitest's `--shard`
+    # splits by file, blind to cost, and put the heavy shard files on two of
+    # four runners. Each job runs the files `health-blade-files.ts` names for
+    # its index — every blade spec file in exactly one job, the matrix kept
+    # equal to `HEALTH_BLADE_JOBS` by the structure guard
+    # (`health-blade-split`). The refit's weights steer every search here.
+    blade:
+        name: blade ${{ matrix.index }}/6
+        needs: refit
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                index: [1, 2, 3, 4, 5, 6]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: refit
+                  path: ${{ runner.temp }}
+            - name: Apply the refit
+              shell: bash
+              run: tar -xzf "$RUNNER_TEMP/refit.tgz" && git status --short
+            # One section of the health log, `test:blade`, as `health:report`
+            # groups it; `--retry=1` as in `suite`.
+            - name: test:blade (this job's files)
+              shell: bash
+              run: |
+                  out="$RUNNER_TEMP/health/blade-${{ matrix.index }}.log"
+                  mkdir -p "$RUNNER_TEMP/health"
+                  files="$(bun scripts/ci/health-blade-files.ts ${{ matrix.index }})"
+                  echo "blade job ${{ matrix.index }}: $files"
+                  code=0
+                  bun scripts/gate.ts light "BLADE_TIER=must bunx vitest run --retry=1 --config vitest.blade.config.ts $files" >"$RUNNER_TEMP/health/step.out" 2>&1 || code=$?
+                  tail -8 "$RUNNER_TEMP/health/step.out"
+                  {
+                      echo "===== bun run test:blade (exit $code) ====="
+                      cat "$RUNNER_TEMP/health/step.out"
+                      echo
+                  } >"$out"
+                  echo "- test:blade ${{ matrix.index }}/6: exit $code" >>"$GITHUB_STEP_SUMMARY"
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: health-log-blade-${{ matrix.index }}
+                  path: ${{ runner.temp }}/health/blade-${{ matrix.index }}.log
                   retention-days: 14
 
     # The guards that are not vitest (issue #12436): the ratchets, censuses
@@ -226,7 +280,7 @@ jobs:
 
     report:
         name: health:report
-        needs: [tip, refit, suite, guards]
+        needs: [tip, refit, suite, blade, guards]
         # Whatever the shards said, as long as the run was owed: a shard that
         # died leaves no section, and its tests are neither red nor green.
         if: ${{ always() && needs.tip.outputs.run == 'true' }}
