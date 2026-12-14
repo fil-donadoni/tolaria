@@ -288,6 +288,20 @@ export type TriggerCondition =
           readonly filter: PermanentFilter;
       }
     /**
+     * CR 603.4 — "if a player has more life than each other
+     * player" / "if an opponent has more life than you": the strict
+     * comparison `controls-more` makes, over life totals instead of a count
+     * of permanents. `subject` and `than` read as they do there.
+     */
+    | {
+          readonly kind: "life-more";
+          readonly subject:
+              | { readonly kind: "opponent" }
+              | { readonly kind: "any-player" }
+              | { readonly kind: "event-player"; readonly eventField: string };
+          readonly than: "you" | "each-other-player";
+      }
+    /**
      * CR 610.3 / ADR 0028 — the source holds an exile-and-return bundle
      * (`holdsExileBundle`). NOT an intervening-if: nothing is printed. It gates
      * the return an "exile … until this leaves the battlefield" creates, a
@@ -393,6 +407,13 @@ export type TriggerCondition =
      * would trigger and again as it resolves. An absent view fails closed.
      */
     | { readonly kind: "no-creature-attacked-this-turn" }
+    /**
+     * CR 603.4 — "if this creature didn't attack this turn": the source's own
+     * `hasAttackedThisTurn` marker (set as it is declared an attacker, kept
+     * through the cleanup step), checked as the trigger would trigger and
+     * again as it resolves.
+     */
+    | { readonly kind: "self-did-not-attack-this-turn" }
     /**
      * CR 702.178a + CR 702.179e — "Max speed — <triggered ability>": "as long
      * as your speed is 4, this object has" the ability. NOT an intervening-if:
@@ -1081,8 +1102,8 @@ export interface TriggerDescriptor {
     /**
      * CR 700.2b / 603.3c — a MODAL trigger: the controller announces the mode
      * as the ability goes on the stack, and the mode supplies the target and
-     * the body. Entered, attacks and tapped heads — the factories that take
-     * modes (`resolveCompiledTrigger` refuses the rest).
+     * the body. Entered, attacks, tapped and damage-dealt heads — the
+     * factories that take modes (`resolveCompiledTrigger` refuses the rest).
      */
     readonly modes?: readonly AbilityMode[];
     /**
@@ -1232,6 +1253,8 @@ function conditionHolds(
         return selfDecidedGate(condition)!(self);
     if (condition.kind === "self-has-type")
         return self.types.includes(condition.type);
+    if (condition.kind === "self-did-not-attack-this-turn")
+        return self.hasAttackedThisTurn !== true;
     if (condition.kind === "has-counters") {
         const counters =
             condition.object === "self"
@@ -1301,6 +1324,13 @@ function conditionHolds(
     }
     if (condition.kind === "controls-more")
         return controlsMore(condition, event, self, state);
+    if (condition.kind === "life-more")
+        return strictlyMore(
+            new Map(state.players.map((p) => [p.id, p.life])),
+            condition,
+            event,
+            self
+        );
     return subjectPlayers(
         "player" in condition ? condition.player : "you",
         self,
@@ -1338,10 +1368,8 @@ function subjectPlayers(
     );
 }
 
-/**
- * CR 109.5 + CR 603.4 — the strict per-player comparison. Fails CLOSED when
- * the controller, or the player a `$event` field should name, cannot be found.
- */
+/** CR 109.5 + CR 603.4 — the strict per-player comparison over the count
+ *  of the permanents each player controls that `filter` matches. */
 function controlsMore(
     condition: Extract<TriggerCondition, { kind: "controls-more" }>,
     event: GameEvent,
@@ -1357,6 +1385,24 @@ function controlsMore(
             countControlledMatching(p, condition.filter, self, Infinity, state)
         );
     }
+    return strictlyMore(counts, condition, event, self);
+}
+
+/**
+ * CR 109.5 + CR 603.4 — whether the subject's per-player value is strictly
+ * the larger: than the controller's (`you`), or than EVERY other player's
+ * (`each-other-player`, so a tie for the most fails). Fails CLOSED when the
+ * controller, or the player a `$event` field should name, has no value.
+ */
+function strictlyMore(
+    counts: ReadonlyMap<string, number>,
+    condition: Extract<
+        TriggerCondition,
+        { kind: "controls-more" } | { kind: "life-more" }
+    >,
+    event: GameEvent,
+    self: PermanentView
+): boolean {
     const mine = counts.get(self.controllerId);
     if (mine === undefined) return false;
     const subject = condition.subject;
@@ -1744,15 +1790,17 @@ function resolveTriggerHead(
         throw new Error(
             `compiled trigger ${descriptor.id}: resolvesIfTargetsIllegal needs an entered head`
         );
-    // CR 700.2b — the factories that take modes: entered, attacks, tapped.
+    // CR 700.2b — the factories that take modes: entered, attacks, tapped,
+    // damage-dealt.
     if (
         descriptor.modes !== undefined &&
         head.kind !== "entered" &&
         head.kind !== "attacks" &&
-        head.kind !== "tapped"
+        head.kind !== "tapped" &&
+        head.kind !== "damage-dealt"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: modes need an entered, attacks or tapped head`
+            `compiled trigger ${descriptor.id}: modes need an entered, attacks, tapped or damage-dealt head`
         );
     if (
         descriptor.additionalTargetRequirements !== undefined &&
@@ -2098,6 +2146,7 @@ function resolveTriggerHead(
             const target = damageDealtTarget(head);
             return damageDealtTrigger({
                 ...common,
+                ...modal,
                 source: head.source,
                 ...(head.sourceFilter !== undefined
                     ? { sourceFilter: head.sourceFilter }

@@ -8,6 +8,7 @@
 // Pairs with `damageTakenTrigger.ts` — same engine event, mirrored gates.
 
 import type {
+    AbilityMode,
     DamageDealtEvent,
     EffectOp,
     GameEvent,
@@ -119,6 +120,12 @@ export interface DamageDealtTriggerArgs {
      *  ("…is dealt damage, destroy target nonland permanent"). Forwarded
      *  verbatim, like `attacksTrigger`; the script reads slot `{ target: 0 }`. */
     targetRequirement?: TargetRequirement;
+    /** CR 700.2b / 603.3c — announce-time mode list for a MODAL damage
+     *  trigger ("Whenever this creature deals damage, choose one — • … •
+     *  …"): the controller chooses the mode as the ability goes on the
+     *  stack, and the mode carries the body. Mutually exclusive with
+     *  `resolve` / `effects`; forwarded verbatim. */
+    modes?: AbilityMode[];
 }
 
 export function damageDealtTrigger(
@@ -137,11 +144,12 @@ export function damageDealtTrigger(
         resolve,
         aiEffects,
         targetRequirement,
+        modes,
     } = args;
 
-    if (effects === undefined && resolve === undefined) {
+    if (effects === undefined && resolve === undefined && modes === undefined) {
         throw new Error(
-            `damageDealtTrigger("${id}"): declare either effects[] or resolve — neither was given`
+            `damageDealtTrigger("${id}"): declare either effects[] or resolve (or modes[] for a modal trigger) — none was given`
         );
     }
 
@@ -217,13 +225,16 @@ export function damageDealtTrigger(
         ...(aiEffects ? { aiEffects } : {}),
         ...(effects
             ? { effects }
-            : {
-                  resolve: (ctx: SpellContext, event: GameEvent) => {
-                      if (!isDamageDealtEvent(event)) return;
-                      resolve!(ctx, event, buildDamagePayload(event));
-                  },
-              }),
+            : modes !== undefined && resolve === undefined
+              ? {}
+              : {
+                    resolve: (ctx: SpellContext, event: GameEvent) => {
+                        if (!isDamageDealtEvent(event)) return;
+                        resolve!(ctx, event, buildDamagePayload(event));
+                    },
+                }),
     };
+    if (modes !== undefined) ability.modes = modes;
     if (interveningIf) {
         ability.interveningIf = (
             event: GameEvent,
