@@ -3,6 +3,7 @@ import type { CardInstance } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { exertStatus } from "~/lib/exert-status";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { Badge } from "@/components/ui/badge";
 
 /** CR 701.43a — persistent "this permanent will not untap" marker.
  *
@@ -31,19 +32,21 @@ export default function ExertBadge({ card }: { card: CardInstance }) {
                     : "Won't untap during its controller's next untap step"
             }
             trigger={
-                <div
+                <Badge
+                    variant="icon"
+                    tone={pending ? "neutral" : "danger"}
                     data-exert={status}
-                    className={`absolute bottom-1 left-1/2 -translate-x-1/2 z-20 rounded-full bg-black/70 p-1 ${
-                        pending
-                            ? "border border-dashed border-text-muted"
-                            : "ring-1 ring-danger-strong"
-                    } drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    className={`absolute bottom-1 left-1/2 -translate-x-1/2 z-20 ${
+                        pending ? "border-dashed border-text-muted" : ""
+                    }`}
                     aria-label={pending ? "Exert pending" : "Exerted"}
                 >
                     <ChevronsDown
-                        className={`size-3 ${pending ? "text-text-muted" : "text-danger-strong"}`}
+                        className={
+                            pending ? "text-text-muted" : "text-danger-strong"
+                        }
                     />
-                </div>
+                </Badge>
             }
         />
     );
