@@ -8,6 +8,16 @@ import { CloseButton } from "@/components/ui/close-button";
 import { useSheetSwipe } from "@/hooks/useSheetSwipe";
 
 /**
+ * The open sheet's own close, for the swipe (issue #12663). It goes through
+ * the dialog root's imperative `close` (`actionsRef`), which runs the same
+ * `onOpenChange(false)` a close button does, so a controlled and an
+ * uncontrolled sheet both end the same way — without the visually-hidden
+ * close button the swipe used to click, a zero-size control on every open
+ * bottom sheet (`check:ui`'s `ctrlsZero` Floor).
+ */
+const SheetDismissContext = React.createContext<() => void>(() => {});
+
+/**
  * THE sheet (PRD #11621 §I, issue #11633): one component, two modes —
  *
  *   side   — `left` / `right` / `top`: an edge panel (the debug sheet), no
@@ -23,16 +33,6 @@ import { useSheetSwipe } from "@/hooks/useSheetSwipe";
  * Portaled and unmounted when closed (base-ui dialog); Escape and the
  * dialog-over-dialog case are the dialog's own.
  */
-/**
- * The open sheet's own close, for the swipe (issue #12663). It goes through
- * the dialog root's imperative `close` (`actionsRef`), which runs the same
- * `onOpenChange(false)` a close button does, so a controlled and an
- * uncontrolled sheet both end the same way — without the visually-hidden
- * close button the swipe used to click, a zero-size control on every open
- * bottom sheet (`check:ui`'s `ctrlsZero` Floor).
- */
-const SheetDismissContext = React.createContext<() => void>(() => {});
-
 function Sheet({ actionsRef, ...props }: SheetPrimitive.Root.Props) {
     const ownActions = React.useRef<SheetPrimitive.Root.Actions | null>(null);
     const actions = actionsRef ?? ownActions;
