@@ -12,7 +12,6 @@ import { useInertialScroll } from "~/hooks/useInertialScroll";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
 import { GameContext } from "~/hooks/useGameContext";
 import { SLOT_SPRING } from "~/lib/board-motion";
-import { V4_COUNT_BADGE } from "~/lib/board-chrome-v4";
 import {
     PILE_TILE_BOX,
     PILE_GRID_COMPACT_BREAKPOINT_PX,
@@ -42,6 +41,7 @@ import {
     orderedFanWidthFactor,
 } from "~/lib/ordered-pile";
 import OrderedPilePlaceholder from "./ordered-pile-placeholder";
+import { Badge } from "@/components/ui/badge";
 
 /** Small counter chips overlaid on a revealed pile card (fan/grid dialog) —
  *  the exile/graveyard pickers need them (Dauthi Voidwalker's void counter is
@@ -558,12 +558,13 @@ function FanLayout({
                                 <PileCounterChips card={cardInstance} />
                                 {action}
                                 {slot?.position === 1 && (
-                                    <span
+                                    <Badge
+                                        variant="count"
                                         data-ordered-pile-top
-                                        className={`pointer-events-none absolute -top-2 right-1 z-10 ${V4_COUNT_BADGE}`}
+                                        className="pointer-events-none absolute -top-2 right-1 z-10"
                                     >
                                         Top
-                                    </span>
+                                    </Badge>
                                 )}
                                 {!faceDown && captionFor?.(cardInstance) && (
                                     <span className="absolute -bottom-5 inset-x-0 text-center type-secondary leading-tight text-text-muted">
@@ -1128,13 +1129,14 @@ export default function CardsPile({
                                 resolve against — so the pill sits on the
                                 tile's bottom-right corner and costs the tile
                                 no layout of its own. */}
-                            <span
+                            <Badge
+                                variant="count"
                                 data-pile-count
                                 aria-hidden
-                                className={`pointer-events-none absolute -right-1.5 -bottom-1.5 z-10 shadow-resting ${V4_COUNT_BADGE}`}
+                                className="pointer-events-none absolute -right-1.5 -bottom-1.5 z-10"
                             >
                                 {cards.length}
-                            </span>
+                            </Badge>
                         </>
                     )}
                 </div>
