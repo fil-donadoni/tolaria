@@ -17,8 +17,8 @@ export interface SacrificeSelfWhenArgs {
     id: string;
     /** Oracle text rendered on the stack and in context menus. */
     oracleText: string;
-    /** Persistent-state predicate: probed at every `STATE_CHECK` and
-     *  re-checked at resolution (CR 603.8). */
+    /** Persistent-state predicate: probed at every `STATE_CHECK`, and
+     *  re-checked as the ability resolves by `stateTrigger`. */
     condition: (self: PermanentView, state: TriggerStateView) => boolean;
 }
 
