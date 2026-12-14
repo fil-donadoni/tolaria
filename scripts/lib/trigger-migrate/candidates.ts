@@ -312,6 +312,16 @@ export function inferenceVocabulary(): TriggerHead[] {
             { excludeTypes: ["Creature"] },
         ])
             out.push(withFilter({ kind: "spell-kicked", scope }, filter));
+    // CR 701.17a — "whenever [you / an opponent / a player] mills a <type>
+    // card" and "when this card is milled"; a "one or more" closure gets
+    // `oncePerEventBatch` from `inferredCandidates`.
+    for (const scope of ["self", "yours", "opponents", "any"])
+        for (const filter of [
+            undefined,
+            { types: ["Creature"] },
+            { excludeTypes: ["Land"] },
+        ])
+            out.push(withFilter({ kind: "card-milled", scope }, filter));
     for (const phase of PHASES)
         for (const scope of ["your", "each", "opponents"])
             out.push({ kind: "phase", phase, scope });

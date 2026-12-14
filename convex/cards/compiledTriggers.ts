@@ -106,6 +106,12 @@ import {
     spellKickedTrigger,
     type SpellKickedScope,
 } from "./abilities/triggers/spellKickedTrigger";
+import {
+    CARD_MILLED_FILTER_FIELDS,
+    cardMilledTrigger,
+    type CardMilledFilter,
+    type CardMilledScope,
+} from "./abilities/triggers/cardMilledTrigger";
 import { counterAddedTrigger } from "./abilities/triggers/counterAddedTrigger";
 import {
     type LifeChangeDirection,
@@ -566,6 +572,16 @@ export type TriggerHead =
           readonly kind: "spell-kicked";
           readonly scope: SpellKickedScope;
           readonly filter?: SpellFilter;
+      }
+    /** CR 701.17a — "whenever [you / an opponent / a player] mills a <type>
+     *  card", "when this card is milled" (`cardMilledTrigger`): the shared
+     *  scope read against the milled card's owner, one firing per card unless
+     *  `oncePerEventBatch` (CR 603.2c, "one or more"). */
+    | {
+          readonly kind: "card-milled";
+          readonly scope: CardMilledScope;
+          readonly filter?: CardMilledFilter;
+          readonly oncePerEventBatch?: true;
       }
     /** CR 700.14 — "whenever you expend N" (`expendTrigger`). */
     | {
@@ -1809,6 +1825,18 @@ function resolveTriggerHead(
             return librarySearchedTrigger({ ...common, scope: head.scope });
         case "gift-given":
             return giftGivenTrigger({ ...common, scope: head.scope });
+        case "card-milled":
+            return cardMilledTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined
+                    ? { filter: cardMilledFilter(descriptor.id, head.filter) }
+                    : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
+                ...cardMilledZone(descriptor),
+            });
         case "spell-kicked":
             return spellKickedTrigger({
                 ...common,
@@ -2307,10 +2335,39 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
         case "counter-added":
         case "state":
         case "spell-kicked":
+        case "card-milled":
             return true;
         default:
             return false;
     }
+}
+
+/** CR 701.17c — the head's filter, refused when it names a field the
+ *  `CARD_MILLED` event does not snapshot (only the card types). */
+function cardMilledFilter(
+    id: string,
+    filter: CardMilledFilter
+): CardMilledFilter {
+    const unread = Object.keys(filter).filter(
+        (key) => !CARD_MILLED_FILTER_FIELDS.has(key)
+    );
+    if (unread.length > 0)
+        throw new Error(
+            `compiled trigger ${id}: a card-milled head reads only the milled card's types, never ${unread.join(", ")}`
+        );
+    return filter;
+}
+
+/** CR 113.6b / 113.6k — the zone a card-milled head functions from: the
+ *  self form always the graveyard the card was milled into (the factory
+ *  places it), any other a graveyard only when the descriptor says so. */
+function cardMilledZone(descriptor: TriggerDescriptor): { zone?: "graveyard" } {
+    if (descriptor.zone === undefined) return {};
+    if (descriptor.zone !== "graveyard")
+        throw new Error(
+            `trigger ${descriptor.id}: a card-milled head functions from a graveyard, never from ${descriptor.zone}`
+        );
+    return { zone: descriptor.zone };
 }
 
 function isUnconditionedHead(kind: TriggerHead["kind"]): boolean {
