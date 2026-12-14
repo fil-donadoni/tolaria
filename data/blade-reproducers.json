@@ -7901,6 +7901,421 @@
         "libraryCount": 20
     },
     "turn control: takes the opponent's next turn with Mindslaver at its own end step": null,
+    "turn-1 land drop: plays a land when the held free instant is the search's pick": {
+        "cards": [
+            {
+                "name": "The Mightstone and Weakstone",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Thoughtseize",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Questing Beast",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Once Upon a Time",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Meticulous Archive",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Luminarch Aspirant",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Palace Jailer",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Bilbo, Thief in the Night",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Enduring Innocence",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Prismatic Vista",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Quirion Ranger",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Archon of Cruelty",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Sanctum Lurker",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Grief",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Llanowar Elves",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Sentinel of the Nameless City",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Concealed Courtyard",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Cut Down",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Carnage Interpreter",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Witherbloom Apprentice",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Indatha Triome",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Devoted Druid",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Barrowgoyf",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Ursine Monstrosity",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Sensei's Divining Top",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Shallow Grave",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Xander's Lounge",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Boseiju, Who Endures",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Damn",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Blooming Marsh",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Imperial Seal",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Nissa, Who Shakes the World",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Dauthi Voidwalker",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Formidable Speaker",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Mana Crypt",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Sage of the Skies",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Teferi, Time Raveler",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "The Echoverse Fulcrum",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Elspeth, Storm Slayer",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Stern Scolding",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Aang's Iceberg",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Sink into Stupor",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Brainstorm",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Boomerang Basics",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Lotus Petal",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Otawara, Soaring City",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Miscalculation",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Guide of Souls",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Seachrome Coast",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Jennifer Walters",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Tundra",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Thraben Inspector",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Mox Sapphire",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Sunfall",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Mystic Confluence",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Aang, Swift Savior",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Jace, Vryn's Prodigy",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "The Wondrous Wasp",
+                "owner": "opp",
+                "zone": "library"
+            },
+            {
+                "name": "Sanguine Evangelist",
+                "owner": "opp",
+                "zone": "library"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 1,
+        "activePlayer": "me",
+        "priority": "me",
+        "landCount": 0,
+        "libraryCount": 0
+    },
     "tutor Pact: casts Summoner's Pact at the opponent's end step when it can pay the upkeep": {
         "cards": [
             {

@@ -7685,7 +7685,7 @@ export function selectRootMove(
     // The search's pick the `last-window-deferral` hold replaced, if it did —
     // the hold does not return, so a later rule may take it back.
     let heldFrom: Edge | undefined;
-    const finish = (
+    const record = (
         edge: Edge,
         mech: RootDecisionMechanism,
         flippedByRule: boolean
@@ -7738,6 +7738,46 @@ export function selectRootMove(
             });
         }
         return rootMoveFor(edge, rootState);
+    };
+    // The land drop `free-development` takes over an outcome-equal `pass`
+    // (CR 305.1: playing a land is a special action, taken in the mover's own
+    // main phase with an empty stack), unless that `pass` line spends the
+    // turn's one drop on a land out of exile instead.
+    const isLandDropOver = (e: Edge, passEdge: Edge): boolean =>
+        e.move.kind === "play-land" &&
+        mean(e) >= bestMean - weights.outcomeEps &&
+        !(
+            !!rootState &&
+            !!botId &&
+            defersHandDropForExileLand(
+                rootState,
+                botId,
+                e.move,
+                passEdge,
+                moves
+            )
+        );
+    // The selector's one exit. A rule that HOLDS an action answers `pass`
+    // (hold-trick, self-harm-removal, wasted-mana-hold, standing-spend-hold,
+    // the `last-window-deferral` hold); the land drop is no part of what it
+    // holds back: playing it taps nothing, so the held action waits behind it
+    // as it did behind `pass`, and the window the hold waits for offers no
+    // land drop. Those rules run after `free-development`'s own land arm, so their
+    // `pass` yields to the same land here.
+    const finish = (
+        edge: Edge,
+        mech: RootDecisionMechanism,
+        flippedByRule: boolean
+    ): Move => {
+        if (
+            edge.move.kind === "pass" &&
+            mech !== "free-development" &&
+            ruleOn("free-development")
+        ) {
+            const land = pool.find((e) => isLandDropOver(e, edge));
+            if (land) return record(land, "free-development", true);
+        }
+        return record(edge, mech, flippedByRule);
     };
 
     // Colour-mode tie-break (issue #2306) — see `colorModeTiebreak`'s own doc
@@ -8185,18 +8225,7 @@ export function selectRootMove(
         const develop = pool.find(
             (e) =>
                 mean(e) >= bestMean - weights.outcomeEps &&
-                ((e.move.kind === "play-land" &&
-                    !(
-                        !!rootState &&
-                        !!botId &&
-                        defersHandDropForExileLand(
-                            rootState,
-                            botId,
-                            e.move,
-                            best,
-                            moves
-                        )
-                    )) ||
+                (isLandDropOver(e, best) ||
                     (!!rootState &&
                         !!botId &&
                         isLastBankingWindow(rootState) &&
