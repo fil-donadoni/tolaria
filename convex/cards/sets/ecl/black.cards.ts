@@ -2,15 +2,14 @@
 // `import * as ecl from "./sets/ecl/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import type { SpellContext, TriggeredAbility } from "../../types";
+import type { SpellContext } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
-// A discarded/milled card CAN be a land, so the "permanent card" check below
-// needs the full CR 300.1 permanent-type list (`PERMANENT_TYPES`, incl. Land) —
-// NOT `gre/constants.ts` CASTABLE_PERMANENT_TYPES, which excludes Land because
-// it scopes "types a resolving STACK ITEM can be" (lands are never cast, CR
-// 305.1, so never appear on the stack).
+// A discarded/milled card CAN be a land, so Moonshadow's "permanent card"
+// head below lists the full permanent-type list (`PERMANENT_TYPES`, incl.
+// Land) — NOT `gre/constants.ts` CASTABLE_PERMANENT_TYPES, which excludes Land
+// because it scopes "types a resolving STACK ITEM can be" (lands are never
+// cast, CR 305.1, so never appear on the stack).
 
 // Moonshadow — {B} Creature — Elemental (issue #684, Cube FREE evasion/
 // protection statics). "Menace\nThis creature enters with six -1/-1 counters
@@ -27,100 +26,18 @@ import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 // observable, which is also what the layer system (CR 613) and state-based
 // actions (CR 704.5) must see on their first read.
 //
-// The "put into your graveyard from anywhere" clause is listened for across every
-// zone-change source that partitions graveyard entry: PERMANENT_LEFT (battlefield →
-// graveyard, i.e. dies/sacrifice/destroy), CARD_DISCARDED (hand → graveyard), CARD_MILLED
-// (library → graveyard) and CARD_PUT_INTO_GRAVEYARD (any other move; see the ability
-// below). The "while this creature has a -1/-1 counter on it" guard
-// needs no explicit condition: `counters` (remove) is clamped to the
-// counters actually present (SpellContext.removeCounter), so firing with
-// zero counters on the creature is a safe no-op — CR-equivalent to gating
-// the trigger itself.
+// "Whenever one or more permanent cards are put into your graveyard from
+// anywhere" is the `graveyard-entry` head (CR 603.2): ONE ability over the
+// four events that partition graveyard entry, looking at the card in the
+// graveyard it reached — a CARD (a token is not one, CR 108.2b) whose card
+// types include a permanent type (`PERMANENT_TYPES` — a land counts). "One
+// or more" is the head's `oncePerEventBatch` (CR 603.2c): a board wipe or a
+// full-hand discard removes ONE counter, not one per card.
 //
-// "Put into your graveyard from anywhere" = ONE Oracle line spanning several
-// engine events (CR 603.2), so it is ONE `TriggeredAbility` with an array
-// `event: [...]` over those events (the multi-event standard,
-// gre-development.md) — its `matches` discriminates per firing event. Shown
-// once on the stack / inspector, not as two near-duplicate lines.
-//
-// "One or more" batching (CR 603.3b, issue #928 fix): `oncePerEventBatch:
-// true` collapses N simultaneous zone-change events from a single action — a
-// board wipe killing several permanents at once, say — into exactly ONE
-// counter removal, not N. Now that both event kinds live on ONE ability, the
-// dedupe is per-batch OVERALL: a single action that both discards a permanent
-// card AND kills a permanent in the same batch fires exactly once (the older
-// two-halves-dedupe-per-type residual gap is closed by the merge).
-function moonshadowRemoveCounter(): TriggeredAbility {
-    return {
-        id: "moonshadow-remove-counter",
-        oracleText:
-            "Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.",
-        // "From anywhere" across the FOUR events that partition graveyard entry
-        // (CR 603.2): PERMANENT_LEFT (battlefield → graveyard), CARD_DISCARDED
-        // (CR 701.8), CARD_MILLED (CR 701.17) and CARD_PUT_INTO_GRAVEYARD (the
-        // residual — any other general zone move into a graveyard, e.g. a "put
-        // the rest into your graveyard" dig, which is NOT a mill per CR
-        // 701.17a). The last two were missing: this card predates both events,
-        // so milling or binning a permanent card removed no counter.
-        event: [
-            "PERMANENT_LEFT",
-            "CARD_DISCARDED",
-            "CARD_MILLED",
-            "CARD_PUT_INTO_GRAVEYARD",
-        ],
-        matches: (event, self, state) => {
-            if (event.type === "PERMANENT_LEFT") {
-                return (
-                    event.toZone === "graveyard" &&
-                    event.ownerId === self.controllerId
-                );
-            }
-            if (
-                event.type === "CARD_DISCARDED" ||
-                event.type === "CARD_MILLED" ||
-                event.type === "CARD_PUT_INTO_GRAVEYARD"
-            ) {
-                // All three name the card's owner differently (`playerId` vs
-                // `ownerId`) but mean the same player — the graveyard the card
-                // landed in (CR 404.3).
-                const landedIn =
-                    event.type === "CARD_DISCARDED"
-                        ? event.playerId
-                        : event.ownerId;
-                if (landedIn !== self.controllerId) return false;
-                // Only a "permanent card" counts (CR 205, CR 110.1). All three
-                // events fire AFTER the card lands, so its types are readable
-                // off the graveyard state view.
-                const player = state?.players.find((p) => p.id === landedIn);
-                const gyCard = player?.graveyard?.find(
-                    (c) => c.id === event.cardInstanceId
-                );
-                if (gyCard === undefined) return false;
-                return gyCard.types.some((t) =>
-                    PERMANENT_TYPES.includes(
-                        t as (typeof PERMANENT_TYPES)[number]
-                    )
-                );
-            }
-            return false;
-        },
-        // CR 603.3b — "one or more permanent cards" collapses N simultaneous
-        // matching events in the same batch (a board wipe, or discarding a full
-        // hand) into ONE counter removal, not N (issue #928). One ability over
-        // both event kinds → the dedupe is per-batch overall.
-        oncePerEventBatch: true,
-        effects: [
-            {
-                op: "counters",
-                action: "remove",
-                counter: "-1/-1",
-                target: { ref: "$source" },
-                count: 1,
-            },
-        ],
-    };
-}
-
+// The "while this creature has a -1/-1 counter on it" guard needs no
+// condition: `counters` (remove) is clamped to the counters actually present
+// (`SpellContext.removeCounter`), so firing with none on the creature is a
+// no-op — the same outcome as the trigger not firing.
 // hand-tail: Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature. (#8505)
 export const moonshadow = defineCard(() => ({
     id: "2573e694-eaa0-42ca-b470-2ab507cbcec1",
@@ -135,7 +52,28 @@ export const moonshadow = defineCard(() => ({
     toughness: 7,
     staticAbilities: ["menace"],
     entersWith: { counters: [{ type: "-1/-1", count: 6 }] },
-    triggeredAbilities: [moonshadowRemoveCounter()],
+    triggerDescriptors: [
+        {
+            id: "moonshadow-remove-counter",
+            oracleText:
+                "Whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.",
+            head: {
+                kind: "graveyard-entry",
+                graveyard: "yours",
+                cardTypes: PERMANENT_TYPES,
+                oncePerEventBatch: true,
+            },
+            effects: [
+                {
+                    op: "counters",
+                    action: "remove",
+                    counter: "-1/-1",
+                    target: { ref: "$source" },
+                    count: 1,
+                },
+            ],
+        },
+    ],
 }));
 
 // Iron-Shield Elf — {1}{B} Creature — Elf Warrior, 3/1 (issue #1307 residue
@@ -194,117 +132,22 @@ export const ironShieldElf = defineCard(() => ({
 // ETB surveil 2 (CR 701.25): the `scryReorder` Op with `destination:
 // "graveyard"`, the same shape as Master of Death (mh2/multicolor.cards.ts).
 //
-// The second ability is a raw `TriggeredAbility` rather than `enteredTrigger`
-// — written before that factory gained its `oncePerEventBatch` and
-// `maxTriggersPerTurn` passthroughs; both now exist, so the raw shape is
-// history, not necessity (kept as is: no behaviour change owed).
-//   - "another-yours" is the `matches` filter: controller match, self-
-//     exclusion, and a Creature type check (CR 603.2).
-//   - "entered or were cast from a graveyard" is an intervening-if (CR 603.4)
-//     reading the `PERMANENT_ENTERED.enteredFromGraveyard` provenance flag
-//     (issue #1533), stamped at the graveyard reanimation chokepoints
-//     (`returnToBattlefield` / `returnCardSetToBattlefield` / Animate
-//     Dead) and the cast-from-graveyard chokepoint (`finalizeSpellResolution`
-//     → `castFromZone`).
-//   - "one or more" is `oncePerEventBatch: true` (CR 603.3b); "only once each
-//     turn" is `maxTriggersPerTurn: 1` (CR 603.2, per-source tallied).
-//   - the copy is `resolve()` (imperative): the token must copy a RUNTIME
-//     source (the entering creature) named by the firing event, which a DSL
-//     `effects` body cannot see (`enteredTrigger` docs). The resolver reads the
-//     FULL batch off `ctx.triggerEventBatch` (issue #2954): a single entering
-//     creature is copied straight; several entering at once (Living Death)
-//     raise a `choose-permanents` choice so the controller picks "one of them"
-//     (CR 603.3b + CR 707.2).
-function twilightDivinerGraveyardCopy(): TriggeredAbility {
-    return {
-        id: "twilight-diviner-graveyard-copy",
-        oracleText:
-            "Whenever one or more other creatures you control enter, if they entered or were cast from a graveyard, create a token that's a copy of one of them. This ability triggers only once each turn.",
-        event: "PERMANENT_ENTERED",
-        etbAbility: false, // issue #4758
-        matches: (event, self) =>
-            event.type === "PERMANENT_ENTERED" &&
-            event.controllerId === self.controllerId &&
-            event.instanceId !== self.id &&
-            event.types.includes("Creature") &&
-            // CR 603.4 — "if they entered or were cast from a graveyard": the
-            // condition is checked at TRIGGER time, so a creature that entered
-            // from anywhere else never fires this ability at all.
-            event.enteredFromGraveyard === true,
-        // CR 603.3b — "one or more" collapses a simultaneous batch (Living
-        // Death) into ONE firing.
-        oncePerEventBatch: true,
-        // CR 603.2 — "only once each turn".
-        maxTriggersPerTurn: 1,
-        resolve: (ctx: SpellContext, event) => {
-            if (event.type !== "PERMANENT_ENTERED") return;
-            // CR 603.3b / 707.2 — "create a token that's a copy of ONE OF
-            // THEM". The batch this trigger fired on is the single event (the
-            // dominant Reanimate/Unearth case) or, for a simultaneous mass
-            // reanimation, EVERY member (issue #2954, carried on
-            // `triggerEventBatch`). Dedupe the entering instances and keep only
-            // those still on the battlefield — a member that left in response
-            // is no longer copyable (CR 608.2b), the same fizzle the
-            // single-creature path already had via `createTokenCopyOf`'s
-            // battlefield lookup. Membership is ANY battlefield (not just the
-            // controller's): `createTokenCopyOf`'s own lookup is
-            // controller-agnostic, so a member that changed control since entry
-            // stays copyable ("one of them", CR 707.2) exactly as it does in
-            // the single-creature path.
-            const batch = ctx.triggerEventBatch ?? [event];
-            const onBattlefield = new Set(
-                ctx.allPlayerIds.flatMap((pid) => ctx.getBattlefieldIds(pid))
-            );
-            const instanceIds: string[] = [];
-            for (const e of batch) {
-                if (e.type !== "PERMANENT_ENTERED") continue;
-                if (!onBattlefield.has(e.instanceId)) continue;
-                if (!instanceIds.includes(e.instanceId)) {
-                    instanceIds.push(e.instanceId);
-                }
-            }
-            if (instanceIds.length === 0) return; // every source gone — fizzle
-            if (instanceIds.length === 1) {
-                ctx.createTokenCopyOf(instanceIds[0], ctx.controller);
-                return;
-            }
-            // CR 603.3b + 707.2 — several entered at once: "you" choose which
-            // one of them the token copies. `allControllers` mirrors the
-            // controller-agnostic membership above so the submit validator
-            // accepts a member that changed control since entry.
-            const picked = ctx.requestChoice({
-                playerId: ctx.controller,
-                choiceId: "twilight-diviner-copy-pick",
-                kind: "choose-permanents",
-                zone: "battlefield",
-                allControllers: true,
-                candidateIds: instanceIds,
-                count: 1,
-                prompt: "Choose one of the creatures that entered from a graveyard to copy.",
-            });
-            if (!picked || picked.length === 0) return;
-            ctx.createTokenCopyOf(picked[0], ctx.controller);
-        },
-        // aiEffects (PRD #1423, issue #1519) — a bare `resolve()` body is
-        // invisible to the bot's Effect Script value model. The real body
-        // copies an unknowable entering creature, so a representative 2/2
-        // stands in — the SAME convention Sin (`fin/multicolor.cards.ts`) and
-        // `createTokenCopy`'s own valuer use.
-        aiEffects: [
-            {
-                op: "createToken",
-                token: {
-                    name: "Copy",
-                    types: ["Creature"],
-                    power: 2,
-                    toughness: 2,
-                },
-                controller: "controller",
-            },
-        ],
-    };
-}
-
+// The second ability:
+//   - "one or more other creatures you control enter" is the `entered` head,
+//     `another-yours` over a Creature filter, `oncePerEventBatch` (CR 603.2c);
+//     "only once each turn" is `maxTriggersPerTurn: 1` (CR 603.2).
+//   - "if they entered or were cast from a graveyard" reads the
+//     `PERMANENT_ENTERED.enteredFromGraveyard` provenance flag, stamped at the
+//     graveyard reanimation chokepoints (`returnToBattlefield` /
+//     `returnCardSetToBattlefield` / Animate Dead) and the cast-from-graveyard
+//     chokepoint (`finalizeSpellResolution` → `castFromZone`). No head or
+//     condition says it yet, so it is a declared narrowing predicate (ADR 0182
+//     §4), tested as the event occurs.
+//   - the copy is `resolve()` (protocol card: the token copies a RUNTIME
+//     source — the entering creature the firing event names — and, when
+//     several entered at once (Living Death), one of them the controller
+//     picks, which a DSL `effects` body cannot see). The resolver reads the
+//     FULL batch off `ctx.triggerEventBatch` (CR 603.3b + CR 707.2).
 export const twilightDiviner = defineCard(() => ({
     id: "443b6f30-1493-4d48-93d9-a91e22a7ebb3",
     name: "Twilight Diviner",
@@ -316,11 +159,11 @@ export const twilightDiviner = defineCard(() => ({
     subtypes: ["Elf", "Cleric"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "twilight-diviner-etb-surveil",
             oracleText: "When this creature enters, surveil 2.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "scryReorder",
@@ -330,7 +173,90 @@ export const twilightDiviner = defineCard(() => ({
                     prompt: "Surveil 2 — keep cards on top or put them into your graveyard.",
                 },
             ],
-        }),
-        twilightDivinerGraveyardCopy(),
+        },
+        {
+            id: "twilight-diviner-graveyard-copy",
+            oracleText:
+                "Whenever one or more other creatures you control enter, if they entered or were cast from a graveyard, create a token that's a copy of one of them. This ability triggers only once each turn.",
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: ["Creature"] },
+                oncePerEventBatch: true,
+            },
+            maxTriggersPerTurn: 1,
+            // compiler-gap: if they entered or were cast from a graveyard (#12722)
+            narrow: (event) =>
+                event.type === "PERMANENT_ENTERED" &&
+                event.enteredFromGraveyard === true,
+            resolve: (ctx: SpellContext, event) => {
+                if (event.type !== "PERMANENT_ENTERED") return;
+                // CR 603.3b / 707.2 — "create a token that's a copy of ONE OF
+                // THEM". The batch this trigger fired on is the single event (the
+                // dominant Reanimate/Unearth case) or, for a simultaneous mass
+                // reanimation, EVERY member (issue #2954, carried on
+                // `triggerEventBatch`). Dedupe the entering instances and keep only
+                // those still on the battlefield — a member that left in response
+                // is no longer copyable (CR 608.2b), the same fizzle the
+                // single-creature path already had via `createTokenCopyOf`'s
+                // battlefield lookup. Membership is ANY battlefield (not just the
+                // controller's): `createTokenCopyOf`'s own lookup is
+                // controller-agnostic, so a member that changed control since entry
+                // stays copyable ("one of them", CR 707.2) exactly as it does in
+                // the single-creature path.
+                const batch = ctx.triggerEventBatch ?? [event];
+                const onBattlefield = new Set(
+                    ctx.allPlayerIds.flatMap((pid) =>
+                        ctx.getBattlefieldIds(pid)
+                    )
+                );
+                const instanceIds: string[] = [];
+                for (const e of batch) {
+                    if (e.type !== "PERMANENT_ENTERED") continue;
+                    if (!onBattlefield.has(e.instanceId)) continue;
+                    if (!instanceIds.includes(e.instanceId)) {
+                        instanceIds.push(e.instanceId);
+                    }
+                }
+                if (instanceIds.length === 0) return; // every source gone — fizzle
+                if (instanceIds.length === 1) {
+                    ctx.createTokenCopyOf(instanceIds[0], ctx.controller);
+                    return;
+                }
+                // CR 603.3b + 707.2 — several entered at once: "you" choose which
+                // one of them the token copies. `allControllers` mirrors the
+                // controller-agnostic membership above so the submit validator
+                // accepts a member that changed control since entry.
+                const picked = ctx.requestChoice({
+                    playerId: ctx.controller,
+                    choiceId: "twilight-diviner-copy-pick",
+                    kind: "choose-permanents",
+                    zone: "battlefield",
+                    allControllers: true,
+                    candidateIds: instanceIds,
+                    count: 1,
+                    prompt: "Choose one of the creatures that entered from a graveyard to copy.",
+                });
+                if (!picked || picked.length === 0) return;
+                ctx.createTokenCopyOf(picked[0], ctx.controller);
+            },
+            // aiEffects (PRD #1423, issue #1519) — a bare `resolve()` body is
+            // invisible to the bot's Effect Script value model. The real body
+            // copies an unknowable entering creature, so a representative 2/2
+            // stands in — the SAME convention Sin (`fin/multicolor.cards.ts`) and
+            // `createTokenCopy`'s own valuer use.
+            aiEffects: [
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Copy",
+                        types: ["Creature"],
+                        power: 2,
+                        toughness: 2,
+                    },
+                    controller: "controller",
+                },
+            ],
+        },
     ],
 }));

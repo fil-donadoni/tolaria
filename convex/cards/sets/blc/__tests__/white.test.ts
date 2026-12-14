@@ -18,6 +18,7 @@ import { compactState, expandState } from "../../../../gre/serialize";
 import { getEffectivePower } from "../../../../gre/layers";
 import { projectPublicState } from "../../../../gameProjections";
 import { getDefinition } from "../../../index";
+import { RAVENOUS_TRIGGER_ID } from "../../../abilities/ravenous";
 
 const jackedRabbit = getDefinition("2c695df6-6bf2-4e6b-8500-e3116137ca27");
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
@@ -116,9 +117,7 @@ describe("Jacked Rabbit — Ravenous, ETB draw (CR 702.156a / 603.4)", () => {
     it("X=5 — the trigger fires and draws a card", () => {
         const { state } = castForX(5);
         expect(state.stack).toHaveLength(1);
-        expect(state.stack[0].triggeredAbilityId).toBe(
-            "jacked-rabbit-ravenous-draw"
-        );
+        expect(state.stack[0].triggeredAbilityId).toBe(RAVENOUS_TRIGGER_ID);
         resolveTopOfStack(state);
         expect(state.players[0].hand).toHaveLength(1);
         expect(state.players[0].library).toHaveLength(1);
@@ -374,9 +373,7 @@ describe("Jacked Rabbit — Ravenous survives a blink taken in response (CR 603.
     it("X=6, blinked by Ephemerate while the Ravenous trigger is on the stack: still draws 1", () => {
         const { state, rabbit } = castForX(6);
         expect(state.stack).toHaveLength(1);
-        expect(state.stack[0].triggeredAbilityId).toBe(
-            "jacked-rabbit-ravenous-draw"
-        );
+        expect(state.stack[0].triggeredAbilityId).toBe(RAVENOUS_TRIGGER_ID);
 
         // Ephemerate resolves ON TOP of the waiting trigger: exile the rabbit,
         // then return it under the same instance id.
@@ -396,7 +393,7 @@ describe("Jacked Rabbit — Ravenous survives a blink taken in response (CR 603.
         // The returning rabbit's own Ravenous ETB sees X=0, so it adds no
         // second trigger — only the original one is still waiting.
         const ravenous = state.stack.filter(
-            (i) => i.triggeredAbilityId === "jacked-rabbit-ravenous-draw"
+            (i) => i.triggeredAbilityId === RAVENOUS_TRIGGER_ID
         );
         expect(ravenous).toHaveLength(1);
         expect(ravenous[0].sourceLki?.chosenXOnCast).toBe(6);

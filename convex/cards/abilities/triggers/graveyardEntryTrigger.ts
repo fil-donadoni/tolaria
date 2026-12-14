@@ -21,6 +21,7 @@
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
 import { getColorsFromCost } from "../../colors";
 import type {
+    CardType,
     Color,
     EffectOp,
     GameEvent,
@@ -45,6 +46,11 @@ export interface GraveyardEntryTriggerArgs {
     /** CR 105.2 — the card must have ANY of these colours (a single colour is
      *  the "a black card" shape). Absent = every card. */
     colors?: ReadonlyArray<Color>;
+    /** CR 205.2a — the card must have ANY of these card types in the
+     *  graveyard it reached ("a permanent card"). Absent = every card. */
+    cardTypes?: ReadonlyArray<CardType>;
+    /** CR 603.2c — "one or more cards": one firing per event batch. */
+    oncePerEventBatch?: boolean;
     targetRequirement?: TargetRequirement;
     /** CR 603.4 check-time predicate. */
     condition?: (
@@ -104,6 +110,8 @@ export function graveyardEntryTrigger(
         graveyard,
         excludeSelf,
         colors,
+        cardTypes,
+        oncePerEventBatch,
         targetRequirement,
         condition,
         interveningIf,
@@ -142,6 +150,11 @@ export function graveyardEntryTrigger(
             // graveyard instance at runtime.
             const raw = landed as { isToken?: boolean; card?: { id?: string } };
             if (raw.isToken) return false;
+            if (
+                cardTypes !== undefined &&
+                !cardTypes.some((t) => landed.types.includes(t))
+            )
+                return false;
             if (colors !== undefined) {
                 const cardId = raw.card?.id;
                 if (cardId === undefined) return false;
@@ -157,5 +170,6 @@ export function graveyardEntryTrigger(
     if (interveningIf !== undefined) ability.interveningIf = interveningIf;
     if (targetRequirement !== undefined)
         ability.targetRequirement = targetRequirement;
+    if (oncePerEventBatch === true) ability.oncePerEventBatch = true;
     return withTriggerGate(ability, args);
 }

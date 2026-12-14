@@ -115,6 +115,7 @@ import { graveyardEntryTrigger } from "./abilities/triggers/graveyardEntryTrigge
 import { libraryToGraveyardTrigger } from "./abilities/triggers/libraryToGraveyardTrigger";
 import {
     creatureCardDirectlyAboveInGraveyard,
+    creatureCardsAboveInGraveyard,
     graveyardSize,
 } from "./graveyardOrder";
 import { holdsExileBundle } from "./abilities/exileBundle";
@@ -204,10 +205,13 @@ export type CompiledControlsCondition =
 /**
  * CR 603.4 — whose battlefield an `atMost` count reads: the ability's
  * controller (CR 109.5 "you"), the controller's opponent (CR 506.2 — the
- * defending player of a two-player game) or any one player (CR 102.1 —
- * "a player controls no creatures" holds when some player does).
+ * defending player of a two-player game), any one player (CR 102.1 —
+ * "a player controls no creatures" holds when some player does), or every
+ * player at once (`each-player` — "if no creatures are on the battlefield":
+ * every permanent has a controller, CR 110.2, so the battlefield holds none
+ * exactly when each player controls none).
  */
-export type ControlsSubject = "you" | "opponent" | "any-player";
+export type ControlsSubject = "you" | "opponent" | "any-player" | "each-player";
 
 /**
  * The trigger-site conditions: `controls`, shared with the static slot's "as
@@ -306,6 +310,26 @@ export type TriggerCondition =
      */
     | { readonly kind: "cast-off-sorcery-timing" }
     /**
+     * CR 702.74a + CR 603.4 — "when this permanent enters, if its evoke cost
+     * was paid": the `evoked` marker the cast stamped on the stack item that
+     * became the permanent, decided from the source alone. Entered heads
+     * only, for the reason `kicker-paid` gives.
+     */
+    | { readonly kind: "evoked" }
+    /**
+     * CR 601.2h + CR 603.4 — "if {R}{R} was spent to cast it": at least
+     * `atLeast` mana of `color` paid the spell's total cost, read off the
+     * per-colour snapshot (`notedManaSpentOnCast`) the cast fixed on the
+     * permanent it became, decided from the source alone. Entered heads only,
+     * for the reason `kicker-paid` gives; a card noting the spend declares
+     * `noteManaSpent`.
+     */
+    | {
+          readonly kind: "mana-spent-to-cast";
+          readonly color: string;
+          readonly atLeast: number;
+      }
+    /**
      * CR 603.4 — "if this permanent is an enchantment": the
      * source's CURRENT card types (`self.types`, the live view), checked as
      * the trigger would trigger and again as it resolves.
@@ -362,6 +386,17 @@ export type TriggerCondition =
      */
     | { readonly kind: "graveyard-creature-above" }
     /**
+     * CR 404.2 + CR 603.4 — "if this card is in your graveyard with three or
+     * more creature cards above it": at least `atLeast` creature cards sit
+     * anywhere above the source in its owner's pile, not only directly on top
+     * of it. Read off the state view, so an absent view fails closed.
+     * Functions from the graveyard (`zone`).
+     */
+    | {
+          readonly kind: "graveyard-creature-cards-above";
+          readonly atLeast: number;
+      }
+    /**
      * CR 601.2h + CR 603.4 — "if no mana was spent to cast it": the spell the
      * cast head fired on paid its total cost with no mana (a zero-cost spell,
      * one cast without paying its mana cost, a fully convoked one). Read off
@@ -399,6 +434,11 @@ function selfDecidedGate(
     if (condition.kind === "spell-kicked") return wasKickedCondition;
     if (condition.kind === "cast-off-sorcery-timing")
         return (self) => self.castOffSorceryTiming === true;
+    if (condition.kind === "evoked") return (self) => self.evoked === true;
+    if (condition.kind === "mana-spent-to-cast")
+        return (self) =>
+            (self.notedManaSpentOnCast?.[condition.color] ?? 0) >=
+            condition.atLeast;
     return undefined;
 }
 
@@ -595,6 +635,12 @@ export type TriggerHead =
           readonly graveyard: "any" | "yours" | "opponents";
           readonly excludeSelf?: true;
           readonly colors?: readonly Color[];
+          /** CR 205.2a — "a PERMANENT card": the card has one of these card
+           *  types in the graveyard it reached. */
+          readonly cardTypes?: readonly CardType[];
+          /** CR 603.2c — "whenever ONE OR MORE cards are put into": one
+           *  firing per event batch, not one per card. */
+          readonly oncePerEventBatch?: true;
       }
     /**
      * CR 508.3a — "whenever [this creature / a creature you control] attacks".
@@ -975,10 +1021,20 @@ export type TriggerEventPredicate = (
  *  card only. */
 export type TriggerResolveBody = (ctx: SpellContext, event: GameEvent) => void;
 
-/** A descriptor's body: an Effect Script, or the declared `resolve` escape. */
+/** A descriptor's body: an Effect Script, or the declared `resolve` escape.
+ *  Beside `resolve` only, `aiEffects` is the Bot's valuation-only shadow of
+ *  the imperative body (PRD #1423), never executed; a script values itself. */
 type TriggerDescriptorBody =
-    | { readonly effects: readonly EffectOp[]; readonly resolve?: undefined }
-    | { readonly resolve: TriggerResolveBody; readonly effects?: undefined };
+    | {
+          readonly effects: readonly EffectOp[];
+          readonly resolve?: undefined;
+          readonly aiEffects?: undefined;
+      }
+    | {
+          readonly resolve: TriggerResolveBody;
+          readonly effects?: undefined;
+          readonly aiEffects?: readonly EffectOp[];
+      };
 
 /**
  * ADR 0182 §4 — a descriptor with a head, as a card file may author it: the
@@ -1081,7 +1137,9 @@ function conditionHolds(
     if (
         condition.kind === "kicker-paid" ||
         condition.kind === "spell-kicked" ||
-        condition.kind === "cast-off-sorcery-timing"
+        condition.kind === "cast-off-sorcery-timing" ||
+        condition.kind === "evoked" ||
+        condition.kind === "mana-spent-to-cast"
     )
         return selfDecidedGate(condition)!(self);
     if (condition.kind === "self-has-type")
@@ -1114,6 +1172,8 @@ function conditionHolds(
     }
     if (condition.kind === "graveyard-creature-above")
         return creatureCardDirectlyAboveInGraveyard(state, self);
+    if (condition.kind === "graveyard-creature-cards-above")
+        return creatureCardsAboveInGraveyard(state, self) >= condition.atLeast;
     if (condition.kind === "graveyard-count")
         return graveyardSize(state, self.controllerId) >= condition.atLeast;
     if (condition.kind === "no-mana-spent-to-cast")
@@ -1132,21 +1192,21 @@ function conditionHolds(
         if (playerId === undefined || playerId === null) return false;
         return countDomain(state as never, playerId) >= condition.atLeast;
     }
-    if ("atMost" in condition)
-        return subjectPlayers(
-            "player" in condition ? condition.player : "you",
-            self,
-            state
-        ).some(
-            (p) =>
-                countControlledMatching(
-                    p,
-                    condition.filter,
-                    self,
-                    condition.atMost + 1,
-                    state
-                ) <= condition.atMost
-        );
+    if ("atMost" in condition) {
+        const subject = "player" in condition ? condition.player : "you";
+        const players = subjectPlayers(subject, self, state);
+        const holds = (p: TriggerStateView["players"][number]) =>
+            countControlledMatching(
+                p,
+                condition.filter,
+                self,
+                condition.atMost + 1,
+                state
+            ) <= condition.atMost;
+        return subject === "each-player"
+            ? players.length > 0 && players.every(holds)
+            : players.some(holds);
+    }
     if (condition.kind === "controls-more")
         return controlsMore(condition, event, self, state);
     return subjectPlayers(
@@ -1168,8 +1228,9 @@ function conditionHolds(
 /**
  * CR 603.4 — the players a `controls` count reads: the ability's controller
  * (CR 109.5), each of their opponents (CR 102.2), or every player for
- * `any-player`; the count holds when one of them meets it. An empty list (a
- * state view missing the controller) fails CLOSED.
+ * `any-player` and `each-player`; the count holds when one of them meets it
+ * (when all of them do, for `each-player`). An empty list (a state view
+ * missing the controller) fails CLOSED.
  */
 function subjectPlayers(
     subject: ControlsSubject,
@@ -1177,7 +1238,7 @@ function subjectPlayers(
     state: TriggerStateView
 ): TriggerStateView["players"] {
     return state.players.filter((p) =>
-        subject === "any-player"
+        subject === "any-player" || subject === "each-player"
             ? true
             : subject === "you"
               ? p.id === self.controllerId
@@ -1246,7 +1307,7 @@ export function resolveCompiledTrigger(
     descriptor: AuthoredTriggerDescriptor
 ): TriggeredAbility {
     if (descriptor.head === undefined) return expandHeadless(descriptor);
-    const { narrow, resolve, ...json } = descriptor;
+    const { narrow, resolve, aiEffects, ...json } = descriptor;
     if (resolve !== undefined && descriptor.modes !== undefined)
         throw new Error(
             `trigger ${descriptor.id}: a resolve body cannot sit beside modes, whose chosen mode carries the body (CR 700.2b)`
@@ -1262,7 +1323,7 @@ export function resolveCompiledTrigger(
             ? { headCondition: descriptor.condition }
             : {}),
     };
-    return withResolveBody(withNarrowing(kept, narrow), resolve);
+    return withResolveBody(withNarrowing(kept, narrow), resolve, aiEffects);
 }
 
 /**
@@ -1395,13 +1456,19 @@ function withNarrowing(
     };
 }
 
-/** ADR 0045 — a protocol card's imperative body stands in for the script. */
+/** ADR 0045 — a protocol card's imperative body stands in for the script,
+ *  with the Bot's shadow of it when the author wrote one (PRD #1423). */
 function withResolveBody(
     ability: TriggeredAbility,
-    resolve: TriggerResolveBody | undefined
+    resolve: TriggerResolveBody | undefined,
+    aiEffects: readonly EffectOp[] | undefined
 ): TriggeredAbility {
     if (resolve === undefined) return ability;
-    const bodied: TriggeredAbility = { ...ability, resolve };
+    const bodied: TriggeredAbility = {
+        ...ability,
+        resolve,
+        ...(aiEffects !== undefined ? { aiEffects: aiEffects.slice() } : {}),
+    };
     delete bodied.effects;
     return bodied;
 }
@@ -1446,7 +1513,12 @@ function expandHeadless(
         ...(condition !== undefined ? { headCondition: condition } : {}),
         headless: true,
         ...(descriptor.resolve !== undefined
-            ? { resolve: descriptor.resolve }
+            ? {
+                  resolve: descriptor.resolve,
+                  ...(descriptor.aiEffects !== undefined
+                      ? { aiEffects: descriptor.aiEffects.slice() }
+                      : {}),
+              }
             : { effects: descriptor.effects as EffectOp[] }),
     };
     return ability;
@@ -1839,6 +1911,12 @@ function resolveTriggerHead(
                     ? { excludeSelf: true as const }
                     : {}),
                 ...(head.colors !== undefined ? { colors: head.colors } : {}),
+                ...(head.cardTypes !== undefined
+                    ? { cardTypes: head.cardTypes }
+                    : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
             });
         case "attacks":
             // CR 508.3a — the rule is per CREATURE, so a non-self scope fires
