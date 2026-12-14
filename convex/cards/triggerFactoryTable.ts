@@ -48,6 +48,7 @@ import type { LibraryToGraveyardTriggerArgs } from "./abilities/triggers/library
 import type { LifeChangedTriggerArgs } from "./abilities/triggers/lifeChangedTrigger";
 import type { LifeLostTriggerArgs } from "./abilities/triggers/lifeLostTrigger";
 import type { PhaseTriggerArgs } from "./abilities/triggers/phaseTrigger";
+import type { SacrificeSelfWhenArgs } from "./abilities/triggers/sacrificeSelfWhenTrigger";
 import type { SpellCastTriggerArgs } from "./abilities/triggers/spellCastTrigger";
 import type { StateTriggerArgs } from "./abilities/triggers/stateTrigger";
 import type { TappedTriggerArgs } from "./abilities/triggers/tappedTrigger";
@@ -651,6 +652,18 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             resolve: RESOLVE,
             effects: EFFECTS,
             aiEffects: AI_EFFECTS,
+        }
+    ),
+    "triggers/sacrificeSelfWhenTrigger.ts": row<SacrificeSelfWhenArgs>(
+        "sacrificeSelfWhen",
+        ["state"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            // CR 603.8 — the descriptor's condition under a state head; the
+            // body is the lone `sacrifice` of `$source`, the descriptor's
+            // `effects`.
+            condition: CONDITION,
         }
     ),
     "triggers/stateTrigger.ts": row<StateTriggerArgs>(

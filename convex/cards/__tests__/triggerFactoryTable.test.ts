@@ -11,6 +11,8 @@ import {
     expandEquipmentAttachTokens,
     livingWeapon,
 } from "../abilities/equipment";
+import { sacrificeSelfWhen } from "../abilities/triggers/sacrificeSelfWhenTrigger";
+import { stateTrigger } from "../abilities/triggers/stateTrigger";
 import type { TriggerHead } from "../compiledTriggers";
 import { TRIGGER_FACTORY_TABLE } from "../triggerFactoryTable";
 import type { CardDefinition, TriggeredAbility } from "../types";
@@ -144,5 +146,31 @@ describe("trigger factory table (ADR 0182 §3)", () => {
         expect(expanded?.map(dataOf)).toEqual([
             dataOf(livingWeapon({ id: "card-living-weapon" })),
         ]);
+    });
+
+    // CR 603.8 — "when you control no <X>, sacrifice this": a state trigger
+    // whose body is the lone `sacrifice` of its own source, so the row serves
+    // the `state` head and the factory is `stateTrigger` with that body.
+    it("rows sacrificeSelfWhen under the state head, built as a state trigger", () => {
+        const row = Object.values(TRIGGER_FACTORY_TABLE).find(
+            (r) => r.factory === "sacrificeSelfWhen"
+        );
+        expect(row !== undefined && "kinds" in row && row.kinds).toEqual([
+            "state",
+        ]);
+        const condition = () => false;
+        const built = sacrificeSelfWhen({
+            id: "t",
+            oracleText: "When you control no lands, sacrifice this.",
+            condition,
+        });
+        const viaState = stateTrigger({
+            id: "t",
+            oracleText: "When you control no lands, sacrifice this.",
+            condition,
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        });
+        expect(dataOf(built)).toEqual(dataOf(viaState));
+        expect(built.event).toBe("STATE_CHECK");
     });
 });
