@@ -218,6 +218,15 @@ export type TriggerHeadIR =
       }
     /** CR 702.174c — "whenever you give a gift". */
     | { readonly kind: "gift-given"; readonly scope: "you" }
+    /**
+     * CR 702.33d — "whenever [you / an opponent / a player] kicks a spell":
+     * one firing per kick (a Multikicker spell kicked N times fires N times).
+     */
+    | {
+          readonly kind: "spell-kicked";
+          readonly scope: "you" | "opponents" | "any";
+          readonly filter?: SpellFilter;
+      }
     /** CR 700.14 — "whenever you expend N": the mana the controller spent to
      *  cast spells this turn reaching N with a cost paid. */
     | {
@@ -1113,6 +1122,14 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     // CR 702.174c — a gift-paid instant or sorcery of yours, or a gift
     // trigger of a permanent you control, resolving.
     ["whenever you give a gift", { kind: "gift-given", scope: "you" }],
+    // CR 702.33d — a spell's controller declared the intention to pay a
+    // kicker cost: "kicks" is that declaration, once per kicker paid.
+    ["whenever you kick a spell", { kind: "spell-kicked", scope: "you" }],
+    [
+        "whenever an opponent kicks a spell",
+        { kind: "spell-kicked", scope: "opponents" },
+    ],
+    ["whenever a player kicks a spell", { kind: "spell-kicked", scope: "any" }],
     // CR 701.61a — the controller performed either half of forage.
     ["whenever you forage", { kind: "foraged", scope: "you" }],
     // CR 606.2 + CR 606.3 — any loyalty ability the controller activates, of
@@ -1621,6 +1638,7 @@ export function headPronounReferent(
         case "library-searched":
         case "card-drawn":
         case "gift-given":
+        case "spell-kicked":
         case "expend":
         case "foraged":
         case "loyalty-ability-activated":

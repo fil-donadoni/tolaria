@@ -224,6 +224,12 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             };
         case "gift-given":
             return { kind: "gift-given", scope: head.scope };
+        case "spell-kicked":
+            return {
+                kind: "spell-kicked",
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+            };
         case "expend":
             return { kind: "expend", scope: head.scope, amount: head.amount };
         case "foraged":
@@ -536,6 +542,14 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
     // searcher, who is "that player" of the body.
     const searcher =
         head.kind === "library-searched" ? { ref: "$event.playerId" } : null;
+    // CR 702.33d — "whenever a player / an opponent kicks a spell" names the
+    // kicker, who is "that player" of the body; behind "you" the kicker is the
+    // controller. `SPELL_KICKED.casterId` is the kicker (`$event.casterId`).
+    const kicker =
+        head.kind === "spell-kicked" &&
+        (head.scope === "opponents" || head.scope === "any")
+            ? { ref: "$event.casterId" }
+            : null;
     return {
         // CR 506.2 + CR 508.5 — the source's own attack names the player it
         // attacks; this engine is two-player (ADR 0010), so that is the
@@ -585,6 +599,7 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(damagedPlayer !== null ? { player: damagedPlayer } : {}),
         ...(caster !== null ? { player: caster } : {}),
         ...(searcher !== null ? { player: searcher } : {}),
+        ...(kicker !== null ? { player: kicker } : {}),
         // CR 603.2 + CR 608.2h — the spell a cast head fired on, for a stack
         // verb ("counter it"); `$event.spell` is the censused stack-object ref.
         ...(head.kind === "spell-cast"

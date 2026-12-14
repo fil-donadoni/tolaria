@@ -24,6 +24,7 @@ import type {
     GameEvent,
     PermanentLeftEvent,
     PermanentTappedEvent,
+    SpellKickedEvent,
     TargetRequirement,
 } from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
@@ -111,6 +112,20 @@ const tapped = (
     permanentTypes: types,
     permanentSubtypes: [],
     forMana: false,
+});
+
+const kicked = (
+    casterId: string,
+    spellTypes: CardType[] = ["Creature"]
+): SpellKickedEvent => ({
+    type: "SPELL_KICKED",
+    casterId,
+    spellInstanceId: `spell-${casterId}`,
+    spellCardId: "kicked-spell",
+    kickerId: "kicker",
+    spellTypes,
+    spellSubtypes: [],
+    spellColors: ["G"],
 });
 
 const left = (
@@ -447,6 +462,53 @@ const CASES: readonly Case[] = [
         answers: [
             [[{ type: "GIFT_GIVEN", playerId: "p2" }], 1],
             [[{ type: "GIFT_GIVEN", playerId: "p1" }], 0],
+        ],
+    },
+    {
+        name: "spell-kicked: any player's kick fires it, one firing per kick (CR 702.33d)",
+        head: { kind: "spell-kicked", scope: "any" },
+        answers: [
+            [[kicked("p1")], 1],
+            [[kicked("p2")], 1],
+            // CR 702.33d — Multikicker: three kicks, three events, three firings.
+            [[kicked("p1"), kicked("p1"), kicked("p1")], 3],
+            [
+                [
+                    {
+                        type: "SPELL_CAST",
+                        casterId: "p1",
+                    } as unknown as GameEvent,
+                ],
+                0,
+            ],
+        ],
+    },
+    {
+        name: "spell-kicked: you kick (CR 702.33d + CR 109.5)",
+        head: { kind: "spell-kicked", scope: "you" },
+        answers: [
+            [[kicked("p1")], 1],
+            [[kicked("p2")], 0],
+        ],
+    },
+    {
+        name: "spell-kicked: an opponent kicks (CR 702.33d + CR 109.5)",
+        head: { kind: "spell-kicked", scope: "opponents" },
+        answers: [
+            [[kicked("p2")], 1],
+            [[kicked("p1")], 0],
+        ],
+    },
+    {
+        name: "spell-kicked: the shared spell filter narrows the kicked spell (CR 702.33d)",
+        head: {
+            kind: "spell-kicked",
+            scope: "any",
+            filter: { types: "Creature" },
+        },
+        answers: [
+            [[kicked("p1", ["Creature"])], 1],
+            [[kicked("p2", ["Sorcery"])], 0],
         ],
     },
     {
