@@ -1173,6 +1173,10 @@ interface Requirements {
      *  the refs a chosen-source prevention shield may read as its `source`
      *  without a card-dependent skip (`isChosenSourceShieldSource`). */
     pickSourceBindings: Set<string>;
+    /** The script's `mill` Ops, whose `bindAll` bindings are the refs a
+     *  land-inclusive graveyard play grant may name as its `card` without a
+     *  card-dependent skip (`isMilledCardGrant`). */
+    milledOps: EffectOp[];
     /** The `$event.<field>` subject an Op acts on, and the firing event built
      *  to name the seeded permanent there (`eventSubjectFor`). */
     eventSubject?: EventSubject;
@@ -1241,6 +1245,28 @@ function isChosenSourceShieldSource(
         (op.mode === "next-from-source" ||
             op.mode === "all-from-chosen-source") &&
         req.pickSourceBindings.has(op.source.ref)
+    );
+}
+
+function isMilledBinding(ref: string, req: Requirements): boolean {
+    return req.milledOps.some((m) => m.op === "mill" && m.bindAll === ref);
+}
+
+/** CR 305.1 — a `grantCastFromGraveyard { includesLand }` whose `card` is the
+ *  `bindAll` of a PRECEDING `mill` of the same script: the authored "mill a
+ *  card. You may play that card" pair, covered by the Op's own tests. A ref
+ *  bound by any other Op stays walked, fail-closed. */
+function isMilledCardGrant(
+    op: EffectOp,
+    key: string,
+    req: Requirements
+): boolean {
+    return (
+        op.op === "grantCastFromGraveyard" &&
+        op.includesLand === true &&
+        key === "card" &&
+        "ref" in op.card &&
+        isMilledBinding(op.card.ref, req)
     );
 }
 
@@ -1326,6 +1352,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         // `$source` there is not a subject the canned scenario must seed.
         if (op.op === "delayedTrigger" && key === "capture") continue;
         if (isChosenSourceShieldSource(op, key, req)) continue;
+        if (isMilledCardGrant(op, key, req)) continue;
         walk(value, key);
     }
 }
@@ -5469,7 +5496,31 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         );
         return;
     }
+    // CR 305.1 / 116.2a — `grantCastFromGraveyard { includesLand }` is the
+    // "you may PLAY that card this turn" form over a card a preceding `mill`
+    // `bindAll` put into the graveyard: the canned run never runs the mill, so
+    // the binding is empty and no permission is stamped to assert. The Op's own
+    // interpreter tests (graveyardLandPlayGrant.test.ts) own the outcome; this
+    // form is op-covered, unlike the choice-binding form the Op's table row
+    // names.
+    if (
+        op.op === "grantCastFromGraveyard" &&
+        op.includesLand === true &&
+        "ref" in op.card &&
+        isMilledBinding(op.card.ref, req)
+    ) {
+        skipBecause(
+            req,
+            "op-own-tests",
+            `Op "grantCastFromGraveyard" with includesLand grants a PLAY permission off a card a preceding mill bound (CR 305.1) — covered by the Op's interpreter tests`
+        );
+        return;
+    }
     if (isScenarioSkipped(op)) {
+        // `mill` is a table row; its `bindAll` is what a later land-inclusive
+        // grant may name (`isMilledCardGrant`). Recorded without reading a
+        // field: the op/skip snapshot probes this branch with a bare stub.
+        if (op.op === "mill") req.milledOps.push(op);
         const row: ScenarioSkipRow = SCENARIO_SKIPS[op.op];
         skipBecause(req, row.code, row.reason);
         return;
@@ -11378,6 +11429,7 @@ function emptyRequirements(
         zonePicks: new Map(),
         exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
+        milledOps: [],
         handCounts: [],
         slotBindings: new Map(),
     };

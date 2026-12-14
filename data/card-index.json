@@ -102901,6 +102901,14 @@
         "source": "compiled"
     },
     {
+        "name": "Tablet of Discovery",
+        "scryfallId": "13059664-a940-4a66-8100-0c90b884bab4",
+        "oracleId": "19cf5798-4600-4a66-b1c7-de77bde157d0",
+        "firstSet": "sos",
+        "firstPrintId": "13059664-a940-4a66-8100-0c90b884bab4",
+        "firstPrintSet": "sos"
+    },
+    {
         "name": "Tablet of Epityr",
         "scryfallId": "6d7a2718-301f-4191-b348-0c44c7c07d43",
         "oracleId": "691896d7-9894-4845-be1d-08b053897fdb",
