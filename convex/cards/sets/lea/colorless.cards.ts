@@ -16,12 +16,7 @@ import {
     type TargetSelection,
 } from "../../types";
 import { makeTapForMana, pickDamageSource } from "../../abilities";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 
 export const ankhOfMishra = defineCard(() => ({
@@ -32,13 +27,11 @@ export const ankhOfMishra = defineCard(() => ({
         "Whenever a land enters the battlefield, Ankh of Mishra deals 2 damage to that land's controller.",
     manaCost: { X: 2 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ankh-of-mishra-land-etb",
             oracleText:
                 "Whenever a land enters the battlefield, Ankh of Mishra deals 2 damage to that land's controller.",
-            scope: "any",
-            filter: { types: "Land" },
             // Migrated resolve()→effects[] (ADR 0045, #1264/#1250 event-field
             // precedent): deal 2 damage to the entering land's controller,
             // read directly off the PERMANENT_ENTERED event via the censused
@@ -46,6 +39,7 @@ export const ankhOfMishra = defineCard(() => ({
             // EVENT_FIELD_REGISTRY, same row Tectonic Instability relies on)
             // rather than `"controller"`, which would incorrectly read this
             // artifact's own controller.
+            head: { kind: "entered", scope: "any", filter: { types: "Land" } },
             effects: [
                 {
                     op: "dealDamage",
@@ -53,7 +47,7 @@ export const ankhOfMishra = defineCard(() => ({
                     to: { player: { ref: "$event.controllerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -65,54 +59,49 @@ export const blackVise = defineCard(() => ({
         "As Black Vise enters the battlefield, choose an opponent.\nAt the beginning of the chosen player's upkeep, Black Vise deals X damage to that player, where X is the number of cards in their hand minus 4, minimum 0.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "black-vise-upkeep",
             oracleText:
                 "At the beginning of the chosen player's upkeep, Black Vise deals X damage to that player, where X is the number of cards in their hand minus 4, minimum 0.",
-            phase: "UPKEEP",
-            scope: "opponents",
-            condition: (_event, _self, state) => {
-                if (!state) return false;
-                const opp = state.players.find(
-                    (p) => p.id === _event.activePlayerId
-                );
-                if (!opp) return false;
-                return opp.hand.length > 4;
-            },
-            // NOT DSL-migratable (ADR 0045): the amount is "hand size minus 4,
-            // minimum 0" — ARITHMETIC the EffectValue grammar has no construct
-            // for (literal | ref | count only; no subtraction, no clamp).
-            // Blocked on: an X/arithmetic EffectValue member (planned-migratable,
-            // same class as Clockwork Beast's recharge ability above).
-            // AI shadow (issue #4141, never executed): the chosen player is
-            // the opponent, and `dealDamage`'s own non-positive guard is the
-            // clamp at 0.
+            // The chosen player is an opponent (two-player game): the head
+            // fires on each opponent's upkeep. CR 603.2 — it triggers whatever
+            // that player's hand size; X is read as the ability resolves.
+            head: { kind: "phase", phase: "UPKEEP", scope: "opponents" },
+            // "That player" is the player whose upkeep it is. X is their hand
+            // size minus 4, minimum 0. Kept imperative: as a script the
+            // amount is a `difference`, a form the catalogue smoke sweep does
+            // not model, and its unguarded baseline never grows
+            // (effectScriptSmoke.baseline.ts). The Bot reads the shadow script
+            // (`dealDamage`'s own non-positive guard is the clamp at 0).
             aiEffects: [
                 {
                     op: "dealDamage",
                     amount: {
                         difference: {
                             from: {
-                                count: { zone: "hand", controller: "opponent" },
+                                count: {
+                                    zone: "hand",
+                                    controller: {
+                                        ref: "$event.activePlayerId",
+                                    },
+                                },
                             },
                             minus: 4,
                         },
                     },
-                    to: { player: "opponent" },
+                    to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-            resolve: (ctx, _event, scopedPlayerId) => {
-                const handSize = ctx.getHandSize(scopedPlayerId);
-                const damage = handSize - 4;
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                const player = event.activePlayerId;
+                const damage = ctx.getHandSize(player) - 4;
                 if (damage > 0) {
-                    ctx.dealDamage(
-                        { type: "player", id: scopedPlayerId },
-                        damage
-                    );
+                    ctx.dealDamage({ type: "player", id: player }, damage);
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -144,18 +133,19 @@ export const clockworkBeast = defineCard(() => ({
     power: 0,
     toughness: 4,
     entersWith: { counters: [{ type: "+1/+0", count: 7 }] },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "clockwork-beast-decay",
             oracleText:
                 "At end of combat, if this creature attacked or blocked this combat, remove a +1/+0 counter from it.",
-            phase: "END_OF_COMBAT",
-            scope: "each",
-            // CR 603.4 intervening-if — checked at both trigger time and
-            // resolve. The "attacked or blocked this combat" markers persist
-            // past END_OF_COMBAT so the resolve-time re-check sees the same
-            // values.
-            interveningIf: (_event, self) =>
+            head: { kind: "phase", phase: "END_OF_COMBAT", scope: "each" },
+            // CR 603.4 — the intervening "if" reads the "attacked or blocked
+            // this combat" markers, which no condition kind names yet, so it
+            // is a declared narrowing predicate (ADR 0182 §4). The markers
+            // persist past END_OF_COMBAT, so the resolution re-check a
+            // condition would add reads the same values.
+            // compiler-gap: if this creature attacked or blocked this combat (#12738)
+            narrow: (_event, self) =>
                 self.hasAttackedThisTurn === true ||
                 self.hasBlockedThisTurn === true,
             // CR 122 (issue #841) — shed one +1/+0 counter from the source.
@@ -168,7 +158,7 @@ export const clockworkBeast = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -249,23 +239,32 @@ function makeColorSphere(args: {
         oracleText: args.oracleText,
         manaCost: { X: 1 },
         types: ["Artifact"],
-        triggeredAbilities: [
-            spellCastTrigger({
+        triggerDescriptors: [
+            {
                 id: `${args.abilityIdSuffix}-life`,
                 oracleText: `Whenever a player casts a ${args.colorWord.toLowerCase()} spell, you may pay {1}. If you do, you gain 1 life.`,
-                scope: "any",
-                filter: { colors: args.color },
-                resolve: (ctx) => {
-                    const accept = ctx.requestMayPay({
-                        playerId: ctx.controller,
-                        choiceId: ctx.controller,
+                head: {
+                    kind: "spell-cast",
+                    scope: "any",
+                    filter: { colors: args.color },
+                },
+                effects: [
+                    {
+                        op: "mayPay",
+                        player: "controller",
                         cost: { X: 1 },
                         prompt: `Pay {1} to gain 1 life from ${args.name}?`,
-                    });
-                    if (accept === undefined) return;
-                    if (accept) ctx.gainLife(ctx.controller, 1);
-                },
-            }),
+                        bind: "$paid",
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: "$paid" },
+                        then: [
+                            { op: "gainLife", player: "controller", amount: 1 },
+                        ],
+                    },
+                ],
+            },
         ],
     };
 }
@@ -332,13 +331,15 @@ export const cyclopeanTomb = defineCard(() => ({
             subtypes: ["Swamp"],
         },
     ],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "cyclopean-tomb-ltb",
             oracleText:
                 "When Cyclopean Tomb is put into a graveyard from the battlefield, remove all mire counters from all lands. Each land that had a mire counter removed this way becomes a Forest.",
-            scope: "self",
-            toZone: "graveyard",
+            head: { kind: "left", scope: "self", toZone: ["graveyard"] },
+            // protocol card: "each land that had a mire counter removed this
+            // way" branches on how many counters each removal took off, and
+            // the land becomes a Forest by a subtype set no Op names.
             resolve: (ctx) => {
                 for (const player of ctx.apNapOrder()) {
                     const lands = ctx.getBattlefieldIds(player, {
@@ -356,7 +357,7 @@ export const cyclopeanTomb = defineCard(() => ({
                     }
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -368,28 +369,27 @@ export const dingusEgg = defineCard(() => ({
         "Whenever a land is put into a graveyard from the battlefield, Dingus Egg deals 2 damage to that land's controller.",
     manaCost: { X: 4 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "dingus-egg-land-dies",
             oracleText:
                 "Whenever a land is put into a graveyard from the battlefield, Dingus Egg deals 2 damage to that land's controller.",
-            scope: "any",
-            toZone: "graveyard",
-            filter: { types: "Land" },
-            // NOT DSL-migratable (ADR 0045): the effect needs the leaving
-            // land's controller, but `PERMANENT_LEFT` has no censused
-            // event field in EVENT_FIELD_REGISTRY (mechanicsRegistry.ts) —
-            // only `PHASE_BEGIN.activePlayerId` and
-            // `PERMANENT_ENTERED.controllerId` are registered today. An
-            // unlisted `$event.<field>` is a static validation failure
-            // (ADR 0049), not a runtime skip.
-            // Blocked on: a `PERMANENT_LEFT.controllerId` row in
-            // EVENT_FIELD_REGISTRY (planned-migratable; out of scope for
-            // this pass — constrained to colorless.ts only).
-            resolve: (ctx, _event, leaving) => {
-                ctx.dealDamage({ type: "player", id: leaving.controllerId }, 2);
+            head: {
+                kind: "left",
+                scope: "any",
+                filter: { types: "Land" },
+                toZone: ["graveyard"],
             },
-        }),
+            // "That land's controller" — its last controller on the
+            // battlefield, read off the departure (CR 603.10a). Kept
+            // imperative: as a script the recipient is an event-field player
+            // ref, a form the catalogue smoke sweep does not model, and its
+            // unguarded baseline never grows (effectScriptSmoke.baseline.ts).
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                ctx.dealDamage({ type: "player", id: event.controllerId }, 2);
+            },
+        },
     ],
 }));
 
@@ -436,20 +436,18 @@ export const gauntletOfMight = defineCard(() => ({
             toughness: 1,
         },
     ],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "gauntlet-mana-bonus",
             oracleText:
                 "Whenever a Mountain is tapped for mana, its controller adds an additional {R}.",
-            scope: "any",
-            filter: { subtypes: "Mountain" },
-            forMana: true,
-            manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
-            // CR 605.4 — predictive extra-mana descriptor: any Mountain tapped
-            // for mana yields an additional {R} (castability gate + auto-tap).
-            manaBonusForPotential: {
-                appliesTo: { filter: { subtypes: "Mountain" } },
-                amount: { kind: "fixed", mana: { R: 1 } },
+            // CR 605.1b — a mana ability: it resolves without the stack, and
+            // its extra {R} is declared to the potential-mana models (CR
+            // 605.4: castability gate + auto-tap).
+            head: {
+                kind: "tapped-for-mana",
+                scope: "any",
+                filter: { subtypes: "Mountain" },
             },
             // "Its controller" is the tapped Mountain's controller, read off
             // the firing PERMANENT_TAPPED event, not this artifact's controller.
@@ -460,7 +458,7 @@ export const gauntletOfMight = defineCard(() => ({
                     player: { ref: "$event.controllerId" },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -521,25 +519,19 @@ export const howlingMine = defineCard(() => ({
         "At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.",
     manaCost: { X: 2 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "howling-mine-draw",
             oracleText:
                 "At the beginning of each player's draw step, if Howling Mine is untapped, that player draws an additional card.",
-            phase: "DRAW",
-            scope: "each",
+            head: { kind: "phase", phase: "DRAW", scope: "each" },
             // CR 603.4 intervening-if — checked at both trigger time and
             // resolve. If the artifact is tapped between trigger and
-            // resolve (Icy Manipulator response), the trigger fizzles.
-            interveningIf: (_event, self) => !self.isTapped,
-            // Issue #5578 — the same check, restated as data for the Bot.
-            sourceTapCondition: "untapped",
-            // Migrated resolve()→effects[] (ADR 0045, closes #1264/#1250):
-            // `scope: "each"` reads the scoped (drawing) player via the
-            // censused `{ ref: "$event.activePlayerId" }` event-field selector
-            // (ADR 0049, issue #1066 precedent: Collapsing Borders,
-            // inv/red.cards.ts) rather than the plain `"controller"` selector, which
-            // would incorrectly read the artifact's own controller.
+            // resolve (Icy Manipulator response), the trigger does nothing.
+            condition: { kind: "self-tap-state", state: "untapped" },
+            // "That player" is the player whose draw step it is, read off the
+            // firing event (`$event.activePlayerId`), not the artifact's
+            // controller.
             effects: [
                 {
                     op: "draw",
@@ -547,7 +539,7 @@ export const howlingMine = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -881,16 +873,13 @@ export const manaVault = defineCard(() => ({
     manaCost: { X: 1 },
     types: ["Artifact"],
     staticAbilities: ["does-not-untap"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "mana-vault-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may pay {4}. If you do, untap this artifact.",
-            phase: "UPKEEP",
-            scope: "your",
-            // Migrated resolve()→effects[] (ADR 0045, #842): may pay {4}; if
-            // paid, untap the source (CR 117.3a optional cost, 701.26b). A
-            // `your`-scoped phaseTrigger so the scoped player == controller.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // May pay {4}; if paid, untap the source (CR 701.26b).
             effects: [
                 {
                     op: "mayPay",
@@ -911,25 +900,20 @@ export const manaVault = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "mana-vault-draw-damage",
             oracleText:
                 "At the beginning of your draw step, if this artifact is tapped, it deals 1 damage to you.",
-            phase: "DRAW",
-            scope: "your",
+            head: { kind: "phase", phase: "DRAW", scope: "your" },
             // CR 603.4 intervening-if — checked at both trigger time and
             // resolve. If the artifact has untapped between trigger and
-            // resolve (e.g. paid upkeep), the ping fizzles.
-            interveningIf: (_event, self) => self.isTapped === true,
-            // Migrated resolve()→effects[] (ADR 0045): a `your`-scoped
-            // phaseTrigger, so the scoped player == controller — deal 1
-            // damage to the controller (CR 603.4 intervening-if above gates
-            // the "if tapped" clause).
+            // resolve, the ping does nothing.
+            condition: { kind: "self-tap-state", state: "tapped" },
             effects: [
                 { op: "dealDamage", amount: 1, to: { player: "controller" } },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         makeTapForMana({

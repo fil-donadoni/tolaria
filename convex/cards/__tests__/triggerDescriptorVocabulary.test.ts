@@ -853,3 +853,158 @@ describe("Trigger Descriptor vocabulary for batch 09 (issue #12704)", () => {
         expect(fires({ counters: { ice: 0, charge: 2 } })).toBe(1);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 04 (issue #12699)", () => {
+    const drawStep = (activePlayerId: string): GameEvent => ({
+        type: "PHASE_BEGIN",
+        phase: "DRAW",
+        activePlayerId,
+    });
+
+    it("self-tap-state: the source's tapped state, as it triggers and again as it resolves (CR 603.4)", () => {
+        const def = watcher(
+            {
+                head: { kind: "phase", phase: "DRAW", scope: "each" },
+                condition: { kind: "self-tap-state", state: "untapped" },
+                effects: DRAW,
+            },
+            ["Artifact"]
+        );
+        const untapped = () => onBattlefield({});
+        const tapped = () => onBattlefield({ isTapped: true });
+        expect(firings(def, untapped, [drawStep("p2")])).toBe(1);
+        expect(firings(def, tapped, [drawStep("p2")])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            const selfTapped = { ...self, isTapped: true };
+            expect(
+                ability.interveningIf!(drawStep("p1"), self, untapped())
+            ).toBe(true);
+            expect(
+                ability.interveningIf!(drawStep("p1"), selfTapped, tapped())
+            ).toBe(false);
+        });
+        // The Bot decides the gate off the source's future tapped state on
+        // that player's step, never an opaque predicate.
+        expect(ability.sourceTapCondition).toBe("untapped");
+        expect(ability.gate).toBeUndefined();
+    });
+
+    it("self-tap-state, tapped: the reverse reading (CR 603.4)", () => {
+        const def = watcher(
+            {
+                head: { kind: "phase", phase: "DRAW", scope: "your" },
+                condition: { kind: "self-tap-state", state: "tapped" },
+                effects: DRAW,
+            },
+            ["Artifact"]
+        );
+        expect(
+            firings(def, () => onBattlefield({ isTapped: true }), [
+                drawStep("p1"),
+            ])
+        ).toBe(1);
+        expect(firings(def, () => onBattlefield({}), [drawStep("p1")])).toBe(0);
+    });
+
+    it("lands-played-this-turn: the land played is not the first one this turn (CR 305.2)", () => {
+        const def = watcher(
+            {
+                head: {
+                    kind: "entered",
+                    scope: "yours",
+                    filter: { types: "Land" },
+                    played: true,
+                },
+                condition: { kind: "lands-played-this-turn", atLeast: 2 },
+                effects: DRAW,
+            },
+            ["Enchantment"]
+        );
+        const playedLand: GameEvent = {
+            type: "PERMANENT_ENTERED",
+            instanceId: "forest",
+            controllerId: "p1",
+            types: ["Land"],
+            wasPlayed: true,
+        };
+        const played = (n: number) => () =>
+            board({
+                battlefield: [
+                    card(WATCHER_ID, SOURCE),
+                    card(FOREST_ID, "forest"),
+                ],
+                landsPlayedThisTurn: n,
+            });
+        expect(firings(def, played(2), [playedLand])).toBe(1);
+        expect(firings(def, played(1), [playedLand])).toBe(0);
+    });
+
+    it("tapped-for-mana, any: a filter narrows every land a player taps for mana (CR 605.1b)", () => {
+        const ability = watcher(
+            {
+                head: {
+                    kind: "tapped-for-mana",
+                    scope: "any",
+                    filter: { subtypes: "Mountain" },
+                },
+                effects: [
+                    {
+                        op: "addMana",
+                        mana: { R: 1 },
+                        player: { ref: "$event.controllerId" },
+                    },
+                ],
+            },
+            ["Artifact"]
+        ).triggeredAbilities![0];
+        const self = card(BEARS_ID, SOURCE);
+        const tapped = (controllerId: string, subtype: string): GameEvent => ({
+            type: "PERMANENT_TAPPED",
+            permanentId: "tapped",
+            controllerId,
+            permanentTypes: ["Land"],
+            permanentSubtypes: [subtype],
+            forMana: true,
+        });
+        const state = board({ battlefield: [self] });
+        const fires = (event: GameEvent) => ability.matches(event, self, state);
+        expect(fires(tapped("p1", "Mountain"))).toBe(true);
+        expect(fires(tapped("p2", "Mountain"))).toBe(true);
+        expect(fires(tapped("p2", "Forest"))).toBe(false);
+        // CR 605.4 — the filtered bonus is declared to the potential-mana
+        // models.
+        expect(ability.manaAbility).toBe(true);
+        expect(ability.manaBonusForPotential).toEqual({
+            appliesTo: { filter: { subtypes: "Mountain" } },
+            amount: { kind: "fixed", mana: { R: 1 } },
+        });
+    });
+
+    it("retainedThroughCopy: the ability survives the source becoming a copy (CR 707.9b)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            retainedThroughCopy: true,
+            effects: DRAW,
+        });
+        const upkeep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+        };
+        // The source now presents as a copy of Grizzly Bears.
+        const copied = () =>
+            board({
+                battlefield: [
+                    card(BEARS_ID, SOURCE, { copiedFrom: WATCHER_ID }),
+                ],
+            });
+        expect(firings(def, copied, [upkeep])).toBe(1);
+        const plain = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            effects: DRAW,
+        });
+        expect(firings(plain, copied, [upkeep])).toBe(0);
+    });
+});

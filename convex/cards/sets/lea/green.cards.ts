@@ -11,22 +11,16 @@ import type {
     DelayedTriggerDef,
     SpellContext,
     StaticEffectStateView,
-    TriggeredAbility,
 } from "../../types";
+import type { AuthoredTriggerDescriptor } from "../../compiledTriggers";
 import {
     defineCard,
     AURA_AFFECTS_HOST,
     EFFECT_AFFECTS_SELF,
 } from "../../types";
 import {} from "../../abilities";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-
-import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { combatPairKill } from "../../abilities/triggers/combatPairKillTrigger";
+import { combatPairKillResolve } from "../../abilities/triggers/combatPairKillTrigger";
 import { makeLace } from "./white.cards";
-import { makeUpkeepPayOrElse } from "./white.cards";
 
 export const aspectOfWolf = defineCard(() => ({
     id: "fd9ac9e6-1395-4fbd-80e2-645f0d910c29",
@@ -187,23 +181,46 @@ export const channel = defineCard(() => ({
 // "Whenever this creature blocks or becomes blocked by a non-Wall creature,
 // destroy that creature at end of combat." (CR 509.1h, CR 511.3)
 
-// Built from the shared `combatPairKill` primitive (becomes-blocked → delayed
-// end-of-combat destroy). The non-Wall gate is the only card-specific input;
-// `combatant: "self"` because the trigger source IS the combatant.
+// The trigger is a Trigger Descriptor on the pair head; its body schedules
+// the card's delayed end-of-combat destroy on the OTHER creature in the pair
+// (`combatPairKillResolve`, shared with the `combatPairKill` factory).
 function combatKillPair(
     cardId: string,
     abilityId: string
-): { trigger: TriggeredAbility; delayed: DelayedTriggerDef } {
-    return combatPairKill({
-        cardId,
-        triggerId: abilityId,
-        delayedTriggerId: `${abilityId}-destroy`,
-        oracleText:
-            "Whenever this creature blocks or becomes blocked by a non-Wall creature, destroy that creature at end of combat.",
-        delayedOracleText: "Destroy that creature at end of combat.",
-        combatant: "self",
-        opponentFilter: (opponent) => !opponent.subtypes.includes("Wall"),
-    });
+): { descriptor: AuthoredTriggerDescriptor; delayed: DelayedTriggerDef } {
+    const delayedTriggerId = `${abilityId}-destroy`;
+    return {
+        descriptor: {
+            id: abilityId,
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by a non-Wall creature, destroy that creature at end of combat.",
+            // CR 509.3b / 509.3d — every pair the source is in, on either
+            // side, when the creature on the other side is not a Wall (read
+            // off the pair event's type-line snapshot).
+            head: {
+                kind: "blocks-or-becomes-blocked",
+                perPair: true,
+                objectFilter: { excludeSubtypes: "Wall" },
+            },
+            // AI-only shadow (never executed): the paired creature is
+            // destroyed.
+            aiEffects: [{ op: "destroy", target: { ref: "$event.blockerId" } }],
+            // protocol card: the creature to destroy is the OTHER side of the
+            // pair the event names, captured into a delayed trigger
+            // (CR 603.7a) the card declares beside it.
+            resolve: combatPairKillResolve({
+                cardId,
+                delayedTriggerId,
+                combatant: "self",
+            }),
+        },
+        delayed: {
+            id: delayedTriggerId,
+            oracleText: "Destroy that creature at end of combat.",
+            timing: "next-end-of-combat",
+            effects: [{ op: "destroy", target: { ref: "$targetId" } }],
+        },
+    };
 }
 
 const cockatriceCombatKill = combatKillPair(
@@ -233,7 +250,7 @@ export const cockatrice = defineCard(() => ({
     power: 2,
     toughness: 4,
     staticAbilities: ["flying"],
-    triggeredAbilities: [cockatriceCombatKill.trigger],
+    triggerDescriptors: [cockatriceCombatKill.descriptor],
     delayedTriggers: [cockatriceCombatKill.delayed],
 }));
 
@@ -254,16 +271,36 @@ export const forceOfNature = defineCard(() => ({
     power: 8,
     toughness: 8,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
-        makeUpkeepPayOrElse({
+    triggerDescriptors: [
+        {
             id: "force-of-nature-upkeep",
             oracleText:
                 "At the beginning of your upkeep, this creature deals 8 damage to you unless you pay {G}{G}{G}{G}.",
-            cost: { G: 4 },
-            prompt: "Pay {G}{G}{G}{G} or take 8 damage from Force of Nature?",
-            onDecline: (ctx) =>
-                ctx.dealDamage({ type: "player", id: ctx.controller }, 8),
-        }),
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — "deals 8 damage to you unless you pay": the
+            // controller may pay; if they don't, this creature (`$source`, the
+            // damage source) deals the 8 damage.
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { G: 4 },
+                    prompt: "Pay {G}{G}{G}{G} or take 8 damage from Force of Nature?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 8,
+                            to: { player: "controller" },
+                        },
+                    ],
+                },
+            ],
+        },
     ],
 }));
 
@@ -282,28 +319,23 @@ export const fungusaur = defineCard(() => ({
     subtypes: ["Fungus", "Dinosaur"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        damageTakenTrigger({
+    triggerDescriptors: [
+        {
             id: "fungusaur-counter",
             oracleText:
                 "Whenever this creature is dealt damage, put a +1/+1 counter on it.",
-            target: {
-                kind: "permanent",
-                filter: { controllerRelation: "self" },
-            },
-            // NOT DSL-migratable (ADR 0045): built via the `damageTakenTrigger`
-            // factory, which owns the `resolve` closure and exposes no
-            // `effects[]` site. The body is a clean `counters` add on
-            // `$source`, but the factory wrapper blocks it. Stays resolve()
-            // until the trigger factories accept effects.
-            resolve: (ctx) => {
-                ctx.addCounter(
-                    { type: "permanent", id: ctx.sourceInstanceId },
-                    "+1/+1",
-                    1
-                );
-            },
-        }),
+            head: { kind: "damage-taken", scope: "self" },
+            // CR 122.1 — a +1/+1 counter on the source.
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "+1/+1",
+                    target: { ref: "$source" },
+                    count: 1,
+                },
+            ],
+        },
     ],
 }));
 
@@ -545,17 +577,19 @@ export const kudzu = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "kudzu-tapped",
             oracleText:
                 "When enchanted land becomes tapped, destroy it. That land's controller may attach this Aura to a land of their choice.",
-            scope: "any",
-            condition: (event, self) =>
-                !!self.attachedTo && event.permanentId === self.attachedTo,
-            resolve: (ctx, _event, tapped) => {
-                ctx.destroy({ type: "permanent", id: tapped.id });
-                const hostController = tapped.controllerId;
+            // CR 303.4b — the enchanted land, any tap of it.
+            head: { kind: "tapped", scope: "host" },
+            // protocol card: the Aura moves itself onto a land the tapped
+            // land's controller picks (`reattachAura`), an attach no Op names.
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_TAPPED") return;
+                ctx.destroy({ type: "permanent", id: event.permanentId });
+                const hostController = event.controllerId;
                 const lands = ctx.getBattlefieldIds(hostController, {
                     types: "Land",
                 });
@@ -579,7 +613,7 @@ export const kudzu = defineCard(() => ({
                 if (picks === undefined) return;
                 ctx.reattachAura(ctx.sourceInstanceId, picks[0]);
             },
-        }),
+        },
     ],
 }));
 
@@ -634,43 +668,44 @@ export const livingArtifact = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Artifact", count: 1 },
-    triggeredAbilities: [
-        damageTakenTrigger({
+    triggerDescriptors: [
+        {
             id: "living-artifact-vitality",
             oracleText:
                 "Whenever you're dealt damage, put that many vitality counters on Living Artifact.",
-            target: {
-                kind: "player",
+            head: {
+                kind: "damage-taken",
+                scope: "player",
                 player: { relation: "controller" },
             },
-            // NOT DSL-migratable (ADR 0045): built via the `damageTakenTrigger`
-            // factory (no `effects[]` site) AND the counter count is the
-            // event's damage amount (`damage.amount`), a trigger-event field the
-            // `count` value grammar cannot express. Stays resolve().
-            resolve: (ctx, _event, damage) => {
+            // protocol card: the counter count is the event's damage amount,
+            // a trigger-event field the `count` value grammar cannot express.
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
                 ctx.addCounter(
                     { type: "permanent", id: ctx.sourceInstanceId },
                     "vitality",
-                    damage.amount
+                    event.amount
                 );
             },
-        }),
-        phaseTrigger({
+        },
+        {
             id: "living-artifact-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may remove a vitality counter from Living Artifact. If you do, you gain 1 life.",
-            phase: "UPKEEP",
-            scope: "your",
-            interveningIf: (_event, self) => {
-                return (self.counters?.["vitality"] ?? 0) > 0;
-            },
-            // NOT DSL-migratable (ADR 0045): the "you may remove a counter"
-            // choice is a COST-FREE yes/no gate, but the `mayPay` Op requires a
-            // mana `cost`; and "if you do, gain 1 life" is gated on the
-            // `removeCounter` return value (whether a counter was actually
-            // removed), which the declarative `counters` Op does not expose.
-            // Stays resolve() until a cost-free "may" construct exists.
+            // CR 603.2 — no intervening "if" is printed: the ability triggers
+            // every upkeep, and with no vitality counter to remove it resolves
+            // without asking.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: "if you do, you gain 1 life" is gated on the
+            // counter actually removed (`removeCounter`'s return), which the
+            // declarative `counters` Op does not expose.
             resolve: (ctx) => {
+                const source = {
+                    type: "permanent" as const,
+                    id: ctx.sourceInstanceId,
+                };
+                if (ctx.getCounterCount(source, "vitality") === 0) return;
                 const accept = ctx.requestMayPay({
                     playerId: ctx.controller,
                     choiceId: ctx.controller,
@@ -678,17 +713,13 @@ export const livingArtifact = defineCard(() => ({
                 });
                 if (accept === undefined) return;
                 if (accept) {
-                    const removed = ctx.removeCounter(
-                        { type: "permanent", id: ctx.sourceInstanceId },
-                        "vitality",
-                        1
-                    );
+                    const removed = ctx.removeCounter(source, "vitality", 1);
                     if (removed > 0) {
                         ctx.gainLife(ctx.controller, 1);
                     }
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -904,7 +935,7 @@ export const thicketBasilisk = defineCard(() => ({
     subtypes: ["Basilisk"],
     power: 2,
     toughness: 4,
-    triggeredAbilities: [thicketBasiliskCombatKill.trigger],
+    triggerDescriptors: [thicketBasiliskCombatKill.descriptor],
     delayedTriggers: [thicketBasiliskCombatKill.delayed],
 }));
 
@@ -971,7 +1002,7 @@ export const tsunami = defineCard(() => ({
 
 // Wanderlust — "Enchant creature. At the beginning of the upkeep of
 // enchanted creature's controller, this Aura deals 1 damage to that
-// player." (CR 303.4 aura, CR 603.6a phase trigger keyed on the host's
+// player." (CR 303.4 aura, CR 603.2b phase trigger keyed on the host's
 // controller, CR 120.3 source = this Aura instance.) The damage source is
 // the Aura itself, so death triggers on the Aura key from its
 // `sourceInstanceId`, not from the host's controller.
@@ -985,29 +1016,24 @@ export const wanderlust = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "wanderlust-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, this Aura deals 1 damage to that player.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
-            // CURRENT controller, read at RESOLVE time: `$host` is the implicit
-            // attachment-host snapshot every ability-site script gets
-            // (issue #1341), bound by `runEffectScript` on its FRESH entry from
-            // the live `ctx.getAttachedToId()` link, which is the moment CR 608.2
-            // fixes the ability's subject. `.controller` reads that snapshot's
-            // controller slot, so a control change between the trigger firing
-            // and its resolution is honoured and a later one is not.
+            // CR 603.2b — "that player" is the player whose upkeep began: the
+            // host-controller head fires only on the enchanted creature's
+            // controller's upkeep, so the event's active player IS that
+            // player, fixed when the ability triggers.
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             effects: [
                 {
                     op: "dealDamage",
                     amount: 1,
-                    to: { player: { ref: "$host.controller" } },
+                    to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1052,23 +1078,15 @@ export const wildGrowth = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "wild-growth-extra-green",
             oracleText:
                 "Whenever enchanted land is tapped for mana, its controller adds an additional {G}.",
-            manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
-            // CR 605.4 — teach the predictive potential-mana models (castability
-            // gate + auto-tap solver) that the enchanted land yields an extra
-            // {G} when tapped for mana; the script below still adds it.
-            manaBonusForPotential: {
-                appliesTo: "host",
-                amount: { kind: "fixed", mana: { G: 1 } },
-            },
-            scope: "any",
-            forMana: true,
-            condition: (event, self) =>
-                !!self.attachedTo && event.permanentId === self.attachedTo,
+            // CR 605.1b — a mana ability on the host's for-mana tap: it
+            // resolves without the stack, and its extra {G} is declared to
+            // the potential-mana models (CR 605.4).
+            head: { kind: "tapped-for-mana", scope: "host" },
             // "Its controller" is the enchanted land's controller, read off the
             // firing PERMANENT_TAPPED event, not this Aura's controller.
             effects: [
@@ -1078,7 +1096,7 @@ export const wildGrowth = defineCard(() => ({
                     player: { ref: "$event.controllerId" },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -1109,32 +1127,26 @@ export const fastbond = defineCard(() => ({
     manaCost: { G: 1 },
     types: ["Enchantment"],
     extraLandDrops: 999,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "fastbond-land-etb",
             oracleText:
                 "Whenever you play a land, if it wasn't the first land you played this turn, Fastbond deals 1 damage to you.",
-            scope: "yours",
-            filter: { types: "Land" },
-            condition: (event, self, state) => {
-                // CR 305.2 — this triggers on a land PLAYED, not on any land
-                // that ENTERS. A fetched/tutored/reanimated land is put onto
-                // the battlefield without being played, so it carries no
-                // `wasPlayed` and must not deal damage.
-                if (!event.wasPlayed) return false;
-                if (!state) return false;
-                const player = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return (player?.landsPlayedThisTurn ?? 0) > 1;
+            // CR 305.1 — a land PLAYED, not any land that enters: a fetched,
+            // tutored or reanimated land is put onto the battlefield without
+            // being played and deals no damage.
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+                played: true,
             },
-            // NOT DSL-migratable (ADR 0045, issue #831): the ETB damage is gated
-            // on an intervening-if over landsPlayedThisTurn — a game-state read
-            // no `if` predicate form expresses. Blocked on: state-read predicate
-            // (landsPlayedThisTurn).
-            resolve: (ctx) => {
-                ctx.dealDamage({ type: "player", id: ctx.controller }, 1);
-            },
-        }),
+            // CR 305.2a + CR 603.4 — "if it wasn't the first land you played
+            // this turn": the land that fired it is at least the second.
+            condition: { kind: "lands-played-this-turn", atLeast: 2 },
+            effects: [
+                { op: "dealDamage", amount: 1, to: { player: "controller" } },
+            ],
+        },
     ],
 }));
