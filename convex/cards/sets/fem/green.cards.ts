@@ -13,11 +13,9 @@ import {
     defineCard,
     type EffectTokenSpec,
     type SpellContext,
+    type TriggerDescriptor,
 } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
-import { payOrSacrificeUpkeepTrigger } from "../leg/index.cards";
 
 // Shared by every Saproling-producing FEM card (Thallid, Thallid Devourer,
 // Elvish Farmer, Night Soil) — Scryfall links the SAME printed Saproling
@@ -33,13 +31,12 @@ const SAPROLING_TOKEN: EffectTokenSpec = {
     colors: ["G"],
 };
 
-function sporeUpkeepTrigger(id: string) {
-    return phaseTrigger({
+function sporeUpkeepTrigger(id: string): TriggerDescriptor {
+    return {
         id,
         oracleText:
             "At the beginning of your upkeep, put a spore counter on this creature.",
-        phase: "UPKEEP",
-        scope: "your",
+        head: { kind: "phase", phase: "UPKEEP", scope: "your" },
         // CR 122 (issue #841) — put one spore counter on the source.
         effects: [
             {
@@ -50,7 +47,7 @@ function sporeUpkeepTrigger(id: string) {
                 count: 1,
             },
         ],
-    });
+    };
 }
 
 export const sporeFlower = defineCard(() => ({
@@ -64,7 +61,7 @@ export const sporeFlower = defineCard(() => ({
     subtypes: ["Fungus"],
     power: 0,
     toughness: 1,
-    triggeredAbilities: [sporeUpkeepTrigger("spore-flower-spore-upkeep")],
+    triggerDescriptors: [sporeUpkeepTrigger("spore-flower-spore-upkeep")],
     activatedAbilities: [
         {
             id: "spore-flower-fog",
@@ -271,39 +268,47 @@ export const thelonsChant = defineCard(() => ({
         "At the beginning of your upkeep, sacrifice this enchantment unless you pay {G}.\nWhenever a player puts a Swamp onto the battlefield, this enchantment deals 3 damage to that player unless the player puts a -1/-1 counter on a creature they control.",
     manaCost: { X: 1, G: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
             id: "thelons-chant-upkeep",
-            cardName: "Thelon's Chant",
-            cost: { G: 1 },
-            costText: "{G}",
-        }),
-        enteredTrigger({
+            oracleText:
+                "At the beginning of your upkeep, sacrifice this enchantment unless you pay {G}.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118.12a — the controller decides whether to pay; unpaid, the
+            // enchantment is sacrificed (CR 701.21a).
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { G: 1 },
+                    prompt: "Pay {G} or sacrifice Thelon's Chant?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
+        {
             id: "thelons-chant-swamp-punish",
             oracleText:
                 "Whenever a player puts a Swamp onto the battlefield, this enchantment deals 3 damage to that player unless the player puts a -1/-1 counter on a creature they control.",
-            scope: "any",
-            // The event payload doesn't carry subtypes (enteredTrigger forces
-            // subtypes: []), so gate on the entering land's live subtypes read
-            // from state (CR 603.4 check-time predicate).
-            condition: (event, _self, state) => {
-                if (event.type !== "PERMANENT_ENTERED") return false;
-                for (const p of state?.players ?? []) {
-                    const perm = p.battlefield.find(
-                        (c) => c.id === event.instanceId
-                    );
-                    if (perm) return perm.subtypes.includes("Swamp");
-                }
-                return false;
+            // CR 603.6a — a Swamp entering under any player's control, read
+            // off the entry event's subtype snapshot (CR 205.3).
+            head: {
+                kind: "entered",
+                scope: "any",
+                filter: { subtypes: ["Swamp"] },
             },
-            // NOT DSL-migratable (ADR 0045): built via the `enteredTrigger`
-            // factory (no `effects[]` site), and the "3 damage unless they put a
+            // NOT DSL-migratable (ADR 0045): the "3 damage unless they put a
             // -1/-1 counter" branch is a punisher choice whose target is the
             // punished player's own creature pick (`requestChoice`) — not a
             // covered object selector. Stays resolve().
-            resolve: (ctx, event, entered) => {
+            resolve: (ctx, event) => {
                 if (event.type !== "PERMANENT_ENTERED") return;
-                const player = entered.controllerId;
+                const player = event.controllerId;
                 // CR 117.3a-style punisher: the player may put a -1/-1 counter
                 // on one of their creatures to avoid the 3 damage.
                 const creatures = ctx.getBattlefieldIds(player, {
@@ -334,7 +339,7 @@ export const thelonsChant = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -360,22 +365,23 @@ export const thelonsCurse = defineCard(() => ({
             untapEscapeCost: THELONS_CURSE_ESCAPE_COST,
         }),
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "thelons-curse-untap-escape",
             oracleText:
                 "At the beginning of each player's upkeep, that player may choose any number of tapped blue creatures they control and pay {U} for each creature chosen this way. If the player does, untap those creatures.",
-            phase: "UPKEEP",
-            scope: "each",
-            // NOT DSL-migratable (ADR 0045): an `each`-scoped phaseTrigger
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            // NOT DSL-migratable (ADR 0045): an `each`-scoped phase trigger
             // (scoped player ≠ controller, so `effects` is disallowed) that
             // selects tapped BLUE creatures (no colour/tap-state filter on the
             // forEach selector) and runs a per-creature mayPay→untap loop over a
             // runtime candidate set.
             // Blocked on: non-"your" trigger effects + colour/tap filters + a
             // per-member mayPay iteration.
-            resolve: (ctx, _event, scopedPlayerId) => {
-                const player = scopedPlayerId;
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                // "That player": the player whose upkeep it is.
+                const player = event.activePlayerId;
                 // Tapped blue creatures the active player controls.
                 const candidates = ctx
                     .getBattlefieldIds(player, {
@@ -397,7 +403,7 @@ export const thelonsCurse = defineCard(() => ({
                     if (paid) ctx.untap({ type: "permanent", id });
                 }
             },
-        }),
+        },
     ],
 }));
 

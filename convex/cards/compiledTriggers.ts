@@ -403,9 +403,17 @@ export type TriggerCondition =
      * fired the trigger LEFT WITH ("if it had counters on it"), read off the
      * firing `PERMANENT_LEFT` / `CREATURE_DIED` (CR 603.10a) — the same
      * event both times, so the answer cannot change. Any other event fails
-     * closed.
+     * closed. `counterType` narrows it to one kind of counter and `atLeast`
+     * to a count of them ("whenever there are four or more tide counters on
+     * this permanent" — the state of a CR 603.8 state trigger); absent, any
+     * kind counts, and one is enough.
      */
-    | { readonly kind: "has-counters"; readonly object: "self" | "departed" }
+    | {
+          readonly kind: "has-counters";
+          readonly object: "self" | "departed";
+          readonly counterType?: string;
+          readonly atLeast?: number;
+      }
     /**
      * CR 725.1 + CR 603.4 — "if you're the monarch": the ability's controller
      * holds the monarch designation (`TriggerStateView.monarchId`), checked as
@@ -1327,7 +1335,11 @@ function conditionHolds(
                     event?.type === "CREATURE_DIED"
                   ? event.countersBeforeLeave
                   : undefined;
-        return Object.values(counters ?? {}).some((n) => n > 0);
+        const count =
+            condition.counterType === undefined
+                ? Object.values(counters ?? {}).reduce((a, n) => a + n, 0)
+                : (counters?.[condition.counterType] ?? 0);
+        return count >= (condition.atLeast ?? 1);
     }
     if (condition.kind === "nth-spell-of-type-this-turn")
         return (

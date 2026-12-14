@@ -122,8 +122,10 @@ describe("FEM black registry parity + multi-art prints (ADR 0014)", () => {
     it("registers every C5 black card by id and by name", () => {
         for (const def of C5_DEFS) {
             expect(getDefinition(def.id)).toBe(def);
-            expect(getCardByName(def.name)).toBe(def);
-            expect(getAllCatalogueCards()).toContain(def);
+            // A descriptor card is expanded per lookup path: compare identity
+            // by id.
+            expect(getCardByName(def.name).id).toBe(def.id);
+            expect(getAllCatalogueCards().map((c) => c.id)).toContain(def.id);
         }
     });
 });
