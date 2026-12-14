@@ -538,7 +538,7 @@ export const clockworkAvian = defineCard(() => ({
             // is a declared narrowing predicate (ADR 0182 §4). The markers
             // persist past END_OF_COMBAT, so the resolution re-check a
             // condition would add reads the same values.
-            // compiler-gap: if this creature attacked or blocked this combat (#AVIAN)
+            // compiler-gap: if this creature attacked or blocked this combat (#12738)
             narrow: (_event, self) =>
                 self.hasAttackedThisTurn === true ||
                 self.hasBlockedThisTurn === true,
@@ -729,7 +729,7 @@ export const batteringRam = defineCard(() => ({
             // blocker, so "by a Wall" is a declared narrowing predicate over
             // the blocker's subtypes the event snapshots (ADR 0182 §4).
             head: { kind: "becomes-blocked", scope: "self", perPair: true },
-            // compiler-gap: becomes blocked by a Wall (#WALL)
+            // compiler-gap: becomes blocked by a Wall (#12736)
             narrow: (event) =>
                 event.type === "BLOCKERS_CONFIRMED" &&
                 event.blockerSubtypes.includes("Wall"),
@@ -1556,7 +1556,7 @@ export const urzasMiter = defineCard(() => ({
             // sacrificed" field, so it is a declared narrowing predicate
             // (ADR 0182 §4); the cause is fixed by the event, so the
             // resolution re-check a condition would add reads the same value.
-            // compiler-gap: if it wasn't sacrificed (#MITER)
+            // compiler-gap: if it wasn't sacrificed (#12737)
             narrow: (event) =>
                 event.type === "PERMANENT_LEFT" && event.cause !== "sacrifice",
             // The mayPay + if + draw shape (mirrors Force Spike,
