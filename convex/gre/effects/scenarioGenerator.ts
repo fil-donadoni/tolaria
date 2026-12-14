@@ -1282,7 +1282,7 @@ function isMilledPickChoice(op: EffectOp, req: Requirements): boolean {
 }
 
 /** CR 400.7 — the `moveZone` of a milled-pick choice's picks
- *  (`isMilledPickChoice`), graveyard to hand: the pick it moves is never made
+ *  (`isMilledPickChoice`), graveyard to hand or battlefield: the pick it moves is never made
  *  by the canned run. */
 function isMilledPickMove(op: EffectOp, req: Requirements): boolean {
     return (
@@ -1292,7 +1292,7 @@ function isMilledPickMove(op: EffectOp, req: Requirements): boolean {
         req.milledPickBindings.has(op.cards.ref) &&
         op.player === "controller" &&
         op.from === "graveyard" &&
-        op.to === "hand"
+        (op.to === "hand" || op.to === "battlefield")
     );
 }
 
