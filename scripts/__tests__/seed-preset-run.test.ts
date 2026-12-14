@@ -219,7 +219,7 @@ describe("the hosting build does only what a deploy needs (issue #12432, ADR 019
         expect(script).not.toContain("bun run");
         const dir = mkdtempSync(join(tmpdir(), "prints-sync-step-"));
         try {
-            const summary = join(dir, "summary.md");
+            const summary = join(dir, "summary.txt");
             const env: NodeJS.ProcessEnv = {
                 ...process.env,
                 RUNNER_TEMP: dir,
