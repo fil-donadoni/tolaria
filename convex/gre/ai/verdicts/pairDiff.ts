@@ -40,6 +40,7 @@ import {
     clearCombatScopedChoices,
     clearTurnScopedHistory,
     clearTurnScopedZoneChange,
+    clearTurnScopedOverlays,
     type PairPosition,
 } from "./pairDerivation";
 
@@ -245,6 +246,7 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
                 // Issue #12465 — its turn-scoped history too.
                 clearTurnScopedHistory(card);
                 clearTurnScopedZoneChange(card);
+                clearTurnScopedOverlays(card);
             }
         }
     }

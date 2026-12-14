@@ -108,6 +108,9 @@ export type CardDraft = {
      *  chosen name, type or mode, a combat pile, its captured rows), written
      *  by `specFromState`. */
     cardChoices?: ScenarioCard["cardChoices"];
+    /** Carried opaquely like `castRoute`: the continuous-effect overlays left
+     *  on the permanent (issue #12471), written by `specFromState`. */
+    overlays?: ScenarioCard["overlays"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -185,6 +188,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         history: card.history,
         zoneChange: card.zoneChange,
         cardChoices: card.cardChoices,
+        overlays: card.overlays,
     };
 }
 
@@ -267,6 +271,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.zoneChange) card.zoneChange = draft.zoneChange;
     // Re-emitted exactly as it was inflated — see `CardDraft.cardChoices`.
     if (draft.cardChoices) card.cardChoices = draft.cardChoices;
+    // Re-emitted exactly as it was inflated — see `CardDraft.overlays`.
+    if (draft.overlays) card.overlays = draft.overlays;
 
     return card;
 }
