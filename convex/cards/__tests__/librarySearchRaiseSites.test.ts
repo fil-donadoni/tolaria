@@ -83,6 +83,34 @@ function mentionsIsSearch(node: ts.Node): boolean {
     return found;
 }
 
+/** True when a spread in `obj` (from property index `from` on) can carry
+ *  properties the scan cannot read:
+ *  its value is not an object literal (a variable, a call, a property
+ *  access), looking through parentheses, `?:` branches and `&&` / `||`. Such
+ *  a spread may set — or, placed after it, override — `kind` and `isSearch`
+ *  alike. */
+function hasOpaqueSpread(obj: ts.ObjectLiteralExpression, from = 0): boolean {
+    const opaque = (e: ts.Expression): boolean => {
+        if (ts.isParenthesizedExpression(e)) return opaque(e.expression);
+        if (ts.isConditionalExpression(e)) {
+            return opaque(e.whenTrue) || opaque(e.whenFalse);
+        }
+        if (
+            ts.isBinaryExpression(e) &&
+            (e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ||
+                e.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+                e.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)
+        ) {
+            return opaque(e.right);
+        }
+        if (ts.isObjectLiteralExpression(e)) return hasOpaqueSpread(e);
+        return true;
+    };
+    return obj.properties.some(
+        (p, i) => i >= from && ts.isSpreadAssignment(p) && opaque(p.expression)
+    );
+}
+
 /** Name of a top-level statement, or `<top-level>` for an anonymous one. */
 function topLevelName(stmt: ts.Statement): string {
     if (ts.isVariableStatement(stmt)) {
@@ -133,9 +161,12 @@ function scanRaiseSites(relFile: string, text: string): ScannedRaiseSite[] {
             const callee = node.expression;
             const name = ts.isPropertyAccessExpression(callee)
                 ? callee.name.text
-                : ts.isIdentifier(callee)
-                  ? callee.text
-                  : undefined;
+                : ts.isElementAccessExpression(callee) &&
+                    ts.isStringLiteralLike(callee.argumentExpression)
+                  ? callee.argumentExpression.text
+                  : ts.isIdentifier(callee)
+                    ? callee.text
+                    : undefined;
             if (name !== "requestChoice") return;
             const arg = node.arguments[0];
             if (!arg || !ts.isObjectLiteralExpression(arg)) {
@@ -145,7 +176,7 @@ function scanRaiseSites(relFile: string, text: string): ScannedRaiseSite[] {
             const kindProp = arg.properties.find(
                 (p) => propName(p, sf) === "kind"
             );
-            const hasSpread = arg.properties.some(ts.isSpreadAssignment);
+            const opaqueSpread = hasOpaqueSpread(arg);
             let kind: "search-library" | "other-literal" | "runtime";
             if (!kindProp) {
                 kind = "runtime";
@@ -160,7 +191,14 @@ function scanRaiseSites(relFile: string, text: string): ScannedRaiseSite[] {
             } else {
                 kind = "runtime";
             }
-            if (kind === "other-literal") return;
+            // An opaque spread AFTER a literal `kind` can override it — the
+            // literal no longer decides then.
+            if (
+                kind === "other-literal" &&
+                !hasOpaqueSpread(arg, arg.properties.indexOf(kindProp!) + 1)
+            ) {
+                return;
+            }
             const own = arg.properties.find(
                 (p) => propName(p, sf) === "isSearch"
             );
@@ -173,9 +211,11 @@ function scanRaiseSites(relFile: string, text: string): ScannedRaiseSite[] {
                 flag = "always";
             } else if (own || mentionsIsSearch(arg)) {
                 flag = "conditional";
-            } else if (!kindProp && hasSpread) {
+            } else if (!kindProp && opaqueSpread) {
                 flag = "inherited";
-            } else if (!kindProp) {
+            } else if (!kindProp || opaqueSpread) {
+                // No own `kind` and nothing to inherit it from, or an own
+                // `kind` beside a spread that may carry `isSearch` unseen.
                 record(owner, node, "unclassifiable");
                 return;
             } else {
@@ -249,7 +289,7 @@ describe("isSearch producer census — LIBRARY_SEARCHED raise sites (CR 701.23a)
             .filter((s) => !census.has(s.key))
             .map((s) =>
                 s.flag === "unclassifiable"
-                    ? `${s.where}: \`requestChoice\` argument is not an object literal with a \`kind\` — the census cannot classify it; pass an object literal.`
+                    ? `${s.where}: \`requestChoice\` argument hides its \`kind\` or \`isSearch\` from the census (not an object literal, or a spread of a variable/call beside them). Spell \`kind\` and \`isSearch\` out as own properties of an object literal.`
                     : DECISION(s.where, s.key)
             );
         expect(problems, problems.join("\n\n")).toEqual([]);
@@ -294,7 +334,7 @@ describe("raise-site scanner (structural, not a text grep)", () => {
         expect(scanRaiseSites("f.ts", text)).toEqual([]);
     });
 
-    it("classifies the flag of each site shape and ignores other literal kinds", () => {
+    it("classifies each site shape; an opaque spread is unclassifiable; other literal kinds are no site", () => {
         const text = [
             "export const a = defineCard({ resolve(ctx) {",
             '  ctx.requestChoice({ kind: "search-library", zone: "library", isSearch: true });',
@@ -304,6 +344,10 @@ describe("raise-site scanner (structural, not a text grep)", () => {
             "export function handler(ctx, op) {",
             '  ctx.requestChoice({ kind: op.kind, ...(op.kind === "search-library" ? { isSearch: true } : {}) });',
             "  ctx.requestChoice({ ...req, choiceId: 'x' });",
+            '  ctx["requestChoice"]({ kind: "search-library", ...flags });',
+            '  ctx.requestChoice({ kind: "zone-pick", ...req });',
+            '  ctx.requestChoice({ ...acting, kind: "zone-pick" });',
+            '  ctx.requestChoice({ kind: "zone-pick", ...(c ? { a: 1 } : {}) });',
             "}",
         ].join("\n");
         expect(
@@ -313,6 +357,8 @@ describe("raise-site scanner (structural, not a text grep)", () => {
             ["f.ts::a#2", "never"],
             ["f.ts::handler#1", "conditional"],
             ["f.ts::handler#2", "inherited"],
+            ["f.ts::handler#3", "unclassifiable"],
+            ["f.ts::handler#4", "unclassifiable"],
         ]);
     });
 });
