@@ -260,8 +260,18 @@ export function droppedMessageClass(message: string): string {
     // token in the whole report and says nothing about the class.
     const card =
         /^.+? \((?:me|opp)(?:, (?:battlefield|hand|graveyard|exile))?\): /;
+    // `Short Sword (opp), Ashiok, Dream Render (opp) is attached to …` — a
+    // sentence OPENING on a comma-separated list of card labels (the
+    // face-down-host refusal names every Equipment it lost). Masked whole, for
+    // the reason above: one cause is one row, whichever cards and however
+    // many. A label starts upper case, so an English opening ("an unprepared
+    // preparation card (me)") is never caught; a name's own comma is.
+    const label = String.raw`[A-Z][^()]*? \((?:me|opp)(?:, (?:battlefield|hand|graveyard|exile))?\)`;
+    const cardList = new RegExp(`^${label}(?:, ${label})* `);
     if (card.test(out)) {
         out = out.replace(card, "<card>: ");
+    } else if (cardList.test(out)) {
+        out = out.replace(cardList, "<cards> ");
     } else {
         out = out.replace(/^(me|opp)\b/, "<seat>");
     }
