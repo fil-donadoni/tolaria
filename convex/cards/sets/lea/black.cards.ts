@@ -114,7 +114,7 @@ export const cursedLand = defineCard(() => ({
             id: "cursed-land-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted land's controller, Cursed Land deals 1 damage to that player.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" }, // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
+            // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
             // CURRENT controller, read at RESOLVE time: `$host` is the implicit
             // attachment-host snapshot every ability-site script gets
             // (issue #1341), bound by `runEffectScript` on its FRESH entry from
@@ -122,6 +122,7 @@ export const cursedLand = defineCard(() => ({
             // fixes the ability's subject. `.controller` reads that snapshot's
             // controller slot, so a control change between the trigger firing
             // and its resolution is honoured and a later one is not.
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             effects: [
                 {
                     op: "dealDamage",
@@ -232,13 +233,14 @@ export const demonicHordes = defineCard(() => ({
             id: "demonic-hordes-upkeep",
             oracleText:
                 "At the beginning of your upkeep, unless you pay {B}{B}{B}, tap this creature and sacrifice a land of an opponent's choice.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // Migrated resolve()→effects[] (ADR 0045): the `choice` Op's
+            // Migrated resolve()→effects[] (ADR 0045): the `choice` Op's
             // `zoneOwnerId` (issue #920/#682) now exposes the cross-player
             // chooser≠owner shape `SpellContext.requestChoice` already
             // supported — `player: "opponent"` picks, `zoneOwnerId:
             // "controller"` names whose battlefield is picked from (see the
             // Op's own doc in mechanicsRegistry.ts, which cites this exact
             // card as the unblocked case).
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -925,8 +927,8 @@ export const paralyze = defineCard(() => ({
             // the ability's.
             // Blocked on: attached-object selector + a scoped-player payer.
             resolve: (ctx, event) => {
-                // CR 303.4b — "that player" is the host's controller, whose
-                // upkeep this is.
+                // "That player" is the enchanted creature's controller: the
+                // head fired on their upkeep, so it is the step's active player.
                 if (event.type !== "PHASE_BEGIN") return;
                 const hostController = event.activePlayerId;
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
@@ -1283,10 +1285,11 @@ export const warpArtifact = defineCard(() => ({
             id: "warp-artifact-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted artifact's controller, Warp Artifact deals 1 damage to that player.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" }, // CR 303.4 / 603.6a — "that player" is the enchanted artifact's
+            // CR 303.4 / 603.6a — "that player" is the enchanted artifact's
             // current controller, read through the implicit `$host` snapshot
             // exactly as Cursed Land above; see that card for the bind-timing
             // note.
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             effects: [
                 {
                     op: "dealDamage",
