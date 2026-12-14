@@ -1,5 +1,6 @@
 import type { CardInstance } from "~/types/game";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * The pinned free-text note a Manual Game player can attach to a card
@@ -30,12 +31,12 @@ export default function ManualNoteBadge({ card }: { card: CardInstance }) {
             <ControlTooltip
                 label={note}
                 trigger={
-                    <span
+                    <Badge
                         data-manual-note
-                        className="pointer-events-auto max-w-full truncate rounded-xs bg-black/80 px-1 py-0.5 type-secondary font-medium leading-none text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                        className="pointer-events-auto block max-w-full truncate normal-case"
                     >
                         {note}
-                    </span>
+                    </Badge>
                 }
             />
         </div>

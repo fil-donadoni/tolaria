@@ -6,6 +6,7 @@ import { cn } from "~/lib/utils";
 import LimitedRoundAction from "./limited-round-action";
 import LimitedRoundDeadline from "./limited-round-deadline";
 import LimitedRoundPairingStatus from "./limited-round-pairing-status";
+import { Panel } from "@/components/ui/panel";
 
 /** How a decided pairing came to be decided, in words (PRD #1628 story 26 — a
  *  player must be able to tell a real win from an awarded one). */
@@ -76,7 +77,7 @@ export default function LimitedRoundPanel({
                 Round {event.currentRound} of {totalRounds}
                 <LimitedRoundDeadline deadlineAt={deadlineAt} />
             </h3>
-            <div className="rounded-sm border border-border-subtle/40 bg-surface-elevated px-3 py-2 text-sm">
+            <Panel density="compact" className="text-sm">
                 {pairing === null ? (
                     <p className="text-text-muted" data-testid="round-no-seat">
                         You have no seat in this event — the standings below
@@ -156,7 +157,7 @@ export default function LimitedRoundPanel({
                             Waiting on another seat to finish this round.
                         </p>
                     )}
-            </div>
+            </Panel>
         </div>
     );
 }
