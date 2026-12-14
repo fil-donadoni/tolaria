@@ -387,3 +387,135 @@ describe("Trigger Descriptor vocabulary for batch 15 (issue #12710)", () => {
         });
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 11 (issue #12706)", () => {
+    const upkeep: GameEvent = {
+        type: "PHASE_BEGIN",
+        phase: "UPKEEP",
+        activePlayerId: "p1",
+    };
+    const lives = (p1: number, p2: number) => () =>
+        board(
+            { battlefield: [card(WATCHER_ID, SOURCE)], life: p1 },
+            { life: p2 }
+        );
+
+    it("life-more, any player than each other player: checked as it triggers and again as it resolves (CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            condition: {
+                kind: "life-more",
+                subject: { kind: "any-player" },
+                than: "each-other-player",
+            },
+            effects: DRAW,
+        });
+        // A strict maximum holds whoever has it; a tie for the most fails.
+        expect(firings(def, lives(20, 15), [upkeep])).toBe(1);
+        expect(firings(def, lives(12, 15), [upkeep])).toBe(1);
+        expect(firings(def, lives(15, 15), [upkeep])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(ability.interveningIf!(upkeep, self, lives(9, 3)())).toBe(
+                true
+            );
+            expect(ability.interveningIf!(upkeep, self, lives(3, 3)())).toBe(
+                false
+            );
+        });
+    });
+
+    it("life-more, an opponent than you: strictly more life than the controller (CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            condition: {
+                kind: "life-more",
+                subject: { kind: "opponent" },
+                than: "you",
+            },
+            effects: DRAW,
+        });
+        expect(firings(def, lives(10, 15), [upkeep])).toBe(1);
+        expect(firings(def, lives(15, 15), [upkeep])).toBe(0);
+        expect(firings(def, lives(20, 15), [upkeep])).toBe(0);
+    });
+
+    it("self-did-not-attack-this-turn: the source's own attack marker, checked as it triggers and again as it resolves (CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
+            condition: { kind: "self-did-not-attack-this-turn" },
+            effects: DRAW,
+        });
+        const endStep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "END_STEP",
+            activePlayerId: "p1",
+        };
+        expect(firings(def, () => onBattlefield({}), [endStep])).toBe(1);
+        expect(
+            firings(def, () => onBattlefield({ hasAttackedThisTurn: true }), [
+                endStep,
+            ])
+        ).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const rested = card(WATCHER_ID, SOURCE);
+            const attacked = card(WATCHER_ID, SOURCE, {
+                hasAttackedThisTurn: true,
+            });
+            expect(
+                ability.interveningIf!(endStep, rested, onBattlefield({}))
+            ).toBe(true);
+            expect(
+                ability.interveningIf!(
+                    endStep,
+                    attacked,
+                    onBattlefield({ hasAttackedThisTurn: true })
+                )
+            ).toBe(false);
+        });
+    });
+
+    it("damage-dealt carries modes: the mode is announced as it goes on the stack (CR 700.2b)", () => {
+        const modes = [
+            {
+                id: "draw",
+                label: "Draw a card",
+                oracleText: "Draw a card.",
+                effects: DRAW,
+            },
+            {
+                id: "gain",
+                label: "Gain 1 life",
+                oracleText: "You gain 1 life.",
+                effects: [
+                    {
+                        op: "gainLife" as const,
+                        player: "controller" as const,
+                        amount: 1,
+                    },
+                ],
+            },
+        ];
+        const def = watcher({
+            head: { kind: "damage-dealt", source: "self", recipient: "any" },
+            effects: [],
+            modes,
+        });
+        const ability = def.triggeredAbilities![0];
+        expect(ability.modes?.map((m) => m.id)).toEqual(["draw", "gain"]);
+        expect(ability.effects).toBeUndefined();
+        const dealt = (sourceInstanceId: string): GameEvent => ({
+            type: "DAMAGE_DEALT",
+            sourceInstanceId,
+            sourceControllerId: "p1",
+            target: { type: "player", id: "p2" },
+            amount: 2,
+            isCombat: false,
+        });
+        const state = () => onBattlefield({});
+        expect(firings(def, state, [dealt(SOURCE)])).toBe(1);
+        expect(firings(def, state, [dealt("other")])).toBe(0);
+    });
+});
