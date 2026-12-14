@@ -85,7 +85,7 @@ describe("specFromState — an Equipment on a face-down creature (CR 301.5 / 708
     });
 });
 
-describe("specFromState — a face-down creature in combat (CR 506.4 / 508.1 / 509.1 / 708.6)", () => {
+describe("specFromState — a face-down creature in combat (CR 508.1 / 509.1 / 708.6)", () => {
     /** Me attacking with the SECOND of two face-down creatures, the
      *  opponent's face-down creature blocking it — no face-up name anywhere
      *  in the combat. */
@@ -191,6 +191,27 @@ describe("buildStateFromScenario — a hand-written handle (CR 708.6)", () => {
                         faceDown: true,
                         count: 2,
                         handle: "x",
+                    },
+                ],
+            })
+        ).toThrow(/handle/);
+    });
+
+    it("refuses a handle that is a card or token name, which it would shadow", () => {
+        expect(() =>
+            buildStateFromScenario(makeState(), {
+                cards: [
+                    {
+                        name: "Grizzly Bears",
+                        owner: "me",
+                        faceDown: true,
+                        handle: "Hill Giant",
+                    },
+                    { name: "Hill Giant", owner: "me" },
+                    {
+                        name: "Bonesplitter",
+                        owner: "me",
+                        attachedTo: "Hill Giant",
                     },
                 ],
             })

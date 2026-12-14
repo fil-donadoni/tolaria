@@ -3456,6 +3456,13 @@ function assertHandleEntry(
             `buildStateFromScenario: "${entry.name}" carries the handle "${entry.handle}", which only a single face-down permanent (faceDown, battlefield, count 1) may carry (CR 708.6).`
         );
     }
+    // A handle binds before any name lookup, so one spelled like a card or a
+    // token would silently take every reference meant for that name.
+    if (tryGetCardByName(entry.handle!) || findTokenSpec(entry.handle!)) {
+        throw new Error(
+            `buildStateFromScenario: the handle "${entry.handle}" is a card or token name, which every reference by that name would bind to instead (CR 708.6).`
+        );
+    }
     if (handles.has(entry.handle!)) {
         throw new Error(
             `buildStateFromScenario: the handle "${entry.handle}" is carried by two entries; a handle names one face-down permanent (CR 708.6).`
