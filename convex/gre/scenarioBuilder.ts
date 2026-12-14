@@ -155,6 +155,10 @@ import {
     SCENARIO_ZONE_CHANGE_VALUE_KEYS,
     type ScenarioExileHeld,
     type ScenarioZoneChange,
+    SCENARIO_CARD_CHOICE_VALUE_KEYS,
+    type ScenarioCardChoices,
+    type ScenarioCapturedBinding,
+    type ScenarioCapturedValue,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
     castRouteValueCarried,
     type ScenarioCardHistory,
@@ -163,6 +167,8 @@ import {
     type ScenarioSpellDepartureFlag,
 } from "../debugScenarioSpec";
 import {
+    definitionBindingFamilies,
+    lowerBindingRow,
     lowerResolutionCheckpoint,
     rebuildCollectedChoices,
 } from "./resolutionCheckpoint";
@@ -555,6 +561,152 @@ function seedExileHeld(
         });
     }
     state.exileHeld = bundles;
+}
+
+/** CR 614.12a — stamp the choices kept on a card (`ScenarioCard.cardChoices`,
+ *  its verbatim half), each onto the engine field of the same name. The
+ *  rebuild places a permanent rather than letting it enter, so no as-enters
+ *  choice is ever made on it: a Pithing Needle without its `chosenName` locks
+ *  nothing, a Cavern of Souls without its `chosenSubtypes` admits no spell.
+ *  Before the statics apply, so a choice-keyed layer effect reads it on the
+ *  first pass. The captured rows wait for every card to be placed
+ *  ({@link seedCapturedBindings}). */
+function applyCardChoiceValues(
+    card: CardInstanceState,
+    entry: ScenarioCard
+): void {
+    const choices = entry.cardChoices;
+    if (!choices) return;
+    for (let i = 0; i < SCENARIO_CARD_CHOICE_VALUE_KEYS.length; i++) {
+        const key = SCENARIO_CARD_CHOICE_VALUE_KEYS[i];
+        const value = choices[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        (card as Record<string, unknown>)[key] = structuredClone(value);
+    }
+}
+
+/** One placed card whose choices carry captured rows, resolved once every
+ *  card is placed ({@link seedCapturedBindings}). */
+type PendingCapturedBindings = {
+    card: CardInstanceState;
+    bindings: ScenarioCapturedBinding[];
+};
+
+/** CR 608.2h / 607.2a — each placed card's captured rows, rebuilt slot by
+ *  slot on the finished board: a seat to that player's id, a zone reference
+ *  to the rebuilt object's id (a card listed later in `spec.cards` included),
+ *  a scalar verbatim. Run BEFORE the stack, whose ability items clone their
+ *  source with its rows. */
+function seedCapturedBindings(
+    state: GameState,
+    pending: PendingCapturedBindings[],
+    mySeatId: string
+): void {
+    for (let i = 0; i < pending.length; i++) {
+        const { card, bindings } = pending[i];
+        const rows: Record<string, string[]> = {};
+        for (let j = 0; j < bindings.length; j++) {
+            const binding = bindings[j];
+            rows[binding.name] = binding.values.map((value) => {
+                switch (value.kind) {
+                    case "scalar":
+                        return value.value;
+                    case "player":
+                        return state.players.find((p) =>
+                            value.seat === "me"
+                                ? p.id === mySeatId
+                                : p.id !== mySeatId
+                        )!.id;
+                    case "object":
+                        return resolveScenarioZoneRef(
+                            state,
+                            value.ref,
+                            mySeatId,
+                            `a card's captured binding ${binding.name}`
+                        ).id;
+                }
+            });
+        }
+        card.capturedBindings = rows;
+    }
+}
+
+/** The inverse of {@link applyCardChoiceValues} and
+ *  {@link seedCapturedBindings}: the choices a card carries, or `undefined`
+ *  when it carries none. A captured row is lowered by the family its binding
+ *  name declares in the card's own Effect Scripts
+ *  (`definitionBindingFamilies`), never by the look of a value. A row whose
+ *  family the card does not declare, or which names an object the spec
+ *  cannot place (a face-down or hidden card, a token off the battlefield, a
+ *  card in a library or on the stack), REFUSES the position: the later
+ *  ability that recalls the row is exactly what a rebuild without it would
+ *  get wrong (CR 608.2h). */
+function lowerCardChoices(
+    state: GameState,
+    card: CardInstanceState,
+    seatOf: (playerId: string) => "me" | "opp",
+    label: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): ScenarioCardChoices | undefined {
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < SCENARIO_CARD_CHOICE_VALUE_KEYS.length; i++) {
+        const key = SCENARIO_CARD_CHOICE_VALUE_KEYS[i];
+        const value = card[key];
+        if (value === undefined || !castRouteValueCarried(value)) continue;
+        out[key] = structuredClone(value);
+    }
+    const captured = Object.entries(card.capturedBindings ?? {});
+    if (captured.length > 0) {
+        const families = definitionBindingFamilies(
+            (card.card as { id?: string }).id
+        );
+        const bindings: ScenarioCapturedBinding[] = [];
+        const undeclared: string[] = [];
+        const refused: string[] = [];
+        for (let i = 0; i < captured.length; i++) {
+            const [name, row] = captured[i];
+            const family = families.get(name);
+            if (family === undefined || family === "ambiguous") {
+                undeclared.push(name);
+                continue;
+            }
+            const values = lowerBindingRow(name, row, families, {
+                object: (id) => {
+                    const ref = lowerZoneObjectRef(state, id, seatOf);
+                    return ref === "absent" ? undefined : ref;
+                },
+                player: (id) =>
+                    state.players.some((p) => p.id === id)
+                        ? seatOf(id)
+                        : undefined,
+            });
+            if (values === undefined) refused.push(name);
+            else
+                bindings.push({
+                    name,
+                    values: values as ScenarioCapturedValue[],
+                });
+        }
+        if (undeclared.length > 0) {
+            dropped.push(
+                `${label}: captured binding(s) ${undeclared.join(", ")} belong to no binding the card's own Effect Scripts declare under one family, so no slot can be told from an id (CR 608.2h) — not lowered`
+            );
+        }
+        if (refused.length > 0) {
+            dropped.push(
+                `${label}: captured binding(s) ${refused.join(", ")} name an object the spec cannot place, or have a family (a list) whose slots the spec cannot carry (CR 608.2h) — not lowered`
+            );
+        }
+        if (undeclared.length > 0 || refused.length > 0) {
+            notCaptured.push({ where: label, field: "capturedBindings" });
+        } else {
+            out.capturedBindings = bindings;
+        }
+    }
+    return Object.keys(out).length > 0
+        ? (out as ScenarioCardChoices)
+        : undefined;
 }
 
 /** Issue #12466 — the inverse of {@link applyZoneChangeValues} and
@@ -985,6 +1137,9 @@ function placeScenarioTokens(
         applyCardHistoryValues(token, entry);
         // Issue #12466 — and its own zone-change riders.
         applyZoneChangeValues(token, entry);
+        // CR 614.12a — a token copy of a naming permanent chose as it
+        // entered too.
+        applyCardChoiceValues(token, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
         // seeded (the scenario is staging a specific board); no counters in the
         // spec leaves the token's own entry counters in place.
@@ -1539,6 +1694,9 @@ export function buildStateFromScenario(
     const pendingHistoryRefs: PendingHistoryRefs[] = [];
     /** Issue #12466 — placed cards whose exile link names their source. */
     const pendingZoneChangeRefs: PendingZoneChangeRef[] = [];
+    /** CR 608.2h — placed cards whose captured rows name players or
+     *  objects. */
+    const pendingCapturedBindings: PendingCapturedBindings[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -1565,6 +1723,12 @@ export function buildStateFromScenario(
                     pendingZoneChangeRefs.push({
                         card: token,
                         zoneChange: entry.zoneChange,
+                    });
+                }
+                if (entry.cardChoices?.capturedBindings) {
+                    pendingCapturedBindings.push({
+                        card: token,
+                        bindings: entry.cardChoices.capturedBindings,
                     });
                 }
                 if (entry.attachedTo) {
@@ -1640,6 +1804,15 @@ export function buildStateFromScenario(
                 pendingZoneChangeRefs.push({
                     card: instance as CardInstanceState,
                     zoneChange: entry.zoneChange,
+                });
+            }
+            // CR 614.12a / 608.2h — the choices kept on it now, its captured
+            // rows once the whole board is placed.
+            applyCardChoiceValues(instance as CardInstanceState, entry);
+            if (entry.cardChoices?.capturedBindings) {
+                pendingCapturedBindings.push({
+                    card: instance as CardInstanceState,
+                    bindings: entry.cardChoices.capturedBindings,
                 });
             }
             if (zone === "hand") {
@@ -2654,6 +2827,9 @@ export function buildStateFromScenario(
     // exile-and-return records, on the finished board for the same reason.
     seedZoneChangeRefs(state, pendingZoneChangeRefs, mySeatId);
     seedExileHeld(state, spec.exileHeld, mySeatId);
+    // CR 608.2h — the captured rows, on the finished board for the same
+    // reason.
+    seedCapturedBindings(state, pendingCapturedBindings, mySeatId);
 
     // CR 508.1 / 509.1 (issue #3458) — a combat that has already been
     // declared, seeded LAST so the turn holder (`spec.activePlayer`) and every
@@ -4750,6 +4926,19 @@ function lowerCard(
         dropped
     );
     if (zoneChange) entry.zoneChange = zoneChange;
+    // CR 614.12a / 608.2h — the choices kept on the card (a name, a creature
+    // type, a mode, a combat pile, the rows its abilities captured), in every
+    // zone the engine leaves them on it.
+    const cardChoices = lowerCardChoices(
+        state,
+        card,
+        (playerId) =>
+            playerId === player.id ? owner : owner === "me" ? "opp" : "me",
+        label,
+        dropped,
+        notCaptured
+    );
+    if (cardChoices) entry.cardChoices = cardChoices;
 
     if (zone === "battlefield") {
         if (card.isTapped) entry.tapped = true;

@@ -314,6 +314,64 @@ export const scenarioZoneChangeValidator = v.object({
 });
 
 /**
+ * CR 608.2h / 607.2a — ONE binding row one of a card's abilities captured for
+ * a later ability of the same card to read (`CardInstanceState
+ * .capturedBindings`): the binding's `name` and its row, slot by slot. A row
+ * is flat strings, and an instance id is a plain numeral, so a slot is never
+ * classified by its value: the lowering reads the FAMILY of the binding off
+ * the card's own Effect Scripts (the resolution checkpoint's rule,
+ * `gre/resolutionCheckpoint.ts`) and writes a player slot as its `seat`, an
+ * object slot as a zone reference (`scenarioZoneObjectRefValidator`) the
+ * rebuild resolves to the reassigned id, and every other slot as a `scalar`.
+ * A list, not a record, because a binding name starts with `$`, which a
+ * Convex record key cannot.
+ */
+export const scenarioCapturedBindingValidator = v.object({
+    name: v.string(),
+    values: v.array(
+        v.union(
+            v.object({ kind: v.literal("scalar"), value: v.string() }),
+            v.object({
+                kind: v.literal("player"),
+                seat: v.union(v.literal("me"), v.literal("opp")),
+            }),
+            v.object({
+                kind: v.literal("object"),
+                ref: scenarioZoneObjectRefValidator,
+            })
+        )
+    ),
+});
+
+/**
+ * A choice a player made for a card, kept on it and read by its abilities for
+ * as long as it stays (`ScenarioCard.cardChoices`). Each key but
+ * `capturedBindings` is the `CardInstanceState` field of the same name,
+ * carried verbatim:
+ *
+ *  - `chosenName` — CR 614.12a: the card name chosen as it entered (Pithing
+ *    Needle, Meddling Mage), read by its cast and activation restrictions.
+ *  - `chosenSubtypes` — CR 614.12a: the creature or basic land types chosen
+ *    as it entered (Cavern of Souls, Brass Herald, Illusionary Terrain).
+ *  - `chosenModeId` — CR 614.12a: the mode a modal permanent chose as it
+ *    entered, read by its mode-specific statics.
+ *  - `pileLabel` — CR 509.1b: the pile a divider put this creature in, which
+ *    the attacker's block restriction reads; it ends with the combat.
+ *  - `capturedBindings` — CR 608.2h / 607.2a: the rows its abilities
+ *    captured for a later one (Skyclave Apparition's exiled card), each a
+ *    `scenarioCapturedBindingValidator`.
+ *
+ * Any zone: each rides the card exactly where the engine leaves it.
+ */
+export const scenarioCardChoicesValidator = v.object({
+    chosenName: v.optional(v.string()),
+    chosenSubtypes: v.optional(v.array(v.string())),
+    chosenModeId: v.optional(v.string()),
+    pileLabel: v.optional(v.string()),
+    capturedBindings: v.optional(v.array(scenarioCapturedBindingValidator)),
+});
+
+/**
  * CR 610.3 / 603.7a (issue #12466) — ONE exile-and-return holding record
  * (`GameState.exileHeld`): a permanent exiled "until" its source leaves the
  * battlefield (or, for a coffin, becomes untapped), returned when the
@@ -510,6 +568,9 @@ export const scenarioCardValidator = v.object({
     // Issue #12466 — the card's linked exile and zone-change riders; see
     // `scenarioZoneChangeValidator`.
     zoneChange: v.optional(scenarioZoneChangeValidator),
+    // CR 614.12a / 608.2h — the choices kept on the card; see
+    // `scenarioCardChoicesValidator`.
+    cardChoices: v.optional(scenarioCardChoicesValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -1846,6 +1907,9 @@ export type ScenarioCard = {
     /** Issue #12466 — its linked exile and zone-change riders. See
      *  `scenarioZoneChangeValidator`. */
     zoneChange?: ScenarioZoneChange;
+    /** CR 614.12a / 608.2h — the choices kept on the card. See
+     *  `scenarioCardChoicesValidator`. */
+    cardChoices?: ScenarioCardChoices;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -2330,6 +2394,64 @@ export type ScenarioZoneChangeValidatorLock = [
             | Exclude<
                   keyof ScenarioExileHeld,
                   keyof ScenarioExileHeldValidated
+              >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
+
+/** The `CardInstanceState` fields `ScenarioCard.cardChoices` carries
+ *  verbatim, in the engine's own shapes. */
+export const SCENARIO_CARD_CHOICE_VALUE_KEYS = [
+    "chosenName",
+    "chosenSubtypes",
+    "chosenModeId",
+    "pileLabel",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/** One slot of a captured row. See `scenarioCapturedBindingValidator`. */
+export type ScenarioCapturedValue =
+    | { kind: "scalar"; value: string }
+    | { kind: "player"; seat: "me" | "opp" }
+    | { kind: "object"; ref: ScenarioZoneObjectRef };
+
+/** CR 608.2h — one captured binding row. See
+ *  `scenarioCapturedBindingValidator`. */
+export type ScenarioCapturedBinding = {
+    name: string;
+    values: ScenarioCapturedValue[];
+};
+
+/** The choices kept on one card. See `scenarioCardChoicesValidator`. */
+export type ScenarioCardChoices = Pick<
+    CardInstanceState,
+    (typeof SCENARIO_CARD_CHOICE_VALUE_KEYS)[number]
+> & {
+    capturedBindings?: ScenarioCapturedBinding[];
+};
+
+/** What the validator accepts on the write path. */
+type ScenarioCardChoicesValidated = Infer<typeof scenarioCardChoicesValidator>;
+
+/** Compile-time lock between the validator and its type, both directions
+ *  (the cast-route lock's reason). */
+export type ScenarioCardChoicesValidatorLock = [
+    AssertTrue<
+        ScenarioCardChoicesValidated extends ScenarioCardChoices ? true : false
+    >,
+    AssertTrue<
+        ScenarioCardChoices extends ScenarioCardChoicesValidated ? true : false
+    >,
+    AssertTrue<
+        [
+            | Exclude<
+                  keyof ScenarioCardChoicesValidated,
+                  keyof ScenarioCardChoices
+              >
+            | Exclude<
+                  keyof ScenarioCardChoices,
+                  keyof ScenarioCardChoicesValidated
               >,
         ] extends [never]
             ? true
@@ -3354,6 +3476,66 @@ function normalizeZoneChange(raw: unknown): ScenarioZoneChange | undefined {
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** CR 614.12a / 608.2h — the stored choices block: each verbatim field kept
+ *  only when it reads as its own shape (a name list for its strings), each
+ *  captured row only whole. A block with nothing left is an absence. */
+function normalizeCardChoices(raw: unknown): ScenarioCardChoices | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCardChoices = {};
+    set(out, "chosenName", pickString(raw.chosenName));
+    set(out, "chosenSubtypes", pickStringArray(raw.chosenSubtypes));
+    set(out, "chosenModeId", pickString(raw.chosenModeId));
+    set(out, "pileLabel", pickString(raw.pileLabel));
+    if (Array.isArray(raw.capturedBindings)) {
+        const bindings = raw.capturedBindings.flatMap((entry) => {
+            const binding = normalizeCapturedBinding(entry);
+            return binding ? [binding] : [];
+        });
+        if (bindings.length > 0) out.capturedBindings = bindings;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 608.2h — one stored captured row, dropped WHOLE when its name or any
+ *  slot is malformed: a row that lost a slot would read every later slot one
+ *  place off. */
+function normalizeCapturedBinding(
+    raw: unknown
+): ScenarioCapturedBinding | undefined {
+    if (!isRecord(raw)) return undefined;
+    const name = pickString(raw.name);
+    if (name === undefined || !Array.isArray(raw.values)) return undefined;
+    const values: ScenarioCapturedValue[] = [];
+    for (let i = 0; i < raw.values.length; i++) {
+        const value = normalizeCapturedValue(raw.values[i]);
+        if (value === undefined) return undefined;
+        values.push(value);
+    }
+    return { name, values };
+}
+
+function normalizeCapturedValue(
+    raw: unknown
+): ScenarioCapturedValue | undefined {
+    if (!isRecord(raw)) return undefined;
+    switch (raw.kind) {
+        case "scalar": {
+            const value = pickString(raw.value);
+            return value === undefined ? undefined : { kind: "scalar", value };
+        }
+        case "player": {
+            const seat = pickSeat(raw.seat);
+            return seat === undefined ? undefined : { kind: "player", seat };
+        }
+        case "object": {
+            const ref = normalizeZoneRef(raw.ref);
+            return ref === undefined ? undefined : { kind: "object", ref };
+        }
+        default:
+            return undefined;
+    }
+}
+
 /** A stored reference that names a card in a zone, never a stack index. */
 function normalizeZoneRef(raw: unknown): ScenarioZoneObjectRef | undefined {
     const ref = normalizeObjectRef(raw);
@@ -3504,6 +3686,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "castRoute", normalizeCastRoute(raw.castRoute));
     set(card, "history", normalizeCardHistory(raw.history));
     set(card, "zoneChange", normalizeZoneChange(raw.zoneChange));
+    set(card, "cardChoices", normalizeCardChoices(raw.cardChoices));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;

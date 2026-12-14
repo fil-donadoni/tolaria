@@ -35,7 +35,9 @@
 import type { ScenarioCard, ScenarioSpec } from "../../../debugScenarioSpec";
 import type { Discriminant } from "./types";
 import {
+    COMBAT_STEPS,
     PER_TURN_SPEC_KEYS,
+    clearCombatScopedChoices,
     clearTurnScopedHistory,
     clearTurnScopedZoneChange,
     type PairPosition,
@@ -215,6 +217,20 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
     const keys = newTurn ? STEP_KEYS.concat(NEW_TURN_KEYS) : STEP_KEYS;
     const a = without(anchor, keys);
     const b = without(half, keys);
+    // CR 509.1b — a step that leaves combat (or starts a new turn) ends the
+    // combat pile labels with `combat`, a step key; a step from one combat
+    // step to another keeps them, so a label one half lost still differs.
+    const inCombat = (position: PairPosition) =>
+        COMBAT_STEPS.has(position.spec.phase ?? "");
+    if (newTurn || !inCombat(anchor) || !inCombat(half)) {
+        const halves = [a, b];
+        for (let i = 0; i < halves.length; i++) {
+            const cardList = halves[i].spec.cards;
+            for (let j = 0; j < cardList.length; j++) {
+                clearCombatScopedChoices(cardList[j]);
+            }
+        }
+    }
     if (newTurn) {
         const positionList = [a, b];
         for (let i = 0; i < positionList.length; i++) {
