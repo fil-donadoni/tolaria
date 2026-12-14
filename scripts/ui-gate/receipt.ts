@@ -1,21 +1,19 @@
 /**
- * The receipt `bun run check:ui` prints, and the PURE evaluation behind it
- * (ADR 0132 §1, §2, §6; issue #3648) — unit-tested without a browser
- * (`scripts/__tests__/ui-gate-floors.test.ts`), and the one renderer
- * `verify-receipt.ts` re-derives a pasted receipt through.
+ * What `bun run check:ui` prints, and the PURE evaluation behind it (ADR
+ * 0132 §1, §2, §6; issue #3648) — unit-tested without a browser
+ * (`scripts/__tests__/ui-gate-floors.test.ts`). No PR carries it since ADR
+ * 0191 §6: the nightly walk reads its rows (`--report=`, `lib/ui-nightly.ts`).
  *
- * THE RECEIPT HAS TWO BLOCKS.
+ * THE OUTPUT HAS TWO BLOCKS.
  *
- *   1. The VERDICT BLOCK — the banner (kind, base, scope per ADR 0131), one line
- *      per surface × viewport saying `PASS|FAIL|INFRA|UNWALKED` with any broken
- *      Floor and its reading, and the coverage line. It is a function of the
- *      tree and the scope only: two runs of one tree print it byte-identical,
- *      which is what lets `land` re-derive it from the PR's diff and refuse on
- *      any mismatch or any line that is not `PASS`.
+ *   1. The VERDICT BLOCK — the banner (full walk or subset), one line per
+ *      surface × viewport saying `PASS|FAIL|INFRA|UNWALKED` with any broken
+ *      Floor and its reading, and the coverage line. A function of the tree
+ *      only: two runs of one tree print it byte-identical.
  *   2. The DIAGNOSTIC BLOCK — below `DIAGNOSTIC_SEPARATOR`: the Shape Readings
  *      of every measured cell, the infra signatures with their load and reason,
  *      then (printed by `index.ts`) the machine load, console errors, the
- *      screenshots and the wall time. For the reader; `land` never reads it.
+ *      screenshots and the wall time. For the reader.
  *
  * A SURFACE THE LANE COULD NOT MEASURE IS NEVER GREEN. Three shapes are kept
  * apart:
@@ -28,7 +26,6 @@
  *   - INFRA (issue #3644) — a cell the machine cut short, standing after the
  *     lane's retries: an `INFRA` row, unproven, a red run, never a UI failure.
  */
-import { createHash } from "node:crypto";
 import {
     FLOORS,
     SHAPE_READINGS,
@@ -38,7 +35,6 @@ import {
 } from "./floors.ts";
 import { infraDetail, type InfraSignature } from "./infra-verdict.ts";
 import type { AssertResult } from "./assertions.ts";
-import { batchHeadsText, type BatchHead } from "./batch-receipt.ts";
 
 /** One surface × viewport measurement handed back by the browser half. */
 export interface Measurement {
@@ -86,27 +82,14 @@ export type SurfaceWalk =
 export type Verdict = "PASS" | "FAIL" | "INFRA" | "UNWALKED";
 
 /**
- * A full walk — every surface the lane defines — is `RECEIPT`, a PR receipt
- * for any diff. A run the diff scoped (ADR 0131, `scripts/lib/ui-scope.ts`) is
- * `SCOPED`, a receipt for THAT diff only: `land` re-derives the scope from the
- * PR's own diff. A hand-picked `--surface=` subset is `DIAGNOSTIC` and never a
- * receipt (issue #2742).
+ * A full walk — every surface the lane defines — is `RECEIPT`; a hand-picked
+ * `--surface=` subset is `DIAGNOSTIC` (issue #2742). The diff-scoped `SCOPED`
+ * kind died with the scoper (ADR 0191 §6, issue #12435).
  *
- * A SCOPE claim only, orthogonal to pass/fail: `FAIL` and `UNWALKED` keep their
- * meanings and exit codes whatever the kind.
+ * A coverage claim only, orthogonal to pass/fail: `FAIL` and `UNWALKED` keep
+ * their meanings and exit codes whatever the kind.
  */
-export type ReceiptKind = "RECEIPT" | "SCOPED" | "DIAGNOSTIC";
-
-/** The diff scope a run was started under: the ref the diff was taken
- *  against and the surfaces it selected, in surface-table order. */
-export interface DiffScope {
-    base: string;
-    surfaces: readonly string[];
-    /** Set for a BATCH walk (issue #9106, `batch-receipt.ts`): the PRs merged
-     *  onto `base` to build the walked tree. The banner then reads `BATCH`
-     *  and names every head; the rows are the SCOPED rows of the union. */
-    batch?: readonly BatchHead[];
-}
+export type ReceiptKind = "RECEIPT" | "DIAGNOSTIC";
 
 export interface ReceiptKindResult {
     kind: ReceiptKind;
@@ -116,19 +99,14 @@ export interface ReceiptKindResult {
 
 /**
  * Pure function of the requested surface set against the full surface list.
- * A request naming every defined surface is `RECEIPT`; a request equal to
- * `diffScope`'s surfaces is `SCOPED`; anything else is `DIAGNOSTIC`.
- *
- * `diffScope` is non-null only for a run the diff scoped — never for a
- * hand-picked `--surface=` subset, which stays `DIAGNOSTIC` even when it names
- * the same surfaces. An empty `definedSurfaceIds` is `DIAGNOSTIC`: a label
+ * A request naming every defined surface is `RECEIPT`; anything else is
+ * `DIAGNOSTIC`. An empty `definedSurfaceIds` is `DIAGNOSTIC`: a label
  * that decides coverage never defaults to "fully covered" when there is no
  * lane to have covered (issue #2742 review).
  */
 export function receiptKindOf(
     requestedSurfaceIds: readonly string[],
-    definedSurfaceIds: readonly string[],
-    diffScope: DiffScope | null = null
+    definedSurfaceIds: readonly string[]
 ): ReceiptKindResult {
     const requested = new Set(requestedSurfaceIds);
     const unmeasuredSurfaces = definedSurfaceIds.filter(
@@ -140,15 +118,7 @@ export function receiptKindOf(
     if (unmeasuredSurfaces.length === 0) {
         return { kind: "RECEIPT", unmeasuredSurfaces };
     }
-    const scoped = new Set(diffScope?.surfaces ?? []);
-    const matchesScope =
-        diffScope !== null &&
-        scoped.size === requested.size &&
-        [...requested].every((id) => scoped.has(id));
-    return {
-        kind: matchesScope ? "SCOPED" : "DIAGNOSTIC",
-        unmeasuredSurfaces,
-    };
+    return { kind: "DIAGNOSTIC", unmeasuredSurfaces };
 }
 
 export interface ResultRow {
@@ -213,8 +183,6 @@ export interface Evaluation {
     receiptKind: ReceiptKind;
     /** Surfaces this run did not request; empty for a RECEIPT. */
     unmeasuredSurfaces: string[];
-    /** The diff scope the run was started under; null unless the diff scoped it. */
-    diffScope: DiffScope | null;
     /** Why the run is DIAGNOSTIC regardless of its surfaces, when it is. */
     diagnosticReason?: string;
     /** Diagnostic block: every measured cell's Shape Readings. */
@@ -238,7 +206,7 @@ export interface EvaluateInput {
     /** The viewports ONE surface owes, in matrix order (ADR 0168, issue
      *  #8321): a `cardsOnly` viewport is owed only by a surface that draws
      *  printed card faces. Absent, every surface owes every viewport. The
-     *  walk, this evaluation and the receipt re-derivation all read the same
+     *  walk and this evaluation read the same
      *  rule (`viewports.ts` `viewportWalks`), so a cell the walk never
      *  attempts is never a missing row. */
     viewportsOf?: (surface: string) => readonly string[];
@@ -249,7 +217,6 @@ export interface EvaluateInput {
      *  opts out of the DPR 1 viewport by omission. Absent, no contradiction is
      *  checked. */
     drawsCards?: (surface: string) => boolean;
-    diffScope?: DiffScope | null;
     /** The labels each surface PROMISES, in declaration order
      *  (`assertLabelsBySurface`, issue #3649). The expectation, not the
      *  outcome: a label listed here and missing from a cell's results is a
@@ -271,7 +238,6 @@ export const PASS_DETAIL = "every floor at zero";
 export function evaluateRun(input: EvaluateInput): Evaluation {
     const { knownSurfaceIds, walks, definedSurfaceIds, viewportIds, unwalked } =
         input;
-    const diffScope = input.diffScope ?? null;
     const assertsBySurface = input.assertsBySurface ?? {};
     const rows: ResultRow[] = [];
     const assertRows: AssertRow[] = [];
@@ -436,7 +402,7 @@ export function evaluateRun(input: EvaluateInput): Evaluation {
         if (surfaceComplete) measuredSurfaces++;
     }
 
-    const kindOf = receiptKindOf(knownSurfaceIds, definedSurfaceIds, diffScope);
+    const kindOf = receiptKindOf(knownSurfaceIds, definedSurfaceIds);
     const receiptKind = input.diagnosticReason ? "DIAGNOSTIC" : kindOf.kind;
     const unmeasuredSurfaces = kindOf.unmeasuredSurfaces;
 
@@ -450,7 +416,6 @@ export function evaluateRun(input: EvaluateInput): Evaluation {
         knownSurfaces: knownSurfaceIds.length,
         receiptKind,
         unmeasuredSurfaces,
-        diffScope,
         shapes,
         infra,
         unreachable,
@@ -461,10 +426,8 @@ export function evaluateRun(input: EvaluateInput): Evaluation {
 }
 
 /**
- * The exact text of one verdict line — the one place the format exists, so
- * `index.ts`'s printer and `verify-receipt.ts` cannot drift (issue #2760).
- * Fixed-width via `padEnd`; the verifier's parser matches the finite
- * surface/viewport vocabularies rather than splitting on column offsets.
+ * The exact text of one verdict line — the one place the format exists
+ * (issue #2760). Fixed-width via `padEnd`.
  */
 export function formatResultRow(row: ResultRow): string {
     return `${row.verdict.padEnd(8)} ${row.surface.padEnd(20)} ${(row.viewport ?? "—").padEnd(12)} ${row.detail}`;
@@ -476,8 +439,7 @@ export const ASSERT_PREFIX = "assert";
 
 /**
  * The exact text of one assertion line — the one place the format exists, for
- * the same reason `formatResultRow` is (issue #2760): `index.ts` prints it and
- * `verify-receipt.ts` re-derives it, and a second copy is how they drift.
+ * the same reason `formatResultRow` is (issue #2760).
  */
 export function formatAssertRow(row: AssertRow): string {
     return `${ASSERT_PREFIX.padEnd(8)} ${row.surface.padEnd(20)} ${row.viewport.padEnd(12)} ${row.verdict.padEnd(4)} ${row.label}`;
@@ -493,41 +455,20 @@ export function coverageLine(ev: Evaluation): string {
 
 /**
  * The banner opening the verdict block (issue #2742): the first thing a reader
- * sees, so a subset run cannot be mistaken for a receipt. `RECEIPT` is a scope
+ * sees, so a subset run cannot be mistaken for the full walk. `RECEIPT` is a scope
  * claim, never a measurement claim — the counts beside it come off the same
  * `Evaluation` fields `coverageLine` reads, so the two lines cannot disagree.
- * `SCOPED` names the diff base and every surface in scope, so `land` can
- * re-render it from the scope it re-derives. `BATCH` (issue #9106) is a
- * SCOPED walk of several PRs merged together, and names their heads too.
  */
 export function receiptKindLine(ev: Evaluation): string {
     const counts = `(${ev.measuredSurfaces} measured, ${ev.declaredUnwalked.length} declared unwalked)`;
     if (ev.receiptKind === "RECEIPT") {
         return `RECEIPT — full lane run, ${ev.knownSurfaces} surface(s) in scope ${counts}`;
     }
-    if (ev.receiptKind === "SCOPED" && ev.diffScope?.batch?.length) {
-        // Inside the digested block's plain-text banner, which `verify-receipt`
-        // re-renders and compares: the heads cannot be edited after the run.
-        return (
-            `BATCH — base ${ev.diffScope.base}, heads ${batchHeadsText(ev.diffScope.batch)}, ` +
-            `${ev.knownSurfaces} surface(s) in scope: ${ev.diffScope.surfaces.join(", ")} ${counts}`
-        );
-    }
-    if (ev.receiptKind === "SCOPED") {
-        const base = ev.diffScope?.base ?? "?";
-        if (ev.knownSurfaces === 0) {
-            return `SCOPED — diff base ${base}, 0 surface(s) in scope: nothing in this diff reaches a walked route`;
-        }
-        return (
-            `SCOPED — diff base ${base}, ${ev.knownSurfaces} surface(s) in scope: ` +
-            `${(ev.diffScope?.surfaces ?? []).join(", ")} ${counts}`
-        );
-    }
     if (ev.diagnosticReason) {
-        return `DIAGNOSTIC — NOT a PR receipt: ${ev.diagnosticReason}`;
+        return `DIAGNOSTIC — not the full walk: ${ev.diagnosticReason}`;
     }
     return (
-        `DIAGNOSTIC — NOT a PR receipt: ${ev.unmeasuredSurfaces.length} surface(s) ` +
+        `DIAGNOSTIC — not the full walk: ${ev.unmeasuredSurfaces.length} surface(s) ` +
         `not measured this run (${ev.unmeasuredSurfaces.join(", ")})`
     );
 }
@@ -545,64 +486,9 @@ export function verdictBlockLines(ev: Evaluation): string[] {
     ];
 }
 
-/**
- * THE DIGEST FORM OF THE VERDICT BLOCK (issue #4419).
- *
- * The block is a line per surface × viewport plus a line per Named Assertion
- * × viewport, so it grows with the SURFACE TABLE, not with the change under
- * review. At 52 surfaces it is 74,850 characters and **GitHub refuses a pull
- * request body over 65,536** — so the receipt could no longer be pasted where
- * `land` reads it (`verify-receipt.ts` reads `gh pr view --json body` and
- * nowhere else), and the lane's whole enforcement is that paste.
- *
- * WHY A HASH IS EXACTLY AS STRONG AS THE PASTE. `verify-receipt` never trusted
- * the pasted rows: it RE-DERIVES the block by running the real evaluator over
- * a clean walk of every in-scope cell and rendering it through this file's own
- * renderer, then diffs the paste against it. The only block that lands is the
- * all-`PASS` one, and that block is fully determined by the scope. So a
- * SHA-256 over the same lines carries the same claim in 80 characters: a run
- * that broke a Floor, missed a cell or lost an assertion renders different
- * lines and hashes differently.
- *
- * The banner and the coverage line stay in plain text. They are what a reader
- * needs without tooling — which lane ran, how many surfaces it measured, which
- * were declared unwalked — and `verify-receipt` re-derives both textually.
- */
-export const VERDICT_DIGEST_PREFIX = "verdict-sha256: ";
-
-/** SHA-256, hex, over the block's MIDDLE lines (rows then assertions) joined
- *  by `\n` — the banner and the coverage line are compared as text. */
-export function verdictDigest(middleLines: readonly string[]): string {
-    return createHash("sha256").update(middleLines.join("\n")).digest("hex");
-}
-
-/** The middle of a rendered verdict block: everything between the banner and
- *  the coverage line. One definition, so the printer and the verifier cannot
- *  hash two different things. */
-export function verdictBlockMiddle(ev: Evaluation): string[] {
-    const [, ...rest] = verdictBlockLines(ev);
-    rest.pop();
-    return rest;
-}
-
-/** The three lines a PR body carries in place of the whole block. */
-export function verdictDigestLines(ev: Evaluation): string[] {
-    const middle = verdictBlockMiddle(ev);
-    return [
-        receiptKindLine(ev),
-        `${VERDICT_DIGEST_PREFIX}${verdictDigest(middle)}  (${middle.length} lines)`,
-        coverageLine(ev),
-    ];
-}
-
-/** The header the printer puts over the digest form, so the three lines under
- *  it are recognisable as the thing to paste. Never part of the block. */
-export const DIGEST_HEADER =
-    "─── receipt digest — paste THESE three lines when the block above does not fit a PR body ───";
-
 /** The fixed line between the two blocks. Everything after it is diagnostic. */
 export const DIAGNOSTIC_SEPARATOR =
-    "─── diagnostic — shape readings, load, infra, wall time; never read by land ───";
+    "─── diagnostic — shape readings, load, infra, wall time ───";
 
 /** The diagnostic block's evaluation half: Shape Readings per measured cell,
  *  then the Infra Verdicts with their load and reason. `index.ts` appends the

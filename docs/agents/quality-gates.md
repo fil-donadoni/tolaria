@@ -77,7 +77,8 @@ read by nothing); the targeted tests green; `tsc` green locally (`land:ready`
 runs `batch:gate --job=types`); a short PR; the wait for `gate` on its head
 (`bun run gate:wait`). Gone: the `check:ui` walk and its receipt, the
 `proof-receipt` lines, the `## Preset scenario` block, `check:lane`'s plan
-as the arbiter of the debt, the `ui-owed` label. `pr:body-check` asks for the
+as the arbiter of the debt, the `ui-owed` label (deleted with the scoper and
+the receipt parser, issue #12435: the walk is nightly). `pr:body-check` asks for the
 `review:` line, the `Docs:` line, the `Convex I/O:` line and the
 `draft:audit:` lines, and nothing else.
 
@@ -830,50 +831,12 @@ human wrote before the code existed. A batch is admitted lane-homogeneous
 (all `skin`, all `engine`, all `docs`, or all `full`); a candidate whose real lane
 disagrees with the batch's is deferred as a lane mismatch, the same way an
 overlapping target file is deferred today. `/next-ticket` lands one issue at a
-time, so a `skin` PR carries its own `check:ui` receipt and `land` re-derives
-it (ADR 0110 §4); the batch-level `check:ui` of the retired fan-out is gone
-with it. What stood in its place (issue #4913), the full `check:ui --all` walk
-as a health and then a RELEASE step (issue #5378), is retired too (issue
-#6143): a PR walks the surfaces its diff can reach, and no automated run —
-batch health, `bun run release` — walks them all; `--all` is run by hand.
-
-An owed walk is batched (issue #9122): the PR wears `ui-owed` (`land:ready`
-refuses it) and `bun run check:ui:batch` walks all of them in ONE `--batch` run,
-then lands the clean, labels a red one `land-failed`, and leaves DROPPED /
-UNPROVEN PRs `ui-owed` with a comment (a DROPPED one's names the logged reason).
-A surface red in the batch and reached by several PRs is re-walked on each
-alone; only a measured `FAIL` there blames a PR — an `UNWALKED` / `INFRA` solo
-row leaves it UNPROVEN, never `land-failed` (issue #9210). A surface ONE PR
-reaches whose non-`PASS` rows are all `UNWALKED` / `INFRA` measured nothing
-and reds nobody straight from the batch (issue #9549): those cells only are
-re-walked on that PR alone (`--surface=` + `--viewport=`, one batch of one PR
-included) — `PASS` on every cell clears the surface (the PR lands if the rest
-of its scope passed, a comment naming the re-walked cells), a measured `FAIL`
-is `land-failed`, `UNWALKED` / `INFRA` again leaves it UNPROVEN, `ui-owed` with
-a comment. A surface with a measured `FAIL` row keeps direct attribution. A
-surface still
-owned by no single PR — green on every candidate alone, or reached by no PR's
-scope — is settled on merge-order prefixes (issue #9265): the base alone, then
-base + head₁, base + head₁ + head₂, … , every open orphan in one `--surface=`
-DIAGNOSTIC walk per prefix (linear, at most heads + 1 walks of the orphan
-surfaces only). The first prefix that measures `FAIL` blames its last head:
-`land-failed`, its comment naming the surface, viewports, red lines and the
-heads merged before it ("in combination with #…"); those earlier heads are
-cleared of the surface (they land if the rest of their scope passed, the
-surface in their receipt), the heads after it stay `ui-owed` for the next
-batch. A `FAIL` on the base alone is the base's; an `UNWALKED` / `INFRA`
-prefix row settles nothing; an orphan green on every prefix, the full set
-included, stays UNPROVEN, reported non-reproducible. It needs the local Convex deployment and
-the lane slot (ADR 0156). Trigger (issue #9264): the `ui-batch` workflow every
-30 min and on dispatch — a GitHub-hosted probe counts the owed PRs (the probe
-itself ~1.4 s, its hosted job ≈ 30 s, the `lane` runner untouched), and only
-when one is owed does the collector run on the `lane` runner, serialised with
-the other lane jobs by the runner label; one batch costs one SCOPED walk, at
-most the full walk's ~15 min (not separately measured: the first scheduled
-runs' job time is the measurement). A held PR is not re-walked on the same
-facts: the head's own hold (not open, FULL / undecided scope) waits for a new
-push, any other (a sibling conflict, a fetch error, UNPROVEN) for a new base; an infra exit (3, 4, 77) touches no PR and exits
-0 as INFRA. By hand: `bun run check:ui:batch [PR#…]`.
+time. No PR carries a `check:ui` receipt any more (ADR 0191 §6, issue
+#12435): the batch-level `check:ui` of the retired fan-out, the full walk as a
+health and then a release step (issues #4913, #5378, #6143), the per-PR
+scoped receipt `land` re-derived (ADR 0131) and the `ui-owed` batch walk
+(issue #9122) are all gone. The full walk runs once a night on a hosted
+runner and files issues (§ `check:ui` below).
 
 ### Guard tier is measured cost, not phase — cheap guards ride the lane (issue #4963)
 
@@ -1050,11 +1013,10 @@ reaches Convex data (ADR 0188), the `## Preset scenario` block, the
 steps. PR #10392 lost a full `land:ready` run to the `proof: none owed`
 form, which no prose named. `bun run pr:body-check --body-file <path>`
 (`scripts/pr-body-check.ts`) asks the body the same questions from the same
-code (`proofReceiptRefusal`, `runPrCheck`, `safeSkinReceiptInvalid`, the lane
+code (`proofReceiptRefusal`, `runPrCheck`, the lane
 as `land:ready` plans it) in 2–3 s and names every missing line at once;
 `deny-guard.sh` § 9 runs it on `gh pr create` / `gh pr edit --body-file` and
-denies a body it cannot read (inline, stdin, `$VAR` path). An owed `check:ui`
-walk passes with a note: it is batched after the PR (`ui-owed`). Exit 2 =
+denies a body it cannot read (inline, stdin, `$VAR` path). Exit 2 =
 refuse, any other exit fails open; owner hatch
 `TOLARIA_ALLOW_UNCHECKED_PR_BODY=1`.
 
@@ -1471,27 +1433,21 @@ as the run's own throwaway account, walks the runbook surfaces at the five ADR
 0101 viewports, runs the occlusion probe plus axe-core, and holds ten Floors
 at zero (`scripts/ui-gate/floors.ts`, ADR 0132).
 
-**A PR owes a walk only when its diff can move a layout (ADR 0154 §7, issue
-#5459).** Measured over the 14 days to 2026-10-11: a scoped per-PR walk cost
-6.8 min and came back red 57 % of the time, mostly for a button or a label
-that no viewport could reflow. So the scope module gains an OWED predicate
-beside the scoper: a `src/**` diff owes a walk only if it touches a
-stylesheet, a layout, an overlay/portal, a z-index or a scroll-container file
-(a tested list, one fixture per glob and one negative in `ui-scope.test.ts`);
-otherwise the PR body says `no walk owed` and `land` accepts that line on the
-same terms as a receipt. What an OWED walk covers is ADR 0131's scoper,
-unchanged; `check:ui --all` is run by hand only, on neither machine by any
-automated run (issue #6143).
-
-**An undecided scope walks nothing by default (issue #6144).** The scoper's
-fail-closed FULL conflated certainty (a global input) with doubt (a path it
-cannot place). Doubt is now `undecided`, with reasons; `check:ui` on `undecided`
-or on a certain `full` scope prints the unplaced paths / the impact (cells ≈
-surfaces × viewports, minutes estimated at 11 s per cell), starts no browser and
-exits 5 (`UI_SCOPE_UNDECIDED_EXIT`). No path produces `--all` automatically. An
-attended session asks the owner and encodes the answer as a scoper rule; an AFK
-pass states `check:ui: scope undecided, not walked (<reasons>)`, which `land` and
-the PR check accept only against a re-derived scope that is not `scoped`.
+**No PR owes a walk; the full walk runs once a night (ADR 0191 §6, issue
+#12435).** The per-PR walk — scoped to the surfaces a diff reaches (ADR
+0131), owed only by a layout-moving diff (ADR 0154 §7), batched behind the
+`ui-owed` label (issue #9122) and re-derived by `land` from the PR's own diff —
+is deleted with its scoper, its batch workflow and its receipt parser.
+`.github/workflows/ui-nightly.yml` runs `check:ui --all` on the base tip every
+night on a GitHub-hosted runner against a fresh local backend
+(`scripts/ci/local-backend.sh`), and `bun run ui:nightly-report`
+(`scripts/lib/ui-nightly.ts`) turns the verdict rows into one `health-red`
+issue per surface family through Scheduled Health's filer — a `still red`
+comment the next night, a close when it walks green — and diffs every cell's
+plain shot against the previous night's artifact. A layout regression is found
+there, after the merge, and repaired forward; it never blocks or delays a
+release. By hand, `check:ui` names what it walks: `--surface=<ids>` or
+`--all`.
 
 **What the lane WALKS is itself gated, offline** (issue #3420). `check:ui`'s
 coverage was asserted only between hand-written lists, so a new screen or
@@ -1516,23 +1472,12 @@ order of weight:
 3. It is slower than the whole static gate — measured ~4 min for eight
    surfaces × five viewports on this machine, most of it axe.
 
-**No automated run walks every surface** (issue #6143, ADR 0131 amendment).
-The full walk was a batch-health step (issue #4913), then a `release` step
-(issue #5378, after 30 batch walks in a week came out full, 9.2 h, no defect).
-Over the retained health logs, 2026-09-30 → 10-20, it ran 52 times: 39 green
-(mean ~17 min), 10 exit 2 (deployment down ×7, sign-in refused ×3), 3 exit 1
-on the environment or another branch's functions — **zero tree defects**; the
-one UI defect of the period (issue #4122) was caught by its PR's own scoped
-walk. So `bun run check:ui --all` is a command run by hand (the owner, e.g.
-before a UI revamp), and `release` releases on the GREEN of the exact tip. A
-PR's receipt is `SCOPED` to what its diff can reach — a specimen row of
-`/admin/design-system` by its section and its mount, a route surface by its
-route closure, a type-only import counting as no edge. What the scoper accepts
-not to see (a mount a section renders unconditionally, a sibling section's
-frame under an open layer, the Tailwind class scan, base-branch graph drift)
-now has **no automated backstop**: it sits until a later PR's scoped walk
-reaches the surface, or the owner walks in full by hand. A walk checks the
-tip's frontend against whatever Convex functions the shared local deployment
+**The full walk was once a health and a release step** (issues #4913, #5378,
+#6143): 52 runs over 2026-09-30 → 10-20, 39 green (mean ~17 min), 13 red on
+the environment, zero tree defects. It came back as the nightly walk because
+a hosted runner with a fresh backend takes the environment out of the verdict,
+and because a report that never blocks costs nobody a merge. A walk checks the
+tip's frontend against whatever Convex functions the local deployment
 serves, since `check:ui` pushes none (ADR 0131 § Amendment).
 
 **The deployment serves the primary checkout, so the primary stays on the
@@ -1599,24 +1544,8 @@ survive for `smoke:browser`, which speaks `check:ui`'s exit contract:
    meets newer base code, as a tip does during a 40-minute gate. No fixer runs
    for a `--sha` release.
 
-So `check:ui` is a standalone command, and **its output is the receipt a UI PR
-pastes**. The enforcement is the same as it was for the manual browser check
-(`.claude/rules/chrome-debug.md`): a UI diff with no receipt and no "cannot
-reach the DOM" line is not done. What changed is that the receipt is now
-mechanical, reproducible, and available to a headless agent, which the manual
-CDP procedure never was.
-
-**One walk for several PRs (issue #9106, ADR 0131 § Amendment).**
-`bun run check:ui -- --batch=<PR#,…> [--write-receipts]` merges the PRs'
-heads onto the base tip in a detached worktree and walks the union scope once;
-its `BATCH` receipt names the base and every head with a content digest of
-its DOM-reachable files (`scripts/ui-gate/batch-receipt.ts`). `land:ready` and
-the `pr-check` `ui-receipt` job accept it for a PR whose own scope it covers
-and whose landing tree matches one named head by that digest — so the
-preflight rebase and the runner's merge ref verify, a later change to those
-files does not. A red surface is attributed to the PR whose scope holds it; a
-surface several PRs reach is re-walked on each alone; the PRs no red touches
-get their receipt from the same walk. The single-PR walk stays the default.
+So `check:ui` is a standalone command: run by hand to see a change, and once
+a night on every surface. No PR pastes its output.
 
 **An invariant gate, not a budget (ADR 0132).** Nine **Floors** —
 `cardsZero`, `cardsStranded`, `cardsSquare`, `cardsSoft`, `ctrlsZero`,
@@ -1638,37 +1567,20 @@ and is unit tested in `scripts/__tests__/ui-gate-floors.test.ts`, because "a
 screen we could not reach reported as green" is precisely the failure this
 lane exists to make impossible. A surface may be skipped only by declaring it
 in `UNWALKED_SURFACES` (`floors.ts`) with a reason and an open issue — it is
-named on the coverage line of every receipt whose scope contains it.
+named on the coverage line of every run that walks it.
 
-**The receipt has two blocks.** The **verdict block** — banner, one
+**The output has two blocks.** The **verdict block** — banner, one
 `PASS|FAIL|INFRA|UNWALKED` line per surface × viewport, coverage line — is a
-function of the tree and the scope, so `land` re-derives it
-(`scripts/ui-gate/verify-receipt.ts`: the all-`PASS` block of the diff's scope,
-rendered by the real evaluator) and refuses on any mismatch or any line that is
-not `PASS`. The **diagnostic block**, after a fixed separator — shape readings,
-infra signatures with their load, console errors, wall time — differs between
-two runs of one tree and is never read.
-
-**A run walks only the surfaces its diff reaches — the one diff-derived lane
-content (issue #3628, ADR 0131).** ADR 0104 §2 forbids diff-derived lane
-content, and it stands whole for every vitest project. `check:ui` is exempt
-because a surface's layout is a function of three inputs: its route's import
-closure (scoped exactly by `scripts/lib/import-graph.ts`), the global styling
-inputs (always force FULL) and deployment data (pinned by the per-run lane
-account). The scoper (`scripts/lib/ui-scope.ts`) is fail-closed like
-`classifyPath`: the lane itself, the build config's closure, a stylesheet
-(unless every changed line sits in a class-only rule or adds a new `@theme`
-colour token: then the surfaces whose closure holds a module writing those
-classes or that token's utilities, issues #9295, #9874), a design token, the catalogue gate, the shell (minus its closed-by-default overlays, `SHELL_DEFERRED_OVERLAYS`, and its display tables, `SHELL_DISPLAY_TABLES`, issue #11858), the router, `index.html`,
-`public/**` (minus a URL-owned asset, `PUBLIC_ASSET_OWNERS`: placed by the module naming its URL), or any path no closure contains forces FULL; a `src/components/ui/**` primitive is placed by its importers' closures like any module (issue #10230); tests, scripts and
-markdown reach nothing. A no-flag run on a narrower scope prints `SCOPED`
-naming the base and the surfaces; `land` re-derives the scope from the PR's
-diff with the same function (`landingDiffScope`) and refuses a mismatch. A full
-`RECEIPT` covers any diff; a `DIAGNOSTIC` covers none. The census failure
-ADR 0104 defends against — a guard that must notice what the diff did not
-touch — has no instance in this lane: every surface measures one route.
+function of the tree, so two runs of one tree print it byte-identical, and
+`--report=<file>` writes its rows as JSON for the nightly filer. The
+**diagnostic block**, after a fixed separator — shape readings, infra
+signatures with their load, console errors, wall time — differs between two
+runs of one tree and is never read.
 
 ### Affordability — admission, scope, parallelism, timing (issue #4687)
+
+> A record of the per-PR walk's cost. The scope it names (`ui-surface-edits.ts`,
+> the scoper) is deleted (issue #12435); the timing levers stand.
 
 Measured on issue #4422 (PR #4672), 2026-09-25: the code took ~1 h and the UI
 receipt ~6 h — six full runs of 40–90 min plus four diagnostic runs before one
@@ -1733,8 +1645,8 @@ the four sum to the cell's `walk`. The diagnostic block adds a sub-phase table
 shaped like the phase table and a `fixed floor:` block whose steps (fleet
 bootstrap, serve, browser launches, settle self-check, warm-up, the slowest
 lane sign-in) are each measured where they run, never inferred as wall minus
-phases (`scripts/ui-gate/phase-timing.ts`). Diagnostic only: `land` re-derives
-none of it.
+phases (`scripts/ui-gate/phase-timing.ts`). Diagnostic only: never part of
+the verdict.
 
 First measured `--all`, sha `937d1854e`, 2026-11-12, load 46.8 → 52.6 on
 8 cpus (contended: backend function timeouts, 2 of 414 cells red — a timing

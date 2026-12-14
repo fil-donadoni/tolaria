@@ -222,7 +222,6 @@
     "scripts/ui-gate/attempt-console.ts#4edf4833a1",
     "scripts/ui-gate/parallel.ts#0b2910e7d8",
     "scripts/ui-gate/surfaces.ts#eecfd8e955",
-    "scripts/ui-gate/verify-receipt.ts#25569058cc",
     "scripts/umbrella-detach.ts#07e1f3d18b",
     "src/components/admin/bot-finding-row.tsx#e5de738543",
     "src/components/admin/bot-findings-cards-panel.tsx#74d8027981",

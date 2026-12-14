@@ -92,16 +92,12 @@ describe("a --surface= subset meeting a --viewport= subset (issue #11849)", () =
 // of walking — the exit code tells the two apart without ever starting a
 // browser.
 function checkUi(...args: string[]) {
-    return spawnSync(
-        "bun",
-        ["scripts/ui-gate/index.ts", "--base=HEAD", ...args],
-        {
-            cwd: REPO_ROOT,
-            encoding: "utf8",
-            timeout: 60_000,
-            env: { ...process.env, VITE_CONVEX_URL: "http://127.0.0.1:1" },
-        }
-    );
+    return spawnSync("bun", ["scripts/ui-gate/index.ts", ...args], {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        timeout: 60_000,
+        env: { ...process.env, VITE_CONVEX_URL: "http://127.0.0.1:1" },
+    });
 }
 
 describe("check:ui — the empty intersection refuses before any bootstrap (issue #11849)", () => {

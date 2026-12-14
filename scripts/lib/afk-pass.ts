@@ -218,8 +218,7 @@ export function usageLimitResetIso(
 // ─────────────────────────────────────────────────────────────────────────
 
 export type PassOutcome =
-    /** The PR is labelled `ready-to-land` or `ui-owed`: the queue, or the
-     *  UI batch, has it. */
+    /** The PR is labelled `ready-to-land`: the queue has it. */
     | "handed-off"
     /** The issue is closed (already fixed, a duplicate, merged meanwhile). */
     | "closed"

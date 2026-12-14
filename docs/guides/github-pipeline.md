@@ -39,8 +39,9 @@ answers 75. One push, or close and reopen, starts it.
 **Switched off at the cut, not deleted** (issue #12440 deletes them after a
 week): [`queue-lane`](#queue-lane), [`pr-check`](#pr-check),
 [`health`](#health) and `health-early`, [`health-fix`](#health-fix),
-[`ui-batch`](#ui-batch), and `post-merge`'s `seed`, `bot-replay`, `nightly`
-and `repair-watch` jobs. Each keeps only a manual trigger; its section below
+and `post-merge`'s `seed`, `bot-replay`, `nightly` and `repair-watch` jobs.
+`ui-batch` is deleted outright: the walk is [`ui-nightly`](#ui-nightly)
+(issue #12435). Each keeps only a manual trigger; its section below
 is the record of what it did, and [Rolling the cut back](#rolling-the-cut-back)
 is how it returns. A change edits the section it concerns and leaves the rest
 alone (issue #5942).
@@ -59,9 +60,10 @@ changed by hand. To go back to the pipeline of before it, in this order:
 merge <PR#> --squash --admin`; `merge:manual` refuses a head with no
    `gate` run, and the queue never takes a `.github/` PR). That one revert
    restores everything in the repository: the `on:` triggers of
-   `queue-lane.yml`, `pr-check.yml`, `health.yml`, `health-early.yml`,
-   `ui-batch.yml` and of `post-merge.yml`'s `seed`, `bot-replay`, `nightly`
-   and `repair-watch` jobs; the self-hosted `derive` runner of `housekeeping`
+   `queue-lane.yml`, `pr-check.yml`, `health.yml`, `health-early.yml` and
+   of `post-merge.yml`'s `seed`, `bot-replay`, `nightly` and `repair-watch`
+   jobs (not the UI batch walk: issue #12435 deleted it with the scoper and
+   the receipts it read, so a rollback keeps the nightly walk); the self-hosted `derive` runner of `housekeeping`
    and `pr-refresh`; the old `.mergify.yml` (one PR per draft, `queue-lane`
    the merge condition, the RED ladder's priorities and holds); the RED hold
    in `queue:plan` and the dispatcher; the old `land:ready`, `pr:body-check`,
@@ -428,25 +430,26 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 
 ## Workflows
 
-| Workflow                                                                                                                                        | Trigger                                                                              | Runner                                                              | What it proves                                                                                                            |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [`gate`](#gate)                                                                                                                                 | `pull_request` (opened, synchronize, reopened) — PR heads and Mergify's batch drafts | GitHub-hosted `ubuntu-24.04`                                        | the Batch Gate: types, reached tests, Bot (when owed), engine smoke; the browser smoke on a draft. The one required check |
-| [`scheduled-health`](#scheduled-health)                                                                                                         | every 3 h at `:20`, dispatch                                                         | GitHub-hosted `ubuntu-24.04`, 4 shards                              | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                      |
-| [`post-merge`](#post-merge)                                                                                                                     | push to the base branch, hourly, dispatch                                            | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                      |
-| [`pr-refresh`](#pr-refresh)                                                                                                                     | push to the base branch; every 30 min                                                | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                 |
-| [`release`](#release)                                                                                                                           | dispatch (`dry_run`)                                                                 | `[self-hosted, lane]`                                               | the full gate + walk on the base tip, then the release fast-forward, under an Environment                                 |
-| [`lane-timing`](#lane-timing)                                                                                                                   | dispatch (`host`), push of a `lane-timing/**` branch                                 | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                         |
-| [`afk-dispatch`](#afk-dispatch)                                                                                                                 | `ready-for-agent` label, every 30 min, dispatch                                      | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                         |
-| [`afk-pass`](#afk-pass)                                                                                                                         | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                  | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                      |
-| [`pr-gate`](#pr-gate)                                                                                                                           | `pull_request_target`, a `health` status, every 15 min, dispatch                     | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) and [`base-health`](#g-base-health) statuses                                    |
-| [`owner-merge`](#owner-merge)                                                                                                                   | `pull_request_target`, `labeled` (`ready-to-land` only)                              | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                      |
-| [`pr-fixup`](#pr-fixup)                                                                                                                         | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                      |
-| [`corpus-repin`](#corpus-repin)                                                                                                                 | Sunday 22:00 UTC, dispatch (`dry_run`)                                               | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                              |
-| [`bot-costs-refresh`](#bot-costs-refresh)                                                                                                       | daily 04:30 UTC, dispatch                                                            | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                 |
-| [`prints-sync`](#prints-sync)                                                                                                                   | daily 03:17 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                    |
-| [`blade-census`](#blade-census)                                                                                                                 | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)              | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines — a report, never a gate                                           |
-| [`blade-robustness`](#blade-robustness)                                                                                                         | `pull_request` (opened, synchronize, reopened)                                       | GitHub-hosted `ubuntu-24.04`, plan + 8 parts                        | the robustness audit on a Bot diff — a report on the PR since the cut, no longer a queue condition                        |
-| [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix), [`ui-batch`](#ui-batch) | dispatch only — **switched off at the cut**                                          | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                        |
+| Workflow                                                                                                               | Trigger                                                                              | Runner                                                              | What it proves                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [`gate`](#gate)                                                                                                        | `pull_request` (opened, synchronize, reopened) — PR heads and Mergify's batch drafts | GitHub-hosted `ubuntu-24.04`                                        | the Batch Gate: types, reached tests, Bot (when owed), engine smoke; the browser smoke on a draft. The one required check |
+| [`scheduled-health`](#scheduled-health)                                                                                | every 3 h at `:20`, dispatch                                                         | GitHub-hosted `ubuntu-24.04`, 4 shards                              | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                      |
+| [`ui-nightly`](#ui-nightly)                                                                                            | daily 01:30 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | `check:ui --all` on the base tip; files issues per surface family, uploads the visual diff                                |
+| [`post-merge`](#post-merge)                                                                                            | push to the base branch, hourly, dispatch                                            | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                      |
+| [`pr-refresh`](#pr-refresh)                                                                                            | push to the base branch; every 30 min                                                | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                 |
+| [`release`](#release)                                                                                                  | dispatch (`dry_run`)                                                                 | `[self-hosted, lane]`                                               | the full gate + walk on the base tip, then the release fast-forward, under an Environment                                 |
+| [`lane-timing`](#lane-timing)                                                                                          | dispatch (`host`), push of a `lane-timing/**` branch                                 | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                         |
+| [`afk-dispatch`](#afk-dispatch)                                                                                        | `ready-for-agent` label, every 30 min, dispatch                                      | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                         |
+| [`afk-pass`](#afk-pass)                                                                                                | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                  | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                      |
+| [`pr-gate`](#pr-gate)                                                                                                  | `pull_request_target`, a `health` status, every 15 min, dispatch                     | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) and [`base-health`](#g-base-health) statuses                                    |
+| [`owner-merge`](#owner-merge)                                                                                          | `pull_request_target`, `labeled` (`ready-to-land` only)                              | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                      |
+| [`pr-fixup`](#pr-fixup)                                                                                                | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                      |
+| [`corpus-repin`](#corpus-repin)                                                                                        | Sunday 22:00 UTC, dispatch (`dry_run`)                                               | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                              |
+| [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                            | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                 |
+| [`prints-sync`](#prints-sync)                                                                                          | daily 03:17 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                    |
+| [`blade-census`](#blade-census)                                                                                        | dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`)              | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines — a report, never a gate                                           |
+| [`blade-robustness`](#blade-robustness)                                                                                | `pull_request` (opened, synchronize, reopened)                                       | GitHub-hosted `ubuntu-24.04`, plan + 8 parts                        | the robustness audit on a Bot diff — a report on the PR since the cut, no longer a queue condition                        |
+| [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix) | dispatch only — **switched off at the cut**                                          | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                        |
 
 ### gate
 
@@ -500,6 +503,29 @@ list [`gate`](#gate) forgives. The guards outside vitest (`check:guards` and
 the measured `HEALTH_ONLY_GUARDS`) are not in this run until issue #12436
 places each one; the Bot's long scheduled work is issue #12439.
 
+### ui-nightly
+
+`.github/workflows/ui-nightly.yml` (ADR 0191 §6, issue #12435). Once a night
+(01:30 UTC) and on dispatch, one job on a GitHub-hosted runner: no PR owes a
+walk, and the walk never blocks or delays a release.
+
+| Step                | Does                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| local backend       | `scripts/ci/local-backend.sh`: `convex dev --local` (anonymous), throwaway auth keys, `seed:preset --all`                                                                       |
+| the previous night  | the newest `ui-nightly` artifact of a scheduled or dispatched run on the base: last night's shots and `state.json`; none = every shot new                                       |
+| `check:ui --all`    | every surface at every viewport, `--report=walk.json` (the verdict rows) and `--shots=shots/` (every measured cell, plain)                                                      |
+| `ui:nightly-report` | one `health-red` issue per surface family with a red cell, through Scheduled Health's filer (`still red` comment, close when green); `index.html` + `changed/`: the visual diff |
+| upload              | the `ui-nightly` artifact (14 d): shots, `walk.json`, `state.json`, `check-ui.log`, the report — what the next night reads                                                      |
+
+A red walk is the issues' to report: the run stays green. A walk that reached
+no verdict (`check:ui` exit 2, 3, 4, 77) fails the run for GitHub's mail and
+touches no issue. Procedure and thresholds:
+`docs/guides/browser-verification.md` § The headless lane.
+
+```bash
+gh workflow run ui-nightly.yml    # one walk now (needs the file on the default branch)
+```
+
 ### pr-check
 
 > **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
@@ -548,11 +574,12 @@ Measured on the same commit (PR #5674, full lane): **hosted `ubuntu-24.04`
 ([§ gate](#gate)) and **`trusted-author`** ([`pr-gate`](#pr-gate)). The
 refusals still owed before a hand-off — `retired-rows`, `robustness-baseline`,
 `draft-audit` — are run by `land:ready` (`LAND_CHECK_NAMES`,
-`scripts/pr-checks.ts`) and are not statuses. `ui-receipt`, `scenario` and
-`repair-proof` are retired with the debt they checked (ADR 0191 §5). The rest
-of this section records the `refusals` matrix of the switched-off `pr-check`.
+`scripts/pr-checks.ts`) and are not statuses. `scenario` and `repair-proof`
+are retired with the debt they checked (ADR 0191 §5); `ui-receipt` is deleted
+with the receipt parser (issue #12435). The rest of this section records the
+`refusals` matrix of the switched-off `pr-check`.
 
-The same `pr-check` workflow also holds `refusals`, a matrix of six jobs —
+The same `pr-check` workflow also holds `refusals`, a matrix of five jobs —
 one per refusal `land` applies before a merge, each `bun run pr:checks <name>`
 (`scripts/pr-checks.ts`). A check calls the SAME pure function `land` calls,
 on the same facts (the PR body from `PR_BODY`, passed through `env:`; the diff
@@ -563,7 +590,6 @@ the same refusal. Those functions keep their tests; the wiring is pinned by
 
 | Check                 | Refuses when                                                                                                                                                                        | Function reused                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `ui-receipt`          | the diff can reach the DOM and the body has no `check:ui` receipt matching the diff's scope (or a no-walk line)                                                                     | `safeSkinReceiptInvalid` (`ui-gate/verify-receipt.ts`) |
 | `scenario`            | a `convex/{cards/sets,gre}/**` diff has no `## Preset scenario` block (ADR 0044)                                                                                                    | `safeScenarioRefusal` (`lib/scenario-block.ts`)        |
 | `retired-rows`        | retired rows of `data/oracle-compiled.json` change and no `## Retired rows` line names them (ADR 0114 §1)                                                                           | `safeRetirementRefusal` (`lib/retirement-ack.ts`)      |
 | `robustness-baseline` | the body closes the owner issue of a `ROBUSTNESS_BASELINE` row the tree still lists                                                                                                 | `robustnessBaselineRefusal`                            |
@@ -577,16 +603,16 @@ was moved or deleted by the repair — it cannot decide, and `land` stays the
 authority until the migration retires it. It reads commit statuses, so the workflow token carries `statuses: read`. A `land --repair` PR with no ledger issue gets no proof here (the flag is `land`'s), and the check never reproduces the RED refusal of a non-repair PR: both stay `land`'s. A PR that is not a declared repair
 (closing none of the ledger's `/health-fix` issues) owes nothing to it.
 
-The six are not queue conditions: Mergify judges those on the queue's
-draft, whose body is Mergify's, so the five that read the PR body would be
+The five are not queue conditions: Mergify judges those on the queue's
+draft, whose body is Mergify's, so the four that read the PR body would be
 red there and dequeue every PR ([the merge queue](#the-merge-queue), issue
 #5978). They hold at two points instead. `land:ready` runs them before the
 hand-off (issue #5956). After it, a refusal red on a `ready-to-land` PR (its
 body edited, a push) labels it `land-failed` through `.mergify.yml`'s own
 `pull_request_rules` entry, the same repair pick as a dequeue, and
 `-label=land-failed` takes it out of the queue (issue #5960). Their contexts
-are the bare job names `ui-receipt`, `scenario`, `retired-rows`,
-`robustness-baseline`, `repair-proof` and `draft-audit`; five read the PR body, so
+are the bare job names `scenario`, `retired-rows`, `robustness-baseline`,
+`repair-proof` and `draft-audit`; four read the PR body, so
 `pr-check` also runs on `edited`. The refusals judge the PR's merge ref at its last
 push or edit, never the queue's rebased draft — their job skips
 `mergify/merge-queue/**` heads as the lane job does, since on a draft it
@@ -1395,62 +1421,6 @@ Orders that hold:
   tip already GREEN runs only `smoke:browser` (~2.5 min), never the
   offline gate again.
 
-### ui-batch
-
-> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
-
-`.github/workflows/ui-batch.yml` (issue #9264): the check:ui batch collector
-(`bun run check:ui:batch`, issue #9122) on its own, so a `ui-owed` PR never
-waits for someone at the keyboard.
-
-| Job       | When                                  | Runner                | Runs                                                 |
-| --------- | ------------------------------------- | --------------------- | ---------------------------------------------------- |
-| `probe`   | every 30 min (`:25`, `:55`), dispatch | `ubuntu-24.04`        | `batch-collect.ts --probe`: the owed PRs, `owed=<N>` |
-| `collect` | `owed` ≠ 0                            | `[self-hosted, lane]` | `bun run check:ui:batch --ci` — one batch walk       |
-
-**What it does.** The probe lists the open `ui-owed` PRs, minus any held
-(DROPPED / UNPROVEN) on the same facts — the hold comment names the head it
-judged: a hold that is the head's own (not open, a FULL / undecided scope)
-waits for a new push; any other (a conflict with a sibling, a fetch error,
-UNPROVEN) also names the base and is retried once the base moves. Every run
-prints each held PR with its head, what releases it and the hold's reason, so
-a held PR never reads as "no open `ui-owed` PR" (issue #10059). The batch
-scopes each PR with its own code, the base's scoper, while `land` re-derives
-with the PR's: a FULL / undecided drop of a PR that changes the scoper itself
-(the runtime closure of `scripts/lib/ui-scope.ts`) says so, and names the hand
-walk with the PR's own scoper (`bun run check:ui` in its worktree). With none, the
-run ends on the hosted runner: no worktree, no browser, no `lane` time. Else
-`collect` walks them in one batch from its [job worktree](#g-job-worktree):
-the clean ones get their receipt and `land:ready`, a red one `land-failed`
-(the [dispatcher](#g-dispatcher)'s repair pick), a held one a comment. A
-clean one whose `land:ready` refuses — its own refusal, or the collector's
-checkout / `worktree:init` of the PR head, commented as INFRA — also gets
-`land-failed` and the refusal as a comment; `ui-owed` stays off, since it
-would block the `land:ready` that fixes the cause (issue #10010: unlabelled,
-no consumer ever read the PR again). It
-writes as the owner (the runner's gh login, no `GH_TOKEN`), so the
-`ready-to-land` label fires what a bot token would not.
-
-**Serialised by the label.** One [`lane`](#g-lane) runner runs one job at a
-time: the walk never overlaps `queue-lane`, health's `gate` or `release`, and
-two ticks queued behind a long gate run in turn, the second finding nothing
-left (§ Serialising heavy work — no group).
-
-**INFRA.** `--ci`: a walk the machine cut short — exit 3 (deployment down,
-`bun run convex:ensure`), 4 (skew), 77 — touches no PR and exits 0, said in
-the log and the job summary; the next tick retries. A settled batch keeps its
-exit (1: a PR red, dropped or unproven), its per-PR verdicts in the summary.
-
-**Cost.** An empty tick: the hosted job (≈ 30 s), the probe itself ~1.4 s. A
-batch: one SCOPED walk, at most the full walk's ~15 min.
-
-- **Schedule and dispatch need the default branch.** It starts once a release
-  carries `ui-batch.yml`; until then `bun run check:ui:batch` by hand.
-
-```bash
-gh workflow run ui-batch.yml    # one tick now
-```
-
 ### lane-timing
 
 `.github/workflows/lane-timing.yml`: the same `check:lane` on one machine's
@@ -1760,7 +1730,7 @@ resume is pinned — an input, never a literal (`host-pinned`).
 
 | Outcome        | When                                                                                                                                                                                                                 | Run   |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `handed-off`   | the issue's PR is labelled `ready-to-land` or `ui-owed`                                                                                                                                                              | green |
+| `handed-off`   | the issue's PR is labelled `ready-to-land`                                                                                                                                                                           | green |
 | `closed`       | the issue is closed                                                                                                                                                                                                  | green |
 | `usage-limit`  | a transcript carries the API's rate-limit refusal (`error: "rate_limit"`)                                                                                                                                            | green |
 | `aborted`      | the issue holds neither `in-progress` nor `pr-open` (`abort.md` released)                                                                                                                                            | green |
@@ -2287,9 +2257,9 @@ which lists the only five differences:
 5. one review round, then it opens the PR and labels it `ready-to-land`;
 6. it exits. The job's last step removes the worktree; the claim stands
    (`land:ready` moves it to `pr-open`) until the merge releases it. Only an
-   abort has the pass remove the label itself. A PR that owes a UI walk is
-   labelled `ui-owed` instead ([`ui-batch`](#ui-batch)): also a hand-off, so
-   its claim is never resumed (issue #12064).
+   abort has the pass remove the label itself. No PR owes a UI walk (issue
+   #12435): a PR still wearing the retired `ui-owed` label is not handed off,
+   so the dispatcher resumes it and the resume hands it to the queue.
 
 **A repair pick** is the same issue re-fired by the `land-failed` label. The
 failing run's log is on GitHub: the pass finds the failing check with
@@ -2539,8 +2509,7 @@ session per job. Their count is the machine's concurrency cap.
 ### <a id="g-lane"></a>`lane`
 
 The [label](#g-label) of a [runner](#g-runner) for the gates a merge or a
-verdict waits on: queue checks, batch health, release, the `ui-owed` batch
-walk — `LANE_JOBS` of the
+verdict waits on: queue checks, batch health, release — `LANE_JOBS` of the
 [structure guard](#g-structure-guard), rule `lane-role`. One, on the MacBook
 (ADR 0160): the Huawei's, 4–5× slower, set the queue's pace.
 

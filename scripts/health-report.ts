@@ -54,11 +54,13 @@ import {
     type HealthAction,
     type OpenHealthIssue,
     type RedTestsFile,
+    UI_WALK_STEP,
 } from "./lib/health-issues";
 
 const PROJECT_OWNER = process.env.TOLARIA_PROJECT_OWNER ?? "fil-donadoni";
 const PROJECT_NUMBER = process.env.TOLARIA_PROJECT_NUMBER ?? "2";
-const PROJECT_REPO = process.env.TOLARIA_PROJECT_REPO ?? "fil-donadoni/tolaria";
+export const PROJECT_REPO =
+    process.env.TOLARIA_PROJECT_REPO ?? "fil-donadoni/tolaria";
 
 const DEFAULT_OUT = join(".claude", "telemetry", "health", "red-tests.json");
 
@@ -79,7 +81,7 @@ function readPrevious(path: string): RedTestsFile | null {
     }
 }
 
-function openHealthIssues(dryRun: boolean): OpenHealthIssue[] {
+export function openHealthIssues(dryRun: boolean): OpenHealthIssue[] {
     let raw: string;
     try {
         raw = gh([
@@ -157,7 +159,7 @@ function withBodyFile<T>(body: string, fn: (path: string) => T): T {
     }
 }
 
-function ensureLabel(): void {
+export function ensureLabel(): void {
     gh([
         "label",
         "create",
@@ -172,7 +174,7 @@ function ensureLabel(): void {
     ]);
 }
 
-function apply(a: HealthAction): string {
+export function apply(a: HealthAction): string {
     if (a.kind === "create") {
         const url = withBodyFile(a.body, (path) =>
             gh([
@@ -244,7 +246,7 @@ function apply(a: HealthAction): string {
     return `green again: closed issue #${a.issue}`;
 }
 
-function printDry(a: HealthAction): void {
+export function printDry(a: HealthAction): void {
     if (a.kind === "create") {
         console.log(`\n=== would CREATE: ${a.title}`);
         console.log(`labels: ${a.labels.join(", ")} · band: ${a.band}`);
@@ -321,7 +323,13 @@ function main(): void {
     const plan = planHealthReport({
         ctx,
         failures,
-        open: offline ? [] : openHealthIssues(dryRun),
+        // The nightly UI walk's issues share the label and are its own
+        // (`bun run ui:nightly-report`, issue #12435).
+        open: offline
+            ? []
+            : openHealthIssues(dryRun).filter(
+                  (i) => i.marker.step !== UI_WALK_STEP
+              ),
         openKnown: offline
             ? new Set(KNOWN_REDS.map((k) => k.issue))
             : openKnownIssues(),

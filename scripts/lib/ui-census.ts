@@ -3,7 +3,7 @@ import * as path from "path";
 // The route-module naming has ONE definition (`check:ui`'s own scoper); a
 // second copy here would let the census and the scoper disagree about what a
 // screen is.
-import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-scope";
+import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-staff-routes";
 
 /**
  * The `check:ui` coverage census (issue #3420).

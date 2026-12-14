@@ -262,7 +262,7 @@ export interface UnwalkedSurface {
 
 /**
  * The surfaces declared unwalked. Each is named on the coverage line of every
- * receipt whose scope contains it, counted out of the measured numerator, and
+ * run that walks it, counted out of the measured numerator, and
  * never a failure. An entry is deleted by the slice that walks the surface;
  * `ui-gate-floors.test.ts` refuses one naming an undefined surface or no issue.
  */

@@ -62,7 +62,7 @@ import type {
 } from "./oracle-state-regressions";
 import { retiredRowsSection, type ChangedRetiredRow } from "./retirement-ack";
 import { renderTargetFilesSection } from "./gap-target-files";
-import { revertRestoresLine } from "./ui-scope";
+import { revertRestoresLine } from "./revert-restores";
 
 /** Fixer attempts per RED episode (ADR 0156 Amendment I, rung 4). */
 export const MAX_FIX_ATTEMPTS = 2;
@@ -1132,7 +1132,6 @@ export const PIPELINE_TOOLING_TESTS: readonly string[] = [
     "health-verdict-store",
     "land-ready-dirty-tree",
     "land-requeue",
-    "landing-walk-owed",
     "lane-sentinels",
     "lane-sources-injected",
     "lane-verdict",

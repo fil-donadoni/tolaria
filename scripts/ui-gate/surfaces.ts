@@ -142,8 +142,8 @@ export interface Surface {
     id: string;
     /**
      * The route module(s) this surface's walk renders, repo-relative (issue
-     * #3627). `check:ui` selects the surface when a changed file is in the
-     * import closure of any of them (`scripts/lib/ui-scope.ts`).
+     * #3627). The census (`scripts/lib/ui-census.ts`) and
+     * `ui-gate-surface-entries.test.ts` read it.
      *
      * EVERY route the walk passes through, not only the one it measures: the
      * game surfaces start their match from the lobby and the draft surfaces
@@ -260,12 +260,9 @@ export interface Surface {
      * A SPECIMEN row (issue #4913): the walk opens ONE `mounts` module from
      * the page's `section` module — the file whose openers and fixture props
      * mount it — on a page whose other sections are on screen but are not
-     * what this row measures. The scoper (`scripts/lib/ui-scope.ts`) selects
-     * such a row by the closure of its mounts, of its section (not descending
-     * into a sibling row's mount) and of the page's scaffolding (not
-     * descending into any section) — never by the whole route closure every
-     * row on that page shares, which is what walked 34 surfaces for one
-     * admin hook (PR #4911). `ui-gate-surface-entries.test.ts` reds on a
+     * what this row measures. (The retired scoper selected such a row by the
+     * closure of its mounts and section, never the whole route closure, which
+     * walked 34 surfaces for one admin hook, PR #4911.) `ui-gate-surface-entries.test.ts` reds on a
      * section that is not in the entries' closure or that does not itself
      * import each mount: the model is "the section mounts it", and a row
      * that breaks it would be scoped as if it did.
@@ -3967,7 +3964,7 @@ export const SURFACES: readonly Surface[] = [
         id: "deck-detail",
         cards: true,
         entries: ["src/routes/deck-detail.route.tsx"],
-        label: "Deck detail (/decks/mono-red-burn)",
+        label: "Deck detail (/decks/burn)",
         /**
          * The page's two exits: back to the lobby, and the primary plate that
          * makes this deck the active one (issue #2591's Edit/Play row).
@@ -4004,20 +4001,19 @@ export const SURFACES: readonly Surface[] = [
             },
         ],
         async walk(page, ctx) {
-            // `mono-red-burn` is a code-defined preset (`convex/deckPresets.ts`)
-            // seeded into the `presetDecks` table on every deployment — always
-            // present, unlike a user deck, so the walk needs no prior create
-            // step (issue #2591: curve + legality + Edit/Play). `findDeckBySlug`
-            // (`src/lib/deckLookup.ts`) matches `presetId === slug` exactly, so
-            // the slug here MUST be a real entry in `deckPresets.ts` — a
-            // deployment-only slug (e.g. a manually renamed row) throws
-            // Unreachable on any other deployment.
-            await goto(page, ctx, "/decks/mono-red-burn");
-            if (
-                !(await visible(page, "h1:has-text('Mono Red Burn')", 10_000))
-            ) {
+            // `burn` is a canonical Premodern list
+            // (`data/premodern-metagame-decks.json`) that `seed:preset --all`
+            // writes into `presetDecks` on every deployment it seeds — the
+            // nightly walk's fresh one included (issue #12435) — so the walk
+            // needs no prior create step (issue #2591: curve + legality +
+            // Edit/Play). `findDeckBySlug` (`src/lib/deckLookup.ts`) matches
+            // `presetId === slug` exactly: the code-only `mono-red-burn` lived
+            // on long-lived deployments alone, and the nightly walk could not
+            // reach it.
+            await goto(page, ctx, "/decks/burn");
+            if (!(await visible(page, "h1:has-text('Sligh/Burn')", 10_000))) {
                 throw new Unreachable(
-                    "/decks/mono-red-burn did not render the deck detail heading"
+                    "/decks/burn did not render the deck detail heading"
                 );
             }
         },

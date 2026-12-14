@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addedLinesByPath, type ConvexDiff } from "../lib/convex-io";
 import { bodyCheck, type BodyCheckInput } from "../pr-body-check";
+import { LAND_CHECK_NAMES } from "../pr-checks";
 
 // Issue #10394: the PR body's owed lines, decided before the PR exists by the
 // code `land:ready` asks them with.
@@ -18,6 +19,14 @@ function input(over: Partial<BodyCheckInput>): BodyCheckInput {
 describe("pr:body-check — the owed lines of a PR body (issue #10394)", () => {
     it("passes a short engine-lane body: no proof receipt, no check:ui line, no preset scenario (ADR 0191 §5)", () => {
         expect(bodyCheck(input({}))).toEqual({ refusals: [], notes: [] });
+    });
+
+    it("passes a skin-lane (src/**) body with no check:ui line: no PR owes a walk (ADR 0191 §6, issue #12435)", () => {
+        expect(bodyCheck(input({ lane: "skin" }))).toEqual({
+            refusals: [],
+            notes: [],
+        });
+        expect(LAND_CHECK_NAMES).not.toContain("ui-receipt");
     });
 
     it("names the Docs line on every lane", () => {

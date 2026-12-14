@@ -643,7 +643,7 @@ describe("claim-verdict — a PR handed to the merge queue (issue #5469)", () =>
         expect(classifyClaim({ ...failed, run: "active" }).state).toBe("live");
     });
 
-    it("`ui-owed` on the open PR is a hand-off, never resumed; `land-failed` beside it wins (issue #12064)", () => {
+    it("a leftover `ui-owed` on the open PR is no hand-off since the UI batch is gone (issue #12435)", () => {
         const judge = (labels: string[]) =>
             classifyClaim({
                 ...handedOff,
@@ -658,11 +658,11 @@ describe("claim-verdict — a PR handed to the merge queue (issue #5469)", () =>
                     ])
                 ),
             }).state;
-        expect(judge(["ui-owed"])).toBe("pr-open");
-        expect(judge(["ui-owed", "land-failed"])).toBe("stranded");
+        expect(judge(["ui-owed"])).toBe("stranded");
+        expect(judge(["ui-owed", "ready-to-land"])).toBe("pr-open");
     });
 
-    it("a `ui-owed` PR is no parked PR to resume (issue #12064)", () => {
+    it("a leftover `ui-owed` PR is a parked PR to resume: nothing walks it any more (issue #12435)", () => {
         expect(
             parkedPrCandidates([
                 {
@@ -671,7 +671,7 @@ describe("claim-verdict — a PR handed to the merge queue (issue #5469)", () =>
                     labels: [{ name: "ui-owed" }],
                 },
             ])
-        ).toEqual([]);
+        ).toEqual([{ pr: 9, branch: "fix/issue-7", issue: 7 }]);
     });
 
     it("no land label keeps the pre-runner verdicts", () => {

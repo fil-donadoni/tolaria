@@ -81,7 +81,7 @@ Tables, Decks. Every choice of a match lives in the **Constructed setup flow**
 **The home's entry points are Named Assertions** (ADR 0132 §3, issue #3649),
 so the gate reds when one of them goes missing rather than measuring whatever
 the home happened to paint. The `lobby` surface promises them by these labels,
-and each prints its own line on every receipt at every viewport:
+and each prints its own line on every run at every viewport:
 
 | Label                      | What it addresses                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------------ |
@@ -794,9 +794,9 @@ An event whose status is `playing` shows the table, pairings and
 
 ## Sweep a screen across viewports (2026-08-19)
 
-**First try `bun run check:ui`** — it does the whole sweep, at all five
-viewports, for every surface in `scripts/ui-gate/surfaces.ts`, and prints the
-receipt. Do the manual sweep below only for a screen the lane does not walk.
+**First try `bun run check:ui --surface=<ids>`** (or `--all`) — it does the
+whole sweep, at all six viewports, for the surfaces in
+`scripts/ui-gate/surfaces.ts`, and prints the verdict. Do the manual sweep below only for a screen the lane does not walk.
 
 1. `emulate { viewport: "1440x900x2" }` → walk the runbook → probe →
    screenshot.

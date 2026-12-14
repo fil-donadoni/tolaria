@@ -113,7 +113,7 @@ describe("cancelledTwinRuns — the twin the queue reads as red (issue #8291)", 
     });
 
     it("sees a refusal job's twin, and one run however many jobs it cancelled", () => {
-        const receipt = INVERTED.map((c) => ({ ...c, name: "ui-receipt" }));
+        const receipt = INVERTED.map((c) => ({ ...c, name: "scenario" }));
         expect(cancelledTwinRuns(receipt)).toEqual([42035261058]);
         expect(cancelledTwinRuns([...INVERTED, ...receipt])).toEqual([
             42035261058,
@@ -354,14 +354,14 @@ describe("what the PR says (issue #8291)", () => {
             nonGreen: nonGreenPrCheckJobs([
                 check({ conclusion: "failure" }),
                 check({ name: "scenario", conclusion: null, status: "queued" }),
-                check({ name: "ui-receipt" }),
+                check({ name: "draft-audit" }),
                 check({ name: "retired-rows", conclusion: "skipped" }),
             ]),
         });
         expect(body).toContain("2026-11-05T13:38:36Z");
         expect(body).toContain(`\`${LANE} (failure)\``);
         expect(body).toContain("`scenario (queued)`");
-        expect(body).not.toContain("ui-receipt");
+        expect(body).not.toContain("draft-audit");
         expect(body).not.toContain("retired-rows");
     });
 

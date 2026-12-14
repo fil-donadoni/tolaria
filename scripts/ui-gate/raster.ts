@@ -2,8 +2,8 @@
  * Rasterisation-level sharpness of printed card faces (issue #6940, two-sided
  * since issue #8321): the PURE half — the thresholds, the judgement and the
  * cell-line text. No browser, no filesystem: `floors.ts` (and through it
- * `receipt.ts`, `verify-receipt.ts`, the paths `land` re-derives a receipt
- * with) imports this module, so it must stay importable anywhere. The
+ * `receipt.ts` and the nightly report) imports this module, so it must stay
+ * importable anywhere. The
  * Playwright side is `raster-measure.ts`; the in-page maths is `raster.js`.
  *
  * It is the half of the `cardsSoft` Floor `probe.js` cannot do: that probe

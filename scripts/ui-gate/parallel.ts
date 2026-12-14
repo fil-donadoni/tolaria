@@ -9,9 +9,9 @@
  * question into an INFRA verdict (issue #3644) — and pure waste on an idle one.
  * So the count is a FUNCTION OF THE MACHINE, read once at the start of the run.
  *
- * WHAT MUST NOT CHANGE WITH IT. `land` re-derives the verdict block from the
- * PR's diff and refuses a mismatch, so a receipt that depended on how many
- * contexts happened to run at once would be a receipt nobody could reproduce.
+ * WHAT MUST NOT CHANGE WITH IT. The nightly walk files issues by the verdict
+ * block's rows, so a verdict that depended on how many contexts happened to
+ * run at once would be one nobody could reproduce.
  * `collectRun` is the answer: every viewport reports a `ViewportResult`, the
  * results are re-ordered into the fixed Viewport Matrix order whatever order
  * they FINISHED in, and only then do cells, walks and diagnostics get built. An
@@ -19,7 +19,7 @@
  * byte — `ui-gate-parallelism.test.ts` proves it on shuffled results.
  *
  * WHAT DOES CHANGE. Wall time, the load line, and the ORDER work happened in —
- * all of them diagnostic, none of them read by `land`.
+ * all of them diagnostic, none of them in the verdict.
  */
 import type { CellTiming } from "./phase-timing.ts";
 import type { InfraCell, Measurement, SurfaceWalk } from "./receipt.ts";
@@ -230,7 +230,7 @@ export function growingLimit(input: {
 }
 
 /** The diagnostic line naming the pool's start, its final size, and when/why
- *  it grew (issue #5023). Never read by `land`. */
+ *  it grew (issue #5023). Diagnostic. */
 export function parallelismLine(input: {
     start: number;
     final: number;

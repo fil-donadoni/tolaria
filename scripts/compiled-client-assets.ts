@@ -10,8 +10,8 @@
  * A SEPARATE PROCESS on purpose: the Vite plugin that serves these
  * (`./lib/vite-compiled-shards.ts`) must not import the encoder, which reaches
  * `convex/cards/**` — in `vite.config.ts`'s static closure that put every
- * engine module in "the build configuration", so `check:ui` scoped every
- * engine diff to the full walk (`scripts/lib/ui-scope.ts`).
+ * engine module in "the build configuration", so the retired `check:ui`
+ * scoper sent every engine diff to the full walk.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

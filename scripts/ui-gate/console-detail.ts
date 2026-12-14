@@ -7,8 +7,8 @@
  * shell, sat in the arguments. Each argument is read page-side (an `Error` by
  * its stack), with the text as the fallback when the page is gone.
  *
- * Diagnostic only: these lines print in the diagnostic block, which `land`
- * never reads.
+ * Diagnostic only: these lines print in the diagnostic block, never in the
+ * verdict.
  */
 
 /** The slice of Playwright's `ConsoleMessage` this reads — a test double

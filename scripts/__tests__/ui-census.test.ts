@@ -36,7 +36,7 @@ import {
     CATALOGUE_ENTITIES,
     type CatalogueCounts,
 } from "../lib/ui-census";
-import { isStaffOnlyRouteEntry } from "../lib/ui-scope";
+import { isStaffOnlyRouteEntry } from "../lib/ui-staff-routes";
 import { SURFACES } from "../ui-gate/surfaces";
 import { UNWALKED_SURFACES } from "../ui-gate/floors";
 

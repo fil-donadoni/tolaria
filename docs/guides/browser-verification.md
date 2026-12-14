@@ -38,16 +38,15 @@ One command, no browser plugin, no interactive session — the lane a headless
 agent can actually run:
 
 ```
-bun run check:ui                              # the surfaces this diff reaches, all six viewports
-bun run check:ui -- --all                     # every surface, whatever the diff (by hand only)
-bun run check:ui -- --scope-only              # print the scope, no browser
-                                               # (full/undecided: exit 5, impact
-                                               # printed; --all is the owner's call)
-bun run check:ui -- --surface=lobby           # one surface, same rules (DIAGNOSTIC)
+bun run check:ui -- --surface=lobby,deck-detail  # the surfaces you name, all six viewports (DIAGNOSTIC)
+bun run check:ui -- --all                     # every surface: the nightly walk's run
+bun run check:ui -- --all --report=<file.json> --shots=<dir>
+                                               # the verdict rows as JSON, and every
+                                               # measured cell shot plain (the nightly walk)
 bun run check:ui -- --headed                  # watch it walk
 bun run check:ui -- --parallel=1              # N viewports at once, 1..6
 bun run check:ui -- --serve=dev               # walk the Vite dev server instead of the built bundle
-bun run check:ui -- --viewport=1440x900x1     # one viewport (DIAGNOSTIC, never a receipt);
+bun run check:ui -- --viewport=1440x900x1     # one viewport (DIAGNOSTIC);
                                                # with --surface= and no cell between them:
                                                # exit 2, naming where each surface walks
 bun run check:ui -- --raster-dump=<dir>       # 3× crops of every sampled face, screen beside reference
@@ -59,35 +58,41 @@ failures (`deployment` cells, walks that fail on screens that render
 fine). Nothing enforces this any more: the lane lock was retired with the gate
 mutex (PR #7519). Don't start a second run beside one in flight.
 
-**Scope** (issues #3627, #3628; ADR 0131). A run with no `--surface=`/`--all`
-walks only the surfaces whose route import closure contains a file this
-checkout changed against the base branch (`scripts/lib/ui-scope.ts`). A
-stylesheet, a design token, the shell, the router, the catalogue gate,
-`index.html`, `public/**`, the build config, the lane itself, or any path the
-scoper cannot place forces the full run. A shared UI primitive
-(`src/components/ui/**`) is scoped by the surfaces that import it, like any
-module; one the shell renders is FULL through the shell (issue #10230). A
-**shared model** declared in `scripts/ui-gate/shared-models.ts` (the page
-header and container, the empty / loading / error states) walks two surfaces
-instead of every importer: its specimen on `/admin/design-system` and one real
-control page — the page header walks `design-system` and `settings` (issue
-#11640, ADR 0131 amendment). A row holds only while both surfaces import the
-module, else the closure rule applies; a file the table does not name keeps
-the closure rule. A
-module `src/main.tsx` imports only for its `Sentry.init` options (a trace
-sampler, a send filter, the DSN; never one a feedback or report-dialog option
-reads) is no shell module: placed by the surfaces that import it, else
-nothing (issue #10474). Tests, scripts and markdown reach
-nothing, so a diff made only of them walks zero surfaces and says so. A
-**specimen row** of `/admin/design-system` (`dlg-*`, `pick-*`) is scoped by the
-closure of the module it mounts plus its section's, never by the page's whole
-route closure (issue #4913, ADR 0131 amendment): one dialog's diff walks that
-dialog's row, the page's own surface and any route that mounts it — not the
-other ~30 rows. An `import type` is no edge. **The full walk (`--all`) is run
-by hand only** — the owner's, e.g. before a UI revamp — never by an automated
-run: not batch health, not `release` (issue #6143, ADR 0131 amendment). What a
-scoped receipt accepts not to see (the Tailwind class scan, a sibling section
-under an open layer, base-branch graph drift) has no automated backstop.
+**Who runs it** (ADR 0191 §6, issue #12435). No PR owes a walk, and no diff
+picks the surfaces: a run names them (`--surface=`) or walks every one
+(`--all`); with neither it refuses (exit 2). The scoper that derived a diff's
+surfaces (ADR 0131) is deleted with the receipts it served.
+
+**The nightly walk** (`.github/workflows/ui-nightly.yml`). Once a night, on a
+GitHub-hosted runner, against a fresh local Convex backend
+(`scripts/ci/local-backend.sh`: anonymous `convex dev --local`, throwaway auth
+keys, `seed:preset --all`), `check:ui --all --report=walk.json
+--shots=shots/` walks the base tip, then `bun run ui:nightly-report`
+(`scripts/lib/ui-nightly.ts`):
+
+- **Issues, one per surface family.** A `FAIL` cell (a broken Floor, printed
+  faces on a surface not flagged `cards`), a failed Named Assertion, or an
+  `UNWALKED` surface is a red cell of the step `check:ui`, grouped by its
+  family — the longest `UI_SURFACE_FAMILIES` prefix of its id (`game`,
+  `deck-builder`, `dlg`, …). Scheduled Health's own filer
+  (`scripts/lib/health-issues.ts`) opens one `health-red` issue per family, adds
+  a `still red` comment the next night instead of a second issue, and closes it
+  the night every cell of the family walks green. An `INFRA` cell (the
+  machine) is neither: it never closes an issue.
+- **The visual diff.** Every measured cell is shot plain, before any outline
+  or assertion moves the screen (`animations` off, the caret hidden, the run's
+  own 12-hex account and fixture names masked). Each shot is compared with the
+  previous night's of the same surface × viewport, downloaded from the last
+  `ui-nightly` artifact: a pixel counts as changed past a per-channel
+  tolerance (`CHANNEL_TOLERANCE`), a cell as changed past a share of its pixels
+  (`CHANGED_RATIO`). The artifact's `index.html` shows, for each changed cell
+  only, last night, tonight and a diff image (changed pixels red over the faded
+  screen); an unchanged cell shows nothing. A glitch no Floor describes is
+  still seen.
+- **The run's own verdict.** A red walk is the issues' to report and the run
+  stays green; a walk that reached no verdict (exit 2, 3, 4 or 77, or no
+  `walk.json`: the backend, the browser, the deployment, a crash) fails the run, for GitHub's mail, and
+  touches no issue. The walk never blocks or delays a release.
 
 **Speed is sized to the machine the run owns** (issue #3653, re-sized in
 issue #4687). The six viewports are independent, so the lane walks several at
@@ -155,18 +160,17 @@ that failed at the first viewport used to be skipped at the other four. That is
 the price of the guarantee below: which viewport fails first is a property of
 the machine, so a shared "already gave up" signal would put a different reason
 on the surface's `UNWALKED` row depending on how many contexts ran at once — the
-one line `land` byte-compares. A broken surface therefore spends its retry
+one line the nightly walk files by. A broken surface therefore spends its retry
 budget once per viewport rather than once per run: a RED run is slower, a green
 one is not, and the verdict is the same.
 
 `--parallel=N` (1..6) overrides the sizing — that is how you reproduce a
-receipt on a machine whose load differs from the one that produced it. **It
+run on a machine whose load differs from the one that produced it. **It
 cannot change the verdict**: every viewport reports its cells, and they are
 folded back into the fixed Viewport Matrix order before anything is printed or
 evaluated (`scripts/ui-gate/parallel.ts`), so an `N=1` and an `N=5` run of one
 tree print the same verdict block byte for byte. What changes is the wall time,
-the load line, and the order the work happened in — all diagnostic, none of it
-read by `land`.
+the load line, and the order the work happened in — all diagnostic.
 
 It owns the whole lifecycle: it checks the Convex deployment answers, serves
 the app itself on `127.0.0.1` and a free port (your `bun run dev` is left
@@ -252,8 +256,8 @@ deployment.
   (`INFRA … deployment`), with the machine load and the reason in the
   diagnostic block (`deployment, load 23.4 — …`). The lane retries
   the surface, waiting for the load to drop, before it stands; when it stands
-  the surface is unproven, never failed, and never green — `land` refuses the
-  receipt. The signatures are `deployment` (a Convex `Server Error` or
+  the surface is unproven, never failed, and never green — the nightly walk
+  neither files nor closes an issue on it. The signatures are `deployment` (a Convex `Server Error` or
   `Function execution timed out` in the console: the backend failed, never
   `unsettled`), `deployment-down` (a deployment probe failed while the
   attempt ran — below), `navigation-timeout`, `step-timeout`, `unsettled` and
@@ -277,8 +281,8 @@ deployment.
   consecutive** failed probes abort the run: the lane prints the viewports
   still open, skips the account teardown (every `convex run` against a dead
   backend would hold the lane up to 180s per account; the next run's sweep
-  collects them), and exits `3` (`DEPLOYMENT_DOWN_EXIT`) with no receipt —
-  the code the health gate already reads as `infra`. A backend that dies
+  collects them), and exits `3` (`DEPLOYMENT_DOWN_EXIT`) with no verdict —
+  the nightly walk reads it as the machine, not the tree. A backend that dies
   mid-walk costs about two probe intervals, never 155 `unsettled` cells. A
   cell attempt that failed while a probe did stands as `INFRA —
 deployment-down` at any load (`scripts/ui-gate/deployment-watch.ts`).
@@ -304,7 +308,7 @@ deployment-down` at any load (`scripts/ui-gate/deployment-watch.ts`).
   that never settled, observed with the renderers idle). The run as a whole
   gets 60 min (`TOLARIA_UI_GATE_RUN_DEADLINE_MS`): past it the lane prints
   the finished viewports' cells and every viewport still open with the step
-  it was on, tears down its accounts, and exits 2 with no receipt
+  it was on, tears down its accounts, and exits 2 with no verdict
   (`scripts/ui-gate/cell-deadline.ts`).
 - **Live progress** (issue #6072). The cell lines stay buffered per viewport
   and print in matrix order at the end, but the walk is never silent. Each
@@ -313,7 +317,7 @@ deployment-down` at any load (`scripts/ui-gate/deployment-watch.ts`).
   line names the elapsed time, the cells done over the matrix, the surface
   each open viewport is on and for how long, and the load. A viewport on one
   activity past half the cell deadline carries `STALL?`. These are live
-  diagnostics that `land` never reads (`scripts/ui-gate/heartbeat.ts`).
+  diagnostics, never part of the verdict (`scripts/ui-gate/heartbeat.ts`).
 - **UNWALKED** — the lane could not measure the surface at all: the
   debug-scenario row is absent from this deployment, an active game blocks the
   route, a walk timed out. This also exits non-zero. Coverage is the thing
@@ -369,7 +373,7 @@ Four **Shape Readings** — `cardsOcc`, `ctrlsOcc`, `small`, `starved` —
 describe the screen as designed (a fanned hand overlaps, a sheet covers the
 board under `lg`, a scroll port is shorter than its list), so their value moves
 with the position on the screen. They are printed in the diagnostic block of
-every receipt and compared against nothing.
+every run and compared against nothing.
 
 `small` (issue #2658) is also deliberately **pointer-blind**: the probe counts
 every visible interactive control under 44px on its smaller dimension at EVERY
@@ -402,8 +406,7 @@ asserts: [
 
 Each promise is checked at EVERY viewport, on the Settled Screen, after the
 probe and axe have measured it, and prints its own line in the verdict block
-(`assert <surface> <viewport> PASS|FAIL <label>`), which `land` re-derives. The
-three checks:
+(`assert <surface> <viewport> PASS|FAIL <label>`). The three checks:
 
 - **`reachable`** — Playwright's own actionability check without the click
   (`click({ trial: true })`: visible, stable, enabled, the element that answers
@@ -420,7 +423,7 @@ three checks:
   of being one more page-wide count.
 
 **Adding one.** Put it on the surface in `surfaces.ts`; the label is the
-receipt's own text, so keep it short and change it only when the promise
+verdict line's own text (and part of the nightly issue's cell name), so keep it short and change it only when the promise
 changes. The locator is **role+name or a `data-*` seam** — never bare CSS: the
 lobby's old `main, [role=main]` is exactly the assertion that keeps passing
 while the screen loses its content (`docs/findings/2726-ui-gate-lobby-walk-asserts-almost-nothing.md`).
@@ -442,8 +445,8 @@ the attribute appears outside `src/routes/design-system/`.
 
 **What it is not.** It is not part of `check:all`: the full gate is offline by
 contract, and booting a browser inside it would tax every
-session that never touches the DOM. It is a standalone command a UI diff runs,
-and its output is the receipt.
+session that never touches the DOM. It is a standalone command, run by hand to
+see a change and once a night on every surface.
 
 **Non-destructive by construction.** The lane resumes a pre-existing match
 read-only and never concedes one it did not create, and it only loads a debug
@@ -537,8 +540,8 @@ list_console_messages {types}    # ["error"] after every state change
 ```
 
 `take_snapshot` costs a fraction of a screenshot and gives clickable uids;
-screenshots are for the PR receipt and for the cases where the question is
-genuinely visual (overlap, colour, cropping).
+screenshots are for the cases where the question is genuinely visual
+(overlap, colour, cropping).
 
 ## The viewport matrix
 
@@ -609,121 +612,45 @@ What the probe still does not see: whether the layout is _good_. For that,
 look at the screenshot. Colour and contrast are now covered by axe, which the
 lane runs alongside the probe (`axeSerious` / `axeCritical` are Floors).
 
-## What goes in the PR
+## What the run prints
 
-The `check:ui` receipt — paste it **byte-exact**, from the banner to the end.
-It has two blocks (ADR 0132 §6):
+No PR carries it (ADR 0191 §6). Two blocks (ADR 0132 §6):
 
-- the **verdict block** — the `RECEIPT`/`SCOPED`/`DIAGNOSTIC` banner, one line
-  per surface × viewport saying `PASS|FAIL|INFRA|UNWALKED` (with any broken
-  Floor and its reading), then one `assert` line per Named Assertion per
-  viewport, and the coverage line. It is a function of the tree and the scope,
-  so two runs of one tree print it byte-identical;
+- the **verdict block** — the `RECEIPT` (every surface) or `DIAGNOSTIC`
+  (a subset) banner, one line per surface × viewport saying
+  `PASS|FAIL|INFRA|UNWALKED` (with any broken Floor and its reading), then one
+  `assert` line per Named Assertion per viewport, and the coverage line. A
+  function of the tree, so two runs of one tree print it byte-identical;
+  `--report=<file>` writes its rows as JSON;
 - then a fixed separator and the **diagnostic block** — every cell's Shape
   Readings, the infra signatures with their load and reason, the machine load,
   console errors, screenshots and wall time.
 
-This is not a style preference — `land:ready` re-derives the verdict block
-from the PR's own diff (the all-`PASS` block of that scope, rendered by the
-real evaluator) and refuses to merge a `skin`-lane PR whose paste differs from
-it or carries any line that is not `PASS`
-(`scripts/ui-gate/verify-receipt.ts`, issues #2760 and #3648; check it yourself
-first with `bun run verify:ui-receipt <PR#>`). A line whose padding was
-reflowed to single spaces, a missing cell, a reordered line or a missing
-banner/coverage line all fail. It never reads the diagnostic block, so a
-receipt whose readings or wall time differ from a re-run lands the same:
-
 ```
 RECEIPT — full lane run, 23 surface(s) in scope (21 measured, 2 declared unwalked)
 PASS     auth-sign-in         1440x900x2   every floor at zero
-PASS     auth-sign-in         390x844x3    every floor at zero
-…
-PASS     settings             1180x820x2   every floor at zero
-assert   auth-sign-in         1440x900x2   PASS email field
-assert   auth-sign-in         1440x900x2   PASS Sign In submit
 …
 assert   lobby                1180x820x2   PASS profile menu entry
 coverage: 21/23 surfaces measured, 2 declared unwalked: game-card-preview (issue #3506), game-stress (issue #3506)
-─── diagnostic — shape readings, load, infra, wall time; never read by land ───
+─── diagnostic — shape readings, load, infra, wall time ───
 shape    auth-sign-in         1440x900x2   cardsOcc 0 ctrlsOcc 0 small 2 starved 0
 …
-machine load: start 3.2, end 4.1 (1-minute average, 12 cpus, retry threshold 12)
-shell return band: absent on every walk — no controls excluded
-console errors: none
-failure shots: none
 wall time: 412s
 ```
 
-### The digest form — when the block does not fit a PR body (issue #4419)
-
-The verdict block is a line per surface × viewport plus a line per Named
-Assertion × viewport, so it grows with the **surface table**, not with the
-change under review. At 52 surfaces it is 74,850 characters and GitHub refuses
-a pull-request body over **65,536** (`GraphQL: Body is too long`), while
-`verify-receipt` reads the receipt from `gh pr view --json body` and nowhere
-else. So `check:ui` prints the block's DIGEST beside it, and that is what goes
-in the PR body once the block no longer fits:
-
-```
-─── receipt digest — paste THESE three lines when the block above does not fit a PR body ───
-RECEIPT — full lane run, 52 surface(s) in scope (50 measured, 2 declared unwalked)
-verdict-sha256: 8b1f…4d02  (1141 lines)
-coverage: 50/52 surfaces measured, 2 declared unwalked: game-card-preview (issue #3506), game-stress (issue #3506)
-```
-
-**The claim is the same one.** `land` never trusted the pasted rows: it
-re-derives the block by running the real evaluator over a clean walk of every
-in-scope cell, renders it through the real renderer, and diffs the paste
-against it — and the only block that lands is the all-`PASS` one of that
-scope. The digest is a SHA-256 over exactly those lines, so a run that broke a
-Floor, missed a cell or lost an assertion renders different lines and hashes
-differently. The banner and the coverage line stay in plain text because they
-are what a reader needs without tooling.
-
-Either form lands, and `bun run verify:ui-receipt <PR#>` checks both. What is
-refused is a HALF one: a digest line with verdict rows beside it is a parse
-error, never a block verified on the half it could read.
-
-A run the diff scoped prints `SCOPED` instead, naming the base and every surface
-walked:
-
-```
-SCOPED — diff base origin/staging, 1 surface(s) in scope: deck-detail (1 measured, 0 declared unwalked)
-```
-
-`land` re-derives the scope from the PR's own diff with the same function and
-re-renders that banner from it: a `SCOPED` receipt missing a surface the diff
-reaches, listing one it does not, taken against another base, or pasted on a
-diff that forces the full run is refused. Take it on the final diff — a commit
-that widens the scope after the run makes the receipt stale. A full `RECEIPT`
-satisfies any diff. A `DIAGNOSTIC` (a hand-picked `--surface=` subset) is for
-your own fast local iteration, never the PR body.
-
-For a surface the lane does not walk, the hand-driven equivalent — same five
+For a surface the lane does not walk, the hand-driven equivalent — same
 viewports, same probe:
 
 ```
 Deck-builder zones, verified in Chrome (CDP):
 - 1440x900   → cards n95 zero0 occ0 stranded0, starved0
 - 390x844    → cards n95 zero0 occ0 stranded0, starved0
-- 844x390    → cards n95 zero0 occ0 stranded0, starved0
-- 820x1180   → cards n95 zero0 occ0 stranded0, starved0
-- 1180x820   → cards n95 zero0 occ0 stranded0, starved0
+…
 console errors: none
 ```
-
-A change with no browser receipt and no "cannot reach the DOM" note is not
-done. Saying "the dom tests pass" is not a receipt — see the measurement at
-the top of this page for what that is worth.
 
 ## Console errors
 
 `list_console_messages {types:["error"]}` after every state-changing step.
 React key warnings and Convex validator errors both surface here and both
 predict a broken screen for the next person.
-
-## Undecided / full scope (issue #6144)
-
-A diff that only registers a new static route is not global (issue #8409): `src/router.tsx` and `src/lib/shellChrome.ts` stay out of the scope when removing the new route blocks or `browse` rows gives back the base source byte for byte (`scripts/lib/ui-route-registration-edits.ts`). The new route module is placed by its own closure, and forces `full` if no surface declares it. A router diff that only adds, edits or removes staff-only routes — nested under the admin layout and rendering a staff-only page module (`isStaffOnlyRouteEntry`, `scripts/lib/ui-staff-routes.ts`), so never the walked design-system page — is not global either: removing every staff-only route block and its route-tree lines from both sides must give equal sources. Its `browse` row in `shellChrome.ts` may carry a `$param` when its pattern is exactly a staff-only route's path in the new router and it overlaps no row already in the table (`staffOnlyRoutePatterns`). Any other edit to either file is still `full`.
-
-The scoper has three outcomes: `scoped`, `full` (a CERTAIN global input: stylesheet — unless every changed line sits in a class-only rule, `@keyframes` such a rule names, a comment, or adds a NEW one-line `--color-NAME` token inside `@theme` that no other sheet line reads, which selects the surfaces whose closure holds a module writing those classes or a `*-NAME` utility (`scripts/lib/ui-stylesheet-scope.ts`, issues #9295, #9874) — shell, build config, the lane's tooling) and `undecided` (DOUBT: a path in no closure no rule places, a gate-only path no registry reads, a scope or registry diff that could not be computed/read). `check:ui` on `full`/`undecided` prints the unplaced paths or the impact (surfaces × viewports = cells, ~minutes), starts no browser, exits **5**. Attended: ask the owner once — "reaches no UI" or "reaches these surfaces" → encode it in `scripts/lib/ui-scope.ts` in this PR (a not-UI-reachable rule, or the path added to those surfaces' placement) and re-run; "walk everything" → `--all`, encodes nothing; a subset → `--surface=` (DIAGNOSTIC). AFK (`TOLARIA_LOOP_DRAIN` / `GITHUB_ACTIONS`): no walk, no question, the PR body line `check:ui: scope undecided, not walked (<reasons>)`. `land` and the PR check accept it only when the scope they re-derive is not `scoped`.

@@ -24,7 +24,7 @@
 
 import { prOfSubject } from "./health-bisect";
 import { convexRunArgv } from "./seed-scenario-run";
-import { revertedCommitsOf } from "./ui-scope";
+import { revertedCommitsOf } from "./revert-restores";
 
 /** The PR refs that OPEN a `Reverts` line, as a chain — `#N`, `PR #N`,
  *  `owner/repo#N`, joined by `,` / `and`. Only the leading chain counts: a

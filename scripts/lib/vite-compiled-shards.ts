@@ -24,8 +24,8 @@
 // THE ENCODER RUNS IN A SUBPROCESS (`scripts/compiled-client-assets.ts`),
 // never in this module's import graph: it reaches `convex/cards/**`, and in
 // `vite.config.ts`'s static closure that made every engine module part of
-// "the build configuration" — `check:ui` scoped every engine diff to the full
-// walk (`scripts/lib/ui-scope.ts`, pinned by `ui-scope-shell.test.ts`) — and
+// "the build configuration" — the retired `check:ui` scoper sent every engine
+// diff to the full walk — and
 // in a vitest config it made Set installs ten times slower. The cut runs ONCE
 // per process per input (a build and its worker build share it), into a
 // fresh temporary directory nobody else writes, and is refused unless the
