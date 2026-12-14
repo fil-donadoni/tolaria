@@ -1270,6 +1270,8 @@ function isMilledPickChoice(op: EffectOp, req: Requirements): boolean {
     return (
         op.op === "choice" &&
         op.kind === "choose-graveyard-card" &&
+        op.player === "controller" &&
+        op.zoneOwnerId === undefined &&
         op.candidates !== undefined &&
         op.candidates.length > 0 &&
         op.candidates.every(
@@ -1288,6 +1290,7 @@ function isMilledPickMove(op: EffectOp, req: Requirements): boolean {
         "cards" in op &&
         "ref" in op.cards &&
         req.milledPickBindings.has(op.cards.ref) &&
+        op.player === "controller" &&
         op.from === "graveyard" &&
         op.to === "hand"
     );
