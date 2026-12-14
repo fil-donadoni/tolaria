@@ -11,9 +11,8 @@
 // read against `ownerId` — "yours" is "you mill", "opponents" "an opponent
 // mills", "any" "a player mills", "self" the source's own mill. The filter is
 // the shared `PermanentFilter`, narrowed to the card types the event
-// snapshots (CR 701.17c: the milled card is found in the graveyard it moved
-// to); a field the event does not carry is refused at expansion, never
-// failed closed.
+// snapshots (CR 205.2a); a field the event does not carry is refused at
+// expansion, never failed closed.
 //
 // The self form's source is the milled card: it can only trigger from the
 // graveyard it reached (CR 113.6k), so that is the zone it functions from.

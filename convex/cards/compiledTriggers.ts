@@ -2342,7 +2342,7 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
     }
 }
 
-/** CR 701.17c — the head's filter, refused when it names a field the
+/** CR 205.2a — the head's filter, refused when it names a field the
  *  `CARD_MILLED` event does not snapshot (only the card types). */
 function cardMilledFilter(
     id: string,

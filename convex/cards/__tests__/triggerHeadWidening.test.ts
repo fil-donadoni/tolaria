@@ -560,7 +560,7 @@ const CASES: readonly Case[] = [
         ],
     },
     {
-        name: "card-milled: the type filter narrows the milled card (CR 701.17c)",
+        name: "card-milled: the type filter narrows the milled card (CR 205.2a)",
         head: {
             kind: "card-milled",
             scope: "any",
@@ -1176,7 +1176,7 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
             },
         ],
         [
-            "a filter a milled card's event cannot answer (CR 701.17c)",
+            "a filter a milled card's event cannot answer (CR 205.2a)",
             {
                 head: {
                     kind: "card-milled",
