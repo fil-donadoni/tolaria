@@ -406,3 +406,39 @@ the modern sweep (`docs/research/lowering-sweep-modern-round-robin.md`).
 Still out: drift on a real clone key while the ability waits — a counter put
 on the source, its graveyard-arrival flag — stays a `snapshot:<key>` refusal
 until issue #12593 shows each key inert or keeps it by design.
+
+## Amendment — a stack object whose source left after it went on the stack (issue #12468)
+
+An `ability` or `trigger` still on the stack after its source was sacrificed,
+destroyed or exiled (CR 608.2h) now lowers. The entry names the departed card
+the way a dies trigger's does, `source: { zone, seat, nth }`, which an
+`ability` entry may now carry too. Beside it, `sourceLki` carries the source's
+last known information as the facts the card in its new zone no longer keeps:
+`power` (the layer-folded `sourceLkiPower`), `tapped`, `damageMarked`,
+`summoningSick`. The rest of the snapshot is the card itself, with the
+counters it left with (`countersAtLeave`) back on it.
+
+1. **One derivation, both ends.** `departedSourceImage` turns a card in a
+   graveyard or in exile plus those facts into the permanent it last was. The
+   rebuild clones the item from it and stamps `sourceLki`. `lowerStack`
+   derives the same image from the LIVE card and compares it with the live
+   `sourceLki` key by key. A fact the derivation cannot rebuild (a class
+   level, monstrous, an attachment, a combat flag the departure cleared) is a
+   `sourceLki:<key>` blocker, never a silent loss.
+2. **The item's clone drift exempts what the snapshot supersedes.** The item
+   was cloned when the object went on the stack, the snapshot when the source
+   left; `counters`, `damageMarked` and `damagedBySources` differ between the
+   two (the damage that killed it) and every reader answers from `sourceLki`
+   first. Every other clone key stays compared.
+3. **The fingerprint reads the snapshot.** `stackFingerprint` appends a
+   departed ability's source location and the last known power,
+   characteristics, counters and battlefield facts, so a rebuild that lost
+   any of them is a `stack-rebuild-mismatch`.
+
+A source the spec cannot place — a hidden zone, a face-down exiled card, a
+token that ceased to exist (CR 111.7) — stays a blocker:
+`ability-source-not-on-battlefield` beside the trigger's
+`trigger-source-not-on-battlefield`. The old `source-left-battlefield` field is
+retired with it. A source that left and came back with the same id (a blink,
+CR 400.7) keeps its `sourceLki` blocker: the snapshot of the object that left
+has no entry of its own.
