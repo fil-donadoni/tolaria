@@ -23578,6 +23578,7 @@
         {"id":"702.37c","line":"// CR 702.37c — the object put on the stack is the FACE-DOWN 2/2.","sites":1,"status":"baseline"},
         {"id":"707.9b","line":"/** CR 707.9b — the tolerant read of a `copyExcept` stamp: every member kept","sites":1,"status":"confirmed","ruleHash":"f5a7bf2943212339"},
         {"id":"510.1c","line":"/** Marks `target` as assigning no combat damage this turn (CR 510.1c —","sites":1,"status":"baseline"},
+        {"id":"700.2b","line":"// CR 700.2b — the mode, chosen as the ability goes on the stack,","sites":1,"status":"confirmed","ruleHash":"8486c2dd7232d32d"},
         {"id":"105.1","line":"describe(\"colour disjunction in a descriptor (CR 105.1)\", () => {","sites":1,"status":"confirmed","ruleHash":"a0773a550784c5c5"},
         {"id":"611.2c","line":"it(\"tracks the board — gaining a third basic land type grants a third landwalk on refresh (CR 611.2c 'as long as')\", () => {","sites":1,"status":"baseline"},
         {"id":"106.4","line":"it(\"is NOT the unit an untap-refund decrements (CR 106.4) — a plain red source's reversal leaves it untouched\", () => {","sites":1,"status":"baseline"},

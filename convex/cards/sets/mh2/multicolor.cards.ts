@@ -337,7 +337,8 @@ export const territorialKavu = defineCard(() => ({
             oracleText:
                 "Whenever this creature attacks, choose one —\n• Discard a card. If you do, draw a card.\n• Exile up to one target card from a graveyard.",
             head: { kind: "attacks", scope: "self" },
-            // CR 700.2b — the chosen mode carries the body.
+            // CR 700.2b — the mode, chosen as the ability goes on the stack,
+            // carries the body.
             effects: [],
             modes: [
                 {
