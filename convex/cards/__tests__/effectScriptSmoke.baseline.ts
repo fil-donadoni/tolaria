@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 523;
+export const UNGUARDED_SMOKE_SITES_CEILING = 522;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -410,7 +410,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Shifting Woodland (059164e1-894d-4586-9800-e60d6fbd6eb6) ability "shifting-woodland-delirium-copy"',
     "Show and Tell (4b851c17-55ed-4671-b471-dc7b34944432)",
     'Shyft (99a60c33-b641-42c4-870d-95d07bc975dc) ability "shyft-upkeep-color"',
-    'Six (f9246b68-580f-4f53-883d-7900880e4b0d) ability "six-attack-mill"',
     'Skitter Eel (db328f03-7dae-445b-8e71-99dd88f26a9e) ability "skitter-eel-adapt"',
     'Skizzik (dc7732bc-e168-44d9-923a-db7e985bd6db) ability "skizzik-unkicked-check"',
     'Sleeping Potion (6f79f4b2-71cd-4f78-a161-d75b162c745e) ability "sleeping-potion-etb-tap"',
