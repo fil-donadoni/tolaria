@@ -4,9 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { additionalCostPaidCondition } from "../../abilities/triggers/shared";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 
 import { chooseColorEffects } from "../../abilities/chooseColor";
 
@@ -65,11 +62,12 @@ export const calderaKavu = defineCard(() => ({
 // Insolence — {2}{R} Enchantment — Aura. "Enchant creature.\nWhenever
 // enchanted creature becomes tapped, this Aura deals 2 damage to that
 // creature's controller." (CR 303.4 aura attachment; CR 701.26a becomes-tapped
-// trigger scoped to the host via `tappedTrigger({ scope: "host" })`, the
+// trigger scoped to the host via a `tapped` head (`scope: "host"`), the
 // Seizures precedent `ice/black.cards.ts` — this card is the SAME shape minus the
-// "unless that player pays" rider.) "That creature's controller" is read off
-// the firing PERMANENT_TAPPED event (`$event.controllerId`): the enchanted
-// host's controller need not be this Aura's own controller.
+// "unless that player pays" rider.) "That creature's controller" is the
+// host's controller (`$host.controller`), the compiled form: the enchanted
+// host's controller need not be this Aura's own controller. An Aura or host
+// gone by resolution seeds no `$host`, so no damage (issue #12770).
 export const insolence = defineCard(() => ({
     id: "d8009a37-f966-4a71-9a2a-469127758dc6", // PLS 63
     rarity: "common",
@@ -80,20 +78,20 @@ export const insolence = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "insolence-tapped",
             oracleText:
                 "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
-            scope: "host",
+            head: { kind: "tapped", scope: "host" },
             effects: [
                 {
                     op: "dealDamage",
                     amount: 2,
-                    to: { player: { ref: "$event.controllerId" } },
+                    to: { player: { ref: "$host.controller" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -445,44 +443,27 @@ export const tahngarthTalruumHero = defineCard(() => ({
 // {1}{B} and/or {G}\nWhen this creature enters, if it was kicked with its
 // {1}{B} kicker, target player discards two cards.\nWhen this creature
 // enters, if it was kicked with its {G} kicker, destroy target enchantment."
-// (CR 702.33 Kicker — TWO independently payable Kickers, ADR 0079/#1937 —
-// each with its own intervening-if ETB trigger reading `{ additionalCostPaid: "<id>" }`
-// (the frozen Effect Script value ADR 0079 introduced specifically for this
-// cycle), NOT a single combined Kicker.)
+// (CR 702.33 Kicker — TWO independently payable Kickers, ADR 0079, each with
+// its own intervening-if ETB trigger, NOT a single combined Kicker.)
 //
-// Each trigger is gated PER KICKER at CHECK time (CR 603.4) by
-// `additionalCostPaidCondition("<id>")` — the shared predicate over the permanent's
-// own per-Kicker payment record (`PermanentView.kickerPayments`, ADR 0079 /
-// issue #1950), NOT the aggregate `wasKicked` boolean. `wasKicked` says only
-// "kicked with *something*", so gating on it left the residual partial-kick
-// bug this card was the reference case for (issue #2015): kicked with {G}
-// alone, the {1}{B}-gated DISCARD trigger still went on the stack and
-// announced a target — a real `BECAME_TARGET` event taxing the chosen
-// player/permanent for a trigger CR 603.4 says never came into being. The
-// per-Kicker predicate closes it: the unpaid Kicker's trigger never triggers.
-// `conditionOnSelf` (not `condition`) because the predicate reads only
-// `self` — `withTriggerGate` then stamps a DECIDED gate weight
-// (`gre/ai/cardScriptValue.ts`) so the bot's value model scores an unkicked
-// Battlemage as if neither trigger fires; `condition` would stamp
-// `UNDECIDABLE_TRIGGER_GATE` and the bot would over-value it (issue #1936).
+// Each trigger is gated PER KICKER at CHECK time (CR 603.4) by a
+// `kicker-paid` condition — `additionalCostPaidCondition("<id>")`, the shared
+// predicate over the permanent's own per-Kicker payment record
+// (`PermanentView.kickerPayments`), NOT the aggregate `wasKicked` boolean,
+// which says only "kicked with something": kicked with {G} alone, the
+// {1}{B}-gated trigger would still go on the stack and announce a target — a
+// real `BECAME_TARGET` event for a trigger CR 603.4 says never came into
+// being. `kicker-paid` is decided from the source alone, so `withTriggerGate`
+// stamps a DECIDED gate weight (`gre/ai/cardScriptValue.ts`) and the Bot
+// values an unkicked Battlemage as if neither trigger fires.
 //
-// The resolution-time half is the `if { additionalCostPaid: "<id>" }` gate inside
-// each `effects[]` — ADR 0079's documented answer, reading the RESOLVING
-// STACK ITEM's own `kickerPayments` (`buildTriggerItem`'s `...self` spread,
-// `gre/triggers.ts`), i.e. CR 608.2h last known information, and what still
-// holds if an ability COPY reaches the stack without re-running `matches`
-// (CR 707.10). It is NOT also declared as `interveningIf`. That used to be a
-// correctness matter — `resolveTopOfStackInner` re-evaluated an `interveningIf`
-// against the LIVE battlefield permanent found by `triggerSourceId`, and a
-// blink/flicker (Ephemerate) returned the SAME instance object with
-// `kickerPayments` already deleted by `resetBattlefieldTransientState`, so the
-// re-check read a cleared record. Fixed engine-side (issue #2042):
-// `removePermanentTo` stamps a departure-time LKI snapshot
-// (`StackItem.sourceLki`) that `resolveTopOfStackInner` prefers over the live
-// permanent, so either seam now reads the right record. Check-time
-// `conditionOnSelf` + resolution-time `if { additionalCostPaid }` stays the pair
-// because only the `effects[]` branch also gates a CR 707.10 ability copy; the
-// blink case is locked by a regression test in `__tests__/red.test.ts`.
+// The resolution-time half is the `if { additionalCostPaid: "<id>" }` gate
+// inside each `effects[]`, reading the RESOLVING STACK ITEM's own
+// `kickerPayments` (CR 608.2h last known information). It also gates an
+// ability COPY that reaches the stack without re-running `matches`
+// (CR 707.10). A blink between trigger and resolution reads the departure-time
+// snapshot (`StackItem.sourceLki`); a regression test in `__tests__/red.test.ts`
+// locks it.
 export const thunderscapeBattlemage = defineCard(() => ({
     id: "d707243e-7f11-44bc-b8b8-af635ab1dc87", // PLS 75
     rarity: "uncommon",
@@ -506,14 +487,14 @@ export const thunderscapeBattlemage = defineCard(() => ({
             mana: { G: 1 },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thunderscape-battlemage-discard",
             oracleText:
                 "When this creature enters, if it was kicked with its {1}{B} kicker, target player discards two cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 per-Kicker check-time gate — see the card-level comment.
-            conditionOnSelf: additionalCostPaidCondition("kicker-b"),
+            condition: { kind: "kicker-paid", kickerId: "kicker-b" },
             targetRequirement: { type: "player", count: 1 },
             effects: [
                 {
@@ -526,7 +507,7 @@ export const thunderscapeBattlemage = defineCard(() => ({
                     then: [
                         {
                             op: "choice",
-                            kind: "choose-hand-card",
+                            kind: "discard-hand",
                             player: { target: 0 },
                             zone: "hand",
                             count: 2,
@@ -541,14 +522,14 @@ export const thunderscapeBattlemage = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "thunderscape-battlemage-destroy",
             oracleText:
                 "When this creature enters, if it was kicked with its {G} kicker, destroy target enchantment.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 per-Kicker check-time gate — see the card-level comment.
-            conditionOnSelf: additionalCostPaidCondition("kicker-g"),
+            condition: { kind: "kicker-paid", kickerId: "kicker-g" },
             targetRequirement: { type: "Enchantment", count: 1 },
             effects: [
                 {
@@ -561,7 +542,7 @@ export const thunderscapeBattlemage = defineCard(() => ({
                     then: [{ op: "destroy", target: { target: 0 } }],
                 },
             ],
-        }),
+        },
     ],
 }));
 

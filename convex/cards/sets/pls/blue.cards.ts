@@ -13,9 +13,6 @@ import {
     chooseColorEffects,
 } from "../../abilities/chooseColor";
 import { landTypeChangeEffects } from "../../abilities/chooseLandType";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { additionalCostPaidCondition } from "../../abilities/triggers/shared";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Planar Overlay — {2}{U} Sorcery. "Each player chooses a land they control
 // of each basic land type. Return those lands to their owners' hands." (CR
@@ -242,19 +239,27 @@ export const huntingDrake = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "hunting-drake-etb",
             oracleText:
                 "When this creature enters, put target red or green creature on top of its owner's library.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "Creature",
                 count: 1,
                 colorFilterAny: ["R", "G"],
             },
-            effects: [{ op: "moveZone", target: { target: 0 }, to: "library" }],
-        }),
+            // Position 1 is the top of the library ("on top").
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "library",
+                    position: 1,
+                },
+            ],
+        },
     ],
 }));
 
@@ -466,13 +471,13 @@ export const sisaysIngenuity = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "sisays-ingenuity-etb-draw",
             oracleText: "When this Aura enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     staticEffects: [
         {
@@ -528,25 +533,20 @@ export const sleepingPotion = defineCard(() => ({
             keyword: "does-not-untap",
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "sleeping-potion-etb-tap",
             oracleText: "When this Aura enters, tap enchanted creature.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 { op: "tapUntap", action: "tap", target: { ref: "$host" } },
             ],
-        }),
+        },
         {
             id: "sleeping-potion-sacrifice",
             oracleText:
                 "When enchanted creature becomes the target of a spell or ability, sacrifice this Aura.",
-            event: "BECAME_TARGET",
-            matches: (event, self) =>
-                event.type === "BECAME_TARGET" &&
-                event.target.type === "permanent" &&
-                !!self.attachedTo &&
-                event.target.id === self.attachedTo,
+            head: { kind: "became-target", scope: "host" },
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ],
@@ -563,8 +563,8 @@ export const sleepingPotion = defineCard(() => ({
 // first-landed sibling.)
 //
 // Each trigger is gated PER KICKER at CHECK time (CR 603.4) by
-// `additionalCostPaidCondition("<id>")` — the shared predicate over the permanent's own
-// per-Kicker payment record (`PermanentView.kickerPayments`). This card
+// a `kicker-paid` condition (`additionalCostPaidCondition("<id>")`) — the shared
+// predicate over the permanent's own per-Kicker payment record (`PermanentView.kickerPayments`). This card
 // originally shipped with NO check-time gate at all: both triggers went on the
 // stack on every ETB, so a Battlemage kicked only with {W} still announced the
 // {2}{B} trigger's "target nonblack creature" and emitted a real
@@ -614,14 +614,14 @@ export const stormscapeBattlemage = defineCard(() => ({
         // Oracle line, not as a literal prefix of the whole line.
         { id: "kicker-b", description: "Kicker {2}{B}", mana: { X: 2, B: 1 } },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "stormscape-battlemage-white-kicker",
             oracleText:
                 "When this creature enters, if it was kicked with its {W} kicker, you gain 3 life.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 per-Kicker check-time gate — see the card-level comment.
-            conditionOnSelf: additionalCostPaidCondition("kicker-w"),
+            condition: { kind: "kicker-paid", kickerId: "kicker-w" },
             effects: [
                 {
                     op: "if",
@@ -633,14 +633,14 @@ export const stormscapeBattlemage = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 3 }],
                 },
             ],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "stormscape-battlemage-black-kicker",
             oracleText:
                 "When this creature enters, if it was kicked with its {2}{B} kicker, destroy target nonblack creature. That creature can't be regenerated.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 per-Kicker check-time gate — see the card-level comment.
-            conditionOnSelf: additionalCostPaidCondition("kicker-b"),
+            condition: { kind: "kicker-paid", kickerId: "kicker-b" },
             targetRequirement: {
                 type: "Creature",
                 count: 1,
@@ -663,7 +663,7 @@ export const stormscapeBattlemage = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -715,13 +715,12 @@ export const sunkenHope = defineCard(() => ({
         "At the beginning of each player's upkeep, that player returns a creature they control to its owner's hand.",
     manaCost: { X: 3, U: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "sunken-hope-upkeep",
             oracleText:
                 "At the beginning of each player's upkeep, that player returns a creature they control to its owner's hand.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             effects: [
                 {
                     op: "choice",
@@ -745,7 +744,7 @@ export const sunkenHope = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 

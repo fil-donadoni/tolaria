@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type ManaCost } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // C6 — Board-derived restricted-colour mana abilities (CR 605.1a, issue #1941).
@@ -170,12 +168,12 @@ export const skyshipWeatherlight = defineCard(() => ({
     manaCost: { X: 4 },
     types: ["Artifact"],
     supertypes: ["Legendary"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "skyship-weatherlight-etb",
             oracleText:
                 "When Skyship Weatherlight enters, search your library for any number of artifact and/or creature cards, exile them, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -197,7 +195,7 @@ export const skyshipWeatherlight = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -303,13 +301,12 @@ export const draco = defineCard(() => ({
     selfCostReduction: {
         costReduction: { perCount: { X: 2 }, countMode: "domain" },
     },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "draco-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this creature unless you pay {10}. This cost is reduced by {2} for each basic land type among lands you control.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -330,7 +327,7 @@ export const draco = defineCard(() => ({
                     then: [{ op: "sacrifice", target: { ref: "$source" } }],
                 },
             ],
-        }),
+        },
     ],
 }));
 

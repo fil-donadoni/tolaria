@@ -839,13 +839,6 @@
     },
     {
         "class": "ability",
-        "cardId": "69b381c1-aa71-4d40-a320-70f58a440d51",
-        "name": "Curse of Marit Lage",
-        "abilityId": "curse-marit-lage-tap-islands",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "f11684d6-5b74-47a7-a2d0-256c9e437aa6",
         "name": "Cyclone",
         "abilityId": "cyclone-upkeep",
@@ -2102,13 +2095,6 @@
         "cardId": "6f75946b-1690-43cc-993c-d4e451a1a41c",
         "name": "Sorrow's Path",
         "abilityId": "sorrows-path-swap-blockers",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "6f75946b-1690-43cc-993c-d4e451a1a41c",
-        "name": "Sorrow's Path",
-        "abilityId": "sorrows-path-tap-drawback",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
