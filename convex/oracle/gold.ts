@@ -1089,6 +1089,7 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "card-discarded": "CARD_DISCARDED",
     "life-lost": "LIFE_LOST",
     untapped: "PERMANENT_UNTAPPED",
+    exerted: "PERMANENT_EXERTED",
     "tokens-created": "TOKENS_CREATED",
     "cards-exiled": "CARDS_EXILED",
     "cards-put-into-library": "CARDS_PUT_INTO_LIBRARY",

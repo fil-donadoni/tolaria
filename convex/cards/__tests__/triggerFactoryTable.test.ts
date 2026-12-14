@@ -81,6 +81,7 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     "card-discarded": true,
     "life-lost": true,
     untapped: true,
+    exerted: true,
     "tokens-created": true,
     "cards-exiled": true,
     "cards-put-into-library": true,

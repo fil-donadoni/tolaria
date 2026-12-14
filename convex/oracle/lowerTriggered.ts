@@ -374,6 +374,14 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     ? { filter: subjectFilter(head.filter) }
                     : {}),
             };
+        case "exerted":
+            return {
+                kind: "exerted",
+                scope: head.scope,
+                ...(head.filter !== undefined
+                    ? { filter: subjectFilter(head.filter) }
+                    : {}),
+            };
         case "tapped-for-mana":
             return { kind: "tapped-for-mana", scope: head.scope };
         case "becomes-target":

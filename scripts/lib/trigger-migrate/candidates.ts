@@ -234,6 +234,8 @@ export function inferenceVocabulary(): TriggerHead[] {
         for (const filter of FILTERS) {
             out.push(withFilter({ kind: "entered", scope }, filter));
             out.push(withFilter({ kind: "tapped", scope }, filter));
+            // CR 701.43a — exert, either payment site.
+            out.push(withFilter({ kind: "exerted", scope }, filter));
         }
     for (const scope of PERMANENT_SCOPES) {
         out.push({ kind: "died", scope });

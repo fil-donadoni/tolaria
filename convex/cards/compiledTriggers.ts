@@ -137,6 +137,7 @@ import {
     type LifeLostTriggerScope,
 } from "./abilities/triggers/lifeLostTrigger";
 import { untapTrigger } from "./abilities/triggers/untapTrigger";
+import { exertedTrigger } from "./abilities/triggers/exertedTrigger";
 import {
     tokenCreatedTrigger,
     type TokenCreatedScope,
@@ -791,6 +792,15 @@ export type TriggerHead =
      *  (`untapTrigger`): a permanent of `scope` matching `filter`. */
     | {
           readonly kind: "untapped";
+          readonly scope: PermanentScope;
+          readonly filter?: PermanentFilter;
+      }
+    /** CR 701.43a — exert: "whenever you exert a creature" (`scope:
+     *  "yours"`, a creature `filter`), or the "when you do" trigger linked to
+     *  "You may exert this creature as it attacks" (`scope: "self"`, CR
+     *  701.43d / 607.2h) — `exertedTrigger`, either payment site. */
+    | {
+          readonly kind: "exerted";
           readonly scope: PermanentScope;
           readonly filter?: PermanentFilter;
       }
@@ -2050,6 +2060,12 @@ function resolveTriggerHead(
             return lifeLostTrigger({ ...common, scope: head.scope });
         case "untapped":
             return untapTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+            });
+        case "exerted":
+            return exertedTrigger({
                 ...common,
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
