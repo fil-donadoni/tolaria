@@ -3,7 +3,6 @@
 // artifacts (no coloured cost) live here per the colour-split convention.
 
 import { defineCard, type SpellContext, type TokenSpec } from "../../types";
-import { discardTrigger } from "../../abilities/triggers/discardTrigger";
 
 const CURRENCY_CONVERTER_ID = "187b6719-e5ed-4615-a00b-3313ceca055b";
 
@@ -98,18 +97,23 @@ export const currencyConverter = defineCard(() => ({
         "Whenever you discard a card, you may exile that card from your graveyard.\n{2}, {T}: Draw a card, then discard a card.\n{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // 1. CR 701.9 / 603 — "Whenever you discard a card, you may exile that
         //    card from your graveyard." (Stamped to this artifact for retrieval.)
-        discardTrigger({
+        {
             id: "currency-converter-discard-exile",
             oracleText:
                 "Whenever you discard a card, you may exile that card from your graveyard.",
-            scope: "your",
+            head: { kind: "card-discarded", scope: "your" },
             // NOT DSL-migratable (ADR 0045): stamps `ctx.linkExileToSource` —
             // no registered Op wraps this per-source provenance primitive.
             // Blocked on: missing Op. See file-header note above.
-            resolve: (ctx, _event, discardingPlayerId, discardedId) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "CARD_DISCARDED") return;
+                // The head's `your` scope: the discarder is this artifact's
+                // controller; the card now sits in their graveyard.
+                const discardingPlayerId = event.playerId;
+                const discardedId = event.cardInstanceId;
                 // CR 117.3a — "you may": a cost-less yes/no decision.
                 const accept = ctx.requestMayPay({
                     playerId: discardingPlayerId,
@@ -129,7 +133,7 @@ export const currencyConverter = defineCard(() => ({
                 );
                 ctx.linkExileToSource(discardedId, ctx.sourceInstanceId);
             },
-        }),
+        },
     ],
     activatedAbilities: [
         // 2. CR 121.6 / 701.8 — "{2}, {T}: Draw a card, then discard a card."

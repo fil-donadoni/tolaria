@@ -1,6 +1,5 @@
 // vow — green cards (ADR 0043 colour split).
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Cultivator Colossus — {4}{G}{G}{G} Creature — Plant Beast */*. "Trample.
 // Cultivator Colossus's power and toughness are each equal to the number of
@@ -49,12 +48,12 @@ export const cultivatorColossus = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "cultivator-colossus-land-loop",
             oracleText:
                 "When this creature enters, you may put a land card from your hand onto the battlefield tapped. If you do, draw a card and repeat this process.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // AI shadow (never executed): one pass of the loop — a land from
             // hand onto the battlefield tapped, then a draw.
             aiEffects: [
@@ -108,6 +107,6 @@ export const cultivatorColossus = defineCard(() => ({
                     ctx.noteChoice(`cultivator-colossus-done-${i}`, ["yes"]);
                 }
             },
-        }),
+        },
     ],
 }));

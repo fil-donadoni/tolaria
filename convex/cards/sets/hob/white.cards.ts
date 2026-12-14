@@ -2,7 +2,6 @@
 // `import * as hob from "./sets/hob/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { defineCard } from "../../types";
 import { equipActivatedThisTurn } from "../../../gre/equipActivation";
 import { hasEnduringStory } from "../../../gre/enduringStory";
@@ -41,16 +40,19 @@ export const kiliTheResourceful = defineCard(() => ({
     power: 1,
     toughness: 2,
     staticAbilities: ["storied"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "kili-the-resourceful-dwarf-or-equipment-draw",
             oracleText:
                 "Whenever another Dwarf or Equipment you control enters, draw a card. This ability triggers only once each turn.",
-            scope: "another-yours",
-            filter: { subtypes: ["Dwarf", "Equipment"] },
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { subtypes: ["Dwarf", "Equipment"] },
+            },
             maxTriggersPerTurn: 1,
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     staticEffects: [
         {

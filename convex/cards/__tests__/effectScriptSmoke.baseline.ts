@@ -214,7 +214,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Giant Trap Door Spider (8965dfa8-dc90-4cf2-a93b-72bf88b58936) ability "giant-trap-door-spider-exile"',
     'Glacial Chasm (3d23f800-7a6f-40e3-b242-9f5955e47a75) ability "glacial-chasm-etb-sacrifice-land"',
     'Glaciers (b86e159b-ecf1-4b4a-9041-4e97fdf935e5) ability "glaciers-upkeep"',
-    'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "glimmer-lens-for-mirrodin"',
+    'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "for-mirrodin"',
     "Global Ruin (336474b4-2cf5-44c0-b72c-f75f1a7ed928)",
     "Glyph of Destruction (8e9c153c-9224-491b-bc84-8a9f0a83ee5a)",
     'Goblin Cadets (60081115-16bc-4924-b76d-7cfc0ad2287c) ability "goblin-cadets-donate"',

@@ -1,6 +1,6 @@
 // war — multicolor cards (ADR 0043 colour split).
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 
 // TODO(stub — Niv-Mizzet Reborn enters through the Oracle compiler, not a
 // hand-written definition). Its effect body already compiles: the per-color-
@@ -149,18 +149,18 @@ export const saheeliSublimeArtificer = defineCard(() => ({
     loyalty: 5,
     oracleText:
         "Whenever you cast a noncreature spell, create a 1/1 colorless Servo artifact creature token.\n−2: Target artifact you control becomes a copy of another target artifact or creature you control until end of turn, except it's an artifact in addition to its other types.",
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "saheeli-sublime-artificer-servo",
             oracleText:
                 "Whenever you cast a noncreature spell, create a 1/1 colorless Servo artifact creature token.",
-            event: "SPELL_CAST",
             // CR 603.2 — fires only when this permanent's controller casts a
             // spell that is NOT a creature spell (CR 601.2i).
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "SPELL_CAST" &&
-                event.casterId === self.controllerId &&
-                !event.spellTypes.includes("Creature"),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: ["Creature"] },
+            },
             effects: [
                 {
                     op: "createToken",

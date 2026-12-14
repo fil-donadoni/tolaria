@@ -5,10 +5,8 @@
 import type { SpellContext } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { makeTalisman } from "../../abilities";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { affinityForArtifacts } from "../../abilities/affinity";
 import { equipAbility } from "../../abilities/equipment";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 const CHROME_MOX_ID = "6a058e68-70af-4a64-859c-c881e5578368";
 const CHROME_MOX_COLORS = ["W", "U", "B", "R", "G"] as const;
@@ -49,12 +47,12 @@ export const chromeMox = defineCard(() => ({
         "Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.\n{T}: Add one mana of any of the exiled card's colors.",
     manaCost: {},
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "chrome-mox-imprint",
             oracleText:
                 "When this artifact enters, you may exile a nonartifact, nonland card from your hand.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             resolve: (ctx: SpellContext) => {
                 const candidates = ctx
                     .getHandCards(ctx.controller)
@@ -96,7 +94,7 @@ export const chromeMox = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -310,16 +308,21 @@ export const chaliceOfTheVoid = defineCard(() => ({
     manaCost: { X: "X", xFactor: 2 },
     types: ["Artifact"],
     entersWith: { counters: [{ type: "charge", count: "X" }] },
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "chalice-of-the-void-counter",
             oracleText:
                 "Whenever a player casts a spell with mana value equal to the number of charge counters on this artifact, counter that spell.",
-            scope: "any",
-            condition: (event, self) =>
+            head: { kind: "spell-cast", scope: "any" },
+            // CR 603.2 — part of the trigger event, tested once as the spell
+            // is cast: its mana value equals the charge counters on this
+            // artifact at that moment.
+            // compiler-gap: a spell with mana value equal to the number of charge counters on this artifact (#12798)
+            narrow: (event, self) =>
+                event.type === "SPELL_CAST" &&
                 event.spellManaValue !== undefined &&
                 event.spellManaValue === (self.counters?.charge ?? 0),
             effects: [{ op: "counter", target: { ref: "$event.spell" } }],
-        }),
+        },
     ],
 }));

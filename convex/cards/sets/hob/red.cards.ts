@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../../../convex/cards/types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Gandalf, Goblins' Bane // Flameshape — {2}{R} Legendary Creature — Avatar
 // Wizard, 2/3 (Vintage Cube, issue #7233). One card (CR 715.2c): the Adventure
@@ -33,13 +32,16 @@ export const gandalfGoblinsBane = defineCard(() => ({
     subtypes: ["Avatar", "Wizard"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "gandalf-goblins-bane-noncreature-cast",
             oracleText:
                 "Whenever you cast a noncreature spell, Gandalf gets +1/+1 until end of turn and deals 1 damage to each opponent.",
-            scope: "you",
-            filter: { excludeTypes: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: "Creature" },
+            },
             effects: [
                 {
                     op: "pump",
@@ -50,7 +52,7 @@ export const gandalfGoblinsBane = defineCard(() => ({
                 },
                 { op: "dealDamage", amount: 1, to: { player: "opponent" } },
             ],
-        }),
+        },
     ],
     // CR 715.2 — the inset frame; `kind: "adventure"` makes the parent offer
     // the cast option (CR 715.3).

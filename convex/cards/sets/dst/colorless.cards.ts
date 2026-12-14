@@ -3,20 +3,9 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import {
-    defineCard,
-    AURA_AFFECTS_HOST,
-    type EffectOp,
-    type GameEvent,
-    type PermanentView,
-} from "../../types";
+import { defineCard, AURA_AFFECTS_HOST, type EffectOp } from "../../types";
 import { LAND_SUBTYPE_MANA } from "../../../gre/constants";
-import {
-    leftTrigger,
-    wasAttachedToLeaver,
-} from "../../abilities/triggers/leftTrigger";
 import { equipAbility } from "../../abilities/equipment";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Skullclamp — "Equipped creature gets +1/-1.\nWhenever equipped creature
 // dies, draw two cards.\nEquip {1}." (issue #1306, parent PRD #620; the
@@ -28,15 +17,12 @@ import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 //  - Equip {1} (CR 702.6e) is the generic `attach` Op on a sorcery-speed-only
 //    activated ability targeting a creature you control — the same shell Lion
 //    Sash's Reconfigure and Cori-Steel Cutter's Equip use (ADR 0065).
-//  - "Whenever equipped creature dies" is a `leftTrigger` on toZone
-//    "graveyard" + a Creature filter (CR 700.4's definition of "dies"). It
-//    can NOT test `self.attachedTo` at fire time: the attachment SBA
-//    (CR 704.5m) detaches the Equipment the instant its host leaves, so the
-//    link has to come from last-known information. That is the
-//    `attachmentsBeforeLeave` payload added by #1350 (the reverse direction of
-//    the pre-existing `attachedToBeforeLeave`, which carries the LEAVER's own
-//    host), read via the shared `wasAttachedToLeaver` condition helper so any
-//    future "whenever equipped/enchanted creature dies" card reuses it.
+//  - "Whenever equipped creature dies" is a `died` head scoped to the
+//    `host` (CR 700.4's definition of "dies"). It can NOT test
+//    `self.attachedTo` at fire time: an Equipment on a nonexistent
+//    permanent becomes unattached (CR 301.5c) once its host leaves, so the
+//    expander reads the link from last-known information — the departure's
+//    `attachmentsBeforeLeave` (`wasAttachedToLeaver`).
 export const skullclamp = defineCard(() => ({
     id: "55318397-de3c-47ea-a088-72a24df5c8fa",
     name: "Skullclamp",
@@ -54,21 +40,18 @@ export const skullclamp = defineCard(() => ({
             toughness: -1,
         },
     ],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "skullclamp-equipped-dies",
             oracleText: "Whenever equipped creature dies, draw two cards.",
             // CR 700.4 — "dies" = put into a graveyard from the battlefield.
-            // `any-other` (not `yours`): the equipped creature can be under an
-            // opponent's control (Skullclamp equips only creatures you
-            // control, but a control-change effect can move the host away
-            // while the Equipment stays put — CR 301.5c keeps it attached).
-            scope: "any-other",
-            toZone: "graveyard",
-            filter: { types: "Creature" },
-            condition: wasAttachedToLeaver,
+            // The host may be under an opponent's control: an Equipment
+            // becomes unattached only from an illegal or nonexistent
+            // permanent (CR 301.5c), so it stays on a host a control-change
+            // effect moves. The head names no controller.
+            head: { kind: "died", scope: "host" },
             effects: [{ op: "draw", player: "controller", count: 2 }],
-        }),
+        },
     ],
     activatedAbilities: [
         equipAbility({
@@ -131,13 +114,12 @@ export const aetherVial = defineCard(() => ({
         "At the beginning of your upkeep, you may put a charge counter on this artifact.\n{T}: You may put a creature card with mana value equal to the number of charge counters on this artifact from your hand onto the battlefield.",
     manaCost: { generic: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "aether-vial-charge",
             oracleText:
                 "At the beginning of your upkeep, you may put a charge counter on this artifact.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -159,7 +141,7 @@ export const aetherVial = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -235,17 +217,13 @@ export const sunderingTitan = defineCard(() => ({
     subtypes: ["Golem"],
     power: 7,
     toughness: 10,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sundering-titan-destroy-basic-types",
             oracleText:
                 "When this creature enters or leaves the battlefield, choose a land of each basic land type, then destroy those lands.",
-            event: ["PERMANENT_ENTERED", "PERMANENT_LEFT"],
-            etbAbility: false, // issue #4758 — the leaving half stays realized
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                (event.type === "PERMANENT_ENTERED" ||
-                    event.type === "PERMANENT_LEFT") &&
-                event.instanceId === self.id,
+            // Not an ETB Ability: the leaving half stays realized (issue #4758).
+            head: { kind: "enters-or-leaves" },
             effects: chooseLandOfEachBasicTypeThenDestroy(),
         },
     ],

@@ -5,7 +5,6 @@
 
 import { defineCard } from "../../types";
 import { MUTAGEN_TOKEN } from "../../sharedTokens";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Michelangelo, Weirdness to 11 — {1}{G} 1/1 Legendary Creature — Mutant Ninja
 // Turtle (TMT, issue #3230).
@@ -49,11 +48,11 @@ export const michelangeloWeirdnessTo11 = defineCard(() => ({
     subtypes: ["Mutant", "Ninja", "Turtle"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "michelangelo-weirdness-to-11-etb-mutagen",
             oracleText: "When Michelangelo enters, create a Mutagen token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -62,7 +61,7 @@ export const michelangeloWeirdnessTo11 = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     // The compiled `counter-count` descriptor (`cards/compiledReplacements.ts`),
     // rebuilt by `expandDefinition` into the `counter-placed` replacement.

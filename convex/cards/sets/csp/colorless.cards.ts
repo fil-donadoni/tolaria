@@ -7,7 +7,6 @@ import {
     type DelayedTriggerDef,
     type SpellContext,
 } from "../../types";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 
 // "Draw a card at the beginning of the next turn's upkeep" cantrip rider
 // (CR 603.7d delayed triggered ability). The activating ability calls
@@ -127,12 +126,13 @@ export const darkDepths = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "dark-depths-marit-lage",
             oracleText:
                 "When Dark Depths has no ice counters on it, sacrifice it. If you do, create Marit Lage, a legendary 20/20 black Avatar creature token with flying and indestructible.",
-            condition: (self) => (self.counters?.["ice"] ?? 0) === 0,
+            head: { kind: "state" },
+            condition: { kind: "self-counters", counterType: "ice", atMost: 0 },
             effects: [
                 { op: "sacrifice", target: { ref: "$source" } },
                 {
@@ -150,6 +150,6 @@ export const darkDepths = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));

@@ -2,10 +2,8 @@
 // `import * as onc from "./sets/onc/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { tokenCreatedTrigger } from "../../abilities/triggers/tokenCreatedTrigger";
-import { equipAbility, forMirrodin } from "../../abilities/equipment";
+import { defineCard } from "../../types";
+import { equipAbility } from "../../abilities/equipment";
 
 // Staff of the Storyteller — {1}{W} Artifact (residue of #1302, parent PRD
 // #620; unblocked by #1345). "When this artifact enters, create a 1/1 white
@@ -44,12 +42,12 @@ export const staffOfTheStoryteller = defineCard(() => ({
     types: ["Artifact"],
     oracleText:
         "When this artifact enters, create a 1/1 white Spirit creature token with flying.\nWhenever you create one or more creature tokens, put a story counter on this artifact.\n{W}, {T}, Remove a story counter from this artifact: Draw a card.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "staff-of-the-storyteller-etb-spirit",
             oracleText:
                 "When this artifact enters, create a 1/1 white Spirit creature token with flying.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -65,13 +63,16 @@ export const staffOfTheStoryteller = defineCard(() => ({
                     },
                 },
             ],
-        }),
-        tokenCreatedTrigger({
+        },
+        {
             id: "staff-of-the-storyteller-story-counter",
             oracleText:
                 "Whenever you create one or more creature tokens, put a story counter on this artifact.",
-            scope: "you",
-            filter: { types: "Creature" },
+            head: {
+                kind: "tokens-created",
+                scope: "you",
+                filter: { types: "Creature" },
+            },
             effects: [
                 {
                     op: "counters",
@@ -81,7 +82,7 @@ export const staffOfTheStoryteller = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -106,17 +107,14 @@ export const staffOfTheStoryteller = defineCard(() => ({
 // cast cost ({1}{W}), so it lives here rather than colorless.ts — the exact
 // `staffOfTheStoryteller` precedent above (ADR 0043).
 //
-//  - For Mirrodin! (CR 702.163a) is the shared `forMirrodin()` self-ETB
-//    trigger (`abilities/equipment.ts`) — the generalized Living Weapon
-//    factory parametrized on `REBEL_TOKEN` instead of the Germ.
+//  - For Mirrodin! (CR 702.163a) is the bare keyword:
+//    `expandEquipmentAttachTokens` (`abilities/equipment.ts`) builds its
+//    self-ETB Rebel trigger at the `getDefinition` seam.
 //  - "Whenever equipped creature and at least one other creature attack,
-//    draw a card." is printed on the EQUIPMENT itself (not granted), so
-//    `self` is Glimmer Lens and the host is read via `self.attachedTo` (the
-//    `AURA_AFFECTS_HOST` convention). `ATTACKERS_DECLARED` carries the WHOLE
-//    attacking batch as ONE event (CR 508.1), so the trigger fires exactly
-//    once per combat by construction — never once per additional attacker.
-//    The condition is "the host is among the attackers AND at least 2
-//    creatures total attacked" (equipped creature + at least one other).
+//    draw a card." is printed on the EQUIPMENT itself (not granted): an
+//    `attacks` head scoped to the host with `attackersAtLeast: 2` — the
+//    host is among the declared attackers and at least one other creature
+//    attacks beside it, one firing for the declaration (CR 508.1).
 // hand-tail: Whenever equipped creature and at least one other creature attack, draw a card. (#8505)
 export const glimmerLens = defineCard(() => ({
     id: "c9262000-e6f3-4da1-ad1c-038f65d3bef6", // ONC 6
@@ -127,21 +125,14 @@ export const glimmerLens = defineCard(() => ({
     manaCost: { generic: 1, W: 1 },
     types: ["Artifact"],
     subtypes: ["Equipment"],
-    triggeredAbilities: [
-        forMirrodin({ id: "glimmer-lens-for-mirrodin" }),
+    // CR 702.163a — For Mirrodin!, the keyword's own trigger.
+    staticAbilities: ["for mirrodin!"],
+    triggerDescriptors: [
         {
             id: "glimmer-lens-attack-draw",
             oracleText:
                 "Whenever equipped creature and at least one other creature attack, draw a card.",
-            event: "ATTACKERS_DECLARED",
-            // CR 508.1 — the equipped creature (self.attachedTo, the aura/
-            // equipment host convention) is among the declared attackers AND
-            // the batch has at least one OTHER attacker alongside it.
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "ATTACKERS_DECLARED" &&
-                !!self.attachedTo &&
-                event.attackerIds.includes(self.attachedTo) &&
-                event.attackerIds.length >= 2,
+            head: { kind: "attacks", scope: "host", attackersAtLeast: 2 },
             effects: [{ op: "draw", player: "controller", count: 1 }],
         },
     ],

@@ -4,10 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import {
-    nthSpellThisTurn,
-    spellCastTrigger,
-} from "../../abilities/triggers/spellCastTrigger";
 
 // Ledger Shredder — "Flying. Whenever a player casts their second spell each
 // turn, this creature connives." (CR 701.50 connive: "draw a card, then
@@ -19,10 +15,9 @@ import {
 // GLOBAL `GameState.spellsCastThisTurn` Storm counter, ADR 0052, can't
 // distinguish "P1's 1st + P2's 1st spell" from "P1's 2nd spell").
 // `PlayerState.spellsCastThisTurn` + `SpellCastEvent.casterSpellCountThisTurn`
-// (gre/state.ts) now carry that per-caster tally, and `nthSpellThisTurn`
-// (cards/abilities/triggers/spellCastTrigger.ts) is the reusable
-// `spellCastTrigger.condition` reading it — `scope: "any"` + `nthSpellThisTurn(2)`
-// is exactly "a player casts their second spell each turn".
+// (gre/state.ts) now carry that per-caster tally, and the `spell-cast` head's
+// `nthSpellThisTurn` reads it — `scope: "any"` + `nthSpellThisTurn: 2` is
+// exactly "a player casts their second spell each turn".
 //
 // Connive is decomposed DSL-first (ADR 0045) rather than declared as a
 // `staticAbilities` keyword — CR 701.50 is a keyword ACTION (a reusable
@@ -49,8 +44,8 @@ export const ledgerShredder = defineCard(() => ({
     power: 1,
     toughness: 3,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "ledger-shredder-connive",
             oracleText:
                 "Whenever a player casts their second spell each turn, this creature connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
@@ -59,8 +54,7 @@ export const ledgerShredder = defineCard(() => ({
             // this creature's controller (the `player`/`target` refs below
             // resolve against `ctx.controller`, the source's controller —
             // never the triggering caster).
-            scope: "any",
-            condition: nthSpellThisTurn(2),
+            head: { kind: "spell-cast", scope: "any", nthSpellThisTurn: 2 },
             effects: [
                 // CR 701.50a step 1 — draw a card.
                 { op: "draw", player: "controller", count: 1 },
@@ -101,6 +95,6 @@ export const ledgerShredder = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

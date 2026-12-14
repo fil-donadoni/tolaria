@@ -7,7 +7,6 @@ import {
     type ActivatedAbilityContext,
     type PermanentView,
 } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Creeping Tar Pit — the manland cycle (CR 611.1 animate). DSL-first (ADR
 // 0045): the `animate` Op (issue #1317) skins `animateAsCreature` and the
@@ -187,7 +186,7 @@ export const everflowingChalice = defineCard(() => ({
     ],
 }));
 
-// Amulet of Vigor — DSL-first (ADR 0045): an `enteredTrigger` (CR 603.6a) over
+// Amulet of Vigor — DSL-first (ADR 0045): an `entered` head (CR 603.6a) over
 // any permanent its controller controls that entered tapped (the event's
 // `enteredTapped`, snapshotted by `emitPermanentEntered`), whose script untaps
 // the entering permanent through `$event.instanceId` (CR 701.26b). The trigger
@@ -201,13 +200,13 @@ export const amuletOfVigor = defineCard(() => ({
     oracleText: "Whenever a permanent you control enters tapped, untap it.",
     manaCost: { X: 1 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "amulet-of-vigor-untap",
             oracleText:
                 "Whenever a permanent you control enters tapped, untap it.",
-            scope: "yours",
-            condition: (event) => event.enteredTapped === true,
+            // CR 603.6a + CR 110.5b — the tapped status as it entered.
+            head: { kind: "entered", scope: "yours", filter: { tapped: true } },
             effects: [
                 {
                     op: "tapUntap",
@@ -215,6 +214,6 @@ export const amuletOfVigor = defineCard(() => ({
                     target: { ref: "$event.instanceId" },
                 },
             ],
-        }),
+        },
     ],
 }));

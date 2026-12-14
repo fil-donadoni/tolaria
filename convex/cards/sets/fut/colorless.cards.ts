@@ -6,7 +6,6 @@
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { equipAbility } from "../../abilities/equipment";
 import { colorChoiceModes } from "../../abilities/chooseColor";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Coalition Relic — {3} Artifact. "{T}: Add one mana of any color.\n{T}: Put
 // a charge counter on this artifact.\nAt the beginning of your first main
@@ -57,13 +56,12 @@ export const coalitionRelic = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "coalition-relic-first-main",
             oracleText:
                 "At the beginning of your first main phase, remove all charge counters from this artifact. Add one mana of any color for each charge counter removed this way.",
-            phase: "PRECOMBAT_MAIN",
-            scope: "your",
+            head: { kind: "phase", phase: "PRECOMBAT_MAIN", scope: "your" },
             effects: [
                 {
                     op: "counters",
@@ -89,7 +87,7 @@ export const coalitionRelic = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -150,25 +148,25 @@ export const swordOfTheMeek = defineCard(() => ({
             oracleText: "Equip {2}",
         }),
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sword-of-the-meek-return",
             oracleText:
                 "Whenever a 1/1 creature you control enters, you may return this card from your graveyard to the battlefield, then attach it to that creature.",
-            event: "PERMANENT_ENTERED",
-            etbAbility: false, // issue #4758
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: {
+                    types: ["Creature"],
+                    powerAtLeast: 1,
+                    powerAtMost: 1,
+                    toughnessAtLeast: 1,
+                    toughnessAtMost: 1,
+                },
+            },
             // CR 603.6e — this ability functions while the card sits in the
             // graveyard (Nether Shadow's scan path), not the battlefield.
             zone: "graveyard",
-            matches: (event, self) => {
-                if (event.type !== "PERMANENT_ENTERED") return false;
-                if (event.controllerId !== self.controllerId) return false;
-                if (!event.types.includes("Creature")) return false;
-                // EFFECTIVE P/T (CR 603.2/613.4), snapshotted by
-                // `emitPermanentEntered` at the moment of entry — NOT the raw
-                // stored characteristic. See the card-level comment above.
-                return event.power === 1 && event.toughness === 1;
-            },
             effects: [
                 {
                     op: "mayPay",
