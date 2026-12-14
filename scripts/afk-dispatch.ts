@@ -44,6 +44,7 @@ import {
     parseSlotsSchedule,
     slotsNow,
 } from "./lib/afk-slots";
+import { HEALTH_LABEL, parseMarker } from "./lib/health-issues";
 import { releaseEditArgs, CLAIM_LABEL } from "./lib/claim-labels";
 import { pick, type IssueProvenance, type JudgedClaim } from "./lib/picker";
 import {
@@ -106,7 +107,10 @@ import {
     passSlots,
     planDispatch,
     planRepairsUnderHold,
-    queueAdmission,
+    dispatchAdmission,
+    redPile,
+    redPileLine,
+    type HealthRed,
     queueDepth,
     usageLimitResetAt,
     WORKFLOW_RUN_FIELDS,
@@ -498,6 +502,36 @@ function hostOfNamedRunner(
     return row ? runnerHost(row) : hostOfRunnerName(name);
 }
 
+/** Open `health-red` issues as plain data: one failure family each. */
+function openHealthReds(): HealthRed[] {
+    const raw = JSON.parse(
+        gh([
+            "issue",
+            "list",
+            "--state",
+            "open",
+            "--label",
+            HEALTH_LABEL,
+            "--limit",
+            "200",
+            "--json",
+            "number,createdAt,body",
+        ])
+    ) as { number: number; createdAt: string; body: string }[];
+    return raw.flatMap((i) => {
+        const marker = parseMarker(i.body);
+        return marker === null
+            ? []
+            : [
+                  {
+                      issue: i.number,
+                      createdAt: i.createdAt,
+                      tests: marker.tests.length,
+                  },
+              ];
+    });
+}
+
 function labelsOf(issue: number): string[] {
     const raw = JSON.parse(
         gh(["issue", "view", String(issue), "--json", "labels"])
@@ -840,7 +874,19 @@ async function main(): Promise<void> {
     }
     const prRows = fetchOpenPrRows(shChecked);
     const depth = queueDepth(prRows);
-    const admission = queueAdmission(depth, dispatchConfig);
+    // The red pile (ADR 0191 §3, issue #12437): open health issues are the
+    // last report's standing. Unreadable → open, loudly: a failed read must
+    // not close the door on every pick.
+    let pile = redPile([], dispatchConfig, now);
+    try {
+        pile = redPile(openHealthReds(), dispatchConfig, now);
+    } catch (err) {
+        say(
+            `health issues unreadable (${(err as Error).message.split("\n")[0]}) — red pile read as empty`
+        );
+    }
+    const admission = dispatchAdmission(depth, pile, dispatchConfig);
+    const pileLine = redPileLine(pile, dispatchConfig);
     const depthLine = `queue: ready-to-land ${depth.ready} (max ${dispatchConfig.queueMax}), land-failed ${depth.failed} (max ${dispatchConfig.failedMax})`;
 
     // ── pick ──
@@ -911,7 +957,12 @@ async function main(): Promise<void> {
             return last ? hostOfRun(slug, last.id) : null;
         },
         repairs,
-        admission
+        admission,
+        new Set(
+            issues
+                .filter((i) => i.labels.some((l) => l.name === HEALTH_LABEL))
+                .map((i) => i.number)
+        )
     );
     const resumed = new Set(picked.resume.map((r) => r.number));
     const repairing = new Set(
@@ -923,6 +974,7 @@ async function main(): Promise<void> {
         `free pass slots: ${slots.free.length}`,
         ...(quarantine ? [quarantine] : []),
         depthLine,
+        pileLine,
         ...(admission.kind === "open"
             ? []
             : [
