@@ -10,8 +10,6 @@
 
 import type { PermanentView } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { abilityActivatedTrigger } from "../../abilities/triggers/abilityActivatedTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Artifact removal & bounce (free tranche, #274) — CR 701.8 destroy, CR
@@ -148,9 +146,6 @@ export const gaeasAvenger = defineCard(() => ({
 // its activation cost, you gain 1 life." (CR 603.2.) `scope: "opponents"`
 // encodes "an opponent controls"; the life goes to the enchantment's
 // controller (`ctx.controller`).
-// Imperative: the ability-activated half is built via
-// `abilityActivatedTrigger`, which takes a `resolve` only (no `effects[]`
-// site), so the card stays imperative whole.
 export const powerleech = defineCard(() => ({
     id: "ae1d7b09-3a1f-410f-b330-04ae768b0455",
     rarity: "uncommon",
@@ -159,27 +154,29 @@ export const powerleech = defineCard(() => ({
         "Whenever an artifact an opponent controls becomes tapped or an opponent activates an artifact's ability without {T} in its activation cost, you gain 1 life.",
     manaCost: { G: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "powerleech-tapped",
             oracleText:
                 "Whenever an artifact an opponent controls becomes tapped, you gain 1 life.",
-            scope: "opponents",
-            filter: { types: "Artifact" },
-            resolve: (ctx) => {
-                ctx.gainLife(ctx.controller, 1);
+            head: {
+                kind: "tapped",
+                scope: "opponents",
+                filter: { types: "Artifact" },
             },
-        }),
-        abilityActivatedTrigger({
+            effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+        },
+        {
             id: "powerleech-ability",
             oracleText:
                 "Whenever an opponent activates an artifact's ability without {T} in its activation cost, you gain 1 life.",
-            scope: "opponents",
-            filter: { types: "Artifact" },
-            resolve: (ctx) => {
-                ctx.gainLife(ctx.controller, 1);
+            head: {
+                kind: "ability-activated",
+                scope: "opponents",
+                filter: { types: "Artifact" },
             },
-        }),
+            effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+        },
     ],
 }));
 
