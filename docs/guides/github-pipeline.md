@@ -437,7 +437,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`ui-nightly`](#ui-nightly)                                                                                            | daily 01:30 UTC, dispatch                                                            | GitHub-hosted `ubuntu-24.04`                                        | `check:ui --all` on the base tip; files issues per surface family, uploads the visual diff                                |
 | [`post-merge`](#post-merge)                                                                                            | push to the base branch, hourly, dispatch                                            | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                      |
 | [`pr-refresh`](#pr-refresh)                                                                                            | push to the base branch; every 30 min                                                | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                 |
-| [`release`](#release)                                                                                                  | dispatch (`dry_run`)                                                                 | `[self-hosted, lane]`                                               | the full gate + walk on the base tip, then the release fast-forward, under an Environment                                 |
+| [`release`](#release)                                                                                                  | dispatch (`dry_run`, `deploy_only`)                                                  | GitHub-hosted `ubuntu-24.04`                                        | a fast-forward of the release branch, the Vercel deploy, one request to production                                        |
 | [`lane-timing`](#lane-timing)                                                                                          | dispatch (`host`), push of a `lane-timing/**` branch                                 | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                         |
 | [`afk-dispatch`](#afk-dispatch)                                                                                        | `ready-for-agent` label, every 30 min, dispatch                                      | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                         |
 | [`afk-pass`](#afk-pass)                                                                                                | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                  | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                      |
@@ -1353,73 +1353,58 @@ dispatch fails (`continue-on-error`) and the ladder ends at the bisect.
 
 ### release
 
-`.github/workflows/release.yml` (issue #5647): the release branch moves by a
-dispatch, no longer by `bun run release` typed on the MacBook (the script is
-the same, ADR 0116's green-at-release unchanged).
+`.github/workflows/release.yml` (ADR 0191 §4, issue #12434): a fast-forward, a
+deploy and one check that the app answers. It runs no suite, no repair rounds,
+no health proof and no browser step, and the release record no longer
+depends on a health verdict.
 
-| Job       | When                                            | Runner                | Runs                                                                                                                                       |
-| --------- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `release` | dispatch (`dry_run`, default on; `deploy_only`) | `[self-hosted, lane]` | `bun run release --no-fix` (`--gate-only` on a dry run, `--deploy-only` on a deploy retry), under `release`, then the Vercel deploy's wait |
+| Job       | When                                            | Runner                       | Runs                                                              |
+| --------- | ----------------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| `release` | dispatch (`dry_run`, default on; `deploy_only`) | GitHub-hosted `ubuntu-24.04` | `bun run release` (`--dry-run`, `--deploy-only`), under `release` |
 
-**What it does.** From the job's [worktree](#g-job-worktree) of the primary
-checkout (which holds the Convex deployment its browser step needs), `release`
-gates `origin/staging`'s tip with `health-main --release`: the full offline
-gate AND `smoke:browser` — never a `check:ui` walk (issue #6143). Only a
-GREEN verdict about that exact sha, or an INFRA at that browser step with a
-warning (issue #8760), lets it
-push `<sha>:refs/heads/<release>` — a plain refspec, so git itself refuses a
-non-fast-forward; nothing passes `--force`. `pushRefusal` re-asks of the
-record the push acts on, right before it. The verdict goes to the store like
-any health run's.
-The offline GREEN reaches the store before the browser step (`browser: owed`),
-so a replaced record or a killed run costs only the browser step; a live
-release record is not replaced by another health run. `--sha=<sha>` promotes a
-sha already proven behind the tip (issue #12398, `quality-gates.md`).
+**What it does.** `release` pushes `<base tip>:refs/heads/<release>` — a plain
+refspec, so git itself refuses a non-fast-forward; nothing passes `--force`.
+It then waits for Vercel's `Vercel` commit status on that sha (Vercel builds
+the release branch: `convex deploy`, `bun run build:deploy` — see [The
+production build](land-and-release.md#the-production-build)): `failure` /
+`error`, or no terminal state in 30 minutes, fails the run. A build that
+failed is redeployed once through the Vercel Deploy Hook in the
+`VERCEL_DEPLOY_HOOK_URL` repository secret. Last, ONE request goes to the
+repository variable `PRODUCTION_URL`: HTTP 200 with the app's page. On an
+unchanged tree nothing is pushed, and the run takes a deploy status read plus
+that request.
 
-**Dry run.** `dry_run: true` (the default) runs everything except the push
-(`--gate-only`): the gate, the verdict, the decision. It prints
-`--gate-only — <sha> is GREEN; <release> left where it is`, its
-`offline GREEN, <step> INFRA` form, or the refusal.
+**A red result does not roll back.** A failed deploy or a failed check opens
+ONE issue, `Release <sha8> failed its post-deploy check` (`bug`,
+`ready-for-agent`, `area:workflow`, band P0), and exits non-zero; a re-run on
+the same sha, while that issue is open, files no second. Repair forward.
 
-**Complete = production serves it** (issue #11476). After the push the job
-waits for Vercel's `Vercel` commit status on the pushed sha (Vercel builds the
-release branch: `convex deploy`, `bun run build:deploy`, the preset seed when a
-preset changed — see [The production build](land-and-release.md#the-production-build)):
-`success` prints `release: complete — production serves <sha>`; `failure` /
-`error`, or no terminal state in 30 minutes, is a red run naming the deploy
-URL. The branch has moved by then; only the deploy is owed. **A retry repeats
-the deploy alone**: re-running the job on a release branch already at the base
-tip skips the gate, and `deploy_only: true` (with `dry_run: false`; a dry run
-never redeploys) does the same when the base has moved since. A last build that failed is redeployed through the Vercel Deploy
-Hook in the `VERCEL_DEPLOY_HOOK_URL` repository secret (Vercel → Project →
-Settings → Git → Deploy Hooks, branch = the release branch); without it the
-run names the dashboard redeploy instead.
+**The Sentry alert.** An alert rule named **`release: error rate (first
+hour)`** in the project's Sentry watches the error rate of the new release for
+its first hour and mails the admins. It is configured in Sentry (Alerts →
+Create alert → Issue / Metric alert on `release:latest`, window one hour,
+action: mail the admins), not in this repository: the rule's name is the
+contract, and the owner creates it once.
 
-**No fixer.** The job has no terminal: a RED is a failed job (GitHub's
-failed-run email), `--no-fix` says so. The repair is
-[`health.yml`](#health)'s ladder and, by hand, `bun run health:fix`.
-
-**The Environment.** The job declares `environment: release`. Create it once
-(Settings → Environments): add the owner as a required reviewer, so a
-dispatch waits for an approval, and nobody else's dispatch reaches the
-runner. The push uses the owner's git identity (the runner runs as the owner),
-which is the release branch's bypass.
+**The Environment and the token.** The job declares `environment: release`.
+Create it once (Settings → Environments) with the owner as a required
+reviewer, so a dispatch waits for an approval. The push uses
+`STAGING_PUSH_TOKEN` (the secret the derived-state commit uses), whose
+identity must be the release branch's bypass; set `PRODUCTION_URL` under
+Settings → Variables.
 
 ```bash
-gh workflow run release.yml -f dry_run=true --ref staging    # the dry run
+gh workflow run release.yml -f dry_run=true --ref staging    # say what would move
 gh workflow run release.yml -f dry_run=false --ref staging   # the release
-gh workflow run release.yml -f dry_run=false -f deploy_only=true --ref staging  # the deploy alone
+gh workflow run release.yml -f dry_run=false -f deploy_only=true --ref staging  # the deploy and check alone
 ```
 
 Orders that hold:
 
 - **Dispatch needs the default branch.** `release.yml` starts only once a
-  release carries it there; until then `bun run release` is the way.
+  release carries it there.
 - **The tip is the script's, not the job's.** `GITHUB_SHA` only names the
-  job's scripts; the script fetches the base and gates what it finds.
-- **A release the Huawei is gating.** Health dedups by sha on the store: a
-  tip already GREEN runs only `smoke:browser` (~2.5 min), never the
-  offline gate again.
+  job's scripts; the script fetches the base and pushes what it finds.
 
 ### lane-timing
 

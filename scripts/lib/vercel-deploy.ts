@@ -12,11 +12,13 @@
 // `failure` or `error`, its `target_url` the deployment's page. This module
 // reads that status and decides; `release.ts` only polls and prints.
 //
-// A RETRY re-checks the deploy only. The gate, the verdict and the push of the
-// promoted sha are kept: `release` on a release branch already at the base tip
-// (or `--deploy-only`) never gates — it settles the deploy of the release
-// branch's tip, redeploying through the Vercel Deploy Hook when the last build
-// failed (`VERCEL_DEPLOY_HOOK_URL`, a secret: never printed).
+// A RETRY re-checks the deploy only. The push of the promoted sha is kept:
+// `release` on a release branch already at the base tip (or `--deploy-only`)
+// pushes nothing — it settles the deploy of the release branch's tip,
+// redeploying through the Vercel Deploy Hook when the last build failed
+// (`VERCEL_DEPLOY_HOOK_URL`, a secret: never printed). The release is no
+// longer gated (ADR 0191 §4, issue #12434): this is the wait between the
+// fast-forward and the one request to production.
 
 import { gh } from "./gh";
 
@@ -141,7 +143,7 @@ export async function settleDeploy(
         if (io.now() >= deadline)
             return {
                 ok: false,
-                reason: `deploy of ${short} not finished after ${Math.round(opts.timeoutMs / 60_000)} min${state.url ? ` (${state.url})` : ""} — re-run release to keep waiting; the gate is not repeated`,
+                reason: `deploy of ${short} not finished after ${Math.round(opts.timeoutMs / 60_000)} min${state.url ? ` (${state.url})` : ""} — re-run release to keep waiting`,
             };
         if (!announced) {
             io.log(
@@ -155,7 +157,7 @@ export async function settleDeploy(
     if (state.kind === "failed")
         return {
             ok: false,
-            reason: `deploy of ${short} ended ${state.state}${state.url ? ` (${state.url})` : ""} — re-run release to redeploy; the gate is not repeated`,
+            reason: `deploy of ${short} ended ${state.state}${state.url ? ` (${state.url})` : ""} — re-run release to redeploy`,
         };
     return { ok: true, url: state.url };
 }
