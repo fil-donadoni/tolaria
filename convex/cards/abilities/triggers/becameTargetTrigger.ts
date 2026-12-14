@@ -13,7 +13,10 @@
 // at emit time; the creature type read off the live view, failing closed).
 // `by` (CR 109.4) narrows the targeting spell or ability to one its
 // controller ("you control") or an opponent ("an opponent controls")
-// controls, read off `sourceControllerId`.
+// controls, read off `sourceControllerId`. `sourceKind: "spell"` narrows the
+// targeting object to a spell (a cast one, or one taking a new target): "a
+// spell", never "a spell or ability". `scope: "another-yours"` is "another
+// permanent you control": any type, not the source itself.
 
 import type {
     BecameTargetEvent,
@@ -31,12 +34,18 @@ export interface BecameTargetTriggerArgs {
     oracleText: string;
     /** Whose targeting fires it: the source itself (absent), the
      *  permanent the source is attached to (`host`, CR 303.4b), or any
-     *  creature the source's controller controls (`yours`). */
-    scope?: "host" | "yours";
+     *  creature the source's controller controls (`yours`), or any OTHER
+     *  permanent of any type the source's controller controls
+     *  (`another-yours`, never the source itself). */
+    scope?: "host" | "yours" | "another-yours";
     /** CR 109.4 — whose spell or ability did the targeting: the source's
      *  controller (`you`), an opponent of theirs (`opponent`), or anyone's
      *  (absent). */
     by?: "you" | "opponent";
+    /** CR 115.1 — what KIND of stack object did the targeting: a `spell`
+     *  (cast, or taking a new target) and never an ability. Absent, any
+     *  spell or ability. */
+    sourceKind?: "spell";
     /** CR 603.4 check-time predicate. */
     condition?: (
         event: GameEvent,
@@ -80,6 +89,12 @@ export function becameTargetTrigger(
             if (!targetedPermanentInScope(event, self, state, args.scope))
                 return false;
             if (
+                args.sourceKind === "spell" &&
+                event.sourceKind !== "spell" &&
+                event.sourceKind !== "spell-new-target"
+            )
+                return false;
+            if (
                 args.by === "you" &&
                 event.sourceControllerId !== self.controllerId
             )
@@ -120,6 +135,11 @@ function targetedPermanentInScope(
         const permanent = findPermanentInView(state, event.target.id);
         return permanent?.types.includes("Creature") === true;
     }
+    if (scope === "another-yours")
+        return (
+            event.targetControllerId === self.controllerId &&
+            event.target.id !== self.id
+        );
     const watched = scope === "host" ? self.attachedTo : self.id;
     return watched !== undefined && event.target.id === watched;
 }

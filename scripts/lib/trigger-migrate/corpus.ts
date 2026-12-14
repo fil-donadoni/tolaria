@@ -793,6 +793,7 @@ const GENERATORS: Readonly<
                     "spell",
                     "activated-ability",
                     "triggered-ability",
+                    "spell-new-target",
                 ]),
             ],
             [values("sourceInstanceId", [w.self.id, "O"])]

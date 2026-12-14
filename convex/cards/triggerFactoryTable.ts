@@ -219,6 +219,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             ...COMMON_EFFECTS_ONLY,
             scope: { head: "scope" },
             by: { head: "by" },
+            sourceKind: { head: "sourceKind" },
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
             oncePerEventBatch: { head: "oncePerEventBatch" },
         }
