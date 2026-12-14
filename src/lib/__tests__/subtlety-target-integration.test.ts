@@ -9,6 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { pendingTargetFiltersFromRequirement } from "@convex/gre/rules";
 import { subtlety } from "@convex/cards/sets/mh2/blue.cards";
+import { expandCompiledTriggers } from "@convex/cards/compiledTriggers";
 import { matchesSpellPendingTarget, wantsSpellTarget } from "~/lib/card-utils";
 import type { PendingTarget } from "~/types/game";
 
@@ -28,7 +29,9 @@ function pt(filters: Record<string, unknown>): PendingTarget {
 }
 
 describe("Subtlety target integration (trigger spell-target → client eligibility, CR 113)", () => {
-    const req = subtlety().triggeredAbilities!.find(
+    // The card authors Trigger Descriptors (ADR 0182): read the ability the
+    // expansion seam builds from them.
+    const req = expandCompiledTriggers(subtlety()).triggeredAbilities!.find(
         (a) => a.id === "subtlety-etb"
     )!.targetRequirement!;
     const filters = pendingTargetFiltersFromRequirement(req, undefined);
