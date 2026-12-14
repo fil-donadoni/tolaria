@@ -19,8 +19,9 @@
 // Modeled as a keyword→triggered-ability factory (ADR 0002), mirroring
 // `rampageTrigger`'s shape: the card carries the parametric keyword
 // `"backup N"` in `staticAbilities[]` (board-visible reminder data) and a
-// matching `backupTrigger(N, grantedAbilities, grantedTriggeredIds)` in
-// `triggeredAbilities[]`, so no per-card trigger code is written.
+// matching `backupTriggerDescriptor(N, grantedAbilities, grantedTriggeredIds)`
+// in `triggerDescriptors[]` (ADR 0182 §1), so no per-card trigger code is
+// written.
 // `grantedAbilities` is the card's OWN printed KEYWORD list below the Backup
 // line (CR 702.165c) — the exact keyword strings the card ALSO carries in its
 // own `staticAbilities[]` (Consuming Aetherborn: `["backup 1", "lifelink"]`,
@@ -40,7 +41,10 @@
 // comparison ("if that's ANOTHER creature") the existing numeric/boolean
 // predicate grammar had no shape for. No new Op.
 import type { TriggeredAbility } from "../../types";
-import { enteredTrigger } from "./enteredTrigger";
+import {
+    resolveCompiledTrigger,
+    type TriggerDescriptor,
+} from "../../compiledTriggers";
 
 /** Spells out 1/2 the way real Backup reminder text does ("a +1/+1 counter",
  *  "two +1/+1 counters") — every printed Backup N card uses N ∈ {1, 2} today.
@@ -52,7 +56,8 @@ function counterPhrase(n: number): string {
     return `${n} +1/+1 counters`;
 }
 
-/** Builds the Backup N triggered ability (CR 702.165) for a value of `n`, the
+/** The Backup N triggered ability (CR 702.165) as a Trigger Descriptor (ADR
+ *  0182 §1), for a value of `n`, the
  *  card's own printed KEYWORD list below the Backup line, and — since issue
  *  #1665 — the ids of its own printed TRIGGERED abilities below that line
  *  (`grantedTriggeredIds`, each an id on the card's `triggeredGrantTemplates[]`
@@ -60,19 +65,19 @@ function counterPhrase(n: number): string {
  *  EVERY non-backup ability printed below the Backup line, keyword or not:
  *  Guardian Scalelord's Backup 1 hands over both "Flying" AND "Whenever this
  *  creature attacks, return target nonland permanent card …". */
-export function backupTrigger(
+export function backupTriggerDescriptor(
     n: number,
     grantedAbilities: string[],
     grantedTriggeredIds: string[] = []
-): TriggeredAbility {
+): TriggerDescriptor {
     const grantCount = grantedAbilities.length + grantedTriggeredIds.length;
     const abilityWord = grantCount === 1 ? "ability" : "abilities";
     const oracleText = `Backup ${n} (When this creature enters, put ${counterPhrase(n)} on target creature. If that's another creature, it gains the following ${abilityWord} until end of turn.)`;
 
-    return enteredTrigger({
+    return {
         id: `backup-${n}`,
         oracleText,
-        scope: "self",
+        head: { kind: "entered", scope: "self" },
         // CR 702.165a — "target creature" (any creature, either battlefield,
         // no restriction beyond the creature type).
         targetRequirement: { type: "Creature", count: 1 },
@@ -116,5 +121,17 @@ export function backupTrigger(
                 ],
             },
         ],
-    });
+    };
+}
+
+/** The same trigger, expanded, for a card that still authors raw
+ *  `triggeredAbilities` (ADR 0182 — the per-set migration retires it). */
+export function backupTrigger(
+    n: number,
+    grantedAbilities: string[],
+    grantedTriggeredIds: string[] = []
+): TriggeredAbility {
+    return resolveCompiledTrigger(
+        backupTriggerDescriptor(n, grantedAbilities, grantedTriggeredIds)
+    );
 }

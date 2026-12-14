@@ -688,3 +688,86 @@ describe("Trigger Descriptor vocabulary for batch 07 (issue #12702)", () => {
         expect(firings(def, state, [cast])).toBe(1);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 06 (issue #12701)", () => {
+    it("was-cast: an entering permanent that was cast, checked again as it resolves (CR 603.4)", () => {
+        const def = watcher({
+            head: ENTERED_SELF,
+            condition: { kind: "was-cast" },
+            effects: DRAW,
+        });
+        const cast: GameEvent = { ...enteredSelf, wasCast: true };
+        const put: GameEvent = { ...enteredSelf, wasCast: false };
+        const state = () => onBattlefield({});
+        expect(firings(def, state, [cast])).toBe(1);
+        expect(firings(def, state, [put])).toBe(0);
+        expect(firings(def, state, [enteredSelf])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(ability.interveningIf!(cast, self, state())).toBe(true);
+            expect(ability.interveningIf!(put, self, state())).toBe(false);
+        });
+    });
+
+    it("spells-cast-this-turn: the controller's live tally, checked as it triggers and again as it resolves (CR 601.2i)", () => {
+        const def = watcher({
+            head: { kind: "spell-cast", scope: "self" },
+            condition: { kind: "spells-cast-this-turn", atLeast: 2 },
+            effects: DRAW,
+        });
+        const ability = def.triggeredAbilities![0];
+        const castSelf: GameEvent = {
+            type: "SPELL_CAST",
+            casterId: "p1",
+            spellInstanceId: SOURCE,
+            spellCardId: WATCHER_ID,
+            spellTypes: ["Creature"],
+            spellSubtypes: [],
+            spellColors: [],
+        };
+        const tally = (p1: number, p2 = 0) =>
+            board({ spellsCastThisTurn: p1 }, { spellsCastThisTurn: p2 });
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE, { zone: "stack" });
+            expect(ability.matches(castSelf, self, tally(2))).toBe(true);
+            // The tally already counts this spell: one is no other spell.
+            expect(ability.matches(castSelf, self, tally(1))).toBe(false);
+            // CR 109.5 — "you": the opponent's spells are not counted.
+            expect(ability.matches(castSelf, self, tally(1, 3))).toBe(false);
+            expect(ability.interveningIf!(castSelf, self, tally(2))).toBe(true);
+            expect(ability.interveningIf!(castSelf, self, tally(1))).toBe(
+                false
+            );
+        });
+    });
+
+    it("a resolve body on a tapped-for-mana head is a mana ability when declared one (CR 605.1b)", () => {
+        const bonus = {
+            appliesTo: { filter: { types: "Land" as const } },
+            amount: { kind: "perProducedColor" as const, count: 1 },
+        };
+        const declared = watcher({
+            head: { kind: "tapped-for-mana", scope: "any" },
+            resolve: () => {},
+            manaAbility: true,
+            manaBonusForPotential: bonus,
+        }).triggeredAbilities![0];
+        expect(declared.manaAbility).toBe(true);
+        expect(declared.manaBonusForPotential).toEqual(bonus);
+        // A rider that adds no mana uses the stack.
+        const rider = watcher({
+            head: { kind: "tapped-for-mana", scope: "any" },
+            resolve: () => {},
+        }).triggeredAbilities![0];
+        expect(rider.manaAbility).toBeUndefined();
+        // Only a head that triggers from a mana ability can be one.
+        expect(() =>
+            watcher({
+                head: { kind: "tapped", scope: "any" },
+                resolve: () => {},
+                manaAbility: true,
+            })
+        ).toThrow(/tapped-for-mana head/);
+    });
+});

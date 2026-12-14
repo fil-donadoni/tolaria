@@ -5,7 +5,6 @@
 
 import { defineCard } from "../../types";
 import { typecyclingAbility } from "../../abilities/cycling";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Eagles of the North — "Flying. When this creature enters, creatures you
 // control get +1/+0 and gain first strike until end of turn. Plainscycling
@@ -31,12 +30,12 @@ export const eaglesOfTheNorth = defineCard(() => ({
     oracleText:
         "Flying\nWhen this creature enters, creatures you control get +1/+0 and gain first strike until end of turn.\nPlainscycling {1} ({1}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)",
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "eagles-of-the-north-etb-pump",
             oracleText:
                 "When this creature enters, creatures you control get +1/+0 and gain first strike until end of turn.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "forEach",
@@ -63,7 +62,7 @@ export const eaglesOfTheNorth = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     // CR 702.29e/f — Plainscycling {1}.
     activatedAbilities: [typecyclingAbility({ generic: 1 }, "Plains")],

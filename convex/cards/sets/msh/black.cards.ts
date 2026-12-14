@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // Black Widow, Super Spy — {1}{B} Legendary Creature — Human Spy Hero, 2/1
 // (Vintage Cube, issue #7228). "Menace. Whenever Black Widow deals combat
@@ -39,14 +38,12 @@ export const blackWidowSuperSpy = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["menace"],
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "black-widow-super-spy-combat-damage",
             oracleText:
                 "Whenever Black Widow deals combat damage to a player, that player exiles cards from the top of their library until they exile a nonland card. You may put a +1/+1 counter on Black Widow. If you don't, you may cast the exiled nonland card until end of turn and mana of any type can be spent to cast that spell.",
-            source: "self",
-            isCombat: true,
-            target: { kind: "player", player: { relation: "any" } },
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "revealUntilMatch",
@@ -85,6 +82,6 @@ export const blackWidowSuperSpy = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

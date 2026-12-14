@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, AURA_AFFECTS_HOST, PERMANENT_TYPES } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { attacksOrBlocksTrigger } from "../../abilities/triggers/attacksOrBlocksTrigger";
 
 // Night Nurse, Healer of Heroes — {1}{W} Legendary Creature — Human Doctor
 // Hero, 2/1. "Flash, lifelink. When Night Nurse enters, choose target
@@ -32,12 +30,12 @@ export const nightNurseHealerOfHeroes = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["flash", "lifelink"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "night-nurse-etb",
             oracleText:
                 "When Night Nurse enters, choose target permanent card in your graveyard that was put there from anywhere this turn. Return it to your hand.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: [...PERMANENT_TYPES],
                 count: 1,
@@ -46,7 +44,7 @@ export const nightNurseHealerOfHeroes = defineCard(() => ({
                 putIntoGraveyardThisTurn: true,
             },
             effects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
-        }),
+        },
     ],
 }));
 
@@ -103,12 +101,12 @@ export const superSoldierSerum = defineCard(() => ({
             subtypes: ["Soldier"],
         },
     ],
-    triggeredAbilities: [
-        attacksOrBlocksTrigger({
+    triggerDescriptors: [
+        {
             id: "super-soldier-serum-attach",
             oracleText:
                 "Whenever enchanted creature attacks or blocks, attach any number of target Equipment you control to it.",
-            scope: "host",
+            head: { kind: "attacks-or-blocks", scope: "host" },
             targetRequirement: {
                 type: "Artifact",
                 count: { min: 0 },
@@ -128,6 +126,6 @@ export const superSoldierSerum = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

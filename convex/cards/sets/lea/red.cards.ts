@@ -15,9 +15,6 @@ import {
 } from "../../types";
 import { resolveCompiledStatic } from "../../compiledStatics";
 import { legalTargetSlots } from "../../types";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 import { makeLace } from "./white.cards";
 import { makeElementalBlast } from "./blue.cards";
@@ -195,12 +192,12 @@ export const earthbind = defineCard(() => ({
             keyword: "flying",
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "earthbind-etb",
             oracleText:
                 "When Earthbind enters, if enchanted creature has flying, Earthbind deals 2 damage to that creature.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // NOT DSL-migratable (ADR 0045, issue #831): the ETB damage is
             // gated on the host having originally had flying (a removed-keyword
             // read) and targets the aura's host, neither of which the `if`
@@ -212,7 +209,7 @@ export const earthbind = defineCard(() => ({
                 if (!ctx.hasRemovedKeyword(hostId, "flying")) return;
                 ctx.dealDamage({ type: "permanent", id: hostId }, 2);
             },
-        }),
+        },
     ],
 }));
 
@@ -569,19 +566,19 @@ export const manaFlare = defineCard(() => ({
         "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.",
     manaCost: { X: 2, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // NOT DSL-migratable (ADR 0045): the recipient is reachable
         // (`$event.controllerId`), but "one mana of any type that land
         // produced" reads the event's `manaProduced` map, which no Effect
         // Script value reaches. Blocked on: a produced-mana value in the DSL.
         // tracked-by: #3742
-        tappedTrigger({
+        {
             id: "mana-flare-extra",
             oracleText:
                 "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.",
-            scope: "any",
-            filter: { types: "Land" },
-            forMana: true,
+            // CR 106.12a — "a player taps a land for mana": every land,
+            // whoever controls it.
+            head: { kind: "tapped-for-mana", scope: "any" },
             manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
             // CR 605.4 — predictive extra-mana descriptor: any land tapped for
             // mana yields one additional mana of a colour it produced (Mana
@@ -590,8 +587,9 @@ export const manaFlare = defineCard(() => ({
                 appliesTo: { filter: { types: "Land" } },
                 amount: { kind: "perProducedColor", count: 1 },
             },
-            resolve: (ctx, _event, tapped) => {
-                const produced = tapped.manaProduced ?? {};
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_TAPPED") return;
+                const produced = event.manaProduced ?? {};
                 for (const [color, amount] of Object.entries(produced)) {
                     if (
                         color === "X" ||
@@ -599,13 +597,13 @@ export const manaFlare = defineCard(() => ({
                         amount <= 0
                     )
                         continue;
-                    ctx.addManaTo(tapped.controllerId, {
+                    ctx.addManaTo(event.controllerId, {
                         [color]: 1,
                     } as ManaCost);
                     return;
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -621,14 +619,14 @@ export const manabarbs = defineCard(() => ({
         "Whenever a player taps a land for mana, this enchantment deals 1 damage to that player.",
     manaCost: { X: 3, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "manabarbs-damage",
             oracleText:
                 "Whenever a player taps a land for mana, this enchantment deals 1 damage to that player.",
-            scope: "any",
-            filter: { types: "Land" },
-            forMana: true,
+            // CR 106.12a — every land, whoever controls it. A damage rider
+            // adds no mana, so it uses the stack (CR 605.1b).
+            head: { kind: "tapped-for-mana", scope: "any" },
             // "That player" is the tapped land's controller, read off the
             // firing PERMANENT_TAPPED event (`$event.controllerId`), not this
             // enchantment's controller.
@@ -639,7 +637,7 @@ export const manabarbs = defineCard(() => ({
                     to: { player: { ref: "$event.controllerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -691,19 +689,21 @@ export const powerSurge = defineCard(() => ({
         "At the beginning of each player's upkeep, this enchantment deals X damage to that player, where X is the number of untapped lands they controlled at the beginning of this turn.",
     manaCost: { R: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "power-surge-damage",
             oracleText:
                 "At the beginning of each player's upkeep, Power Surge deals damage to that player equal to the number of untapped lands they control.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             // NOT DSL-migratable (ADR 0045, issue #831): the damaged player is
             // the upkeep player (each-scope, event-derived), and the amount is a
             // count of that player's untapped lands — neither the dynamic player
             // nor an "untapped" filter is expressible. Blocked on: event-player
             // ref + tapped-state count filter.
-            resolve: (ctx, _event, playerId) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                // "That player" is the active player, whose upkeep it is.
+                const playerId = event.activePlayerId;
                 const landIds = ctx.getBattlefieldIds(playerId, {
                     types: "Land",
                 });
@@ -714,7 +714,7 @@ export const powerSurge = defineCard(() => ({
                 if (untapped > 0)
                     ctx.dealDamage({ type: "player", id: playerId }, untapped);
             },
-        }),
+        },
     ],
 }));
 
@@ -736,19 +736,14 @@ export const ragingRiver = defineCard(() => ({
         'Whenever one or more creatures you control attack, each defending player divides all creatures without flying they control into a "left" pile and a "right" pile. Then, for each attacking creature you control, choose "left" or "right." That creature can\'t be blocked this combat except by creatures with flying and creatures in a pile with the chosen label.',
     manaCost: { R: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "raging-river-piles",
             oracleText:
                 'Whenever one or more creatures you control attack, each defending player divides all creatures without flying they control into a "left" pile and a "right" pile. Then, for each attacking creature you control, choose "left" or "right."',
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) => {
-                if (event.type !== "ATTACKERS_DECLARED") return false;
-                return (
-                    event.attackingPlayerId === self.controllerId &&
-                    event.attackerIds.length > 0
-                );
-            },
+            // CR 508.3d + CR 603.2c — "one or more creatures you control
+            // attack": one firing for the declaration.
+            head: { kind: "attacks", scope: "yours", oncePerEventBatch: true },
             // NOT DSL-migratable (ADR 0045, protocol): a two-step partition
             // sequence (defender divides non-flying creatures into piles,
             // then the attacker labels each attacker) that writes transient

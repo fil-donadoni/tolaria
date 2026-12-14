@@ -2,9 +2,9 @@
 // `import * as moc from "./sets/moc/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import type { TriggeredAbility } from "../../types";
+import type { TriggerDescriptor } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { backupTrigger } from "../../abilities/triggers/backupTrigger";
+import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger";
 
 // Guardian Scalelord — {4}{W} Creature — Dragon, 3/4 (MOC 16, Vintage Cube
 // pool). "Backup 1 (When this creature enters, put a +1/+1 counter on target
@@ -19,7 +19,7 @@ import { backupTrigger } from "../../abilities/triggers/backupTrigger";
 // own `{X}`.
 //
 // DSL-first (ADR 0045):
-//   - Backup 1: `backupTrigger(1, ["flying"], ["guardian-scalelord-attack"])`
+//   - Backup 1: `backupTriggerDescriptor(1, ["flying"], ["guardian-scalelord-attack"])`
 //     — the SAME factory Consuming Aetherborn (mom/black.cards.ts) and
 //     Death-Greeter's Champion (moc/red.cards.ts) already prove, granting the card's
 //     own printed abilities to a non-self target: here BOTH the keyword and
@@ -67,20 +67,20 @@ import { backupTrigger } from "../../abilities/triggers/backupTrigger";
 // the permanent carrying the ability) — exactly what "this creature's power"
 // means on a granted copy.
 // The attack-triggered ability printed below Guardian Scalelord's Backup line
-// — ONE object used in BOTH slots: `triggeredAbilities[]` (the card's own
-// printed trigger) and `triggeredGrantTemplates[]` (the copy Backup 1 hands to
-// another creature, CR 702.165c). Sharing the object is what makes the granted
-// copy identical by construction; `triggeredGrantTemplates` is scanned only for
+// — ONE descriptor used in BOTH slots: `triggerDescriptors[]` (the card's own
+// printed trigger) and `triggerGrantDescriptors[]` (the copy Backup 1 hands to
+// another creature, CR 702.165c), each expanded into its engine slot. Sharing
+// the descriptor is what makes the granted copy identical by construction; the
+// expanded `triggeredGrantTemplates` is scanned only for
 // permanents that hold a matching `grantedTriggeredAbilities` entry, so listing
 // it there does not make the source fire it twice.
-const guardianScalelordAttackTrigger: TriggeredAbility = {
+const guardianScalelordAttackTrigger: TriggerDescriptor = {
     id: "guardian-scalelord-attack",
     oracleText:
         "Whenever this creature attacks, return target nonland permanent card with mana value X or less from your graveyard to the battlefield, where X is this creature's power.",
-    event: "ATTACKERS_DECLARED",
-    matches: (event, self) =>
-        event.type === "ATTACKERS_DECLARED" &&
-        event.attackerIds.includes(self.id),
+    // CR 508.3a — the head's source is whichever permanent carries the
+    // ability, so a granted copy fires off the RECIPIENT's own attack.
+    head: { kind: "attacks" },
     // CR 603.3d — the target is chosen (and its mana-value ceiling locked to
     // this creature's THEN-current power, issue #1378) as this trigger is put
     // on the stack, not re-evaluated at resolution.
@@ -111,15 +111,19 @@ export const guardianScalelord = defineCard(() => ({
     toughness: 4,
     // CR 702.165c — "backup 1" is board-visible reminder data; "flying" is
     // (one of) the card's OWN printed abilities (both applies to itself
-    // always, per CR 702.9, AND is one of the two abilities backupTrigger(1,
+    // always, per CR 702.9, AND is one of the two abilities backupTriggerDescriptor(1,
     // ["flying"], ["guardian-scalelord-attack"]) grants a non-self target —
     // the other being the attack trigger below).
     staticAbilities: ["backup 1", "flying"],
-    triggeredAbilities: [
-        backupTrigger(1, ["flying"], [guardianScalelordAttackTrigger.id]),
+    triggerDescriptors: [
+        backupTriggerDescriptor(
+            1,
+            ["flying"],
+            [guardianScalelordAttackTrigger.id]
+        ),
         guardianScalelordAttackTrigger,
     ],
     // CR 702.165c — the template Backup 1 grants (`grantedTriggeredId`), the
     // very same printed trigger above.
-    triggeredGrantTemplates: [guardianScalelordAttackTrigger],
+    triggerGrantDescriptors: [guardianScalelordAttackTrigger],
 }));

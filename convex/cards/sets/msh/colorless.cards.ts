@@ -5,11 +5,6 @@
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { equipAbility } from "../../abilities/equipment";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import {
-    nthSpellOfTypeThisTurn,
-    spellCastTrigger,
-} from "../../abilities/triggers/spellCastTrigger";
 
 // The Fantasticar — {3} Legendary Artifact — Vehicle, 4/4 (MSC). "Flying. Whenever you cast a noncreature spell, you may have
 // The Fantasticar become an artifact creature until end of turn. Whenever you
@@ -24,11 +19,11 @@ import {
 // `animate` Op with the printed P/T until end of turn (CR 514.2), exactly the
 // body `crewAbility` uses.
 //
-// "Fourth noncreature spell each turn" is `nthSpellOfTypeThisTurn(4,
-// { excludeTypes: "Creature" })` (CR 601.2i): the caster's tally
+// "Fourth noncreature spell each turn" is the `spell-cast` head's
+// `nthSpellThisTurn: 4` over a noncreature filter (CR 601.2i): the caster's tally
 // snapshotted on the cast event, so a fifth spell cast in response does not
-// undo it. Plain `condition`, not `interveningIf` — the Oracle text has no
-// "if" clause (CR 603.4).
+// undo it. A firing test, not a `condition` — the Oracle text has no "if"
+// clause (CR 603.4).
 //
 // "You may sacrifice ... If you do" (CR 701.21a): a bare `mayPay` decision,
 // then the sacrifice only when The Fantasticar is still on the battlefield
@@ -52,13 +47,16 @@ export const theFantasticar = defineCard(() => ({
     toughness: 4,
     // CR 702.9 Flying.
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "the-fantasticar-animate",
             oracleText:
                 "Whenever you cast a noncreature spell, you may have The Fantasticar become an artifact creature until end of turn.",
-            scope: "you",
-            filter: { excludeTypes: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: "Creature" },
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -80,13 +78,17 @@ export const theFantasticar = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        spellCastTrigger({
+        },
+        {
             id: "the-fantasticar-constructs",
             oracleText:
                 "Whenever you cast your fourth noncreature spell each turn, you may sacrifice The Fantasticar. If you do, create four 4/4 colorless Construct artifact creature tokens with flying and haste.",
-            scope: "you",
-            condition: nthSpellOfTypeThisTurn(4, { excludeTypes: "Creature" }),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: "Creature" },
+                nthSpellThisTurn: 4,
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -127,7 +129,7 @@ export const theFantasticar = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -205,19 +207,19 @@ export const ironManArmor = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "iron-man-armor-attach",
             oracleText:
                 "When this Equipment enters, attach it to target creature you control.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "Creature",
                 count: 1,
                 controller: "you",
             },
             effects: [{ op: "attach", target: { target: 0 } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {

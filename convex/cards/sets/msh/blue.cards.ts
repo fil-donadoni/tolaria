@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // The Wondrous Wasp — {1}{U} Legendary Creature — Human Hero, 2/1 (MSH, issue
 // #7256, parent #4243). "Flash. Flying. Wasp's Sting — When The Wondrous Wasp
@@ -40,12 +39,12 @@ export const theWondrousWasp = defineCard(() => ({
     toughness: 1,
     // CR 702.8 Flash, CR 702.9 Flying.
     staticAbilities: ["flash", "flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "the-wondrous-wasp-etb",
             oracleText:
                 "When The Wondrous Wasp enters, tap up to one target creature. It loses all abilities for as long as The Wondrous Wasp remains on the battlefield.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: { type: "Creature", count: { min: 0, max: 1 } },
             effects: [
                 { op: "tapUntap", action: "tap", target: { target: 0 } },
@@ -54,6 +53,6 @@ export const theWondrousWasp = defineCard(() => ({
                     target: { target: 0 },
                 },
             ],
-        }),
+        },
     ],
 }));

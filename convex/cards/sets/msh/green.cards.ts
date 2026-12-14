@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../../../convex/cards/types";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 
 // Mole Man, Moloid Master — {2}{G} Legendary Creature — Human Villain, 1/1
 // (Vintage Cube, issue #7240). "You may play lands from your graveyard.
@@ -13,7 +12,7 @@ import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 //   - `graveyardPlayPermission: { actions: ["play-land"] }` — the one
 //     graveyard play permission record (ADR 0093), same row as Icetill
 //     Explorer.
-//   - Landfall→token: the shared `landfallTrigger` (CR 603.6a / 109.2) with a
+//   - Landfall→token: an `entered` head over a land you control (CR 603.6a / 109.2) with a
 //     DSL `createToken` Op; the token carries its OWN attack trigger through
 //     `EffectTokenSpec.triggeredAbilities` (`ATTACKERS_DECLARED`, self-scoped
 //     per CR 109.2, CR 508.1m). Its "you may mill" is a cost-free `mayPay`
@@ -32,11 +31,16 @@ export const moleManMoloidMaster = defineCard(() => ({
     power: 1,
     toughness: 1,
     graveyardPlayPermission: { actions: ["play-land"] },
-    triggeredAbilities: [
-        landfallTrigger({
+    triggerDescriptors: [
+        {
             id: "mole-man-moloid-master-landfall",
             oracleText:
                 'Landfall — Whenever a land you control enters, create a 1/1 green Minion creature token named Moloid with "Whenever this token attacks, you may mill a card."',
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -78,7 +82,7 @@ export const moleManMoloidMaster = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 
