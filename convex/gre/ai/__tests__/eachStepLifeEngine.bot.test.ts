@@ -39,6 +39,7 @@ import { karma } from "../../../cards/sets/lea/white.cards";
 import { spiritualSanctuary } from "../../../cards/sets/leg/white.cards";
 import { collapsingBorders } from "../../../cards/sets/inv/red.cards";
 import { getDefinition } from "../../../cards/index";
+import { expandCompiledTriggers } from "../../../cards/compiledTriggers";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
@@ -267,13 +268,15 @@ describe("a standing each-step life engine reads the board (issue #5574)", () =>
     });
 
     describe("fail-closed: a side the board cannot answer leaves the engine unread", () => {
-        /** Karma with its one trigger rewritten by `edit`, same id. */
+        /** Karma with its one trigger rewritten by `edit`, same id — over
+         *  the EXPANDED definition: the card authors a Trigger Descriptor,
+         *  which `expandCompiledTriggers` lowers to `triggeredAbilities`. */
         function karmaVariant(
             edit: (
                 t: NonNullable<CardDefinition["triggeredAbilities"]>[number]
             ) => NonNullable<CardDefinition["triggeredAbilities"]>[number]
         ): CardDefinition {
-            const def = karma();
+            const def = expandCompiledTriggers(karma());
             return {
                 ...def,
                 triggeredAbilities: def.triggeredAbilities!.map(edit),
