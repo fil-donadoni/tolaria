@@ -267,15 +267,17 @@ describe("check:ui surface table — Named Assertions", () => {
      * left of the group the `/admin` pages used to share — they are staff-only
      * tooling now and out of the lane's scope. It is held to the entry points
      * its runbook names (`docs/guides/ui-runbooks.md` § /settings), promised
-     * by `<fieldset>` GROUPS rather than options, because an option's
-     * accessible name is its label AND its description line.
+     * by its RADIOGROUPS rather than options, because an option's accessible
+     * name is its label AND its description line. The sections are the shared
+     * `RadioGroup` (`role="radiogroup"`) since issue #11629: a `group`
+     * locator matched nothing there (issue #12667).
      */
     it("/settings promises its entry points", () => {
         expectPromised({
             settings: [
                 "visible role=heading name=Settings",
-                "visible role=group name=Density",
-                "visible role=group name=Card preview default",
+                "visible role=radiogroup name=Density",
+                "visible role=radiogroup name=Card preview default",
                 "reachable role=button name=Reset to defaults",
             ],
         });

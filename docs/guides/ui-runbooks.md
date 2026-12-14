@@ -469,9 +469,9 @@ gate: a gate answers a non-admin with the 404 screen, which renders its own
 `main`, so a `main`-only check measures the not-found page and reports green.
 
 The walk writes nothing, and the lane is non-destructive by construction
-(`scripts/ui-gate/surfaces.ts`). Its promises are `<fieldset>` GROUPS rather
-than options, because an option's accessible name is its label AND its
-description line.
+(`scripts/ui-gate/surfaces.ts`). Its promises are RADIOGROUPS
+(`role="radiogroup"`, the shared `RadioGroup`) rather than options, because an
+option's accessible name is its label AND its description line.
 
 ### How the lane loads them: the seam deep link (issue #9272)
 
