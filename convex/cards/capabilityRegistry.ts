@@ -84,8 +84,8 @@ export interface CapabilityExample {
 }
 
 /** What a provider offers beyond the bare fact of providing a row, read by
- *  the play Bot as a column beside the Capability (ADR 0130 §3, PRD issue
- *  #3602): the provider's mana value (a reanimation target, a cheated
+ *  the play Bot as a column beside the Capability (ADR 0192 §3): the
+ *  provider's mana value (a reanimation target, a cheated
  *  artifact) or the number of tokens it makes (a go-wide or sacrifice-fodder
  *  provider). The row states the fact; what a magnitude is worth is the
  *  reader's to learn, never a threshold written here. */
