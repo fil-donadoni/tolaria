@@ -2,11 +2,13 @@
  * The event corpus of the trigger migration's equivalence run (ADR 0182 §6).
  *
  * A CASE is one (world, event): a source permanent seen as the trigger scan
- * sees it (`self`), a state view, and one engine event. Six worlds vary the
+ * sees it (`self`), a state view, and one engine event. Eight worlds vary the
  * source — whose it is, whose turn it is, an Aura on a permanent of either
- * player, tapped with a counter, another object as the source — and per event
- * type a grid varies the event's own fields: the PRIMARY axes in full
- * product, each SECONDARY axis on top of every primary combination.
+ * player, tapped with a counter, another object as the source, the additional
+ * costs paid to cast it — and per event type a grid varies the event's own
+ * fields: the PRIMARY axes in full product, each SECONDARY axis on top of
+ * every primary combination. Where the state view itself belongs to the
+ * event (the blocks of combat), `STATE_VARIANTS` adds a case per variant.
  *
  * Object ids are coherent with their world: an event naming permanent `Y`
  * names `Y`'s controller in its controller field, as the engine does. The
@@ -66,6 +68,24 @@ const SPELL_TYPES: readonly string[][] = [
 ];
 
 const SUBTYPES: readonly string[][] = [[], ["Goblin"], ["Forest"], ["Aura"]];
+/** Keyword snapshots (`keywords`, `creatureKeywords`): the ones a
+ *  `requireAbility` / `excludeAbility` filter names, one per value. */
+const KEYWORDS: readonly string[][] = [
+    ["flying"],
+    ["haste", "islandwalk"],
+    ["cumulative-upkeep"],
+];
+
+/** Additional-cost ids the payment records hold (`kickerPayments`,
+ *  `unkickedCostPayments`): the two "kicked" worlds split them, each id paid
+ *  as a kicker in one and as an unkicked cost in the other, so a read of
+ *  either record by any of these ids sees it paid and unpaid. */
+const COSTS_A = ["kicker", "kicker-w", "kicker-b", "squad"] as const;
+const COSTS_B = ["kicker-u", "kicker-r", "kicker-g", "offspring"] as const;
+
+function paid(ids: readonly string[], times: number): Record<string, number> {
+    return Object.fromEntries(ids.map((id) => [id, times]));
+}
 const COLORS: readonly string[][] = [[], ["W"], ["B"], ["R"], ["U", "G"]];
 
 const PHASES = [
@@ -141,7 +161,7 @@ function makeWorld(
     };
 }
 
-/** The six worlds every event is generated in. */
+/** The eight worlds every event is generated in. */
 export const WORLDS: readonly World[] = [
     makeWorld("base", "A", "A", { id: "S" }),
     makeWorld("opponent-turn", "A", "B", { id: "S" }),
@@ -165,6 +185,17 @@ export const WORLDS: readonly World[] = [
         counters: { "+1/+1": 1 },
         power: 3,
         toughness: 3,
+    }),
+    makeWorld("kicked", "A", "A", {
+        id: "S",
+        kickerPayments: paid(COSTS_A, 1),
+        unkickedCostPayments: paid(COSTS_B, 1),
+        castOffSorceryTiming: true,
+    }),
+    makeWorld("kicked-otherwise", "A", "B", {
+        id: "S",
+        kickerPayments: paid(COSTS_B, 2),
+        unkickedCostPayments: paid(COSTS_A, 1),
     }),
 ];
 
@@ -255,6 +286,7 @@ const GENERATORS: Readonly<
                 values("toughness", [1, 5]),
                 values("manaValue", [0, 3, 6]),
                 values("isToken", [true]),
+                values("keywords", KEYWORDS),
                 values("cardId", ["card-S", "card-Y"]),
                 values("departedAs", [
                     { isCreature: true, power: 3, toughness: 3 },
@@ -473,6 +505,7 @@ const GENERATORS: Readonly<
             ],
             [
                 values("subtypes", SUBTYPES),
+                values("keywords", KEYWORDS),
                 values("wasAura", [true]),
                 values("countersBeforeLeave", [{ "+1/+1": 2 }]),
                 values("attachedToBeforeLeave", ["S", "H", "O"]),
@@ -507,6 +540,7 @@ const GENERATORS: Readonly<
             ],
             [
                 values("creatureSubtypes", SUBTYPES),
+                values("creatureKeywords", KEYWORDS),
                 values("damagedBySources", [["S"], ["O"], ["Y"]]),
                 values("creaturePower", [0, 5]),
                 values("creatureToughness", [1, 5]),
@@ -858,6 +892,35 @@ const GENERATORS: Readonly<
         ]),
 };
 
+const BLOCKERS = ["Y", "O", "S", "H"] as const;
+
+/**
+ * Per event type, the state views an event is also seen in, each a patch over
+ * its world's state; the world's own state is always one case.
+ *
+ * A block: the engine emits one `BLOCKERS_CONFIRMED` per attacker-blocker
+ * pair with the blocks already in `state.combat.blockerAssignments` (blocker
+ * id → the attackers it blocks, in declaration order). The pair's blocker is
+ * the attacker's only blocker, its second, or its first of two.
+ */
+const STATE_VARIANTS: Readonly<
+    Partial<Record<GameEventType, (event: GameEvent) => Obj[]>>
+> = {
+    BLOCKERS_CONFIRMED: (event) => {
+        if (event.type !== "BLOCKERS_CONFIRMED") return [];
+        const { attackerId: a, blockerId: b } = event;
+        const other = BLOCKERS.find((id) => id !== a && id !== b)!;
+        const blocks = (assignments: Obj): Obj => ({
+            combat: { blockerAssignments: assignments },
+        });
+        return [
+            blocks({ [b]: [a] }),
+            blocks({ [other]: [a], [b]: [a] }),
+            blocks({ [b]: [a], [other]: [a] }),
+        ];
+    },
+};
+
 /** The event types the corpus generates. */
 export const CORPUS_EVENT_TYPES = Object.keys(GENERATORS) as GameEventType[];
 
@@ -871,14 +934,23 @@ export function buildCorpus(): Corpus {
     const out = new Map<GameEventType, CorpusCase[]>();
     for (const type of CORPUS_EVENT_TYPES) {
         const cases: CorpusCase[] = [];
+        const variants = STATE_VARIANTS[type];
         for (const world of WORLDS)
-            for (const event of GENERATORS[type]!(world))
+            for (const event of GENERATORS[type]!(world)) {
                 cases.push({
                     world: world.name,
                     event,
                     self: world.self,
                     state: world.state,
                 });
+                for (const patch of variants?.(event) ?? [])
+                    cases.push({
+                        world: world.name,
+                        event,
+                        self: world.self,
+                        state: { ...world.state, ...patch },
+                    });
+            }
         out.set(type, cases);
     }
     built = out;
@@ -898,18 +970,31 @@ export function variedPaths(type: GameEventType): ReadonlySet<string> {
     const cases = buildCorpus().get(type) ?? [];
     const valuesAt = new Map<string, Set<string>>();
     const presentIn = new Map<string, number>();
-    for (const c of cases) {
+    const add = (value: unknown, root: string, times: number) => {
         const one = new Map<string, Set<string>>();
-        collectPaths(c.event, "event", one);
-        collectPaths(c.self, "self", one);
-        collectPaths(c.state, "state", one);
+        collectPaths(value, root, one);
         for (const [path, vals] of one) {
-            presentIn.set(path, (presentIn.get(path) ?? 0) + 1);
+            presentIn.set(path, (presentIn.get(path) ?? 0) + times);
             let set = valuesAt.get(path);
             if (set === undefined) valuesAt.set(path, (set = new Set()));
             for (const v of vals) set.add(v);
         }
+    };
+    // A world's `self` and `state` are shared by its cases: walked once each,
+    // counted once per case that holds them.
+    const shared = new Map<object, { root: string; times: number }>();
+    for (const c of cases) {
+        add(c.event, "event", 1);
+        for (const [value, root] of [
+            [c.self, "self"],
+            [c.state, "state"],
+        ] as const) {
+            const seen = shared.get(value);
+            if (seen === undefined) shared.set(value, { root, times: 1 });
+            else seen.times++;
+        }
     }
+    for (const [value, { root, times }] of shared) add(value, root, times);
     const varied = new Set<string>();
     for (const [path, vals] of valuesAt) {
         const size =
