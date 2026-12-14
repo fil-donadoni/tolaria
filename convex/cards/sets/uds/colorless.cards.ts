@@ -37,7 +37,8 @@ export const powderKeg = defineCard(() => ({
             id: "powder-keg-fuse",
             oracleText:
                 "At the beginning of your upkeep, you may put a fuse counter on this artifact.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 603.5 optional trigger + CR 122.1 — a cost-free "you may"
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 603.5 optional trigger + CR 122.1 — a cost-free "you may"
             // decision (mayPay with no cost, issue #680); on accept, put one
             // fuse counter on the source. A genuine tactical yes/no, so the
             // prompt is kept (not auto-resolved).
@@ -89,7 +90,7 @@ export const powderKeg = defineCard(() => ({
                         {
                             op: "if",
                             predicate: {
-                                left: { ref: "$each.manaValue" },
+                                left: { manaValue: { of: { ref: "$each" } } },
                                 op: "eq",
                                 right: {
                                     counters: {

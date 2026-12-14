@@ -87,7 +87,8 @@ export const citanulDruid = defineCard(() => ({
                 kind: "spell-cast",
                 scope: "opponents",
                 filter: { types: "Artifact" },
-            }, // Migrated to Effect Script (ADR 0045): `spellCastTrigger` now
+            },
+            // Migrated to Effect Script (ADR 0045): `spellCastTrigger` now
             // exposes an `effects[]` site (mutually exclusive with `resolve`)
             // for a spell-cast trigger whose effect doesn't need to inspect
             // the firing spell. `counters` `target: { ref: "$source" }` is

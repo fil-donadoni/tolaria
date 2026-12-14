@@ -37,7 +37,7 @@ export const gempalmIncinerator = defineCard(() => ({
     subtypes: ["Goblin"],
     power: 2,
     toughness: 1,
-    activatedAbilities: [cyclingAbility({ X: 1, R: 1 })],
+    activatedAbilities: [cyclingAbility({ generic: 1, R: 1 })],
     triggerDescriptors: [
         {
             id: "gempalm-incinerator-cycled-bolt",

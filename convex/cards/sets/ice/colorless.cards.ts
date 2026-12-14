@@ -859,7 +859,8 @@ export const infiniteHourglass = defineCard(() => ({
             id: "infinite-hourglass-accrue",
             oracleText:
                 "At the beginning of your upkeep, put a time counter on this artifact.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 122 (issue #841) — put one time counter on the source.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 122 (issue #841) — put one time counter on the source.
             effects: [
                 {
                     op: "counters",
@@ -1389,7 +1390,8 @@ export const soldeviGolem = defineCard(() => ({
             id: "soldevi-golem-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may untap target tapped creature an opponent controls. If you do, untap this creature.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 603.3d — "target tapped creature an opponent controls":
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 603.3d — "target tapped creature an opponent controls":
             // mandatory single target (CR 603.3c gates the trigger off the
             // stack when no opponent tapped creature exists).
             targetRequirement: {
@@ -1495,7 +1497,8 @@ export const timeBomb = defineCard(() => ({
             id: "time-bomb-accrue",
             oracleText:
                 "At the beginning of your upkeep, put a time counter on this artifact.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" }, // CR 122 (issue #841) — put one time counter on the source.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 122 (issue #841) — put one time counter on the source.
             effects: [
                 {
                     op: "counters",

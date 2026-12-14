@@ -22,8 +22,8 @@ export const anjesRavager = defineCard(() => ({
     staticEffects: [
         {
             kind: "attack-requirement",
-            id: "anjes-ravager-attacks-if-able",
-            oracleText: "Anje's Ravager attacks each combat if able.",
+            id: "anje-s-ravager-attacks-if-able",
+            oracleText: "This creature attacks each combat if able.",
         },
     ],
     triggerDescriptors: [
@@ -31,7 +31,8 @@ export const anjesRavager = defineCard(() => ({
             id: "anjes-ravager-attack-wheel",
             oracleText:
                 "Whenever this creature attacks, discard your hand, then draw three cards.",
-            head: { kind: "attacks", scope: "self" }, // Migrated resolve()→effects[] (ADR 0045, issue #1279): "discard
+            head: { kind: "attacks" },
+            // Migrated resolve()→effects[] (ADR 0045, issue #1279): "discard
             // your hand" is now the `discard` Op's bulk whole-hand shape
             // (`cards` omitted) — every card currently in hand, no selection.
             // Still routes through `discardCard`/`discardToGraveyard`, so a

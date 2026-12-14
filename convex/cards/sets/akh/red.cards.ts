@@ -52,7 +52,8 @@ export const glorybringer = defineCard(() => ({
             // CR 607.2h — linked to the static ability above: matching on this
             // permanent's OWN exert is what makes the link, so a second copy of
             // the ability would carry its own separately-linked trigger.
-            head: { kind: "exerted", scope: "self" }, // CR 603.3d — a triggered ability chooses its targets as it is put
+            head: { kind: "exerted", scope: "self" },
+            // CR 603.3d — a triggered ability chooses its targets as it is put
             // on the stack, which for this one is the same moment the exert was
             // paid (CR 508.1g).
             targetRequirement: {

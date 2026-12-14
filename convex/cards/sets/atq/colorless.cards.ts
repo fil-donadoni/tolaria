@@ -241,7 +241,8 @@ export const urzasChalice = defineCard(() => ({
                 kind: "spell-cast",
                 scope: "any",
                 filter: { types: "Artifact" },
-            }, // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
+            },
+            // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
             // then gainLife 1 gated on the $paid outcome — same mayPay + if
             // shape as Fasting (drk/white.cards.ts), riding the same Pending Choice
             // pipeline `requestMayPay` used.
@@ -328,11 +329,11 @@ export const tabletOfEpityr = defineCard(() => ({
             oracleText:
                 "Whenever an artifact you control is put into a graveyard from the battlefield, you may pay {1}. If you do, you gain 1 life.",
             head: {
-                kind: "left",
+                kind: "left-to-graveyard",
                 scope: "yours",
-                toZone: "graveyard",
                 filter: { types: "Artifact" },
-            }, // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
+            },
+            // Migrated resolve()→effects[] (ADR 0045): mayPay {1} (CR 117.3a)
             // then gainLife 1 gated on the $paid outcome, riding
             // `leftTrigger`'s `effects` site.
             effects: [
@@ -1546,10 +1547,9 @@ export const urzasMiter = defineCard(() => ({
             oracleText:
                 "Whenever an artifact you control is put into a graveyard from the battlefield, if it wasn't sacrificed, you may pay {3}. If you do, draw a card.",
             head: {
-                kind: "left",
+                kind: "left-to-graveyard",
                 scope: "yours",
                 filter: { types: "Artifact" },
-                toZone: ["graveyard"],
             },
             // CR 603.4 / 701.21a — only a departure that was not a sacrifice
             // (`PERMANENT_LEFT.cause`). The `left` head has no "not
