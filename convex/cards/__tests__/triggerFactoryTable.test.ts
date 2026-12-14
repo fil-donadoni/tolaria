@@ -307,6 +307,11 @@ describe("trigger factory table (ADR 0182 §3)", () => {
                 'head: { kind: "phase", phase: "UPKEEP", scope: "your" }'
             );
             expect(text).toContain(`effects: ${JSON.stringify(old.effects)}`);
+            // The factory builds its oracle text from `cardName`: the call
+            // carries none, so the descriptor is handed the built text.
+            expect(text).toContain(
+                `oracleText: ${JSON.stringify(old.oracleText)}`
+            );
         });
 
         it("refuses an `onDecline` closure as an exception argument", () => {

@@ -267,7 +267,12 @@ export function descriptorText(proven: ProvenTrigger): string {
     const authoredBody = site.props.some(
         (p) => p.name === "effects" || p.name === "resolve"
     );
-    const built = candidate.descriptor as { effects?: unknown };
+    const built = candidate.descriptor as {
+        effects?: unknown;
+        oracleText?: string;
+    };
+    if (!byName.has("oracleText") && built.oracleText !== undefined)
+        parts.push(`oracleText: ${JSON.stringify(built.oracleText)}`);
     if (!authoredBody && built.effects !== undefined)
         parts.push(`effects: ${JSON.stringify(built.effects)}`);
     return `{ ${parts.join(", ")} }`;
