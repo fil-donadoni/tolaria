@@ -15,6 +15,7 @@ import { buildBladeState } from "../blade/runner";
 import { buildVerdictPosition, candidateMoves } from "../verdicts/candidates";
 import { lowerDecision } from "../verdicts/lowering";
 import { deriveRightHalfPosition } from "../verdicts/pairDerivation";
+import { pairPositionDefect } from "../verdicts/pairDiff";
 import { describeMove } from "../../describeMove";
 import { cardNameOf } from "../../replacementOrder";
 import { buildStateFromScenario, specFromState } from "../../scenarioBuilder";
@@ -317,12 +318,23 @@ describe("choices kept on a card lower (issue #12469)", () => {
             ],
             phase: "DECLARE_BLOCKERS" as const,
         };
-        const step = (phase: "POSTCOMBAT_MAIN" | "COMBAT_DAMAGE") =>
+        const anchor = { spec, seat: "me" as const };
+        const half = (phase: "POSTCOMBAT_MAIN" | "COMBAT_DAMAGE") =>
             deriveRightHalfPosition(
-                { spec, seat: "me" },
+                anchor,
                 { kind: "step", detail: phase },
                 { kind: "step", phase, activePlayer: "me" }
-            ).spec.cards;
+            );
+        const step = (phase: "POSTCOMBAT_MAIN" | "COMBAT_DAMAGE") =>
+            half(phase).spec.cards;
+        // The pair check reads the dropped piles as the step's own doing,
+        // not as a second difference.
+        expect(
+            pairPositionDefect(anchor, half("POSTCOMBAT_MAIN"), {
+                kind: "step",
+                detail: "past combat",
+            })
+        ).toBeNull();
         const [giant, bears] = step("POSTCOMBAT_MAIN");
         expect(giant.cardChoices).toEqual({ chosenName: SORCERER });
         expect(bears.cardChoices).toBeUndefined();
