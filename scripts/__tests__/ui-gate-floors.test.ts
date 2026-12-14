@@ -362,7 +362,7 @@ describe("the verdict block is deterministic; the diagnostic block is not part o
     });
 });
 
-describe("receiptKindOf — RECEIPT / SCOPED / DIAGNOSTIC is a pure function of the surface lists (issues #2742, #3628)", () => {
+describe("receiptKindOf — RECEIPT / DIAGNOSTIC is a pure function of the surface lists (issue #2742)", () => {
     const all = ["a", "b", "c"];
 
     it("is RECEIPT when the request names every defined surface, in any order", () => {
@@ -381,43 +381,6 @@ describe("receiptKindOf — RECEIPT / SCOPED / DIAGNOSTIC is a pure function of 
 
     it("is DIAGNOSTIC, never RECEIPT, when the lane defines nothing", () => {
         expect(receiptKindOf([], []).kind).toBe("DIAGNOSTIC");
-    });
-
-    it("is SCOPED only when the request equals the diff scope; the same subset with no diff scope is DIAGNOSTIC", () => {
-        const scope = { base: "origin/base", surfaces: ["b", "a"] };
-        expect(receiptKindOf(["a", "b"], all, scope).kind).toBe("SCOPED");
-        expect(receiptKindOf(["a", "b"], all).kind).toBe("DIAGNOSTIC");
-        expect(receiptKindOf(["a"], all, scope).kind).toBe("DIAGNOSTIC");
-        expect(receiptKindOf(["a", "b", "c"], all, scope).kind).toBe("RECEIPT");
-        expect(
-            receiptKindOf([], all, { base: "origin/base", surfaces: [] }).kind
-        ).toBe("SCOPED");
-    });
-
-    it("a SCOPED banner names the base and the surfaces; an empty scope says it walked nothing", () => {
-        const scoped = evaluateRun({
-            knownSurfaceIds: ["lobby"],
-            walks: [measured("lobby")],
-            definedSurfaceIds: ["lobby", "deck-builder"],
-            viewportIds: VIEWPORTS,
-            unwalked: [],
-            diffScope: { base: "origin/base", surfaces: ["lobby"] },
-        });
-        expect(receiptKindLine(scoped)).toBe(
-            "SCOPED — diff base origin/base, 1 surface(s) in scope: lobby (1 measured, 0 declared unwalked)"
-        );
-        const empty = evaluateRun({
-            knownSurfaceIds: [],
-            walks: [],
-            definedSurfaceIds: ["lobby"],
-            viewportIds: VIEWPORTS,
-            unwalked: [],
-            diffScope: { base: "origin/base", surfaces: [] },
-        });
-        expect(verdictBlockLines(empty)).toEqual([
-            "SCOPED — diff base origin/base, 0 surface(s) in scope: nothing in this diff reaches a walked route",
-            "coverage: 0/0 surfaces measured, 0 declared unwalked",
-        ]);
     });
 });
 
