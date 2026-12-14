@@ -7740,9 +7740,9 @@ export function selectRootMove(
         return rootMoveFor(edge, rootState);
     };
     // The land drop `free-development` takes over an outcome-equal `pass`
-    // (CR 305.1: a land drop is a special action, it spends no mana and needs
-    // only the mover's own main phase and an empty stack), unless that `pass`
-    // line spends the turn's one drop on a land out of exile instead.
+    // (CR 305.1: playing a land is a special action, taken in the mover's own
+    // main phase with an empty stack), unless that `pass` line spends the
+    // turn's one drop on a land out of exile instead.
     const isLandDropOver = (e: Edge, passEdge: Edge): boolean =>
         e.move.kind === "play-land" &&
         mean(e) >= bestMean - weights.outcomeEps &&
@@ -7758,11 +7758,11 @@ export function selectRootMove(
             )
         );
     // The selector's one exit. A rule that HOLDS an action answers `pass`
-    // (hold-trick, wasted-mana-hold, standing-spend-hold, the
-    // `last-window-deferral` hold); the land drop is no part of what it holds
-    // back: playing it taps nothing, so the held action waits behind it as it
-    // did behind `pass`, and the window the hold waits for offers no land
-    // drop. Those rules run after `free-development`'s own land arm, so their
+    // (hold-trick, self-harm-removal, wasted-mana-hold, standing-spend-hold,
+    // the `last-window-deferral` hold); the land drop is no part of what it
+    // holds back: playing it taps nothing, so the held action waits behind it
+    // as it did behind `pass`, and the window the hold waits for offers no
+    // land drop. Those rules run after `free-development`'s own land arm, so their
     // `pass` yields to the same land here.
     const finish = (
         edge: Edge,
