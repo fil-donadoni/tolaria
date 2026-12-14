@@ -27,14 +27,11 @@ export const haywireMite = defineCard(() => ({
     subtypes: ["Insect"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "haywire-mite-death",
             oracleText: "When this creature dies, you gain 2 life.",
-            event: "CREATURE_DIED",
-            matches: (event, self) =>
-                event.type === "CREATURE_DIED" &&
-                event.creatureInstanceId === self.id,
+            head: { kind: "died", scope: "self" },
             effects: [{ op: "gainLife", player: "controller", amount: 2 }],
         },
     ],
@@ -56,7 +53,10 @@ export const haywireMite = defineCard(() => ({
 }));
 
 // The Mightstone and Weakstone — {5} Legendary Artifact — Powerstone, the half
-// of the Urza meld pair that carries no meld ability (CR 712.4a).
+// of the Urza meld pair that carries no meld ability (CR 712.4a). Its trigger
+// stays a factory call until its combined back face round-trips: as a Trigger
+// Descriptor the card is comparable, and the back face states the colours and
+// art the compiler's meld path does not lower (issue #12783).
 export const theMightstoneAndWeakstone = defineCard(() => ({
     id: "02aea379-b444-46a3-82f4-3038f698d4f4",
     name: "The Mightstone and Weakstone",
@@ -137,20 +137,13 @@ export const phyrexianDragonEngine = defineCard(() => ({
     toughness: 2,
     staticAbilities: ["double strike"],
     backFace: mishraLostToPhyrexiaFace,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phyrexian-dragon-engine-etb",
-            // CR 603.6a: fired by its OWN permanent entering and nothing else.
-            etbAbility: true,
             oracleText:
                 "When this creature enters from your graveyard, you may discard your hand. If you do, draw three cards.",
-            event: "PERMANENT_ENTERED",
-            matches: (event, self) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.instanceId === self.id &&
-                event.enteredFromGraveyard === true &&
-                // "your graveyard": a card entering from its OWNER's graveyard.
-                self.ownerId === self.controllerId,
+            // CR 603.6a: fired by its OWN permanent entering and nothing else.
+            head: { kind: "entered", scope: "self", fromGraveyard: "yours" },
             effects: [
                 {
                     op: "mayPay",

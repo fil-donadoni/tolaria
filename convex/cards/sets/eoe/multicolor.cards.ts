@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Pinnacle Emissary — {1}{U}{R} Artifact Creature — Robot, 3/3 (EOE, issue
 // #8652). The Drone's quoted restriction is the data form Brazen Borrower
@@ -29,13 +28,16 @@ export const pinnacleEmissary = defineCard(() => ({
         description: "Warp {U/R}",
         mana: { hybrid: [["U", "R"]] },
     },
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "pinnacle-emissary-artifact-cast-drone",
             oracleText:
                 'Whenever you cast an artifact spell, create a 1/1 colorless Drone artifact creature token with flying and "This token can block only creatures with flying."',
-            scope: "you",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { types: "Artifact" },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -51,6 +53,6 @@ export const pinnacleEmissary = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));

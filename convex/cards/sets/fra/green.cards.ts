@@ -4,9 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { enteringEffectivePower } from "../../abilities/triggers/shared";
-import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
 
 // Garruk, Curse Breaker — {3}{G}{G} Legendary Planeswalker — Garruk, loyalty 5
 // (FRA, issue #8174, Vintage Cube). "Whenever a creature you control with power
@@ -34,18 +31,20 @@ export const garrukCurseBreaker = defineCard(() => ({
     loyalty: 5,
     oracleText:
         "Whenever a creature you control with power 4 or greater enters, draw a card.\n+2: Untap up to two target lands.\n−3: Create a 4/4 green Beast creature token with trample.\n−4: Until your next turn, whenever one or more creatures attack one of your opponents, those creatures get +2/+2 and gain trample until end of turn.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "garruk-curse-breaker-big-creature",
             oracleText:
                 "Whenever a creature you control with power 4 or greater enters, draw a card.",
-            scope: "yours",
-            filter: { types: "Creature" },
-            // CR 603.2 / 613.4 — the entering creature's EFFECTIVE power.
-            condition: (event, _self, state) =>
-                (enteringEffectivePower(event, state) ?? 0) >= 4,
+            // CR 603.2 / 613.4 — the entering creature's EFFECTIVE power, as
+            // the entry event snapshotted it.
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Creature", powerAtLeast: 4 },
+            },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -126,8 +125,8 @@ export const garrukCurseBreaker = defineCard(() => ({
 // search your library for up to that many land cards, put them onto the
 // battlefield tapped, then shuffle."
 //
-// CR 702.20 vigilance (static keyword). The trigger is the shared
-// `damageTakenTrigger` gated on the damaged permanent being this one, like
+// CR 702.20 vigilance (static keyword). The trigger is a `damage-taken` head
+// scoped to the damaged permanent being this one, like
 // Screaming Nemesis (`dsk/red.cards.ts`); lethal damage still triggers it
 // (CR 603.2, the event happened). "That many" is the firing event's amount
 // (`$event.amount`, CR 120.3) used as the search's computed ceiling, and
@@ -149,15 +148,12 @@ export const hexhavenInvigorator = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["vigilance"],
-    triggeredAbilities: [
-        damageTakenTrigger({
+    triggerDescriptors: [
+        {
             id: "hexhaven-invigorator-search",
             oracleText:
                 "Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.",
-            target: {
-                kind: "permanent",
-                filter: { controllerRelation: "self" },
-            },
+            head: { kind: "damage-taken", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -179,6 +175,6 @@ export const hexhavenInvigorator = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
 }));

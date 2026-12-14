@@ -1,7 +1,7 @@
 // bro — multicolor cards (ADR 0043 colour split). The registry's
 // `import * as bro from "./sets/bro/index.cards"` re-exports this module.
 // Modern Scryfall oracle text is authoritative (ADR 0004).
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 import { urzaPlaneswalkerFace } from "./urzaPlaneswalkerFace.cards";
 import { mishraLostToPhyrexiaFace } from "./mishraLostToPhyrexiaFace.cards";
 
@@ -34,18 +34,18 @@ export const thirdPathIconoclast = defineCard(() => ({
     subtypes: ["Human", "Monk"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "third-path-iconoclast-token",
             oracleText:
                 "Whenever you cast a noncreature spell, create a 1/1 colorless Soldier artifact creature token.",
-            event: "SPELL_CAST",
             // CR 603.2: fires only when the source's controller is the caster
             // and the cast spell is NOT a creature spell (CR 601.2i).
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "SPELL_CAST" &&
-                event.casterId === self.controllerId &&
-                !event.spellTypes.includes("Creature"),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: ["Creature"] },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -147,15 +147,14 @@ export const mishraClaimedByGix = defineCard(() => ({
     power: 3,
     toughness: 5,
     backFace: mishraLostToPhyrexiaFace,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "mishra-claimed-by-gix-attack",
             oracleText:
                 "Whenever you attack, each opponent loses X life and you gain X life, where X is the number of attacking creatures. If Mishra, Claimed by Gix and a creature named Phyrexian Dragon Engine are attacking, and you both own and control them, exile them, then meld them into Mishra, Lost to Phyrexia. It enters tapped and attacking.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackingPlayerId === self.controllerId,
+            // CR 508.3d + CR 603.2c — "whenever you attack": one firing per
+            // declaration of one or more attackers.
+            head: { kind: "attacks", scope: "yours", oncePerEventBatch: true },
             effects: [
                 {
                     op: "loseLife",

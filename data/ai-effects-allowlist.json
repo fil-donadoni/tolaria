@@ -1553,13 +1553,6 @@
     },
     {
         "class": "ability",
-        "cardId": "59faa45d-868b-4bc7-934c-0e077642e129",
-        "name": "Loran of the Third Path",
-        "abilityId": "loran-etb-destroy",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "2926777a-4f6e-4965-ba83-22cf7df02602",
         "name": "Lord of the Pit",
         "abilityId": "lord-of-the-pit-upkeep",

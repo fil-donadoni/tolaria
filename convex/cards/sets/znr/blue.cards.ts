@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { additionalCostPaidCondition } from "../../abilities/triggers/shared";
 
 // Glasspool Mimic // Glasspool Shore — {2}{U} Creature — Shapeshifter Rogue,
 // 0/0 // Land (ZNR, issue #10508, modern Merfolk). "You may have this creature
@@ -86,7 +84,7 @@ export const glasspoolMimicGlasspoolShore = defineCard(() => ({
 // that Kicker: kicking for 0 is an illegal announcement, not kicking stays
 // legal (`paidKickersMinX`).
 // CR 603.4 — the intervening "if it was kicked" is the Verduran Emissary pair
-// (check-time `conditionOnSelf` + resolution-time `additionalCostPaid`).
+// (the `kicker-paid` condition + resolution-time `additionalCostPaid`).
 // The target's "mana value X or less" is `mvFilter.max: "X"`, X being the X of
 // the spell that became this permanent, fixed as the trigger is put on the
 // stack (CR 603.3d).
@@ -115,14 +113,14 @@ export const thievingSkydiver = defineCard(() => ({
             minX: 1,
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thieving-skydiver-kicked",
             oracleText:
                 "When this creature enters, if it was kicked, gain control of target artifact with mana value X or less. If that artifact is an Equipment, attach it to this creature.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 check-time gate — see Verduran Emissary.
-            conditionOnSelf: additionalCostPaidCondition("kicker"),
+            condition: { kind: "kicker-paid", kickerId: "kicker" },
             targetRequirement: {
                 type: "Artifact",
                 count: 1,
@@ -159,6 +157,6 @@ export const thievingSkydiver = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Weapons Manufacturing — {1}{R} Enchantment (EOE, issue #8646).
 // "Whenever a nontoken artifact you control enters" — `scope: "yours"` over an
@@ -23,13 +22,16 @@ export const weaponsManufacturing = defineCard(() => ({
         'Whenever a nontoken artifact you control enters, create a colorless artifact token named Munitions with "When this token leaves the battlefield, it deals 2 damage to any target."',
     manaCost: { X: 1, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "weapons-manufacturing-munitions",
             oracleText:
                 'Whenever a nontoken artifact you control enters, create a colorless artifact token named Munitions with "When this token leaves the battlefield, it deals 2 damage to any target."',
-            scope: "yours",
-            filter: { types: "Artifact", isToken: false },
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Artifact", isToken: false },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -56,6 +58,6 @@ export const weaponsManufacturing = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
 }));
