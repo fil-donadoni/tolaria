@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { EFFECT_TREASURE_TOKEN, GOLEM_TOKEN } from "../../sharedTokens";
 
 // Legion Extruder — {1}{R} Artifact (Cube FREE residue token-maker, issue
@@ -34,15 +33,15 @@ export const legionExtruder = defineCard(() => ({
     types: ["Artifact"],
     oracleText:
         "When this artifact enters, it deals 2 damage to any target.\n{2}, {T}, Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "legion-extruder-etb-damage",
             oracleText:
                 "When this artifact enters, it deals 2 damage to any target.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: { type: "any", count: 1 },
             effects: [{ op: "dealDamage", amount: 2, to: { target: 0 } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -50,7 +49,7 @@ export const legionExtruder = defineCard(() => ({
             oracleText:
                 "{2}, {T}, Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token.",
             cost: {
-                mana: { generic: 2 },
+                mana: { X: 2 },
                 tap: true,
                 // CR 109.2 — "another artifact": any artifact the activator
                 // controls EXCEPT this permanent (issue #2367).
@@ -112,16 +111,12 @@ export const generousPlunderer = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["menace"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "generous-plunderer-upkeep-treasure",
             oracleText:
                 "At the beginning of your upkeep, you may create a Treasure token. When you do, target opponent creates a tapped Treasure token.",
-            event: "PHASE_BEGIN",
-            matches: (event, self) =>
-                event.type === "PHASE_BEGIN" &&
-                event.phase === "UPKEEP" &&
-                event.activePlayerId === self.controllerId,
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -168,10 +163,7 @@ export const generousPlunderer = defineCard(() => ({
             id: "generous-plunderer-attack-damage",
             oracleText:
                 "Whenever this creature attacks, it deals damage to defending player equal to the number of artifacts they control.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks" },
             effects: [
                 {
                     op: "dealDamage",

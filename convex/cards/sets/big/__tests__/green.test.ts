@@ -161,6 +161,9 @@ describe("Vaultborn Tyrant (dies → artifact token copy w/ own triggers, CR 707
                 instanceId: "big",
                 controllerId: "p1",
                 types: ["Creature"],
+                // CR 613.4 — the effective power the entry snapshots
+                // (`emitPermanentEntered`), which the head's filter reads.
+                power: 4,
             },
         ];
         processPendingActionTriggers(state);
@@ -194,6 +197,7 @@ describe("Vaultborn Tyrant (dies → artifact token copy w/ own triggers, CR 707
                 instanceId: "small",
                 controllerId: "p1",
                 types: ["Creature"],
+                power: 2,
             },
         ];
         processPendingActionTriggers(state);

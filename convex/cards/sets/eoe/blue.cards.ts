@@ -5,7 +5,6 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Consult the Star Charts — "Kicker {1}{U}. Look at the top X cards of your
 // library, where X is the number of lands you control. Put one of those cards
@@ -109,13 +108,13 @@ export const quantumRiddler = defineCard(() => ({
     toughness: 6,
     staticAbilities: ["flying", "warp"],
     warp: { id: "warp", description: "Warp {1}{U}", mana: { X: 1, U: 1 } },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "quantum-riddler-etb-draw",
             oracleText: "When this creature enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     drawReplacement: {
         id: "quantum-riddler-draw",

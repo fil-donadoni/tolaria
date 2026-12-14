@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Haliya, Guided by Light — {2}{W} Legendary Creature — Human Soldier, 3/3
 // (EOE, issue #8652). Three clauses:
@@ -33,21 +31,23 @@ export const haliyaGuidedByLight = defineCard(() => ({
     toughness: 3,
     staticAbilities: ["warp"],
     warp: { id: "warp", description: "Warp {W}", mana: { W: 1 } },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "haliya-enters-gain-life",
             oracleText:
                 "Whenever Haliya or another creature or artifact you control enters, you gain 1 life.",
-            scope: "yours",
-            filter: { types: ["Creature", "Artifact"] },
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Creature", "Artifact"] },
+            },
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "haliya-end-step-draw",
             oracleText:
                 "At the beginning of your end step, draw a card if you've gained 3 or more life this turn.",
-            phase: "END_STEP",
-            scope: "your",
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
             effects: [
                 {
                     op: "if",
@@ -59,6 +59,6 @@ export const haliyaGuidedByLight = defineCard(() => ({
                     then: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
     ],
 }));

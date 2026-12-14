@@ -2,8 +2,7 @@
 // registry's `import * as bro from "./sets/bro/index.cards"` re-exports this module.
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 
-import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
+import { defineCard } from "../../types";
 
 // Loran of the Third Path — {2}{W} Legendary Creature 2/1 with vigilance.
 // "When Loran enters, destroy up to one target artifact or enchantment.
@@ -30,12 +29,12 @@ export const loranOfTheThirdPath = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["vigilance"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "loran-etb-destroy",
             oracleText:
                 "When Loran enters, destroy up to one target artifact or enchantment.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d — "up to one target artifact or enchantment": a real
             // target chosen when the trigger is put on the stack (not a
             // resolution-time choice), so it is subject to hexproof /
@@ -47,12 +46,10 @@ export const loranOfTheThirdPath = defineCard(() => ({
                 type: ["Artifact", "Enchantment"],
                 count: { min: 0, max: 1 },
             },
-            resolve: (ctx: SpellContext) => {
-                const target = ctx.targets[0];
-                if (!target) return; // "up to one": none chosen / CR 608.2b none legal
-                ctx.destroy({ type: "permanent", id: target.id });
-            },
-        }),
+            // "Up to one": with no target chosen, or none legal (CR 608.2b),
+            // the destroy has nothing to read and does nothing.
+            effects: [{ op: "destroy", target: { target: 0 } }],
+        },
     ],
     activatedAbilities: [
         {

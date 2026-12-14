@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Valakut Awakening // Valakut Stoneforge — {2}{R} Instant // Land (ZNR, issue
 // #8642, modern-metagame). "Put any number of cards from your hand on the
@@ -94,13 +92,12 @@ export const roilingVortex = defineCard(() => ({
         "At the beginning of each player's upkeep, this enchantment deals 1 damage to them.\nWhenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.\n{R}: Your opponents can't gain life this turn.",
     manaCost: { X: 1, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "roiling-vortex-upkeep-damage",
             oracleText:
                 "At the beginning of each player's upkeep, this enchantment deals 1 damage to them.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             effects: [
                 {
                     op: "dealDamage",
@@ -108,14 +105,13 @@ export const roilingVortex = defineCard(() => ({
                     to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-        }),
-        spellCastTrigger({
+        },
+        {
             id: "roiling-vortex-free-spell-damage",
             oracleText:
                 "Whenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.",
-            scope: "any",
-            condition: (event) => event.manaSpentToCast === 0,
-            interveningIf: (event) => event.manaSpentToCast === 0,
+            head: { kind: "spell-cast", scope: "any" },
+            condition: { kind: "no-mana-spent-to-cast" },
             effects: [
                 {
                     op: "dealDamage",
@@ -123,7 +119,7 @@ export const roilingVortex = defineCard(() => ({
                     to: { player: { ref: "$event.caster" } },
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

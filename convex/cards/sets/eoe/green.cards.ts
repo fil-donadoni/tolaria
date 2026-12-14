@@ -3,8 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../../../convex/cards/types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 
 // Ouroboroid — {2}{G}{G} Creature — Plant Wurm, 1/3 (issue #681, Cube FREE
 // +1/+1 counters). "At the beginning of combat on your turn, put X +1/+1
@@ -27,13 +25,16 @@ export const ouroboroid = defineCard(() => ({
     subtypes: ["Plant", "Wurm"],
     power: 1,
     toughness: 3,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ouroboroid-counters",
             oracleText:
                 "At the beginning of combat on your turn, put X +1/+1 counters on each creature you control, where X is this creature's power.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             effects: [
                 {
                     op: "forEach",
@@ -54,7 +55,7 @@ export const ouroboroid = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -72,8 +73,8 @@ export const ouroboroid = defineCard(() => ({
 //     resolution to accept a graveyard land while this permanent is in play).
 //     Unlimited — a scoped once-per-turn permission (Serra Paragon, issue
 //     #1239) is the same record with `oncePerTurn` set.
-//   - Landfall→mill: the shared `landfallTrigger` factory (a
-//     `PERMANENT_ENTERED` trigger gated to lands you control, CR 603.6a /
+//   - Landfall→mill: an `entered` head of scope `yours` over a Land filter
+//     (a `PERMANENT_ENTERED` trigger gated to lands you control, CR 603.6a /
 //     109.2) with a pure DSL `mill` Op on the controller — no target, no
 //     choice, so no `resolve` escape hatch is needed.
 export const icetillExplorer = defineCard(() => ({
@@ -89,13 +90,18 @@ export const icetillExplorer = defineCard(() => ({
     toughness: 4,
     extraLandDrops: 1,
     graveyardPlayPermission: { actions: ["play-land"] },
-    triggeredAbilities: [
-        landfallTrigger({
+    triggerDescriptors: [
+        {
             id: "icetill-explorer-landfall",
             oracleText:
                 "Landfall — Whenever a land you control enters, mill a card.",
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+            },
             effects: [{ op: "mill", player: "controller", count: 1 }],
-        }),
+        },
     ],
 }));
 

@@ -6,7 +6,6 @@
 import { defineCard } from "../../types";
 import type { PermanentView } from "../../types";
 import { empowerJaceOps } from "../../abilities/empowerJace";
-import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 
 // Avatar of Burgeoning Echoes — {G}{U} Creature — Avatar 2/3 (FRA, issue #7225,
 // Vintage Cube). "Landfall — Whenever a land you control enters, empower Jace
@@ -14,7 +13,7 @@ import { landfallTrigger } from "../../abilities/triggers/landfallTrigger";
 // creature for each land you control.'"
 //
 // Authored DSL-first (ADR 0045) out of shipped pieces, no new Op:
-//   - the landfall half is the shared `landfallTrigger` factory splicing
+//   - the landfall half is an `entered` head (`yours`, a Land filter) splicing
 //     `empowerJaceOps(2)` (CR 701.71a, `abilities/empowerJace.ts`);
 //   - the second line is an `activated-grant` static whose template carries
 //     `cost.loyalty` (issue #7199): CR 613.1f layer 6 puts a loyalty ability on
@@ -34,13 +33,18 @@ export const avatarOfBurgeoningEchoes = defineCard(() => ({
     subtypes: ["Avatar"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
-        landfallTrigger({
+    triggerDescriptors: [
+        {
             id: "avatar-of-burgeoning-echoes-landfall",
             oracleText:
                 "Landfall — Whenever a land you control enters, empower Jace 2.",
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Land" },
+            },
             effects: empowerJaceOps(2),
-        }),
+        },
     ],
     staticEffects: [
         {
