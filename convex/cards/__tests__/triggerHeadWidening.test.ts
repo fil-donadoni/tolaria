@@ -1035,6 +1035,20 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
                 condition: { kind: "you-are-monarch" },
             },
         ],
+        [
+            "a target on a spell-kicked head (CR 603.3d)",
+            {
+                head: { kind: "spell-kicked", scope: "any" },
+                targetRequirement: TARGET_CREATURE,
+            },
+        ],
+        [
+            "a condition on a spell-kicked head (CR 603.4)",
+            {
+                head: { kind: "spell-kicked", scope: "any" },
+                condition: { kind: "you-are-monarch" },
+            },
+        ],
         ["a state head with no state (CR 603.8)", { head: { kind: "state" } }],
         [
             "a recipient filter on a non-permanent recipient",

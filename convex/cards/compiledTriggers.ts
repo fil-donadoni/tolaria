@@ -2228,6 +2228,7 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
         case "card-left-graveyard":
         case "counter-added":
         case "state":
+        case "spell-kicked":
             return true;
         default:
             return false;
@@ -2235,7 +2236,11 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
 }
 
 function isUnconditionedHead(kind: TriggerHead["kind"]): boolean {
-    return kind === "cards-put-into-library" || kind === "card-left-graveyard";
+    return (
+        kind === "cards-put-into-library" ||
+        kind === "card-left-graveyard" ||
+        kind === "spell-kicked"
+    );
 }
 
 function refuseUnplacedFields(descriptor: TriggerDescriptor): void {
