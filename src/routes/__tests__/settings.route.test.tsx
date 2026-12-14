@@ -52,4 +52,16 @@ describe("SettingsRoute", () => {
             getByRole("heading", { name: "Card preview default" })
         ).toBeTruthy();
     });
+
+    // The nightly UI walk promises /settings by these two radiogroups
+    // (`scripts/ui-gate/surfaces.ts`, id `settings`): the shared `RadioGroup`
+    // renders `role="radiogroup"` named by its sr-only legend, never a
+    // `<fieldset>` `group` (issue #12667).
+    it("names each option group as a radiogroup the UI walk can find", () => {
+        const { getByRole } = render(<SettingsRoute />);
+        expect(getByRole("radiogroup", { name: "Density" })).toBeTruthy();
+        expect(
+            getByRole("radiogroup", { name: "Card preview default" })
+        ).toBeTruthy();
+    });
 });
