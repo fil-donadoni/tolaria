@@ -31,6 +31,8 @@ import {
     scenarioZoneChangeValidator,
     scenarioCardChoicesValidator,
     scenarioExileHeldValidator,
+    scenarioDelayedTriggerValidator,
+    scenarioDamageTriggeredLifegainValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
@@ -16379,6 +16381,19 @@ export const debugSetupScenario = mutation({
         /** CR 610.3 / 603.7a (issue #12466) — the exile-and-return records
          *  in force; see `scenarioExileHeldValidator`. */
         exileHeld: v.optional(v.array(scenarioExileHeldValidator)),
+        /** CR 603.7a (issue #12470) — the delayed triggered abilities
+         *  waiting for their event; see `scenarioDelayedTriggerValidator`. */
+        delayedTriggers: v.optional(v.array(scenarioDelayedTriggerValidator)),
+        /** CR 603.7 / 514.2 — the seats holding a turn-scoped trigger grant
+         *  this turn. */
+        turnScopedTriggerGrants: v.optional(
+            v.array(v.union(v.literal("me"), v.literal("opp")))
+        ),
+        /** CR 603.7 / 514.2 — the turn-scoped lifegain watches in force; see
+         *  `scenarioDamageTriggeredLifegainValidator`. */
+        damageTriggeredLifegain: v.optional(
+            v.array(scenarioDamageTriggeredLifegainValidator)
+        ),
         /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry
          *  entries a RESOLVED spell or ability left behind (a "+3/+3 until end
          *  of turn", a "gains flying until end of turn"): the one provenance
