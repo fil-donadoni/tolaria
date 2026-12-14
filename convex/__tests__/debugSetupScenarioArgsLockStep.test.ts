@@ -195,6 +195,39 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     returnTapped: true,
                 },
             ],
+            delayedTriggers: [
+                {
+                    id: "delayed-3",
+                    card: "Plains",
+                    triggerId: "inline",
+                    controller: "me",
+                    timing: "next-end-step",
+                    payload: {
+                        it: {
+                            kind: "object",
+                            ref: {
+                                zone: "battlefield",
+                                name: "Plains",
+                                seat: "me",
+                            },
+                        },
+                        who: { kind: "player", seat: "opp" },
+                    },
+                    effects: [{ op: "draw", player: "controller", count: 1 }],
+                    oracleText:
+                        "At the beginning of the next end step, draw a card.",
+                    targetPlayer: "opp",
+                    blockerColors: ["R"],
+                },
+            ],
+            turnScopedTriggerGrants: ["me"],
+            damageTriggeredLifegain: [
+                {
+                    watch: { zone: "battlefield", name: "Plains", seat: "me" },
+                    controller: "opp",
+                    duration: { phase: "end-of-turn", player: "me" },
+                },
+            ],
             continuousEffects: [
                 {
                     layer: 7,
