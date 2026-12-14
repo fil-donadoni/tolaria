@@ -432,7 +432,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | Workflow                                                                                                               | Trigger                                                                                   | Runner                                                              | What it proves                                                                                                             |
 | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [`gate`](#gate)                                                                                                        | `pull_request` (opened, synchronize, reopened) — PR heads and Mergify's batch drafts      | GitHub-hosted `ubuntu-24.04`                                        | the Batch Gate: types, reached tests, Bot (when owed), engine smoke; the browser smoke on a draft. The one required check  |
-| [`scheduled-health`](#scheduled-health)                                                                                | every 3 h at `:20`, dispatch                                                              | GitHub-hosted `ubuntu-24.04`, 4 shards                              | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                       |
+| [`scheduled-health`](#scheduled-health)                                                                                | every 3 h at `:20`, dispatch                                                              | GitHub-hosted `ubuntu-24.04`, 4 suite + 6 blade jobs                | the full suite on the base tip after a refit; files issues, uploads the red-test list the gate reads                       |
 | [`ui-nightly`](#ui-nightly)                                                                                            | daily 01:30 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`                                        | `check:ui --all` on the base tip; files issues per surface family, uploads the visual diff                                 |
 | [`post-merge`](#post-merge)                                                                                            | push to the base branch, hourly, dispatch                                                 | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                       |
 | [`pr-refresh`](#pr-refresh)                                                                                            | push to the base branch; every 30 min                                                     | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                  |
@@ -496,11 +496,23 @@ queue, `queue:plan` or the dispatcher.
 | `tip`    | on a schedule, skips the run when the last `red-tests` artifact was built on this very sha (the base did not move); a dispatch always runs                                                                                                                             |
 | `refit`  | refits the Bot's coefficients from the Verdict pack and re-records the pins, so a stale fit is never reported as a red test                                                                                                                                            |
 | `guards` | `bun run health:guards`: the guards that are not vitest (`HEALTH_GUARD_STEPS`: ratchets, censuses, `cr:lint`, `check:ts` over the app and convex test files), each run whatever the one before said, each a section of the health log                                  |
-| `suite`  | the full vitest suite in four shards, each file retried once (`--retry=1`), each shard's output written as a section of the health log                                                                                                                                 |
+| `suite` | the app and Bot suites (`test:app`, `test:bot`) in four vitest shards, each file retried once (`--retry=1`), each shard's output written as a section of the health log |
+| `blade` | the blade `must` tier in six jobs; each runs the spec files `scripts/ci/health-blade-files.ts` names for its matrix index, two of the twelve heavy `blade.shard-N.spec.ts` each, one `test:blade` section of the health log per job |
 | `report` | `bun run health:report`: groups the failures by family, opens one issue per family (`health-red`, `ready-for-agent`, P0, with the commits since the last green run), comments `still red` on one that persists, closes one that went green; uploads `red-tests` (30 d) |
 
 `red-tests.json` is `{ sha, at, red[], redSteps[], known, lastGreen }`: the
-list [`gate`](#gate) forgives. The guards outside vitest run in the `guards`
+list [`gate`](#gate) forgives.
+
+The blade tier is split by name, not by vitest's `--shard` (issue #12635):
+`--shard` splits by file, blind to cost, and put the four heavy blade files on
+two of four runners. Every blade spec file runs in exactly one `blade` job
+(`scripts/lib/health-blade-split.ts`, `health-blade-split.test.ts`), and the
+structure guard's rule `health-blade-split` keeps the job matrix equal to
+`HEALTH_BLADE_JOBS`. The measured times of the old split and the projection of
+the new one: `docs/research/pipeline-reset-assumptions.md` § 4, Scheduled
+Health's first run (`5045a7a51`, 2026-12-14).
+
+The guards outside vitest run in the `guards`
 job (issue #12436); a drifted ratchet is a failed step family, so it opens a
 `health-red` issue and never fails a PR. The Bot's long scheduled work is
 issue #12439.

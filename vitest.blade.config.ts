@@ -41,8 +41,9 @@ const alias = {
     "@convex": path.resolve(__dirname, "convex"),
 };
 
-// Worker cap (issue #4482): the must tier is sharded over four spec files
-// (`__tests__/blade.shard-N.spec.ts`), so the pool size decides the wall.
+// Worker cap (issue #4482): the must tier is sharded over `BLADE_SHARDS` spec
+// files (`__tests__/blade.shard-N.spec.ts`, twelve since issue #12635), so the
+// pool size decides the wall.
 // Same knob and default as `vitest.config.ts`: the heavy tier (`bun run test`,
 // `test:app`, `test:bot`) exports `min(ncpu - 1, 4)` through `scripts/gate.ts`;
 // a bare `bun run test:blade` stays at 2 so concurrent light jobs fit ncpu.
