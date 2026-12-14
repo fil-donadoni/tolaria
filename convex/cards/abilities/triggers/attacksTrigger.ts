@@ -83,6 +83,18 @@ export interface AttacksTriggerArgs {
      *  of `scope`, against the attacker as the trigger state view shows it.
      *  No state view, or an attacker not on the battlefield, fails closed. */
     filter?: PermanentFilter;
+    /** CR 508.3a — "whenever [a creature] attacks A PLAYER": the attacker is
+     *  declared attacking a player, not a planeswalker or a battle (no
+     *  `combat.attackTargets` entry). Tested per declared attacker beside
+     *  `filter`. No state view to read fails closed. */
+    attacking?: "player";
+    /** CR 508.1 — a count of the declaration: at least N declared attackers
+     *  pass `filter` and `attacking` ("two or more creatures you control
+     *  attack", "equipped creature and at least one other creature attack").
+     *  The count is the declaration's, never the scope's: every attacker has
+     *  one controller (CR 508.1a), so a "you control" scope counts the same
+     *  creatures, and a one-creature subject counts itself and the others. */
+    attackersAtLeast?: number;
     /** CR 508.3a — fire once per MATCHING DECLARED ATTACKER instead of once
      *  per declaration, each firing carrying a synthetic single-attacker
      *  event so the body can name its own creature as
@@ -168,6 +180,17 @@ function attackerPassesFilter(
     });
 }
 
+/** CR 508.3a — the declared attacker attacks a player: the combat's
+ *  `attackTargets` names no planeswalker or battle for it (no entry is the
+ *  defending player). No state view at all → not known to attack anything. */
+function attacksAPlayer(
+    attackerId: string,
+    state: TriggerStateView | undefined
+): boolean {
+    if (state === undefined) return false;
+    return state.combat?.attackTargets?.[attackerId] === undefined;
+}
+
 /** Builds a `TriggeredAbility` listening for `ATTACKERS_DECLARED`
  *  (CR 508.1m). The factory handles event narrowing, per-attacker scope
  *  gating and CR 603.4 wiring so card authors write only the body. */
@@ -183,6 +206,17 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
     }
     const userResolve = args.resolve;
     const filter = args.filter;
+    const attacking = args.attacking;
+    const atLeast = args.attackersAtLeast;
+    /** CR 508.3a — the attacker's own tests beside its scope. */
+    const characteristicsPass = (
+        attackerId: string,
+        self: PermanentView,
+        state: TriggerStateView | undefined
+    ): boolean =>
+        (filter === undefined ||
+            attackerPassesFilter(attackerId, filter, self, state)) &&
+        (attacking === undefined || attacksAPlayer(attackerId, state));
     const matched = (
         event: AttackersDeclaredEvent,
         self: PermanentView,
@@ -200,10 +234,17 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
                         controllerId: event.attackingPlayerId,
                     },
                     self
-                ) &&
-                (filter === undefined ||
-                    attackerPassesFilter(attackerId, filter, self, state))
+                ) && characteristicsPass(attackerId, self, state)
         );
+    /** CR 508.1 — the declaration counts at least `atLeast` attackers. */
+    const countPasses = (
+        event: AttackersDeclaredEvent,
+        self: PermanentView,
+        state: TriggerStateView | undefined
+    ): boolean =>
+        atLeast === undefined ||
+        event.attackerIds.filter((id) => characteristicsPass(id, self, state))
+            .length >= atLeast;
 
     const ability: TriggeredAbility = {
         id: args.id,
@@ -219,6 +260,7 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
         matches: (event: GameEvent, self, state) => {
             if (event.type !== "ATTACKERS_DECLARED") return false;
             if (matched(event, self, state).length === 0) return false;
+            if (!countPasses(event, self, state)) return false;
             if (args.condition && !args.condition(event, self, state)) {
                 return false;
             }

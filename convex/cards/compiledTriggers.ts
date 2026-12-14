@@ -507,6 +507,11 @@ export interface BlockHeadFields {
      *  "becomes blocked BY A CREATURE"): one firing per creature on the other
      *  side of the block, not one per subject creature. */
     readonly perPair?: true;
+    /** CR 509.3b / 509.3d — the object's characteristics ("becomes blocked by
+     *  a GREEN creature", "blocks a WHITE creature"): the creature on the
+     *  other side of the pair, read off the pair event's snapshot. Per pair
+     *  only — the object exists on no other block event. */
+    readonly objectFilter?: PermanentFilter;
     /** CR 603.2c — "by ONE OR MORE creatures" / "one or more creatures you
      *  control block": the confirmations one declaration emits fire the
      *  ability once (`blockTrigger`'s `oncePerEventBatch`). */
@@ -724,6 +729,19 @@ export type TriggerHead =
            *  counter on it attacks": the attacker the firing names has at
            *  least one counter of this kind as it is declared. Scoped only. */
           readonly withCounter?: string;
+          /** CR 508.3a — "whenever [a creature] attacks A PLAYER": the
+           *  attacker is declared attacking a player, not a planeswalker or a
+           *  battle. Tested per declared attacker, beside `filter`. */
+          readonly attacking?: "player";
+          /** CR 508.1 — a count of the declaration, the twin of `alone`:
+           *  at least N of the declared attackers pass `filter` and
+           *  `attacking` ("two or more creatures you control attack a
+           *  player", "equipped creature and at least one other creature
+           *  attack"). Every declared attacker has one controller
+           *  (CR 508.1a), so a "you control" scope counts the same creatures;
+           *  a one-creature subject counts itself and the others. The
+           *  declaration is the firing: no per-attacker fan-out. */
+          readonly attackersAtLeast?: number;
           /** CR 508.3a + CR 603.2 — "attacks WHILE YOU CONTROL a token": the
            *  ability's controller controls a permanent matching this filter
            *  as the attack is declared. A trigger condition, read when the
@@ -801,8 +819,10 @@ export type TriggerHead =
      * is CR 510.2's combat damage only.
      */
     | DamageTakenHead
-    /** CR 509.1h — "whenever this creature attacks and isn't blocked". */
-    | { readonly kind: "attacks-unblocked" }
+    /** CR 509.1h / 508.3f — "whenever [this / enchanted / a creature you
+     *  control] attacks and isn't blocked". `scope` absent is the source
+     *  itself; it names the attacker relative to the source (CR 109.2). */
+    | { readonly kind: "attacks-unblocked"; readonly scope?: PermanentScope }
     /**
      * CR 509.3c / 509.3d — "whenever <subject> becomes blocked [by a
      * creature]" (`blockTrigger`, the attacker's side).
@@ -2025,8 +2045,15 @@ function resolveTriggerHead(
                 ...(head.scope !== undefined &&
                 head.scope !== "self" &&
                 head.oncePerEventBatch !== true &&
-                head.alone !== true
+                head.alone !== true &&
+                head.attackersAtLeast === undefined
                     ? { perAttacker: true as const }
+                    : {}),
+                ...(head.attacking !== undefined
+                    ? { attacking: head.attacking }
+                    : {}),
+                ...(head.attackersAtLeast !== undefined
+                    ? { attackersAtLeast: head.attackersAtLeast }
                     : {}),
                 ...(descriptor.maxTriggersPerTurn !== undefined
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
@@ -2092,7 +2119,10 @@ function resolveTriggerHead(
                 ...(head.combat === true ? { isCombat: true } : {}),
             });
         case "attacks-unblocked":
-            return attackerUnblockedTrigger(common);
+            return attackerUnblockedTrigger({
+                ...common,
+                ...(head.scope !== undefined ? { scope: head.scope } : {}),
+            });
         case "becomes-blocked":
             return blockTrigger({
                 ...common,
@@ -2519,6 +2549,7 @@ function blockHeadArgs(
     scope?: PermanentScope;
     filter?: PermanentFilter;
     perPair?: true;
+    objectFilter?: PermanentFilter;
     oncePerEventBatch?: true;
 } {
     return {
@@ -2526,6 +2557,9 @@ function blockHeadArgs(
         ...(head.scope !== undefined ? { scope: head.scope } : {}),
         ...(head.filter !== undefined ? { filter: head.filter } : {}),
         ...(head.perPair === true ? { perPair: true as const } : {}),
+        ...(head.objectFilter !== undefined
+            ? { objectFilter: head.objectFilter }
+            : {}),
         ...(head.oncePerEventBatch === true
             ? { oncePerEventBatch: true as const }
             : {}),
