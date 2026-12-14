@@ -430,6 +430,10 @@ export interface BlockHeadFields {
      *  "becomes blocked BY A CREATURE"): one firing per creature on the other
      *  side of the block, not one per subject creature. */
     readonly perPair?: true;
+    /** CR 603.2c — "by ONE OR MORE creatures" / "one or more creatures you
+     *  control block": the confirmations one declaration emits fire the
+     *  ability once (`blockTrigger`'s `oncePerEventBatch`). */
+    readonly oncePerEventBatch?: true;
 }
 
 /** The trigger heads the compiler can emit (CR 603.2 / 603.6a). Closed. */
@@ -728,6 +732,10 @@ export type TriggerHead =
           readonly kind: "became-target";
           readonly scope?: "host" | "yours";
           readonly by?: "you" | "opponent";
+          /** CR 603.2c — "one or more creatures you control become the
+           *  target": the targets one spell or ability announces fire the
+           *  ability once (`becameTargetTrigger`'s `oncePerEventBatch`). */
+          readonly oncePerEventBatch?: true;
       }
     /** CR 702.29c — "when you cycle this card". */
     | { readonly kind: "cycled" }
@@ -1953,6 +1961,9 @@ function resolveTriggerHead(
                 ...common,
                 ...(head.scope !== undefined ? { scope: head.scope } : {}),
                 ...(head.by !== undefined ? { by: head.by } : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
                 ...(descriptor.maxTriggersPerTurn !== undefined
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
                     : {}),
@@ -2245,12 +2256,16 @@ function blockHeadArgs(
     scope?: PermanentScope;
     filter?: PermanentFilter;
     perPair?: true;
+    oncePerEventBatch?: true;
 } {
     return {
         side,
         ...(head.scope !== undefined ? { scope: head.scope } : {}),
         ...(head.filter !== undefined ? { filter: head.filter } : {}),
         ...(head.perPair === true ? { perPair: true as const } : {}),
+        ...(head.oncePerEventBatch === true
+            ? { oncePerEventBatch: true as const }
+            : {}),
     };
 }
 

@@ -268,6 +268,30 @@ const counterAdded = (
 
 const STATE_CHECK: GameEvent = { type: "STATE_CHECK" };
 
+/** One BLOCKERS_CONFIRMED per blocking creature (CR 509.3d: "once for each
+ *  creature that blocks"): `blockerId` blocks the source. */
+const blockedBy = (blockerId: string): GameEvent => ({
+    type: "BLOCKERS_CONFIRMED",
+    attackerId: SOURCE,
+    attackerControllerId: "p1",
+    attackerTypes: ["Creature"],
+    attackerSubtypes: [],
+    blockerId,
+    blockerControllerId: "p2",
+    blockerTypes: ["Creature"],
+    blockerSubtypes: [],
+});
+
+/** CR 115.1 — one BECAME_TARGET per target, by an opponent's spell. */
+const targetedByOpponent = (id: string): GameEvent => ({
+    type: "BECAME_TARGET",
+    sourceKind: "spell",
+    target: { type: "permanent", id },
+    targetControllerId: "p1",
+    sourceControllerId: "p2",
+    sourceInstanceId: "opp-spell",
+});
+
 const entered = (id: string): GameEvent => ({
     type: "PERMANENT_ENTERED",
     instanceId: id,
@@ -470,6 +494,39 @@ const CASES: readonly Case[] = [
         name: "died: without the batch flag each death fires (CR 603.2c)",
         head: { kind: "died", scope: "opponents" },
         answers: [[[died("a"), died("b")], 2]],
+    },
+    {
+        name: "blocks-or-becomes-blocked: by one or more creatures is one firing per batch (CR 603.2c)",
+        head: {
+            kind: "blocks-or-becomes-blocked",
+            perPair: true,
+            oncePerEventBatch: true,
+        },
+        answers: [[[blockedBy("b1"), blockedBy("b2")], 1]],
+    },
+    {
+        name: "blocks-or-becomes-blocked: without the batch flag each pair fires (CR 509.3d)",
+        head: { kind: "blocks-or-becomes-blocked", perPair: true },
+        answers: [[[blockedBy("b1"), blockedBy("b2")], 2]],
+    },
+    {
+        name: "became-target: one or more of yours targeted is one firing per batch (CR 603.2c)",
+        head: {
+            kind: "became-target",
+            scope: "yours",
+            by: "opponent",
+            oncePerEventBatch: true,
+        },
+        answers: [
+            [[targetedByOpponent(SOURCE), targetedByOpponent("my-bear")], 1],
+        ],
+    },
+    {
+        name: "became-target: without the batch flag each target fires (CR 603.2)",
+        head: { kind: "became-target", scope: "yours", by: "opponent" },
+        answers: [
+            [[targetedByOpponent(SOURCE), targetedByOpponent("my-bear")], 2],
+        ],
     },
     {
         name: "spell-cast: a copy fires it too (CR 707.10)",
