@@ -13,13 +13,6 @@ import {
     AURA_AFFECTS_HOST,
     EFFECT_AFFECTS_SELF,
 } from "../../types";
-import { creatureCardsAboveInGraveyard } from "../../graveyardOrder";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { makeLace } from "./white.cards";
 import { announceResolveTimeCastTargets } from "../../../gre/effects/resolveTimeCastTargets";
 
@@ -69,27 +62,27 @@ export const animateDead = defineCard(() => ({
             toughness: 0,
         },
     ],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "anim-dead-ltb",
             oracleText:
                 "When Animate Dead leaves the battlefield, that creature's controller sacrifices it.",
-            scope: "self",
-            // NOT DSL-migratable (ADR 0045): needs `leaving.attachedToBeforeLeave`
-            // (CR 603.10 last-known info), a `leftTrigger`-only payload the
-            // Effect Script interpreter cannot read — the factory's own doc
-            // notes `resolve` is the escape hatch specifically for this case.
+            head: { kind: "left", scope: "self" },
+            // protocol card: needs the departure's `attachedToBeforeLeave`
+            // (CR 603.10a last-known information), which no `$event` field
+            // row names, so an Effect Script cannot reach the host.
             // Blocked on: an `attachedToBeforeLeave` object-ref selector.
             // AI shadow (issue #4143, never executed): the host's sacrifice
             // when the Aura departs — a cost the permanent's controller pays
             // (a non-announced ref prices as `self-cost`).
             aiEffects: [{ op: "sacrifice", target: { ref: "$source" } }],
-            resolve: (ctx, _event, leaving) => {
-                const hostId = leaving.attachedToBeforeLeave;
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                const hostId = event.attachedToBeforeLeave;
                 if (!hostId) return;
                 ctx.sacrifice(hostId);
             },
-        }),
+        },
     ],
 }));
 
@@ -447,23 +440,26 @@ export const hypnoticSpecter = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "hypnotic-specter-discard",
             oracleText:
                 "Whenever Hypnotic Specter deals damage to an opponent, that player discards a card at random.",
-            source: "self",
-            target: { kind: "player", player: { relation: "opponent" } },
-            // AI shadow (issue #4142, never executed): the damaged opponent
-            // discards one card at random.
-            aiEffects: [
-                { op: "discardAtRandom", player: "opponent", count: 1 },
-            ],
-            resolve: (ctx, _event, damage) => {
-                if (damage.target.type !== "player") return;
-                ctx.discardAtRandom(damage.target.id, 1);
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "opponent",
             },
-        }),
+            // "That player" is the damaged player the firing event names
+            // (`$event.damagedPlayer`, CR 120.3).
+            effects: [
+                {
+                    op: "discardAtRandom",
+                    player: { ref: "$event.damagedPlayer" },
+                    count: 1,
+                },
+            ],
+        },
     ],
 }));
 
@@ -502,12 +498,12 @@ export const lich = defineCard(() => ({
     // superseded by errata).
     manaCost: { B: 4 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "lich-etb",
             oracleText:
                 "As this enchantment enters, you lose life equal to your life total.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // NOT DSL-migratable (ADR 0045): the loseLife amount is "your
             // current life total", a runtime read (`getLife`) the EffectValue
             // grammar (literal | ref | count | X | counters | manaValue |
@@ -517,12 +513,16 @@ export const lich = defineCard(() => ({
                 const life = ctx.getLife(ctx.controller);
                 if (life > 0) ctx.loseLife(ctx.controller, life);
             },
-        }),
-        damageTakenTrigger({
+        },
+        {
             id: "lich-damage",
             oracleText:
                 "Whenever you're dealt damage, sacrifice that many nontoken permanents. If you can't, you lose the game.",
-            target: { kind: "player", player: { relation: "controller" } },
+            head: {
+                kind: "damage-taken",
+                scope: "player",
+                player: { relation: "controller" },
+            },
             // NOT DSL-migratable (ADR 0045): the sacrifice count is the
             // triggering damage's `amount`, a runtime event field with no
             // EffectValue form; the "if you can't, lose the game" fallback
@@ -530,8 +530,9 @@ export const lich = defineCard(() => ({
             // branching (candidates < / == / > amount) has no matching
             // predicate shape either.
             // Blocked on: an event-amount EffectValue + a `loseGame` Op.
-            resolve: (ctx, _event, damage) => {
-                const amount = damage.amount;
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                const amount = event.amount;
                 if (amount <= 0) return;
                 // CR 701.21 — controller picks. Filter to nontoken permanents
                 // other than Lich itself (avoids self-sacrifice forcing the
@@ -573,20 +574,20 @@ export const lich = defineCard(() => ({
                 if (sacPicks === undefined) return;
                 for (const id of sacPicks) ctx.sacrifice(id);
             },
-        }),
-        leftTrigger({
+        },
+        {
             id: "lich-ltb",
             oracleText:
                 "When this enchantment is put into a graveyard from the battlefield, you lose the game.",
-            scope: "self",
-            toZone: "graveyard",
+            head: { kind: "left", scope: "self", toZone: ["graveyard"] },
             // NOT DSL-migratable (ADR 0045): no `loseGame` Op is registered
             // in EFFECT_OP_REGISTRY (only `winGame` is).
             // Blocked on: a `loseGame` Op.
-            resolve: (ctx, _event, leaving) => {
-                ctx.loseGame(leaving.controllerId);
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                ctx.loseGame(event.controllerId);
             },
-        }),
+        },
     ],
     replacementEffects: [
         {
@@ -636,13 +637,12 @@ export const lordOfThePit = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["flying", "trample"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "lord-of-the-pit-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice a creature other than Lord of the Pit. If you can't, Lord of the Pit deals 7 damage to you.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): "sacrifice a creature OTHER
             // THAN Lord of the Pit" needs a self-exclusion filter on the
             // `choice` Op's battlefield candidates; `EffectCardFilter` (the
@@ -676,7 +676,7 @@ export const lordOfThePit = defineCard(() => ({
                 if (pick === undefined) return;
                 ctx.sacrifice(pick[0]);
             },
-        }),
+        },
     ],
 }));
 
@@ -698,11 +698,11 @@ export const mindTwist = defineCard(() => ({
 
 // Nether Shadow — "Haste. At the beginning of your upkeep, if this card is in
 // your graveyard with three or more creature cards above it, you may put this
-// card onto the battlefield." (CR 603.6e graveyard-zone trigger, 603.4
-// intervening-if, 603.10.) The trigger opts into `collectTriggers`' graveyard
-// scan via `zone: "graveyard"`; the intervening-if counts creature cards
-// stacked above Nether Shadow in its owner's graveyard via the shared
-// `creatureCardsAboveInGraveyard` helper (index 0 = bottom, last = top).
+// card onto the battlefield." (CR 113.6b graveyard-zone trigger, 603.4
+// intervening-if.) The trigger opts into `collectTriggers`' graveyard scan via
+// `zone: "graveyard"`; the `graveyard-creature-cards-above` condition counts
+// creature cards stacked above Nether Shadow in its owner's graveyard (CR
+// 404.2 — index 0 = bottom, last = top).
 export const netherShadow = defineCard(() => ({
     id: "f13ad58a-6f9b-420a-bac1-40929f5e616a",
     rarity: "rare",
@@ -715,16 +715,18 @@ export const netherShadow = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "nether-shadow-reanimate",
             oracleText:
                 "At the beginning of your upkeep, if this card is in your graveyard with three or more creature cards above it, you may put this card onto the battlefield.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 113.6b — "if this card is in your graveyard" is the zone the
+            // ability functions from; the creature cards above it are the
+            // CR 603.4 intervening-if, checked as the step begins and again
+            // as the ability resolves.
             zone: "graveyard",
-            interveningIf: (_event, self, state) =>
-                creatureCardsAboveInGraveyard(state, self) >= 3,
+            condition: { kind: "graveyard-creature-cards-above", atLeast: 3 },
             // NOT DSL-migratable (ADR 0045): "put this card onto the
             // battlefield" reanimates the trigger's OWN source while it sits
             // in the graveyard (`zone: "graveyard"` trigger). The generic
@@ -749,7 +751,7 @@ export const netherShadow = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -911,19 +913,22 @@ export const paralyze = defineCard(() => ({
     // host effect (CR 603) — tap the announced creature target (slot 0), the
     // future host, before `finalizeSpellResolution` attaches the aura.
     effects: [{ op: "tapUntap", action: "tap", target: { target: 0 } }],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "paralyze-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, that player may pay {4}. If the player does, untap the creature.",
-            phase: "UPKEEP",
-            scope: "host-controller",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             // NOT DSL-migratable (ADR 0045): untaps the enchanted host
             // (`getAttachedTo` — an attached-object target with no selector
-            // member) on a `host-controller`-scoped trigger (scoped player ≠
-            // controller, so `effects` is disallowed on the phaseTrigger).
-            // Blocked on: attached-object selector + non-"your" trigger effects.
-            resolve: (ctx, _event, hostController) => {
+            // member), and "that player" pays — the host's controller, not
+            // the ability's.
+            // Blocked on: attached-object selector + a scoped-player payer.
+            resolve: (ctx, event) => {
+                // CR 303.4b — "that player" is the host's controller, whose
+                // upkeep this is.
+                if (event.type !== "PHASE_BEGIN") return;
+                const hostController = event.activePlayerId;
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
                 if (!hostId) return;
                 const accept = ctx.requestMayPay({
@@ -937,7 +942,7 @@ export const paralyze = defineCard(() => ({
                     ctx.untap({ type: "permanent", id: hostId });
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -959,30 +964,25 @@ export const pestilence = defineCard(() => ({
         "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.\n{B}: This enchantment deals 1 damage to each creature and each player.",
     manaCost: { X: 2, B: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "pestilence-end-step-sac",
             oracleText:
                 "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.",
-            phase: "END_STEP",
-            scope: "each",
-            // CR 603.4 intervening-if — the "if no creatures are on the
-            // battlefield" condition is re-checked at trigger time (mirrored
-            // into matches by the factory) and again immediately before
-            // resolve. A creature entering between trigger and resolve fizzles
-            // the sacrifice.
-            interveningIf: (_event, _self, state) =>
-                state
-                    ? !state.players.some((p) =>
-                          p.battlefield.some((c) =>
-                              c.types.includes("Creature")
-                          )
-                      )
-                    : true,
-            // Migrated resolve()→effects[] (ADR 0045): self-sacrifice via the
-            // implicit $source (CR 701.21).
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
+            // CR 603.4 intervening-if — "if no creatures are on the
+            // battlefield" (each player controls none) is checked as the
+            // step begins and again immediately before resolve. A creature
+            // entering between trigger and resolve fizzles the sacrifice.
+            condition: {
+                kind: "controls",
+                player: "each-player",
+                filter: { types: ["Creature"] },
+                atMost: 0,
+            },
+            // Self-sacrifice via the implicit $source (CR 701.21).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1123,13 +1123,12 @@ export const scavengingGhoul = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "scavenging-ghoul-corpse",
             oracleText:
                 "At the beginning of each end step, put a corpse counter on this creature for each creature that died this turn.",
-            phase: "END_STEP",
-            scope: "each",
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // NOT DSL-migratable (ADR 0045): planned-migratable, blocked on a
             // value construct. The counter count is "for each creature that
             // died this turn" (`getDeathsThisTurn`), a running game tally the
@@ -1145,7 +1144,7 @@ export const scavengingGhoul = defineCard(() => ({
                     n
                 );
             },
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1176,20 +1175,19 @@ export const sengirVampire = defineCard(() => ({
     power: 4,
     toughness: 4,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "sengir-vampire-counter",
             oracleText:
                 "Whenever another creature dies, if Sengir Vampire dealt damage to it this turn, put a +1/+1 counter on Sengir Vampire.",
-            scope: "any-other",
-            condition: (event, self) =>
+            head: { kind: "died", scope: "any-other" },
+            // CR 603.2 — "a creature dealt damage by this creature this turn"
+            // is part of the trigger event, read off the death's damage
+            // history (`CREATURE_DIED.damagedBySources`) as the event occurs.
+            // compiler-gap: a creature dealt damage by this creature this turn dies (#12721)
+            narrow: (event, self) =>
+                event.type === "CREATURE_DIED" &&
                 event.damagedBySources.includes(self.id),
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795, re-assessed):
-            // `diedTrigger` now accepts an `effects[]` site (mutually
-            // exclusive with `resolve`), binding the source's controller and
-            // `$source`. This body only ever read `$source` (never the dead
-            // creature's LKI), so it was never actually blocked on the
-            // factory's LKI-payload gap — a plain `counters` add on `$source`.
             effects: [
                 {
                     op: "counters",
@@ -1199,7 +1197,7 @@ export const sengirVampire = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
