@@ -4950,9 +4950,9 @@ function nonmodalTransformedFrontId(
 export const HIDDEN_IDENTITY_DROPPED_PREFIX = "hidden identity:";
 
 /**
- * Prefix of the note for an attachment whose host is FACE DOWN (CR 708.2,
- * issue #3554): the Aura or Equipment is lowered, the link is not, so the
- * rebuilt board differs — which `lowerDecision` refuses on by this prefix.
+ * Prefix of the note for an attachment whose host is FACE DOWN with no spec
+ * handle (CR 708.2 / 708.6, issue #3554 — see `faceDownHandles`): the Aura or
+ * Equipment is lowered, the link is not, so the rebuilt board differs — which `lowerDecision` refuses on by this prefix.
  */
 export const FACE_DOWN_HOST_DROPPED_PREFIX = "face-down host:";
 

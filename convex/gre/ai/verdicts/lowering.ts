@@ -395,10 +395,13 @@ export function lowerDecision(
     }
 
     // CR 708.2 (issue #3554) — the same argument for an attachment whose host
-    // is face down: the spec can name the Aura but not the permanent it
-    // enchants, so the rebuild puts it on the battlefield unattached. The
-    // candidate list usually survives that, which is exactly why it is refused
-    // here instead of left to `different-decision`.
+    // is face down and carries no spec handle (CR 708.6): a face-down token,
+    // or one whose identity the state does not carry. The spec can name the
+    // Aura but not the permanent it enchants, so the rebuild puts it on the
+    // battlefield unattached. The candidate list usually survives that, which
+    // is exactly why it is refused here instead of left to
+    // `different-decision`. A face-down host the lowering places has a handle
+    // and is never refused here.
     const unattached = dropped
         .filter((note) => note.startsWith(FACE_DOWN_HOST_DROPPED_PREFIX))
         .map((note) =>
