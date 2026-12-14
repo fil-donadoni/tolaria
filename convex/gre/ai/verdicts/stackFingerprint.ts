@@ -204,9 +204,24 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
                 ? ` spans[${item.modeTargetCounts.join(",")}]`
                 : "",
         ].join("");
+        // CR 608.2h — an activated ability whose source is no longer on the
+        // battlefield (it left as the cost was paid, or after the ability
+        // went on the stack): where the card now is — an ability names its
+        // source by nothing else; a trigger's `source=` above already does —
+        // and, when it left afterwards, the last known information its
+        // resolution reads in place of it.
+        // Appended only when present, so every other fingerprint is unchanged.
+        const departedSource =
+            item.abilityId !== undefined &&
+            !state.players.some((p) =>
+                p.battlefield.some((c) => c.id === item.id)
+            )
+                ? ` source=${objectLabel(state, item.id, seatOf)}`
+                : "";
+        const sourceLki = sourceLkiLabel(item, seatOf);
         return `${seat} ${nameOf(item)} ${kind} targets[${targets}] x=${
             item.chosenX ?? "-"
-        }${step}${mode}${from}${departure}${exiled}${lki}${tapped}${record}`;
+        }${step}${mode}${from}${departure}${exiled}${lki}${tapped}${record}${departedSource}${sourceLki}`;
     });
 }
 
@@ -328,6 +343,33 @@ function costSnapshotLabel(
     return ` lki{${keys
         .map((k) => `${k}=${JSON.stringify(snapshot[k])}`)
         .join(" ")}}`;
+}
+
+/** CR 608.2h — a departed source's last known information as its resolution
+ *  reads it: the effective power, the characteristics of the raw record, its
+ *  counters, the battlefield facts and the controller's seat. Empty when the
+ *  item carries none. Never an instance id, which each build allocates for
+ *  itself. */
+function sourceLkiLabel(item: StackItem, seatOf: SeatOf): string {
+    const lki = item.sourceLki;
+    if (!lki) return "";
+    const counters = Object.entries(lki.counters ?? {})
+        .filter(([, n]) => n)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([kind, n]) => `${kind}=${n}`);
+    const parts = [
+        `power=${item.sourceLkiPower ?? "-"}`,
+        `pt=${lki.power}/${lki.toughness}`,
+        `types=${lki.types.join("+")}`,
+        `subtypes=${(lki.subtypes ?? []).join("+")}`,
+        `abilities=${(lki.staticAbilities ?? []).join("+")}`,
+        `controller=${seatOf(lki.controllerId) ?? "?"}`,
+        ...(counters.length > 0 ? [`counters{${counters.join(",")}}`] : []),
+        ...(lki.isTapped ? ["tapped"] : []),
+        ...(lki.isSummoningSick ? ["sick"] : []),
+        ...(lki.damageMarked ? [`damage=${lki.damageMarked}`] : []),
+    ];
+    return ` sourceLki{${parts.join(" ")}}`;
 }
 
 /** The per-instance facts two same-named permanents can differ by. Empty for a
