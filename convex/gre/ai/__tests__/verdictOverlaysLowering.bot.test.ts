@@ -3,8 +3,9 @@
 // `state-not-captured`. CR 205.1b / 613.1d: a subtype added "in addition to
 // its other types" (amass's "It becomes an Orc", Guide of Souls' Angel) is a
 // layer-4 effect the rebuild, which places the permanent rather than resolving
-// the effect, never applies again. CR 701.37b / 702.171b / 716.2b: monstrous,
-// saddled and a level are designations the rebuild never re-earns. CR 613.1d /
+// the effect, never applies again. Three designations the rebuild never
+// re-earns: monstrous from Monstrosity (CR 701.37b), saddled from Saddle
+// (CR 702.171b), and a Class level (CR 716.2b). CR 613.1d /
 // 613.1e: a supertype or colour a board source's static ability gives a
 // permanent is derived output the rebuild re-derives from that source.
 // CR 613.7d: a graveyard-functioning static's timestamp is re-minted as the
@@ -179,7 +180,7 @@ describe("continuous-effect overlays on an object lower (issue #12471)", () => {
         expect(wasp?.subtypes).toContain("Orc");
     });
 
-    it("an animated manland lowers instead of refusing, with the same types, colours and power/toughness on the rebuild and no drift line (CR 208.2 / 611.1)", () => {
+    it("an animated manland lowers instead of refusing, with the same types, colours and power/toughness on the rebuild and no drift line (CR 611.1 / 613.1d)", () => {
         for (const [land, animated] of [
             [
                 "Inkmoth Nexus",
