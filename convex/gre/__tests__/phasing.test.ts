@@ -14,8 +14,8 @@ import { projectPublicState } from "../../gameProjections";
 import { finalizeCleanup, untapStep } from "../phases";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { checkStateBasedActions } from "../sba";
-import type { CardInstanceState, GameState } from "../state";
-import { phaseOutPermanent } from "../state";
+import type { CardInstanceState, GameState, StackItem } from "../state";
+import { buildSpellContext, phaseOutPermanent } from "../state";
 
 const creature = (id: string, staticAbilities: string[] = []): CardDefinition =>
     ({
@@ -549,6 +549,30 @@ describe("what reaches a phased-out permanent (CR 702.26b, 702.26f, 514.2)", () 
             expect(
                 state.players[0].battlefield[0].abilityLossHolds
             ).toBeUndefined();
+        });
+    });
+
+    it("an ability whose source phased out reads the counters still on it, not its stack item's older copy (CR 608.2h, 702.26d)", () => {
+        withDefinitions(() => {
+            const bear = instance(BEAR, "bear", { counters: { "+1/+1": 1 } });
+            const state = board([bear]);
+            // The activation cloned the source at one counter; two more were
+            // put on it while the ability waited.
+            const item = {
+                ...structuredClone(bear),
+                zone: "stack",
+                abilityId: "test-phasing-bear-ability",
+                castById: "p1",
+            } as StackItem;
+            state.stack = [item];
+            bear.counters = { "+1/+1": 3 };
+            phaseOutPermanent(state, "bear", {
+                returnOn: { kind: "untap-cycle" },
+            });
+            const ctx = buildSpellContext(state, item);
+            expect(
+                ctx.getCounterCount({ type: "permanent", id: "bear" }, "+1/+1")
+            ).toBe(3);
         });
     });
 });

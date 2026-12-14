@@ -1922,6 +1922,155 @@ describe("a self dies-trigger whose source left is judgeable (CR 603.10a / 608.2
     });
 });
 
+describe("clone-key drift a resolution cannot read is not refused (CR 608.2h, issue #12593)", () => {
+    /** Elvish Visionary's enter trigger waits on the stack while Battlegrowth
+     *  puts a +1/+1 counter on the Visionary: the trigger's item spread the
+     *  source before the counter landed. */
+    function counterOnTriggerSourcePosition(): {
+        state: GameState;
+        botId: string;
+    } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    { name: "Elvish Visionary", owner: "me", zone: "hand" },
+                    { name: "Battlegrowth", owner: "me", zone: "hand" },
+                    { name: "Forest", owner: "me", count: 3 },
+                    { name: "Mountain", owner: "me" },
+                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                    { name: "Mountain", owner: "opp" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "me",
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [
+                { kind: "cast", card: "Elvish Visionary", by: "me" },
+                { kind: "resolve-top" },
+                {
+                    kind: "cast",
+                    card: "Battlegrowth",
+                    by: "me",
+                    target: "Elvish Visionary",
+                },
+                { kind: "resolve-top" },
+            ]
+        );
+        // CR 117.3b — the active player has priority after the resolution.
+        state.priorityPlayerId = state.players[0].id;
+        return { state, botId: state.players[0].id };
+    }
+
+    /** Tarpan dies to Terror; while its dies trigger waits, Tormod's Crypt
+     *  exiles the opponent's graveyard, Tarpan with it. The trigger item
+     *  spread the card while it was in the graveyard. */
+    function diesTriggerSourceExiledPosition(): {
+        state: GameState;
+        botId: string;
+    } {
+        const state = engineBuilt(
+            {
+                cards: [
+                    { name: "Tarpan", owner: "opp" },
+                    { name: "Swamp", owner: "me", count: 2 },
+                    { name: "Terror", owner: "me", zone: "hand" },
+                    { name: "Tormod's Crypt", owner: "me" },
+                    { name: "Mountain", owner: "me" },
+                    { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 5,
+                activePlayer: "me",
+                landCount: 0,
+                libraryCount: 20,
+            },
+            [
+                { kind: "cast", card: "Terror", by: "me", target: "Tarpan" },
+                { kind: "resolve-top" },
+                {
+                    kind: "activate",
+                    card: "Tormod's Crypt",
+                    ability: "tormods-crypt-exile-graveyard",
+                    target: "opp",
+                },
+                { kind: "resolve-top" },
+            ]
+        );
+        state.priorityPlayerId = state.players[0].id;
+        return { state, botId: state.players[0].id };
+    }
+
+    function expectSameCandidates(state: GameState, botId: string): GameState {
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const rebuiltBot = rebuilt.players[0].id;
+        expect(
+            candidateMoves(rebuilt, rebuiltBot).map((m) =>
+                describeMove(m, rebuilt)
+            )
+        ).toEqual(
+            candidateMoves(state, botId).map((m) => describeMove(m, state))
+        );
+        return rebuilt;
+    }
+
+    it("lowers a trigger whose battlefield source gained a counter since it went on the stack — `counters`", () => {
+        const { state, botId } = counterOnTriggerSourcePosition();
+        const visionary = state.players[0].battlefield.find(
+            (c) => cardName(c) === "Elvish Visionary"
+        )!;
+        // The premise: the source and its item disagree on `counters`.
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "elvish-visionary-trigger",
+        ]);
+        expect(visionary.counters).toEqual({ "+1/+1": 1 });
+        expect(state.stack[0].counters ?? {}).toEqual({});
+        expectJudgeable(state, botId);
+        const rebuilt = expectSameCandidates(state, botId);
+        const handAfter = (position: GameState) => {
+            const after = structuredClone(position);
+            resolveTopOfStack(after);
+            return after.players[0].hand.length;
+        };
+        expect(handAfter(rebuilt)).toBe(handAfter(state));
+    });
+
+    it("lowers a dies trigger whose card left the graveyard since — `putIntoGraveyardThisTurn`", () => {
+        const { state, botId } = diesTriggerSourceExiledPosition();
+        const tarpan = state.players[1].exile.find(
+            (c) => cardName(c) === "Tarpan"
+        )!;
+        // The premise: the item keeps the graveyard stamp its card lost.
+        expect(state.stack.map((s) => s.triggeredAbilityId)).toEqual([
+            "tarpan-trigger",
+        ]);
+        expect(state.stack[0].triggerSourceId).toBe(tarpan.id);
+        expect(state.stack[0].putIntoGraveyardThisTurn).toBe(true);
+        expect(tarpan.putIntoGraveyardThisTurn).toBeUndefined();
+        expectJudgeable(state, botId);
+        const rebuilt = expectSameCandidates(state, botId);
+        const lifeAfter = (position: GameState) => {
+            const after = structuredClone(position);
+            resolveTopOfStack(after);
+            return after.players.map((p) => p.life);
+        };
+        expect(lifeAfter(rebuilt)).toEqual(lifeAfter(state));
+    });
+
+    it("still refuses `counters` drift from a source that has left the battlefield", () => {
+        const { state, botId } = modularDiedPosition();
+        state.stack[0].counters = { "+1/+1": 5 };
+        const outcome = lower(state, botId);
+        expect(outcome.ok).toBe(false);
+        if (outcome.ok) return;
+        expect(outcome.kind).toBe("stack-not-lowerable");
+        expect(outcome.error).toContain("snapshot:counters");
+    });
+});
+
 describe("a cascade trigger sourced from its spell is judgeable (CR 702.85a, issue #12012)", () => {
     /** The opponent casts Violent Outburst; its cascade trigger sits above it,
      *  sourced from the SPELL. The Bot, holding a Bolt, decides whether to
@@ -2153,15 +2302,14 @@ describe("a land-sourced trigger under a type-granting static (issue #10221)", (
         expectJudgeable(state, botId);
     });
 
-    it("still refuses drift on real instance state — `counters`", () => {
+    it("still refuses drift on real instance state — `damageMarked`", () => {
         const { state, botId } = sagaUnderYavimayaPosition();
-        const saga = sagaSource(state);
-        saga.counters = { ...(saga.counters ?? {}), "+1/+1": 1 };
+        sagaSource(state).damageMarked = 1;
         const outcome = lower(state, botId);
         expect(outcome.ok).toBe(false);
         if (outcome.ok) return;
         expect(outcome.kind).toBe("stack-not-lowerable");
-        expect(outcome.error).toContain("snapshot:counters");
+        expect(outcome.error).toContain("snapshot:damageMarked");
     });
 });
 
