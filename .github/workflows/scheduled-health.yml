@@ -6,6 +6,8 @@
 #   tip    — did the base move since the last judged tip? No → nothing runs.
 #   refit  — `bot:refit --derive` with the private Verdict pack's read key;
 #            its files go to every shard.
+#   guards — `health:guards`: the non-vitest guards and `check:ts` over the
+#            test files (issue #12436), reported like a failing suite;
 #   suite  — `test:app`, `test:bot`, `test:blade` in four shards (25–39 min,
 #            docs/research/pipeline-reset-assumptions.md § 4), each failing
 #            test retried once in place.
@@ -193,9 +195,43 @@ jobs:
                   path: ${{ runner.temp }}/health/${{ matrix.index }}-suite.log
                   retention-days: 14
 
+    # The guards that are not vitest (issue #12436): the ratchets, censuses
+    # and `check:ts` over the test files, which the Batch Gate does not run.
+    # Every step runs whatever the one before said; the job never fails on a
+    # red guard — `health:report` reads the log and opens the issue.
+    guards:
+        name: guards
+        needs: [tip, refit]
+        if: ${{ needs.tip.outputs.run == 'true' }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: refit
+                  path: ${{ runner.temp }}
+            - name: Apply the refit
+              shell: bash
+              run: tar -xzf "$RUNNER_TEMP/refit.tgz"
+            - name: health:guards
+              shell: bash
+              run: |
+                  mkdir -p "$RUNNER_TEMP/health"
+                  bun run health:guards "$RUNNER_TEMP/health/guards.log" | tee -a "$GITHUB_STEP_SUMMARY"
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: health-log-guards
+                  path: ${{ runner.temp }}/health/guards.log
+                  retention-days: 14
+
     report:
         name: health:report
-        needs: [tip, refit, suite]
+        needs: [tip, refit, suite, guards]
         # Whatever the shards said, as long as the run was owed: a shard that
         # died leaves no section, and its tests are neither red nor green.
         if: ${{ always() && needs.tip.outputs.run == 'true' }}

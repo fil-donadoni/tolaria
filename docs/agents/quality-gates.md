@@ -64,7 +64,8 @@ rare.
 
 **Scheduled Health** (`scheduled-health.yml`). Every three hours, only when
 the base moved, after a refit: the full vitest suite in four shards, each
-file retried once. It opens one issue per failure family, comments while it
+file retried once, plus the non-vitest guards (`health:guards`: ratchets,
+censuses, `check:ts` over the test files). It opens one issue per failure family, comments while it
 stays red, closes it when green, and uploads the red-test list. It holds
 nothing: `queue:plan` and the dispatcher no longer read a verdict (the RED
 refusal and the `Contained RED` distinction of ADR 0163 have no reader). No

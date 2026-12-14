@@ -495,13 +495,15 @@ queue, `queue:plan` or the dispatcher.
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tip`    | on a schedule, skips the run when the last `red-tests` artifact was built on this very sha (the base did not move); a dispatch always runs                                                                                                                             |
 | `refit`  | refits the Bot's coefficients from the Verdict pack and re-records the pins, so a stale fit is never reported as a red test                                                                                                                                            |
+| `guards` | `bun run health:guards`: the guards that are not vitest (`HEALTH_GUARD_STEPS`: ratchets, censuses, `cr:lint`, `check:ts` over the test files), each run whatever the one before said, each a section of the health log                                                 |
 | `suite`  | the full vitest suite in four shards, each file retried once (`--retry=1`), each shard's output written as a section of the health log                                                                                                                                 |
 | `report` | `bun run health:report`: groups the failures by family, opens one issue per family (`health-red`, `ready-for-agent`, P0, with the commits since the last green run), comments `still red` on one that persists, closes one that went green; uploads `red-tests` (30 d) |
 
 `red-tests.json` is `{ sha, at, red[], redSteps[], known, lastGreen }`: the
-list [`gate`](#gate) forgives. The guards outside vitest (`check:guards` and
-the measured `HEALTH_ONLY_GUARDS`) are not in this run until issue #12436
-places each one; the Bot's long scheduled work is issue #12439.
+list [`gate`](#gate) forgives. The guards outside vitest run in the `guards`
+job (issue #12436); a drifted ratchet is a failed step family, so it opens a
+`health-red` issue and never fails a PR. The Bot's long scheduled work is
+issue #12439.
 
 ### ui-nightly
 
