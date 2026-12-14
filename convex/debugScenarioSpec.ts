@@ -7,6 +7,8 @@ import type {
     CardType,
     Color,
     CopyExcept,
+    DelayedTriggerTiming,
+    EffectOp,
     ManaPersistence,
 } from "./cards/types";
 import {
@@ -771,6 +773,87 @@ const scenarioContinuousEffectDurationValidator = v.object({
     skip: v.optional(v.number()),
     /** Whose boundary counts. Absent = any active player's. */
     player: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+});
+
+const scenarioSeatValidator = v.union(v.literal("me"), v.literal("opp"));
+
+/** CR 105.1 / 105.2 — one `Color`, the condition colours a delayed trigger
+ *  carries. */
+const scenarioColorValidator = v.union(
+    v.literal("W"),
+    v.literal("U"),
+    v.literal("B"),
+    v.literal("R"),
+    v.literal("G"),
+    v.literal("C")
+);
+
+/** CR 603.7c — ONE value a pending delayed trigger carries for its body
+ *  (`DelayedTriggerInstance.payload`), in the kind the body reads it as when
+ *  it fires: a player, one card, or a frozen list of cards. Only a body run
+ *  through `runDelayedTriggerBody` carries one here, and that body reads each
+ *  value by looking it up — so the kind is the lookup's, never a guess. */
+export const scenarioDelayedPayloadValueValidator = v.union(
+    v.object({ kind: v.literal("player"), seat: scenarioSeatValidator }),
+    v.object({
+        kind: v.literal("object"),
+        ref: scenarioZoneObjectRefValidator,
+    }),
+    v.object({
+        kind: v.literal("objects"),
+        refs: v.array(scenarioZoneObjectRefValidator),
+    })
+);
+
+/**
+ * CR 603.7a (issue #12470) — ONE delayed triggered ability waiting for its
+ * event (`GameState.delayedTriggers`). Every object is a spec reference and
+ * every player a seat, because the rebuild reassigns every id:
+ *
+ *  - `id` — the engine's `delayed-N` handle, kept verbatim: N is the creation
+ *    moment a fired body compares a transform against (CR 701.27f), and the
+ *    handle is how a prevention shield reports to its watch.
+ *  - `card` — the definition that owns the trigger, by name.
+ *  - `triggerId`, `timing`, `oracleText`, `effects`, `scheduledOnTurn`,
+ *    `blockerColors`, `preventedSourceColors` — the engine's own values.
+ *  - `controller` — CR 603.7d / 603.7e: the seat that controlled what created
+ *    it.
+ *  - `payload` — the values its body reads, by binding name.
+ *  - `targetPlayer` — the seat whose step it waits for.
+ *  - `watch` — the object an instance-watch timing waits on.
+ *  - `source` — the object that created it (CR 603.7d / 603.7e); omitted
+ *    when that object is in no zone at all.
+ *  - `reboundCard`, `warpCard` — the card a Rebound or Warp trigger acts on.
+ */
+export const scenarioDelayedTriggerValidator = v.object({
+    id: v.optional(v.string()),
+    card: v.string(),
+    triggerId: v.string(),
+    controller: scenarioSeatValidator,
+    timing: v.string(),
+    payload: v.optional(
+        v.record(v.string(), scenarioDelayedPayloadValueValidator)
+    ),
+    effects: v.optional(v.array(v.any())),
+    oracleText: v.optional(v.string()),
+    targetPlayer: v.optional(scenarioSeatValidator),
+    scheduledOnTurn: v.optional(v.number()),
+    watch: v.optional(scenarioZoneObjectRefValidator),
+    source: v.optional(scenarioZoneObjectRefValidator),
+    blockerColors: v.optional(v.array(scenarioColorValidator)),
+    preventedSourceColors: v.optional(v.array(scenarioColorValidator)),
+    reboundCard: v.optional(scenarioZoneObjectRefValidator),
+    warpCard: v.optional(scenarioZoneObjectRefValidator),
+});
+
+/** CR 603.7 / 514.2 (issue #12470) — ONE turn-scoped lifegain watch
+ *  (`GameState.damageTriggeredLifegain`, Glyph of Life): when the `watch`
+ *  permanent is dealt combat damage by an attacker, `controller` gains that
+ *  much life, until `duration` ends. */
+export const scenarioDamageTriggeredLifegainValidator = v.object({
+    watch: scenarioZoneObjectRefValidator,
+    controller: scenarioSeatValidator,
+    duration: scenarioContinuousEffectDurationValidator,
 });
 
 /** CR 611.2a / 613 (issue #3488, PRD #3397) — ONE Continuous Effects Registry
@@ -1746,6 +1829,18 @@ export const scenarioSpecValidator = v.object({
     // force, in the engine's order, the shape `scenarioExileHeldValidator`
     // documents. Omitted means none.
     exileHeld: v.optional(v.array(scenarioExileHeldValidator)),
+    // CR 603.7a (issue #12470) — the delayed triggered abilities waiting for
+    // their event, in the engine's order, the shape
+    // `scenarioDelayedTriggerValidator` documents. Omitted means none.
+    delayedTriggers: v.optional(v.array(scenarioDelayedTriggerValidator)),
+    // CR 603.7 / 514.2 — the seats holding a turn-scoped trigger grant (Gaze
+    // of Pain's rider) this turn. Omitted means none.
+    turnScopedTriggerGrants: v.optional(v.array(scenarioSeatValidator)),
+    // CR 603.7 / 514.2 — the turn-scoped lifegain watches in force, the shape
+    // `scenarioDamageTriggeredLifegainValidator` documents. Omitted means none.
+    damageTriggeredLifegain: v.optional(
+        v.array(scenarioDamageTriggeredLifegainValidator)
+    ),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -2401,6 +2496,123 @@ export type ScenarioZoneChangeValidatorLock = [
     >,
 ];
 
+/** CR 603.7a — every timing a delayed trigger can wait for, `satisfies` the
+ *  engine's union both ways, so a new timing reds `tsc` here rather than being
+ *  dropped from a stored spec. */
+const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
+    "next-end-step": true,
+    "player-next-turn-end-step": true,
+    "next-end-of-combat": true,
+    "next-draw-step": true,
+    "next-main-phase": true,
+    "next-upkeep": true,
+    "each-own-upkeep": true,
+    "next-cleanup-step": true,
+    "leaves-battlefield": true,
+    dies: true,
+    "leaves-battlefield-indefinite": true,
+    "this-turn-creature-blocks": true,
+    "becomes-blocked-by": true,
+    "this-turn-creature-deals-combat-damage-to-player": true,
+    "attacks-unblocked": true,
+    "until-next-turn-creature-attacks-you": true,
+    "until-next-turn-creatures-attack-your-opponents": true,
+    "this-turn-watched-creature-deals-combat-damage": true,
+    "this-turn-watched-creature-attacks-monarch": true,
+    "this-turn-you-attack": true,
+    "this-turn-damage-prevented-this-way": true,
+};
+
+/** Whether a stored timing is one the engine fires. */
+export function isDelayedTriggerTiming(
+    value: string
+): value is DelayedTriggerTiming {
+    return Object.prototype.hasOwnProperty.call(DELAYED_TIMING_SET, value);
+}
+
+/** CR 603.7c — one value a delayed trigger's body reads. See
+ *  `scenarioDelayedPayloadValueValidator`. */
+export type ScenarioDelayedPayloadValue =
+    | { kind: "player"; seat: "me" | "opp" }
+    | { kind: "object"; ref: ScenarioZoneObjectRef }
+    | { kind: "objects"; refs: ScenarioZoneObjectRef[] };
+
+/** CR 603.7a (issue #12470) — one pending delayed trigger. See
+ *  `scenarioDelayedTriggerValidator`. `timing` is read as a string because a
+ *  stored row is: {@link isDelayedTriggerTiming} narrows it. */
+export type ScenarioDelayedTrigger = {
+    id?: string;
+    card: string;
+    triggerId: string;
+    controller: "me" | "opp";
+    timing: string;
+    payload?: Record<string, ScenarioDelayedPayloadValue>;
+    effects?: EffectOp[];
+    oracleText?: string;
+    targetPlayer?: "me" | "opp";
+    scheduledOnTurn?: number;
+    watch?: ScenarioZoneObjectRef;
+    source?: ScenarioZoneObjectRef;
+    blockerColors?: Color[];
+    preventedSourceColors?: Color[];
+    reboundCard?: ScenarioZoneObjectRef;
+    warpCard?: ScenarioZoneObjectRef;
+};
+
+/** CR 603.7 / 514.2 (issue #12470) — one turn-scoped lifegain watch. See
+ *  `scenarioDamageTriggeredLifegainValidator`. */
+export type ScenarioDamageTriggeredLifegain = {
+    watch: ScenarioZoneObjectRef;
+    controller: "me" | "opp";
+    duration: ScenarioContinuousEffectDuration;
+};
+
+type ScenarioDelayedTriggerValidated = Infer<
+    typeof scenarioDelayedTriggerValidator
+>;
+type ScenarioDamageTriggeredLifegainValidated = Infer<
+    typeof scenarioDamageTriggeredLifegainValidator
+>;
+
+/** Compile-time lock between the two validators and their types, both
+ *  directions (the cast-route lock's reason). */
+export type ScenarioDelayedTriggerValidatorLock = [
+    AssertTrue<
+        ScenarioDelayedTriggerValidated extends ScenarioDelayedTrigger
+            ? true
+            : false
+    >,
+    AssertTrue<
+        ScenarioDelayedTrigger extends ScenarioDelayedTriggerValidated
+            ? true
+            : false
+    >,
+    AssertTrue<
+        [
+            | Exclude<
+                  keyof ScenarioDelayedTriggerValidated,
+                  keyof ScenarioDelayedTrigger
+              >
+            | Exclude<
+                  keyof ScenarioDelayedTrigger,
+                  keyof ScenarioDelayedTriggerValidated
+              >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+    AssertTrue<
+        ScenarioDamageTriggeredLifegainValidated extends ScenarioDamageTriggeredLifegain
+            ? true
+            : false
+    >,
+    AssertTrue<
+        ScenarioDamageTriggeredLifegain extends ScenarioDamageTriggeredLifegainValidated
+            ? true
+            : false
+    >,
+];
+
 /** The `CardInstanceState` fields `ScenarioCard.cardChoices` carries
  *  verbatim, in the engine's own shapes. */
 export const SCENARIO_CARD_CHOICE_VALUE_KEYS = [
@@ -2760,6 +2972,15 @@ export type ScenarioSpec = {
     /** CR 610.3 / 603.7a — the exile-and-return records in force. See
      *  `scenarioExileHeldValidator`. */
     exileHeld?: ScenarioExileHeld[];
+    /** CR 603.7a — the delayed triggered abilities waiting for their event.
+     *  See `scenarioDelayedTriggerValidator`. */
+    delayedTriggers?: ScenarioDelayedTrigger[];
+    /** CR 603.7 / 514.2 — the seats holding a turn-scoped trigger grant this
+     *  turn. Omitted means none. */
+    turnScopedTriggerGrants?: ("me" | "opp")[];
+    /** CR 603.7 / 514.2 — the turn-scoped lifegain watches in force. See
+     *  `scenarioDamageTriggeredLifegainValidator`. */
+    damageTriggeredLifegain?: ScenarioDamageTriggeredLifegain[];
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -3565,6 +3786,95 @@ function normalizeExileHeld(raw: unknown): ScenarioExileHeld | undefined {
     set(out, "counters", pickCountRecord(raw.counters));
     if (raw.returnTapped === true) out.returnTapped = true;
     return out;
+}
+
+/** CR 603.7c — one stored payload value, or `undefined` when it is not one
+ *  of the three kinds or names a stack object. */
+function normalizeDelayedPayloadValue(
+    raw: unknown
+): ScenarioDelayedPayloadValue | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.kind === "player") {
+        const seat = pickSeat(raw.seat);
+        return seat ? { kind: "player", seat } : undefined;
+    }
+    if (raw.kind === "object") {
+        const ref = normalizeZoneRef(raw.ref);
+        return ref ? { kind: "object", ref } : undefined;
+    }
+    if (raw.kind === "objects" && Array.isArray(raw.refs)) {
+        const refs = raw.refs.map((entry) => normalizeZoneRef(entry));
+        if (refs.some((ref) => ref === undefined)) return undefined;
+        return { kind: "objects", refs: refs as ScenarioZoneObjectRef[] };
+    }
+    return undefined;
+}
+
+/** The stored colours of a condition, each a `Color`. */
+function pickColors(raw: unknown): Color[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const out = raw.filter((c): c is Color =>
+        (ALL_COLORS as unknown[]).includes(c)
+    );
+    return out.length > 0 ? out : undefined;
+}
+
+/** CR 603.7a (issue #12470) — one stored delayed trigger: dropped whole when
+ *  its card, trigger id, controller or timing is unreadable, or when a
+ *  payload value or a reference is malformed — a trigger acting on half of
+ *  what it captured is not the trigger the position held. */
+function normalizeDelayedTrigger(
+    raw: unknown
+): ScenarioDelayedTrigger | undefined {
+    if (!isRecord(raw)) return undefined;
+    const card = pickString(raw.card);
+    const triggerId = pickString(raw.triggerId);
+    const controller = pickSeat(raw.controller);
+    const timing = pickString(raw.timing);
+    if (!card || triggerId === undefined || !controller) return undefined;
+    if (!timing || !isDelayedTriggerTiming(timing)) return undefined;
+    const out: ScenarioDelayedTrigger = { card, triggerId, controller, timing };
+    set(out, "id", pickString(raw.id));
+    if (raw.payload !== undefined) {
+        if (!isRecord(raw.payload)) return undefined;
+        const payload: Record<string, ScenarioDelayedPayloadValue> = {};
+        for (const [key, value] of Object.entries(raw.payload)) {
+            const lowered = normalizeDelayedPayloadValue(value);
+            if (!lowered) return undefined;
+            payload[key] = lowered;
+        }
+        if (Object.keys(payload).length > 0) out.payload = payload;
+    }
+    if (Array.isArray(raw.effects)) {
+        out.effects = structuredClone(raw.effects) as EffectOp[];
+    }
+    set(out, "oracleText", pickString(raw.oracleText));
+    set(out, "targetPlayer", pickSeat(raw.targetPlayer));
+    set(out, "scheduledOnTurn", pickNumber(raw.scheduledOnTurn));
+    const refs = ["watch", "source", "reboundCard", "warpCard"] as const;
+    for (let i = 0; i < refs.length; i++) {
+        const key = refs[i];
+        if (raw[key] === undefined) continue;
+        const ref = normalizeZoneRef(raw[key]);
+        if (!ref) return undefined;
+        out[key] = ref;
+    }
+    set(out, "blockerColors", pickColors(raw.blockerColors));
+    set(out, "preventedSourceColors", pickColors(raw.preventedSourceColors));
+    return out;
+}
+
+/** CR 603.7 (issue #12470) — one stored lifegain watch, dropped whole when
+ *  its watch, controller or duration is unreadable. */
+function normalizeDamageTriggeredLifegain(
+    raw: unknown
+): ScenarioDamageTriggeredLifegain | undefined {
+    if (!isRecord(raw)) return undefined;
+    const watch = normalizeZoneRef(raw.watch);
+    const controller = pickSeat(raw.controller);
+    const duration = normalizeContinuousEffectDuration(raw.duration);
+    if (!watch || !controller || !duration) return undefined;
+    return { watch, controller, duration };
 }
 
 /** CR 400.7d — the stored cast-route facts, each field kept only when it
@@ -4671,6 +4981,28 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             .map((entry) => normalizeExileHeld(entry))
             .filter((entry): entry is ScenarioExileHeld => !!entry);
         if (held.length > 0) spec.exileHeld = held;
+    }
+    // CR 603.7a (issue #12470) — the delayed triggers and turn-scoped trigger
+    // state, each entry kept or dropped whole.
+    if (Array.isArray(raw.delayedTriggers)) {
+        const pending = raw.delayedTriggers
+            .map((entry) => normalizeDelayedTrigger(entry))
+            .filter((entry): entry is ScenarioDelayedTrigger => !!entry);
+        if (pending.length > 0) spec.delayedTriggers = pending;
+    }
+    if (Array.isArray(raw.turnScopedTriggerGrants)) {
+        const seats = raw.turnScopedTriggerGrants
+            .map((entry) => pickSeat(entry))
+            .filter((seat): seat is "me" | "opp" => !!seat);
+        if (seats.length > 0) spec.turnScopedTriggerGrants = seats;
+    }
+    if (Array.isArray(raw.damageTriggeredLifegain)) {
+        const watches = raw.damageTriggeredLifegain
+            .map((entry) => normalizeDamageTriggeredLifegain(entry))
+            .filter(
+                (entry): entry is ScenarioDamageTriggeredLifegain => !!entry
+            );
+        if (watches.length > 0) spec.damageTriggeredLifegain = watches;
     }
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is

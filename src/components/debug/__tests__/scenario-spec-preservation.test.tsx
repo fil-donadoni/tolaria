@@ -184,6 +184,31 @@ const STORED: Required<ScenarioSpec> = {
             host: { zone: "exile", name: "Grizzly Bears", seat: "opp" },
         },
     ],
+    // CR 603.7a (issue #12470) — a pending delayed trigger, a turn-scoped
+    // trigger grant and a lifegain watch, `preserved`: each names a seat or
+    // cross-references the card list.
+    delayedTriggers: [
+        {
+            card: "Psychatog",
+            triggerId: "inline",
+            controller: "me",
+            timing: "next-end-step",
+            payload: {
+                victim: {
+                    kind: "object",
+                    ref: { zone: "battlefield", name: "Psychatog", seat: "me" },
+                },
+            },
+        },
+    ],
+    turnScopedTriggerGrants: ["opp"],
+    damageTriggeredLifegain: [
+        {
+            watch: { zone: "battlefield", name: "Psychatog", seat: "me" },
+            controller: "me",
+            duration: { phase: "end-of-turn" },
+        },
+    ],
     // CR 611.2a / 613.4c (issue #3488) — a curated row captured after a pump
     // resolved: the spell has left, so nothing on the board could re-derive
     // this. `preserved`, and its affected names resolve against the assembled
