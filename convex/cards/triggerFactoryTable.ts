@@ -173,7 +173,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     "triggers/attackerUnblockedTrigger.ts": row<AttackerUnblockedTriggerArgs>(
         "attackerUnblockedTrigger",
         ["attacks-unblocked"],
-        COMMON_EFFECTS_ONLY
+        { ...COMMON_EFFECTS_ONLY, scope: { head: "scope" } }
     ),
     "triggers/attacksOrBlocksTrigger.ts": row<AttacksOrBlocksTriggerArgs>(
         "attacksOrBlocksTrigger",
@@ -188,9 +188,11 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             oracleText: ORACLE,
             scope: { head: "scope" },
             filter: { head: "filter" },
+            attacking: { head: "attacking" },
+            attackersAtLeast: { head: "attackersAtLeast" },
             perAttacker: {
                 derived:
-                    "CR 508.3a — on for every scope but self, off under the head's oncePerEventBatch (CR 508.3d) or alone (CR 506.5: the one declared attacker is the whole batch)",
+                    "CR 508.3a — on for every scope but self, off under the head's oncePerEventBatch (CR 508.3d), alone (CR 506.5: the one declared attacker is the whole batch) or attackersAtLeast (CR 508.1: a count of the declaration)",
             },
             condition: {
                 head: "whileSaddled / alone / withCounter / whileYouControl, ANDed with the descriptor's condition",
@@ -237,6 +239,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             filter: { head: "filter" },
             perPair: { head: "perPair" },
+            objectFilter: { head: "objectFilter" },
             oncePerEventBatch: { head: "oncePerEventBatch" },
         }
     ),

@@ -2,10 +2,11 @@
 // abilities: "whenever this creature attacks and isn't blocked". CR 509.1h —
 // once blockers are declared, every attacker that no creature blocks is
 // "unblocked", and the engine emits ONE `ATTACKER_UNBLOCKED` per such attacker
-// (`gre/phases.ts`). The event names exactly one creature, so the scope test is
-// identity with the source: this factory models the self-subject head only,
-// which is the whole of what the Oracle corpus prints ("attacks and isn't
-// blocked" always names the creature it is printed on).
+// (`gre/phases.ts`). The event names exactly one creature, so the subject is
+// the shared `PermanentScope` tested against it (CR 109.2): the source itself
+// ("whenever this creature attacks and isn't blocked", the default), its Aura
+// host ("whenever ENCHANTED creature attacks and isn't blocked", CR 303.4b) or
+// a creature its controller controls.
 
 import type {
     EffectOp,
@@ -15,11 +16,18 @@ import type {
     TriggeredAbility,
     TriggerStateView,
 } from "../../types";
-import { withTriggerGate } from "./shared";
+import {
+    matchesPermanentScope,
+    type PermanentScope,
+    withTriggerGate,
+} from "./shared";
 
 export interface AttackerUnblockedTriggerArgs {
     id: string;
     oracleText: string;
+    /** Source-relative scope (CR 109.2) of the unblocked attacker. Absent is
+     *  the source itself. */
+    scope?: PermanentScope;
     /** CR 603.4 check-time predicate. */
     condition?: (
         event: GameEvent,
@@ -39,7 +47,7 @@ export interface AttackerUnblockedTriggerArgs {
 }
 
 /** Builds a `TriggeredAbility` listening for `ATTACKER_UNBLOCKED`
- *  (CR 509.1h) on the source itself. */
+ *  (CR 509.1h) on the attacker `scope` names. */
 export function attackerUnblockedTrigger(
     args: AttackerUnblockedTriggerArgs
 ): TriggeredAbility {
@@ -52,7 +60,17 @@ export function attackerUnblockedTrigger(
             : {}),
         matches: (event: GameEvent, self, state) => {
             if (event.type !== "ATTACKER_UNBLOCKED") return false;
-            if (event.attackerId !== self.id) return false;
+            if (
+                !matchesPermanentScope(
+                    args.scope ?? "self",
+                    {
+                        instanceId: event.attackerId,
+                        controllerId: event.attackerControllerId,
+                    },
+                    self
+                )
+            )
+                return false;
             return args.condition ? args.condition(event, self, state) : true;
         },
         effects: args.effects,
