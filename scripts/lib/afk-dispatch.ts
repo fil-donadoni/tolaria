@@ -647,6 +647,13 @@ export interface AfkDispatchConfig {
     /** Consecutive empty resumes of one issue past which the dispatcher stops
      *  resuming it and hands it back (issue #12065, `zombieTrips`). */
     zombieResumes: number;
+    /** Red tests above which the dispatcher admits only health's issues
+     *  (ADR 0191 §3, issue #12437, `redAdmission`). */
+    redMaxCount: number;
+    /** Hours the oldest red test may stand before the same (strictly older). */
+    redMaxAgeHours: number;
+    /** Health issues whose reds are known and left out of the pile. */
+    knownRedIssues: number[];
 }
 
 export const DEFAULT_REPAIR_AGE_HOURS = 4;
@@ -661,6 +668,9 @@ export const DEFAULT_IDLE_HOURS = 4;
  *  #6988). */
 export const DEFAULT_QUEUE_MAX = 6;
 export const DEFAULT_FAILED_MAX = 4;
+/** ADR 0191 §3: more than 10 red tests, or one older than 48 hours. */
+export const DEFAULT_RED_MAX_COUNT = 10;
+export const DEFAULT_RED_MAX_AGE_HOURS = 48;
 
 const positive = (v: unknown, fallback: number): number =>
     typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback;
@@ -677,6 +687,16 @@ export function parseAfkDispatchConfig(raw: unknown): AfkDispatchConfig {
         failedMax: positive(block?.failedMax, DEFAULT_FAILED_MAX),
         idleHours: positive(block?.idleHours, DEFAULT_IDLE_HOURS),
         zombieResumes: positive(block?.zombieResumes, DEFAULT_ZOMBIE_RESUMES),
+        redMaxCount: positive(block?.redMaxCount, DEFAULT_RED_MAX_COUNT),
+        redMaxAgeHours: positive(
+            block?.redMaxAgeHours,
+            DEFAULT_RED_MAX_AGE_HOURS
+        ),
+        knownRedIssues: Array.isArray(block?.knownRedIssues)
+            ? block.knownRedIssues.filter(
+                  (n): n is number => Number.isInteger(n) && n > 0
+              )
+            : [],
     };
 }
 
@@ -725,7 +745,7 @@ export function queueDepth(
  */
 export type Admission =
     | { kind: "open" }
-    | { kind: "queue" | "failed"; message: string };
+    | { kind: "queue" | "failed" | "red"; message: string };
 
 export const OPEN_ADMISSION: Admission = { kind: "open" };
 
@@ -744,6 +764,78 @@ export function queueAdmission(
             message: `queue ${depth.ready} ≥ ${config.queueMax} — no new pick`,
         };
     return OPEN_ADMISSION;
+}
+
+/** An open health issue: one failure family, as the report left it. */
+export interface HealthRed {
+    issue: number;
+    createdAt: string;
+    /** Red tests the family names; a testless family counts one. */
+    tests: number;
+}
+
+export interface RedPile {
+    /** Red tests that count (known reds left out). */
+    count: number;
+    /** Hours the oldest counted red has stood; null when none is. */
+    oldestHours: number | null;
+    active: boolean;
+}
+
+/** The pile health's open issues stand for, as of `now`. Pure. */
+export function redPile(
+    reds: readonly HealthRed[],
+    config: Pick<
+        AfkDispatchConfig,
+        "redMaxCount" | "redMaxAgeHours" | "knownRedIssues"
+    >,
+    now: number
+): RedPile {
+    let count = 0;
+    let oldest: number | null = null;
+    for (const r of reds) {
+        if (config.knownRedIssues.includes(r.issue)) continue;
+        count += Math.max(1, r.tests);
+        const at = Date.parse(r.createdAt);
+        if (Number.isFinite(at) && (oldest === null || at < oldest))
+            oldest = at;
+    }
+    const oldestHours = oldest === null ? null : (now - oldest) / 3_600_000;
+    return {
+        count,
+        oldestHours,
+        active:
+            count > config.redMaxCount ||
+            (oldestHours !== null && oldestHours > config.redMaxAgeHours),
+    };
+}
+
+/** The pile's line for the dispatcher summary and the health issue. */
+export function redPileLine(
+    pile: RedPile,
+    config: Pick<AfkDispatchConfig, "redMaxCount" | "redMaxAgeHours">
+): string {
+    const age =
+        pile.oldestHours === null ? "none" : `${pile.oldestHours.toFixed(1)} h`;
+    return `red tests: ${pile.count} (max ${config.redMaxCount}), oldest ${age} (max ${config.redMaxAgeHours} h), mode ${pile.active ? "repairs-only" : "open"}`;
+}
+
+/** Above the threshold only health's issues, resumes and repairs are
+ *  admitted (ADR 0191 §3); below it, anything. */
+export function redAdmission(pile: RedPile): Admission {
+    return pile.active
+        ? { kind: "red", message: "red tests piled up — health issues only" }
+        : OPEN_ADMISSION;
+}
+
+/** Queue depth wins when it already closes the door; then the red pile. */
+export function dispatchAdmission(
+    depth: QueueDepth,
+    pile: RedPile,
+    config: Pick<AfkDispatchConfig, "queueMax" | "failedMax">
+): Admission {
+    const q = queueAdmission(depth, config);
+    return q.kind === "open" ? redAdmission(pile) : q;
 }
 
 /** An open `land-failed` PR and when it was labelled so. */
@@ -1339,7 +1431,9 @@ export function planDispatch(
     /** `repairItems`' picks: the caller has already left out an issue a live
      *  pass holds, a closed one and an HITL one. */
     repairs: readonly RepairItem[] = [],
-    admission: Admission = OPEN_ADMISSION
+    admission: Admission = OPEN_ADMISSION,
+    /** Issues health filed: the only fresh picks a `red` admission lets by. */
+    healthIssues: ReadonlySet<number> = new Set()
 ): DispatchPlan {
     const free = [...slots.free];
     // The host a dispatch names: the one asked for, else — under a
@@ -1393,7 +1487,10 @@ export function planDispatch(
         });
     }
     for (const p of picked.plan.batch) {
-        if (admission.kind !== "open") {
+        if (
+            admission.kind !== "open" &&
+            !(admission.kind === "red" && healthIssues.has(p.number))
+        ) {
             held.push(p.number);
             continue;
         }
