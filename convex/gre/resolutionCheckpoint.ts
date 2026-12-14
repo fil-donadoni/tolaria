@@ -184,7 +184,8 @@ export function lowerResolutionCheckpoint(
     ports: CollectedAnswerLoweringPorts
 ): ResolutionCheckpointLowering {
     const step = item.resolutionStep;
-    if (step === undefined) return { ok: false, fields: ["resolutionStep"] };
+    if (step === undefined)
+        return { ok: false, fields: ["resolutionStep"], unplaceable: [] };
     const families = collectedAnswerFamilies(effectScriptOfStackItem(item));
     const collected: Record<string, ScenarioEventValue[]> = {};
     const fields: string[] = [];
