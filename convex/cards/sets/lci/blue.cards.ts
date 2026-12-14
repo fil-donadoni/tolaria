@@ -3,7 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 
 // Malcolm, Alluring Scoundrel — {1}{U} Legendary Creature — Siren Pirate,
 // 2/1 (LCI, residue of #1302, parent PRD #620, issues #1344 / #1477). "Flash.
@@ -53,17 +53,12 @@ export const malcolmAlluringScoundrel = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["flash", "flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "malcolm-chorus",
             oracleText:
                 "Whenever Malcolm deals combat damage to a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on Malcolm, you may cast the discarded card without paying its mana cost.",
-            event: "DAMAGE_DEALT",
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "counters",

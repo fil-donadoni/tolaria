@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 
 /** Bitter Triumph — {1}{B} Instant. "As an additional cost to cast this spell,
  *  discard a card or pay 3 life. Destroy target creature or planeswalker."
@@ -74,7 +72,7 @@ export const bitterTriumph = defineCard(() => ({
 //   - `moveZone` `cards` shape, `from: "hand"` -> `to: "exile"`, with
 //     `linkToSource: true` stamping `exiledBySourceId` = this
 //     creature's own instance (CR 607 linked abilities).
-//   - `leftTrigger` running the sixth `moveZone` shape,
+//   - a `left` head running the sixth `moveZone` shape,
 //     `target: { exiledWithSource: true }` -> `to: "hand"` (issue #1323),
 //     which routes the card out of the OWNER's exile pile into the OWNER's
 //     hand (CR 400.7) — the exiled card belongs to the opponent, not to the
@@ -129,12 +127,12 @@ export const deepCavernBat = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "deep-cavern-bat-exile",
             oracleText:
                 "When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "player",
                 count: 1,
@@ -165,12 +163,14 @@ export const deepCavernBat = defineCard(() => ({
                     untilSourceLeaves: true,
                 },
             ],
-        }),
-        leftTrigger({
+        },
+        {
             id: "deep-cavern-bat-return",
             oracleText:
                 "When this creature leaves the battlefield, return the exiled card to its owner's hand.",
-            scope: "self",
+            // CR 603.10a — a leaves-the-battlefield ability looks back in
+            // time: the source's own departure fires it.
+            head: { kind: "left", scope: "self" },
             effects: [
                 {
                     op: "moveZone",
@@ -178,6 +178,6 @@ export const deepCavernBat = defineCard(() => ({
                     to: "hand",
                 },
             ],
-        }),
+        },
     ],
 }));

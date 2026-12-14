@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Ureni, the Song Unending — {5}{G}{U}{R} Legendary Creature — Spirit Dragon
 // 10/10. Flying, protection from white and from black; its ETB divides X
@@ -29,12 +28,12 @@ export const ureniTheSongUnending = defineCard(() => ({
         "protection from white",
         "protection from black",
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ureni-etb",
             oracleText:
                 "When Ureni enters, it deals X damage divided as you choose among any number of target creatures and/or planeswalkers your opponents control, where X is the number of lands you control.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: ["Creature", "Planeswalker"],
                 count: { min: 1 },
@@ -61,6 +60,6 @@ export const ureniTheSongUnending = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));

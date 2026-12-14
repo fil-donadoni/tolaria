@@ -4,10 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import {
-    castAnotherSpellThisTurn,
-    spellCastTrigger,
-} from "../../abilities/triggers/spellCastTrigger";
 
 // Sage of the Skies — {2}{W} Creature — Human Monk 2/3. "When you cast this
 // spell, if you've cast another spell this turn, copy this spell. (The copy
@@ -31,16 +27,17 @@ export const sageOfTheSkies = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["flying", "lifelink"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "sage-of-the-skies-copy",
             oracleText:
                 "When you cast this spell, if you've cast another spell this turn, copy this spell.",
-            scope: "self",
-            condition: castAnotherSpellThisTurn,
-            interveningIf: castAnotherSpellThisTurn,
+            head: { kind: "spell-cast", scope: "self" },
+            // CR 603.4 — the live tally already counts this spell, so
+            // "another" is two.
+            condition: { kind: "spells-cast-this-turn", atLeast: 2 },
             effects: [{ op: "copyResolvingSpell", player: "controller" }],
-        }),
+        },
     ],
 }));
 

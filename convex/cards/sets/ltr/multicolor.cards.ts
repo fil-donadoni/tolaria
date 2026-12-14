@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, HISTORIC_FILTER } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { FOOD_TOKEN } from "../../sharedTokens";
 
 // Arwen, Mortal Queen — {1}{G}{W} Legendary Creature — Elf Noble, 2/2 (LTR,
@@ -158,13 +157,16 @@ export const samwiseGamgee = defineCard(() => ({
     subtypes: ["Halfling", "Peasant"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "samwise-gamgee-food",
             oracleText:
                 "Whenever another nontoken creature you control enters, create a Food token.",
-            scope: "another-yours",
-            filter: { types: ["Creature"], isToken: false },
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: ["Creature"], isToken: false },
+            },
             effects: [
                 {
                     op: "createToken",
@@ -172,7 +174,7 @@ export const samwiseGamgee = defineCard(() => ({
                     controller: "controller",
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

@@ -2,7 +2,6 @@
 
 import { defineCard } from "../../types";
 import { CLASS_SUBTYPE, classLevelOf } from "../../abilities/classLevels";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Artist's Talent — {1}{R} Enchantment — Class (CR 716).
 // Level 1 (top section, CR 716.3): the cast-loot trigger. Level 2 bar: the
@@ -24,13 +23,16 @@ export const artistsTalent = defineCard(() => ({
     manaCost: { X: 1, R: 1 },
     types: ["Enchantment"],
     subtypes: [CLASS_SUBTYPE],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "artists-talent-loot",
             oracleText:
                 "Whenever you cast a noncreature spell, you may discard a card. If you do, draw a card.",
-            scope: "you",
-            filter: { excludeTypes: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: "Creature" },
+            },
             effects: [
                 {
                     // 0 picks makes the discard and the draw no-ops: that IS
@@ -55,7 +57,7 @@ export const artistsTalent = defineCard(() => ({
                     effects: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
     ],
     classLevelBars: [
         {

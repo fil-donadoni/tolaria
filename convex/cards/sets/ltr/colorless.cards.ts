@@ -4,8 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Palantír of Orthanc (issue #3243). The 2026-08-25 triage named three gaps;
 // two had already closed by the time this landed and the third is what this
@@ -38,13 +36,12 @@ export const palantirOfOrthanc = defineCard(() => ({
     // CR 205.4a — "Legendary Artifact"; the legend rule (CR 704.5j) applies
     // only via this supertype.
     supertypes: ["Legendary"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "palantir-of-orthanc-end-step",
             oracleText:
                 "At the beginning of your end step, put an influence counter on Palantír of Orthanc and scry 2. Then target opponent may have you draw a card. If that player doesn't, you mill X cards, where X is the number of influence counters on Palantír of Orthanc, and that player loses life equal to the total mana value of those cards.",
-            phase: "END_STEP",
-            scope: "your",
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
             // CR 603.3d — the opponent is announced as the trigger goes on the
             // stack, so the `mayPay` below can address `{ target: 0 }`. In a
             // two-player game the slot has exactly one legal occupant, which is
@@ -146,7 +143,7 @@ export const palantirOfOrthanc = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -183,19 +180,18 @@ export const theOneRing = defineCard(() => ({
     // `destroyWithReplacements` both read the effective ability list, so a printed
     // keyword works exactly like a layer-6 grant.
     staticAbilities: ["indestructible"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "the-one-ring-etb-protection",
             oracleText:
                 "When The One Ring enters, if you cast it, you gain protection from everything until your next turn.",
-            scope: "self",
-            // CR 603.4 check-time condition — "if you cast it" reads the
-            // `wasCast` flag `finalizeSpellResolution` stamps ONLY at the
-            // cast-resolution chokepoint (`PermanentEnteredEvent.wasCast`), so
-            // a One Ring reanimated, flickered or otherwise put onto the
-            // battlefield grants no protection. Same shape as Lutri, the
-            // Spellchaser (iko/multicolor.cards.ts).
-            condition: (event) => event.wasCast === true,
+            head: { kind: "entered", scope: "self" },
+            // CR 603.4 — "if you cast it" reads the `wasCast` flag
+            // `finalizeSpellResolution` stamps ONLY at the cast-resolution
+            // chokepoint (`PermanentEnteredEvent.wasCast`), so a One Ring
+            // reanimated, flickered or otherwise put onto the battlefield
+            // grants no protection.
+            condition: { kind: "was-cast" },
             effects: [
                 // CR 702.16b/e/i — "you" is the source's controller: an ETB
                 // ability always belongs to the permanent that has it, so
@@ -206,13 +202,12 @@ export const theOneRing = defineCard(() => ({
                 // the whole intervening opponent turn).
                 { op: "setProtectionFromEverything", player: "controller" },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "the-one-ring-upkeep-burden",
             oracleText:
                 "At the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 // CR 122.6 — the amount is the LIVE burden count on the
                 // source; with no counters yet the trigger still resolves and
@@ -225,7 +220,7 @@ export const theOneRing = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -287,19 +282,17 @@ export const hornOfTheMark = defineCard(() => ({
     supertypes: ["Legendary"],
     oracleText:
         "Whenever two or more creatures you control attack a player, look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "horn-of-the-mark-attack",
             oracleText:
                 "Whenever two or more creatures you control attack a player, look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self, state) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackingPlayerId === self.controllerId &&
-                state !== undefined &&
-                event.attackerIds.filter(
-                    (id) => state.combat?.attackTargets?.[id] === undefined
-                ).length >= 2,
+            head: {
+                kind: "attacks",
+                scope: "yours",
+                attacking: "player",
+                attackersAtLeast: 2,
+            },
             effects: [
                 {
                     op: "lookDistribute",

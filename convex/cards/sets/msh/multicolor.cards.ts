@@ -9,7 +9,6 @@ import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
 import { opponentsCantCastDuringYourTurn } from "../../tokenStaticEffects";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 const JENNIFER_WALTERS_ID = "61237530-ad49-469c-a952-67c92315708e";
 
@@ -152,13 +151,12 @@ export const absorbingMan = defineCard(() => ({
     power: 4,
     toughness: 4,
     staticAbilities: ["vigilance"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "absorbing-man-copy",
             oracleText:
                 "At the beginning of your first main phase, until your next turn, Absorbing Man becomes a copy of up to one target artifact, non-Aura enchantment, or land, except his name is Absorbing Man, he's a legendary 4/4 Human Villain creature in addition to his other types, and he has vigilance.",
-            phase: "PRECOMBAT_MAIN",
-            scope: "your",
+            head: { kind: "phase", phase: "PRECOMBAT_MAIN", scope: "your" },
             targetRequirement: {
                 type: ["Artifact", "Enchantment", "Land"],
                 excludeSubtypes: "Aura",
@@ -181,7 +179,7 @@ export const absorbingMan = defineCard(() => ({
                     },
                 },
             ],
-        }),
+        },
     ],
 }));
 
