@@ -4282,10 +4282,12 @@ export const SURFACES: readonly Surface[] = [
         entries: ["src/routes/settings.route.tsx"],
         label: "Settings (/settings)",
         // The one general-user screen in this group, and the only one under
-        // no admin gate. Its sections are `<fieldset>`/`<legend>` groups whose
-        // legend is `sr-only` (the Panel title already says it), so each is
-        // promised by its GROUP rather than by an option: an option's
-        // accessible name is its label AND its description line.
+        // no admin gate. Its sections are the shared `RadioGroup`
+        // (`role="radiogroup"`, issue #11629) named by an `sr-only` legend
+        // (the Panel title already says it), so each is promised by its
+        // RADIOGROUP rather than by an option: an option's accessible name is
+        // its label AND its description line. A `group` locator matches none
+        // of them (issue #12667).
         asserts: [
             {
                 label: "page heading",
@@ -4294,12 +4296,12 @@ export const SURFACES: readonly Surface[] = [
             },
             {
                 label: "Density group",
-                locator: { role: "group", name: "Density" },
+                locator: { role: "radiogroup", name: "Density" },
                 check: "visible",
             },
             {
                 label: "Card preview default group",
-                locator: { role: "group", name: "Card preview default" },
+                locator: { role: "radiogroup", name: "Card preview default" },
                 check: "visible",
             },
             {
