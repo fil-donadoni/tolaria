@@ -1,5 +1,6 @@
 import { Eye } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { Badge } from "@/components/ui/badge";
 
 /** ADR 0026 / PRD #338 (slice 3) — the Arena-style "an opponent knows this
  *  card" eye icon. Rendered per-card, ONLY on the specific cards in the viewer's
@@ -12,13 +13,14 @@ export default function SeenByOpponentBadge() {
         <ControlTooltip
             label="An opponent knows this card"
             trigger={
-                <div
+                <Badge
+                    variant="icon"
                     data-seen-by-opponent="true"
-                    className="absolute top-1 left-1 z-30 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                    className="absolute top-1 left-1 z-30"
                     aria-label="An opponent knows this card"
                 >
-                    <Eye className="size-3.5 text-text" />
-                </div>
+                    <Eye className="text-text" />
+                </Badge>
             }
         />
     );

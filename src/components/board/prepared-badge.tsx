@@ -2,6 +2,7 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { ScrollText } from "lucide-react";
 import type { CardInstance } from "~/types/game";
 import { isCreature } from "~/lib/card-utils";
+import { Badge } from "@/components/ui/badge";
 
 /** CR 722.3a — persistent "this permanent is PREPARED" marker.
  *
@@ -33,13 +34,14 @@ export default function PreparedBadge({ card }: { card: CardInstance }) {
         <ControlTooltip
             label="Prepared — you may cast a copy of its prepare spell from exile"
             trigger={
-                <div
+                <Badge
+                    variant="icon"
                     data-prepared="true"
-                    className={`absolute ${sick ? "top-7" : "top-1"} left-1 z-20 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    className={`absolute ${sick ? "top-8" : "top-1"} left-1 z-20`}
                     aria-label="Prepared"
                 >
-                    <ScrollText className="size-3 text-secondary-accent-strong" />
-                </div>
+                    <ScrollText className="text-secondary-accent-strong" />
+                </Badge>
             }
         />
     );

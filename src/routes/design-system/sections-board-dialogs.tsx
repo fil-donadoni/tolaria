@@ -41,6 +41,7 @@ import ManaLossConfirmDialog from "~/components/board/mana-loss-confirm-dialog";
 import CastAlternativeHandCostDialog from "~/components/board/cast-alternative-hand-cost-dialog";
 import CastExileCostDialog from "~/components/board/cast-exile-cost-dialog";
 import ControllerPhaseList from "~/components/board/controller-phase-list";
+import ControllerPhaseSheet from "~/components/board/controller-phase-sheet";
 import ConvokeCreatureDialog from "~/components/board/convoke-creature-dialog";
 import DiscardCostDialog from "~/components/board/discard-cost-dialog";
 import ExileCostDialog from "~/components/board/exile-cost-dialog";
@@ -222,6 +223,12 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Turn phases",
         file: "board/controller-phase-list.tsx",
         render: (close) => <ControllerPhaseList onClose={close} />,
+    },
+    {
+        slug: "controller-phase-sheet",
+        label: "Turn phases (sheet)",
+        file: "board/controller-phase-sheet.tsx",
+        render: (close) => <ControllerPhaseSheet onClose={close} />,
     },
     {
         slug: "convoke",
