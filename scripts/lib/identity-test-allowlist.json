@@ -560,6 +560,31 @@
         "reason": "Partition check: every CAPABILITY_CLUSTERS entry files at least one registry row."
     },
     {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > every row declares both fields — neither is left out",
+        "reason": "Census: every CAPABILITY_REGISTRY row spells out magnitude and bound, so an omitted field cannot read as none."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > a magnitude is one of the closed set, or none",
+        "reason": "Census: every row's magnitude is a CAPABILITY_MAGNITUDES member or null."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > a bounded row carries no magnitude: it stays the draft Bot's and derives no column",
+        "reason": "Partition check: the bounded rows and the magnitude-carrying rows are disjoint."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > every magnitude is read by some row, so none is dead vocabulary",
+        "reason": "Coverage check: every CAPABILITY_MAGNITUDES entry is carried by at least one registry row."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3, PRD issue #3602) > tsc refuses a row that omits either field",
+        "reason": "Type-level guard: tsc checks the @ts-expect-error rows; the runtime body only keeps the bindings used."
+    },
+    {
         "file": "convex/limited/__tests__/cube.test.ts",
         "test": "cube names data (derived from the canonical worklist) > is a clean, deduplicated, non-empty list of names",
         "reason": "Invariant check: CUBE_CARD_NAMES has no blanks and no case-insensitive duplicates."
