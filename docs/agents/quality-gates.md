@@ -1824,7 +1824,9 @@ holds every PR that is not a declared repair
 
 **The dispatcher admits by the queue's depth** (issue #6988): no new pick while
 open `ready-to-land` PRs reach `afkDispatch.queueMax`; repairs only while open
-`land-failed` PRs reach `afkDispatch.failedMax`. An attended session has no cap:
+`land-failed` PRs reach `afkDispatch.failedMax`; fresh picks only from `health-red`
+issues while more than `afkDispatch.redMaxCount` tests are red or one is older than
+`afkDispatch.redMaxAgeHours` (issue #12437). An attended session has no cap:
 the `pass` runners bound the AFK sessions by their number, and the owner the rest.
 
 **History.** Retired by PR #7503 (issue #7487) and PR #7519 (issue #7488):
