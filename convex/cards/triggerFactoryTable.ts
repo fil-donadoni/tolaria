@@ -399,6 +399,8 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             zone: { descriptor: "zone" },
             filter: { head: "filter" },
             orSelf: { head: "orSelf" },
+            played: { head: "played" },
+            fromGraveyard: { head: "fromGraveyard" },
             targetRequirement: TARGET,
             additionalTargetRequirements: {
                 descriptor: "additionalTargetRequirements",

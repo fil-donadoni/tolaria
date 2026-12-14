@@ -348,6 +348,39 @@ const entered = (id: string): GameEvent => ({
     types: ["Creature"],
 });
 
+/** CR 305.1 — a land entering under p1: played as the special action, or put
+ *  onto the battlefield by an effect. */
+const landEntered = (id: string, played: boolean): GameEvent => ({
+    type: "PERMANENT_ENTERED",
+    instanceId: id,
+    controllerId: "p1",
+    types: ["Land"],
+    ...(played ? { wasPlayed: true } : {}),
+});
+
+/** CR 400.3 — `id` entering under p1, from a graveyard or not. */
+const enteredFrom = (id: string, fromGraveyard: boolean): GameEvent => ({
+    type: "PERMANENT_ENTERED",
+    instanceId: id,
+    controllerId: "p1",
+    types: ["Creature"],
+    ...(fromGraveyard ? { enteredFromGraveyard: true } : {}),
+});
+
+/** CR 208.1 — a creature entering under p1 with this effective P/T. */
+const enteredSized = (
+    id: string,
+    power: number,
+    toughness: number
+): GameEvent => ({
+    type: "PERMANENT_ENTERED",
+    instanceId: id,
+    controllerId: "p1",
+    types: ["Creature"],
+    power,
+    toughness,
+});
+
 /** CR 701.37a — `id` became monstrous under `controllerId`. */
 const monstrous = (id: string, controllerId = "p1"): GameEvent => ({
     type: "PERMANENT_BECAME_MONSTROUS",
@@ -751,6 +784,52 @@ const CASES: readonly Case[] = [
         extra: { maxTriggersPerTurn: 2 },
         source: { triggersThisTurn: { [ABILITY_ID]: 1 } },
         answers: [[[entered("new")], 1]],
+    },
+    {
+        name: "entered: played — a land played, never one an effect puts there (CR 305.1)",
+        head: {
+            kind: "entered",
+            scope: "another-yours",
+            filter: { types: "Land" },
+            played: true,
+        },
+        answers: [
+            [[landEntered("new-land", true)], 1],
+            [[landEntered("new-land", false)], 0],
+        ],
+    },
+    {
+        name: "entered: from your graveyard — only an entry out of a graveyard (CR 400.3)",
+        head: { kind: "entered", scope: "self", fromGraveyard: "yours" },
+        answers: [
+            [[enteredFrom(SOURCE, true)], 1],
+            [[enteredFrom(SOURCE, false)], 0],
+        ],
+    },
+    {
+        name: "entered: from your graveyard — a card you do not own came from another's (CR 400.3)",
+        head: { kind: "entered", scope: "self", fromGraveyard: "yours" },
+        source: { ownerId: "p2" },
+        answers: [[[enteredFrom(SOURCE, true)], 0]],
+    },
+    {
+        name: "entered: a toughness ceiling in the filter — a 1/1, not a 1/2 (CR 208.1)",
+        head: {
+            kind: "entered",
+            scope: "yours",
+            filter: {
+                types: "Creature",
+                powerAtLeast: 1,
+                powerAtMost: 1,
+                toughnessAtLeast: 1,
+                toughnessAtMost: 1,
+            },
+        },
+        answers: [
+            [[enteredSized("new", 1, 1)], 1],
+            [[enteredSized("new", 1, 2)], 0],
+            [[enteredSized("new", 2, 1)], 0],
+        ],
     },
     {
         name: "attacks: under the cap it fires (CR 603.2)",

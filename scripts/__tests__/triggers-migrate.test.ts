@@ -20,6 +20,7 @@ import { getAllCards } from "../../convex/cards/catalogue";
 import type {
     GameEvent,
     PermanentView,
+    SpellContext,
     TriggeredAbility,
 } from "../../convex/cards/types";
 import {
@@ -165,6 +166,120 @@ describe("a closure over two events is inferred as a union head (CR 603.2)", () 
         expect(provenHead(old)).toBe(
             "head for PERMANENT_BECAME_MONSTROUS+PERMANENT_ENTERED"
         );
+    });
+});
+
+/** A raw single-event closure, as a hand-written card writes it. */
+function raw(
+    event: TriggeredAbility["event"],
+    matches: TriggeredAbility["matches"],
+    extra: Partial<TriggeredAbility> = {}
+): TriggeredAbility {
+    return { ...BODY, event, matches, ...extra };
+}
+
+describe("the vocabulary says what the refused enters and discard closures filter on (issue #12689)", () => {
+    it("whenever you discard a card (CR 701.9a)", () => {
+        const old = raw(
+            "CARD_DISCARDED",
+            (event, self) =>
+                event.type === "CARD_DISCARDED" &&
+                event.playerId === self.controllerId
+        );
+        expect(provenHead(old)).toEqual({
+            kind: "card-discarded",
+            scope: "your",
+        });
+    });
+
+    it("when you play another land (CR 305.1)", () => {
+        const old = raw(
+            "PERMANENT_ENTERED",
+            (event, self) =>
+                event.type === "PERMANENT_ENTERED" &&
+                event.wasPlayed === true &&
+                event.controllerId === self.controllerId &&
+                event.types.includes("Land") &&
+                event.instanceId !== self.id,
+            { etbAbility: false }
+        );
+        expect(provenHead(old)).toEqual({
+            kind: "entered",
+            scope: "another-yours",
+            filter: { types: ["Land"] },
+            played: true,
+        });
+    });
+
+    it("when this creature enters from your graveyard (CR 400.3)", () => {
+        const old = raw(
+            "PERMANENT_ENTERED",
+            (event, self) =>
+                event.type === "PERMANENT_ENTERED" &&
+                event.instanceId === self.id &&
+                event.enteredFromGraveyard === true &&
+                self.ownerId === self.controllerId,
+            { etbAbility: true }
+        );
+        expect(provenHead(old)).toEqual({
+            kind: "entered",
+            scope: "self",
+            fromGraveyard: "yours",
+        });
+    });
+
+    it("whenever a 1/1 creature you control enters, from the graveyard (CR 208.1)", () => {
+        const old = raw(
+            "PERMANENT_ENTERED",
+            (event, self) =>
+                event.type === "PERMANENT_ENTERED" &&
+                event.controllerId === self.controllerId &&
+                event.types.includes("Creature") &&
+                event.power === 1 &&
+                event.toughness === 1,
+            { etbAbility: false, zone: "graveyard" }
+        );
+        expect(provenHead(old)).toEqual({
+            kind: "entered",
+            scope: "yours",
+            filter: {
+                types: ["Creature"],
+                powerAtLeast: 1,
+                powerAtMost: 1,
+                toughnessAtLeast: 1,
+                toughnessAtMost: 1,
+            },
+        });
+    });
+});
+
+describe("a body the rewrite moves to another nesting depth", () => {
+    // The same `resolve` text indented for two depths: what the rewrite does
+    // to a hand-written body it carries into a descriptor, as the module it
+    // re-imports prints it. Built from text, so no transpiler re-indents it.
+    const body = (indent: string) =>
+        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        new Function(
+            "ctx",
+            `\n${indent}    ctx.sacrifice(ctx.sourceInstanceId);\n${indent}`
+        ) as (ctx: SpellContext) => void;
+    const matches = (event: GameEvent) => event.type === "PERMANENT_ENTERED";
+    const withBody = (indent: string) =>
+        raw("PERMANENT_ENTERED", matches, { resolve: body(indent) });
+
+    it("is the same body: compared by text, indentation aside", () => {
+        const result = compareAbilities(withBody("    "), withBody("  "));
+        expect(result.disagreements.map((d) => d.field)).toEqual([]);
+    });
+
+    it("is another body when the text differs", () => {
+        const old = withBody("  ");
+        const next = raw("PERMANENT_ENTERED", matches, {
+            resolve: (ctx: SpellContext) => ctx.drawCards(ctx.controllerId, 1),
+        });
+        expect(
+            compareAbilities(old, next).disagreements.map((d) => d.field)
+        ).toEqual(["resolve"]);
     });
 });
 

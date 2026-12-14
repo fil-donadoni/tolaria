@@ -210,6 +210,13 @@ const FILTERS = [
     { types: ["Enchantment"] },
     { types: ["Planeswalker"] },
 ];
+const ONE_ONE_CREATURE = {
+    types: ["Creature"],
+    powerAtLeast: 1,
+    powerAtMost: 1,
+    toughnessAtLeast: 1,
+    toughnessAtMost: 1,
+};
 const PHASES = [
     "UPKEEP",
     "DRAW",
@@ -237,6 +244,19 @@ export function inferenceVocabulary(): TriggerHead[] {
             // CR 701.43a — exert, either payment site.
             out.push(withFilter({ kind: "exerted", scope }, filter));
         }
+    for (const scope of PERMANENT_SCOPES) {
+        // CR 305.1 — "whenever [you / a player] PLAY[S] a land".
+        out.push({
+            kind: "entered",
+            scope,
+            filter: { types: ["Land"] },
+            played: true,
+        });
+        // CR 400.3 — "enters from your graveyard".
+        out.push({ kind: "entered", scope, fromGraveyard: "yours" });
+        // CR 208.1 — "a 1/1 creature": an exact P/T, both bounds per axis.
+        out.push({ kind: "entered", scope, filter: ONE_ONE_CREATURE });
+    }
     for (const scope of PERMANENT_SCOPES) {
         out.push({ kind: "died", scope });
         out.push({ kind: "attacks", scope });
@@ -348,6 +368,11 @@ export function inferenceVocabulary(): TriggerHead[] {
             });
     for (const scope of ["your", "opponents", "each"])
         out.push({ kind: "life-gained", scope });
+    // CR 701.9a — "whenever [you / a player / an opponent] discards a card";
+    // a "one or more cards" closure gets `oncePerEventBatch` from
+    // `inferredCandidates`.
+    for (const scope of ["your", "each", "opponents"])
+        out.push({ kind: "card-discarded", scope });
     for (const graveyard of ["any", "yours", "opponents"])
         for (const excludeSelf of [undefined, true])
             out.push({

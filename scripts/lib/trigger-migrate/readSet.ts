@@ -137,10 +137,13 @@ function walk(value: unknown, path: string, seen: Map<string, string[]>) {
     }
 }
 
-/** JSON with sorted keys; a function renders as its source. */
+/** JSON with sorted keys; a function renders as its source, each line's
+ *  indentation dropped: a body the rewrite nests at another depth is printed
+ *  indented for that depth, and is the same body. */
 export function stableJson(value: unknown): string {
     if (value === undefined) return "undefined";
-    if (typeof value === "function") return `fn:${value.toString()}`;
+    if (typeof value === "function")
+        return `fn:${value.toString().replace(/\n[ \t]+/g, "\n")}`;
     if (value === null || typeof value !== "object")
         return JSON.stringify(value);
     if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
