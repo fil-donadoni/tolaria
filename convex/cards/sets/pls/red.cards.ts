@@ -4,9 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { additionalCostPaidCondition } from "../../abilities/triggers/shared";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 
 import { chooseColorEffects } from "../../abilities/chooseColor";
 
@@ -65,7 +62,7 @@ export const calderaKavu = defineCard(() => ({
 // Insolence — {2}{R} Enchantment — Aura. "Enchant creature.\nWhenever
 // enchanted creature becomes tapped, this Aura deals 2 damage to that
 // creature's controller." (CR 303.4 aura attachment; CR 701.26a becomes-tapped
-// trigger scoped to the host via `tappedTrigger({ scope: "host" })`, the
+// trigger scoped to the host via a `tapped` head (`scope: "host"`), the
 // Seizures precedent `ice/black.cards.ts` — this card is the SAME shape minus the
 // "unless that player pays" rider.) "That creature's controller" is read off
 // the firing PERMANENT_TAPPED event (`$event.controllerId`): the enchanted
@@ -80,12 +77,12 @@ export const insolence = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "insolence-tapped",
             oracleText:
                 "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
-            scope: "host",
+            head: { kind: "tapped", scope: "host" },
             effects: [
                 {
                     op: "dealDamage",
@@ -93,7 +90,7 @@ export const insolence = defineCard(() => ({
                     to: { player: { ref: "$event.controllerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -451,8 +448,8 @@ export const tahngarthTalruumHero = defineCard(() => ({
 // cycle), NOT a single combined Kicker.)
 //
 // Each trigger is gated PER KICKER at CHECK time (CR 603.4) by
-// `additionalCostPaidCondition("<id>")` — the shared predicate over the permanent's
-// own per-Kicker payment record (`PermanentView.kickerPayments`, ADR 0079 /
+// a `kicker-paid` condition — `additionalCostPaidCondition("<id>")`, the shared
+// predicate over the permanent's own per-Kicker payment record (`PermanentView.kickerPayments`, ADR 0079 /
 // issue #1950), NOT the aggregate `wasKicked` boolean. `wasKicked` says only
 // "kicked with *something*", so gating on it left the residual partial-kick
 // bug this card was the reference case for (issue #2015): kicked with {G}
@@ -460,10 +457,10 @@ export const tahngarthTalruumHero = defineCard(() => ({
 // announced a target — a real `BECAME_TARGET` event taxing the chosen
 // player/permanent for a trigger CR 603.4 says never came into being. The
 // per-Kicker predicate closes it: the unpaid Kicker's trigger never triggers.
-// `conditionOnSelf` (not `condition`) because the predicate reads only
-// `self` — `withTriggerGate` then stamps a DECIDED gate weight
+// `kicker-paid` is decided from the source alone, so `withTriggerGate`
+// stamps a DECIDED gate weight
 // (`gre/ai/cardScriptValue.ts`) so the bot's value model scores an unkicked
-// Battlemage as if neither trigger fires; `condition` would stamp
+// Battlemage as if neither trigger fires; a board-reading condition would stamp
 // `UNDECIDABLE_TRIGGER_GATE` and the bot would over-value it (issue #1936).
 //
 // The resolution-time half is the `if { additionalCostPaid: "<id>" }` gate inside
@@ -506,14 +503,14 @@ export const thunderscapeBattlemage = defineCard(() => ({
             mana: { G: 1 },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "thunderscape-battlemage-discard",
             oracleText:
                 "When this creature enters, if it was kicked with its {1}{B} kicker, target player discards two cards.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 per-Kicker check-time gate — see the card-level comment.
-            conditionOnSelf: additionalCostPaidCondition("kicker-b"),
+            condition: { kind: "kicker-paid", kickerId: "kicker-b" },
             targetRequirement: { type: "player", count: 1 },
             effects: [
                 {
@@ -526,7 +523,7 @@ export const thunderscapeBattlemage = defineCard(() => ({
                     then: [
                         {
                             op: "choice",
-                            kind: "choose-hand-card",
+                            kind: "discard-hand",
                             player: { target: 0 },
                             zone: "hand",
                             count: 2,
@@ -541,14 +538,14 @@ export const thunderscapeBattlemage = defineCard(() => ({
                     ],
                 },
             ],
-        }),
-        enteredTrigger({
+        },
+        {
             id: "thunderscape-battlemage-destroy",
             oracleText:
                 "When this creature enters, if it was kicked with its {G} kicker, destroy target enchantment.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.4 per-Kicker check-time gate — see the card-level comment.
-            conditionOnSelf: additionalCostPaidCondition("kicker-g"),
+            condition: { kind: "kicker-paid", kickerId: "kicker-g" },
             targetRequirement: { type: "Enchantment", count: 1 },
             effects: [
                 {
@@ -561,7 +558,7 @@ export const thunderscapeBattlemage = defineCard(() => ({
                     then: [{ op: "destroy", target: { target: 0 } }],
                 },
             ],
-        }),
+        },
     ],
 }));
 

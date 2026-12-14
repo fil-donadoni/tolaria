@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 8;
+export const TRIGGER_ESCAPE_COUNT = 10;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -27,7 +27,8 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     12721,
     // "if they entered or were cast from a graveyard": Twilight Diviner.
     12722,
-    // "becomes blocked by a Wall": Battering Ram.
+    // "becomes blocked by a Wall", "blocked by blue and/or black
+    // creatures": Battering Ram, Amphibious Kavu.
     12736,
     // "if it wasn't sacrificed": Urza's Miter.
     12737,
@@ -35,6 +36,8 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     12738,
     // "cast a spell from exile": Appa, Steadfast Guardian.
     12741,
+    // "if no creatures attacked this turn": Keldon Twilight.
+    12767,
 ];
 
 /**

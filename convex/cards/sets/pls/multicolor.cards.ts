@@ -3,11 +3,8 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import type { Color, TriggeredAbility } from "../../types";
+import type { Color, TriggerDescriptor } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { drawTrigger } from "../../abilities/triggers/drawTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Keldon Twilight — {1}{B}{R} Enchantment. "At the beginning of each player's
 // end step, if no creatures attacked this turn, that player sacrifices a
@@ -16,19 +13,19 @@ import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 //
 // Three CR clauses, all data:
 //
-//  * "each player's end step" — `phaseTrigger({ phase: "END_STEP", scope:
-//    "each" })` (CR 603.6a). The sacrificing player is "that player", i.e. the
+//  * "each player's end step" — a `phase` head (`END_STEP`, scope
+//    "each", CR 603.6a). The sacrificing player is "that player", i.e. the
 //    player whose end step it is, read inside the Effect Script as
 //    `{ ref: "$event.activePlayerId" }` (issue #1066 / ADR 0049) rather than
 //    the plain `"controller"` selector — under `scope: "each"` the two are
 //    different players on the opponent's turn, and only the event ref is
 //    correct under any scope.
 //
-//  * "if no creatures attacked this turn" — a CR 603.4 intervening-if, so the
-//    factory checks it BOTH when the trigger would fire and again immediately
-//    before it resolves (CR 603.4); an attack declared in between is
-//    impossible, but a resolution-time re-check is what the rule says and what
-//    `phaseTrigger` wires for free. It reads the GAME-level
+//  * "if no creatures attacked this turn" — a CR 603.4 intervening-if that no
+//    trigger condition names yet, so it is a narrowing predicate tested when
+//    the trigger would fire; an attack declared between that and resolution
+//    is impossible, so the missing resolution-time re-check is unobservable.
+//    It reads the GAME-level
 //    `creatureAttackedThisTurn` flag, not a scan of the per-creature
 //    `hasAttackedThisTurn` flags: CR 506.4 keeps a creature that attacked
 //    "having attacked" after it leaves combat, and an attacker that died in
@@ -65,16 +62,19 @@ export const keldonTwilight = defineCard(() => ({
         "At the beginning of each player's end step, if no creatures attacked this turn, that player sacrifices a creature of their choice that they controlled since the beginning of the turn.",
     manaCost: { X: 1, B: 1, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "keldon-twilight-end-step-sac",
             oracleText:
                 "At the beginning of each player's end step, if no creatures attacked this turn, that player sacrifices a creature of their choice that they controlled since the beginning of the turn.",
-            phase: "END_STEP",
-            scope: "each",
-            // CR 603.4 — checked at trigger time AND re-checked at
-            // resolution by the factory.
-            interveningIf: (_event, _self, state) =>
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
+            // CR 603.4 — the intervening "if" reads the game-level
+            // `creatureAttackedThisTurn` flag. Declared as a narrowing
+            // predicate, so it is tested as the trigger would trigger; no
+            // attack can be declared between that and resolution, since the
+            // end step follows every combat phase of the turn.
+            // compiler-gap: if no creatures attacked this turn (#12767)
+            narrow: (_event, _self, state) =>
                 state?.creatureAttackedThisTurn !== true,
             effects: [
                 {
@@ -92,7 +92,7 @@ export const keldonTwilight = defineCard(() => ({
                 },
                 { op: "sacrifice", permanents: { ref: "$sac" } },
             ],
-        }),
+        },
     ],
 }));
 
@@ -130,12 +130,12 @@ export const phyrexianTyranny = defineCard(() => ({
         "Whenever a player draws a card, that player loses 2 life unless they pay {2}.",
     manaCost: { U: 1, B: 1, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        drawTrigger({
+    triggerDescriptors: [
+        {
             id: "phyrexian-tyranny-unless-pay",
             oracleText:
                 "Whenever a player draws a card, that player loses 2 life unless they pay {2}.",
-            scope: "each",
+            head: { kind: "card-drawn", scope: "each" },
             effects: [
                 {
                     op: "mayPay",
@@ -159,7 +159,7 @@ export const phyrexianTyranny = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -200,12 +200,12 @@ function bounceOnEntry(
     colors: [Color, Color],
     colorWords: string,
     subject = "creature"
-): TriggeredAbility {
+): TriggerDescriptor {
     const clause = `return a ${colorWords} ${subject} you control to its owner's hand`;
-    return enteredTrigger({
+    return {
         id: `${cardSlug}-etb-bounce`,
         oracleText: `When this ${subject === "creature" ? "creature" : "enchantment"} enters, ${clause}.`,
-        scope: "self",
+        head: { kind: "entered", scope: "self" },
         effects: [
             {
                 op: "choice",
@@ -228,7 +228,7 @@ function bounceOnEntry(
                 ],
             },
         ],
-    });
+    };
 }
 
 // Daring Leap — {1}{W}{U} Instant. One target creature, three until-end-of-turn
@@ -377,13 +377,13 @@ export const marshCrocodile = defineCard(() => ({
     subtypes: ["Crocodile"],
     power: 4,
     toughness: 4,
-    triggeredAbilities: [
+    triggerDescriptors: [
         bounceOnEntry("marsh-crocodile", ["U", "B"], "blue or black"),
-        enteredTrigger({
+        {
             id: "marsh-crocodile-etb-discard",
             oracleText:
                 "When this creature enters, each player discards a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     // CR 101.4 — `forEach { set: "players" }` walks players in
@@ -420,7 +420,7 @@ export const marshCrocodile = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -440,23 +440,22 @@ export const sparkcaster = defineCard(() => ({
     subtypes: ["Kavu"],
     power: 5,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         bounceOnEntry("sparkcaster", ["R", "G"], "red or green"),
-        enteredTrigger({
+        {
             id: "sparkcaster-etb-ping",
             oracleText:
                 "When this creature enters, it deals 1 damage to target player or planeswalker.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: { type: ["player", "Planeswalker"], count: 1 },
             effects: [
                 {
                     op: "dealDamage",
                     amount: 1,
                     to: { target: 0 },
-                    source: { ref: "$source" },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -566,18 +565,13 @@ export const doomsdaySpecter = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         bounceOnEntry("doomsday-specter", ["U", "B"], "blue or black"),
         {
             id: "doomsday-specter-combat-discard",
             oracleText:
                 "Whenever this creature deals combat damage to a player, look at that player's hand and choose a card from it. The player discards that card.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "choice",
@@ -636,18 +630,16 @@ export const cloudCover = defineCard(() => ({
         "Whenever another permanent you control becomes the target of a spell or ability an opponent controls, you may return that permanent to its owner's hand.",
     manaCost: { X: 2, W: 1, U: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "cloud-cover-return",
             oracleText:
                 "Whenever another permanent you control becomes the target of a spell or ability an opponent controls, you may return that permanent to its owner's hand.",
-            event: "BECAME_TARGET",
-            matches: (event, self) =>
-                event.type === "BECAME_TARGET" &&
-                event.target.type === "permanent" &&
-                event.target.id !== self.id &&
-                event.targetControllerId === self.controllerId &&
-                event.sourceControllerId !== self.controllerId,
+            head: {
+                kind: "became-target",
+                scope: "another-yours",
+                by: "opponent",
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -771,7 +763,7 @@ export const naturalEmergence = defineCard(() => ({
         "When this enchantment enters, return a red or green enchantment you control to its owner's hand.\nLands you control are 2/2 creatures with first strike. They're still lands.",
     manaCost: { X: 2, R: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         bounceOnEntry(
             "natural-emergence",
             ["R", "G"],
@@ -1101,13 +1093,12 @@ export const destructiveFlow = defineCard(() => ({
         "At the beginning of each player's upkeep, that player sacrifices a nonbasic land of their choice.",
     manaCost: { B: 1, R: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "destructive-flow-upkeep-sac",
             oracleText:
                 "At the beginning of each player's upkeep, that player sacrifices a nonbasic land of their choice.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             effects: [
                 {
                     op: "choice",
@@ -1121,7 +1112,7 @@ export const destructiveFlow = defineCard(() => ({
                 },
                 { op: "sacrifice", permanents: { ref: "$sac" } },
             ],
-        }),
+        },
     ],
 }));
 

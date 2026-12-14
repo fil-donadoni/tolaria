@@ -11,8 +11,6 @@ import {
     EFFECT_AFFECTS_SELF,
     PERMANENT_TYPES,
 } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
@@ -75,37 +73,33 @@ export const aggression = defineCard(() => ({
             keyword: "trample",
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "aggression-end-step-destroy",
             oracleText:
                 "At the beginning of the end step of enchanted creature's controller, destroy that creature if it didn't attack this turn.",
-            phase: "END_STEP",
-            scope: "each",
-            // NOT DSL-migratable (ADR 0045, PRD #795 assessment): the body
-            // reads the Aura's ATTACHED HOST via `ctx.getAttachedTo` and
-            // conditionally destroys it based on `ctx.hasAttackedThisTurn` —
-            // neither a host-object selector nor an "attacked this turn"
-            // predicate exists in the EffectObjectSelector / `if`-predicate
-            // grammar (only `$source`/`$each`/announced targets are
-            // resolvable refs, per `EffectObjectSelector` in
-            // convex/cards/types.ts). Blocked on: an attached-host object
-            // selector + a combat-history predicate, not destroy.
-            resolve: (ctx, _event, scopedPlayerId) => {
+            // CR 603.6a + CR 303.4b — the end step of the HOST's controller.
+            head: {
+                kind: "phase",
+                phase: "END_STEP",
+                scope: "host-controller",
+            },
+            // protocol card: the body reads the Aura's host and its CR 506.2
+            // attacked-this-turn marker, which no `if` predicate names; it
+            // stays an imperative `resolve` (ADR 0182 §4).
+            resolve: (ctx) => {
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
                 if (!hostId) return;
                 const host: TargetSelection = {
                     type: "permanent",
                     id: hostId,
                 };
-                // Only fire on the HOST controller's end step (CR 603.6a).
-                if (ctx.getController(host) !== scopedPlayerId) return;
                 // CR 506.2 — destroy if the host didn't attack this turn.
                 if (!ctx.hasAttackedThisTurn(host)) {
                     ctx.destroy(host);
                 }
             },
-        }),
+        },
     ],
 }));
 // Anarchy — "Destroy all white permanents." (CR 701.8 destroy + CR 105.2 colour
@@ -547,13 +541,12 @@ export const chaosLord = defineCard(() => ({
             keyword: "haste",
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "chaos-lord-parity-control",
             oracleText:
                 "At the beginning of your upkeep, target opponent gains control of this creature if the number of permanents is even.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 603.3d (issue #2801) — "target opponent" is a REAL target,
             // announced as the trigger goes on the stack. The parity test is
             // NOT an intervening-"if": CR 603.4 scopes that rule to an "if"
@@ -573,7 +566,7 @@ export const chaosLord = defineCard(() => ({
                 count: 1,
                 controller: "opponent",
             },
-            // NOT DSL-migratable (ADR 0045): the control hand-off is gated on a
+            // protocol card (ADR 0045): the control hand-off is gated on a
             // RUNTIME parity read — "if the number of [all] permanents is even"
             // (a count of every permanent on the battlefield, CR 700). The
             // gainControl Op (#848) is COVERED, but no `if` predicate can express
@@ -595,7 +588,7 @@ export const chaosLord = defineCard(() => ({
                     target.id
                 );
             },
-        }),
+        },
     ],
 }));
 // Chaos Moon — "At the beginning of each upkeep, count the number of
@@ -616,13 +609,14 @@ export const chaosMoon = defineCard(() => ({
         "At the beginning of each upkeep, count the number of permanents. If the number is odd, until end of turn, red creatures get +1/+1 and whenever a player taps a Mountain for mana, that player adds an additional {R}. If the number is even, until end of turn, red creatures get -1/-1 and if a player taps a Mountain for mana, that Mountain produces colorless mana instead of any other type.",
     manaCost: { X: 3, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "chaos-moon-parity",
             oracleText:
                 "At the beginning of each upkeep, count the number of permanents. If the number is odd, red creatures get +1/+1 and a Mountain tapped for mana adds an additional {R} until end of turn; if even, red creatures get -1/-1 and a Mountain tapped for mana produces colorless instead.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            // protocol card: the board-wide permanent-count parity picks the
+            // branch, and no `if` predicate reads a parity (ADR 0182 §4).
             resolve: (ctx) => {
                 // CR 700 — count every permanent on the battlefield.
                 let total = 0;
@@ -656,7 +650,7 @@ export const chaosMoon = defineCard(() => ({
                         : { subtype: "Mountain", color: "C", mode: "override" }
                 );
             },
-        }),
+        },
     ],
 }));
 // Conquer — Aura granting control of the enchanted LAND (CR 613.1b, layer 2
@@ -693,29 +687,30 @@ export const curseOfMaritLage = defineCard(() => ({
             maxUntap: 0,
         }),
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "curse-marit-lage-tap-islands",
             oracleText: "When this enchantment enters, tap all Islands.",
-            scope: "self",
-            // NOT DSL-migratable (ADR 0045): the mass tap of all Islands is
-            // itself a forEach-permanents (subtype Island) skin, but the
-            // `enteredTrigger` factory has no `effects[]` site (only
-            // `phaseTrigger` does) — an ETB effect can't be authored
-            // declaratively yet.
-            // Blocked on: an `effects[]` site on enteredTrigger.
-            resolve: (ctx) => {
-                for (const pid of ctx.allPlayerIds) {
-                    const islands = ctx.getBattlefieldIds(pid, {
-                        types: "Land",
-                        subtypes: "Island",
-                    });
-                    for (const id of islands) {
-                        ctx.tap({ type: "permanent", id });
-                    }
-                }
-            },
-        }),
+            head: { kind: "entered", scope: "self" },
+            // CR 701.26a — tap every Island on the battlefield.
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { subtype: "Island" },
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+        },
     ],
 }));
 // Dwarven Armory — {2}{R}{R} Enchantment. "{2}, Sacrifice a land: Put a +2/+2
@@ -1186,17 +1181,14 @@ export const goblinSnowman = defineCard(() => ({
     subtypes: ["Goblin"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "goblin-snowman-block-prevent",
             oracleText:
                 "Whenever this creature blocks, prevent all combat damage that would be dealt to and dealt by it this turn.",
             // BLOCKERS_CONFIRMED fires once per attacker-blocker pair; match
             // only the pair whose blocker is self so the prevention is set once.
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) =>
-                event.type === "BLOCKERS_CONFIRMED" &&
-                event.blockerId === self.id,
+            head: { kind: "blocks", perPair: true },
             // Migrated resolve()→effects[] (ADR 0045, #845): the block trigger
             // arms the two-way combat-damage prevention shield on the source
             // itself (`$source`, preventDamage "combat-to-and-by", CR 615).
@@ -1500,16 +1492,13 @@ export const mRtonStromgald = defineCard(() => ({
     subtypes: ["Human", "Knight"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "marton-attack-pump",
             oracleText:
                 "Whenever Márton Stromgald attacks, other attacking creatures get +1/+1 until end of turn for each attacking creature other than Márton Stromgald.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
-            // NOT DSL-migratable (ADR 0045, issue #840): buff amount scales by a runtime count (+N/+N where N = other attacking creatures) applied across that self-excluded attacking set. Blocked on: a count-valued pump amount + a forEach select expressing "attacking, excluding self", not pump.
+            head: { kind: "attacks" },
+            // protocol card (ADR 0045, issue #840): buff amount scales by a runtime count (+N/+N where N = other attacking creatures) applied across that self-excluded attacking set. Blocked on: a count-valued pump amount + a forEach select expressing "attacking, excluding self", not pump.
             resolve: (ctx) => {
                 // All attacking creatures other than Márton (CR 508.1).
                 const others: string[] = [];
@@ -1534,11 +1523,9 @@ export const mRtonStromgald = defineCard(() => ({
             id: "marton-block-pump",
             oracleText:
                 "Whenever Márton Stromgald blocks, other blocking creatures get +1/+1 until end of turn for each blocking creature other than Márton Stromgald.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) =>
-                event.type === "BLOCKERS_CONFIRMED" &&
-                event.blockerId === self.id,
-            // NOT DSL-migratable (ADR 0045, issue #840): buff amount scales by a runtime count (+N/+N where N = other blocking creatures) applied across that self-excluded blocking set. Blocked on: a count-valued pump amount + a forEach select expressing "blocking, excluding self", not pump.
+            // CR 509.3a — once each combat, however many creatures it blocks.
+            head: { kind: "blocks" },
+            // protocol card (ADR 0045, issue #840): buff amount scales by a runtime count (+N/+N where N = other blocking creatures) applied across that self-excluded blocking set. Blocked on: a count-valued pump amount + a forEach select expressing "blocking, excluding self", not pump.
             resolve: (ctx) => {
                 // All blocking creatures other than Márton, deduped across the
                 // block graph (a blocker may block multiple attackers, CR 509.2).
@@ -1612,7 +1599,7 @@ export const melting = defineCard(() => ({
 // Mudslide — {2}{R} Enchantment. Symmetric untap-lock on non-flying creatures
 // (CR 611 — `untapRestriction` with `excludeAbility: "flying"`, maxUntap 0) plus
 // a per-upkeep pay-{2}-to-untap escape for each player (the Thelon's Curse / FEM
-// shape: `phaseTrigger("UPKEEP", scope "each")` + a per-candidate `requestMayPay`
+// shape: a `phase` head (UPKEEP, scope "each") + a per-candidate `requestMayPay`
 // of {2}, untapping each one whose cost is paid, CR 117.3a).
 export const mudslide = defineCard(() => ({
     id: "65acce56-8674-471e-9d5e-91b7e3f672c1",
@@ -1631,22 +1618,19 @@ export const mudslide = defineCard(() => ({
             maxUntap: 0,
         }),
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "mudslide-untap-escape",
             oracleText:
                 "At the beginning of each player's upkeep, that player may choose any number of tapped creatures without flying they control and pay {2} for each creature chosen this way. If the player does, untap those creatures.",
-            phase: "UPKEEP",
-            scope: "each",
-            // NOT DSL-migratable (ADR 0045): an `each`-scoped phaseTrigger
-            // (scoped player ≠ controller, so `effects` is disallowed) that
-            // selects tapped non-flying creatures (no tap-state/ability filter
-            // on the forEach selector) and runs a per-creature mayPay→untap loop
-            // over a runtime candidate set. Same shape as Thelon's Curse.
-            // Blocked on: non-"your" trigger effects + tap/ability filters +
-            // a per-member mayPay iteration.
-            resolve: (ctx, _event, scopedPlayerId) => {
-                const player = scopedPlayerId;
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            // protocol card (ADR 0045): it selects tapped non-flying
+            // creatures and runs a per-creature mayPay→untap loop over a
+            // runtime candidate set. Same shape as Thelon's Curse. "That
+            // player" is the upkeep's active player (CR 603.6a).
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                const player = event.activePlayerId;
                 const candidates = ctx
                     .getBattlefieldIds(player, {
                         types: "Creature",
@@ -1667,7 +1651,7 @@ export const mudslide = defineCard(() => ({
                     if (paid) ctx.untap({ type: "permanent", id });
                 }
             },
-        }),
+        },
     ],
 }));
 // Orcish Cannoneers — "{T}: This creature deals 2 damage to any target and 3
@@ -1968,12 +1952,13 @@ export const orcishSquatters = defineCard(() => ({
     subtypes: ["Orc"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "orcish-squatters-steal-land",
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you may gain control of target land defending player controls for as long as you control this creature. If you do, this creature assigns no combat damage this turn.",
-            event: "ATTACKER_UNBLOCKED",
+            // CR 509.1h — attacks and isn't blocked.
+            head: { kind: "attacks-unblocked" },
             // CR 603.3d — the target land is chosen when the trigger is put on
             // the stack (see card note above), not at resolution.
             targetRequirement: {
@@ -1981,9 +1966,8 @@ export const orcishSquatters = defineCard(() => ({
                 count: 1,
                 controller: "opponent",
             },
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerId === self.id,
+            // protocol card: a "you may" control change whose "if you do"
+            // marks the source to assign no combat damage, which no Op says.
             resolve: (ctx) => {
                 // CR 603.3d — the target land was announced when the trigger
                 // went on the stack; read it off `ctx.targets[0]`. Gone / left
@@ -2198,17 +2182,15 @@ export const totalWar = defineCard(() => ({
         "Whenever a player attacks with one or more creatures, destroy all untapped non-Wall creatures that player controls that didn't attack, except for creatures the player hasn't controlled continuously since the beginning of the turn.",
     manaCost: { X: 3, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "total-war-mass-destroy",
             oracleText:
                 "Whenever a player attacks with one or more creatures, destroy all untapped non-Wall creatures that player controls that didn't attack, except for creatures the player hasn't controlled continuously since the beginning of the turn.",
-            event: "ATTACKERS_DECLARED",
-            // Fires on any attack (CR 508.1) — the enchantment isn't a combatant.
-            matches: (event) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.length > 0,
-            // NOT DSL-migratable (ADR 0045, PRD #795 assessment): the sweep
+            // CR 508.3d + CR 603.2c — any player's attack, ONE firing for the
+            // declaration; the enchantment isn't a combatant.
+            head: { kind: "attacks", scope: "any", oncePerEventBatch: true },
+            // protocol card (ADR 0045, PRD #795 assessment): the sweep
             // needs FOUR simultaneous per-creature exclusions (untapped, not
             // attacking, non-Wall, not summoning-sick) — `EffectCardFilter`
             // (the `forEach { set: "permanents" }` selector's filter) has
