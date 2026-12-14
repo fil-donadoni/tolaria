@@ -4,7 +4,6 @@ import { defineCard } from "../../types";
 import { WRENN_AND_SIX_EMBLEM_ID } from "../../emblems";
 import { ninjutsuAbility } from "../../abilities/ninjutsu";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Hogaak, Arisen Necropolis — {5}{B/G}{B/G} Legendary Creature — Avatar, 8/8
 // (issue #1338, PRD #702, ADR 0063). "You can't spend mana to cast this spell.
@@ -259,12 +258,12 @@ export const iceFangCoatl = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ice-fang-coatl-enters-draw",
             oracleText: "When this creature enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
 }));

@@ -85,18 +85,18 @@ export const viviOrnitier = defineCard(() => ({
             },
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "vivi-ornitier-noncreature-trigger",
             oracleText:
                 "Whenever you cast a noncreature spell, put a +1/+1 counter on Vivi Ornitier and it deals 1 damage to each opponent.",
-            event: "SPELL_CAST",
             // CR 603.2 — fires only when the source's controller is the
             // caster and the cast spell is NOT a creature spell (CR 601.2i).
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "SPELL_CAST" &&
-                event.casterId === self.controllerId &&
-                !event.spellTypes.includes("Creature"),
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { excludeTypes: ["Creature"] },
+            },
             effects: [
                 {
                     op: "counters",

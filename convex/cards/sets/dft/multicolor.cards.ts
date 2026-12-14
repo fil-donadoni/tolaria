@@ -1,7 +1,6 @@
 // dft — multicolor cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
 import type { PermanentView, StaticEffectStateView } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { cardsExiledTrigger } from "../../abilities/triggers/cardsExiledTrigger";
 
 /** CR 406.1 — total cards across every player's exile zone; an unseen exile
@@ -34,12 +33,12 @@ export const brightglassGearhulk = defineCard(() => ({
     staticAbilities: ["first strike", "trample"],
     oracleText:
         "First strike, trample\nWhen this creature enters, you may search your library for up to two artifact, creature, and/or enchantment cards with mana value 1 or less, reveal them, put them into your hand, then shuffle.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "brightglass-gearhulk-etb-search",
             oracleText:
                 "When this creature enters, you may search your library for up to two artifact, creature, and/or enchantment cards with mana value 1 or less, reveal them, put them into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -68,7 +67,7 @@ export const brightglassGearhulk = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
 }));
 

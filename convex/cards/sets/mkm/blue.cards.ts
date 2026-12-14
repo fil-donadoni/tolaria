@@ -5,7 +5,6 @@
 import { defineCard } from "../../types";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { investigateOp } from "../../abilities/tokens/clueToken";
 
 // Forensic Gadgeteer — {2}{U} Creature — Vedalken Artificer Detective, 2/3.
@@ -42,14 +41,17 @@ export const forensicGadgeteer = defineCard(() => ({
     subtypes: ["Vedalken", "Artificer", "Detective"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "forensic-gadgeteer-investigate",
             oracleText: "Whenever you cast an artifact spell, investigate.",
-            scope: "self",
-            filter: { types: "Artifact" },
+            head: {
+                kind: "spell-cast",
+                scope: "self",
+                filter: { types: "Artifact" },
+            },
             effects: [investigateOp()],
-        }),
+        },
     ],
     staticEffects: [
         {

@@ -1,7 +1,6 @@
 // mh1 — white cards (ADR 0043 colour split).
 import { defineCard, type PermanentView } from "../../types";
 import { protectionColorModes } from "../../abilities";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Giver of Runes — {W} Creature — Kor Cleric (issue #684, Cube FREE evasion/
 // protection statics). "{T}: Another target creature you control gains
@@ -105,12 +104,12 @@ export const rangerCaptainOfEos = defineCard(() => ({
     toughness: 3,
     oracleText:
         "When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.\nSacrifice this creature: Your opponents can't cast noncreature spells this turn.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ranger-captain-of-eos-etb-search",
             oracleText:
                 "When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "choice",
@@ -136,7 +135,7 @@ export const rangerCaptainOfEos = defineCard(() => ({
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

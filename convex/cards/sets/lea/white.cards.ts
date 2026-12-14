@@ -542,14 +542,12 @@ export const farmstead = defineCard(() => ({
     // CR 702.5a — "Enchant land": any land, per the modern Oracle. The Alpha
     // printing's "Enchant Plains" had leaked into this filter (issue #3825).
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "farmstead-upkeep",
             oracleText:
                 "At the beginning of your upkeep, you may pay {W}{W}. If you do, you gain 1 life.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" }, // CR 303.4 / 603.6a — "that player" is the enchanted permanent's
             // CURRENT controller, read at RESOLVE time: `$host` is the implicit
             // attachment-host snapshot every ability-site script gets
             // (issue #1341), bound by `runEffectScript` on its FRESH entry from
@@ -579,7 +577,7 @@ export const farmstead = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -755,14 +753,12 @@ export const islandSanctuary = defineCard(() => ({
     manaCost: { X: 1, W: 1 },
     types: ["Enchantment"],
     drawStepReplacement: true,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "island-sanctuary-draw-choice",
             oracleText:
                 "Skip your draw? If you do, you can't be attacked except by creatures with flying or islandwalk until your next turn.",
-            phase: "DRAW",
-            scope: "your",
-            // Migrated resolve()→effects[] (ADR 0045, issue #1283): the
+            head: { kind: "phase", phase: "DRAW", scope: "your" }, // Migrated resolve()→effects[] (ADR 0045, issue #1283): the
             // "skip" branch's player-scoped combat-restriction flag now has
             // a registered Op — `restrictAttackers` (a thin skin
             // over the same SpellContext primitive the old resolve() called
@@ -796,7 +792,7 @@ export const islandSanctuary = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -812,14 +808,12 @@ export const karma = defineCard(() => ({
         "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
     manaCost: { X: 2, W: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "karma-upkeep",
             oracleText:
                 "At the beginning of each player's upkeep, Karma deals damage to that player equal to the number of Swamps they control.",
-            phase: "UPKEEP",
-            scope: "each",
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795, re-assessed):
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" }, // Migrated resolve()→effects[] (ADR 0045, PRD #795, re-assessed):
             // an `each`-scope trigger reads the scoped (upkeep) player via
             // `{ ref: "$event.activePlayerId" }` (issue #1066, ADR 0049) — the
             // same shape ice/white.cards.ts's near-identical "damage equal to the
@@ -840,7 +834,7 @@ export const karma = defineCard(() => ({
                     to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 

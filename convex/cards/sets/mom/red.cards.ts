@@ -2,7 +2,6 @@
 // authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 const ETALI_PRIMAL_CONQUEROR_ID = "95c14c4d-6c16-4826-8d93-d89ad04aee09";
@@ -45,12 +44,12 @@ export const etaliPrimalConqueror = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "etali-primal-conqueror-etb",
             oracleText:
                 "When Etali enters, each player exiles cards from the top of their library until they exile a nonland card. You may cast any number of spells from among the nonland cards exiled this way without paying their mana costs.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "forEach",
@@ -75,7 +74,7 @@ export const etaliPrimalConqueror = defineCard(() => ({
                     anyNumber: true,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

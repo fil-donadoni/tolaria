@@ -106,13 +106,12 @@ export const satyaAetherfluxGenius = defineCard(() => ({
     power: 3,
     toughness: 5,
     staticAbilities: ["menace", "haste"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "satya-aetherflux-genius-attack",
             oracleText:
                 "Whenever Satya attacks, create a tapped and attacking token that's a copy of up to one other target nontoken creature you control. You get {E}{E} (two energy counters). At the beginning of the next end step, sacrifice that token unless you pay an amount of {E} equal to its mana value.",
-            event: "ATTACKERS_DECLARED",
-            // CR 603.3d — "up to one OTHER target nontoken creature you
+            head: { kind: "attacks", scope: "self" }, // CR 603.3d — "up to one OTHER target nontoken creature you
             // control" is a REAL target chosen when this trigger is put on
             // the stack (not a resolution-time choice), so it is subject to
             // hexproof / protection / ward and fires "becomes the target"
@@ -126,9 +125,6 @@ export const satyaAetherfluxGenius = defineCard(() => ({
                 excludeSource: true,
                 isToken: false,
             },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             effects: [
                 {
                     op: "createTokenCopy",

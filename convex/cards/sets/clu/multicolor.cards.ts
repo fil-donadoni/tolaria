@@ -3,7 +3,6 @@
 
 import type { PermanentView, StaticEffectStateView } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { investigateOp } from "../../abilities/tokens/clueToken";
 
 /** "As long as you have `max` or fewer cards in hand" (CR 611.2c) — a
@@ -74,17 +73,17 @@ export const carnageInterpreter = defineCard(() => ({
     subtypes: ["Devil", "Detective"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "carnage-interpreter-etb",
             oracleText:
                 "When this creature enters, discard your hand, then investigate four times.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 { op: "discard", player: "controller" },
                 investigateOp("controller", 4),
             ],
-        }),
+        },
     ],
     staticEffects: [
         {
