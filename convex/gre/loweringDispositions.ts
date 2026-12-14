@@ -68,8 +68,6 @@ function inert(reason: string): LoweringDisposition {
 const CAST_ROUTE = pending("issue #12464");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
-/** Choices made as a permanent entered. */
-const ENTRY_CHOICES = pending("issue #12469");
 /** Delayed triggers and turn-scoped trigger grants. */
 const DELAYED_TRIGGERS = pending("issue #12470");
 /** Type, colour, text, control, P/T and ability overlays a continuous effect
@@ -664,10 +662,13 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     libraryPositionKnownTo: inert(
         "a library position's knowledge; the library is not lowered (`PLAYER_STATE_DISPOSITIONS.library`), and a card in any other zone carries none"
     ),
-    // Not lowered: the generic `live-only state not captured` line names
-    // them.
-    chosenModeId: ENTRY_CHOICES,
-    chosenName: ENTRY_CHOICES,
+    // CR 614.12a / 608.2h — `ScenarioCard.cardChoices`, in every zone the
+    // engine leaves them on the card: the name, creature or land types and
+    // mode chosen as it entered, the combat pile a divider put it in, and the
+    // rows its abilities captured (each slot by its binding's family; a row
+    // naming what the spec cannot place still refuses, by name).
+    chosenModeId: LOWERED,
+    chosenName: LOWERED,
     // CR 120.3 / 702.2b (issue #12465) — `ScenarioCard.history`, in every
     // zone the engine leaves them on the card: the end-step "if it dealt
     // damage to an opponent this turn" flag, and the deathtouch marker the
@@ -700,7 +701,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // CR 603.10a (issue #12466) — `ScenarioCard.zoneChange`, any zone.
     keywordsAtLeave: LOWERED,
     abilitiesAtLeave: ZONE_CHANGE_RIDERS,
-    capturedBindings: ENTRY_CHOICES,
+    capturedBindings: LOWERED,
     worldSeq: CHARACTERISTIC_OVERLAYS,
     zoneStaticSeq: CHARACTERISTIC_OVERLAYS,
     // CR 702.177a / 603.2 / 603.2h (issue #12465) — `ScenarioCard.history`,
@@ -733,7 +734,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     meldGroupId: COPY_AND_FACE_OVERLAYS,
     transformedAtDelayedSeq: COPY_AND_FACE_OVERLAYS,
     transformCount: COPY_AND_FACE_OVERLAYS,
-    pileLabel: ENTRY_CHOICES,
+    pileLabel: LOWERED,
     canBlockAdditional: COMBAT_RULES,
     mustBlockAllThisTurn: COMBAT_RULES,
     mustBlockAttackersThisTurn: COMBAT_RULES,
@@ -743,7 +744,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     cantBeBlockedThisTurn: COMBAT_RULES,
     cantBeBlockedBySubtypesThisTurn: COMBAT_RULES,
     cantBeBlockedExceptByThisTurn: COMBAT_RULES,
-    chosenSubtypes: ENTRY_CHOICES,
+    chosenSubtypes: LOWERED,
     colorOverride: CHARACTERISTIC_OVERLAYS,
     colorOverrideSeq: CHARACTERISTIC_OVERLAYS,
     manaCostOverride: CHARACTERISTIC_OVERLAYS,

@@ -29,6 +29,7 @@ import {
     scenarioCastRouteValidator,
     scenarioCardHistoryValidator,
     scenarioZoneChangeValidator,
+    scenarioCardChoicesValidator,
     scenarioExileHeldValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
@@ -16043,6 +16044,9 @@ export const debugSetupScenario = mutation({
                 // Issue #12466 — the card's linked exile and zone-change
                 // riders; see `scenarioZoneChangeValidator`.
                 zoneChange: v.optional(scenarioZoneChangeValidator),
+                // CR 614.12a / 608.2h — the choices kept on the card; see
+                // `scenarioCardChoicesValidator`.
+                cardChoices: v.optional(scenarioCardChoicesValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in

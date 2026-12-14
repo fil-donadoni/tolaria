@@ -104,6 +104,10 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the card's linked exile and
      *  zone-change riders (issue #12466), written by `specFromState`. */
     zoneChange?: ScenarioCard["zoneChange"];
+    /** Carried opaquely like `castRoute`: the choices kept on the card (a
+     *  chosen name, type or mode, a combat pile, its captured rows), written
+     *  by `specFromState`. */
+    cardChoices?: ScenarioCard["cardChoices"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -180,6 +184,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         castRoute: card.castRoute,
         history: card.history,
         zoneChange: card.zoneChange,
+        cardChoices: card.cardChoices,
     };
 }
 
@@ -260,6 +265,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.history) card.history = draft.history;
     // Re-emitted exactly as it was inflated — see `CardDraft.zoneChange`.
     if (draft.zoneChange) card.zoneChange = draft.zoneChange;
+    // Re-emitted exactly as it was inflated — see `CardDraft.cardChoices`.
+    if (draft.cardChoices) card.cardChoices = draft.cardChoices;
 
     return card;
 }

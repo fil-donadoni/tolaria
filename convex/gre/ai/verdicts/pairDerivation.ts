@@ -105,7 +105,7 @@ export class PairDerivationError extends Error {
 }
 
 /** CR 506.1 — the steps a declared combat can exist in. */
-const COMBAT_STEPS: ReadonlySet<string> = new Set<Phase>([
+export const COMBAT_STEPS: ReadonlySet<string> = new Set<Phase>([
     "BEGINNING_OF_COMBAT",
     "DECLARE_ATTACKERS",
     "DECLARE_BLOCKERS",
@@ -177,6 +177,16 @@ export function clearTurnScopedZoneChange(card: ScenarioCard): void {
     if (Object.keys(zoneChange).length === 0) delete card.zoneChange;
 }
 
+/** CR 509.1b — the combat pile a divider put a creature in lasts the combat
+ *  (the engine clears it at end of combat): a step outside combat drops it,
+ *  and `cardChoices` with it when nothing lasting is left. */
+export function clearCombatScopedChoices(card: ScenarioCard): void {
+    const choices = card.cardChoices;
+    if (!choices) return;
+    delete choices.pileLabel;
+    if (Object.keys(choices).length === 0) delete card.cardChoices;
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -236,6 +246,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         delete card.controlChangedThisTurn;
         clearTurnScopedHistory(card);
         clearTurnScopedZoneChange(card);
+        clearCombatScopedChoices(card);
     }
 }
 
@@ -254,7 +265,12 @@ function applyStep(
     else spec.passCount = 1;
     delete spec.manaPool;
     delete spec.restrictedMana;
-    if (!COMBAT_STEPS.has(change.phase)) delete spec.combat;
+    if (!COMBAT_STEPS.has(change.phase)) {
+        delete spec.combat;
+        for (let i = 0; i < spec.cards.length; i++) {
+            clearCombatScopedChoices(spec.cards[i]);
+        }
+    }
 }
 
 function removeCard(
