@@ -39,6 +39,7 @@ import type { ForagedTriggerArgs } from "./abilities/triggers/foragedTrigger";
 import type { GiftGivenTriggerArgs } from "./abilities/triggers/giftGivenTrigger";
 import type { SpellKickedTriggerArgs } from "./abilities/triggers/spellKickedTrigger";
 import type { CardMilledTriggerArgs } from "./abilities/triggers/cardMilledTrigger";
+import type { BecameMonstrousTriggerArgs } from "./abilities/triggers/becameMonstrousTrigger";
 import type { GraveyardEntryTriggerArgs } from "./abilities/triggers/graveyardEntryTrigger";
 import type { LandfallTriggerArgs } from "./abilities/triggers/landfallTrigger";
 import type { LeftTriggerArgs } from "./abilities/triggers/leftTrigger";
@@ -712,6 +713,19 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         "turnedFaceUpTrigger",
         ["turned-face-up"],
         COMMON_EFFECTS_ONLY
+    ),
+    "triggers/becameMonstrousTrigger.ts": row<BecameMonstrousTriggerArgs>(
+        "becameMonstrousTrigger",
+        ["became-monstrous"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            scope: { head: "scope" },
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            targetRequirement: TARGET,
+            effects: EFFECTS,
+        }
     ),
     // CR 603.2 — "enters or dies": no event of its own; each half is built by
     // the factory its own kind routes to, then merged into one ability.

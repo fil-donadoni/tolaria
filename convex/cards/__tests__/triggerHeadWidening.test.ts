@@ -327,6 +327,16 @@ const entered = (id: string): GameEvent => ({
     types: ["Creature"],
 });
 
+/** CR 701.37a — `id` became monstrous under `controllerId`. */
+const monstrous = (id: string, controllerId = "p1"): GameEvent => ({
+    type: "PERMANENT_BECAME_MONSTROUS",
+    instanceId: id,
+    controllerId,
+    count: 3,
+    types: ["Creature"],
+    subtypes: [],
+});
+
 interface Case {
     readonly name: string;
     readonly head: TriggerHead;
@@ -1014,6 +1024,39 @@ const CASES: readonly Case[] = [
             [[damage("p2", { type: "permanent", id: "my-bear" })], 1],
             [[damage("p2", { type: "permanent", id: "opp-bear" })], 0],
             [[damage("p2", { type: "player", id: "p1" })], 0],
+        ],
+    },
+    {
+        name: "became-monstrous: the source itself, the transition once (CR 701.37a)",
+        head: { kind: "became-monstrous", scope: "self" },
+        answers: [
+            [[monstrous(SOURCE)], 1],
+            [[monstrous("my-bear")], 0],
+            [[entered(SOURCE)], 0],
+        ],
+    },
+    {
+        name: "became-monstrous: the shared permanent scope reads the monstrous permanent's controller (CR 701.37a + CR 109.5)",
+        head: { kind: "became-monstrous", scope: "opponents" },
+        answers: [
+            [[monstrous("opp-bear", "p2")], 1],
+            [[monstrous("my-bear")], 0],
+        ],
+    },
+    {
+        name: "union: enters or becomes monstrous is one ability over both events (CR 603.2)",
+        head: {
+            kind: "union",
+            heads: [
+                { kind: "entered", scope: "self" },
+                { kind: "became-monstrous", scope: "self" },
+            ],
+        },
+        answers: [
+            [[entered(SOURCE)], 1],
+            [[monstrous(SOURCE)], 1],
+            [[monstrous("my-bear")], 0],
+            [[entered("my-bear")], 0],
         ],
     },
 ];

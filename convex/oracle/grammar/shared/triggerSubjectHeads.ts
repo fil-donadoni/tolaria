@@ -449,6 +449,18 @@ const SELF_ONLY_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             self: () => ({ kind: "turned-face-up" }),
         },
     ],
+    // CR 701.37a — the source became monstrous: the event names the one
+    // permanent that did.
+    [
+        "becomes monstrous",
+        {
+            fields: new Set<SubjectFilterKey>(),
+            scopes: new Set<SubjectScope>(),
+            creatureNoun: false,
+            build: () => ({ kind: "became-monstrous" }),
+            self: () => ({ kind: "became-monstrous" }),
+        },
+    ],
 ]);
 
 const VERBS_BY_LENGTH = [...SUBJECT_VERBS.keys()].sort(
@@ -562,6 +574,7 @@ const UNION_PAIRS: readonly (readonly [string, string])[] = [
     ["enters", "deals combat damage to a player"],
     ["enters", "is put into a graveyard from the battlefield"],
     ["enters", "is turned face up"],
+    ["enters", "becomes monstrous"],
     ["deals combat damage to a player", "dies"],
 ];
 

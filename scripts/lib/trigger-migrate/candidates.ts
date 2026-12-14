@@ -322,6 +322,9 @@ export function inferenceVocabulary(): TriggerHead[] {
             { excludeTypes: ["Land"] },
         ])
             out.push(withFilter({ kind: "card-milled", scope }, filter));
+    // CR 701.37a — "when this creature becomes monstrous", per scope.
+    for (const scope of PERMANENT_SCOPES)
+        out.push({ kind: "became-monstrous", scope });
     for (const phase of PHASES)
         for (const scope of ["your", "each", "opponents"])
             out.push({ kind: "phase", phase, scope });
@@ -400,16 +403,77 @@ function allProbes(): Probe[] {
     return probes;
 }
 
+/** The most event types a union's split is tried over: two halves of one
+ *  Oracle line name two events, a half at most a pair of its own. */
+const UNION_MAX_EVENTS = 4;
+
+/**
+ * CR 603.2 — the union heads answering as `old.matches` does over an event
+ * set no single head listens to: each split of the set into two parts whose
+ * halves are vocabulary heads listening to exactly that part and answering
+ * there as the closure does. Halves are written in the vocabulary's order,
+ * which puts the entering half first, as Oracle prints a union.
+ */
+function unionHeads(
+    old: TriggeredAbility,
+    events: readonly string[]
+): TriggerHead[] {
+    if (events.length < 2 || events.length > UNION_MAX_EVENTS) return [];
+    const all = allProbes();
+    const answering = (part: readonly string[]): number[] => {
+        const key = part.join();
+        const sig = signature(old, part);
+        const out: number[] = [];
+        for (let i = 0; i < all.length; i++)
+            if (all[i].events === key && all[i].signature === sig) out.push(i);
+        return out;
+    };
+    const out: TriggerHead[] = [];
+    // The first event always sits in the first part, so no split is tried
+    // twice as its mirror.
+    const rest = events.slice(1);
+    for (let mask = 0; mask < 1 << rest.length; mask++) {
+        const first = [events[0], ...rest.filter((_, i) => mask & (1 << i))];
+        const second = rest.filter((_, i) => !(mask & (1 << i)));
+        if (second.length === 0) continue;
+        for (const a of answering(first))
+            for (const b of answering(second)) {
+                const [x, y] = a < b ? [a, b] : [b, a];
+                out.push({
+                    kind: "union",
+                    heads: [all[x].head, all[y].head],
+                } as TriggerHead);
+            }
+    }
+    return out;
+}
+
 /** Raw-closure path: the vocabulary heads answering as `old.matches` does. */
 export function inferredCandidates(old: TriggeredAbility): CandidateSet {
     const events = eventsOf(old);
     const key = events.join();
     const sameEvents = allProbes().filter((p) => p.events === key);
-    if (sameEvents.length === 0)
+    if (sameEvents.length === 0) {
+        // CR 603.2c — no union half carries "one or more" for the other.
+        const unions =
+            old.oncePerEventBatch === true ? [] : unionHeads(old, events);
+        if (unions.length > 0)
+            return {
+                ok: true,
+                candidates: unions.map((head) => ({
+                    head,
+                    descriptor: {
+                        ...bodyOf(old),
+                        ...carried(old),
+                        head,
+                    } as AuthoredTriggerDescriptor,
+                })),
+            };
         return refuse(
             `head for ${events.join("+")}`,
             "no head kind listens to this event set"
         );
+    }
     const sig = signature(old, events);
     const answering = sameEvents.filter((p) => p.signature === sig);
     if (answering.length === 0)

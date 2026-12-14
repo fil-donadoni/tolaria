@@ -3765,7 +3765,6 @@
         {"key":"fa1ceef3a7cc","text":"Before you shuffle your deck to start the game, you may reveal this card from your deck and exile an instant or sorcery card you drafted that isn't in your deck.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Before you shuffle your deck to start the game, you may reveal this card from your deck and exile an instant or sorcery card you drafted that isn't in your deck"}},
         {"key":"a55d3b7d6250","text":"Before you shuffle your deck to start the game, you may reveal this card from your deck and exile three or more creature cards you drafted that aren't in your deck.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Before you shuffle your deck to start the game, you may reveal this card from your deck and exile three or more creature cards you drafted that aren't in your deck"}},
         {"key":"aca1530f4cf2","text":"Bell Borca's power is equal to the greatest number noted for it this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Bell Borca's power is equal to the greatest number noted for it this turn"}},
-        {"key":"9d16950e2b6c","text":"Berserk — When this creature becomes monstrous, destroy target permanent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
         {"key":"896ddd38b468","text":"Berzerker — {self} attacks or blocks each combat if able.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Berzerker — {self} attacks or blocks each combat if able"}},
         {"key":"852b2ba2c0d7","text":"Bestow {1}{G}","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Bestow {1}{G}"}},
         {"key":"f0b24a648ebd","text":"Bestow {1}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Bestow {1}{R}"}},
@@ -15017,20 +15016,14 @@
         {"key":"6db9d7b0db4a","text":"When this creature attacks, sacrifice it at end of combat.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["effect clause","verb frame"],"span":"Sacrifice it at end of combat"}},
         {"key":"9e5d0169a7d7","text":"When this creature attacks, up to one target creature defending player controls blocks it this combat if able.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Up to one target creature defending player controls blocks it this combat if able"}},
         {"key":"7066257ba300","text":"When this creature becomes blocked, return it to its owner's hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes blocked"}},
-        {"key":"0a8300b9a58a","text":"When this creature becomes monstrous, create X X/X green Hydra creature tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"198b5b045d81","text":"When this creature becomes monstrous, create a token that's a copy of this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"11bd875229da","text":"When this creature becomes monstrous, creatures without flying your opponents control can't block this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"e8b60bcc475b","text":"When this creature becomes monstrous, destroy all artifacts and creatures other than this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"27abb9f766f1","text":"When this creature becomes monstrous, destroy target creature with flying an opponent controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"43c40693a9dc","text":"When this creature becomes monstrous, destroy target non-Gorgon creature an opponent controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"c218b05c35f6","text":"When this creature becomes monstrous, each player sacrifices three lands of their choice.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"6f6876a25bdd","text":"When this creature becomes monstrous, exile all artifacts and enchantments.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"0b6468191690","text":"When this creature becomes monstrous, goad up to X target creatures your opponents control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"b857718c84e1","text":"When this creature becomes monstrous, it deals 2 damage to each opponent and each creature they control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"c0a1b910cda7","text":"When this creature becomes monstrous, it deals damage to each opponent equal to the number of cards in that player's hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"ba89b5030b9b","text":"When this creature becomes monstrous, put a lifelink counter on each of up to X target creatures.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"6e119ff0952f","text":"When this creature becomes monstrous, tap up to four target creatures. Those creatures don't untap during their controllers' untap steps for as long as you control this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
-        {"key":"7946d09a8608","text":"When this creature becomes monstrous, target land becomes an Island in addition to its other types.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes monstrous"}},
+        {"key":"3453d927dc83","text":"When this creature becomes monstrous, create X X/X green Hydra creature tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create X X/X green Hydra creature tokens"}},
+        {"key":"8644206b1921","text":"When this creature becomes monstrous, creatures without flying your opponents control can't block this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Creatures without flying your opponents control"}},
+        {"key":"d3e82015161d","text":"When this creature becomes monstrous, exile all artifacts and enchantments.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"exile all artifacts and enchantments"}},
+        {"key":"d1062a1f6982","text":"When this creature becomes monstrous, goad up to X target creatures your opponents control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Goad up to X target creatures your opponents control"}},
+        {"key":"db8d0848eef5","text":"When this creature becomes monstrous, it deals damage to each opponent equal to the number of cards in that player's hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","number of set","object descriptor"],"span":"cards in that player's hand"}},
+        {"key":"18b92fd76453","text":"When this creature becomes monstrous, put a lifelink counter on each of up to X target creatures.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"each of up to X target creatures"}},
+        {"key":"76561a92709b","text":"When this creature becomes monstrous, tap up to four target creatures. Those creatures don't untap during their controllers' untap steps for as long as you control this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"up to four target creatures"}},
+        {"key":"f1127fabebc7","text":"When this creature becomes monstrous, target land becomes an Island in addition to its other types.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","verb frame"],"span":"Target land becomes an Island in addition to its other types"}},
         {"key":"cf130c763ac2","text":"When this creature becomes renowned, you may search your library for an Equipment card, reveal it, put it into your hand, then shuffle.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes renowned"}},
         {"key":"a61980d78dcb","text":"When this creature becomes the target of a spell or ability an opponent controls, exile this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes the target of a spell or ability an opponent controls"}},
         {"key":"d963c1e5c6ef","text":"When this creature becomes the target of a spell or ability, return this creature to its owner's hand.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature becomes the target of a spell or ability"}},
@@ -15301,8 +15294,7 @@
         {"key":"51869356310c","text":"When this creature enters from your graveyard, you may discard your hand. If you do, draw three cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters from your graveyard"}},
         {"key":"822970f33cad","text":"When this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and attacking.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters from your hand"}},
         {"key":"745889e5db36","text":"When this creature enters or attacks, conjure a card named Stormfront Pegasus into your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters or attacks"}},
-        {"key":"41e106d73c23","text":"When this creature enters or becomes monstrous, destroy target permanent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters or becomes monstrous"}},
-        {"key":"66a1e7e19eab","text":"When this creature enters or becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters or becomes monstrous"}},
+        {"key":"ae3235e60965","text":"When this creature enters or becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","target filter","object descriptor"],"span":"artifacts and/or enchantments controlled by different players"}},
         {"key":"53f091935289","text":"When this creature enters or becomes the target of a spell or ability an opponent controls, you gain 3 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters or becomes the target of a spell or ability an opponent controls"}},
         {"key":"d0ede260014e","text":"When this creature enters or dies, choose one —\n• Draw a card, then discard a card.\n• Shuffle up to four target cards with mana value 3 or greater from your graveyard into your library.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Shuffle up to four target cards with mana value 3 or greater from your graveyard into your library"}},
         {"key":"1e0fa90759c3","text":"When this creature enters or dies, exile another card from a graveyard. When you do, choose one —\n• Remove X counters from target permanent, where X is the mana value of the exiled card.\n• Target creature an opponent controls gets -X/-X until end of turn, where X is the mana value of the exiled card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When this creature enters or dies, exile another card from a graveyard. When you do"}},
@@ -17016,7 +17008,7 @@
         {"key":"ecced648037b","text":"When {self} Enters, choose Bolas or Ugin.\n• Bolas — Destroy all creatures.\n• Ugin — Manifest the top three cards of your library.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"When {self} Enters, choose Bolas or Ugin.\n• Bolas — Destroy all creatures.\n• Ugin — Manifest the top three cards of your library"}},
         {"key":"aeae0dcbe4b1","text":"When {self} attacks or blocks, sacrifice it at end of combat.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} attacks or blocks"}},
         {"key":"2f4aca0f290c","text":"When {self} becomes attached to an instant or sorcery, put that card onto the battlefield under its owner's control. It's a creature in addition to its other types with power and toughness each equal to its converted mana cost.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} becomes attached to an instant or sorcery"}},
-        {"key":"627c6708e679","text":"When {self} becomes monstrous, it deals X damage divided as you choose among any number of target creatures your opponents control. Each of those creatures deals damage equal to its power to {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} becomes monstrous"}},
+        {"key":"6f2218a7b81a","text":"When {self} becomes monstrous, it deals X damage divided as you choose among any number of target creatures your opponents control. Each of those creatures deals damage equal to its power to {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","target filter","object descriptor"],"span":"creatures your opponents control"}},
         {"key":"a77a7a8e25b4","text":"When {self} becomes the target of a spell, shuffle {self} into its owner's library.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} becomes the target of a spell"}},
         {"key":"7435979abcc2","text":"When {self} comes into play, choose a random color.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} comes into play"}},
         {"key":"2ab654c8e057","text":"When {self} deal combat damage to a player or battle, draw a card, then discard a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} deal combat damage to a player or battle"}},
@@ -29989,7 +29981,7 @@
 
         {"oracleId":"0a79237e-0811-4a8a-bd4d-db3ca91bff22","name":"Everflowing Chalice","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["1612966ab406"]},
 
-        {"oracleId":"0a7d0d1f-a5ac-4db9-860c-9fcbe3fd9e71","name":"Alpha Deathclaw","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["41e106d73c23"]},
+        {"oracleId":"0a7d0d1f-a5ac-4db9-860c-9fcbe3fd9e71","name":"Alpha Deathclaw","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["activated","keyword-line","triggered"],"opsUsed":["destroy","monstrosity"],"definition":{"name":"Alpha Deathclaw","types":["Creature"],"subtypes":["Lizard","Mutant"],"manaCost":{"X":4,"B":1,"G":1},"power":6,"toughness":6,"oracleText":"Menace, trample\nWhen this creature enters or becomes monstrous, destroy target permanent.\n{5}{B}{G}: Monstrosity 4. (If this creature isn't monstrous, put four +1/+1 counters on it and it becomes monstrous.)","staticAbilities":["menace","trample"],"activatedAbilities":[{"id":"alpha-deathclaw-ability","oracleText":"{5}{B}{G}: Monstrosity 4.","cost":{"mana":{"X":5,"B":1,"G":1}},"useStack":true,"effects":[{"op":"monstrosity","target":{"ref":"$source"},"count":4}]}],"triggerDescriptors":[{"id":"alpha-deathclaw-trigger","oracleText":"When this creature enters or becomes monstrous, destroy target permanent.","head":{"kind":"union","heads":[{"kind":"entered","scope":"self"},{"kind":"became-monstrous","scope":"self"}]},"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1},"effects":[{"op":"destroy","target":{"target":0}}]}]},"botReach":"played"},
 
         {"oracleId":"0a7d6489-b239-4ce8-aea3-7b5d0e436f70","name":"Sentinel's Eyes","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["41a6c4d7f090"]},
 
@@ -30643,7 +30635,7 @@
 
         {"oracleId":"0cdbd9e7-4941-46ac-99d8-ea227181bdf8","name":"Ethereal Haze","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["150b89d4947a"]},
 
-        {"oracleId":"0cdc86c4-8c68-4ba6-8165-511f32156a4c","name":"Ember Swallower","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c218b05c35f6"]},
+        {"oracleId":"0cdc86c4-8c68-4ba6-8165-511f32156a4c","name":"Ember Swallower","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["choice","forEach","monstrosity","sacrifice"],"definition":{"name":"Ember Swallower","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":2,"R":2},"power":4,"toughness":5,"oracleText":"{5}{R}{R}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen this creature becomes monstrous, each player sacrifices three lands of their choice.","activatedAbilities":[{"id":"ember-swallower-ability","oracleText":"{5}{R}{R}: Monstrosity 3.","cost":{"mana":{"X":5,"R":2}},"useStack":true,"effects":[{"op":"monstrosity","target":{"ref":"$source"},"count":3}]}],"triggerDescriptors":[{"id":"ember-swallower-trigger","oracleText":"When this creature becomes monstrous, each player sacrifices three lands of their choice.","head":{"kind":"became-monstrous","scope":"self"},"effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Land"},"count":3,"prompt":"Sacrifice three lands.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]}]},"botReach":"played"},
 
         {"oracleId":"0cde6a29-d597-4feb-8b2b-528d2d57a1f3","name":"Hamza, Guardian of Arashin","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["4dcf3c3690f1","d0b01b00da4b"]},
 
@@ -34923,7 +34915,7 @@
 
         {"oracleId":"1c17a602-84c2-4346-9acd-a7f45d992868","name":"Persecute Artist","state":"unparsed","gaps":["e62cec1fece0"]},
 
-        {"oracleId":"1c197b3c-f540-4766-aeaa-ae09d22214cb","name":"Grim Giganotosaurus","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["20a09c12c843","e8b60bcc475b"]},
+        {"oracleId":"1c197b3c-f540-4766-aeaa-ae09d22214cb","name":"Grim Giganotosaurus","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["20a09c12c843"]},
 
         {"oracleId":"1c19b04d-b307-4f70-b89e-af306374b9db","name":"Jaheira's Respite","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["71ec319d3452"]},
 
@@ -39667,7 +39659,7 @@
 
         {"oracleId":"2e69537c-c898-4e13-a72d-ce3957a90304","name":"Jungle Shrine","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["mana-ability","static"],"opsUsed":[],"definition":{"name":"Jungle Shrine","types":["Land"],"oracleText":"This land enters tapped.\n{T}: Add {R}, {G}, or {W}.","activatedAbilities":[{"id":"jungle-shrine-mana","oracleText":"{T}: Add {R}, {G}, or {W}.","cost":{"tap":true},"useStack":false,"manaChoices":[{"R":1},{"G":1},{"W":1}]}],"entersTapped":true},"botReach":"played"},
 
-        {"oracleId":"2e6be9ad-d726-4598-92a7-1ba7eda317a5","name":"Wildfire Cerberus","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b857718c84e1"]},
+        {"oracleId":"2e6be9ad-d726-4598-92a7-1ba7eda317a5","name":"Wildfire Cerberus","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["dealDamageToEach","monstrosity"],"definition":{"name":"Wildfire Cerberus","types":["Creature"],"subtypes":["Dog"],"manaCost":{"X":4,"R":1},"power":4,"toughness":3,"oracleText":"{5}{R}{R}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)\nWhen this creature becomes monstrous, it deals 2 damage to each opponent and each creature they control.","activatedAbilities":[{"id":"wildfire-cerberus-ability","oracleText":"{5}{R}{R}: Monstrosity 1.","cost":{"mana":{"X":5,"R":2}},"useStack":true,"effects":[{"op":"monstrosity","target":{"ref":"$source"},"count":1}]}],"triggerDescriptors":[{"id":"wildfire-cerberus-trigger","oracleText":"When this creature becomes monstrous, it deals 2 damage to each opponent and each creature they control.","head":{"kind":"became-monstrous","scope":"self"},"effects":[{"op":"dealDamageToEach","amount":2,"creatures":{"controller":"opponent"},"players":"opponent"}]}]},"botReach":"played"},
 
         {"oracleId":"2e6d3120-d41d-4e48-b33f-0f73c876fe69","name":"Skyshroud Troll","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["regenerate"],"definition":{"name":"Skyshroud Troll","types":["Creature"],"subtypes":["Troll","Giant"],"manaCost":{"X":2,"G":2},"power":3,"toughness":3,"oracleText":"{1}{G}: Regenerate this creature.","activatedAbilities":[{"id":"skyshroud-troll-ability","oracleText":"{1}{G}: Regenerate this creature.","cost":{"mana":{"X":1,"G":1}},"useStack":true,"effects":[{"op":"regenerate","target":{"ref":"$source"}}]}]},"botReach":"played"},
 
@@ -41593,7 +41585,7 @@
 
         {"oracleId":"351988f0-59c6-492d-8a39-efa0329e1447","name":"Maelstrom Djinn","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["0919d590407f"]},
 
-        {"oracleId":"351c4f85-8792-4710-8cc9-d3e36657f6db","name":"Sealock Monster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7946d09a8608"]},
+        {"oracleId":"351c4f85-8792-4710-8cc9-d3e36657f6db","name":"Sealock Monster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f1127fabebc7"]},
 
         {"oracleId":"3525e263-e29a-49bf-a29f-fb3ce43bbd33","name":"Heraldic Banner","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1b63f37d0031"]},
 
@@ -43125,7 +43117,7 @@
 
         {"oracleId":"3aa4c374-b146-4890-a8e1-717f214d9741","name":"Pink Horror","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["655fcdaaffc0"]},
 
-        {"oracleId":"3aa58e5a-1b5e-4fb3-bf2d-9bad8126b6e6","name":"Keepsake Gorgon","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["43c40693a9dc"]},
+        {"oracleId":"3aa58e5a-1b5e-4fb3-bf2d-9bad8126b6e6","name":"Keepsake Gorgon","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line","triggered"],"opsUsed":["destroy","monstrosity"],"definition":{"name":"Keepsake Gorgon","types":["Creature"],"subtypes":["Gorgon"],"manaCost":{"X":3,"B":2},"power":2,"toughness":5,"oracleText":"Deathtouch\n{5}{B}{B}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)\nWhen this creature becomes monstrous, destroy target non-Gorgon creature an opponent controls.","staticAbilities":["deathtouch"],"activatedAbilities":[{"id":"keepsake-gorgon-ability","oracleText":"{5}{B}{B}: Monstrosity 1.","cost":{"mana":{"X":5,"B":2}},"useStack":true,"effects":[{"op":"monstrosity","target":{"ref":"$source"},"count":1}]}],"triggerDescriptors":[{"id":"keepsake-gorgon-trigger","oracleText":"When this creature becomes monstrous, destroy target non-Gorgon creature an opponent controls.","head":{"kind":"became-monstrous","scope":"self"},"targetRequirement":{"type":"Creature","count":1,"excludeSubtypes":["Gorgon"],"controller":"opponent"},"effects":[{"op":"destroy","target":{"target":0}}]}]},"botReach":"played"},
 
         {"oracleId":"3aa64915-8b1b-4414-b11e-d2078c1732a5","name":"Dauthi Trapper","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["grantAbility"],"definition":{"name":"Dauthi Trapper","types":["Creature"],"subtypes":["Dauthi","Minion"],"manaCost":{"X":2,"B":1},"power":1,"toughness":1,"oracleText":"{T}: Target creature gains shadow until end of turn. (It can block or be blocked by only creatures with shadow.)","activatedAbilities":[{"id":"dauthi-trapper-ability","oracleText":"{T}: Target creature gains shadow until end of turn.","cost":{"tap":true},"useStack":true,"effects":[{"op":"grantAbility","target":{"target":0},"ability":"shadow","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 
@@ -45235,7 +45227,7 @@
 
         {"oracleId":"4240dab9-ace7-490d-97c3-489a9fd52038","name":"Callidus Assassin","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["febffe87187d"]},
 
-        {"oracleId":"42410e81-f4a6-4501-82e4-6e745934976c","name":"Death Kiss","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["01d59a7e27fd","0b6468191690","18f2abdabf61"]},
+        {"oracleId":"42410e81-f4a6-4501-82e4-6e745934976c","name":"Death Kiss","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["01d59a7e27fd","18f2abdabf61","d1062a1f6982"]},
 
         {"oracleId":"4243baf6-9ac2-4f87-988d-3ebf5e177f3b","name":"Mercurial Chemister","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["ad64eab4b77d"]},
 
@@ -46049,7 +46041,7 @@
 
         {"oracleId":"4533ce78-0594-4195-96fb-46cbadd0db69","name":"Oasis","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["preventDamage"],"definition":{"name":"Oasis","types":["Land"],"oracleText":"{T}: Prevent the next 1 damage that would be dealt to target creature this turn.","activatedAbilities":[{"id":"oasis-ability","oracleText":"{T}: Prevent the next 1 damage that would be dealt to target creature this turn.","cost":{"tap":true},"useStack":true,"effects":[{"op":"preventDamage","mode":"next-n","to":{"target":0},"amount":1,"duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"4534e260-06fd-4054-8077-505c2f6c5767","name":"Protector of the Wastes","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["66a1e7e19eab"]},
+        {"oracleId":"4534e260-06fd-4054-8077-505c2f6c5767","name":"Protector of the Wastes","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["ae3235e60965"]},
 
         {"oracleId":"45351d9d-453f-4245-84c0-053eb8aca345","name":"Varchild's Crusader","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["b5243e24a600"]},
 
@@ -55121,7 +55113,7 @@
 
         {"oracleId":"663e120a-a74f-47fb-aa0a-9d1a75db626e","name":"De-evolve","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["631259f2821b","da9c66d0e91c"]},
 
-        {"oracleId":"663e6ab0-ed99-4cec-86f7-843207c31e17","name":"Kalemne's Captain","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["6f6876a25bdd"]},
+        {"oracleId":"663e6ab0-ed99-4cec-86f7-843207c31e17","name":"Kalemne's Captain","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d3e82015161d"]},
 
         {"oracleId":"663ef3c9-f897-4875-b029-82ee6672db00","name":"Trusted Forcemage","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["4de87d4591e8"]},
 
@@ -60827,7 +60819,7 @@
 
         {"oracleId":"7a75d565-b0a7-46bf-94a0-c9255c8abd6d","name":"The Key to the Vault","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b71ad308aef4"]},
 
-        {"oracleId":"7a770865-9383-45aa-883f-21ee649d1ea3","name":"Stormbreath Dragon","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c0a1b910cda7"]},
+        {"oracleId":"7a770865-9383-45aa-883f-21ee649d1ea3","name":"Stormbreath Dragon","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["db8d0848eef5"]},
 
         {"oracleId":"7a7789e5-f2ac-49b2-943e-7d49e4727fb6","name":"Gift of Strands","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static","triggered"],"opsUsed":["scryReorder"],"definition":{"name":"Gift of Strands","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":3,"G":1},"oracleText":"Flash\nEnchant creature\nWhen this Aura enters, scry 2.\nEnchanted creature gets +3/+3.","staticAbilities":["flash"],"triggerDescriptors":[{"id":"gift-of-strands-trigger","oracleText":"When this Aura enters, scry 2.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"scryReorder","player":"controller","count":2,"destination":"library-bottom"}]}],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"host","power":3,"toughness":3}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
@@ -64413,7 +64405,7 @@
 
         {"oracleId":"8772e5cc-d3f3-4d68-86e7-6c105f39930a","name":"Ride Guide","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"bannedIn":["pauper","legacy","vintage"],"gaps":["bd1844816fa0"]},
 
-        {"oracleId":"8773c2ea-ef41-4403-bb52-07f0d70d9bbe","name":"Clay Golem","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["9d16950e2b6c","b778c644f9d6"]},
+        {"oracleId":"8773c2ea-ef41-4403-bb52-07f0d70d9bbe","name":"Clay Golem","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["b778c644f9d6"]},
 
         {"oracleId":"8776d14f-a5a2-4ef3-98d0-e1148e579e4d","name":"Sacred Mesa","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["createToken","if","mayPay","sacrifice"],"definition":{"name":"Sacred Mesa","types":["Enchantment"],"manaCost":{"X":2,"W":1},"oracleText":"At the beginning of your upkeep, sacrifice this enchantment unless you sacrifice a Pegasus.\n{1}{W}: Create a 1/1 white Pegasus creature token with flying.","activatedAbilities":[{"id":"sacred-mesa-ability","oracleText":"{1}{W}: Create a 1/1 white Pegasus creature token with flying.","cost":{"mana":{"X":1,"W":1}},"useStack":true,"effects":[{"op":"createToken","token":{"name":"Pegasus","types":["Creature"],"subtypes":["Pegasus"],"power":1,"toughness":1,"colors":["W"],"staticAbilities":["flying"]},"controller":"controller"}]}],"triggerDescriptors":[{"id":"sacred-mesa-trigger","oracleText":"At the beginning of your upkeep, sacrifice this enchantment unless you sacrifice a Pegasus.","head":{"kind":"phase","phase":"UPKEEP","scope":"your"},"effects":[{"op":"mayPay","player":"controller","cost":{"permanent":{"action":"sacrifice","filter":{"subtypes":["Pegasus"]},"count":1}},"prompt":"Sacrifice a permanent, or sacrifice Sacred Mesa?","bind":"$may1"},{"op":"if","predicate":{"not":{"binding":"$may1"}},"then":[{"op":"sacrifice","target":{"ref":"$source"}}]}]}]},"botReach":"played"},
 
@@ -70769,7 +70761,7 @@
 
         {"oracleId":"9e4fa592-71f8-4c71-8c91-78e6326cd736","name":"Doctor Doom","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5ab4ef3b1e5d","b4e6ed0064b4"]},
 
-        {"oracleId":"9e4fb4b1-9b28-4a49-b4ac-d5549c08594d","name":"Hydra Broodmaster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0a8300b9a58a","59e10cb68803"]},
+        {"oracleId":"9e4fb4b1-9b28-4a49-b4ac-d5549c08594d","name":"Hydra Broodmaster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3453d927dc83","59e10cb68803"]},
 
         {"oracleId":"9e500094-c430-4c10-89cc-97f4f18b08bc","name":"Magewright's Stone","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["afc9ef9530dd"]},
 
@@ -79603,7 +79595,7 @@
 
         {"oracleId":"bec04768-c573-4886-9ca1-2511abc05a14","name":"Concord with the Kami","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["ebcd2eadc71c"]},
 
-        {"oracleId":"bec585af-0c59-46a7-838f-d747c80a9e97","name":"Arbor Colossus","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["27abb9f766f1"]},
+        {"oracleId":"bec585af-0c59-46a7-838f-d747c80a9e97","name":"Arbor Colossus","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line","triggered"],"opsUsed":["destroy","monstrosity"],"definition":{"name":"Arbor Colossus","types":["Creature"],"subtypes":["Giant"],"manaCost":{"X":2,"G":3},"power":6,"toughness":6,"oracleText":"Reach\n{3}{G}{G}{G}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen this creature becomes monstrous, destroy target creature with flying an opponent controls.","staticAbilities":["reach"],"activatedAbilities":[{"id":"arbor-colossus-ability","oracleText":"{3}{G}{G}{G}: Monstrosity 3.","cost":{"mana":{"X":3,"G":3}},"useStack":true,"effects":[{"op":"monstrosity","target":{"ref":"$source"},"count":3}]}],"triggerDescriptors":[{"id":"arbor-colossus-trigger","oracleText":"When this creature becomes monstrous, destroy target creature with flying an opponent controls.","head":{"kind":"became-monstrous","scope":"self"},"targetRequirement":{"type":"Creature","count":1,"requireAbility":"flying","controller":"opponent"},"effects":[{"op":"destroy","target":{"target":0}}]}]},"botReach":"played"},
 
         {"oracleId":"bec686dd-a9ea-4db5-bc20-8e40420b9a9b","name":"Leader, Super-Genius","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5257ca062b62","590eee60b00a"]},
 
@@ -80503,7 +80495,7 @@
 
         {"oracleId":"c2153115-bc12-458d-baeb-538ec61e1242","name":"Always Watching","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f78e1e9fc2e6"]},
 
-        {"oracleId":"c2153f2b-4a9f-40b6-8862-0e4143686c8c","name":"Splitting Slime","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["198b5b045d81"]},
+        {"oracleId":"c2153f2b-4a9f-40b6-8862-0e4143686c8c","name":"Splitting Slime","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["createTokenCopy","monstrosity"],"definition":{"name":"Splitting Slime","types":["Creature"],"subtypes":["Ooze"],"manaCost":{"X":3,"G":2},"power":3,"toughness":3,"oracleText":"{4}{G}{G}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen this creature becomes monstrous, create a token that's a copy of this creature. (The token has no counters and isn't monstrous.)","activatedAbilities":[{"id":"splitting-slime-ability","oracleText":"{4}{G}{G}: Monstrosity 3.","cost":{"mana":{"X":4,"G":2}},"useStack":true,"effects":[{"op":"monstrosity","target":{"ref":"$source"},"count":3}]}],"triggerDescriptors":[{"id":"splitting-slime-trigger","oracleText":"When this creature becomes monstrous, create a token that's a copy of this creature.","head":{"kind":"became-monstrous","scope":"self"},"effects":[{"op":"createTokenCopy","source":{"ref":"$source"},"controller":"controller"}]}]},"botReach":"played"},
 
         {"oracleId":"c2157f2c-a3a4-47aa-b33e-b2c65e11c2e5","name":"Kitesail Apprentice","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["63db2e393ec7"]},
 
@@ -85413,7 +85405,7 @@
 
         {"oracleId":"d3839a3f-3018-4a8d-b298-3f5b5fc70cd1","name":"Vraska's Conquistador","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["gainLife","loseLife"],"definition":{"name":"Vraska's Conquistador","types":["Creature"],"subtypes":["Vampire","Soldier"],"manaCost":{"X":1,"B":1},"power":2,"toughness":1,"oracleText":"Whenever this creature attacks or blocks, if you control a Vraska planeswalker, target opponent loses 2 life and you gain 2 life.","triggerDescriptors":[{"id":"vraska-s-conquistador-trigger","oracleText":"Whenever this creature attacks or blocks, if you control a Vraska planeswalker, target opponent loses 2 life and you gain 2 life.","head":{"kind":"attacks-or-blocks","scope":"self"},"condition":{"kind":"controls","filter":{"types":["Planeswalker"],"subtypes":["Vraska"]},"atLeast":1},"targetRequirement":{"type":"player","count":1,"controller":"opponent"},"effects":[{"op":"loseLife","player":{"target":0},"amount":2},{"op":"gainLife","player":"controller","amount":2}]}]},"botReach":"played"},
 
-        {"oracleId":"d383c589-d8c7-4c4d-8084-37034d14b385","name":"Vitality Hunter","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["ab5db240b143","ba89b5030b9b"]},
+        {"oracleId":"d383c589-d8c7-4c4d-8084-37034d14b385","name":"Vitality Hunter","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["18b92fd76453","ab5db240b143"]},
 
         {"oracleId":"d38476e9-2e47-4c0c-8129-483c0bd09ec0","name":"Gruul Guildgate","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["mana-ability","static"],"opsUsed":[],"definition":{"name":"Gruul Guildgate","types":["Land"],"subtypes":["Gate"],"oracleText":"This land enters tapped.\n{T}: Add {R} or {G}.","activatedAbilities":[{"id":"gruul-guildgate-mana","oracleText":"{T}: Add {R} or {G}.","cost":{"tap":true},"useStack":false,"manaChoices":[{"R":1},{"G":1}]}],"entersTapped":true},"botReach":"played"},
 
@@ -88155,7 +88147,7 @@
 
         {"oracleId":"dd2bbc90-0474-42b7-afe4-3655a120ab02","name":"Xathrid Demon","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["a759039b76d3"]},
 
-        {"oracleId":"dd2c0046-dc31-44f7-8601-7ec77515b926","name":"Stoneshock Giant","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["11bd875229da"]},
+        {"oracleId":"dd2c0046-dc31-44f7-8601-7ec77515b926","name":"Stoneshock Giant","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["8644206b1921"]},
 
         {"oracleId":"dd2f698c-b3b4-4dc8-9950-9be03ca7dc9e","name":"Tinder Wall","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["b90b7bc29f5d"]},
 
@@ -88265,7 +88257,7 @@
 
         {"oracleId":"dda70e25-b3c5-444d-9dff-1366771bf881","name":"Wicked Guardian","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f06e5a3458cd"]},
 
-        {"oracleId":"dda7a088-61e3-4c47-b9e0-529fc047f77e","name":"Shipbreaker Kraken","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["6e119ff0952f"]},
+        {"oracleId":"dda7a088-61e3-4c47-b9e0-529fc047f77e","name":"Shipbreaker Kraken","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["76561a92709b"]},
 
         {"oracleId":"dda8bf18-9396-45e6-829c-8691f49f7290","name":"Dramatic Entrance","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","moveZone"],"definition":{"name":"Dramatic Entrance","types":["Instant"],"manaCost":{"X":3,"G":2},"oracleText":"You may put a green creature card from your hand onto the battlefield.","effects":[{"op":"choice","kind":"choose-hand-card","player":"controller","zone":"hand","filter":{"type":"Creature","color":"G"},"count":{"min":0,"max":1},"prompt":"You may put a green creature card from your hand onto the battlefield.","bind":"$picked"},{"op":"moveZone","cards":{"ref":"$picked"},"player":"controller","from":"hand","to":"battlefield"}]},"botReach":"played"},
 
@@ -92481,7 +92473,7 @@
 
         {"oracleId":"ecbc234d-e1d3-4bcc-81d4-fffc2c7ea16a","name":"Crush Contraband","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c5f5c4510486"]},
 
-        {"oracleId":"ecbf5560-853a-43a9-bf70-ac8d403b0ce8","name":"Polukranos, World Eater","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["59e10cb68803","627c6708e679"]},
+        {"oracleId":"ecbf5560-853a-43a9-bf70-ac8d403b0ce8","name":"Polukranos, World Eater","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["59e10cb68803","6f2218a7b81a"]},
 
         {"oracleId":"ecc3e2ac-6534-4350-92f4-2c1f578d854e","name":"Hedron-Field Purists","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["7179c0783fe3"]},
 
