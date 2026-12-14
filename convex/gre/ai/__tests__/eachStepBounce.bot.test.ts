@@ -27,6 +27,7 @@ import {
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { MAX_LATENT_SCRIPT_VALUE } from "../../cardValue";
 import { isEachStepEngineScript } from "../opValuers";
+import { expandCompiledTriggers } from "../../../cards/compiledTriggers";
 import { sunkenHope } from "../../../cards/sets/pls/blue.cards";
 import { getDefinition } from "../../../cards/index";
 
@@ -97,7 +98,7 @@ function hopeWorth(state: GameState): number {
 
 describe("a standing each-step return to hand reads the board (issue #5628)", () => {
     it("the family's script is read by the Differential", () => {
-        const t = sunkenHope().triggeredAbilities![0];
+        const t = expandCompiledTriggers(sunkenHope()).triggeredAbilities![0];
         expect(isEachStepEngineScript((t.effects ?? t.aiEffects)!)).toBe(true);
     });
 

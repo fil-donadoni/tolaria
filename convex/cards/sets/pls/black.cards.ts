@@ -49,7 +49,7 @@ export const warpedDevotion = defineCard(() => ({
             id: "warped-devotion-bounce",
             oracleText:
                 "Whenever a permanent is returned to a player's hand, that player discards a card.",
-            head: { kind: "left", scope: "any", toZone: "hand" },
+            head: { kind: "left", scope: "any", toZone: ["hand"] },
             effects: [
                 {
                     op: "choice",
