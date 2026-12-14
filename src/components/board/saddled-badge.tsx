@@ -1,5 +1,6 @@
 import type { CardInstance } from "~/types/game";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { Badge } from "@/components/ui/badge";
 
 /** CR 702.171b — "this permanent is SADDLED" marker.
  *
@@ -26,15 +27,14 @@ export default function SaddledBadge({ card }: { card: CardInstance }) {
         <ControlTooltip
             label="Saddled until end of turn"
             trigger={
-                <div
+                <Badge
+                    variant="count"
                     data-saddled="true"
-                    className="absolute bottom-1 left-1 z-20 rounded-full bg-black/70 px-1.5 py-0.5 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                    className="absolute bottom-1 left-1 z-20"
                     aria-label="Saddled"
                 >
-                    <span className="type-secondary leading-none font-bold text-white">
-                        Saddled
-                    </span>
-                </div>
+                    Saddled
+                </Badge>
             }
         />
     );

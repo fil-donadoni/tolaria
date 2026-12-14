@@ -6,6 +6,7 @@ import { groupDeckCards } from "~/lib/limited/limitedReviewGroups";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import LimitedReviewCardGrid from "./limited-review-card-grid";
+import { Panel } from "@/components/ui/panel";
 
 const PREVIEW_CARD_WIDTH = 64;
 
@@ -30,13 +31,13 @@ export default function LimitedDeckPreview({
     const illegal = deck !== undefined && !deck.isLegal;
 
     return (
-        <div
+        <Panel
+            tone="accent"
+            density="compact"
             data-slot="deck-preview"
             className={cn(
-                "flex min-w-0 flex-col gap-2 rounded-sm border px-3 py-3",
-                illegal
-                    ? "border-danger/50 bg-danger/5"
-                    : "border-accent/40 bg-accent/5"
+                "flex min-w-0 flex-col gap-2",
+                illegal && "border-danger/50"
             )}
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -78,6 +79,6 @@ export default function LimitedDeckPreview({
                     />
                 </div>
             ))}
-        </div>
+        </Panel>
     );
 }

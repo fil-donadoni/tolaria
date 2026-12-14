@@ -127,7 +127,10 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
             // The shadcn dialog and alert dialog share one scrim recipe
             // (issue #11623): it lives once in `dialog-recipes.ts`.
             "components/ui/dialog-recipes.ts",
-            "components/ui/action-sheet.tsx",
+            // The one Sheet (side and bottom modes) owns its scrim once; the
+            // action list and the controller phase sheet compose it (issue
+            // #11633) and no longer carry the literal string themselves.
+            "components/ui/sheet.tsx",
             // Mode / alt-cost / Phyrexian / additional-cost cast-time pickers
             // (issue #2731), joined by the mana-choice picker (issue #2920),
             // all delegate their popover shell to the shared `AnchoredPicker`
@@ -135,9 +138,6 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
             // per picker file — none of the five contain the literal string
             // themselves any more.
             "components/ui/anchored-picker.tsx",
-            // The bespoke controller phase sheet (ADR 0103 §5, issue #2731) —
-            // it used to paint its own flat `bg-black/50` with no blur.
-            "components/board/controller-phase-sheet.tsx",
         ];
         for (const site of SITES) {
             const src = readFileSync(join(SRC_ROOT, site), "utf8");
