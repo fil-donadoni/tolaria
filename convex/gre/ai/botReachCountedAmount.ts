@@ -2,7 +2,9 @@
  * What the Bot-play sweep gives a card whose script counts the holder's OWN
  * permanents or graveyard cards (CR 608.2h, the `count` value): "deals
  * damage to target player equal to the number of Goblins you control", "...
- * equal to the number of artifact cards in your graveyard".
+ * equal to the number of artifact cards in your graveyard" — or every
+ * player's, the holder's among them: "... equal to the number of Clerics on
+ * the battlefield".
  *
  * The generated holder controls no Goblin and has no artifact card in its
  * graveyard, so the count is 0, the cast changes nothing, and the search
@@ -59,14 +61,20 @@ const CHARACTERISTIC_FILTER_KEYS: ReadonlySet<string> = new Set([
     "excludeAbility",
 ]);
 
-/** CR 109.5 — "you", "your": the count reads the holder's own zone. */
+/** CR 109.5 — "you", "your": the count reads the holder's own zone.
+ *  An all-players count ("the number of Clerics on the battlefield", "in all
+ *  graveyards") SUMS every player's zone, the holder's among them, so cards
+ *  posed on the holder's side raise it just the same. The smallest-per-player
+ *  scope (neither field set) is a MIN the holder's side alone cannot raise:
+ *  no claim. */
 function countsHolderZone(
     spec: EffectCountSpec
 ): spec is EffectCountSpec & { zone: PosedZone } {
+    const holderScope =
+        (spec.controller === "controller" && !spec.acrossAllPlayers) ||
+        (spec.acrossAllPlayers === true && spec.controller === undefined);
     return (
-        spec.controller === "controller" &&
-        !spec.acrossAllPlayers &&
-        !spec.smallestAcrossPlayers &&
+        holderScope &&
         spec.picks === undefined &&
         (spec.zone === "battlefield" || spec.zone === "graveyard")
     );
