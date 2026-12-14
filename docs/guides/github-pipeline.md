@@ -1934,8 +1934,7 @@ Bot-against-Bot liveness smoke, daily 04:10 UTC, on a GitHub-hosted runner.
 `bun run smoke:tier1 --workers 4` plays the fifteen Tier 1 matchups
 (`scripts/tier1-smoke.ts`, ~20 CPU minutes); a game that ends on a harness
 guard is a `FREEZE` row. The `smoke` job never fails on a red smoke; `report`
-hands the log to `bun run health:report`: one issue per freezing matchup
-family, a `still red` comment while it persists, a close when the smoke
+hands the log to `bun run health:report`: one issue for the smoke (every freeze groups under the step), a `still red` comment while it persists, a close when the smoke
 passes. The matchups of issue #3590 are `KNOWN_REDS` there — they open no issue
 while that issue is open (it is closed today, so a freeze of those matchups
 files one). No PR or push trigger; nothing a merge waits on.

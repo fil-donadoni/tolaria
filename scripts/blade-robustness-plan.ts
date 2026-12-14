@@ -5,7 +5,7 @@
  *
  *   bun scripts/blade-robustness-plan.ts
  *
- * Runs in `blade-robustness.yml`'s `plan` job. The PR's own change is
+ * No workflow runs it since issue #12439 (the audit is scheduled and always full). The PR's own change is
  * `<base>...<head>` — the files the PR head changes since its merge-base with
  * the base branch as fetched NOW (`BASE_REF`, `HEAD_SHA` from the event).
  * Never the merge ref's `HEAD^1..HEAD` (issue #10319): GitHub can hand out a

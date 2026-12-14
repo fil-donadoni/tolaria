@@ -63,7 +63,8 @@ jobs:
     report:
         name: health:report
         needs: smoke
-        if: ${{ always() }}
+        # Only the base's own runs file: a dispatch on a branch is an experiment.
+        if: ${{ always() && github.ref_name == github.event.repository.default_branch }}
         runs-on: ubuntu-24.04
         timeout-minutes: 15
         permissions:

@@ -92,7 +92,8 @@ jobs:
         needs: audit
         # Whatever the parts said: a part that died leaves no log, and the
         # audit is then red as a step, not green.
-        if: ${{ always() }}
+        # Only the base's own runs file: a dispatch on a branch is an experiment.
+        if: ${{ always() && github.ref_name == github.event.repository.default_branch }}
         runs-on: ubuntu-24.04
         timeout-minutes: 15
         permissions:
@@ -119,6 +120,16 @@ jobs:
               run: |
                   code=0
                   [ "$AUDIT" = success ] || code=1
+                  # A part that died leaves no exit file; the other parts print
+                  # the same shard files as passing, which would close an issue
+                  # whose entry never ran. Without all eight, no file is green.
+                  parts=$(ls "$RUNNER_TEMP"/robustness/part-*.exit 2>/dev/null | wc -l)
+                  if [ "$parts" -lt 8 ]; then
+                      code=1
+                      for f in "$RUNNER_TEMP"/robustness/part-*.log; do
+                          [ -e "$f" ] && grep -v '✓' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+                      done
+                  fi
                   {
                       # `vitest` in the header makes the filer read the FAIL
                       # lines: one family per failing entry file.
