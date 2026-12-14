@@ -79,7 +79,8 @@ prints what the gate will run for the diff (`tsc`, the admitted guards, the
 tests one import hop away, the Bot job when owed) and runs nothing;
 `--job=types` runs the compile share locally, which `land:ready` does for
 you. `bun run gate:run check:lane` is still a runnable command, and no merge
-waits on it. On formatting drift run `bun run format`.
+waits on it. Formatting is never a gate: Prettier formats code and CSS at
+commit (lint-staged), and nothing checks it (ADR 0191 §7).
 
 No PR owes a browser walk: `bun run check:ui --surface=<ids>` is a tool for
 looking at a change ([Browser verification](browser-verification.md)).

@@ -143,26 +143,12 @@ describe("pre-push hook", () => {
         expect(r.status).toBe(0);
     });
 
-    it("checks only the pushed diff, never the whole repo", () => {
-        // A full `format:check` costs ~43s. In front of every push that is a
-        // gate people disable, so the hook must stay diff-scoped.
-        const code = fs
-            .readFileSync(HOOK, "utf8")
-            .split("\n")
-            .filter((l) => !/^\s*#/.test(l))
-            .join("\n");
-        expect(code).toMatch(/prettier --check/);
-        expect(code).toMatch(/git diff --name-only/);
-        expect(code).not.toMatch(/format:check/);
-    });
-
     // Functional exercise in a throwaway repo. The hook is POSIX sh run as
     // `sh -e` by husky's shim, where an `&&` guard returning non-zero is an
     // easy way to abort the whole script by accident — the kind of bug that is
     // invisible until a push silently stops being checked.
     describe("run against a scratch repo", () => {
         let tmp: string;
-        let base: string;
         let drifted: string;
         let clean: string;
 
@@ -175,9 +161,8 @@ describe("pre-push hook", () => {
         /**
          * Feed the hook one ref line, exactly as git does on push.
          *
-         * Defaults to a FEATURE ref: pushing the default branch now also runs
-         * the full gate (issue #2203), which these formatting cases are not
-         * about. The default-branch path has its own describe block below,
+         * Defaults to a FEATURE ref, on which the hook runs nothing. The
+         * default-branch path (issue #2203) has its own describe block below,
          * with `bun` stubbed.
          */
         const runHook = (
@@ -209,13 +194,9 @@ describe("pre-push hook", () => {
             git("init", "-q", "-b", "main");
             git("config", "user.email", "test@example.com");
             git("config", "user.name", "test");
-            // No prettier config above a tmpdir, so prettier applies its
-            // defaults — under which these two files are unambiguously
-            // formatted / unformatted regardless of this repo's .prettierrc.
             fs.writeFileSync(path.join(tmp, "a.ts"), "const a = 1;\n");
             git("add", "-A");
             git("commit", "-qm", "base");
-            base = git("rev-parse", "HEAD");
 
             fs.writeFileSync(path.join(tmp, "b.ts"), "const   b   =    2;\n");
             git("add", "-A");
@@ -235,24 +216,6 @@ describe("pre-push hook", () => {
                 maxRetries: 10,
                 retryDelay: 100,
             });
-        });
-
-        it("rejects a push whose commits carry formatting drift", () => {
-            const r = runHook(base, drifted);
-            expect(r.status).toBe(1);
-            expect(`${r.stdout}${r.stderr}`).toMatch(/bun run format/);
-        });
-
-        it("passes a push whose commits are clean", () => {
-            // drifted..clean touches only c.ts — b.ts is already on the remote,
-            // so this push is not the one that introduced it.
-            const r = runHook(drifted, clean);
-            expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
-        });
-
-        it("passes a push that changes no checkable file", () => {
-            const r = runHook(clean, clean);
-            expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
         });
 
         /**
@@ -391,7 +354,7 @@ describe("pre-push hook", () => {
 
             // The explicit opt-out. Its whole justification is that the
             // alternative people actually reach for is `git push --no-verify`,
-            // which ALSO drops the formatting check and records no intent.
+            // which records no intent.
             it("skips the gate when TOLARIA_SKIP_PUSH_GATE is set", () => {
                 const bin = stubBun(0);
                 const r = runHook(drifted, clean, {
@@ -432,19 +395,6 @@ describe("pre-push hook", () => {
                         path.join(tmp, ".claude", "telemetry", "green-sha")
                     )
                 ).toBe(false);
-            });
-
-            it("still runs the formatting check when the gate is skipped", () => {
-                // Sub-second, and never the reason anyone wants out. The escape
-                // hatch buys out of the SUITE, not out of the hook.
-                const bin = stubBun(0);
-                const r = runHook(base, drifted, {
-                    ref: "refs/heads/main",
-                    extraPath: bin,
-                    env: { TOLARIA_SKIP_PUSH_GATE: "1" },
-                });
-                expect(r.status).toBe(1);
-                expect(`${r.stdout}${r.stderr}`).toMatch(/bun run format/);
             });
         });
     });
@@ -771,7 +721,7 @@ describe("build-cache seeding (issue #3776, ADR 0136 §9)", () => {
         // check:all VERIFIES, it does not repair: the inner script runs
         // `lint`, and `lint` carries no `--fix`.
         const scripts = readPkg().scripts;
-        expect(scripts["check:all:inner"]).toMatch(/&& bun run lint &&/);
+        expect(scripts["check:all:inner"]).toMatch(/(^|&& )bun run lint &&/);
         expect(scripts.lint).not.toContain("--fix");
     });
 });

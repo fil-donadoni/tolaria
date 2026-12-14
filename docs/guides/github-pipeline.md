@@ -1697,8 +1697,8 @@ resume is pinned — an input, never a literal (`host-pinned`).
 4. **pushes stopped work** — when the pass stopped short (usage limit,
    timeout, error, no hand-off) on its own issue branch, uncommitted work is
    committed as `wip(afk-pass): …` and the branch pushed, both
-   `--no-verify` (the pre-push format check would refuse a stopped pass's
-   unformatted edits, and the work dies with the worktree): the next
+   `--no-verify` (no hook may refuse a stopped pass's push, and the work
+   dies with the worktree): the next
    dispatch resumes it from `origin`. A detached HEAD, any other branch, a
    hand-off, an abort or an issue whose state could not be read is left
    alone — nothing here can push the base;

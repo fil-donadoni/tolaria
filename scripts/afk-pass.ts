@@ -195,9 +195,8 @@ function pushWip(outcome: PassOutcome, issue: number): string | null {
         // the work on a disk that dies with the job.
         git(["commit", "--no-verify", "-m", wipCommitMessage(outcome, issue)]);
     }
-    // --no-verify on the push too: `.husky/pre-push` checks the format of
-    // the pushed files, and a stopped pass's edits are not formatted — a
-    // refused push loses the work with the worktree. `wipAction` already
+    // --no-verify on the push too: no hook may refuse or delay a stopped
+    // pass's push — a refused push loses the work with the worktree. `wipAction` already
     // limits the target to the issue's own branch.
     git(["push", "--no-verify", "origin", `HEAD:refs/heads/${act.branch}`]);
     say(

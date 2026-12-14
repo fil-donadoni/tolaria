@@ -15,11 +15,13 @@ PRs on hosted runners, the RED hold off, the slimmed hand-off and
 `/next-ticket`. The old workflows are switched off, not deleted, for a week
 (issue #12440). **What still follows as tickets:** release as a deploy (§ 4,
 issue #12434), the guard table
-(issue #12436), the repairs-only threshold (issue #12437), formatting out of
-the gates (issue #12438), the Bot's scheduled work (issue #12439). Until each
-lands, the tool it replaces keeps running as it was. **Landed since:** the
-nightly UI walk (§ 6, issue #12435, `ui-nightly.yml`), which deleted the
-scoper, `ui-batch.yml` and the receipt parser outright.
+(issue #12436), the repairs-only threshold (issue #12437), the Bot's scheduled
+work (issue #12439). Until each lands, the tool it replaces keeps running as
+it was. **Landed since:** the nightly UI walk (§ 6, issue #12435,
+`ui-nightly.yml`), which deleted the scoper, `ui-batch.yml` and the receipt
+parser outright; formatting out of the gates (§ 7, issue #12438): no gate,
+hook or workflow runs `format:check`, which is deleted, and Prettier's scope
+is code and CSS.
 
 ## Context
 
