@@ -895,6 +895,16 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         },
         YOUR_UPKEEP
     ),
+    "equipment.ts#forMirrodin": {
+        factory: "forMirrodin",
+        keywordExpander:
+            "CR 702.163a — For Mirrodin!, built by expandEquipmentAttachTokens from the bare `for mirrodin!` keyword",
+    },
+    "equipment.ts#jobSelect": {
+        factory: "jobSelect",
+        keywordExpander:
+            "CR 702.182a — Job select, built by expandEquipmentAttachTokens from the bare `job select` keyword",
+    },
     "classLevels.ts": row<Parameters<typeof classLevelGainedTrigger>[0]>(
         "classLevelGainedTrigger",
         ["class-level-gained"],

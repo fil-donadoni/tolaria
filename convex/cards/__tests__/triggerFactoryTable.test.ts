@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
     expandEquipmentAttachTokens,
+    forMirrodin,
+    jobSelect,
     livingWeapon,
 } from "../abilities/equipment";
 import { descriptorText } from "../../../scripts/lib/trigger-migrate/source";
@@ -138,21 +140,39 @@ describe("trigger factory table (ADR 0182 §3)", () => {
         expect(unrouted).toEqual([]);
     });
 
-    // CR 702.92a — Living weapon's trigger is the keyword's whole text: the
-    // authored form is the bare keyword, which the getDefinition seam expands,
-    // so the row names a keyword expander, never a head.
-    it("rows livingWeapon as a keyword whose expansion builds its trigger", () => {
-        const row = Object.values(TRIGGER_FACTORY_TABLE).find(
-            (r) => r.factory === "livingWeapon"
-        );
-        expect(row !== undefined && "keywordExpander" in row).toBe(true);
-        const expanded = expandEquipmentAttachTokens({
-            staticAbilities: ["Living weapon"],
-        } as CardDefinition).triggeredAbilities;
-        expect(expanded?.map(dataOf)).toEqual([
-            dataOf(livingWeapon({ id: "card-living-weapon" })),
-        ]);
-    });
+    // Each keyword is a triggered ability whose whole text the keyword names:
+    // CR 702.92a — Living weapon.
+    // CR 702.163a — For Mirrodin!.
+    // CR 702.182a — Job select.
+    // The authored form is the bare keyword, which the getDefinition seam
+    // expands, so each row names a keyword expander, never a head.
+    it.each([
+        {
+            factory: "livingWeapon",
+            keyword: "Living weapon",
+            build: livingWeapon,
+        },
+        {
+            factory: "forMirrodin",
+            keyword: "For Mirrodin!",
+            build: forMirrodin,
+        },
+        { factory: "jobSelect", keyword: "Job select", build: jobSelect },
+    ])(
+        "rows $factory as a keyword whose expansion builds its trigger",
+        ({ factory, keyword, build }) => {
+            const row = Object.values(TRIGGER_FACTORY_TABLE).find(
+                (r) => r.factory === factory
+            );
+            expect(row !== undefined && "keywordExpander" in row).toBe(true);
+            const expanded = expandEquipmentAttachTokens({
+                staticAbilities: [keyword],
+            } as CardDefinition).triggeredAbilities;
+            expect(expanded?.map(dataOf)).toEqual([
+                dataOf(build({ id: "card-keyword" })),
+            ]);
+        }
+    );
 
     // CR 603.8 — "when you control no <X>, sacrifice this": a state trigger
     // whose body is the lone `sacrifice` of its own source, so the row serves
