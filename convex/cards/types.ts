@@ -6581,6 +6581,13 @@ export interface SpellContext {
              *  stack (Jace, Telepath Unbound's −3) rather than putting it into
              *  its owner's graveyard. */
             exilesOnResolve?: boolean;
+            /** CR 305.1 / 116.2a — the grant says "PLAY that card" (Tablet
+             *  of Discovery: "Mill a card. You may play that card this
+             *  turn."): a LAND under it is a legal play source from the
+             *  graveyard, for that card only. Stamps
+             *  `CardInstanceState.castableFromGraveyardIncludesLand`. Omitted
+             *  (the default) is the cast-only grant, a no-op on a land. */
+            includesLand?: boolean;
         }
     ) => void;
     /** Value chosen for X at cast-time (CR 107.3, 601.2b). 0 if the spell
@@ -19475,6 +19482,14 @@ export type EffectOp =
            *  `convex/game.ts`) — one exile-as-it-leaves-the-stack path, not a
            *  second parallel one. Orthogonal to `withoutPayingManaCost`. */
           exilesOnResolve?: boolean;
+          /** CR 305.1 / 116.2a — set ONLY when the Oracle text says "PLAY that
+           *  card" rather than "cast": "Mill a card. You may play that card
+           *  this turn." (Tablet of Discovery). The named card, if a LAND, may
+           *  then be PLAYED from the graveyard under the land drop and timing
+           *  of an ordinary land play — that card only, never every graveyard
+           *  land (the player-wide `grantGraveyardPlay` does that). A nonland
+           *  card is castable exactly as without the flag. */
+          includesLand?: boolean;
       }
     /** CR 702.34a (issue #4756) — GRANT the Flashback keyword to an announced
      *  graveyard-card target until end of turn, with the flashback cost equal

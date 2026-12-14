@@ -771,6 +771,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     preparedCopyOf: COPY_AND_FACE_OVERLAYS,
     castableFromGraveyardBy: CAST_PERMISSIONS,
     castableFromGraveyardUntilTurn: CAST_PERMISSIONS,
+    castableFromGraveyardIncludesLand: CAST_PERMISSIONS,
     castFromGraveyardWithoutPayingManaCost: CAST_PERMISSIONS,
     castFromGraveyardExilesOnResolve: CAST_PERMISSIONS,
     // CR 608.2n / 701.6a — `ScenarioCard.castSpellInGraveyard`, read by the

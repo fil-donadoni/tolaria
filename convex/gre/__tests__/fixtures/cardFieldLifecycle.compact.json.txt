@@ -432,6 +432,7 @@
           "castCopyOfCard": true,
           "castableFromGraveyardBy": "p1",
           "castableFromGraveyardUntilTurn": 23,
+          "castableFromGraveyardIncludesLand": true,
           "castFromGraveyardExilesOnResolve": true,
           "entryGrantRiders": [
             {
@@ -925,6 +926,7 @@
       "castCopyOfCard": true,
       "castableFromGraveyardBy": "p1",
       "castableFromGraveyardUntilTurn": 23,
+      "castableFromGraveyardIncludesLand": true,
       "castFromGraveyardExilesOnResolve": true,
       "entryGrantRiders": [
         {

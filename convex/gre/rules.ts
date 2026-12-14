@@ -429,6 +429,42 @@ export function canPlayLandsFromGraveyard(
     );
 }
 
+/** Whether `card` carries a PER-CARD graveyard play grant licensing
+ *  `playerId` to PLAY it as a land (CR 305.1 / 116.2a — the special action
+ *  taken from the zone the land is in): "Mill a card. You may play that card
+ *  this turn." (Tablet of Discovery). The grant is the cast grant
+ *  `castableFromGraveyardBy` with its land-inclusive marker
+ *  `castableFromGraveyardIncludesLand`, stamped only by a grant whose Oracle
+ *  text says "play" (`SpellContext.grantCastFromGraveyard`'s
+ *  `includesLand`). It names THAT card, never every graveyard land — the
+ *  player-wide form is {@link canPlayLandsFromGraveyard}. Card-scoped only:
+ *  the caller establishes that the card is in `playerId`'s graveyard. */
+export function hasGraveyardLandPlayGrant(
+    card: CardInstanceState,
+    playerId: string
+): boolean {
+    return (
+        card.castableFromGraveyardBy === playerId &&
+        card.castableFromGraveyardIncludesLand === true
+    );
+}
+
+/** Whether `player` may play `card`, a land in their own graveyard, as a
+ *  land right now as far as the ZONE permission goes (CR 305.1): a per-card
+ *  play grant on it ({@link hasGraveyardLandPlayGrant}) or a player-wide
+ *  graveyard play permission ({@link canPlayLandsFromGraveyard}). The land
+ *  drop and the sorcery window are the caller's (`getLegalActions`). */
+export function graveyardLandPlayPermitted(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState
+): boolean {
+    return (
+        hasGraveyardLandPlayGrant(card, player.id) ||
+        canPlayLandsFromGraveyard(state, player)
+    );
+}
+
 /** Whether `player` currently holds an unconditional, player-wide permission
  *  to play lands from the TOP of their own library (CR 305.1-analog — the
  *  land-play special action with 305.1's "from their hand" zone lifted;
@@ -1489,7 +1525,9 @@ export function getLegalActions(
         //   - hand: the normal, unconditional land drop.
         //   - graveyard: only while the player holds the unconditional,
         //     player-wide play-lands-from-graveyard permission (Icetill
-        //     Explorer, `canPlayLandsFromGraveyard`).
+        //     Explorer, `canPlayLandsFromGraveyard`), or a per-card play
+        //     grant names THIS land (Tablet of Discovery's "you may play that
+        //     card this turn", `hasGraveyardLandPlayGrant`).
         //   - exile: only when `casterId` holds the exile-cast grant AND
         //     that grant is explicitly land-inclusive
         //     (`castableFromExileIncludesLand`, set only by a grant whose
@@ -1515,7 +1553,7 @@ export function getLegalActions(
         const isPlayableLandSource =
             player.hand.some((c) => c.id === card.id) ||
             (player.graveyard.some((c) => c.id === card.id) &&
-                canPlayLandsFromGraveyard(state, player)) ||
+                graveyardLandPlayPermitted(state, player, card)) ||
             isPlayableLibraryTopLand(state, player, card.id) ||
             // CR 400.11b / 116.2a — a land the player owns outside the game,
             // while they hold an outside-game play permission ("play"

@@ -1103,14 +1103,22 @@ function projectGraveyardCard(
             castKind: "harmonize",
         };
     }
-    // CR 601.3 / 118.9 (issue #1344) — a NON-LAND card sitting in the
-    // viewer's own graveyard tagged with a per-card cast grant (Malcolm,
-    // Alluring Scoundrel — `castableFromGraveyardBy`), reached only when the
-    // card has neither Flashback nor Escape (those branches return first).
+    // CR 601.3 / 118.9 (issue #1344) — a card sitting in the viewer's own
+    // graveyard tagged with a per-card grant (Malcolm, Alluring Scoundrel —
+    // `castableFromGraveyardBy`; a land only under a land-inclusive one,
+    // handled first below), reached only when the card has neither
+    // Flashback nor Escape (those branches return first).
     // Distinct `castKind` from `"graveyard-permission"` so the client could
     // label it differently later, though both currently render the same
     // "Cast" affordance.
     if (isOwnGraveyard && card.castableFromGraveyardBy === player.id) {
+        // CR 305.1 / 305.9 — a LAND under a land-inclusive per-card grant
+        // ("you may PLAY that card", `hasGraveyardLandPlayGrant`) is PLAYED,
+        // never cast: no `castKind`, so the client renders the graveyard
+        // land Play affordance, gated by the same `legalActions`.
+        if (card.types.includes("Land")) {
+            return { ...slim, legalActions: legalActionsFor() };
+        }
         return {
             ...slim,
             legalActions: legalActionsFor(),

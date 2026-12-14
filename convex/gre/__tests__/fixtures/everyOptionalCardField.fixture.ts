@@ -235,6 +235,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         castCopyOfCard: true,
         castableFromGraveyardBy: "p1",
         castableFromGraveyardUntilTurn: 23,
+        castableFromGraveyardIncludesLand: true,
         castFromGraveyardWithoutPayingManaCost: true,
         castFromGraveyardExilesOnResolve: true,
         entryGrantRiders: [{ sourceCardId: "def-serra", abilityId: "rider-1" }],

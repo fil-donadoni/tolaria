@@ -5157,6 +5157,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             // issue #2380 — "If that spell would be put into your graveyard,
             // exile it instead" (Jace, Telepath Unbound's −3).
             exilesOnResolve: isBoolean,
+            // CR 305.1 — "you may PLAY that card": a land is playable too.
+            includesLand: isBoolean,
         },
     },
     // CR 702.34a (issue #4756) — grant flashback until end of turn to an
