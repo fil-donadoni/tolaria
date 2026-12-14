@@ -1401,8 +1401,8 @@ function seedSeatTurnHistory(
     );
     // CR 704.5b — the next SBA check reads it.
     if (history.hasDrawnFromEmpty) player.hasDrawnFromEmpty = true;
-    // CR 702.11c / 702.18a (issue #12471) — the seat's until-end-of-turn
-    // keywords, read at every player-target gate.
+    // Issue #12471 — the seat's until-end-of-turn keywords, read at every
+    // player-target gate: hexproof (CR 702.11c), shroud (CR 702.18a).
     if (history.keywordsUntilEndOfTurn?.length) {
         player.keywordsUntilEndOfTurn = [...history.keywordsUntilEndOfTurn];
     }
@@ -1446,7 +1446,7 @@ function lowerSeatTurnHistory(
     }
     // CR 704.5b — present only inside the resolution that drew it.
     if (player.hasDrawnFromEmpty) seat.hasDrawnFromEmpty = true;
-    // CR 702.11c / 702.18a (issue #12471) — a hexproof or shroud the seat
+    // Issue #12471 — a player's hexproof (CR 702.11c) or shroud (CR 702.18a)
     // gained until end of turn: the spell that granted it has left.
     if (player.keywordsUntilEndOfTurn?.length) {
         seat.keywordsUntilEndOfTurn = [...player.keywordsUntilEndOfTurn];

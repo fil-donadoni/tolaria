@@ -181,15 +181,15 @@ describe("continuous-effect overlays on an object lower (issue #12471)", () => {
     });
 
     it("an animated manland lowers instead of refusing, with the same types, colours and power/toughness on the rebuild and no drift line (CR 611.1 / 613.1d)", () => {
-        for (const [land, animated] of [
+        const manlands: [string, NonNullable<ScenarioCard["animated"]>][] = [
             [
                 "Inkmoth Nexus",
                 {
                     power: 1,
                     toughness: 1,
                     subtypes: ["Phyrexian", "Blinkmoth"],
-                    additionalTypes: ["Artifact" as const],
-                    duration: { phase: "CLEANUP" as const },
+                    additionalTypes: ["Artifact"],
+                    duration: { phase: "end-of-turn" },
                 },
             ],
             [
@@ -197,11 +197,12 @@ describe("continuous-effect overlays on an object lower (issue #12471)", () => {
                 {
                     power: 2,
                     toughness: 2,
-                    allCreatureTypes: true as const,
-                    duration: { phase: "CLEANUP" as const },
+                    allCreatureTypes: true,
+                    duration: { phase: "end-of-turn" },
                 },
             ],
-        ] as const) {
+        ];
+        for (const [land, animated] of manlands) {
             const { state, botId } = board([
                 { name: land, owner: "me", animated },
             ]);

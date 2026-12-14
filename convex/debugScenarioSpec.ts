@@ -1385,9 +1385,10 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     // state-based actions were last checked (a choice pending inside the
     // resolution that drew it); the next SBA check reads it.
     hasDrawnFromEmpty: v.optional(v.boolean()),
-    // CR 702.11c / 702.18a (issue #12471) — the keywords this seat has until
-    // end of turn ("you gain hexproof until end of turn", "you gain shroud"),
-    // in the engine's own strings; cleared at cleanup with the turn.
+    // Issue #12471 — the keywords this seat has until end of turn, in the
+    // engine's own strings, cleared at cleanup with the turn:
+    // hexproof on a player (CR 702.11c),
+    // shroud on a player (CR 702.18a).
     keywordsUntilEndOfTurn: v.optional(v.array(v.string())),
 });
 

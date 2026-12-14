@@ -450,8 +450,9 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     equipActivationsThisTurn: LOWERED,
     manaSpentOnSpellsThisTurn: LOWERED,
     spellColorsCastThisTurn: LOWERED,
-    // CR 702.11c / 702.18a (issue #12471) — lowered into the seat's
-    // `turnHistory` slice, which a derived half's new turn clears with it.
+    // Issue #12471 — a player's hexproof (CR 702.11c) or shroud (CR 702.18a)
+    // until end of turn, lowered into the seat's `turnHistory` slice, which a
+    // derived half's new turn clears with it.
     keywordsUntilEndOfTurn: LOWERED,
     leftGraveyardThisTurn: LOWERED,
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
