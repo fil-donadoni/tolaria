@@ -571,7 +571,7 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
     // CR 102.2 — "that player controls" behind a head naming an opponent: in a
     // two-player game (ADR 0010) that player is the controller's one opponent.
     [" that player controls", setHeadOpponent],
-    // CR 608.2h — the same player, by the word the head introduced them with
+    // CR 102.2 — the same player, by the word the head introduced them with
     // ("a spell or ability an opponent controls … that opponent controls").
     [" that opponent controls", setHeadOpponent],
     // CR 205.3m (issue #3721) — "of that type" / "of the chosen type": the

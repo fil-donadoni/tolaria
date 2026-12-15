@@ -96,7 +96,7 @@ describe("destroyed-by-an-opponent departure head (CR 701.8a, CR 603.10a)", () =
         "Whenever a spell or ability an opponent controls exiles a noncreature permanent you control, draw a card.",
         // "it" names the permanent the event picked, never the source.
         "Whenever a spell or ability an opponent controls destroys a noncreature permanent you control, exile it.",
-        // CR 608.2h — "that opponent" needs a head that named one.
+        // CR 102.2 — "that opponent" needs a head that named one.
         "When this enchantment enters, destroy target permanent that opponent controls.",
         "Whenever a creature you control leaves the battlefield, destroy target permanent that opponent controls.",
     ])("refuses %s", (oracleText) => {
