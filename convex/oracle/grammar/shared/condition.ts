@@ -196,6 +196,12 @@ export type TriggerConditionIR =
           readonly othersAtLeast: number;
       }
     /**
+     * CR 603.4 + CR 701.21a — "if it wasn't sacrificed": "it" is the permanent
+     * a "put into a graveyard from the battlefield" head introduced, so
+     * lowering refuses it behind any other head.
+     */
+    | { readonly kind: "departed-not-sacrificed" }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -309,6 +315,10 @@ const CARD_LEFT_YOUR_GRAVEYARD = /^a card left your graveyard this turn$/;
 const ATTACKER_BLOCKED_ONLY_BY =
     /^at least one other (\S+) creature is blocking that creature and no non-\1 creatures are blocking that creature$/;
 
+/** `"it wasn't sacrificed"` (CR 701.21a) — the one cause the corpus rules
+ *  out: "it was sacrificed" and "it wasn't destroyed" are other questions. */
+const DEPARTED_NOT_SACRIFICED = /^it wasn't sacrificed$/;
+
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
  *
@@ -389,6 +399,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({ kind: "card-left-your-graveyard-this-turn" as const });
         if (CARDS_DRAWN_THIS_TURN.test(clause))
             return cardsDrawnThisTurnRule.run(clause, ctx);
+        if (DEPARTED_NOT_SACRIFICED.test(clause))
+            return ok({ kind: "departed-not-sacrificed" as const });
         const onlyBy = clause.match(ATTACKER_BLOCKED_ONLY_BY);
         if (onlyBy !== null) return readAttackerBlockedOnlyBy(onlyBy[1]!, ctx);
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
