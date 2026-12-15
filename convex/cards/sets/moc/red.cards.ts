@@ -7,20 +7,16 @@ import { defineCard } from "../../types";
 import { dashTriggerDescriptor } from "../../abilities/dash";
 import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger";
 
-// Death-Greeter's Champion — {2}{R} Creature — Human Warrior, 2/1 (MOC 30,
-// Vintage Cube FREE wave 3: keyword-residue creatures, issue #1527, closes
-// #1322/#917 residue). Un-stubbed now that both blocking keywords are
-// `implemented`: Dash (CR 702.109, issue #1314) and Backup (CR 702.165,
-// issue #1315). "Dash {3}{R}\nBackup 1 (When this creature enters, put a
-// +1/+1 counter on target creature. If that's another creature, it gains
-// the following ability until end of turn.)\nDouble strike."
+// Death-Greeter's Champion — {2}{R} Creature — Human Warrior, 2/1 (MOC 30).
+// Dash (CR 702.109) and Backup (CR 702.165): "Dash {3}{R}\nBackup 1 (When this
+// creature enters, put a +1/+1 counter on target creature. If that's another
+// creature, it gains the following ability until end of turn.)\nDouble
+// strike."
 //
 // DSL-first (ADR 0045) — entirely factory-composed, no per-card resolve():
 //   - Dash: `CardDefinition.dash` (the `AlternativeCost` mana-leg shape) +
 //     `dashTriggerDescriptor(name)` (`abilities/dash.ts`) for the haste-grant +
-//     next-end-step return. First catalogue card to actually consume Dash
-//     end to end (the mechanic was previously proven only by a synthetic
-//     probe, `gre/__tests__/dash.test.ts`).
+//     next-end-step return.
 //   - Backup 1: `backupTriggerDescriptor(1, ["double strike"])` — the SAME one
 //     Consuming Aetherborn (`mom/black.cards.ts`) already proved, granting the
 //     card's own printed ability (double strike) to a non-self target.

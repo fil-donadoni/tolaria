@@ -1,11 +1,12 @@
 /**
- * What the blade robustness audit owes a PR (issue #9361): the health trigger
+ * What the blade robustness audit owes a PR: the health trigger
  * (`lib/health-robustness-trigger.ts`) read on the PR's diff
  * instead of a batch range.
  *
  *   bun scripts/blade-robustness-plan.ts
  *
- * No workflow runs it since issue #12439 (the audit is scheduled and always full). The PR's own change is
+ * No workflow runs it: the audit is scheduled and always full (issue
+ * #12439). The PR's own change is
  * `<base>...<head>` — the files the PR head changes since its merge-base with
  * the base branch as fetched NOW (`BASE_REF`, `HEAD_SHA` from the event).
  * Never the merge ref's `HEAD^1..HEAD` (issue #10319): GitHub can hand out a

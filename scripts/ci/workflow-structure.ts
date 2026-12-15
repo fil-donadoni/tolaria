@@ -1,6 +1,6 @@
 /**
  * The structure guard over `.github/` and `.mergify.yml` (ADR 0156 §8 and
- * Amendment I, issue #5636): a pure check that returns one line per broken
+ * Amendment I): a pure check that returns one line per broken
  * invariant, pinned by `scripts/__tests__/workflow-structure.test.ts`.
  *
  * WHY A GUARD. The repository is public and its jobs run on the owner's

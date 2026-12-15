@@ -33,13 +33,11 @@
 //
 // A fully DSL-first ability (ADR 0045): the ETB target-and-counter half rides
 // the existing targeted-ETB-trigger foundation (`enteredTrigger` +
-// `targetRequirement`, CR 603.3d / issue #1193, the Flametongue Kavu
-// precedent), the counter placement is the existing `counters` Op (CR 122,
-// issue #841), and the conditional grant is the existing `grantAbility` Op
-// (CR 611.2a / 613.1f, issue #843) gated by the ONE new predicate this
-// ability introduces: `targetIsAnother` (issue #1315) — an object-identity
-// comparison ("if that's ANOTHER creature") the existing numeric/boolean
-// predicate grammar had no shape for. No new Op.
+// `targetRequirement`, CR 603.3d, the Flametongue Kavu precedent), the counter
+// placement is the `counters` Op (CR 122), and the conditional grant is the
+// `grantAbility` Op (CR 611.2a / 613.1f) gated by the `targetIsAnother`
+// predicate — an object-identity comparison ("if that's ANOTHER creature")
+// the numeric/boolean predicates have no shape for.
 import type { TriggeredAbility } from "../../types";
 import {
     resolveCompiledTrigger,
