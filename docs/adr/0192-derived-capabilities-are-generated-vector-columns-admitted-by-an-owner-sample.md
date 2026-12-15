@@ -4,8 +4,12 @@
 
 accepted (2026-12-14, owner grill after the audit of PRD issue #3602 at
 `b6c5885ee`). It replaces §5, §7, §8, §13 and §14 of [ADR 0130][adr-0130] and
-narrows its §10 and §12; §1–§4, §6, §9 and §11 stand as amended below. Not
-built: the derivator does not exist in product code yet.
+narrows its §10 and §12; §1–§4, §6, §9 and §11 stand as amended below.
+Partly built: the derivator (`convex/gre/ai/capabilities/`) reads one row,
+`land-enters`, on both sides; the Generated Vector carries the `cap` family
+and the deck fingerprint sums it, but no row is admitted, so no column
+exists yet. `bun run capabilities:derive` writes the generated file on
+demand; making it base-owned derived state is issue #12851.
 
 ## Context
 

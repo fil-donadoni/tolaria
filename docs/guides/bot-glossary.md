@@ -506,7 +506,13 @@ choice already written into the game instead of a zone (issue #11125): what an
 object on the stack targets and which of its modes were chosen (`aim.*`,
 `mode.*`), the source a prevention shield names (`shield.*`), the mana floating
 in each pool (`mana.pool.*`) and the counters on permanents
-(`counter.permanent.*`). A pointer family reads the thing pointed at as the
+(`counter.permanent.*`). The `cap.*` family counts the derived
+[Capabilities](#capability-derived) each card provides or requires
+(`cap.land-enters.requires.battlefield.self`), per zone and per side: the
+seat's own hand, library, battlefield, graveyard and exile, the other side's
+battlefield, graveyard and exile only. It has a column only for a row the
+owner has admitted (`convex/gre/ai/capabilities/admitted.ts`, ADR 0192); the
+list ships empty, so today the family has no column. A pointer family reads the thing pointed at as the
 card it is and ends in two sides, whose that thing is and whose the pointer is:
 `aim.type.Creature.opp.self` is a creature of theirs my spell aims at. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
@@ -534,6 +540,18 @@ the Minimal Pairs as units. An optional pass (`BLADE_FIT_CARD_RESIDUAL=1`) fits
 a capped Card Residual per card, zone and side, and only reports it. Nothing the
 arm fits is written to a weight the Bot reads. Code:
 `convex/gre/ai/generatedVector/`, `convex/gre/ai/verdicts/generatedFit.ts`.
+
+<a id="capability-derived"></a>**Derived Capability** — a named property from
+the Capability Registry (`convex/cards/capabilityRegistry.ts`) that a card
+provides to, or requires of, the cards around it, tagged by a program instead
+of by hand (ADR 0192). The derivator reads a card's structured definition —
+its types, its Effect Script Ops, its Trigger Heads — never its name or text:
+a landfall trigger requires `land-enters`, a land card or a card that puts a
+land onto the battlefield provides it. A trigger with no head is reported as
+an unread shape, never guessed. It runs in memory once per definition, so the
+Bot needs no table. `bun run capabilities:derive` writes the review file:
+every tagged card, each rule's firing count, every unread shape. Code:
+`convex/gre/ai/capabilities/`.
 
 <a id="danger-clock"></a>**Danger clock** — each player's estimated turns to
 death from the board as it stands; the evaluation rewards holding the faster
