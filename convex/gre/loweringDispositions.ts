@@ -68,9 +68,9 @@ function inert(reason: string): LoweringDisposition {
 const CAST_ROUTE = pending("issue #12464");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
-/** Colour, subtype-set, control, P/T and ability overlays a continuous effect
- *  left on the object — the rows the ledger slices did not lower. */
-const CHARACTERISTIC_OVERLAYS = pending("issue #12830");
+/** Control, P/T, enchant-clause and ability overlays a continuous effect left
+ *  on the object — the rows the ledger and colour slices did not lower. */
+const CHARACTERISTIC_OVERLAYS = pending("issue #12835");
 /** Mid-flight windows and queues. */
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
@@ -708,9 +708,13 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // what P/T it set, and a record off the battlefield, which CR 400.7 ended
     // with the object (`removePermanentTo` reverts it on every departure).
     animation: LOWERED,
-    temporarySubtypeChange: CHARACTERISTIC_OVERLAYS,
+    // CR 205.1a / 305.7 (issue #12830) — the two subtype SETS, lowered into
+    // `ScenarioCard.overlays.subtypeSets` in timestamp order and re-minted
+    // above the board's sources (`seedSubtypeSets`). A row with no stamp or
+    // no recorded value refuses by name (`lowerSubtypeSets`).
+    temporarySubtypeChange: LOWERED,
     entersAsTypeLine: CHARACTERISTIC_OVERLAYS,
-    indefiniteSubtypeSet: CHARACTERISTIC_OVERLAYS,
+    indefiniteSubtypeSet: LOWERED,
     sourceTappedPTMods: CHARACTERISTIC_OVERLAYS,
     untapLockedBy: TURN_STRUCTURE,
     skipNextUntap: TURN_STRUCTURE,
@@ -728,7 +732,12 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     keywordsAtLeave: LOWERED,
     abilitiesAtLeave: ZONE_CHANGE_RIDERS,
     capturedBindings: LOWERED,
-    worldSeq: CHARACTERISTIC_OVERLAYS,
+    // CR 704.5k (issue #12830) — rebuild behaviour: a stable board holds at
+    // most one world permanent, and `buildStateFromScenario` stamps it afresh
+    // (`stampWorldPermanents`, the world rule's own stamp). Off the
+    // battlefield it never survives: `removePermanentTo` deletes it on every
+    // departure.
+    worldSeq: LOWERED,
     // CR 613.7d (issue #12471) — rebuild behaviour, the graveyard twin of
     // `staticSeq`: `buildStateFromScenario` calls `stampGraveyardStaticSources`
     // over the placed graveyards, which mints the stamp afresh exactly as the
@@ -748,16 +757,16 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     cantBeRegeneratedThisTurn: DAMAGE_SHIELDS,
     mustAttackThisTurn: COMBAT_RULES,
     grantedAttackRequirements: COMBAT_RULES,
-    // CR 613.1d / 613.1e — layer 4-5 DERIVED OUTPUT. Rebuild behaviour FOR
-    // ONE CARD when every row names a board source that declares a layer 2-5
-    // static, or (a supertype row) the card's own lowered supertype ledger
-    // (`derivedLayerOutputRebuildKeys` in `scenarioBuilder.ts`); a row
-    // attributed to a registry entry or a colour override stays here until
-    // its producer is lowered.
-    grantedColors: CHARACTERISTIC_OVERLAYS,
-    colorSet: CHARACTERISTIC_OVERLAYS,
-    grantedSupertypes: CHARACTERISTIC_OVERLAYS,
-    removedSupertypes: CHARACTERISTIC_OVERLAYS,
+    // CR 613.1d / 613.1e (issue #12830) — layer 4-5 DERIVED
+    // OUTPUT, rebuild behaviour: `syncLayers2to5` re-derives every row from
+    // its producer — a board source declaring a layer 2-5 static, the card's
+    // own lowered ledgers, a lowered registry entry, the lowered colour
+    // ledger. A row whose producer does not come back refuses by name
+    // (`reportDerivedLayerOutput` in `scenarioBuilder.ts`).
+    grantedColors: LOWERED,
+    colorSet: LOWERED,
+    grantedSupertypes: LOWERED,
+    removedSupertypes: LOWERED,
     // CR 612.2 / 205.1a / 205.1b / 205.4a (issues #12471, #12715) — the
     // layer 3-4 ledgers, each lowered into `ScenarioCard.overlays`
     // (`textChanges`, `typeLineSets`, `subtypeAdds`, `supertypeChanges`) in
@@ -786,11 +795,15 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     cantBeBlockedBySubtypesThisTurn: COMBAT_RULES,
     cantBeBlockedExceptByThisTurn: COMBAT_RULES,
     chosenSubtypes: LOWERED,
-    colorOverride: CHARACTERISTIC_OVERLAYS,
-    colorOverrideSeq: CHARACTERISTIC_OVERLAYS,
+    // CR 105.3 / 613.1e (issue #12830) — the layer-5 colour ledger, lowered
+    // into `ScenarioCard.overlays.colorSets` in timestamp order, or restated
+    // by the lowered animation or copy that wrote it; a ledger the spec
+    // cannot carry refuses by name (`lowerColorLedger`).
+    colorOverride: LOWERED,
+    colorOverrideSeq: LOWERED,
     manaCostOverride: CHARACTERISTIC_OVERLAYS,
     imagePrintId: inert("a cosmetic print pin: no rule reads it"),
-    temporaryColorOverrides: CHARACTERISTIC_OVERLAYS,
+    temporaryColorOverrides: LOWERED,
     copyExcept: COPY_AND_FACE_OVERLAYS,
     copyOptions: COPY_AND_FACE_OVERLAYS,
     fullTextAnchor: COPY_AND_FACE_OVERLAYS,
