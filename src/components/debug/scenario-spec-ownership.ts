@@ -777,7 +777,8 @@ function dropStaleCombat(spec: ScenarioSpec): void {
         ...(spec.combat.attackedThisTurn?.opp ?? []),
         ...(spec.combat.blockedThisTurn?.me ?? []),
         ...(spec.combat.blockedThisTurn?.opp ?? []),
-    ];
+        ...(spec.combat.attackTargets ?? []).map((entry) => entry.target),
+    ].map((ref) => (typeof ref === "string" ? ref : ref.name));
     if (referenced.some((name) => !onBattlefield.has(name))) {
         delete spec.combat;
     }

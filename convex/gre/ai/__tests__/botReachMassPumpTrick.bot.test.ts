@@ -29,8 +29,10 @@ interface Clause {
 }
 
 /** The attacker the pose declares. */
-const attackerOf = (def: CardDefinition): string =>
-    massPumpTrickPose(def)!.position.combat!.attackers![0]!;
+const attackerOf = (def: CardDefinition): string => {
+    const ref = massPumpTrickPose(def)!.position.combat!.attackers![0]!;
+    return typeof ref === "string" ? ref : ref.name;
+};
 
 /** An instant whose script is one `forEach` pump per clause. */
 const massPump = (

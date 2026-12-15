@@ -1474,18 +1474,15 @@ describe("specFromState (issue #2148)", () => {
         ]);
     });
 
-    it("names the ambiguity when two identically-named permanents differ in their combat role", () => {
-        const base = makeState();
-        const state = buildStateFromScenario(base, {
+    // CR 508.1a — two Bears, told apart only by a counter, and only
+    // the SECOND in the role. A bare name binds the first untaken copy, so
+    // the rebuild would hand the role to the bench Bears with the counter on
+    // the wrong creature — and `describeMove` renders both as one sentence,
+    // so no candidate-list comparison could see it. The entry names the copy
+    // by its position among the same-named permanents instead.
+    function twoBearsSecondMarked(phase: ScenarioSpec["phase"]): GameState {
+        return buildStateFromScenario(makeState(), {
             cards: [
-                // Two Bears, told apart only by a counter — and only the
-                // SECOND is attacking. A presented card name cannot say which,
-                // so the builder's own first-untaken-match rule would hand the
-                // attack to the bench Bears along with a rebuilt board where
-                // the counter sits on the wrong creature. `describeMove`
-                // renders both as the same sentence, so the verdict path's
-                // candidate-list comparison could never see it: the loss is
-                // REPORTED instead, and `lowerDecision` refuses on it.
                 { name: grizzlyBears().name, owner: "me" },
                 {
                     name: grizzlyBears().name,
@@ -1493,10 +1490,14 @@ describe("specFromState (issue #2148)", () => {
                     counters: { "+1/+1": 1 },
                     tapped: true,
                 },
-                { name: shivanDragon().name, owner: "opp" },
+                { name: shivanDragon().name, owner: "opp", count: 2 },
             ],
-            phase: "DECLARE_BLOCKERS",
+            phase,
         });
+    }
+
+    it("names the second of two same-named permanents by position when only it attacks (CR 508.1a)", () => {
+        const state = twoBearsSecondMarked("DECLARE_BLOCKERS");
         const attacker = state.players[0].battlefield[1];
         attacker.isAttacking = true;
         state.combat = {
@@ -1506,13 +1507,172 @@ describe("specFromState (issue #2148)", () => {
             blockersConfirmed: false,
         };
 
-        const { dropped } = specFromState(state, {
+        const { spec, dropped } = specFromState(state, {
             mySeatId: state.players[0].id,
         });
 
-        expect(
-            dropped.some((d) => d.includes("differ in their attacking role"))
-        ).toBe(true);
+        expect(dropped.filter((d) => d.startsWith("combat:"))).toEqual([]);
+        expect(spec.combat?.attackers).toEqual([
+            { name: grizzlyBears().name, nth: 1 },
+        ]);
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        const [bench, marked] = rebuilt.players[0].battlefield;
+        expect(rebuilt.combat?.attackerIds).toEqual([marked.id]);
+        expect(marked.counters?.["+1/+1"]).toBe(1);
+        expect(marked.isAttacking).toBe(true);
+        expect(bench.isAttacking).toBeFalsy();
+    });
+
+    it("names the second of two same-named blockers by position when only it blocks (CR 509.1a)", () => {
+        const state = buildStateFromScenario(makeState(), {
+            cards: [
+                { name: shivanDragon().name, owner: "me" },
+                { name: grizzlyBears().name, owner: "opp" },
+                {
+                    name: grizzlyBears().name,
+                    owner: "opp",
+                    counters: { "+1/+1": 1 },
+                },
+            ],
+            phase: "DECLARE_BLOCKERS",
+        });
+        const attacker = state.players[0].battlefield[0];
+        const blocker = state.players[1].battlefield[1];
+        attacker.isAttacking = true;
+        blocker.isBlocking = true;
+        blocker.hasBlockedThisTurn = true;
+        state.combat = {
+            attackerIds: [attacker.id],
+            confirmed: true,
+            blockerAssignments: { [blocker.id]: [attacker.id] },
+            blockersConfirmed: true,
+            blockedAttackerIds: [attacker.id],
+        };
+
+        const { spec, dropped } = specFromState(state, {
+            mySeatId: state.players[0].id,
+        });
+
+        expect(dropped.filter((d) => d.startsWith("combat:"))).toEqual([]);
+        expect(spec.combat?.blockers).toEqual([
+            { blocker: { name: grizzlyBears().name, nth: 1 }, blocking: [0] },
+        ]);
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        const [bench, marked] = rebuilt.players[1].battlefield;
+        expect(Object.keys(rebuilt.combat?.blockerAssignments ?? {})).toEqual([
+            marked.id,
+        ]);
+        expect(marked.counters?.["+1/+1"]).toBe(1);
+        expect(marked.hasBlockedThisTurn).toBe(true);
+        expect(bench.hasBlockedThisTurn).toBeFalsy();
+    });
+
+    it("keeps the attacked-this-turn record on the copy that attacked (CR 508.1a)", () => {
+        const state = twoBearsSecondMarked("POSTCOMBAT_MAIN");
+        state.players[0].battlefield[1].hasAttackedThisTurn = true;
+        state.creatureAttackedThisTurn = true;
+
+        const { spec, dropped } = specFromState(state, {
+            mySeatId: state.players[0].id,
+        });
+
+        expect(dropped.filter((d) => d.startsWith("combat:"))).toEqual([]);
+        expect(spec.combat?.attackedThisTurn).toEqual({
+            me: [{ name: grizzlyBears().name, nth: 1 }],
+        });
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        const [bench, marked] = rebuilt.players[0].battlefield;
+        expect(marked.hasAttackedThisTurn).toBe(true);
+        expect(bench.hasAttackedThisTurn).toBeFalsy();
+    });
+
+    it("leaves a list bare names when they already bind back", () => {
+        // The positional form is the exception: two attacking Bears, or the
+        // FIRST of two, are bound right by bare names and stay that way.
+        const state = twoBearsSecondMarked("DECLARE_BLOCKERS");
+        const attacker = state.players[0].battlefield[0];
+        attacker.isAttacking = true;
+        state.combat = {
+            attackerIds: [attacker.id],
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: false,
+        };
+
+        const { spec } = specFromState(state, {
+            mySeatId: state.players[0].id,
+        });
+
+        expect(spec.combat?.attackers).toEqual([grizzlyBears().name]);
+    });
+
+    it("round-trips an attack on the second of two same-named planeswalkers (CR 508.1b)", () => {
+        const state = buildStateFromScenario(makeState(), {
+            cards: [
+                { name: grizzlyBears().name, owner: "me" },
+                { name: "Wrenn and Six", owner: "opp", count: 2 },
+            ],
+            phase: "DECLARE_BLOCKERS",
+        });
+        const attacker = state.players[0].battlefield[0];
+        const [, second] = state.players[1].battlefield;
+        attacker.isAttacking = true;
+        state.combat = {
+            attackerIds: [attacker.id],
+            attackTargets: { [attacker.id]: second.id },
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: false,
+        };
+
+        const { spec, dropped } = specFromState(state, {
+            mySeatId: state.players[0].id,
+        });
+
+        expect(dropped.filter((d) => d.startsWith("combat:"))).toEqual([]);
+        expect(spec.combat?.attackTargets).toEqual([
+            { attacker: 0, target: "Wrenn and Six", nth: 1 },
+        ]);
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        const rebuiltAttacker = rebuilt.players[0].battlefield[0];
+        expect(rebuilt.combat?.attackTargets).toEqual({
+            [rebuiltAttacker.id]: rebuilt.players[1].battlefield[1].id,
+        });
+    });
+
+    it("throws on an attack target that is not a planeswalker or battle (CR 508.1b)", () => {
+        expect(() =>
+            buildStateFromScenario(makeState(), {
+                cards: [
+                    { name: grizzlyBears().name, owner: "me" },
+                    { name: shivanDragon().name, owner: "opp" },
+                ],
+                phase: "DECLARE_BLOCKERS",
+                combat: {
+                    attackers: [grizzlyBears().name],
+                    confirmed: true,
+                    attackTargets: [
+                        { attacker: 0, target: shivanDragon().name },
+                    ],
+                },
+            })
+        ).toThrow(/508\.1b/);
+    });
+
+    it("throws on an nth no untaken permanent answers to", () => {
+        expect(() =>
+            buildStateFromScenario(makeState(), {
+                cards: [{ name: grizzlyBears().name, owner: "me", count: 2 }],
+                phase: "DECLARE_BLOCKERS",
+                combat: {
+                    attackers: [
+                        { name: grizzlyBears().name, nth: 1 },
+                        { name: grizzlyBears().name, nth: 1 },
+                    ],
+                    confirmed: true,
+                },
+            })
+        ).toThrow(/nth 1/);
     });
 
     it("carries the per-turn attacked/blocked record past the combat that made it (CR 506.4)", () => {
