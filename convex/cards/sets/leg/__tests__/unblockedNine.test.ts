@@ -4,7 +4,7 @@
 // Vampire Bats' activation cap (CR 602.5).
 
 import { describe, it, expect } from "vitest";
-import { resolveTrigger } from "./set.helper";
+import { answerChoice, resolveTrigger } from "./set.helper";
 import { activationPreconditionViolation } from "../../../../gre/activationPrecondition";
 import {
     makeInstance,
@@ -228,6 +228,9 @@ describe("Land Tax (intervening-if + basic-only up-to-three search, CR 603.4 / 2
             ],
         });
         resolveTrigger(state, tax, "land-tax-upkeep", upkeep);
+        // "you may search" — the may is asked first; declining skips the
+        // search and its shuffle.
+        answerChoice(state, ["yes"]);
         const head = state.pendingChoices![0];
         expect(head.candidateIds).not.toContain("dual");
         expect(head.candidateIds).toHaveLength(4);

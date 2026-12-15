@@ -463,6 +463,35 @@ export type TriggerCondition =
      */
     | { readonly kind: "no-creature-attacked-this-turn" }
     /**
+     * CR 603.4 + CR 700.4 — "if a creature died this turn": at least one
+     * creature was put into a graveyard from the battlefield this turn, read
+     * off the game-level `TriggerStateView.deathsThisTurn` tally, checked as
+     * the trigger would trigger and again as it resolves. An absent view
+     * fails closed.
+     */
+    | { readonly kind: "creature-died-this-turn" }
+    /**
+     * CR 603.4 — "if this creature started the turn untapped": the source's
+     * own `startedTurnUntapped` marker, stamped as its controller's untap
+     * step begins, checked as the trigger would trigger and again as it
+     * resolves.
+     */
+    | { readonly kind: "self-started-turn-untapped" }
+    /**
+     * CR 603.4 — "if that player controls a Plains": at least `atLeast`
+     * permanents matching `filter` under the control of the player a censused
+     * `$event` player field names (`PHASE_BEGIN.activePlayerId`, the player
+     * whose upkeep it is), read through `EVENT_FIELD_REGISTRY` as
+     * `basic-land-types` reads its player. An event that does not carry the
+     * field fails closed.
+     */
+    | {
+          readonly kind: "event-player-controls";
+          readonly player: { readonly eventField: string };
+          readonly filter: PermanentFilter;
+          readonly atLeast: number;
+      }
+    /**
      * CR 603.4 — "if this creature didn't attack this turn": the source's own
      * `hasAttackedThisTurn` marker (set as it is declared an attacker, kept
      * through the cleanup step), checked as the trigger would trigger and
@@ -1425,6 +1454,8 @@ function conditionHolds(
         );
     if (condition.kind === "self-tap-state")
         return (self.isTapped === true) === (condition.state === "tapped");
+    if (condition.kind === "self-started-turn-untapped")
+        return self.startedTurnUntapped === true;
     if (condition.kind === "has-counters") {
         const counters =
             condition.object === "self"
@@ -1487,6 +1518,8 @@ function conditionHolds(
         );
     if (condition.kind === "no-creature-attacked-this-turn")
         return state.creatureAttackedThisTurn !== true;
+    if (condition.kind === "creature-died-this-turn")
+        return (state.deathsThisTurn ?? 0) > 0;
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
             (p) => p.id === self.controllerId
@@ -1525,6 +1558,22 @@ function conditionHolds(
         const playerId = row?.family === "player" ? row.resolve(event) : null;
         if (playerId === undefined || playerId === null) return false;
         return countDomain(state as never, playerId) >= condition.atLeast;
+    }
+    if (condition.kind === "event-player-controls") {
+        if (event === undefined) return false;
+        const row = getEventFieldRow(event.type, condition.player.eventField);
+        const playerId = row?.family === "player" ? row.resolve(event) : null;
+        const player = state.players.find((p) => p.id === playerId);
+        if (player === undefined) return false;
+        return (
+            countControlledMatching(
+                player,
+                condition.filter,
+                self,
+                condition.atLeast,
+                state
+            ) >= condition.atLeast
+        );
     }
     if ("atMost" in condition) {
         const subject = "player" in condition ? condition.player : "you";
