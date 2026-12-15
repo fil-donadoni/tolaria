@@ -336,6 +336,13 @@ export interface SiteAntecedents {
     /** "that card" — a card a zone change put into a graveyard (CR 400.7e). */
     readonly card?: EffectObjectSelector;
     /**
+     * CR 109.5 + CR 113.6k — "your graveyard" when the ability functions from
+     * the graveyard: its source has no controller there, so "your" is the
+     * source's OWNER, read off the event that put it there. Absent = the
+     * source has a controller, and "your" is that player.
+     */
+    readonly graveyardOwner?: EffectPlayerRef;
+    /**
      * CR 603.2 + CR 608.2h — "that spell": the spell a cast-trigger head
      * named (`$event.spell`, the stack-object field of `SPELL_CAST`).
      */
@@ -4730,18 +4737,22 @@ function lowerSentenceBody(
                 { op: "draw", player: "controller", count: { ref: bind } },
             ]);
         }
-        case "shuffle-own-graveyard-into-library":
+        case "shuffle-own-graveyard-into-library": {
             // CR 701.24a + CR 404.1 — the whole graveyard moves to the
             // library, then the library is shuffled (Feldon's Cane's shape).
+            // CR 109.5 — "your" is the source's owner when the ability
+            // functions from a graveyard.
+            const player = site.antecedents?.graveyardOwner ?? "controller";
             return lowered([
                 {
                     op: "moveZone",
-                    player: "controller",
+                    player,
                     from: "graveyard",
                     to: "library",
                 },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
+                { op: "libraryLook", action: "shuffle", player },
             ]);
+        }
         case "search-target-library": {
             // CR 701.23a (search) + CR 701.24a (shuffle) — the CONTROLLER
             // looks through the TARGET player's library (`zoneOwnerId`), the

@@ -10684,8 +10684,9 @@ export function emitCardDiscarded(
 }
 
 /** Emits a CARD_MILLED event for a card that just moved library → graveyard as
- *  a mill (CR 701.17). The single choke point for "when this card is put into
- *  your graveyard from your library" triggers (Gaea's Blessing). Emitted by
+ *  a mill (CR 701.17). The mill half of "when this card is put into your
+ *  graveyard from your library" (Gaea's Blessing); any other library →
+ *  graveyard move emits CARD_PUT_INTO_GRAVEYARD instead. Emitted by
  *  `millCards` AFTER the card has landed in the graveyard, so the trigger can
  *  locate the card in its destination zone — the mill twin of
  *  `emitCardDiscarded`. `ownerId` is the milled card's owner (whose library it

@@ -289,7 +289,8 @@ export function collectUntapRestrictions(state: GameState): {
                     continue;
                 }
                 // CR 502.3 (issue #2713) — a SELF-scoped lock ("This creature
-                // doesn't untap during your untap step", Goblin Sharpshooter).
+                // doesn't untap during your untap step"; the cards that print that
+                // line alone carry the `does-not-untap` keyword instead).
                 // The twin of the host branch above, one relation over: the
                 // source IS the restricted permanent, so the synthesized
                 // filter names its own instance id and the dispatcher stays

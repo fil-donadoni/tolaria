@@ -671,6 +671,12 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "left-to-graveyard" && head.ownedBy === "you"
             ? { cardOwnedByController: true as const }
             : {}),
+        // CR 109.5 + CR 113.6k — the source is a card in a graveyard, which
+        // has no controller: "your graveyard" is its owner's. Both events of
+        // the head carry the owner.
+        ...(head.kind === "library-to-graveyard"
+            ? { graveyardOwner: { ref: "$event.ownerId" } }
+            : {}),
         // CR 303.4b — "that creature" behind an Aura's host-keyed head is the
         // enchanted creature, whose controller's step the head names.
         ...(head.kind === "phase" && head.scope === "host-controller"
