@@ -891,6 +891,11 @@
         },
         {
             "kind": "grammar",
+            "key": "(card) › \"its power\" names a source its own cost did not sacrifice (CR 608.2h)",
+            "issue": 12927
+        },
+        {
+            "kind": "grammar",
             "key": "(card) › \"library\" is not a zone destination in grammar v0",
             "issue": 10351
         },

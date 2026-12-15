@@ -29,15 +29,10 @@ import { defineCard } from "../../types";
 // CR 120.1 — "each opponent" is the single opponent in this engine's
 // two-player / solo-two-seat scope (3+ player multiplayer is out of scope).
 //
-// DIVERGENCE (tracked-by: #1417): "damage equal to its power" reads
-// `{ ref: "$source.power" }`, which `resolveValue` resolves off the LIVE
-// binding with no CR 608.2h last-known-information fallback. If Gau leaves the
-// battlefield in response to the end-step trigger the ability deals 0 instead
-// of its last known power. #1417 owns adding that fallback to the ref reader
-// (the `counters` value member already has the shape to copy); the same gap is
-// documented on Tahngarth, Talruum Hero (`pls/red.cards.ts`).
+// CR 608.2h — "its power" is `{ ref: "$source.power" }`: the live power, or
+// the last known one when Gau left with the trigger on the stack.
 //
-// compiler-gap: "At the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent." (#2693)
+// compiler-gap: "At the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent." (#12927)
 export const gauFeralYouth = defineCard(() => ({
     id: "89175ce1-0746-4ba1-970e-617d134b0527",
     rarity: "rare",
