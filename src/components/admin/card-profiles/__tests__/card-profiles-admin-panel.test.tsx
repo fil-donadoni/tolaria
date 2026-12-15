@@ -123,6 +123,11 @@ vi.mock("@convex/_generated/api", () => ({
                 listScopeCardProfilesForEditor: {
                     _name: "listScopeCardProfilesForEditor",
                 },
+                // The Capability Sample queue (issue #3605): skipped with no
+                // sample chosen, never answered here.
+                listCardProfilesForEditorByIds: {
+                    _name: "listCardProfilesForEditorByIds",
+                },
                 setCardCapabilities: { _name: "setCardCapabilities" },
                 setCardArchetypes: { _name: "setCardArchetypes" },
                 clearCardCapabilities: { _name: "clearCardCapabilities" },
