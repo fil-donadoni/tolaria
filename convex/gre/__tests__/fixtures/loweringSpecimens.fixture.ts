@@ -585,6 +585,35 @@ const COMBAT: ScenarioSpec = {
     },
 };
 
+/** Turns, phases and untap steps added, owed or skipped (CR 500.7 / 614.10). */
+const TURN_STRUCTURE: ScenarioSpec = {
+    cards: [
+        { name: GIANT, owner: "opp", tapped: true },
+        {
+            name: BEARS,
+            owner: "me",
+            tapped: true,
+            turnStructure: {
+                skipNextUntap: true,
+                untapLockedBy: [onTheirs(GIANT)],
+            },
+        },
+    ],
+    turn: 6,
+    landCount: 0,
+    libraryCount: 20,
+    turnStructure: {
+        extraTurns: ["me", "opp"],
+        scheduledExtraTurns: [
+            { player: "me", afterNextTurnOf: "me", armed: true },
+        ],
+        extraPhases: [{ kind: "combat" }],
+        extraCombatsThisTurn: 1,
+        skipDrawStepThisTurn: ["me"],
+        skipNextTurn: { opp: 1 },
+    },
+};
+
 /** What an effect has said about combat for the whole board. */
 const COMBAT_RULES: ScenarioSpec = {
     cards: [
@@ -911,6 +940,7 @@ export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
     fromSpec("cast permissions", CAST_PERMISSIONS),
     fromSpec("combat", COMBAT),
     fromSpec("combat rules", COMBAT_RULES),
+    fromSpec("turn structure", TURN_STRUCTURE),
     fromSpec("spells on the stack", SPELLS_ON_STACK),
     fromSpec("abilities on the stack", ABILITIES_ON_STACK),
     fromSpec("keyword triggers on the stack", KEYWORD_TRIGGERS_ON_STACK),
