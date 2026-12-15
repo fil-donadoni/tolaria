@@ -727,13 +727,6 @@
     },
     {
         "class": "ability",
-        "cardId": "a7a8b6b8-b95f-4014-b17a-a6d44d965995",
-        "name": "City of Traitors",
-        "abilityId": "city-of-traitors-sac",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "dc45d103-0fca-4431-a5c0-869f0f9be93e",
         "name": "Cloak of Confusion",
         "abilityId": "cloak-of-confusion-unblocked",
@@ -1927,13 +1920,6 @@
         "cardId": "06900a71-34ca-48c6-94ac-fca744356829",
         "name": "Season of the Witch",
         "abilityId": "season-of-the-witch-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "0458b733-d689-4cb5-8970-3b675c67fc4d",
-        "name": "Serendib Djinn",
-        "abilityId": "serendib-djinn-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

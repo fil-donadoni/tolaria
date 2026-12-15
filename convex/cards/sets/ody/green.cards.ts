@@ -1,9 +1,5 @@
 // ody — green cards (ADR 0043 colour split).
-import {
-    defineCard,
-    AURA_AFFECTS_HOST,
-    EFFECT_AFFECTS_SELF,
-} from "../../types";
+import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 
 const SQUIRREL_NEST_ID = "22eccb27-1723-4c5a-96b8-85e6e5739c30";
 
@@ -88,19 +84,11 @@ export const terravore = defineCard(() => ({
     power: 0,
     toughness: 0,
     staticAbilities: ["trample"],
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (_source, state) => {
-                let lands = 0;
-                for (const player of state.players) {
-                    for (const card of player.graveyard) {
-                        if (card.types.includes("Land")) lands++;
-                    }
-                }
-                return { power: lands, toughness: lands };
-            },
+            appliesTo: "self",
+            count: { kind: "graveyard-cards", types: ["Land"] },
         },
     ],
 }));

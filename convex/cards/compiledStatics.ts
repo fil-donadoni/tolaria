@@ -261,7 +261,13 @@ export interface CompiledKickedSelfScope {
  */
 export type CompiledStaticCondition =
     | CompiledControlsCondition
-    | { readonly kind: "graveyard-count"; readonly atLeast: number }
+    | {
+          readonly kind: "graveyard-count";
+          readonly atLeast: number;
+          /** "three or more LAND cards": only cards of one of these types
+           *  count. Absent, every card does. */
+          readonly types?: readonly CardType[];
+      }
     /** CR 611.3a / 109.5 — "as long as an opponent controls a <descriptor>":
      *  the `controls` count, over the permanents the SOURCE controller's
      *  opponents control. */
@@ -719,10 +725,10 @@ function staticConditionHolds(
     ctx: StaticEffectContext
 ): boolean {
     if (condition.kind === "graveyard-count") {
-        const controller = state.players.find(
-            (p) => p.id === source.controllerId
+        return (
+            countControllerGraveyardCards(condition.types, source, state) >=
+            condition.atLeast
         );
-        return (controller?.graveyard.length ?? 0) >= condition.atLeast;
     }
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
@@ -903,18 +909,18 @@ function controllerSpeed(
     return controller === undefined ? 0 : speedOf(controller);
 }
 
-/** CR 404.1 — the cards of `types` in the graveyard of `source`'s controller. */
+/** CR 404.1 — the cards of `types` in the graveyard of `source`'s controller;
+ *  every card there when no type is named. */
 function countControllerGraveyardCards(
-    types: readonly CardType[],
+    types: readonly CardType[] | undefined,
     source: PermanentView,
     state: StaticEffectStateView
 ): number {
     const controller = state.players.find((p) => p.id === source.controllerId);
-    return (
-        controller?.graveyard.filter((card) =>
-            types.some((t) => card.types.includes(t))
-        ).length ?? 0
-    );
+    const graveyard = controller?.graveyard ?? [];
+    if (types === undefined) return graveyard.length;
+    return graveyard.filter((card) => types.some((t) => card.types.includes(t)))
+        .length;
 }
 
 /** A compiled `pt-buff`'s amount: its literal pair, or that pair per count. */

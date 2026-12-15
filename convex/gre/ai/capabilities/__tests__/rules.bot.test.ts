@@ -219,6 +219,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A land is one of the named choices.
             "Akki Scrapchomper",
             "Dredge",
+            // Sacrificed by a trigger: the land itself, then a chosen one.
+            "City of Traitors",
+            "Serendib Djinn",
         ],
         not: [
             "Forest",
@@ -248,6 +251,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Echoing Deeps",
             // A land is one of the named targets.
             "Pulse of Murasa",
+            // Counted by a static effect: an amount, then a condition.
+            "Knight of the Reliquary",
+            "Terravore",
+            "Elvish Reclaimer",
         ],
         not: [
             "Tireless Tracker",
@@ -446,6 +453,36 @@ describe("what a rule cannot read is named, never guessed", () => {
         );
         // Read, and it counts no land: nothing is unread either way.
         expect(graveyardLandsUnread(counting(["Creature"]))).toEqual([]);
+    });
+
+    it("a static condition over a graveyard is read by the card types it counts", () => {
+        const gated = (types?: readonly ("Land" | "Creature")[]) =>
+            expandCompiledStatics({
+                ...card("Griselbrand"),
+                staticEffects: undefined,
+                compiledStaticEffects: [
+                    {
+                        kind: "pt-buff",
+                        appliesTo: "self",
+                        power: 2,
+                        toughness: 2,
+                        condition: {
+                            kind: "graveyard-count",
+                            atLeast: 3,
+                            ...(types ? { types } : {}),
+                        },
+                    },
+                ],
+            }) as ExpandedCardDefinition;
+        const requires = (types?: readonly ("Land" | "Creature")[]) =>
+            capabilitiesOf(gated(types)).requires.includes(
+                "lands-in-graveyard"
+            );
+        expect(requires(["Land"])).toBe(true);
+        expect(requires(["Creature"])).toBe(false);
+        // Threshold counts every card: no land is asked for.
+        expect(requires()).toBe(false);
+        expect(graveyardLandsUnread(gated())).toEqual([]);
     });
 
     it("a death trigger with no Trigger Head is unread and tags nothing", () => {

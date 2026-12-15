@@ -2,19 +2,12 @@
 // oracle text is authoritative (ADR 0004). Lands and colourless artifacts
 // (no coloured cost) live here per the colour-split convention.
 
-import { defineCard, type SpellContext } from "../../types";
+import { defineCard } from "../../types";
 
 // City of Traitors — "When you play another land, sacrifice this land.
 // {T}: Add {C}{C}." (CR 603.2 triggered ability, CR 701.21 sacrifice.) The
-// trigger's `resolve()` calls `ctx.sacrifice(ctx.sourceInstanceId)` directly:
-// the `sacrifice` Op's `permanents` field only accepts a `choice`-bound picks
-// LIST (the shape a `{op:"choice", ...}` step produces), not the `$source`
-// snapshot binding (a `[power, toughness, controller, id]` tuple shaped for
-// property-style refs like `$source.power`, not a picks array) — so there is
-// no Op-vocabulary path to "sacrifice this permanent" without a prior choice.
-// `resolve()` calling the primitive directly mirrors how every manland's
-// animate ability already does the same for `animateAsCreature` (not yet
-// Op-wrapped either). Vintage Cube free tranche (issue #675, ADR 0041).
+// trigger sacrifices its own source. Vintage Cube free tranche (issue #675,
+// ADR 0041).
 // hand-tail: When you play another land, sacrifice this land. (#8505)
 export const cityOfTraitors = defineCard(() => ({
     id: "a7a8b6b8-b95f-4014-b17a-a6d44d965995",
@@ -44,9 +37,7 @@ export const cityOfTraitors = defineCard(() => ({
                 filter: { types: ["Land"] },
                 played: true,
             },
-            resolve: (ctx: SpellContext) => {
-                ctx.sacrifice(ctx.sourceInstanceId);
-            },
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ],
 }));
