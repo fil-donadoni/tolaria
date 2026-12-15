@@ -332,7 +332,7 @@ const GAME_SHIELDS: GameShieldRow[] = [
         },
     },
     {
-        // CR 614.6 — Kjeldoran Royal Guard.
+        // CR 614.9 — Kjeldoran Royal Guard.
         field: "combatDamageRedirectToPermanent",
         arm: (s, me) => {
             s.combatDamageRedirectToPermanent = [

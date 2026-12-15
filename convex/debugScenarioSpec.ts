@@ -1132,8 +1132,8 @@ const scenarioShieldRecipientValidator = v.union(
     })
 );
 
-/** CR 202.2 / 205.2 — a source filter re-read when the damage would be dealt
- *  (CR 615.6): an OR-set of colours, and a card type. */
+/** CR 202.2 / 205.2 — a source filter the shield rechecks when the damage
+ *  would be dealt (CR 609.7b): an OR-set of colours, and a card type. */
 const scenarioShieldSourceMatchValidator = v.object({
     colors: v.optional(v.array(scenarioColorValidator)),
     cardType: v.optional(scenarioCardTypeValidator),
@@ -1147,7 +1147,7 @@ const scenarioShieldSourceMatchValidator = v.object({
  * (an attack into a Fog), so a position rebuilt without them is a different
  * position.
  *
- *  - `preventionEffects` — CR 615.1 / 615.6: the next damage `source` would
+ *  - `preventionEffects` — CR 615.1a: the next damage `source` would
  *    deal to `player` is prevented (Circle of Protection); `match` is
  *    CR 609.7b's rechecked qualifier, `then` CR 615.5's additional effect,
  *    its dealer the last known information of the resolved spell
@@ -1165,7 +1165,7 @@ const scenarioShieldSourceMatchValidator = v.object({
  *  - `recipientPreventionShields` — CR 615.1a: damage dealt to the
  *    permanents a seat controls, a filter re-read live.
  *  - `damageRedirections` — CR 614.9: the five redirection kinds.
- *  - `combatDamageRedirectToPermanent` — CR 614.6: unblocked attackers'
+ *  - `combatDamageRedirectToPermanent` — CR 614.9: unblocked attackers'
  *    damage to `player` dealt to `to` instead.
  *  - `damageCapShields` / `combatDamageImmunity` — CR 615: a combat-damage
  *    cap on a player, and "prevent all combat damage to and by" a permanent.

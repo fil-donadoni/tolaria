@@ -1766,10 +1766,17 @@ describe("specFromState (issue #2148)", () => {
             "landPlayLocked",
             "cannotCastSpellsThisTurn",
             "skipDrawStepThisTurn",
-            "preventAllCombatDamageThisTurn",
         ]) {
             expect(gameStateResidue).toContain(field);
         }
+        // …and the Fog is no longer among them: issue #12476 gave the spec
+        // `damageShields`, so it is carried rather than reported (CR 615).
+        expect(gameStateResidue).not.toContain(
+            "preventAllCombatDamageThisTurn"
+        );
+        expect(spec.damageShields).toEqual({
+            preventAllCombatDamageThisTurn: true,
+        });
         for (const field of ["maxHandSizeOverride", "skipNextTurn"]) {
             expect(playerResidue).toContain(field);
         }
