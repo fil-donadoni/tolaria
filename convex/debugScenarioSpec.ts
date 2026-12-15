@@ -21,9 +21,11 @@ import {
 import type {
     CardInstanceState,
     Duration,
+    PlayerPreferences,
     PlayerRestrictionDuration,
     PlayerRestrictionKind,
 } from "./gre/state";
+import { sanitizeSkipPrefs, type PhaseSkipPrefs } from "./phaseStopPrefs";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
     ContinuousEffectInlinePayload,
@@ -1081,6 +1083,73 @@ export const scenarioPlayerRestrictionFields = {
     maxHandSizeOverride: v.optional(
         v.object({ me: maxHandSizeValidator, opp: maxHandSizeValidator })
     ),
+};
+
+const seatValidator = v.union(v.literal("me"), v.literal("opp"));
+
+/** CR 732.1a — one Pass Until Action intent (`PassUntilActionIntent`), the
+ *  seat named by seat and its baseline — the stack objects the press said it
+ *  was fine with — as indices into `spec.stack`, bottom first, since a
+ *  rebuild reassigns the ids the engine keys them by. */
+export const scenarioPassUntilActionValidator = v.object({
+    player: seatValidator,
+    ignoredStack: v.array(v.number()),
+});
+
+/** One seat's Phase Stops (`PhaseSkipPrefs`, ADR 0077): per phase, whether
+ *  the seat's own-turn and opponent-turn windows are skipped. */
+const scenarioPhaseSkipPrefsValidator = v.record(
+    v.string(),
+    v.object({ self: v.boolean(), opponent: v.boolean() })
+);
+
+const scenarioPlayerPreferencesValidator = v.optional(
+    v.object({
+        discardRouting: v.optional(
+            v.union(v.literal("library"), v.literal("graveyard"))
+        ),
+    })
+);
+
+/** How a seat asked the engine to act for it — the client automation and
+ *  preference fields of the Scenario Spec, spread into BOTH
+ *  `scenarioSpecValidator` and `debugSetupScenario`'s `args` so the two
+ *  cannot drift. Each changes what the engine does on the seat's behalf, so
+ *  a position carrying one is a different position without it. Omitted
+ *  means none, and the builder clears the engine field first. */
+export const scenarioClientAutomationFields = {
+    // CR 117.3c / 117.4 — the caster whose pass the engine takes when the
+    // response window comes back to them.
+    singleShotAutoPass: v.optional(seatValidator),
+    // CR 732.1a — the seats passing for the rest of the turn (Pass Turn),
+    // in the engine's order.
+    autoPassPlayers: v.optional(v.array(seatValidator)),
+    // CR 732.1a — the seats whose Pass Turn waits for their next priority.
+    queuedEndTurn: v.optional(v.array(seatValidator)),
+    // CR 732.1a — the armed and the queued Pass Until Action intents, the
+    // shape `scenarioPassUntilActionValidator` documents.
+    passUntilAction: v.optional(v.array(scenarioPassUntilActionValidator)),
+    queuedPassUntilAction: v.optional(
+        v.array(scenarioPassUntilActionValidator)
+    ),
+    // CR 614.1a / 701.9a — a seat's "may … instead" opt-outs: a discard
+    // routed to the graveyard rather than the library top.
+    playerPreferences: v.optional(
+        v.object({
+            me: scenarioPlayerPreferencesValidator,
+            opp: scenarioPlayerPreferencesValidator,
+        })
+    ),
+    // Each seat's Phase Stops, the windows the drain passes for it.
+    seatSkipPrefs: v.optional(
+        v.object({
+            me: v.optional(scenarioPhaseSkipPrefsValidator),
+            opp: v.optional(scenarioPhaseSkipPrefsValidator),
+        })
+    ),
+    // CR 603.3b / 404.3 — the seats whose trigger and graveyard orderings
+    // the engine answers itself.
+    autoOrderSeats: v.optional(v.array(seatValidator)),
 };
 
 /** CR 702 — the STRUCTURED parameter of a parameterised keyword grant, the
@@ -2458,6 +2527,7 @@ export const scenarioSpecValidator = v.object({
         v.array(scenarioMonarchReturnWatchValidator)
     ),
     ...scenarioPlayerRestrictionFields,
+    ...scenarioClientAutomationFields,
     // CR 702.131c — the seats that have the city's blessing. Omitted means
     // neither.
     cityBlessing: v.optional(
@@ -2700,6 +2770,12 @@ export type ScenarioGrantedAbility = {
 };
 
 /** CR 114.2 — see `scenarioEmblemValidator`. */
+/** CR 732.1a — see `scenarioPassUntilActionValidator`. */
+export type ScenarioPassUntilAction = {
+    player: "me" | "opp";
+    ignoredStack: number[];
+};
+
 export type ScenarioEmblem = {
     owner: "me" | "opp";
     emblem: string;
@@ -3856,6 +3932,24 @@ export type ScenarioSpec = {
         me?: number | "unlimited";
         opp?: number | "unlimited";
     };
+    /** CR 117.3c / 117.4 — the caster whose pass the engine takes when the
+     *  response window returns. See `scenarioClientAutomationFields`. */
+    singleShotAutoPass?: "me" | "opp";
+    /** CR 732.1a — the seats passing for the rest of the turn, in order. */
+    autoPassPlayers?: ("me" | "opp")[];
+    /** CR 732.1a — the seats whose Pass Turn waits for their next priority. */
+    queuedEndTurn?: ("me" | "opp")[];
+    /** CR 732.1a — the armed Pass Until Action intents. See
+     *  `scenarioPassUntilActionValidator`. */
+    passUntilAction?: ScenarioPassUntilAction[];
+    /** CR 732.1a — the queued Pass Until Action intents. */
+    queuedPassUntilAction?: ScenarioPassUntilAction[];
+    /** CR 614.1a — each seat's "may … instead" opt-outs. */
+    playerPreferences?: { me?: PlayerPreferences; opp?: PlayerPreferences };
+    /** Each seat's Phase Stops (ADR 0077). */
+    seatSkipPrefs?: { me?: PhaseSkipPrefs; opp?: PhaseSkipPrefs };
+    /** CR 603.3b / 404.3 — the seats whose orderings the engine answers. */
+    autoOrderSeats?: ("me" | "opp")[];
     /** CR 610.3 / 603.7a — the exile-and-return records in force. See
      *  `scenarioExileHeldValidator`. */
     exileHeld?: ScenarioExileHeld[];
@@ -5791,6 +5885,77 @@ function pickSeat(value: unknown): "me" | "opp" | undefined {
     return value === "me" || value === "opp" ? value : undefined;
 }
 
+/** A list of seat literals, in order; anything else in it is dropped, and a
+ *  list left empty is an absence. */
+function pickSeatList(value: unknown): ("me" | "opp")[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const seats = value.flatMap((entry) => {
+        const seat = pickSeat(entry);
+        return seat ? [seat] : [];
+    });
+    return seats.length > 0 ? seats : undefined;
+}
+
+/** The Pass Until Action intents: an entry with no valid seat is dropped, and
+ *  a baseline index that is no non-negative integer is dropped from it. */
+function pickPassUntilActions(
+    value: unknown
+): ScenarioPassUntilAction[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const intents = value.flatMap((entry): ScenarioPassUntilAction[] => {
+        if (!isRecord(entry)) return [];
+        const player = pickSeat(entry.player);
+        if (!player) return [];
+        const ignoredStack = Array.isArray(entry.ignoredStack)
+            ? entry.ignoredStack.filter(
+                  (i): i is number => Number.isInteger(i) && i >= 0
+              )
+            : [];
+        return [{ player, ignoredStack }];
+    });
+    return intents.length > 0 ? intents : undefined;
+}
+
+/** The client automation fields (`scenarioClientAutomationFields`), read
+ *  tolerantly: a discard routing other than the two literals is dropped, and
+ *  the Phase Stops go through the sanitiser the drain trusts. */
+function normalizeClientAutomation(
+    raw: Record<string, unknown>,
+    spec: ScenarioSpec
+): void {
+    set(spec, "singleShotAutoPass", pickSeat(raw.singleShotAutoPass));
+    set(spec, "autoPassPlayers", pickSeatList(raw.autoPassPlayers));
+    set(spec, "queuedEndTurn", pickSeatList(raw.queuedEndTurn));
+    set(spec, "passUntilAction", pickPassUntilActions(raw.passUntilAction));
+    set(
+        spec,
+        "queuedPassUntilAction",
+        pickPassUntilActions(raw.queuedPassUntilAction)
+    );
+    set(spec, "autoOrderSeats", pickSeatList(raw.autoOrderSeats));
+    if (isRecord(raw.playerPreferences)) {
+        const prefs: NonNullable<ScenarioSpec["playerPreferences"]> = {};
+        for (const seat of ["me", "opp"] as const) {
+            const entry = raw.playerPreferences[seat];
+            if (!isRecord(entry)) continue;
+            const routing = entry.discardRouting;
+            prefs[seat] =
+                routing === "library" || routing === "graveyard"
+                    ? { discardRouting: routing }
+                    : {};
+        }
+        if (prefs.me || prefs.opp) spec.playerPreferences = prefs;
+    }
+    if (isRecord(raw.seatSkipPrefs)) {
+        const prefs: NonNullable<ScenarioSpec["seatSkipPrefs"]> = {};
+        for (const seat of ["me", "opp"] as const) {
+            const entry = raw.seatSkipPrefs[seat];
+            if (isRecord(entry)) prefs[seat] = sanitizeSkipPrefs(entry);
+        }
+        if (prefs.me || prefs.opp) spec.seatSkipPrefs = prefs;
+    }
+}
+
 /** A `trigger` entry's non-battlefield source, read off a raw stored row:
  *  a stack index BELOW the entry's own (CR 405.1), or a seat's graveyard or
  *  exile with an optional non-negative integer `nth` (CR 603.10a).
@@ -6786,6 +6951,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             spec.maxHandSizeOverride = pair;
         }
     }
+    normalizeClientAutomation(raw, spec);
     // CR 113.1b — the player-granted abilities. An entry with no valid seat,
     // card, ability id or duration is dropped.
     if (Array.isArray(raw.grantedAbilities)) {

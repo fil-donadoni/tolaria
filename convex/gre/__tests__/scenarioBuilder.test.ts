@@ -1352,11 +1352,13 @@ describe("specFromState (issue #2148)", () => {
         });
         state.queuedEndTurn = [state.players[0].id];
 
-        const { dropped } = specFromState(state, {
+        const { spec, dropped } = specFromState(state, {
             mySeatId: state.players[0].id,
         });
 
-        expect(dropped.some((d) => d.includes("auto-pass intents"))).toBe(true);
+        // The intent lowers (issue #12480) rather than being dropped.
+        expect(spec.queuedEndTurn).toEqual(["me"]);
+        expect(dropped.some((d) => d.includes("turn-scheduling"))).toBe(false);
         expect(dropped.some((d) => d.includes("extra phases"))).toBe(false);
     });
 
