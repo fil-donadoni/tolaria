@@ -51,7 +51,7 @@ import {
     type PlayerState,
     type StackItem,
 } from "../../state";
-import { capabilitiesOf } from "../capabilities/derive";
+import { capabilitiesOf, capabilityMagnitudeKey } from "../capabilities/derive";
 import {
     CAPABILITY_ZONES,
     COUNT_ZONES,
@@ -753,6 +753,18 @@ function addCapabilities(
                         run,
                         columnAt(layout, "capability", row, position, side),
                         1
+                    );
+                    const magnitude = r === 0 ? derived.magnitudes[k] : null;
+                    const key =
+                        magnitude === null
+                            ? null
+                            : capabilityMagnitudeKey(ids[k]);
+                    const at = key === null ? undefined : index.get(key);
+                    if (at === undefined || magnitude === null) continue;
+                    add(
+                        run,
+                        columnAt(layout, "capability", at, position, side),
+                        magnitude
                     );
                 }
             }
