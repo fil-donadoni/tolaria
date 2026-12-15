@@ -2842,14 +2842,13 @@ describe("Enduring Renewal (draw-reveal + hand-reveal + return, CR 614/700.4, #7
             ],
         });
         resolveTrigger(state, er, "enduring-renewal-return", {
-            type: "CREATURE_DIED",
-            creatureInstanceId: "dead-bear",
-            creatureControllerId: "p1",
-            creatureOwnerId: "p1",
-            creatureTypes: ["Creature"],
-            damagedBySources: [],
-            creaturePower: 2,
-            creatureToughness: 2,
+            type: "PERMANENT_LEFT",
+            instanceId: "dead-bear",
+            controllerId: "p1",
+            ownerId: "p1",
+            types: ["Creature"],
+            wasAura: false,
+            toZone: "graveyard",
         });
         expect(state.players[0].graveyard).toHaveLength(0);
         expect(state.players[0].hand.map((c) => c.id)).toContain("dead-bear");
@@ -2881,28 +2880,26 @@ describe("Enduring Renewal (draw-reveal + hand-reveal + return, CR 614/700.4, #7
         });
         const p1Owned = ability.matches(
             {
-                type: "CREATURE_DIED",
-                creatureInstanceId: "x",
-                creatureControllerId: "p1",
-                creatureOwnerId: "p1",
-                creatureTypes: ["Creature"],
-                damagedBySources: [],
-                creaturePower: 1,
-                creatureToughness: 1,
+                type: "PERMANENT_LEFT",
+                instanceId: "x",
+                controllerId: "p1",
+                ownerId: "p1",
+                types: ["Creature"],
+                wasAura: false,
+                toZone: "graveyard",
             },
             selfView,
             state
         );
         const p2Owned = ability.matches(
             {
-                type: "CREATURE_DIED",
-                creatureInstanceId: "y",
-                creatureControllerId: "p1",
-                creatureOwnerId: "p2",
-                creatureTypes: ["Creature"],
-                damagedBySources: [],
-                creaturePower: 1,
-                creatureToughness: 1,
+                type: "PERMANENT_LEFT",
+                instanceId: "y",
+                controllerId: "p1",
+                ownerId: "p2",
+                types: ["Creature"],
+                wasAura: false,
+                toZone: "graveyard",
             },
             selfView,
             state
@@ -3159,6 +3156,28 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
 
     it("sacrifices itself when the chosen colour is no longer the strict plurality (CR 603.8)", () => {
         const { state, inst } = withCall("B", []); // opponent has no permanents
+        resolveTrigger(state, inst, "call-to-arms-sacrifice", {
+            type: "STATE_CHECK",
+        } as StackItem["triggerEvent"]);
+        expect(
+            state.players[0].battlefield.find((c) => c.id === "call")
+        ).toBeUndefined();
+    });
+
+    it("resolves on the colours its firing test read: a fired trigger still holding sacrifices (CR 603.8)", () => {
+        // Mana cost: one black, one blue → tied, so the state holds and the
+        // trigger fires. A layer-5 override makes the blue one black: a
+        // live-colour re-check would read black as the plurality and keep
+        // Call to Arms, so the trigger would fire again at every state check.
+        const black1 = makeInstance(knightOfStromgald.id, {
+            id: "b1",
+            controllerId: "p2",
+        });
+        const recoloured = makeInstance(
+            "f2d93d05-98bc-4504-9045-dedb925895ae",
+            { id: "u1", controllerId: "p2", colorOverride: ["B"] }
+        );
+        const { state, inst } = withCall("B", [black1, recoloured]);
         resolveTrigger(state, inst, "call-to-arms-sacrifice", {
             type: "STATE_CHECK",
         } as StackItem["triggerEvent"]);

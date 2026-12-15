@@ -14,9 +14,6 @@ import type {
     StaticEffectStateView,
 } from "../../types";
 import { defineCard, IS_NONBASIC_LAND } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RED (#413 / #419)
@@ -134,15 +131,14 @@ export const ballLightning = defineCard(() => ({
     power: 6,
     toughness: 1,
     staticAbilities: ["trample", "haste"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ball-lightning-end-step-sac",
             oracleText:
                 "At the beginning of the end step, sacrifice this creature.",
-            phase: "END_STEP",
-            scope: "each",
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 
@@ -283,15 +279,12 @@ export const goblinRockSled = defineCard(() => ({
                 ),
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "goblin-rock-sled-arm-skip-untap",
             oracleText:
                 "This creature doesn't untap during your untap step if it attacked during your last turn.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             // DSL-first (ADR 0045): CR 302.6 / 502.1 — arm a one-shot "doesn't
             // untap during your next untap step" on the Sled ($source). The
             // controller's next untap step is their next turn's, so a Sled that
@@ -327,17 +320,15 @@ export const goblinShrine = defineCard(() => ({
             toughness: 0,
         },
     ],
-    triggeredAbilities: [
-        leftTrigger({
+    triggerDescriptors: [
+        {
             id: "goblin-shrine-leaves",
             oracleText:
                 "When this Aura leaves the battlefield, it deals 1 damage to each Goblin creature.",
-            scope: "self",
-            // NOT DSL-migratable (ADR 0045): built via the `leftTrigger`
-            // factory, which owns the `resolve` closure and exposes no
-            // `effects[]` site. The body itself is a clean forEach + dealDamage,
-            // but the factory wrapper blocks it. Stays resolve() until the
-            // trigger factories accept effects.
+            // CR 603.6c — this Aura's own departure, to any zone.
+            head: { kind: "left", scope: "self" },
+            // The body is kept as it was: `dealDamageToEach` deals the damage
+            // to every Goblin at once.
             resolve: (ctx: SpellContext) => {
                 // CR 120.3 — 1 damage to every Goblin creature on the
                 // battlefield (any controller).
@@ -345,7 +336,7 @@ export const goblinShrine = defineCard(() => ({
                     creatures: { subtypes: "Goblin" },
                 });
             },
-        }),
+        },
     ],
 }));
 
@@ -442,25 +433,21 @@ export const goblinsOfTheFlarg = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["mountainwalk"],
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "goblins-flarg-dwarf-sac",
             oracleText: "When you control a Dwarf, sacrifice this creature.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                return (
-                    controller?.battlefield.some((c) =>
-                        c.subtypes.includes("Dwarf")
-                    ) ?? false
-                );
+            // CR 603.8 — a state trigger: controlling a Dwarf IS the trigger,
+            // re-checked as the ability resolves.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Dwarf"] },
+                atLeast: 1,
             },
-            // NOT DSL-migratable (ADR 0045): sacrifices the source itself; the
-            // sacrifice Op only sacrifices a choice-picked set, and this is a
-            // factory-built trigger with no `effects[]` site. Stays resolve().
-            resolve: (ctx) => ctx.sacrifice(ctx.sourceInstanceId),
-        }),
+            // CR 701.21a — sacrifice the source.
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        },
     ],
 }));
 

@@ -5,9 +5,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
 import { defineCard, type SpellContext } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
+import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Green free tranche (#375) — every mono-green Legends card expressible with
@@ -17,7 +15,7 @@ import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
 //
 // Cards owned by feature clusters (#369 C1–C9) are NOT here:
 //   • C3 Rampage (#380, shipped) — Craw Giant (rampage 2), Wolverine Pack
-//     (rampage 2). Now defined at the foot of this file via `rampageTrigger`.
+//     (rampage 2). Now defined at the foot of this file via `rampageTriggerDescriptor`.
 //   • C4 bands-with-other — Master of the Hunt (Wolves-of-the-Hunt token band),
 //     Shelkin Brownie ("loses all bands-with-other abilities").
 //   • C5 named counters — Cocoon (pupa counters), Whirling Dervish (+1/+1
@@ -263,7 +261,7 @@ export const crawGiant = defineCard(() => ({
     power: 6,
     toughness: 4,
     staticAbilities: ["trample", "rampage 2"],
-    triggeredAbilities: [rampageTrigger(2)],
+    triggerDescriptors: [rampageTriggerDescriptor(2)],
 }));
 
 // Wolverine Pack — {2}{G}{G} 2/4, Rampage 2.
@@ -279,7 +277,7 @@ export const wolverinePack = defineCard(() => ({
     power: 2,
     toughness: 4,
     staticAbilities: ["rampage 2"],
-    triggeredAbilities: [rampageTrigger(2)],
+    triggerDescriptors: [rampageTriggerDescriptor(2)],
 }));
 
 // Master of the Hunt — "{2}{G}{G}: Create a 1/1 green Wolf creature token named
@@ -403,12 +401,12 @@ export const cocoon = defineCard(() => ({
             keyword: "does-not-untap",
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "cocoon-etb",
             oracleText:
                 "When this Aura enters, tap enchanted creature and put three pupa counters on this Aura.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 303.4 — "enchanted creature" is the Aura's attachment host
             // (`$host`); CR 122.1 — the pupa counters go on the Aura itself.
             effects: [
@@ -421,13 +419,12 @@ export const cocoon = defineCard(() => ({
                     count: 3,
                 },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "cocoon-upkeep",
             oracleText:
                 "At the beginning of your upkeep, remove a pupa counter from this Aura. If you can't, sacrifice it, put a +1/+1 counter on enchanted creature, and that creature gains flying.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // "If you can't" remove a pupa counter (CR 609.3 — none left):
             // hatch. `$host` names the enchanted creature as the ability
             // resolves (CR 608.2h), so it survives sacrificing the Aura (CR
@@ -469,7 +466,7 @@ export const cocoon = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -490,16 +487,17 @@ export const whirlingDervish = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["protection from black"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "whirling-dervish-end-step",
             oracleText:
                 "At the beginning of each end step, if this creature dealt damage to an opponent this turn, put a +1/+1 counter on it.",
-            phase: "END_STEP",
-            scope: "each",
-            // CR 603.4 — only fires if it dealt damage to an opponent this
-            // turn. Re-checked at resolve (the flag persists to CLEANUP).
-            interveningIf: (_event, self) =>
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
+            // CR 603.4 — only triggers if it dealt damage to an opponent this
+            // turn. The flag only goes false → true within a turn (it holds to
+            // CLEANUP), so the resolution re-check reads the same answer.
+            // compiler-gap: if this creature dealt damage to an opponent this turn (#12810)
+            narrow: (_event, self) =>
                 self.dealtDamageToOpponentThisTurn === true,
             // CR 122 (issue #841) — put one +1/+1 counter on the source.
             effects: [
@@ -511,7 +509,7 @@ export const whirlingDervish = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
