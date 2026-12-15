@@ -30,11 +30,12 @@
  * this lane scopes. A Vite query suffix (`?worker`, `?url`) is dropped before
  * resolving.
  *
- * DELIBERATELY AN OVER-APPROXIMATION. Specifiers are found by pattern over the
- * raw source, so an import written inside a comment is followed too, and so is
- * a type-only import. Both can only ADD files to a closure — a larger closure
- * selects more surfaces, never fewer — so the error runs in the fail-closed
- * direction, which is the only direction a scoper may err in.
+ * Specifiers are found by pattern over the source with comments blanked
+ * (issue #12871: prose naming `import { a } from "./b"` is not an edge). The
+ * scan stays an over-approximation in the fail-closed direction for the rest
+ * (a larger closure selects more surfaces, never fewer). Known hole, none
+ * live on the tip: a `//`, `/*` or backtick inside a regex literal or JSX text
+ * can blank real code after it.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -142,11 +143,24 @@ export function typeOnlySpecifiers(source: string): string[] {
     return [...typeOnly].filter((s) => !runtime.has(s));
 }
 
-function specifiersOf(source: string): {
+/** One left-to-right pass: a string or template literal is kept whole (a `//`
+ *  inside `"https://x"` is not a comment), a `/* … *\/` or `// …` comment is
+ *  blanked. Prose naming `import { a } from "./b"` is not an import. */
+const COMMENT_OR_LITERAL =
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+
+function stripComments(source: string): string {
+    return source.replace(COMMENT_OR_LITERAL, (m, literal?: string) =>
+        literal === undefined ? m.replace(/[^\n]/g, " ") : literal
+    );
+}
+
+function specifiersOf(rawSource: string): {
     runtime: Set<string>;
     static: Set<string>;
     typeOnly: Set<string>;
 } {
+    const source = stripComments(rawSource);
     const runtime = new Set<string>();
     const statics = new Set<string>();
     const typeOnly = new Set<string>();
