@@ -211,6 +211,12 @@ const TRANSFORM_BACK_FACE_FIELDS = new Set<string>([
 export const TRANSFORM_BACK_COLOR_REASON =
     "transform back face colour indicator (CR 202.2e) is not in the corpus";
 
+/** CR 202.2e — the meld twin of {@link TRANSFORM_BACK_COLOR_REASON}: a
+ *  combined back face whose `colors` were never stamped (`withMeldPairs`
+ *  always stamps them) is refused rather than lowered colourless. */
+export const MELD_BACK_COLOR_REASON =
+    "meld back face colour indicator (CR 202.2e) is not in the corpus";
+
 /**
  * CR 712.4 / 712.8g (issue #7581) — the fields a MELD back face can carry: a
  * modal face's list less everything a CAST or PLAYED face needs. A combined
@@ -1374,10 +1380,24 @@ function compileMeldLayout(card: OracleCard): CompileOutcome {
     // minus the corpus-level stamps.
     const front = compileCard(faceAsOracleCard(card, card));
     const backOutcome = compileCard(faceAsOracleCard(card, back));
-    if (front.state === "unparsed" || backOutcome.state === "unparsed") {
+    const colors = back.colors;
+    if (
+        front.state === "unparsed" ||
+        backOutcome.state === "unparsed" ||
+        colors === undefined
+    ) {
         return unparsed([
             ...(front.state === "unparsed" ? refuseMeldClause(front.gaps) : []),
             ...(backOutcome.state === "unparsed" ? backOutcome.gaps : []),
+            ...(colors === undefined
+                ? [
+                      {
+                          line: back.typeLine,
+                          fragment: back.typeLine,
+                          reason: MELD_BACK_COLOR_REASON,
+                      },
+                  ]
+                : []),
         ]);
     }
     const backStaticKeys = meldBackStaticKeys(backOutcome.definition);
@@ -1413,6 +1433,8 @@ function compileMeldLayout(card: OracleCard): CompileOutcome {
             ...(backDef.loyalty !== undefined
                 ? { loyalty: backDef.loyalty }
                 : {}),
+            // CR 202.2e — the face's colour indicator, as the row reports it.
+            ...(colors.length > 0 ? { colors: [...colors] as Color[] } : {}),
             ...(backDef.staticAbilities
                 ? { staticAbilities: [...backDef.staticAbilities] }
                 : {}),

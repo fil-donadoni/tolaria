@@ -32,6 +32,10 @@ export const MELD_LAYOUT = "meld";
  *  every meld card of the corpus. */
 export const MELD_CLAUSE = "exile them, then meld them into ";
 
+/** The combined back face a result row describes. CR 202.2e — it has no mana
+ *  cost, so its colours are its colour indicator's, which the row reports as
+ *  its top-level `colorIndicator`; a whole row with none has no indicator, so
+ *  the face is colourless (`[]`), never unknown. */
 function faceOf(card: OracleCard): OracleFace {
     return {
         name: card.name,
@@ -41,6 +45,7 @@ function faceOf(card: OracleCard): OracleFace {
         ...(card.power !== undefined ? { power: card.power } : {}),
         ...(card.toughness !== undefined ? { toughness: card.toughness } : {}),
         ...(card.loyalty !== undefined ? { loyalty: card.loyalty } : {}),
+        colors: [...(card.colorIndicator ?? [])],
     };
 }
 

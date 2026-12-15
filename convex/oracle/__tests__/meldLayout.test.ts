@@ -17,11 +17,19 @@
 import { describe, expect, it } from "vitest";
 import {
     compileCard,
+    MELD_BACK_COLOR_REASON,
     MELD_CLAUSE_REASON,
     MELD_RESULT_REASON,
     MELD_UNPAIRED_REASON,
 } from "../compile";
-import { goldOracleCard } from "../gold";
+import { sortKeys } from "../gates";
+import { behaviouralProjection, goldOracleCard } from "../gold";
+import {
+    MIGHTSTONE_COMPILED,
+    MIGHTSTONE_ROW,
+    URZA_LORD_PROTECTOR_ROW,
+    URZA_PLANESWALKER_ROW,
+} from "./meldColorIndicator.fixture";
 import { withMeldPairs } from "../meldPairs";
 import type { CardDefinition } from "../../cards/types";
 import type { OracleCard } from "../types";
@@ -301,5 +309,84 @@ describe("CR 712.4 — refused meld rows, each under its own key", () => {
         expect(reasonsOf(byName(unread, "Quiet Warden"))).toEqual([
             "no slot consumed the line",
         ]);
+    });
+});
+
+describe("CR 202.2e — a meld back face's colour indicator is its colour", () => {
+    it("golden: The Mightstone and Weakstone — melds into the white-blue Urza, Planeswalker", () => {
+        const stone = byName(
+            withMeldPairs([
+                MIGHTSTONE_ROW,
+                URZA_LORD_PROTECTOR_ROW,
+                URZA_PLANESWALKER_ROW,
+            ]),
+            "The Mightstone and Weakstone"
+        );
+        const outcome = compileCard(stone);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(MIGHTSTONE_COMPILED)
+        );
+        expect(outcome.definition.backFace?.colors).toEqual(["U", "W"]);
+    });
+
+    // The combined back face has no mana cost (CR 712.4b), so no rules text
+    // states its colour: the result row's colour indicator does.
+    const INDICATED = { ...RESULT, colorIndicator: ["U", "W"] };
+    const paired = withMeldPairs([HOLDER, PARTNER, INDICATED]);
+    const partner = byName(paired, "Quiet Warden");
+
+    it("stamps the result row's colour indicator on the back face, none as colourless", () => {
+        expect(partner.meldBack?.colors).toEqual(["U", "W"]);
+        expect(
+            byName(withMeldPairs([HOLDER, PARTNER, RESULT]), "Quiet Warden")
+                .meldBack?.colors
+        ).toEqual([]);
+    });
+
+    it("lowers the colour indicator onto backFace.colors", () => {
+        const outcome = compileCard(partner);
+        if (outcome.state === "unparsed") throw new Error("expected a card");
+        expect(outcome.definition.backFace?.colors).toEqual(["U", "W"]);
+    });
+
+    it("round-trips the colours through goldOracleCard", () => {
+        const outcome = compileCard(partner);
+        if (outcome.state === "unparsed") throw new Error("expected a card");
+        const rebuilt = goldOracleCard({
+            id: partner.oracleId,
+            rarity: "rare",
+            ...outcome.definition,
+        } as CardDefinition);
+        expect(rebuilt.meldBack?.colors).toEqual(["U", "W"]);
+        const again = compileCard(rebuilt);
+        if (again.state === "unparsed") throw new Error("expected a card");
+        expect(again.definition).toEqual(outcome.definition);
+    });
+
+    it("refuses a back face whose colours the corpus does not report", () => {
+        const unknown: OracleCard = {
+            ...partner,
+            meldBack: { ...partner.meldBack!, colors: undefined },
+        };
+        expect(reasonsOf(unknown)).toEqual([MELD_BACK_COLOR_REASON]);
+    });
+
+    it("compares a back face's imagePrintId as art, never as rules text", () => {
+        const outcome = compileCard(partner);
+        if (outcome.state === "unparsed") throw new Error("expected a card");
+        const compiled = {
+            id: partner.oracleId,
+            rarity: "rare",
+            ...outcome.definition,
+        } as CardDefinition;
+        const drawn = {
+            ...compiled,
+            backFace: { ...compiled.backFace!, imagePrintId: "art-only" },
+        } as CardDefinition;
+        expect(behaviouralProjection(drawn)).toEqual(
+            behaviouralProjection(compiled)
+        );
     });
 });

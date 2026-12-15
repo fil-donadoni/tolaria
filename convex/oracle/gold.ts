@@ -378,6 +378,15 @@ export function behaviouralProjection(
             );
             continue;
         }
+        // A back face's `imagePrintId` is ART, as the card's own is (a
+        // PASSTHROUGH key): it names the Scryfall print to draw (for a meld
+        // face, the combined face's own row), never a characteristic.
+        if (key === "backFace" && value !== null && typeof value === "object") {
+            const face = { ...(value as Record<string, unknown>) };
+            delete face.imagePrintId;
+            out[key] = sortKeys(face);
+            continue;
+        }
         if (STATIC_ARRAY_KEYS.has(key) && Array.isArray(value)) {
             out[key] = value.map((effect) => {
                 const record = effect as Record<string, unknown>;
@@ -689,8 +698,13 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
                         // back face reaches the compiler as `meldBack`,
                         // stamped at corpus level by `withMeldPairs`. Rebuilt
                         // here from `backFace`, the face it was lowered from.
+                        // Its colours are its colour indicator's (CR
+                        // 202.2e), as for a transform face below.
                         layout: MELD_LAYOUT,
-                        meldBack: backFaceAsOracleFace(definition.backFace),
+                        meldBack: {
+                            ...backFaceAsOracleFace(definition.backFace),
+                            colors: [...(definition.backFace.colors ?? [])],
+                        },
                     }
                   : definition.backFace
                     ? {

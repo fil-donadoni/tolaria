@@ -1,7 +1,6 @@
 // bro — colorless cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 import type { ActivatedAbilityContext } from "../../types";
 import { urzaPlaneswalkerFace } from "./urzaPlaneswalkerFace.cards";
@@ -53,10 +52,7 @@ export const haywireMite = defineCard(() => ({
 }));
 
 // The Mightstone and Weakstone — {5} Legendary Artifact — Powerstone, the half
-// of the Urza meld pair that carries no meld ability (CR 712.4a). Its trigger
-// stays a factory call until its combined back face round-trips: as a Trigger
-// Descriptor the card is comparable, and the back face states the colours and
-// art the compiler's meld path does not lower (issue #12783).
+// of the Urza meld pair that carries no meld ability (CR 712.4a).
 export const theMightstoneAndWeakstone = defineCard(() => ({
     id: "02aea379-b444-46a3-82f4-3038f698d4f4",
     name: "The Mightstone and Weakstone",
@@ -68,21 +64,21 @@ export const theMightstoneAndWeakstone = defineCard(() => ({
     subtypes: ["Powerstone"],
     supertypes: ["Legendary"],
     backFace: urzaPlaneswalkerFace,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "the-mightstone-and-weakstone-etb",
             oracleText:
                 "When The Mightstone and Weakstone enters, choose one —\n• Draw two cards.\n• Target creature gets -5/-5 until end of turn.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             modes: [
                 {
-                    id: "draw-two",
+                    id: "the-mightstone-and-weakstone-trigger-mode-1",
                     label: "Draw two cards",
                     oracleText: "Draw two cards.",
                     effects: [{ op: "draw", player: "controller", count: 2 }],
                 },
                 {
-                    id: "minus-five",
+                    id: "the-mightstone-and-weakstone-trigger-mode-2",
                     label: "Target creature gets -5/-5 until end of turn",
                     oracleText: "Target creature gets -5/-5 until end of turn.",
                     targetRequirement: { type: "Creature", count: 1 },
@@ -97,7 +93,8 @@ export const theMightstoneAndWeakstone = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+            effects: [],
+        },
     ],
     activatedAbilities: [
         {
