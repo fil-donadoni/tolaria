@@ -2002,6 +2002,24 @@ export const scenarioCombatantRefValidator = v.union(
     v.object({ name: v.string(), nth: v.number() })
 );
 
+/** CR 510.1 — a combatant by its place in the declared combat: an attacker
+ *  SLOT (the list `blocking` indexes) or the index of a live entry in
+ *  `combat.blockers`. */
+export const scenarioCombatSideValidator = v.union(
+    v.object({ attacker: v.number() }),
+    v.object({ blocker: v.number() })
+);
+
+/** CR 510.1a-c — what a combat damage assignment assigns damage to: a
+ *  combatant, a player by seat, or a planeswalker or battle on the defending
+ *  battlefield by presented name (+ `nth`, as `combat.attackTargets` names
+ *  one). */
+export const scenarioDamageRecipientValidator = v.union(
+    scenarioCombatSideValidator,
+    v.object({ player: v.union(v.literal("me"), v.literal("opp")) }),
+    v.object({ permanent: v.string(), nth: v.optional(v.number()) })
+);
+
 /**
  * CR 601.2c / 602.2b (issue #3513, PRD #3397) — ONE announced target of an
  * object on the declared stack, in the spec's own vocabulary: a NAME and a
@@ -2903,6 +2921,74 @@ export const scenarioSpecValidator = v.object({
                     ),
                 })
             ),
+            // CR 508.1g / 701.43a — the attackers whose controller chose to
+            // pay the optional exert cost, as attacker SLOTS. The choice is a
+            // toggle while the declaration is open and the record of what was
+            // paid once it is confirmed.
+            exerted: v.optional(v.array(v.number())),
+            // CR 508.1g / 702.154a — the optional enlist costs chosen: the
+            // attacker by SLOT, the creature it taps by name on the active
+            // player's battlefield.
+            enlists: v.optional(
+                v.array(
+                    v.object({
+                        attacker: v.number(),
+                        enlisted: scenarioCombatantRefValidator,
+                    })
+                )
+            ),
+            // CR 509.1a — the creature the defending player has selected as a
+            // blocker and not yet assigned to an attacker.
+            pendingBlocker: v.optional(scenarioCombatantRefValidator),
+            // CR 508.1g / 508.1h — an attack cost the declaration is parked on.
+            // What is owed is DERIVED from the board by the engine's own
+            // charge (`beginAttackManaTax`, `attackSacrificeTaxSelection`);
+            // the spec carries only what the player has done towards it: the
+            // mana sources tapped (CR 601.2g) or the lands picked to
+            // sacrifice (CR 701.21a), on the attacking player's battlefield.
+            attackTax: v.optional(
+                v.object({
+                    mana: v.optional(
+                        v.object({
+                            tapped: v.array(scenarioCombatantRefValidator),
+                        })
+                    ),
+                    sacrifice: v.optional(
+                        v.object({
+                            picked: v.array(scenarioCombatantRefValidator),
+                        })
+                    ),
+                })
+            ),
+            // CR 702.22c — the attacking bands, each a list of attacker SLOTS.
+            bands: v.optional(v.array(v.array(v.number()))),
+            // CR 510.1 — a combat damage assignment still OPEN: each source by
+            // its place in the combat, who assigns it (CR 702.22j-k) and how
+            // it divides its damage so far; the seats that have confirmed
+            // their share. Once the damage is dealt there is nothing to carry.
+            damage: v.optional(
+                v.object({
+                    assignments: v.array(
+                        v.object({
+                            source: scenarioCombatSideValidator,
+                            assigner: v.optional(
+                                v.union(v.literal("me"), v.literal("opp"))
+                            ),
+                            split: v.optional(
+                                v.array(
+                                    v.object({
+                                        to: scenarioDamageRecipientValidator,
+                                        amount: v.number(),
+                                    })
+                                )
+                            ),
+                        })
+                    ),
+                    confirmedBy: v.optional(
+                        v.array(v.union(v.literal("me"), v.literal("opp")))
+                    ),
+                })
+            ),
             // CR 506.4 / 508.4 — creatures that have ATTACKED or BLOCKED this
             // turn, the COMPLETE list including the ones currently in the
             // declaration above. The per-card flags outlive the combat object
@@ -3361,6 +3447,42 @@ export type ScenarioAttackTarget = {
     attacker: number;
     target: string;
     nth?: number;
+};
+
+/** CR 508.1g / 702.154a — one chosen enlist cost, see `combat.enlists`. */
+export type ScenarioEnlist = {
+    attacker: number;
+    enlisted: ScenarioCombatantRef;
+};
+
+/** CR 510.1 — a combatant by its place, see `scenarioCombatSideValidator`. */
+export type ScenarioCombatSide = { attacker: number } | { blocker: number };
+
+/** CR 510.1a-c — a damage recipient, see `scenarioDamageRecipientValidator`. */
+export type ScenarioDamageRecipient =
+    | ScenarioCombatSide
+    | { player: "me" | "opp" }
+    | { permanent: string; nth?: number };
+
+/** CR 510.1 / 702.22j — one source of an open damage assignment. `split`
+ *  absent: the source has no entry in the assignment map. */
+export type ScenarioDamageAssignment = {
+    source: ScenarioCombatSide;
+    assigner?: "me" | "opp";
+    split?: { to: ScenarioDamageRecipient; amount: number }[];
+};
+
+/** CR 510.1 — an open combat damage assignment, see `combat.damage`. */
+export type ScenarioOpenDamage = {
+    assignments: ScenarioDamageAssignment[];
+    confirmedBy?: ("me" | "opp")[];
+};
+
+/** CR 508.1g / 508.1h — what the player has done towards a parked attack
+ *  cost, see `combat.attackTax`. */
+export type ScenarioAttackTax = {
+    mana?: { tapped: ScenarioCombatantRef[] };
+    sacrifice?: { picked: ScenarioCombatantRef[] };
 };
 
 /** The presented name (or handle) a {@link ScenarioCombatantRef} names. */
@@ -4533,6 +4655,19 @@ export type ScenarioSpec = {
             attackers?: ScenarioDepartedAttacker[];
             blockers?: ScenarioDepartedBlocker[];
         };
+        /** CR 508.1g / 701.43a — the exerted attackers, by attacker slot. */
+        exerted?: number[];
+        /** CR 508.1g / 702.154a — the chosen enlist costs. */
+        enlists?: ScenarioEnlist[];
+        /** CR 509.1a — the blocker selected and not yet assigned. */
+        pendingBlocker?: ScenarioCombatantRef;
+        /** CR 508.1g / 508.1h — a parked attack cost; the owed amount is
+         *  re-derived from the board. */
+        attackTax?: ScenarioAttackTax;
+        /** CR 702.22c — the attacking bands, as lists of attacker slots. */
+        bands?: number[][];
+        /** CR 510.1 — an open combat damage assignment. */
+        damage?: ScenarioOpenDamage;
         /** CR 506.4 / 508.4 — creatures that attacked/blocked this turn, the
          *  complete list per SEAT (both seats can hold a Grizzly Bears that
          *  attacked, which a flat list could not tell apart). Not implied by
@@ -5188,6 +5323,123 @@ function normalizeAttackTargets(
         targets.push({ attacker, target, ...(nth ? { nth } : {}) });
     }
     return targets.length > 0 ? targets : undefined;
+}
+
+/** A list of non-negative integer indexes (attacker slots); a malformed
+ *  entry is dropped, an empty result is an absence. */
+function pickIndexList(raw: unknown): number[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const out = raw.filter(
+        (entry): entry is number =>
+            typeof entry === "number" && Number.isInteger(entry) && entry >= 0
+    );
+    return out.length > 0 ? out : undefined;
+}
+
+/** CR 508.1g / 702.154a — the chosen enlist costs, read tolerantly. */
+function normalizeEnlists(raw: unknown): ScenarioEnlist[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const out: ScenarioEnlist[] = [];
+    for (const entry of raw) {
+        if (!isRecord(entry)) continue;
+        const attacker = pickIndexList([entry.attacker])?.[0];
+        const enlisted = pickCombatantRef(entry.enlisted);
+        if (attacker === undefined || enlisted === undefined) continue;
+        out.push({ attacker, enlisted });
+    }
+    return out.length > 0 ? out : undefined;
+}
+
+/** CR 508.1g / 508.1h — a parked attack cost, read tolerantly. A leg whose
+ *  list is malformed is dropped; an empty list is kept, because the leg's
+ *  PRESENCE is what says the declaration is parked on it. */
+function normalizeAttackTax(raw: unknown): ScenarioAttackTax | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioAttackTax = {};
+    const refs = (value: unknown): ScenarioCombatantRef[] | undefined =>
+        Array.isArray(value)
+            ? value
+                  .map((entry) => pickCombatantRef(entry))
+                  .filter((ref): ref is ScenarioCombatantRef => !!ref)
+            : undefined;
+    if (isRecord(raw.mana)) {
+        const tapped = refs(raw.mana.tapped);
+        if (tapped) out.mana = { tapped };
+    }
+    if (isRecord(raw.sacrifice)) {
+        const picked = refs(raw.sacrifice.picked);
+        if (picked) out.sacrifice = { picked };
+    }
+    return out.mana || out.sacrifice ? out : undefined;
+}
+
+/** CR 702.22c — the attacking bands, read tolerantly. */
+function normalizeBands(raw: unknown): number[][] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const out = raw
+        .map((band) => pickIndexList(band))
+        .filter((band): band is number[] => !!band);
+    return out.length > 0 ? out : undefined;
+}
+
+/** CR 510.1 — a combatant by its place, read tolerantly. */
+function normalizeCombatSide(raw: unknown): ScenarioCombatSide | undefined {
+    if (!isRecord(raw)) return undefined;
+    const attacker = pickIndexList([raw.attacker])?.[0];
+    if (attacker !== undefined) return { attacker };
+    const blocker = pickIndexList([raw.blocker])?.[0];
+    if (blocker !== undefined) return { blocker };
+    return undefined;
+}
+
+/** CR 510.1a-c — a damage recipient, read tolerantly. */
+function normalizeDamageRecipient(
+    raw: unknown
+): ScenarioDamageRecipient | undefined {
+    const side = normalizeCombatSide(raw);
+    if (side) return side;
+    if (!isRecord(raw)) return undefined;
+    const player = pickSeat(raw.player);
+    if (player) return { player };
+    const permanent = pickString(raw.permanent);
+    if (permanent === undefined) return undefined;
+    const nth = pickIndexList([raw.nth])?.[0];
+    return { permanent, ...(nth ? { nth } : {}) };
+}
+
+/** CR 510.1 — an open combat damage assignment, read tolerantly. A malformed
+ *  source or split entry is dropped. */
+function normalizeOpenDamage(raw: unknown): ScenarioOpenDamage | undefined {
+    if (!isRecord(raw) || !Array.isArray(raw.assignments)) return undefined;
+    const assignments: ScenarioDamageAssignment[] = [];
+    for (const entry of raw.assignments) {
+        if (!isRecord(entry)) continue;
+        const source = normalizeCombatSide(entry.source);
+        if (!source) continue;
+        const assigner = pickSeat(entry.assigner);
+        const split = Array.isArray(entry.split)
+            ? entry.split.flatMap((part) => {
+                  if (!isRecord(part)) return [];
+                  const to = normalizeDamageRecipient(part.to);
+                  const amount = pickNumber(part.amount);
+                  return to && amount !== undefined ? [{ to, amount }] : [];
+              })
+            : undefined;
+        assignments.push({
+            source,
+            ...(assigner ? { assigner } : {}),
+            ...(split ? { split } : {}),
+        });
+    }
+    const confirmedBy = Array.isArray(raw.confirmedBy)
+        ? raw.confirmedBy
+              .map((seat) => pickSeat(seat))
+              .filter((seat): seat is "me" | "opp" => !!seat)
+        : [];
+    return {
+        assignments,
+        ...(confirmedBy.length > 0 ? { confirmedBy } : {}),
+    };
 }
 
 /** CR 400.1 — the card a departed combatant was, read off a raw stored row.
@@ -8090,6 +8342,16 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             "attackTargets",
             normalizeAttackTargets(raw.combat.attackTargets)
         );
+        set(combat, "exerted", pickIndexList(raw.combat.exerted));
+        set(combat, "enlists", normalizeEnlists(raw.combat.enlists));
+        set(
+            combat,
+            "pendingBlocker",
+            pickCombatantRef(raw.combat.pendingBlocker)
+        );
+        set(combat, "attackTax", normalizeAttackTax(raw.combat.attackTax));
+        set(combat, "bands", normalizeBands(raw.combat.bands));
+        set(combat, "damage", normalizeOpenDamage(raw.combat.damage));
         if (Object.keys(combat).length > 0) spec.combat = combat;
     }
     // CR 106.4 / 106.6 (issue #3460) — floating mana, read off a raw stored row
@@ -8347,6 +8609,15 @@ export function collectUnresolvedCardNames(
         ...(spec.combat?.blockedThisTurn?.me ?? []),
         ...(spec.combat?.blockedThisTurn?.opp ?? []),
         ...(spec.combat?.attackTargets ?? []).map((entry) => entry.target),
+        ...(spec.combat?.enlists ?? []).map((entry) => entry.enlisted),
+        ...(spec.combat?.pendingBlocker ? [spec.combat.pendingBlocker] : []),
+        ...(spec.combat?.attackTax?.mana?.tapped ?? []),
+        ...(spec.combat?.attackTax?.sacrifice?.picked ?? []),
+        ...(spec.combat?.damage?.assignments ?? []).flatMap((entry) =>
+            (entry.split ?? []).flatMap(({ to }) =>
+                "permanent" in to ? [to.permanent] : []
+            )
+        ),
     ]) {
         const name = combatantRefName(ref);
         if (!resolvesPermanent(name)) unresolved.add(name);

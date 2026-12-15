@@ -138,6 +138,10 @@ import {
     combatantRefName,
     resolveScenarioBattlefieldCounters,
     type ScenarioAttackTarget,
+    type ScenarioCombatSide,
+    type ScenarioDamageAssignment,
+    type ScenarioDamageRecipient,
+    type ScenarioEnlist,
     type ScenarioCombatantRef,
     type ScenarioCard,
     type ScenarioContinuousEffect,
@@ -317,7 +321,11 @@ import {
     stampAttackedPlayers,
     validateDeclaredBlockers,
 } from "./combat";
-import { recordBlockedAttackers } from "./banding";
+import { bandIdFor, recordBlockedAttackers } from "./banding";
+import {
+    attackSacrificeTaxSelection,
+    beginAttackManaTax,
+} from "./attackDeclaration";
 import { findCardInAnyZone } from "./lookup";
 import type { Phase } from "./types";
 import type { WireCharacteristics } from "./wireCharacteristics";
@@ -5237,6 +5245,171 @@ function seedAttackerSlots(
     return slots.map((slot) => slot ?? live.shift()!);
 }
 
+/** Where a declared combat's open facts are seeded: the attacker SLOTS and
+ *  the live blockers in `combat.blockers` order, as `seedDeclaredCombat`
+ *  bound them. */
+type SeededCombat = {
+    attackerSlots: string[];
+    blockerIds: string[];
+    active: PlayerState;
+    defending: PlayerState;
+    mySeatId: string;
+    handles: ReadonlyMap<string, CardInstanceState>;
+};
+
+/**
+ * CR 508.1g / 508.1h / 509.1a / 702.22c / 510.1 (issue #12964) — seed the
+ * facts of a declaration or a damage assignment still OPEN on top of the
+ * declared combat: the chosen exert and enlist costs, the blocker selected
+ * and not yet assigned, the attacking bands, a parked attack cost and an
+ * unconfirmed damage assignment. Each names its combatants by attacker SLOT
+ * or blocker index, so it is seeded after both lists are bound; an index or a
+ * name the board does not hold is a THROW, for the reason `resolveCombatants`
+ * gives.
+ *
+ * A parked attack cost is RE-DERIVED, not written: the engine's own charge
+ * (`beginAttackManaTax`, `attackSacrificeTaxSelection`) reads the attackers
+ * and the taxing statics the rebuilt board carries, and only what the player
+ * has done towards it — the sources tapped, the lands picked — comes from the
+ * spec. A board that owes no such cost throws.
+ */
+function seedOpenCombatFacts(
+    state: GameState,
+    combat: NonNullable<ScenarioSpec["combat"]>,
+    seeded: SeededCombat
+): void {
+    const live = state.combat!;
+    const { attackerSlots, active, defending, handles } = seeded;
+    const slot = (index: number, what: string): string => {
+        const id = attackerSlots[index];
+        if (id === undefined) {
+            throw new Error(
+                `buildStateFromScenario: ${what} names attacker #${index}, which the combat's ${attackerSlots.length} attacker slot(s) do not include.`
+            );
+        }
+        return id;
+    };
+    const onActive = (refs: ScenarioCombatantRef[], role: string): string[] =>
+        resolveCombatants([active.battlefield], refs, role, handles).map(
+            (card) => card.id
+        );
+
+    if (combat.exerted) {
+        live.exertedIds = combat.exerted.map((index) =>
+            slot(index, "an exerted attacker")
+        );
+    }
+    if (combat.enlists) {
+        const enlisted = onActive(
+            combat.enlists.map((entry: ScenarioEnlist) => entry.enlisted),
+            "an enlisted creature"
+        );
+        live.enlists = combat.enlists.map((entry, i) => ({
+            attackerId: slot(entry.attacker, "an enlist"),
+            enlistedId: enlisted[i],
+        }));
+    }
+    if (combat.pendingBlocker) {
+        live.pendingBlockerId = resolveCombatants(
+            [defending.battlefield],
+            [combat.pendingBlocker],
+            "the selected blocker",
+            handles
+        )[0].id;
+    }
+    if (combat.bands) {
+        live.bands = combat.bands.map((band) => {
+            const memberIds = band.map((index) => slot(index, "a band"));
+            return { bandId: bandIdFor(memberIds), memberIds };
+        });
+    }
+    const tax = combat.attackTax;
+    if (tax?.mana) {
+        if (!beginAttackManaTax(state)) {
+            throw new Error(
+                "buildStateFromScenario: the combat is parked on a mana attack tax, but the board owes none (CR 508.1h)."
+            );
+        }
+        live.pendingAttackManaTax!.tappedLandIds = onActive(
+            tax.mana.tapped,
+            "a mana source tapped for the attack tax"
+        );
+    }
+    if (tax?.sacrifice) {
+        const selection = attackSacrificeTaxSelection(state);
+        if (!selection) {
+            throw new Error(
+                "buildStateFromScenario: the combat is parked on a land-sacrifice attack tax, but the board owes none (CR 508.1h)."
+            );
+        }
+        selection.picked = onActive(
+            tax.sacrifice.picked,
+            "a land picked for the attack tax"
+        );
+        live.pendingAttackSacrifice = selection;
+    }
+    if (combat.damage) seedOpenDamage(state, combat.damage, seeded, slot);
+}
+
+/** CR 510.1 / 702.22j (issue #12964) — seed an unconfirmed combat damage
+ *  assignment: each source's division so far, who assigns it, and the seats
+ *  that have confirmed. A recipient the board does not hold is a THROW. */
+function seedOpenDamage(
+    state: GameState,
+    damage: NonNullable<NonNullable<ScenarioSpec["combat"]>["damage"]>,
+    seeded: SeededCombat,
+    slot: (index: number, what: string) => string
+): void {
+    const live = state.combat!;
+    const seatId = (seat: "me" | "opp"): string =>
+        state.players.find((p) =>
+            seat === "me" ? p.id === seeded.mySeatId : p.id !== seeded.mySeatId
+        )!.id;
+    const side = (where: ScenarioCombatSide): string => {
+        if ("attacker" in where) {
+            return slot(where.attacker, "a combat damage assignment");
+        }
+        const id = seeded.blockerIds[where.blocker];
+        if (id === undefined) {
+            throw new Error(
+                `buildStateFromScenario: a combat damage assignment names blocker #${where.blocker}, which the combat's ${seeded.blockerIds.length} blocker(s) do not include.`
+            );
+        }
+        return id;
+    };
+    const recipient = (to: ScenarioDamageRecipient): string => {
+        if ("player" in to) return seatId(to.player);
+        if (!("permanent" in to)) return side(to);
+        const defId = combatDefId(to.permanent);
+        const target = seeded.defending.battlefield.filter(
+            (card) => (card.card as { id?: string }).id === defId
+        )[to.nth ?? 0];
+        if (!target) {
+            throw new Error(
+                `buildStateFromScenario: combat damage is assigned to "${to.permanent}" (nth ${to.nth ?? 0}), which the defending battlefield does not hold (CR 510.1c).`
+            );
+        }
+        return target.id;
+    };
+    const assignments: Record<string, Record<string, number>> = {};
+    const assignerIds: Record<string, string> = {};
+    const entries = damage.assignments;
+    for (let i = 0; i < entries.length; i++) {
+        const entry: ScenarioDamageAssignment = entries[i];
+        const sourceId = side(entry.source);
+        if (entry.split) {
+            assignments[sourceId] = Object.fromEntries(
+                entry.split.map((part) => [recipient(part.to), part.amount])
+            );
+        }
+        if (entry.assigner) assignerIds[sourceId] = seatId(entry.assigner);
+    }
+    live.damageAssignments = assignments;
+    live.damageConfirmed = false;
+    live.damageAssignerIds = assignerIds;
+    live.damageAssignmentConfirmedBy = (damage.confirmedBy ?? []).map(seatId);
+}
+
 /**
  * CR 508.1 / 509.1 (issue #3458, PRD #3397) — seed a combat that has already
  * been DECLARED, the position class `phase: "DECLARE_ATTACKERS"` alone could
@@ -5397,6 +5570,14 @@ function seedDeclaredCombat(
             // than re-derived from the live assignments later.
             recordBlockedAttackers(state);
         }
+        seedOpenCombatFacts(state, combat, {
+            attackerSlots,
+            blockerIds: blockers.map((blocker) => blocker.id),
+            active,
+            defending,
+            mySeatId,
+            handles,
+        });
     }
 
     // CR 506.4 / 508.4 — the per-turn record, applied INDEPENDENTLY of the
@@ -7877,33 +8058,15 @@ function sameDuration(
  */
 export const COMBAT_DROPPED_PREFIX = "combat:";
 
-/** The damage step's own fields (`dealCombatDamageStep`, `confirmDamage`),
- *  inert once `damageConfirmed` is no longer `false`. */
-const SETTLED_DAMAGE_STEP_KEYS = new Set<string>([
-    "damageAssignments",
-    "damageConfirmed",
-    "damageAssignerIds",
-    "damageAssignmentConfirmedBy",
-]);
-
-/** Generic "combat state the spec has no field for" detector — `exertedIds`
- *  (CR 508.1g), a parked attack tax, an OPEN damage assignment's four fields,
- *  attacking bands (CR 702.22c). */
+/** Generic "combat state the spec has no field for" detector: a key whose
+ *  `COMBAT_STATE_DISPOSITIONS` row is not lowered, present with a value. */
 function reportCombatResidue(
     combat: NonNullable<GameState["combat"]>,
     dropped: string[]
 ): void {
-    // CR 510.1 / 510.2 — once a damage step's assignment is confirmed and the
-    // damage dealt, its four fields are what the step LEFT, not a fact any
-    // later window reads: every reader gates on `damageConfirmed === false`
-    // (the priority gate, the expected input, the assigner prompt), and the
-    // next damage step writes all four afresh. The rebuild leaves them unset,
-    // which every one of those readers takes the same way.
-    const settledDamage = combat.damageConfirmed !== false;
     const extra = Object.keys(combat).filter(
         (key) =>
             !COMBAT_STATE_ALLOWLIST.has(key) &&
-            !(settledDamage && SETTLED_DAMAGE_STEP_KEYS.has(key)) &&
             (combat as Record<string, unknown>)[key] !== undefined
     );
     if (extra.length > 0) {
@@ -7911,6 +8074,274 @@ function reportCombatResidue(
             `combat: live-only state not captured (${extra.sort().join(", ")})`
         );
     }
+}
+
+/** What `lowerCombat` has bound when it lowers the open facts: the attacker
+ *  SLOTS and the live blockers in the order `lowered.blockers` lists them,
+ *  and the reference writer that reports a list the builder would not bind
+ *  back (`undefined`). */
+type CombatLoweringContext = {
+    state: GameState;
+    combat: NonNullable<GameState["combat"]>;
+    lowered: NonNullable<ScenarioSpec["combat"]>;
+    dropped: string[];
+    mySeatId: string;
+    attackerSlots: string[];
+    blockerIds: string[];
+    active: CardInstanceState[];
+    defending: CardInstanceState[];
+    refsOn: (
+        battlefield: CardInstanceState[],
+        cards: CardInstanceState[],
+        role: string
+    ) => ScenarioCombatantRef[] | undefined;
+};
+
+/**
+ * CR 508.1g / 508.1h / 509.1a / 702.22c (issue #12964) — lower the facts of a
+ * declaration still OPEN, or recorded by one: the exert and enlist costs, the
+ * selected blocker, the attacking bands and a parked attack cost; then an open
+ * damage assignment (`lowerOpenDamage`). What cannot be named is reported.
+ *
+ * Once the declaration is CONFIRMED the exert and enlist costs are paid
+ * (`payDeclaredExertCosts`, `payDeclaredEnlistCosts`) and their lists are a
+ * record no rule reads again, so an entry whose creature has since left the
+ * battlefield is no loss. While it is open the entry is a choice the
+ * confirmation will pay, and one the spec cannot name is reported.
+ *
+ * A band's `bandId` is not carried: it is a handle the client passes back to
+ * dissolve the band, minted from the members' ids (`bandIdFor`), and the
+ * rebuild mints it afresh from the rebuilt members.
+ */
+function lowerOpenCombatFacts(ctx: CombatLoweringContext): void {
+    const { combat, lowered, dropped, attackerSlots, active } = ctx;
+    const liveSlot = (id: string): number => attackerSlots.indexOf(id);
+    const choiceLost = (what: string): void => {
+        if (combat.confirmed) return;
+        dropped.push(
+            `${COMBAT_DROPPED_PREFIX} ${what} names a creature the spec cannot place among the attackers or on the attacking battlefield (CR 508.1g) — not lowered`
+        );
+    };
+
+    const exerted: number[] = [];
+    const exertList = combat.exertedIds ?? [];
+    for (let i = 0; i < exertList.length; i++) {
+        const index = liveSlot(exertList[i]);
+        if (index === -1) choiceLost("an exert choice");
+        else exerted.push(index);
+    }
+    if (exerted.length > 0) lowered.exerted = exerted;
+
+    const enlistPairs: { attacker: number; enlisted: CardInstanceState }[] = [];
+    const enlistList = combat.enlists ?? [];
+    for (let i = 0; i < enlistList.length; i++) {
+        const pair = enlistList[i];
+        const attacker = liveSlot(pair.attackerId);
+        const enlisted = active.find((card) => card.id === pair.enlistedId);
+        if (attacker === -1 || !enlisted || enlisted.faceDown) {
+            choiceLost("an enlist choice");
+            continue;
+        }
+        enlistPairs.push({ attacker, enlisted });
+    }
+    if (enlistPairs.length > 0) {
+        const refs = ctx.refsOn(
+            active,
+            enlistPairs.map((pair) => pair.enlisted),
+            "enlisted"
+        );
+        if (refs) {
+            lowered.enlists = enlistPairs.map((pair, i) => ({
+                attacker: pair.attacker,
+                enlisted: refs[i],
+            }));
+        }
+    }
+
+    if (combat.pendingBlockerId !== undefined) {
+        const blocker = ctx.defending.find(
+            (card) => card.id === combat.pendingBlockerId
+        );
+        const refs = blocker
+            ? ctx.refsOn(ctx.defending, [blocker], "selected-blocker")
+            : undefined;
+        if (refs) lowered.pendingBlocker = refs[0];
+        else if (!blocker) {
+            dropped.push(
+                `${COMBAT_DROPPED_PREFIX} the selected blocker (CR 509.1a) is not on the defending battlefield — not lowered`
+            );
+        }
+    }
+
+    const bands: number[][] = [];
+    const bandList = combat.bands ?? [];
+    for (let i = 0; i < bandList.length; i++) {
+        const slots = bandList[i].memberIds.map(liveSlot);
+        if (slots.includes(-1)) {
+            dropped.push(
+                `${COMBAT_DROPPED_PREFIX} an attacking band (CR 702.22c) names a creature in no attacker slot — not lowered`
+            );
+            continue;
+        }
+        bands.push(slots);
+    }
+    if (bands.length > 0) lowered.bands = bands;
+
+    lowerAttackTax(ctx);
+    lowerOpenDamage(ctx);
+}
+
+/**
+ * CR 508.1g / 508.1h (issue #12964) — a parked attack cost, lowered as what the
+ * player has done towards it. What is OWED is re-derived on the rebuilt board
+ * by the engine's own charge, so it is checked here: the same charge run on
+ * this board, unparked, must park exactly the live cost, or the rebuild would
+ * ask for another and the difference is reported.
+ */
+function lowerAttackTax(ctx: CombatLoweringContext): void {
+    const { state, combat, dropped, active } = ctx;
+    const mana = combat.pendingAttackManaTax;
+    const sacrifice = combat.pendingAttackSacrifice;
+    if (!mana && !sacrifice) return;
+    const probe = structuredClone(state);
+    probe.combat!.pendingAttackManaTax = undefined;
+    probe.combat!.pendingAttackSacrifice = undefined;
+    const owed = (derive: () => unknown): string | undefined => {
+        try {
+            return JSON.stringify(derive());
+        } catch {
+            return undefined;
+        }
+    };
+    const onActive = (ids: string[], role: string) => {
+        const cards = ids.map((id) => active.find((card) => card.id === id));
+        if (cards.some((card) => !card || card.faceDown)) return undefined;
+        return ctx.refsOn(active, cards as CardInstanceState[], role);
+    };
+    const tax: NonNullable<ScenarioSpec["combat"]>["attackTax"] = {};
+    if (mana) {
+        const derived = owed(() =>
+            beginAttackManaTax(probe)
+                ? { ...probe.combat!.pendingAttackManaTax, tappedLandIds: [] }
+                : undefined
+        );
+        const tapped = onActive(mana.tappedLandIds, "attack-tax-mana");
+        if (
+            derived === JSON.stringify({ ...mana, tappedLandIds: [] }) &&
+            tapped
+        ) {
+            tax.mana = { tapped };
+        } else {
+            dropped.push(
+                `${COMBAT_DROPPED_PREFIX} the parked mana attack tax (CR 508.1h) is not the one this board charges, or a source tapped for it cannot be named — not lowered`
+            );
+        }
+    }
+    if (sacrifice) {
+        const derived = owed(() => attackSacrificeTaxSelection(probe));
+        const picked = onActive(sacrifice.picked, "attack-tax-sacrifice");
+        if (
+            derived === JSON.stringify({ ...sacrifice, picked: [] }) &&
+            picked
+        ) {
+            tax.sacrifice = { picked };
+        } else {
+            dropped.push(
+                `${COMBAT_DROPPED_PREFIX} the parked land-sacrifice attack tax (CR 508.1h) is not the one this board charges, or a land picked for it cannot be named — not lowered`
+            );
+        }
+    }
+    if (tax.mana || tax.sacrifice) ctx.lowered.attackTax = tax;
+}
+
+/**
+ * CR 510.1 / 702.22j (issue #12964) — an OPEN combat damage assignment
+ * (`damageConfirmed === false`): each source by its place in the combat, its
+ * division so far, who assigns it, and the seats that confirmed. Once the
+ * damage is dealt the four fields are what the step LEFT, not a fact any later
+ * window reads — every reader gates on `damageConfirmed === false` and the
+ * next damage step writes all four afresh — so a settled step lowers nothing.
+ */
+function lowerOpenDamage(ctx: CombatLoweringContext): void {
+    const { state, combat, dropped, attackerSlots, blockerIds } = ctx;
+    if (combat.damageConfirmed !== false) return;
+    const seatOf = (playerId: string): "me" | "opp" | undefined =>
+        state.players.some((p) => p.id === playerId)
+            ? playerId === ctx.mySeatId
+                ? "me"
+                : "opp"
+            : undefined;
+    const sideOf = (id: string): ScenarioCombatSide | undefined => {
+        const attacker = attackerSlots.indexOf(id);
+        if (attacker !== -1) return { attacker };
+        const blocker = blockerIds.indexOf(id);
+        return blocker !== -1 ? { blocker } : undefined;
+    };
+    const recipientOf = (id: string): ScenarioDamageRecipient | undefined => {
+        const side = sideOf(id);
+        if (side) return side;
+        const player = seatOf(id);
+        if (player) return { player };
+        const permanent = ctx.defending.find((card) => card.id === id);
+        if (!permanent || permanent.faceDown) return undefined;
+        const nth = nthAmongSameNamed(ctx.defending, id);
+        return {
+            permanent: presentedName(permanent),
+            ...(nth > 0 ? { nth } : {}),
+        };
+    };
+    const lost = (what: string): void => {
+        dropped.push(
+            `${COMBAT_DROPPED_PREFIX} the open combat damage assignment (CR 510.1) names ${what} the spec cannot place — not lowered`
+        );
+    };
+    const splits = combat.damageAssignments ?? {};
+    const assigners = combat.damageAssignerIds ?? {};
+    const sources = [
+        ...new Set([...Object.keys(splits), ...Object.keys(assigners)]),
+    ];
+    const assignments: ScenarioDamageAssignment[] = [];
+    for (let i = 0; i < sources.length; i++) {
+        const sourceId = sources[i];
+        const source = sideOf(sourceId);
+        if (!source) {
+            lost("a source");
+            continue;
+        }
+        const entry: ScenarioDamageAssignment = { source };
+        const assignerId = assigners[sourceId];
+        if (assignerId !== undefined) {
+            const seat = seatOf(assignerId);
+            if (!seat) {
+                lost("an assigner");
+                continue;
+            }
+            entry.assigner = seat;
+        }
+        const split = splits[sourceId];
+        if (split) {
+            const parts = Object.entries(split).map(([to, amount]) => ({
+                to: recipientOf(to),
+                amount,
+            }));
+            if (parts.some((part) => !part.to)) {
+                lost("a recipient");
+                continue;
+            }
+            entry.split = parts as {
+                to: ScenarioDamageRecipient;
+                amount: number;
+            }[];
+        }
+        assignments.push(entry);
+    }
+    const confirmedBy = (combat.damageAssignmentConfirmedBy ?? []).map(seatOf);
+    if (confirmedBy.some((seat) => !seat)) lost("a confirming player");
+    const seats = confirmedBy.filter((seat): seat is "me" | "opp" => !!seat);
+    ctx.lowered.damage = {
+        assignments,
+        ...(seats.length > 0 ? { confirmedBy: seats } : {}),
+    };
 }
 
 /**
@@ -8266,6 +8697,29 @@ function lowerCombat(
             });
         }
         if (attackTargets.length > 0) lowered.attackTargets = attackTargets;
+
+        lowerOpenCombatFacts({
+            state,
+            combat,
+            lowered,
+            dropped,
+            mySeatId,
+            attackerSlots,
+            blockerIds,
+            active: activeSide?.battlefield ?? [],
+            defending: defendingSide?.battlefield ?? [],
+            refsOn: (battlefield, cards, role) => {
+                const refs = referencesOf(battlefield, cards);
+                return bindsBack(
+                    [battlefield],
+                    refs,
+                    cards.map((card) => card.id),
+                    role
+                )
+                    ? refs
+                    : undefined;
+            },
+        });
 
         // The name lists are only a faithful reference if the builder's own
         // resolution binds them back to THESE permanents.

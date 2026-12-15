@@ -94,8 +94,6 @@ const MID_FLIGHT_WINDOWS = pending("issue #12472");
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
 /** Stack-object facts: copies, delayed triggers, cast riders. */
 const STACK_OBJECT_FACTS = pending("issue #12963");
-/** The open declaration, bands and an open damage assignment. */
-const OPEN_COMBAT_FACTS = pending("issue #12964");
 
 const OUT_OF_SCOPE_GAME_OVER: LoweringDisposition = {
     kind: "inexpressible",
@@ -992,18 +990,29 @@ export const COMBAT_STATE_DISPOSITIONS: Readonly<
     // answers nothing (`getAttackTarget` checks the slot, `combatPartnerIds`
     // the assignments), so one the slots do not account for is not a loss.
     departedCombatants: LOWERED,
-    exertedIds: OPEN_COMBAT_FACTS,
-    enlists: OPEN_COMBAT_FACTS,
-    pendingBlockerId: OPEN_COMBAT_FACTS,
-    pendingAttackSacrifice: OPEN_COMBAT_FACTS,
-    pendingAttackManaTax: OPEN_COMBAT_FACTS,
-    bands: OPEN_COMBAT_FACTS,
-    // CR 510.1 — pending while the assignment window is OPEN; once the damage
-    // is dealt no reader asks (`SETTLED_DAMAGE_STEP_KEYS`).
-    damageAssignments: OPEN_COMBAT_FACTS,
-    damageConfirmed: OPEN_COMBAT_FACTS,
-    damageAssignerIds: OPEN_COMBAT_FACTS,
-    damageAssignmentConfirmedBy: OPEN_COMBAT_FACTS,
+    // CR 508.1g / 701.43a / 702.154a (issue #12964) — the exert and enlist
+    // costs chosen, lowered as `combat.exerted` / `combat.enlists` by attacker
+    // slot (`lowerOpenCombatFacts`). Once the declaration is confirmed they
+    // are paid, and an entry whose creature has left is no loss.
+    exertedIds: LOWERED,
+    enlists: LOWERED,
+    // CR 509.1a — `combat.pendingBlocker`, by name on the defending side.
+    pendingBlockerId: LOWERED,
+    // CR 508.1g / 508.1h — `combat.attackTax`: the owed cost is rebuild
+    // behaviour (the engine's own charge, checked against the live one by
+    // `lowerAttackTax`); the sources tapped and lands picked are carried.
+    pendingAttackSacrifice: LOWERED,
+    pendingAttackManaTax: LOWERED,
+    // CR 702.22c — `combat.bands`, as lists of attacker slots; the opaque
+    // `bandId` is re-minted from the rebuilt members (`bandIdFor`).
+    bands: LOWERED,
+    // CR 510.1 / 702.22j — `combat.damage`, lowered while the assignment
+    // window is OPEN (`damageConfirmed === false`); once the damage is dealt
+    // every reader ignores the four and the next damage step rewrites them.
+    damageAssignments: LOWERED,
+    damageConfirmed: LOWERED,
+    damageAssignerIds: LOWERED,
+    damageAssignmentConfirmedBy: LOWERED,
 };
 
 /** The kinds of object `spec.stack` declares. */
