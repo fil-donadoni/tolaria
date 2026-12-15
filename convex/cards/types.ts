@@ -10771,16 +10771,16 @@ export interface StaticUntapRestriction {
      *  untap ..."). `filter` is ignored when this is set. */
     appliesToHost?: boolean;
     /** When true, the restriction is scoped to the SOURCE permanent itself
-     *  (issue #2713; the plain line "This creature doesn't untap during
-     *  your untap step" is the `does-not-untap` keyword instead), not to a board-wide filter. The exact twin of
-     *  `appliesToHost`, one relation over: the engine synthesizes an
-     *  instance-id filter for the source's own id at collection time, so the
-     *  dispatcher still sees a plain filter (CR 502.3 — the active player
-     *  determines which of their permanents untap). `filter` is ignored when
-     *  this is set, and it is mutually exclusive with `appliesToHost` (a
-     *  permanent cannot be both its own host). Without it a self-scoped lock
-     *  has to be spelled as a characteristic filter, which would reach every
-     *  OTHER permanent sharing those characteristics too. */
+     *  (issue #2713; the plain line "This creature doesn't untap during your
+     *  untap step" is the `does-not-untap` keyword instead), not to a
+     *  board-wide filter. The exact twin of `appliesToHost`, one relation over:
+     *  the engine synthesizes an instance-id filter for the source's own id at
+     *  collection time, so the dispatcher still sees a plain filter (CR 502.3 —
+     *  the active player determines which of their permanents untap). `filter`
+     *  is ignored when this is set, and it is mutually exclusive with
+     *  `appliesToHost` (a permanent cannot be both its own host). Without it a
+     *  self-scoped lock has to be spelled as a characteristic filter, which
+     *  would reach every OTHER permanent sharing those characteristics too. */
     appliesToSelf?: boolean;
     /** Optional source-level gate (CR 611.2c). Evaluated once per source: when
      *  present and false, the restriction contributes nothing this untap step.

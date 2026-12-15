@@ -5347,13 +5347,59 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.24a + CR 404.1 — "When this card is put into your graveyard from
-    // your library, shuffle your graveyard into your library": the whole
-    // graveyard moves into the library and the library is shuffled. Exhibits the
-    // whole-zone move at a milled-self head: the canned smoke scenario models
+    // CR 701.24a + CR 404.1 — "Shuffle your graveyard into your library" on an
+    // object with a controller: the whole graveyard of that player moves into
+    // the library and the library is shuffled. The canned smoke scenario models
     // no graveyard-to-library move, so this fixture is the evidence the
-    // `moveZone` + `libraryLook` pair the grammar emits is Feldon's Cane's
-    // hand-written composition.
+    // `moveZone` + `libraryLook` pair the grammar emits for "controller" is the
+    // hand-written composition (atq/colorless).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "9b884dfd-59f4-45c0-bf1e-6ad9f5b58895",
+            name: "Feldon's Cane",
+            manaCost: "{1}",
+            typeLine: "Artifact",
+            oracleText:
+                "{T}, Exile this artifact: Shuffle your graveyard into your library.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Feldon's Cane",
+            types: ["Artifact"],
+            manaCost: { X: 1 },
+            oracleText:
+                "{T}, Exile this artifact: Shuffle your graveyard into your library.",
+            activatedAbilities: [
+                {
+                    id: "feldon-s-cane-ability",
+                    oracleText:
+                        "{T}, Exile this artifact: Shuffle your graveyard into your library.",
+                    cost: { tap: true, exileThis: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            player: "controller",
+                            from: "graveyard",
+                            to: "library",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.24a + CR 404.1 — "When this card is put into your graveyard from
+    // your library, shuffle your graveyard into your library": the same pair at
+    // a library-to-graveyard head, where the source is a card with no
+    // controller and "your" is its owner (CR 109.5), read off the event. The
+    // owner-aimed pair is its own smoke form, so it needs this fixture beside
+    // the one above.
     {
         rule: "effect clause",
         card: {
