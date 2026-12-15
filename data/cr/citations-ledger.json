@@ -43590,6 +43590,7 @@
         {"id":"400.7","line":"// - CR 400.7 — `moveZone` hand → library appends, i.e. the BOTTOM, in pick order;","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
         {"id":"608.2h","line":"* counters (CR 608.2h) and its this-turn graveyard stamp (CR 400.7),","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"709.2","line":"// (one card, one printing, CR 709.2). Comparing the combined definition","sites":1,"status":"baseline"},
+        {"id":"205.4a","line":"/** CR 205.4a — the `CardSupertype` union, member for member. */","sites":1,"status":"confirmed","ruleHash":"4ee944e45525aa6c"},
         {"id":"614","line":"* it received counters, after any CR 614 counter-placement replacement —","sites":1,"status":"confirmed","ruleHash":"b40df2a650622976"},
         {"id":"105.2","line":"// Monocolour hybrid mana `{2/W}` (CR 107.4e / 202.3f / 105.2, issue #1743): the","sites":1,"status":"confirmed","ruleHash":"9850b1c075ddb126"},
         {"id":"701.24","line":"// CR 701.24 shuffle). The activating player makes the search.","sites":1,"status":"baseline"},

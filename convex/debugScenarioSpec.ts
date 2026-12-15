@@ -417,16 +417,26 @@ export const scenarioCardChoicesValidator = v.object({
  *    Magical Hack's land word, Sleight of Mind's colour word), applied in
  *    CR 613.7 timestamp order.
  */
+/** CR 205.4a — the `CardSupertype` union, member for member. */
+const scenarioSupertypeValidator = v.union(
+    v.literal("Basic"),
+    v.literal("Legendary"),
+    v.literal("Ongoing"),
+    v.literal("Snow"),
+    v.literal("World")
+);
+
 export const scenarioCardOverlaysValidator = v.object({
     subtypeAdds: v.optional(v.array(v.string())),
     monstrous: v.optional(v.literal(true)),
     saddled: v.optional(v.literal(true)),
     classLevel: v.optional(v.number()),
+    // The `CardSupertype` union, member for member, for the same reason.
     supertypeChanges: v.optional(
         v.array(
             v.object({
-                add: v.optional(v.array(v.string())),
-                remove: v.optional(v.array(v.string())),
+                add: v.optional(v.array(scenarioSupertypeValidator)),
+                remove: v.optional(v.array(scenarioSupertypeValidator)),
             })
         )
     ),
@@ -2797,7 +2807,10 @@ export type ScenarioCardOverlays = {
 
 /** Issue #12715 — one row of the CR 205.4a supertype ledger, without its
  *  timestamp. */
-export type ScenarioSupertypeChange = { add?: string[]; remove?: string[] };
+export type ScenarioSupertypeChange = {
+    add?: CardSupertype[];
+    remove?: CardSupertype[];
+};
 
 /** What the validator accepts on the write path. */
 type ScenarioCardOverlaysValidated = Infer<
@@ -3944,18 +3957,12 @@ function normalizeSupertypeChange(
     raw: unknown
 ): ScenarioSupertypeChange | undefined {
     if (!isRecord(raw)) return undefined;
-    const known = (list: unknown): string[] | undefined => {
-        if (list === undefined) return undefined;
-        const names = pickStringArray(list);
-        return names &&
-            Array.isArray(list) &&
-            names.length === list.length &&
-            names.every((n) =>
-                (CARD_SUPERTYPES as readonly string[]).includes(n)
-            )
-            ? names
+    const known = (list: unknown): CardSupertype[] | undefined =>
+        Array.isArray(list) &&
+        list.length > 0 &&
+        list.every((n) => (CARD_SUPERTYPES as readonly unknown[]).includes(n))
+            ? (list as CardSupertype[])
             : undefined;
-    };
     const out: ScenarioSupertypeChange = {};
     if (raw.add !== undefined) {
         const add = known(raw.add);
