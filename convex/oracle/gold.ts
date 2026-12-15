@@ -1115,6 +1115,7 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "card-left-graveyard": "CARD_LEFT_GRAVEYARD",
     "ability-activated": "ABILITY_ACTIVATED",
     "counter-added": "COUNTER_ADDED",
+    "counter-removed": "COUNTER_REMOVED",
     state: "STATE_CHECK",
     // CR 603.2 — two events; the pairing key is the first half's, which
     // `headPairingEvent` reads off the half itself.

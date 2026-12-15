@@ -103,6 +103,7 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     "card-left-graveyard": true,
     "ability-activated": true,
     "counter-added": true,
+    "counter-removed": true,
     state: true,
     union: true,
 };

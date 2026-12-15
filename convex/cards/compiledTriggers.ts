@@ -128,6 +128,7 @@ import {
     type CardMilledScope,
 } from "./abilities/triggers/cardMilledTrigger";
 import { counterAddedTrigger } from "./abilities/triggers/counterAddedTrigger";
+import { counterRemovedTrigger } from "./abilities/triggers/counterRemovedTrigger";
 import {
     type LifeChangeDirection,
     lifeChangedTrigger,
@@ -1261,6 +1262,17 @@ export type TriggerHead =
           readonly crosses?: readonly number[];
           readonly placedByAbility?: string;
       }
+    /** CR 122.1 + CR 603.2 — "when the last <counter> counter is removed
+     *  from this permanent / card" (`counterRemovedTrigger`): the removal
+     *  that leaves none of `counterType` on the source, however it leaves.
+     *  CR 702.63a's Vanishing and CR 702.62a's Suspend print it; the
+     *  descriptor's `zone` is where it functions from (CR 113.6b). */
+    | {
+          readonly kind: "counter-removed";
+          readonly scope: "self";
+          readonly counterType: string;
+          readonly last: true;
+      }
     /** CR 603.8 — a state trigger over any state the descriptor's
      *  `condition` names ("when there are no ice counters on this
      *  permanent"): the condition IS the trigger, read at every state check
@@ -1321,8 +1333,8 @@ export interface TriggerDescriptor {
      * zone, so it is carried here rather than as a `condition`. Only the
      * heads whose factory takes a zone (`zonedHead`): phase, non-self
      * `entered`, `card-milled`, non-self `spell-cast` and
-     * `attacks-unblocked` (a graveyard only for the last three); any other
-     * head refuses it rather than drop it.
+     * `attacks-unblocked` (a graveyard only for the last three), and
+     * `counter-removed`; any other head refuses it rather than drop it.
      */
     readonly zone?: "graveyard" | "exile";
     /** CR 603.3d — announced as the trigger goes on the stack. */
@@ -3003,6 +3015,16 @@ function resolveTriggerHead(
                     : {}),
             });
         }
+        case "counter-removed":
+            return counterRemovedTrigger({
+                ...common,
+                ...(descriptor.zone !== undefined
+                    ? { zone: descriptor.zone }
+                    : {}),
+                scope: head.scope,
+                counterType: head.counterType,
+                last: head.last,
+            });
         case "state": {
             // CR 603.8 — the descriptor's condition IS the state: read at
             // every state check, and `stateTrigger` re-checks it as the
@@ -3080,6 +3102,7 @@ function isUntargetedHead(kind: TriggerHead["kind"]): boolean {
         case "cards-put-into-library":
         case "card-left-graveyard":
         case "counter-added":
+        case "counter-removed":
         case "state":
         case "spell-kicked":
         case "card-milled":
@@ -3162,7 +3185,8 @@ function zonedHead(kind: TriggerHead["kind"]): boolean {
         kind === "entered" ||
         kind === "card-milled" ||
         kind === "spell-cast" ||
-        kind === "attacks-unblocked"
+        kind === "attacks-unblocked" ||
+        kind === "counter-removed"
     );
 }
 
