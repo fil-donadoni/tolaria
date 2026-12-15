@@ -106,6 +106,7 @@ import { laneFlakeOf, planLaneRetry, type LaneFlake } from "./lib/health-retry";
 import { matchesBotGlob } from "./lib/bot-globs";
 import { TREE_ROLE_ENV } from "./lib/derived-state";
 import { REFIT_ARTIFACT_PATHS } from "./lib/bot-refit";
+import { CAPABILITIES_PATH } from "./lib/derive-sync";
 import { pureRevertOf } from "./lib/revert-restores";
 import {
     LANE_FORCE_ENV,
@@ -1332,7 +1333,7 @@ export const CHEAP_GUARDS: readonly {
     {
         id: "check:derived-in-diff",
         admits: new RegExp(
-            `^(data/(oracle-compiled\\.json$|catalogue/)|(${REFIT_ARTIFACT_PATHS.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$)`
+            `^(data/(oracle-compiled\\.json$|catalogue/)|(${[...REFIT_ARTIFACT_PATHS, CAPABILITIES_PATH].map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$)`
         ),
         lacks: "no derived path changed — the lockfile, data/catalogue/* and the Bot refit artefacts did not move, so the PR carries no derived state",
         diffOnly: true,
