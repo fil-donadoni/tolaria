@@ -173,7 +173,7 @@ export const CARD_FIELD_LIFECYCLE = {
     attachedTo:                 { codec: "scalar",  reset: ["custom:zone-change", "custom:stack"] },
     controlChanges:             { codec: "list",    reset: ZONE },
     // Reverted (mutations undone) by `revertAnimation` before anything else.
-    animation:                  { codec: "scalar",  reset: ["custom:zone-change"] },
+    animation:                  { codec: "scalar",  reset: ["custom:zone-change", "custom:departure"] },
     // Reverted by `revertTypeLine`, which restores the subtypes first.
     temporarySubtypeChange:     { codec: "scalar",  reset: ["custom:zone-change"] },
     indefiniteSubtypeSet:       { codec: "scalar",  reset: ["custom:zone-change"] },

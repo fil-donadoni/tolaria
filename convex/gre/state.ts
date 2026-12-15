@@ -9208,6 +9208,11 @@ export function removePermanentTo(
         // them. The printed keywords come back with layer 6's base, so a card
         // that left as an Elk shows what it prints and its graveyard abilities
         // work again; the look-back reads `abilitiesAtLeave` instead.
+        //
+        // CR 400.7 / 611.1 — the animation goes with the old object too: its
+        // revert runs FIRST, as in `resetBattlefieldTransientState`, because it
+        // restores the P/T and the types it wrote in place from its own record.
+        revertAnimation(creature);
         revertTypeLine(creature);
         resetLayer6ToBase(creature);
         clearCardFieldsAt(creature, "departure");

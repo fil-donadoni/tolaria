@@ -235,7 +235,11 @@ import {
     rebuildTriggerEvent,
     stackTriggerReadsItsEvent,
 } from "./triggerEventVocabulary";
-import { isPlaneswalker, PLACEHOLDER_CARD_ID } from "./constants";
+import {
+    isPlaneswalker,
+    PLACEHOLDER_CARD_ID,
+    withoutSubtypesOfRemovedTypes,
+} from "./constants";
 import { MANA_COLORS } from "./manaColors";
 import {
     markAttacking,
@@ -741,7 +745,7 @@ function lowerCardChoices(
  *  checks, written by an action the rebuild never replays, so a placed
  *  permanent without it would read as never having become monstrous or
  *  levelled up. The added subtypes wait for the board's own sources
- *  ({@link seedSubtypeAdds}). */
+ *  ({@link seedOverlayLedgers}). */
 function applyOverlayDesignations(
     card: CardInstanceState,
     entry: ScenarioCard
@@ -754,46 +758,103 @@ function applyOverlayDesignations(
         card.classLevel = overlays.classLevel;
 }
 
-/** One placed permanent whose overlays add subtypes, applied once the board's
- *  own sources are stamped ({@link seedSubtypeAdds}). */
-type PendingSubtypeAdds = {
+/** One placed permanent whose overlays carry a layer 3-4 ledger, applied once
+ *  the board's own sources are stamped ({@link seedOverlayLedgers}). */
+type PendingOverlayLedgers = {
     card: CardInstanceState;
-    subtypes: string[];
+    overlays: ScenarioCardOverlays;
 };
 
-/** CR 205.1b / 613.1d / 613.7 (issue #12471) — re-write each placed
- *  permanent's ledger of subtypes added "in addition to its other types", in
- *  the lowered order, each with a timestamp minted NOW: after the static-effect
- *  pass and the animations, so the adds order above every source on the
- *  rebuilt board, as a re-executed animation does. The ledger is the engine's
- *  own (`subtypeAddHolds`, the one `SpellContext.addSubtype` writes); the
- *  layer-4 derivation adds the subtypes from it. */
-function seedSubtypeAdds(
+/** True when `overlays` carries a ledger {@link seedOverlayLedgers} writes. */
+function carriesOverlayLedger(
+    overlays: ScenarioCardOverlays | undefined
+): overlays is ScenarioCardOverlays {
+    return (
+        overlays !== undefined &&
+        (overlays.subtypeAdds !== undefined ||
+            overlays.supertypeChanges !== undefined ||
+            overlays.typeLineSets !== undefined ||
+            overlays.textChanges !== undefined)
+    );
+}
+
+/** CR 613.7 (issues #12471, #12715) — re-write each placed permanent's layer
+ *  3-4 LEDGERS, each in its lowered order, each row with a timestamp minted
+ *  NOW: after the static-effect pass and the animations, so the rows order
+ *  above every source on the rebuilt board, as a re-executed animation does.
+ *  The ledgers are the engine's own, the ones the resolving effects write, and
+ *  the layer derivation replays them:
+ *
+ *  - `subtypeAddHolds` — CR 205.1b, subtypes added "in addition to its other
+ *    types" (`SpellContext.addSubtype`);
+ *  - `supertypeHolds` — CR 205.4a, a supertype added or removed
+ *    (`SpellContext.setSupertype`);
+ *  - `typeLineHolds` — CR 205.1a, a card-type set (`applyCardTypeSet`);
+ *  - `textChangeHolds` — CR 612.2, a text change (`SpellContext.addTextChange`).
+ */
+function seedOverlayLedgers(
     state: GameState,
-    pending: PendingSubtypeAdds[]
+    pending: PendingOverlayLedgers[]
 ): void {
     if (pending.length === 0) return;
     for (let i = 0; i < pending.length; i++) {
-        const { card, subtypes } = pending[i];
-        if (subtypes.length === 0) continue;
+        const { card, overlays } = pending[i];
         ensureLayers2to5Base(card);
-        // `allocStaticTimestamp` derives from what is live, so the ledger is
-        // on the card before the first row is minted, and each row is on it
+        // `allocStaticTimestamp` derives from what is live, so each ledger is
+        // on the card before its first row is minted, and each row is on it
         // before the next.
-        const holds: { subtype: string; seq: number }[] = [];
-        card.subtypeAddHolds = holds;
-        for (let j = 0; j < subtypes.length; j++) {
-            holds.push({
-                subtype: subtypes[j],
-                seq: allocStaticTimestamp(state),
-            });
+        const subtypes = overlays.subtypeAdds ?? [];
+        if (subtypes.length > 0) {
+            const holds: { subtype: string; seq: number }[] = [];
+            card.subtypeAddHolds = holds;
+            for (let j = 0; j < subtypes.length; j++) {
+                holds.push({
+                    subtype: subtypes[j],
+                    seq: allocStaticTimestamp(state),
+                });
+            }
+        }
+        const supertypes = overlays.supertypeChanges ?? [];
+        if (supertypes.length > 0) {
+            const holds: NonNullable<CardInstanceState["supertypeHolds"]> = [];
+            card.supertypeHolds = holds;
+            for (let j = 0; j < supertypes.length; j++) {
+                const row = supertypes[j];
+                holds.push({
+                    ...(row.add ? { add: row.add.slice() } : {}),
+                    ...(row.remove ? { remove: row.remove.slice() } : {}),
+                    seq: allocStaticTimestamp(state),
+                });
+            }
+        }
+        const typeLines = overlays.typeLineSets ?? [];
+        if (typeLines.length > 0) {
+            const holds: NonNullable<CardInstanceState["typeLineHolds"]> = [];
+            card.typeLineHolds = holds;
+            for (let j = 0; j < typeLines.length; j++) {
+                holds.push({
+                    types: typeLines[j].slice(),
+                    seq: allocStaticTimestamp(state),
+                });
+            }
+        }
+        const textChanges = overlays.textChanges ?? [];
+        if (textChanges.length > 0) {
+            const holds: NonNullable<CardInstanceState["textChangeHolds"]> = [];
+            card.textChangeHolds = holds;
+            for (let j = 0; j < textChanges.length; j++) {
+                holds.push({
+                    change: { ...textChanges[j] },
+                    seq: allocStaticTimestamp(state),
+                });
+            }
         }
     }
     syncLayers2to5(state);
 }
 
 /** Issue #12471 — the inverse of {@link applyOverlayDesignations} and
- *  {@link seedSubtypeAdds}: the overlays a battlefield permanent carries, or
+ *  {@link seedOverlayLedgers}: the overlays a battlefield permanent carries, or
  *  `undefined` when it carries none. The added subtypes are lowered in
  *  CR 613.7 timestamp order without their stamps, which the rebuild
  *  re-mints above the board's own sources; where a stored layer-4 effect
@@ -806,12 +867,34 @@ function lowerOverlays(
     dropped: string[]
 ): ScenarioCardOverlays | undefined {
     const out: ScenarioCardOverlays = {};
+    const bySeq = <T extends { seq: number }>(rows: readonly T[]): T[] =>
+        rows.slice().sort((a, b) => a.seq - b.seq);
     const holds = card.subtypeAddHolds ?? [];
     if (holds.length > 0) {
-        out.subtypeAdds = holds
-            .slice()
-            .sort((a, b) => a.seq - b.seq)
-            .map((h) => h.subtype);
+        out.subtypeAdds = bySeq(holds).map((h) => h.subtype);
+    }
+    // Issue #12715 — CR 205.4a: the supertype ledger, whose order IS the
+    // outcome (a later row outranks an earlier opposite one).
+    const supertypeHolds = card.supertypeHolds ?? [];
+    if (supertypeHolds.length > 0) {
+        out.supertypeChanges = bySeq(supertypeHolds).map((h) => ({
+            ...(h.add ? { add: h.add.slice() } : {}),
+            ...(h.remove ? { remove: h.remove.slice() } : {}),
+        }));
+    }
+    // CR 205.1a: a card-type set.
+    const typeLineHolds = card.typeLineHolds ?? [];
+    if (typeLineHolds.length > 0) {
+        out.typeLineSets = bySeq(typeLineHolds).map((h) => h.types.slice());
+    }
+    // CR 612.2 / 613.7: a text change, in timestamp order. Layer 3 has no
+    // other producer (`textChangesOf`, `gre/textChanges.ts`), so it has no
+    // order to lose.
+    const textChangeHolds = card.textChangeHolds ?? [];
+    if (textChangeHolds.length > 0) {
+        out.textChanges = bySeq(textChangeHolds).map((h) => ({ ...h.change }));
+    }
+    if (holds.length + supertypeHolds.length + typeLineHolds.length > 0) {
         const competing = (state.continuousEffects ?? []).filter(
             (entry) =>
                 entry.layer === 4 &&
@@ -820,7 +903,7 @@ function lowerOverlays(
         );
         if (competing.length > 0) {
             dropped.push(
-                `${label}: added subtype(s) AND affected by ${competing.length} other layer 4 continuous effect(s) — the rebuild re-mints the adds' CR 613.7 timestamps above them whatever the live order was`
+                `${label}: a layer 4 ledger (added subtypes, supertypes or a type-line set) AND affected by ${competing.length} other layer 4 continuous effect(s) — the rebuild re-mints the ledger's CR 613.7 timestamps above them whatever the live order was`
             );
         }
     }
@@ -2272,8 +2355,8 @@ export function buildStateFromScenario(
     /** CR 608.2h — placed cards whose captured rows name players or
      *  objects. */
     const pendingCapturedBindings: PendingCapturedBindings[] = [];
-    /** Issue #12471 — placed permanents whose overlays add subtypes. */
-    const pendingSubtypeAdds: PendingSubtypeAdds[] = [];
+    /** Issues #12471, #12715 — placed permanents whose overlays carry a ledger. */
+    const pendingOverlayLedgers: PendingOverlayLedgers[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -2311,10 +2394,10 @@ export function buildStateFromScenario(
                         bindings: entry.cardChoices.capturedBindings,
                     });
                 }
-                if (entry.overlays?.subtypeAdds) {
-                    pendingSubtypeAdds.push({
+                if (carriesOverlayLedger(entry.overlays)) {
+                    pendingOverlayLedgers.push({
                         card: token,
-                        subtypes: entry.overlays.subtypeAdds,
+                        overlays: entry.overlays,
                     });
                 }
                 if (entry.attachedTo) {
@@ -2407,10 +2490,10 @@ export function buildStateFromScenario(
             // sources are stamped.
             if (zone === "battlefield") {
                 applyOverlayDesignations(instance as CardInstanceState, entry);
-                if (entry.overlays?.subtypeAdds) {
-                    pendingSubtypeAdds.push({
+                if (carriesOverlayLedger(entry.overlays)) {
+                    pendingOverlayLedgers.push({
                         card: instance as CardInstanceState,
-                        subtypes: entry.overlays.subtypeAdds,
+                        overlays: entry.overlays,
                     });
                 }
             }
@@ -2888,7 +2971,7 @@ export function buildStateFromScenario(
     }
     // CR 205.1b / 613.7 (issue #12471) — the subtypes a resolved effect
     // added, after the animations for the same reason they run here.
-    seedSubtypeAdds(state, pendingSubtypeAdds);
+    seedOverlayLedgers(state, pendingOverlayLedgers);
 
     // CR 122.1b / 613.7c (issue #3488) — replay the KEYWORD-COUNTER grants the
     // placement loop bypassed. A counter's grant is a registry entry with a
@@ -5199,11 +5282,13 @@ function reportCharacteristicDrift(
     /** CR 707.9b — the lowered "except" clause of the copy this permanent
      *  is: the rebuild re-applies it, so its values are the baseline. */
     copyExcept: CopyExcept | undefined,
-    /** CR 205.1b (issue #12471) — the lowered added subtypes, which the
-     *  rebuild writes back into the layer-4 ledger. */
-    subtypeAdds: readonly string[] | undefined,
+    /** CR 205.1b / 205.1a (issues #12471, #12715) — the lowered layer-4
+     *  ledgers, which the rebuild writes back: the added subtypes and the
+     *  card-type sets. */
+    overlays: ScenarioCardOverlays | undefined,
     dropped: string[]
 ): void {
+    const subtypeAdds = overlays?.subtypeAdds;
     const defId = (card.card as { id?: string }).id ?? "";
     const printedDef = tryGetDefinition(defId);
     if (!printedDef) return; // unresolvable id already threw upstream of this call
@@ -5255,6 +5340,29 @@ function reportCharacteristicDrift(
     if (subtypeAdds && subtypeAdds.length > 0) {
         baseline.subtypes = [...new Set(baseline.subtypes.concat(subtypeAdds))];
     }
+    // CR 205.1a — the latest type-line set replaces the card types (the
+    // animation re-executed above it adds its own back), and the subtypes of
+    // a card type it took away go with it.
+    const typeLineSets = overlays?.typeLineSets ?? [];
+    if (typeLineSets.length > 0) {
+        const before = baseline.types;
+        baseline.types = [
+            ...new Set<CardType>(
+                typeLineSets[typeLineSets.length - 1].concat(
+                    animated
+                        ? (["Creature"] as CardType[]).concat(
+                              animated.additionalTypes ?? []
+                          )
+                        : []
+                )
+            ),
+        ];
+        baseline.subtypes = withoutSubtypesOfRemovedTypes(
+            baseline.subtypes,
+            before.filter((t) => !baseline.types.includes(t)),
+            baseline.types
+        );
+    }
     const drifted: string[] = [];
     if (card.power !== baseline.power) drifted.push("power");
     if (card.toughness !== baseline.toughness) drifted.push("toughness");
@@ -5292,7 +5400,8 @@ function lowerAnimation(
     state: GameState,
     card: CardInstanceState,
     label: string,
-    dropped: string[]
+    dropped: string[],
+    notCaptured: UncapturedField[]
 ): AnimateSpecWithPT | undefined {
     const anim = card.animation;
     if (!anim) return undefined;
@@ -5302,6 +5411,9 @@ function lowerAnimation(
         dropped.push(
             `${label}: animated (CR 208.2), but the animation record predates the set-P/T provenance (issue #1705) and the live P/T is unset — the animate call is not lowered and the rebuilt permanent is not a creature`
         );
+        // Issue #12715 — the one battlefield shape the spec cannot carry, so
+        // it refuses by name rather than rebuilding a non-creature.
+        notCaptured.push({ where: label, field: "animation" });
         return undefined;
     }
     const lowered: AnimateSpecWithPT = { power, toughness };
@@ -5507,16 +5619,32 @@ function derivedLayerOutputRebuildKeys(
         }
         return false;
     };
+    // Issue #12715 — CR 205.4a: a supertype row under the `"indefinite"`
+    // sentinel is the card's own lowered ledger (`supertypeHolds`), which the
+    // rebuild re-writes, PROVIDED no stored registry entry could have produced
+    // it instead: that entry's own lowering is a separate question, and an
+    // ambiguous attribution keeps refusing.
+    const ledgerSource =
+        (card.supertypeHolds ?? []).length > 0 &&
+        !(state.continuousEffects ?? []).some(
+            (entry) =>
+                entry.payload.kind === "supertype-change" &&
+                entry.affected.kind === "instances" &&
+                entry.affected.instanceIds.includes(card.id)
+        );
+    const supertypeSource = (sourceId: string): boolean =>
+        boardSource(sourceId) ||
+        (ledgerSource && sourceId === INDEFINITE_SOURCE_ID);
     const allowed = new Set<string>();
     const rowLists = [
-        ["grantedSupertypes", card.grantedSupertypes],
-        ["removedSupertypes", card.removedSupertypes],
-        ["grantedColors", card.grantedColors],
-        ["colorSet", card.colorSet ? [card.colorSet] : undefined],
+        ["grantedSupertypes", card.grantedSupertypes, supertypeSource],
+        ["removedSupertypes", card.removedSupertypes, supertypeSource],
+        ["grantedColors", card.grantedColors, boardSource],
+        ["colorSet", card.colorSet ? [card.colorSet] : undefined, boardSource],
     ] as const;
     for (let i = 0; i < rowLists.length; i++) {
-        const [key, rows] = rowLists[i];
-        if (rows && rows.every((row) => boardSource(row.sourceId))) {
+        const [key, rows, rebuilt] = rowLists[i];
+        if (rows && rows.every((row) => rebuilt(row.sourceId))) {
             allowed.add(key);
         }
     }
@@ -5713,6 +5841,15 @@ function lowerCard(
     if (zone === "battlefield") {
         const overlays = lowerOverlays(state, card, label, dropped);
         if (overlays) entry.overlays = overlays;
+    } else if (card.animation) {
+        // CR 400.7 / 611.1 (issue #12715) — every departure reverts the
+        // animation (`removePermanentTo`), so a record on a card in any other
+        // zone is a defect, and the rebuild, which re-executes an animation
+        // only on the battlefield, would drop it: it refuses by name.
+        dropped.push(
+            `${label}: an animation record on a card in ${zone} — CR 400.7 ends an animation with the object that leaves the battlefield; not lowered`
+        );
+        notCaptured.push({ where: label, field: "animation" });
     }
 
     if (zone === "battlefield") {
@@ -5845,7 +5982,13 @@ function lowerCard(
 
         // CR 208.2 / 611.1 (issue #3459) — the animate CALL, lowered before the
         // drift report below so that report's baseline can include it.
-        const animated = lowerAnimation(state, card, label, dropped);
+        const animated = lowerAnimation(
+            state,
+            card,
+            label,
+            dropped,
+            notCaptured
+        );
         if (animated) {
             entry.animated = animated;
             reportAnimationOrderLoss(state, card, label, dropped);
@@ -5855,7 +5998,7 @@ function lowerCard(
             label,
             animated,
             entry.copyExcept,
-            entry.overlays?.subtypeAdds,
+            entry.overlays,
             dropped
         );
     } else if (zone === "exile") {
