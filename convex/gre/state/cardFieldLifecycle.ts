@@ -208,6 +208,7 @@ export const CARD_FIELD_LIFECYCLE = {
     activationsThisTurn:        { codec: "record",  reset: ["custom:turn", "zone-change"] },
     triggersThisTurn:           { codec: "record",  reset: ["custom:turn", "zone-change"] },
     actionsTakenThisTurn:       { codec: "list",    reset: ["custom:turn", "zone-change"] },
+    manaAddedByAbilitiesThisTurn: { codec: "list",  reset: ["custom:turn", "zone-change"] },
     colorOverride:              { codec: "list",    reset: DEPART },
     colorOverrideSeq:           { codec: "defined", reset: DEPART },
     grantedColors:              { codec: "list",    reset: DEPART },

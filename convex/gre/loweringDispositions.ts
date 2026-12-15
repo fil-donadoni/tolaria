@@ -749,6 +749,8 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     exhaustedAbilities: LOWERED,
     triggersThisTurn: LOWERED,
     actionsTakenThisTurn: LOWERED,
+    // CR 603.4 — the same history block: the triggers that added mana.
+    manaAddedByAbilitiesThisTurn: LOWERED,
     // CR 614.1a (issue #12466) — `ScenarioCard.zoneChange`: the two
     // exile-instead replacements, the turn's and the object's.
     exileOnDeath: LOWERED,

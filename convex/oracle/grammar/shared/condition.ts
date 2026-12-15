@@ -154,10 +154,10 @@ export type TriggerConditionIR =
     /** CR 603.4 — "if an opponent controls more lands than you". */
     | ComparativeControlsIR
     /**
-     * CR 603.4 + CR 603.2h — "if you haven't added mana with this ability this
-     * turn": a per-source, per-turn quota on THIS ability, not a board
-     * predicate. Lowering reads it as the ability's once-per-turn cap
-     * (`maxTriggersPerTurn: 1`), counted on the source object.
+     * CR 603.4 — "if you haven't added mana with this ability this turn": THIS
+     * ability has not added mana this turn. Lowering reads it as the source's
+     * per-turn record of the abilities whose resolution added mana, never as a
+     * count of triggerings: a resolution that added none spends nothing.
      */
     | { readonly kind: "no-mana-added-by-this-ability-this-turn" }
     /**

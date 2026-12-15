@@ -141,7 +141,8 @@ export const PER_TURN_SPEC_KEYS = [
 
 /** Issue #12465 — the keys of `ScenarioCard.history` that last a turn: the
  *  damage records end at cleanup (CR 514.2), the trigger and once-each-turn
- *  action tallies at the turn boundary (CR 603.2 / 603.2h). The rest of the
+ *  action tallies and the mana-added record at the turn boundary (CR 603.2 /
+ *  603.2h / 603.4). The rest of the
  *  block lasts as long as the object does. */
 export const TURN_SCOPED_HISTORY_KEYS = [
     "dealtDamageToOpponentThisTurn",
@@ -149,6 +150,7 @@ export const TURN_SCOPED_HISTORY_KEYS = [
     "damagedBySources",
     "triggersThisTurn",
     "actionsTakenThisTurn",
+    "manaAddedByAbilitiesThisTurn",
 ] as const satisfies readonly (keyof NonNullable<ScenarioCard["history"]>)[];
 
 /** A new turn clears `card`'s turn-scoped history, and the block with it

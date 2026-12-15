@@ -66,6 +66,7 @@ import {
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
 import { hasMaxSpeed } from "../gre/speed";
+import { manaAddedByAbilityThisTurn } from "../gre/manaAddedByAbility";
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
 import { becameTargetTrigger } from "./abilities/triggers/becameTargetTrigger";
 import { transformsTrigger } from "./abilities/triggers/transformsTrigger";
@@ -616,7 +617,16 @@ export type TriggerCondition =
      * turn, the land that fired the head included. An absent view fails
      * closed.
      */
-    | { readonly kind: "lands-played-this-turn"; readonly atLeast: number };
+    | { readonly kind: "lands-played-this-turn"; readonly atLeast: number }
+    /**
+     * CR 603.4 — "if you haven't added mana with this ability this turn":
+     * THIS ability's resolution has not added a mana this turn, read off the
+     * source's own record (`manaAddedByAbilitiesThisTurn`, keyed by the
+     * ability's id) as the trigger would trigger and again as it resolves. A
+     * resolution that added nothing (an X of 0, a declined "may") leaves it
+     * true, so the ability triggers again later in the turn.
+     */
+    | { readonly kind: "no-mana-added-by-this-ability-this-turn" };
 
 /**
  * The predicate of a condition decided from the SOURCE permanent alone — a
@@ -1430,7 +1440,8 @@ function conditionHolds(
     condition: TriggerCondition,
     event: GameEvent,
     self: PermanentView,
-    state: TriggerStateView | undefined
+    state: TriggerStateView | undefined,
+    abilityId: string
 ): boolean {
     // A self-decided gate rides the factory's `conditionOnSelf` and never
     // reaches here; answering it keeps the union exhaustive and the answer
@@ -1456,6 +1467,8 @@ function conditionHolds(
         return (self.isTapped === true) === (condition.state === "tapped");
     if (condition.kind === "self-started-turn-untapped")
         return self.startedTurnUntapped === true;
+    if (condition.kind === "no-mana-added-by-this-ability-this-turn")
+        return !manaAddedByAbilityThisTurn(self, abilityId);
     if (condition.kind === "has-counters") {
         const counters =
             condition.object === "self"
@@ -1977,7 +1990,7 @@ function expandHeadless(
         throw new Error(
             `trigger ${descriptor.id}: a declared mana ability needs a tapped-for-mana head (CR 605.1b)`
         );
-    const gating = conditionGating(condition);
+    const gating = conditionGating(condition, descriptor.id);
     const own = descriptor.matches;
     const check = gating.condition;
     const ability: TriggeredAbility = {
@@ -2094,13 +2107,16 @@ function expandDescriptor(
  * off it, so one closure serves every head without a per-factory copy that
  * could drift.
  */
-function conditionGating(condition: TriggerCondition | undefined): {
+function conditionGating(
+    condition: TriggerCondition | undefined,
+    abilityId: string
+): {
     condition?: TriggerEventPredicate;
     interveningIf?: TriggerEventPredicate;
 } {
     if (condition === undefined) return {};
     const gate: TriggerEventPredicate = (event, self, state) =>
-        conditionHolds(condition, event, self, state);
+        conditionHolds(condition, event, self, state, abilityId);
     // CR 610.3 — a printed-nowhere gate is checked once, at the departure: it
     // is no CR 603.4 clause to re-check. CR 702.178a — max speed decides
     // whether the object HAS the ability, which is no CR 603.4 clause either.
@@ -2140,7 +2156,9 @@ function resolveTriggerHead(
             `compiled trigger ${descriptor.id}: a ${descriptor.condition!.kind} condition has no source to read behind a ${head.kind} head`
         );
     const gating =
-        onSelf !== undefined ? {} : conditionGating(descriptor.condition);
+        onSelf !== undefined
+            ? {}
+            : conditionGating(descriptor.condition, descriptor.id);
     if (
         descriptor.maxTriggersPerTurn !== undefined &&
         head.kind !== "phase" &&
@@ -2856,7 +2874,8 @@ function resolveTriggerHead(
                         stateCondition,
                         { type: "STATE_CHECK" },
                         self,
-                        state
+                        state,
+                        descriptor.id
                     ),
                 ...(body?.resolve !== undefined
                     ? { resolve: body.resolve as (ctx: SpellContext) => void }
