@@ -55,6 +55,9 @@ queue_rules:
           - -files~=^\.github/
           - -files=.mergify.yml
       # The batch's draft owes the same gate, where the browser smoke joins.
+      # Never make this list empty or identical to `queue_conditions`: that
+      # is what lets Mergify merge a PR without a draft, and the browser
+      # smoke runs on drafts only.
       merge_conditions:
           - check-success=gate
       # The gate is minutes on free runners; an hour bounds a runner that
@@ -63,9 +66,6 @@ queue_rules:
       # ADR 0191 §2: up to about ten PRs after a short fill wait.
       batch_size: 10
       batch_max_wait_time: 5 minutes
-      # Always a draft, never the PR checked in place: the browser smoke runs
-      # on drafts only, and the tree that merges is the one it walked.
-      allow_inplace_checks: false
       merge_method: squash
 
 pull_request_rules:

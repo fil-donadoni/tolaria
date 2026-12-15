@@ -247,7 +247,6 @@ queue_rules:
     merge_conditions:
       - check-success=gate
     batch_size: 10
-    allow_inplace_checks: false
 pull_request_rules:
   - name: dequeued
     conditions:
@@ -1166,9 +1165,21 @@ describe("workflow structure guard", () => {
                 "    merge_conditions:\n      - check-success=queue-lane\n",
             ],
             [merge, `${merge}      - check-success=trusted-author\n`],
-            // the browser smoke runs on the batch's draft only
-            ["    allow_inplace_checks: false\n", ""],
-            ["allow_inplace_checks: false", "allow_inplace_checks: true"],
+            // merge conditions identical to the entry's are what lets
+            // Mergify skip the draft, where the browser smoke runs
+            [
+                merge,
+                "    merge_conditions:\n      - label=ready-to-land\n      - -label=land-failed\n      - check-success=gate\n      - check-success=trusted-author\n      - -files~=^\\.github/\n      - -files=.mergify.yml\n",
+            ],
+            // the key Mergify retired, whatever its value (PR #12622)
+            [
+                "    batch_size: 10\n",
+                "    batch_size: 10\n    allow_inplace_checks: false\n",
+            ],
+            [
+                "    batch_size: 10\n",
+                "    batch_size: 10\n    allow_inplace_checks: true\n",
+            ],
         ] as const) {
             const mergify = edit(MERGIFY, from, to);
             expect(rules(fixture({ mergify })), to).toEqual(["queue-merge"]);
