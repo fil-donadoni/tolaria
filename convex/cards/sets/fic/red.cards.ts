@@ -71,16 +71,8 @@ export const gauFeralYouth = defineCard(() => ({
                 "At the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent.",
             head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // CR 603.4 — "your graveyard" is the SOURCE's controller's, not the
-            // player whose end step it is: the condition reads the same tally
-            // at both end steps of the turn. No condition kind names the
-            // tally, so the intervening "if" is a declared narrowing
-            // predicate (ADR 0182 §4). The tally only grows until the turn
-            // ends, so the resolution re-check a condition would add reads
-            // the same answer.
-            // compiler-gap: if a card left your graveyard this turn (#12794)
-            narrow: (_event, self, state) =>
-                (state?.players.find((p) => p.id === self.controllerId)
-                    ?.leftGraveyardThisTurn ?? 0) > 0,
+            // player whose end step it is.
+            condition: { kind: "card-left-your-graveyard-this-turn" },
             effects: [
                 {
                     op: "dealDamage",

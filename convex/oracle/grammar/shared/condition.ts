@@ -173,6 +173,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "entered-or-cast-from-graveyard" }
     /**
+     * CR 603.4 + CR 109.5 — "if a card left your graveyard this turn": any
+     * card, out of the ability controller's graveyard, to any zone. It names
+     * nothing the head introduced, so any head may carry it.
+     */
+    | { readonly kind: "card-left-your-graveyard-this-turn" }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -268,6 +274,11 @@ const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
 const ENTERED_OR_CAST_FROM_GRAVEYARD =
     /^they entered or were cast from a graveyard$/;
 
+/** `"a card left your graveyard this turn"` (CR 603.4) — the bare article
+ *  only: "a creature card" and "three or more cards" ask what the engine's
+ *  untyped tally and this condition do not hold. */
+const CARD_LEFT_YOUR_GRAVEYARD = /^a card left your graveyard this turn$/;
+
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
  *
@@ -344,6 +355,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({ kind: "no-mana-spent-to-cast" as const });
         if (ENTERED_OR_CAST_FROM_GRAVEYARD.test(clause))
             return ok({ kind: "entered-or-cast-from-graveyard" as const });
+        if (CARD_LEFT_YOUR_GRAVEYARD.test(clause))
+            return ok({ kind: "card-left-your-graveyard-this-turn" as const });
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
         if (lifeChanged !== undefined) return ok(lifeChanged);
         const domain = clause.match(BASIC_LAND_TYPES);

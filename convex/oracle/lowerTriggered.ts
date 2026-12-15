@@ -966,6 +966,10 @@ function lowerCondition(
             return head.kind === "enters" && head.oneOrMore === true
                 ? { kind: "entered-or-cast-from-graveyard" }
                 : '"if they entered or were cast from a graveyard" needs a head that introduced the entering permanents';
+        case "card-left-your-graveyard-this-turn":
+            // CR 109.5 — "your graveyard" is the ability controller's,
+            // whoever the head names.
+            return { kind: "card-left-your-graveyard-this-turn" };
         case "no-mana-added-by-this-ability-this-turn":
             // CR 603.4 — read off the source's record of THIS ability's
             // resolutions that added mana, never a count of triggerings.
