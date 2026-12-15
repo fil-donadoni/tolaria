@@ -1,4 +1,15 @@
 import type { CardDefinition, Rarity } from "./types";
+// `./registry` BEFORE `./setModules`: the registry imports
+// `compiledTriggers.ts`, and a keyword module it loads (`abilities/modular.ts`)
+// calls into it at module load. A Set module that reaches `compiledTriggers.ts`
+// first (a trigger factory such as `rampageTrigger.ts`) would enter it before
+// its own imports finish, and that call would read an uninitialised binding.
+import {
+    setLazyDefinitionSource,
+    setPrintedBackFaceIndex,
+    tryGetDefinition,
+    getDefinition,
+} from "./registry";
 // The hand-written Set modules (issue #5615, ADR 0113 Amendment V). On the
 // SERVER `./setModules` imports every Set statically; in a CLIENT build
 // `vite.config.ts` aliases this exact relative specifier to
@@ -8,12 +19,6 @@ import type { CardDefinition, Rarity } from "./types";
 // importer of `./setModules` — pinned by
 // `scripts/__tests__/set-modules-client-seam.test.ts`.
 import { setModuleSource } from "./setModules";
-import {
-    setLazyDefinitionSource,
-    setPrintedBackFaceIndex,
-    tryGetDefinition,
-    getDefinition,
-} from "./registry";
 // A hand-written export is a `defineCard` factory (issue #4857); this is the
 // one reader of it, and the only resolution path (issue #4860).
 import { resolveCardExport } from "./defineCard";
