@@ -212,13 +212,16 @@ not invariants.
    any kind, no preset scenario (`seed:scenario` stays a manual command).
 7. **Bot reachability** — Bot must PLAY it (`gre-development.md` § Bot
    reachability)
-8. **Docs follow the change** (`docs/agents/docs-follow-the-change.md`): a
+8. **Lowering** (ADR 0189): a new state field or stack-object key is lowered
+   to the Scenario Spec in the SAME PR (or `inert`, with the reason), never
+   parked behind an issue; PR line `Lowering: …`.
+9. **Docs follow the change** (`docs/agents/docs-follow-the-change.md`): a
    diff moving a default, knob, count, metric or workflow step updates every
    doc naming it in the SAME PR; PR line `Docs: <files>` / `Docs: none
 (<why>)`; numbers only in `docs/research/`, dated by sha.
-9. **Hand off, then wait for the gate** — a SHORT PR, `bun run land:ready
+10. **Hand off, then wait for the gate** — a SHORT PR, `bun run land:ready
 <PR#>`, `bun run gate:wait <PR#>`; a red gate on your head is yours to
-   repair before the batch forms.
+    repair before the batch forms.
 
 ### The pipeline (ADR 0191, in effect since the cut, issue #12433)
 
@@ -517,6 +520,11 @@ optional `CardInstanceState` field owes ONE row in `CARD_FIELD_LIFECYCLE`
 (`gre/state/cardFieldLifecycle.ts`, issue #4453) — `codec` + `reset` scopes —
 and no hand-written compact/expand or reset-ladder branch except a `custom`
 row's declared pair; `check:ts` reds without the row.
+
+**Every new state field or stack-object key is LOWERED in the same PR** (ADR
+0189): its row in `gre/loweringDispositions.ts` is `lowered` or `inert` with a
+reason. A new row parked behind an issue reds `check:lowering-ratchet`; a
+`lowered` one that does not come back reds `loweringRoundTrip.test.ts`.
 
 ### Naming — the mechanic, never the card (issue #1917)
 

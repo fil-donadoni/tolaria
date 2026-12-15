@@ -1324,6 +1324,12 @@ export const CHEAP_GUARDS: readonly {
         lacks: "Guard C's baseline did not change — it cannot have gained a row",
         diffOnly: true,
     },
+    {
+        id: "check:lowering-ratchet",
+        admits: /^convex\/gre\/loweringDispositions\.ts$/,
+        lacks: "the Lowering Disposition tables did not change — no field can have been parked as pending",
+        diffOnly: true,
+    },
     // ADR 0157, issue #6248: the base writes the lockfile header hashes and
     // data/catalogue/* after each merge, so a PR diff that still moves them
     // is red — a path-and-line check over `git diff --name-only` and two

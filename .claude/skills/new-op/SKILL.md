@@ -158,7 +158,9 @@ is more work than the Op". Then:
    (bind/ref/if/forEach), plus **one wire-format assertion** through
    `projectPublicState`. That test is inherited free by every later card that
    reuses the Op — this is the whole "new Op pays the entry fee once" trade.
-8. **Proof-of-failure** — break the executor branch, watch the test go red,
+8. **Lowering** (ADR 0189) — a state field or stack-object key the Op writes
+   is lowered in this PR (`convex/CLAUDE.md` § Lowering requirement).
+9. **Proof-of-failure** — break the executor branch, watch the test go red,
    revert, and say what you broke.
 
 ## Related shapes that use the same checklist

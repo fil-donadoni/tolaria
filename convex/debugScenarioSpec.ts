@@ -384,6 +384,9 @@ export const scenarioCapturedBindingValidator = v.object({
  *    entered, read by its mode-specific statics.
  *  - `pileLabel` — CR 509.1b: the pile a divider put this creature in, which
  *    the attacker's block restriction reads; it ends with the combat.
+ *  - `chosenPlayer` — CR 614.1c: the seat chosen as it entered
+ *    (`chosenPlayerId`, The Rack), which a later control change leaves alone.
+ *    Omitted on a card that chooses an opponent, it is its controller's.
  *  - `capturedBindings` — CR 608.2h / 607.2a: the rows its abilities
  *    captured for a later one (Skyclave Apparition's exiled card), each a
  *    `scenarioCapturedBindingValidator`.
@@ -395,6 +398,7 @@ export const scenarioCardChoicesValidator = v.object({
     chosenSubtypes: v.optional(v.array(v.string())),
     chosenModeId: v.optional(v.string()),
     pileLabel: v.optional(v.string()),
+    chosenPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
     capturedBindings: v.optional(v.array(scenarioCapturedBindingValidator)),
 });
 
@@ -669,6 +673,11 @@ export type ScenarioTurnStructure = Omit<
  *  - `enchantRestriction` — CR 303.4: an enchant clause granted with the Aura
  *    subtype (`grantedEnchantRestriction`, Necromancy's "enchant creature put
  *    onto the battlefield with Necromancy"); `host` is its instance form.
+ *  - `abilityLosses` — CR 613.1f: each "loses all abilities" a resolved effect
+ *    left (`abilityLossHolds`: Oko's Elk), in timestamp order. A `source` is
+ *    the permanent it lasts as long as (CR 611.2b, Tishana's Tidebinder);
+ *    without one it does not end. One a static ability makes is not here: the
+ *    rebuilt source makes it again.
  */
 /** CR 205.4a — the `CardSupertype` union, member for member. */
 const scenarioSupertypeValidator = v.union(
@@ -809,6 +818,11 @@ export const scenarioCardOverlaysValidator = v.object({
                 })
             ),
         })
+    ),
+    abilityLosses: v.optional(
+        v.array(
+            v.object({ source: v.optional(scenarioZoneObjectRefValidator) })
+        )
     ),
 });
 
@@ -3744,6 +3758,7 @@ export type ScenarioCardChoices = Pick<
     CardInstanceState,
     (typeof SCENARIO_CARD_CHOICE_VALUE_KEYS)[number]
 > & {
+    chosenPlayer?: "me" | "opp";
     capturedBindings?: ScenarioCapturedBinding[];
 };
 
@@ -3930,7 +3945,12 @@ export type ScenarioCardOverlays = {
     control?: ScenarioControlLedger;
     sourceTappedPT?: ScenarioSourceTappedPT[];
     enchantRestriction?: ScenarioEnchantRestriction;
+    abilityLosses?: ScenarioAbilityLoss[];
 };
+
+/** CR 613.1f — one "loses all abilities"; `source` is what it lasts as long
+ *  as, absent when it does not end. */
+export type ScenarioAbilityLoss = { source?: ScenarioZoneObjectRef };
 
 /** CR 613.1b / 108.3 — the layer-2 control ledger a resolving ability left,
  *  rows in timestamp order, without their timestamps. */
@@ -5279,6 +5299,7 @@ function normalizeCardChoices(raw: unknown): ScenarioCardChoices | undefined {
     set(out, "chosenSubtypes", pickStringArray(raw.chosenSubtypes));
     set(out, "chosenModeId", pickString(raw.chosenModeId));
     set(out, "pileLabel", pickString(raw.pileLabel));
+    set(out, "chosenPlayer", pickSeat(raw.chosenPlayer));
     if (Array.isArray(raw.capturedBindings)) {
         const bindings = raw.capturedBindings.flatMap((entry) => {
             const binding = normalizeCapturedBinding(entry);
@@ -5387,6 +5408,11 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
         "enchantRestriction",
         normalizeEnchantRestriction(raw.enchantRestriction)
     );
+    set(
+        out,
+        "abilityLosses",
+        normalizeLedgerRows(raw.abilityLosses, normalizeAbilityLoss)
+    );
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -5465,6 +5491,15 @@ function normalizeControlChange(
     }
     if (raw.tapOnLoss === true) out.tapOnLoss = true;
     return out;
+}
+
+/** CR 613.1f — one ability loss. A `source` that does not read drops the row:
+ *  without it the loss would never end. */
+function normalizeAbilityLoss(raw: unknown): ScenarioAbilityLoss | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.source === undefined) return {};
+    const source = normalizeZoneRef(raw.source);
+    return source ? { source } : undefined;
 }
 
 /** CR 611.2b — one source-tapped P/T row: two integers and a source. */
