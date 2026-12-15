@@ -2,7 +2,6 @@
 // oracle text is authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Eidolon of the Great Revel — {R}{R} Enchantment Creature — Spirit 2/2.
 // "Whenever a player casts a spell with mana value 3 or less, this creature
@@ -11,8 +10,9 @@ import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 // CR 601.2i — the ability triggers as the spell becomes cast, for any caster
 // (its controller included). CR 202.3e — the spell's mana value is the one on
 // the stack, X at its announced value, carried on
-// `SpellCastEvent.spellManaValue` by the one emitter; an absent value fails the
-// gate closed, as Chalice of the Void's does (`mrd/colorless.cards.ts`).
+// `SpellCastEvent.spellManaValue` by the one emitter, read by the head's
+// `manaValueAtMost` ceiling; an absent value fails the gate closed, as Chalice
+// of the Void's does (`mrd/colorless.cards.ts`).
 // CR 120.3a — "that player" is the caster, `$event.caster`, the damage making
 // them lose that much life.
 // hand-tail: Whenever a player casts a spell with mana value 3 or less, this creature deals 2 damage to that player. (#10564)
@@ -27,14 +27,16 @@ export const eidolonOfTheGreatRevel = defineCard(() => ({
     subtypes: ["Spirit"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "eidolon-of-the-great-revel-damage",
             oracleText:
                 "Whenever a player casts a spell with mana value 3 or less, this creature deals 2 damage to that player.",
-            scope: "any",
-            condition: (event) =>
-                event.spellManaValue !== undefined && event.spellManaValue <= 3,
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { manaValueAtMost: 3 },
+            },
             effects: [
                 {
                     op: "dealDamage",
@@ -42,6 +44,6 @@ export const eidolonOfTheGreatRevel = defineCard(() => ({
                     to: { player: { ref: "$event.caster" } },
                 },
             ],
-        }),
+        },
     ],
 }));

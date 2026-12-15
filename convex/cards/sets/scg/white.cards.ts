@@ -1,7 +1,7 @@
 // SCG (Scourge) — white cards, split by colour per ADR 0043. The registry's
 // `import * as scg from "./sets/scg/index.cards"` resolves here via scg/index.cards.ts.
 import { defineCard } from "../../types";
-import { cyclingAbility, cycledTrigger } from "../../abilities/cycling";
+import { cyclingAbility } from "../../abilities/cycling";
 
 const DECREE_OF_JUSTICE_ID = "5e8a7e5c-f252-4de8-94d7-e7327210bf26";
 
@@ -45,11 +45,12 @@ export const decreeOfJustice = defineCard(() => ({
         },
     ],
     activatedAbilities: [cyclingAbility({ generic: 2, W: 1 })],
-    triggeredAbilities: [
-        cycledTrigger({
+    triggerDescriptors: [
+        {
             id: "decree-of-justice-cycled",
             oracleText:
                 "When you cycle this card, you may pay {X}. If you do, create X 1/1 white Soldier creature tokens.",
+            head: { kind: "cycled" },
             // CR 107.3f — the nomination and the payment are ONE decision, and
             // nominating 0 IS "if you do not" (creating 0 tokens and declining
             // are the same game state), so there is no separate may-pay gate
@@ -75,6 +76,6 @@ export const decreeOfJustice = defineCard(() => ({
                     count: { ref: "$paid" },
                 },
             ],
-        }),
+        },
     ],
 }));

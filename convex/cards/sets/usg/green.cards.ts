@@ -1,7 +1,6 @@
 // usg — green cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { colorChoiceModes } from "../../abilities/chooseColor";
 
 // Fertile Ground — {1}{G} Enchantment — Aura, enchant land. "Whenever
@@ -14,7 +13,9 @@ import { colorChoiceModes } from "../../abilities/chooseColor";
 // (`$event.controllerId`) — who can differ from the Aura's own controller (no
 // controller filter on the target). That player also makes the colour pick, as
 // the trigger resolves (CR 605.4a): one `optionChoice` mode per colour
-// (`colorChoiceModes`), each an `addMana` of that colour.
+// (`colorChoiceModes`), each an `addMana` of that colour. A choice whose
+// every mode only adds mana is read as a mana ability (CR 605.1b), and its five
+// colours as an any-colour bonus to the predictive models (CR 605.4).
 //
 // Home set = earliest paper printing (ADR 0041) = Urza's Saga; it was first
 // implemented against the INV reprint, which filed it under the
@@ -30,24 +31,13 @@ export const fertileGround = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "fertile-ground-extra-mana",
             oracleText:
                 "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.",
-            scope: "any",
-            forMana: true,
-            manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
-            // CR 605.4 — predictive extra-mana descriptor: the enchanted land
-            // yields one additional mana of any colour (chosen at resolve). The
-            // castability gate models it as fully flexible; the auto-tap solver
-            // treats it as generic (it can't pre-encode the colour choice).
-            manaBonusForPotential: {
-                appliesTo: "host",
-                amount: { kind: "anyColor", count: 1 },
-            },
-            condition: (event, self) =>
-                !!self.attachedTo && event.permanentId === self.attachedTo,
+            // CR 303.4b — the tapped permanent is this Aura's host.
+            head: { kind: "tapped-for-mana", scope: "host" },
             effects: [
                 {
                     op: "optionChoice",
@@ -62,7 +52,7 @@ export const fertileGround = defineCard(() => ({
                     ]),
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -76,9 +66,10 @@ export const fertileGround = defineCard(() => ({
 // The colour is one `optionChoice` mode per colour (`colorChoiceModes`), each
 // an `addMana` whose amount is a `count` of the targeted opponent's Islands read
 // at resolution. "Haven't added mana with this ability this turn" is
-// `maxTriggersPerTurn: 1` (a per-source tally), made exact by the `matches`
-// gate: the ability only triggers while the opponent has an Island, so a
-// zero-Island main phase adds nothing and does not spend the turn's one use.
+// `maxTriggersPerTurn: 1` (a per-source tally), made exact by a narrowing
+// predicate on the `phase` head (ADR 0182 §4): the ability only triggers while
+// an opponent has an Island, so a zero-Island main phase adds nothing and does
+// not spend the turn's one use.
 // The "you may" is not offered: unspent mana has no cost, so adding is never
 // worse than declining, and a decline would spend the use for nothing.
 export const carpetOfFlowers = defineCard(() => ({
@@ -89,23 +80,25 @@ export const carpetOfFlowers = defineCard(() => ({
         "At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is the number of Islands target opponent controls.",
     manaCost: { G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "carpet-of-flowers-main-phase",
             oracleText:
                 "At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is the number of Islands target opponent controls.",
-            event: "PHASE_BEGIN",
+            head: {
+                kind: "phase",
+                phase: "PRECOMBAT_MAIN",
+                phases: ["PRECOMBAT_MAIN", "POSTCOMBAT_MAIN"],
+                scope: "your",
+            },
             targetRequirement: {
                 type: "player",
                 count: 1,
                 controller: "opponent",
             },
             maxTriggersPerTurn: 1,
-            matches: (event, self, state) =>
-                event.type === "PHASE_BEGIN" &&
-                (event.phase === "PRECOMBAT_MAIN" ||
-                    event.phase === "POSTCOMBAT_MAIN") &&
-                event.activePlayerId === self.controllerId &&
+            // compiler-gap: if you haven't added mana with this ability this turn (#12755)
+            narrow: (_event, self, state) =>
                 !!state?.players.some(
                     (p) =>
                         p.id !== self.controllerId &&

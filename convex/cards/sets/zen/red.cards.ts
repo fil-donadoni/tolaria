@@ -5,7 +5,6 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 
 // Burst Lightning — "Kicker {4}. Burst Lightning deals 2 damage to any target.
 // If this spell was kicked, it deals 4 damage instead." (CR 702.33 Kicker,
@@ -56,12 +55,12 @@ export const goblinGuide = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["haste"],
-    triggeredAbilities: [
-        attacksTrigger({
+    triggerDescriptors: [
+        {
             id: "goblin-guide-attack-reveal",
             oracleText:
                 "Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.",
-            scope: "self",
+            head: { kind: "attacks", scope: "self" },
             effects: [
                 {
                     op: "revealTopAndRoute",
@@ -70,6 +69,6 @@ export const goblinGuide = defineCard(() => ({
                     fallback: "stay",
                 },
             ],
-        }),
+        },
     ],
 }));

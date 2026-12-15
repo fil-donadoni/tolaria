@@ -2057,13 +2057,6 @@
     },
     {
         "class": "ability",
-        "cardId": "79955e27-eef7-43bd-9895-e9209ed1537f",
-        "name": "Sulfuric Vortex",
-        "abilityId": "sulfuric-vortex-upkeep-ping",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "f1e0f9ec-2b06-4bda-8b80-a716d82d1f13",
         "name": "Sunken City",
         "abilityId": "sunken-city-upkeep",

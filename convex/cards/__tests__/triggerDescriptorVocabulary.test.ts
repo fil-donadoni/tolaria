@@ -1260,6 +1260,86 @@ describe("Trigger Descriptor vocabulary for batch 14 (issue #12709)", () => {
     });
 });
 
+describe("Trigger Descriptor vocabulary for batch 19 (issue #12714)", () => {
+    it("a spell-cast filter's mana-value ceiling: fires at or under it, never over it or on an unknown value (CR 202.3e)", () => {
+        const def = watcher({
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { manaValueAtMost: 3 },
+            },
+            effects: DRAW,
+        });
+        const state = () => board({ battlefield: [card(WATCHER_ID, SOURCE)] });
+        const cast = (spellManaValue: number | undefined): GameEvent => ({
+            type: "SPELL_CAST",
+            casterId: "p2",
+            spellInstanceId: "p2-spell",
+            spellCardId: BOLT_ID,
+            spellTypes: ["Instant"],
+            spellSubtypes: [],
+            spellColors: ["R"],
+            ...(spellManaValue !== undefined ? { spellManaValue } : {}),
+        });
+        expect(firings(def, state, [cast(1)])).toBe(1);
+        expect(firings(def, state, [cast(3)])).toBe(1);
+        expect(firings(def, state, [cast(4)])).toBe(0);
+        expect(firings(def, state, [cast(undefined)])).toBe(0);
+    });
+
+    it("a tapped-for-mana script choosing one colour of mana to add is a mana ability with an any-colour bonus (CR 605.1b, CR 605.4)", () => {
+        const toTapper = { ref: "$event.controllerId" } as const;
+        const oneOf = (colors: readonly ("W" | "U" | "B" | "R" | "G")[]) => [
+            {
+                op: "optionChoice" as const,
+                player: toTapper,
+                prompt: "Add one mana of which color?",
+                modes: colors.map((color) => ({
+                    id: color,
+                    label: color,
+                    effects: [
+                        {
+                            op: "addMana" as const,
+                            mana: { [color]: 1 },
+                            player: toTapper,
+                        },
+                    ],
+                })),
+            },
+        ];
+        const anyColor = watcher({
+            head: { kind: "tapped-for-mana", scope: "host" },
+            effects: oneOf(["W", "U", "B", "R", "G"]),
+        }).triggeredAbilities![0];
+        expect(anyColor.manaAbility).toBe(true);
+        expect(anyColor.manaBonusForPotential).toEqual({
+            appliesTo: "host",
+            amount: { kind: "anyColor", count: 1 },
+        });
+        // Two colours are not any colour: still a mana ability, but the
+        // predictive models are not told of a bonus they would overstate.
+        const twoColors = watcher({
+            head: { kind: "tapped-for-mana", scope: "host" },
+            effects: oneOf(["R", "G"]),
+        }).triggeredAbilities![0];
+        expect(twoColors.manaAbility).toBe(true);
+        expect(twoColors.manaBonusForPotential).toBeUndefined();
+        // A choice whose modes do something other than add mana uses the stack.
+        const rider = watcher({
+            head: { kind: "tapped-for-mana", scope: "host" },
+            effects: [
+                {
+                    op: "optionChoice",
+                    player: toTapper,
+                    prompt: "Draw?",
+                    modes: [{ id: "draw", label: "Draw", effects: DRAW }],
+                },
+            ],
+        }).triggeredAbilities![0];
+        expect(rider.manaAbility).toBeUndefined();
+    });
+});
+
 describe("Trigger Descriptor vocabulary for batch 20 (issue #12824)", () => {
     const THREE_MODES = ["a", "b", "c"].map((id) => ({
         id,

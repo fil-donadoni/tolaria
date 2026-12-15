@@ -3,7 +3,7 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004); canonical
 // name/cost/types/P-T are from Scryfall (id = ORI paper printing).
 
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 
 // Hangarback Walker — {X}{X} Artifact Creature — Construct 0/0 (issue #10584).
 //
@@ -30,15 +30,12 @@ export const hangarbackWalker = defineCard(() => ({
     power: 0,
     toughness: 0,
     entersWith: { counters: [{ type: "+1/+1", count: "X" }] },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "hangarback-walker-dies-thopters",
             oracleText:
                 "When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying for each +1/+1 counter on this creature.",
-            event: "CREATURE_DIED",
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                event.type === "CREATURE_DIED" &&
-                event.creatureInstanceId === self.id,
+            head: { kind: "died", scope: "self" },
             effects: [
                 {
                     op: "createToken",

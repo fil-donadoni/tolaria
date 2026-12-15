@@ -5,7 +5,6 @@
 // (`convex/gre/phyrexian.ts`, `announceCast.phyrexianLifePips`); the effects
 // below are independent of which cost was paid.
 import type { SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { defineCard, PERMANENT_TYPES } from "../../types";
 
 // Gitaxian Probe — "Look at target player's hand. Draw a card." Mana cost is a
@@ -110,12 +109,12 @@ export const deceiverExarch = defineCard(() => ({
     power: 1,
     toughness: 4,
     staticAbilities: ["flash"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "deceiver-exarch-etb",
             oracleText:
                 "When this creature enters, choose one —\n• Untap target permanent you control.\n• Tap target permanent an opponent controls.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3c — exactly one mode is announced as the trigger is put
             // on the stack; a mode whose `targetRequirement` has no legal
             // candidate can't be chosen, and with an empty board on both sides
@@ -158,6 +157,7 @@ export const deceiverExarch = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+            effects: [],
+        },
     ],
 }));

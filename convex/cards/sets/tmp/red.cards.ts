@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
-import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
 import type { SpellContext } from "../../types";
 
 // Mogg Fanatic — "Sacrifice this creature: It deals 1 damage to any target."
@@ -41,21 +40,16 @@ export const moggFanatic = defineCard(() => ({
 
 // Jackal Pup — a 2/1 for {R} with a self-damage drawback (modern oracle,
 // Scryfall): "Whenever this creature is dealt damage, it deals that much
-// damage to you." A `damageTakenTrigger` gating on the receiver being this
-// permanent (CR 109.2, `controllerRelation: "self"`) — the same DAMAGE_DEALT
+// damage to you." A `damage-taken` head on this permanent itself
+// (`scope: "self"`) — the same DAMAGE_DEALT
 // event (CR 120.3) other damage triggers listen to, filtered on the target
 // side. It fires for combat AND non-combat damage (no `isCombat` gate) and
-// still fires when the damage was lethal (the factory synthesises last-known
-// information for a Jackal Pup already moved to the graveyard in the same
-// trigger batch, CR 603.10) — so a bolt that kills it still pings you.
+// still fires when the damage was lethal (the head's factory synthesises
+// last-known information for a Jackal Pup already moved to the graveyard in
+// the same trigger batch, CR 603.10) — so a bolt that kills it still pings you.
 //
-// NOT DSL-migratable (ADR 0045): the redirected amount is the firing event's
-// damage amount (`damage.amount`), a runtime value with no EffectValue
-// construct — the EVENT_FIELD_REGISTRY (ADR 0049) censuses only object/player
-// families, not a numeric `$event.amount`, and `damageTakenTrigger` has no
-// `effects[]` passthrough. Same imperative-resolve shape as El-Hajjâj
-// (arn/black.cards.ts) and Living Artifact (lea/green.cards.ts). Planned-migratable
-// pending a triggering-event value ref. The redirect deals damage to the
+// "That much damage" is the firing event's amount, `$event.amount` (CR 120.3),
+// the script its compiled twin emits. The redirect deals damage to the
 // controller as a player (CR 119.3) — it targets a player, not Jackal Pup, so
 // it never re-triggers itself (no loop).
 export const jackalPup = defineCard(() => ({
@@ -69,30 +63,20 @@ export const jackalPup = defineCard(() => ({
     subtypes: ["Jackal"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
-        damageTakenTrigger({
+    triggerDescriptors: [
+        {
             id: "jackal-pup-redirect",
             oracleText:
                 "Whenever this creature is dealt damage, it deals that much damage to you.",
-            target: {
-                kind: "permanent",
-                filter: { controllerRelation: "self" },
-            },
-            // AI shadow (issue #4142, never executed): the damage taken comes
-            // back at the controller. The event's amount has no value ref, so
-            // the sketch prices one point per trigger — the drawback's sign and
-            // order of magnitude, not its exact size.
-            aiEffects: [
-                { op: "dealDamage", amount: 1, to: { player: "controller" } },
+            head: { kind: "damage-taken", scope: "self" },
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: { ref: "$event.amount" },
+                    to: { player: "controller" },
+                },
             ],
-            resolve: (ctx, _event, damage) => {
-                if (damage.amount <= 0) return;
-                ctx.dealDamage(
-                    { type: "player", id: ctx.controller },
-                    damage.amount
-                );
-            },
-        }),
+        },
     ],
 }));
 
