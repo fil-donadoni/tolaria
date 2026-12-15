@@ -217,7 +217,8 @@ describe("attacker-blocked-only-by condition, again as it resolves (CR 603.4)", 
             play(TWO_WALLS, (state) =>
                 regeneratePermanent(
                     state,
-                    state.players[1].battlefield.find((c) => c.id === "a")!
+                    state.players[1].battlefield.find((c) => c.id === "a")!,
+                    false
                 )
             )
         ).toEqual({ fired: 1, gained: 0 });
@@ -231,6 +232,25 @@ describe("attacker-blocked-only-by condition, again as it resolves (CR 603.4)", 
                 )!.subtypes = ["Bear"];
             })
         ).toEqual({ fired: 1, gained: 0 });
+    });
+
+    it("leaves out a blocker that is no longer a creature (CR 506.4)", () => {
+        const threeWalls: Block = {
+            blockers: { ...TWO_WALLS.blockers, third: [WALL_ID, ["a"]] },
+        };
+        const stopBeingCreature = (id: string) => (state: GameState) => {
+            const card = state.players[0].battlefield.find((c) => c.id === id)!;
+            card.types = ["Artifact"];
+            card.subtypes = [];
+        };
+        expect(play(threeWalls, stopBeingCreature("third"))).toEqual({
+            fired: 1,
+            gained: 1,
+        });
+        expect(play(TWO_WALLS, stopBeingCreature("wall"))).toEqual({
+            fired: 1,
+            gained: 0,
+        });
     });
 });
 
