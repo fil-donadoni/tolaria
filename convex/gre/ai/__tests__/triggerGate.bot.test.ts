@@ -46,6 +46,7 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
+import { isEtbAbility } from "../triggerHead";
 
 /** Solitude (mh2/white) — the reference Evoke Incarnation. */
 const SOLITUDE_ID = "47a6234f-309f-4e03-9263-66da48b57153";
@@ -193,7 +194,7 @@ describe("triggered-ability gates in the value model (CR 603.4, issue #1936)", (
         // it resolves into. The gate still decides the LATENT reading only
         // where it is undecided (a card in hand), which the block above pins.
         it("is an ETB Ability: the realized reading charges neither an evoked nor a hard-cast permanent", () => {
-            expect(evokeTrigger("Solitude").etbAbility).toBe(true);
+            expect(isEtbAbility(evokeTrigger("Solitude"))).toBe(true);
             const def = getDefinition(SOLITUDE_ID);
             expect(
                 dslRealizedAbilityScriptValue(

@@ -63,9 +63,6 @@ export function entersOrAttacksTrigger(
         id: args.id,
         oracleText: args.oracleText,
         event: ["PERMANENT_ENTERED", "ATTACKERS_DECLARED"],
-        // Issue #4758 — the line is not an ETB-only ability: its attacks half
-        // fires with the source long on the battlefield.
-        etbAbility: false,
         ...(args.modes !== undefined
             ? { modes: args.modes }
             : { effects: args.effects }),

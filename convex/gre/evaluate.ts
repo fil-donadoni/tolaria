@@ -211,6 +211,7 @@ import {
     makeLatentBoardLens,
     type SweepZoneChange,
 } from "./ai/latentBoard";
+import { isEtbAbility } from "./ai/triggerHead";
 
 /** A won position. Large enough to dominate every reachable material margin so
  *  the bot always prefers lethal, and finite so two winning lines stay
@@ -884,7 +885,7 @@ function etbAbilitiesInFlight(
         if (!item.triggeredAbilityId) continue;
         if (item.castById !== player.id) continue;
         const ability = findTriggeredAbility(item, item.triggeredAbilityId);
-        if (ability?.etbAbility !== true) continue;
+        if (!ability || !isEtbAbility(ability)) continue;
         const targeted =
             ability.targetRequirement !== undefined ||
             (ability.modes ?? []).some((m) => m.targetRequirement);

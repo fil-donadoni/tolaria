@@ -54,7 +54,7 @@ function rawSelfEntry(peek: boolean): TriggeredAbility {
     return {
         ...BODY,
         event: "PERMANENT_ENTERED",
-        etbAbility: true,
+        factoryHead: { scope: "self" },
         matches: (event: GameEvent, self: PermanentView) =>
             event.type === "PERMANENT_ENTERED" &&
             event.instanceId === self.id &&
@@ -100,7 +100,6 @@ function rawEntersOrCombatDamage(): TriggeredAbility {
     return {
         ...BODY,
         event: ["PERMANENT_ENTERED", "DAMAGE_DEALT"],
-        etbAbility: false,
         matches: (event: GameEvent, self: PermanentView) => {
             if (event.type === "PERMANENT_ENTERED")
                 return event.instanceId === self.id;
@@ -116,7 +115,6 @@ function rawEntersOrMonstrous(): TriggeredAbility {
     return {
         ...BODY,
         event: ["PERMANENT_ENTERED", "PERMANENT_BECAME_MONSTROUS"],
-        etbAbility: false,
         matches: (event: GameEvent, self: PermanentView) =>
             (event.type === "PERMANENT_ENTERED" ||
                 event.type === "PERMANENT_BECAME_MONSTROUS") &&
@@ -205,7 +203,7 @@ describe("the vocabulary says what the refused enters and discard closures filte
                 event.controllerId === self.controllerId &&
                 event.types.includes("Land") &&
                 event.instanceId !== self.id,
-            { etbAbility: false }
+            {}
         );
         expect(provenHead(old)).toEqual({
             kind: "entered",
@@ -223,7 +221,7 @@ describe("the vocabulary says what the refused enters and discard closures filte
                 event.instanceId === self.id &&
                 event.enteredFromGraveyard === true &&
                 self.ownerId === self.controllerId,
-            { etbAbility: true }
+            { factoryHead: { scope: "self" } }
         );
         expect(provenHead(old)).toEqual({
             kind: "entered",
@@ -239,7 +237,7 @@ describe("the vocabulary says what the refused enters and discard closures filte
                 event.type === "PERMANENT_ENTERED" &&
                 event.instanceId === self.id &&
                 event.enteredFromGraveyard === true,
-            { etbAbility: true }
+            { factoryHead: { scope: "self" } }
         );
         expect(provenHead(old)).not.toEqual({
             kind: "entered",
@@ -257,7 +255,7 @@ describe("the vocabulary says what the refused enters and discard closures filte
                 event.types.includes("Creature") &&
                 event.power === 1 &&
                 event.toughness === 1,
-            { etbAbility: false, zone: "graveyard" }
+            { zone: "graveyard" }
         );
         expect(provenHead(old)).toEqual({
             kind: "entered",

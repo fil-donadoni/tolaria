@@ -83,9 +83,7 @@ describe("draw head, Nth draw each turn — golden (CR 603.2 + CR 121.2)", () =>
     });
 
     it("the head rule reads the span as the ordinal head, with no turn-based exception", () => {
-        expect(
-            head(HEAD_SPAN)
-        ).toEqual(SECOND_DRAW_HEAD);
+        expect(head(HEAD_SPAN)).toEqual(SECOND_DRAW_HEAD);
     });
 });
 

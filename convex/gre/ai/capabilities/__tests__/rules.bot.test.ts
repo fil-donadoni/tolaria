@@ -507,7 +507,7 @@ describe("what a rule cannot read is named, never guessed", () => {
         ]);
     });
 
-    it("an enters trigger with no head is still read when it is flagged as the card's own (`etbAbility`)", () => {
+    it("an enters trigger with no head is still read when its entry factory was given the card's own scope (`factoryHead`)", () => {
         const wisp = card("Flickerwisp");
         const headless: ExpandedCardDefinition = {
             ...wisp,
@@ -520,14 +520,14 @@ describe("what a rule cannot read is named, never guessed", () => {
         expect(
             derived.unread.filter((u) => u.capability === "value-on-etb")
         ).toEqual([]);
-        const unflagged: ExpandedCardDefinition = {
+        const unscoped: ExpandedCardDefinition = {
             ...headless,
             triggeredAbilities: (headless.triggeredAbilities ?? []).map(
-                ({ etbAbility: _etb, ...ability }) => ability
+                ({ factoryHead: _given, ...ability }) => ability
             ),
         };
         expect(
-            capabilitiesOf(unflagged).unread.filter(
+            capabilitiesOf(unscoped).unread.filter(
                 (u) => u.capability === "value-on-etb"
             )
         ).toEqual([

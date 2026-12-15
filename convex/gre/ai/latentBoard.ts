@@ -87,6 +87,7 @@ import type {
     SweepOutcome,
 } from "./grounding";
 import { isEachPlayerRef } from "./grounding";
+import { phaseHeadOf } from "./triggerHead";
 
 // The Representative Victim lives in its own leaf module (issue #4903), so
 // the context-free ETB valuation can price a TYPED one without importing the
@@ -746,7 +747,7 @@ export function stepTargetHolds(
 }
 
 /** The player-target requirements a definition's standing each-step
- *  triggers announce (`phaseScope: "each"`, CR 603.3d) — memoised per
+ *  triggers announce (an `"each"`-scope phase head, CR 603.3d) — memoised per
  *  definition, since the search asks `armedStepTargetGates` of every
  *  permanent on every rollout ply that draws at random. */
 function eachStepPlayerTargets(
@@ -755,7 +756,8 @@ function eachStepPlayerTargets(
     let known = EACH_STEP_PLAYER_TARGETS.get(def);
     if (!known) {
         known = (def.triggeredAbilities ?? []).flatMap((t) =>
-            t.phaseScope === "each" && t.targetRequirement?.type === "player"
+            phaseHeadOf(t)?.scope === "each" &&
+            t.targetRequirement?.type === "player"
                 ? [t.targetRequirement]
                 : []
         );

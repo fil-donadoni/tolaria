@@ -30,6 +30,7 @@ import type {
     GameState,
 } from "../state";
 import type { Phase } from "../types";
+import { phaseHeadOf } from "./triggerHead";
 
 /** The timings that fire at the next occurrence of a step, unconditionally,
  *  and that this read can place against a combat. */
@@ -213,10 +214,11 @@ const SELF_DEPARTURE_MEMO = new WeakMap<TriggeredAbility, boolean>();
 function isSelfEndStepDeparture(ability: TriggeredAbility): boolean {
     const memo = SELF_DEPARTURE_MEMO.get(ability);
     if (memo !== undefined) return memo;
+    const phaseHead = phaseHeadOf(ability);
     const departs =
         ability.event === "PHASE_BEGIN" &&
-        ability.phaseStep === "END_STEP" &&
-        (ability.phaseScope === "each" || ability.phaseScope === "your") &&
+        phaseHead?.step === "END_STEP" &&
+        (phaseHead.scope === "each" || phaseHead.scope === "your") &&
         !ability.gate &&
         !ability.interveningIf &&
         !ability.sourceTapCondition &&
@@ -302,7 +304,7 @@ export function scheduledEndStepDeparture(
         const ability = abilityList[i];
         if (!isSelfEndStepDeparture(ability)) continue;
         const ownStep =
-            ability.phaseScope === "each" ||
+            phaseHeadOf(ability)?.scope === "each" ||
             body.controllerId === state.activePlayerId;
         if (ownStep && !atOrPastEnd) return "this-turn";
         departure = "later";

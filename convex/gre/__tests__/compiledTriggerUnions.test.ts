@@ -30,6 +30,7 @@ import { collectTriggers } from "../triggers";
 import { cycledTrigger } from "../../cards/abilities/cycling";
 import { discardTrigger } from "../../cards/abilities/triggers/discardTrigger";
 import { unionTrigger } from "../../cards/abilities/triggers/unionTrigger";
+import { phaseHeadOf } from "../ai/triggerHead";
 
 function compiled(
     name: string,
@@ -268,8 +269,7 @@ describe("compiled unions of two full trigger conditions (CR 603.1b + CR 603.2)"
                 "PERMANENT_ENTERED",
                 "PHASE_BEGIN",
             ]);
-            expect(line[0]!.phaseScope).toBeUndefined();
-            expect(line[0]!.phaseStep).toBeUndefined();
+            expect(phaseHeadOf(line[0]!)).toBeUndefined();
         });
     });
 

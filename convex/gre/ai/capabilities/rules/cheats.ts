@@ -55,6 +55,7 @@ import {
     removedAgain,
 } from "./reads";
 import { scriptedSitesOf, triggersOn, type ScriptedSite } from "./sites";
+import { isEtbAbility } from "../../triggerHead";
 
 /** One cheat a script performs: where the card comes from and what happens
  *  to it after. */
@@ -157,7 +158,7 @@ const ARRIVAL_KINDS: ReadonlySet<string> = new Set([
 
 function onOwnArrival(ability: TriggeredAbility): boolean {
     const head = ability.head;
-    if (!head) return ability.etbAbility === true;
+    if (!head) return isEtbAbility(ability);
     if (head.kind === "entered") return head.scope === "self" || !!head.orSelf;
     return ARRIVAL_KINDS.has(head.kind);
 }
@@ -168,7 +169,7 @@ function etbProvides(def: ExpandedCardDefinition): ProvidesReading {
         def,
         "PERMANENT_ENTERED",
         "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
-        (ability) => ability.etbAbility === true
+        isEtbAbility
     );
     return {
         fires: (def.triggeredAbilities ?? []).some(onOwnArrival),

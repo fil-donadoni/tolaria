@@ -54,6 +54,7 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
+import { isEtbAbility } from "../triggerHead";
 
 type SpecCard = ScenarioSpec["cards"][number];
 
@@ -376,7 +377,7 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
 
     it("a 'whenever another creature you control enters' ability stays realized", () => {
         const guide = getDefinition(getCardByName("Guide of Souls").id);
-        expect(guide.triggeredAbilities?.[0].etbAbility).toBe(false);
+        expect(isEtbAbility(guide.triggeredAbilities![0])).toBe(false);
         expect(dslRealizedAbilityScriptValue(guide)).toBeGreaterThan(0);
     });
 
@@ -387,7 +388,7 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
         const dash = ragavan.triggeredAbilities?.find(
             (t) => t.id === "dash-haste-and-return"
         );
-        expect(dash?.etbAbility).toBe(false);
+        expect(dash && isEtbAbility(dash)).toBe(false);
     });
 
     it("a creature whose own ETB sacrifices it keeps no latent body; one that can pay to keep it does", () => {
