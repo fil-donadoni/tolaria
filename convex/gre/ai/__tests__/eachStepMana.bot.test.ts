@@ -15,7 +15,7 @@
 // `cardValue` with the hand term's lens) over real registry definitions.
 import { describe, expect, it } from "vitest";
 import { catalogueDefinitions } from "../../../cards";
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 import type { CardInstanceState, GameState } from "../../state";
 import {
     makeInstance,
@@ -41,7 +41,7 @@ const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
 const grizzlyBears = () =>
     getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
-function byName(name: string): CardDefinition {
+function byName(name: string): ExpandedCardDefinition {
     for (const def of catalogueDefinitions()) {
         if (def.name === name) return def;
     }

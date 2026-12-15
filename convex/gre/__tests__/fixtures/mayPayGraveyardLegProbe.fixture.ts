@@ -6,7 +6,7 @@
 // compiled card with no hand-written definition, so the GRE, wire, frontend
 // and bot layers all drive THIS definition and cannot drift.
 
-import type { CardDefinition, CostLegs } from "../../../cards/types";
+import type { ExpandedCardDefinition, CostLegs } from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import type { CardInstanceState, GameState, StackItem } from "../../state";
@@ -34,7 +34,7 @@ export const RETURN_A_BASIC_LAND_CARD: CostLegs = {
     },
 };
 
-export const graveyardLegProbe: CardDefinition = {
+export const graveyardLegProbe: ExpandedCardDefinition = {
     id: GRAVEYARD_LEG_PROBE_ID,
     rarity: "common",
     name: "Graveyard-Leg Probe",

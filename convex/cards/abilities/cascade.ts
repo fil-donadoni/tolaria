@@ -21,7 +21,7 @@
 // `resolve()`); the rules derivation for the walk, the free cast and the
 // random-order bottom lives on that Op's `EFFECT_OP_REGISTRY` row.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 const CASCADE_KEYWORD = "cascade";
@@ -77,7 +77,9 @@ function countCascade(
 /** ADR 0054 keyword expansion — injects one CR 702.85a cast trigger per
  *  declared instance of `cascade`. A no-op for every other card, so it composes
  *  freely in `expandDefinition`'s chain (order irrelevant). */
-export function expandCascade(def: CardDefinition): CardDefinition {
+export function expandCascade(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = countCascade(def.staticAbilities);
     if (instances === 0) return def;
     // Idempotence guard: never inject twice (the seam memoizes per base

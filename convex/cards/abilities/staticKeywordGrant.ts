@@ -8,7 +8,7 @@
 // has no such twin and stays quarantined by the census (`isDefinitionLevelKeyword`).
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     StaticKeywordGrant,
     TriggeredAbility,
 } from "../types";
@@ -16,7 +16,7 @@ import type {
 function isUnconditionalGrantOf(
     keyword: string
 ): (
-    effect: NonNullable<CardDefinition["staticEffects"]>[number]
+    effect: NonNullable<ExpandedCardDefinition["staticEffects"]>[number]
 ) => effect is StaticKeywordGrant {
     return (effect): effect is StaticKeywordGrant =>
         effect.kind === "keyword-grant" &&
@@ -29,10 +29,10 @@ function isUnconditionalGrantOf(
  *  idempotent. `template.id` must differ from the printed trigger's: the two live
  *  in different lists and a permanent can carry both. */
 export function expandStaticKeywordGrants(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     keyword: string,
     template: () => TriggeredAbility
-): CardDefinition {
+): ExpandedCardDefinition {
     const grants = (def.staticEffects ?? []).filter(
         isUnconditionalGrantOf(keyword)
     );

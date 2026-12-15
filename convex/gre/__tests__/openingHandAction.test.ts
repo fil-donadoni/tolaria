@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, withTemporaryDefinition } from "../../cards";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, ExpandedCardDefinition } from "../../cards/types";
 import { makeMulliganState, recordDeclaration } from "../mulligan";
 import { resolveTopOfStack } from "../state";
 import { devourerOfDestiny } from "../../cards/sets/mh3/colorless.cards";
@@ -27,7 +27,7 @@ import {
 const bears = getCardByName("Grizzly Bears");
 
 /** A permanent that may begin the game on the battlefield (CR 103.6a). */
-const LEYLINE: CardDefinition = {
+const LEYLINE: ExpandedCardDefinition = {
     id: "test-8833-leyline",
     name: "Test Opening-Hand Enchantment",
     rarity: "rare",
@@ -40,7 +40,7 @@ const LEYLINE: CardDefinition = {
 
 /** A card that may be revealed from the opening hand (CR 103.6b): "At the
  *  beginning of your first upkeep, you gain 3 life." */
-const REVEALER: CardDefinition = {
+const REVEALER: ExpandedCardDefinition = {
     id: "test-8598-revealer",
     name: "Test Opening-Hand Revealer",
     rarity: "rare",
@@ -59,7 +59,7 @@ const REVEALER: CardDefinition = {
 
 /** The same, with a self-ETB trigger (CR 603.6a): "When this enters, you gain
  *  3 life." */
-const LEYLINE_WITH_ETB: CardDefinition = {
+const LEYLINE_WITH_ETB: ExpandedCardDefinition = {
     ...LEYLINE,
     id: "test-8833-leyline-etb",
     name: "Test Opening-Hand Enchantment With ETB",

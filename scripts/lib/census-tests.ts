@@ -399,6 +399,11 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/cards/__tests__/librarySearchRaiseSites.test.ts",
         admits: /^convex\//,
     },
+    // convex/cards/ — no card file imports a trigger factory (ADR 0182 §8)
+    {
+        test: "convex/cards/__tests__/cardFilesImportNoTriggerFactory.test.ts",
+        admits: /^convex\/cards\//,
+    },
     // convex/cards/sets/ — no eager card definition
     {
         test: "convex/cards/__tests__/noEagerDefinition.test.ts",

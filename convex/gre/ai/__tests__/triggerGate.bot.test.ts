@@ -33,7 +33,7 @@ import { dashTrigger } from "../../../cards/abilities/dash";
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import { diedTrigger } from "../../../cards/abilities/triggers/diedTrigger";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     PermanentView,
     TriggeredAbility,
@@ -55,7 +55,7 @@ const RAGAVAN_ID = "a9738cda-adb1-47fb-9f4c-ecd930228c4d";
 
 /** The MH2 Incarnations and the ECL evoke trio all share `evokeTrigger`, so
  *  the fix is template-wide, not card-wide. */
-function evokeCards(): CardDefinition[] {
+function evokeCards(): ExpandedCardDefinition[] {
     return getAllCards().filter((def) =>
         (def.triggeredAbilities ?? []).some((t) => t.id === "evoke-sacrifice")
     );
@@ -88,14 +88,14 @@ function onSelfOf(ability: TriggeredAbility): (self: PermanentView) => boolean {
 
 describe("triggered-ability gates in the value model (CR 603.4, issue #1936)", () => {
     describe("gate shapes", () => {
-        function defWith(ability: TriggeredAbility): CardDefinition {
+        function defWith(ability: TriggeredAbility): ExpandedCardDefinition {
             return {
                 id: "test-gate-card",
                 name: "Test Gate Card",
                 manaCost: { generic: 2 },
                 types: ["Creature"],
                 triggeredAbilities: [ability],
-            } as CardDefinition;
+            } as ExpandedCardDefinition;
         }
 
         const ungated = defWith(

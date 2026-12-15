@@ -2,7 +2,7 @@
 import { defineCard } from "../../types";
 import { evokeTriggerDescriptor } from "../../abilities/evoke";
 import { affinityForArtifacts } from "../../abilities/affinity";
-import { wardAbility } from "../../abilities/ward";
+import { wardTriggerDescriptor } from "../../abilities/ward";
 
 // Subtlety — {2}{U}{U} Creature — Elemental Incarnation, 3/3 (MH2, issue #1205).
 // "Flash. Flying. When this creature enters, choose up to one target creature
@@ -313,8 +313,8 @@ export const tideShaper = defineCard(() => ({
 //    `attacksTrigger` off the one declare-attackers batch (CR 508.1m).
 //  - "Other Merfolk you control have ward {1}." — a GRANTED ward (CR 702.21a),
 //    the Lavaspur Boots pair: a `keyword-grant` for the board-visible keyword
-//    string plus a `triggered-grant` pushing the enforcing `wardAbility`
-//    trigger. The template is kept off `triggeredAbilities`, so Svyelun
+//    string plus a `triggered-grant` pushing the enforcing ward trigger
+//    (`wardTriggerDescriptor`). The template is kept off `triggerDescriptors`, so Svyelun
 //    itself has no ward ("other", the source excluded from `applies`).
 // hand-tail: Other Merfolk you control have ward {1}. (#10512)
 export const svyelunOfSeaAndSky = defineCard(() => ({
@@ -359,8 +359,8 @@ export const svyelunOfSeaAndSky = defineCard(() => ({
             abilityId: "svyelun-of-sea-and-sky-ward",
         },
     ],
-    triggeredGrantTemplates: [
-        wardAbility({
+    triggerGrantDescriptors: [
+        wardTriggerDescriptor({
             id: "svyelun-of-sea-and-sky-ward",
             cost: { generic: 1 },
             costLabel: "{1}",

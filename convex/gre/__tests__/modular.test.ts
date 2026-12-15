@@ -31,7 +31,7 @@ import {
 } from "../../cards/abilities/modular";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { zabazTheGlimmerwasp } from "../../cards/sets/mh2/colorless.cards";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, ExpandedCardDefinition } from "../../cards/types";
 import { finalizeTargetSelection } from "../../game";
 import { validateAbilityEffectScript } from "../effects/validate";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
@@ -53,7 +53,7 @@ const grizzlyBears = () =>
 const humility = () => getDefinition("a2fb7128-806b-4148-80fe-eb967f248021");
 
 /** A 0/0 artifact creature with modular 2 — the Arcbound body. */
-const MODULAR: CardDefinition = {
+const MODULAR: ExpandedCardDefinition = {
     id: "test-only-modular",
     rarity: "common",
     name: "Test Modular",
@@ -75,7 +75,7 @@ const DOUBLE_MODULAR: CardDefinition = {
 };
 
 /** A NONCREATURE artifact with modular: the rule says "this permanent". */
-const MODULAR_ARTIFACT: CardDefinition = {
+const MODULAR_ARTIFACT: ExpandedCardDefinition = {
     id: "test-only-modular-artifact",
     rarity: "common",
     name: "Test Modular Artifact",
@@ -86,7 +86,7 @@ const MODULAR_ARTIFACT: CardDefinition = {
 };
 
 /** A 1/1 artifact creature with no ability — the counters' destination. */
-const RECIPIENT: CardDefinition = {
+const RECIPIENT: ExpandedCardDefinition = {
     id: "test-only-modular-recipient",
     rarity: "common",
     name: "Test Artifact Creature",

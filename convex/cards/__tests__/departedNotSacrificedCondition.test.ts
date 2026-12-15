@@ -24,7 +24,11 @@ import {
     getDefinition,
     withTemporaryDefinition,
 } from "../index";
-import type { CardDefinition, GameEvent, PermanentView } from "../types";
+import type {
+    ExpandedCardDefinition,
+    GameEvent,
+    PermanentView,
+} from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 
 const MOX_ID = getCardByName("Mox Pearl")!.id;
@@ -32,7 +36,7 @@ const WATCHER_ID = "test-12737-not-sacrificed-watcher";
 const ABILITY_ID = "test-12737-not-sacrificed";
 
 /** An artifact carrying ONE gated departure descriptor: gain 1 life. */
-function watcher(): CardDefinition {
+function watcher(): ExpandedCardDefinition {
     return expandCompiledTriggers({
         ...getDefinition(MOX_ID),
         id: WATCHER_ID,

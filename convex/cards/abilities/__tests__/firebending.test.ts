@@ -25,6 +25,7 @@ import {
 } from "../..";
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     GameEvent,
     TokenSpec,
     ManaCost,
@@ -78,7 +79,7 @@ function registerFirebender(id: string, staticAbilities: string[]): string {
 }
 
 /** Bare expansion (no registry round-trip) for shape assertions. */
-function expandedWith(staticAbilities: string[]): CardDefinition {
+function expandedWith(staticAbilities: string[]): ExpandedCardDefinition {
     return expandFirebending({
         id: `synthetic-${staticAbilities.join("+")}`,
         name: "Synthetic",
@@ -89,7 +90,7 @@ function expandedWith(staticAbilities: string[]): CardDefinition {
         power: 1,
         toughness: 1,
         staticAbilities,
-    } as CardDefinition);
+    } as ExpandedCardDefinition);
 }
 
 /** p1 attacks with the firebender in the declare-attackers step. `extraP1`

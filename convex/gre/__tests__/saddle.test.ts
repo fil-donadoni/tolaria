@@ -30,7 +30,7 @@ import {
     validateEffectScript,
 } from "../effects/validate";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectObjectMatchesFilterPredicate,
     EffectOp,
 } from "../../cards/types";
@@ -402,7 +402,7 @@ describe("objectMatchesFilter on $source — last known information is OPT-IN (C
     /** Caustic Bronco with its saddled check stripped of `lastKnown`: the
      *  default form, which other cards use as a "the source is still here"
      *  gate ("if you do" after a self-sacrifice). */
-    function withoutLastKnown(): CardDefinition {
+    function withoutLastKnown(): ExpandedCardDefinition {
         // The expanded definition: its trigger is a Trigger Descriptor until
         // the registry seam rebuilds it (ADR 0182).
         const def = getDefinition(causticBronco().id);

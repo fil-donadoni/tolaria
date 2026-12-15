@@ -11,7 +11,7 @@ import { backFaceAsTokenSpec } from "../../cards/backFaceSpec";
 import { expandCompiledTriggers } from "../../cards/compiledTriggers";
 import { backFaceTriggerTokenId } from "../../cards/definitionIndex";
 import { tokenDefinitionId } from "../../cards/registry";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { compileCard } from "../compile";
 import { matchSelfHead } from "../grammar/shared/triggerHead";
 import type { OracleCard } from "../types";
@@ -71,11 +71,11 @@ describe("'transforms into {self}' head (CR 701.27e)", () => {
 });
 
 describe("compiled transform back face (CR 712.8e)", () => {
-    const definition = (text: string): CardDefinition => {
+    const definition = (text: string): ExpandedCardDefinition => {
         const outcome = compileCard(transformCard(text));
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
-        return { ...outcome.definition, id: "probe" } as CardDefinition;
+        return { ...outcome.definition, id: "probe" } as ExpandedCardDefinition;
     };
     const LINE = `When this creature transforms into Probe Back, ${PICK_BODY}`;
 

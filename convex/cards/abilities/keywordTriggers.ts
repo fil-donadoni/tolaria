@@ -40,7 +40,7 @@
 //   * Evolve (CR 702.100a) — `evolve.ts`, one trigger per instance.
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectObjectSelector,
     EffectOp,
     TriggeredAbility,
@@ -179,7 +179,9 @@ function keywordInstances(
  *  additionally guarded against double-injection by the trigger-id presence
  *  check. A card may carry several of the keywords; every matching trigger is
  *  injected. A static grant of exalted or prowess expands as well. */
-export function expandKeywordTriggers(def: CardDefinition): CardDefinition {
+export function expandKeywordTriggers(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     return expandStaticKeywordGrants(
         expandStaticKeywordGrants(
             expandPrintedKeywordTriggers(def),
@@ -191,7 +193,9 @@ export function expandKeywordTriggers(def: CardDefinition): CardDefinition {
     );
 }
 
-function expandPrintedKeywordTriggers(def: CardDefinition): CardDefinition {
+function expandPrintedKeywordTriggers(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const hasExalted = hasKeyword(def.staticAbilities, EXALTED_KEYWORD);
     const hasProwess = hasKeyword(def.staticAbilities, PROWESS_KEYWORD);
     const hasBattleCry = hasKeyword(def.staticAbilities, BATTLE_CRY_KEYWORD);

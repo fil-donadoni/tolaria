@@ -40,7 +40,7 @@
 
 import type {
     ActivatedAbility,
-    CardDefinition,
+    ExpandedCardDefinition,
     ClassLevelBarDefinition,
     EffectOp,
     GateableStaticEffect,
@@ -260,7 +260,9 @@ function gateActivatedAbility(
  *  `getDefinition` expanders. Pure: never mutates `def`. Re-expansion is
  *  idempotent (guarded on the synthesized ability ids), which matters because
  *  token copies re-enter the same seam. */
-export function expandClassLevelBars(def: CardDefinition): CardDefinition {
+export function expandClassLevelBars(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const bars = def.classLevelBars;
     if (!bars || bars.length === 0) return def;
     assertWellFormedBars(bars);
@@ -313,7 +315,7 @@ export function expandClassLevelBars(def: CardDefinition): CardDefinition {
 /** CR 716.2a — the sections `permanent` has the abilities of at its current
  *  level. The expanded definition keeps its bars, so this reads them live. */
 function sectionsInForce(
-    def: Pick<CardDefinition, "classLevelBars">,
+    def: Pick<ExpandedCardDefinition, "classLevelBars">,
     permanent: Pick<PermanentView, "classLevel">
 ): readonly ClassLevelBarDefinition[] {
     const bars = def.classLevelBars;
@@ -325,7 +327,7 @@ function sectionsInForce(
 /** CR 305.2 / 716.2a — the additional land plays `permanent` grants its
  *  controller: the definition's own, plus those of the sections in force. */
 export function extraLandDropsOf(
-    def: Pick<CardDefinition, "extraLandDrops" | "classLevelBars">,
+    def: Pick<ExpandedCardDefinition, "extraLandDrops" | "classLevelBars">,
     permanent: Pick<PermanentView, "classLevel">
 ): number {
     let extra = def.extraLandDrops ?? 0;
@@ -340,9 +342,9 @@ export function extraLandDropsOf(
 /** CR 401.5 / 716.2a — whose library top `permanent` lets its controller look
  *  at: the definition's own scope, or that of a section in force. */
 export function looksAtLibraryTopOf(
-    def: Pick<CardDefinition, "looksAtLibraryTop" | "classLevelBars">,
+    def: Pick<ExpandedCardDefinition, "looksAtLibraryTop" | "classLevelBars">,
     permanent: Pick<PermanentView, "classLevel">
-): CardDefinition["looksAtLibraryTop"] {
+): ExpandedCardDefinition["looksAtLibraryTop"] {
     if (def.looksAtLibraryTop) return def.looksAtLibraryTop;
     return sectionsInForce(def, permanent).find((bar) => bar.looksAtLibraryTop)
         ?.looksAtLibraryTop;
@@ -354,9 +356,10 @@ export function looksAtLibraryTopOf(
  *  gained one at a time and only upward (CR 716.2a's "only if this Class is
  *  level N-1"), so it fires once and is never re-armed by a later level.
  *
- *  Author it inside its own bar's `triggeredAbilities` — `expandClassLevelBars`
- *  then adds CR 716.2a's "as long as … level N or greater" gate on top, so the
- *  ability genuinely does not exist below level N. */
+ *  A card authors the `class-level-gained` head in its own bar's
+ *  `triggerDescriptors`; `expandClassLevelBars` then adds CR 716.2a's "as long
+ *  as … level N or greater" gate on top, so the ability genuinely does not
+ *  exist below level N. */
 export function classLevelGainedTrigger(args: {
     level: number;
     /** A compiled trigger keeps its descriptor's id; a hand-written one takes

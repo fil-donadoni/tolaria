@@ -57,7 +57,11 @@ import type {
     TriggeredAbility,
     TriggerStateView,
 } from "./types";
-import type { CardDefinition } from "./types";
+import type {
+    CardDefinition,
+    ExpandedCardBackFace,
+    ExpandedCardDefinition,
+} from "./types";
 import {
     countDomain,
     countGraveyardCardTypes,
@@ -3425,9 +3429,7 @@ function expandBarTriggers(base: CardDefinition): CardDefinition {
             if (descriptors === undefined) return bar;
             return {
                 ...rest,
-                triggeredAbilities: (bar.triggeredAbilities ?? []).concat(
-                    descriptors.map(resolveCompiledTrigger)
-                ),
+                triggeredAbilities: descriptors.map(resolveCompiledTrigger),
             };
         }),
     };
@@ -3446,9 +3448,7 @@ function expandStationTriggers(base: CardDefinition): CardDefinition {
             if (descriptors === undefined) return threshold;
             return {
                 ...rest,
-                triggeredAbilities: (threshold.triggeredAbilities ?? []).concat(
-                    descriptors.map(resolveCompiledTrigger)
-                ),
+                triggeredAbilities: descriptors.map(resolveCompiledTrigger),
             };
         }),
     };
@@ -3458,16 +3458,19 @@ function expandStationTriggers(base: CardDefinition): CardDefinition {
  *  card that declares it: `registerBackFaceDefinition` and a cold decode of the
  *  face's id (`printedBackFaceTriggers`) both read `backFace.triggeredAbilities`
  *  off the expanded card. */
-export function expandBackFaceTriggers(base: CardDefinition): CardDefinition {
-    if (base.backFace?.triggerDescriptors === undefined) return base;
-    const { triggerDescriptors: descriptors, ...face } = base.backFace;
+export function expandBackFaceTriggers(
+    base: CardDefinition
+): CardDefinition & { backFace?: ExpandedCardBackFace } {
+    const { backFace } = base;
+    if (backFace?.triggerDescriptors === undefined)
+        // No descriptor left to rebuild: the face already is the expanded one.
+        return base as CardDefinition & { backFace?: ExpandedCardBackFace };
+    const { triggerDescriptors: descriptors, ...face } = backFace;
     return {
         ...base,
         backFace: {
             ...face,
-            triggeredAbilities: (face.triggeredAbilities ?? []).concat(
-                (descriptors ?? []).map(resolveCompiledTrigger)
-            ),
+            triggeredAbilities: descriptors.map(resolveCompiledTrigger),
         },
     };
 }
@@ -3482,35 +3485,37 @@ export function expandBackFaceTriggers(base: CardDefinition): CardDefinition {
  * differ from its hand-written twin by a field that carries no behaviour, and
  * the harness would report that as a compiler defect on every trigger card.
  */
-export function expandCompiledTriggers(raw: CardDefinition): CardDefinition {
+export function expandCompiledTriggers(
+    raw: CardDefinition
+): ExpandedCardDefinition {
     const base = expandBackFaceTriggers(
         expandStationTriggers(expandBarTriggers(raw))
     );
-    const descriptors = base.triggerDescriptors;
-    const grantDescriptors = base.triggerGrantDescriptors;
-    if (
-        (descriptors === undefined || descriptors.length === 0) &&
-        (grantDescriptors === undefined || grantDescriptors.length === 0)
-    )
-        return base;
-    const expanded: CardDefinition = { ...base };
-    if (descriptors !== undefined && descriptors.length > 0) {
-        expanded.triggeredAbilities = (base.triggeredAbilities ?? []).concat(
-            descriptors.map(resolveCompiledTrigger)
-        );
-        delete expanded.triggerDescriptors;
-    }
-    // CR 614.1c — a kicked entry rider's granted trigger (Necravolver): the
-    // SAME factory dispatch a printed trigger uses, kept off the source's own
-    // `triggeredGrantTemplates[]` twin like every other compiled field (see
-    // {@link CardDefinition.triggerGrantDescriptors}).
-    if (grantDescriptors !== undefined && grantDescriptors.length > 0) {
-        expanded.triggeredGrantTemplates = (
-            base.triggeredGrantTemplates ?? []
-        ).concat(grantDescriptors.map(resolveCompiledTrigger));
-        delete expanded.triggerGrantDescriptors;
-    }
-    return expanded;
+    const {
+        triggerDescriptors: descriptors = [],
+        triggerGrantDescriptors: grantDescriptors = [],
+        ...rest
+    } = base;
+    // Nothing to rebuild at the top level: a vanilla card, or a definition
+    // registered already expanded (a token, a token copy), returned as is.
+    if (descriptors.length === 0 && grantDescriptors.length === 0)
+        return base as ExpandedCardDefinition;
+    return {
+        ...(rest as ExpandedCardDefinition),
+        ...(descriptors.length > 0
+            ? { triggeredAbilities: descriptors.map(resolveCompiledTrigger) }
+            : {}),
+        // CR 614.1c — a kicked entry rider's granted trigger (Necravolver): the
+        // SAME factory dispatch a printed trigger uses, kept off the source's
+        // own `triggeredAbilities[]`.
+        ...(grantDescriptors.length > 0
+            ? {
+                  triggeredGrantTemplates: grantDescriptors.map(
+                      resolveCompiledTrigger
+                  ),
+              }
+            : {}),
+    };
 }
 
 /**

@@ -24,7 +24,7 @@
 // an ability of a token it makes. A land handed to another player
 // supplies nothing; one each player puts in is left to the owner's judgement.
 
-import type { CardDefinition, EffectOp } from "../../../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
 import { WHERE_IT_WORKS } from "../types";
 import type {
@@ -88,7 +88,7 @@ function asksLandThisTurn(value: unknown): boolean {
     return Object.values(value).some(asksLandThisTurn);
 }
 
-function readRequires(def: CardDefinition): RequiresReading {
+function readRequires(def: ExpandedCardDefinition): RequiresReading {
     const sites = scriptedSitesOf(def);
     let asks: CapabilityAsk | null = null;
     const unread: UnreadShape[] = [];
@@ -177,8 +177,8 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
             case "createToken":
                 return (
                     f.controller === "controller" &&
-                    scriptedSitesOf(f.token as CardDefinition).some((s) =>
-                        givesLand(s, false)
+                    scriptedSitesOf(f.token as ExpandedCardDefinition).some(
+                        (s) => givesLand(s, false)
                     )
                 );
             case "moveZone": {
@@ -197,7 +197,7 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
     });
 }
 
-function readProvides(def: CardDefinition): ProvidesReading {
+function readProvides(def: ExpandedCardDefinition): ProvidesReading {
     const extraDrop =
         def.extraLandDrops !== undefined ||
         (def.classLevelBars ?? []).some((b) => b.extraLandDrops !== undefined);

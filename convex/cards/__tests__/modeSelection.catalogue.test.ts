@@ -22,9 +22,10 @@
 //      list with no budget, is a list the announcement would misjudge.
 
 import { describe, expect, it } from "vitest";
-import type { CardDefinition, ModeSelection } from "../types";
+import type { ExpandedCardDefinition, ModeSelection } from "../types";
 import { getAllCards } from "../index";
 import { maxModeCount } from "../../gre/modeSelection";
+import { expandDefinition } from "../registry";
 import { hullBreach } from "../sets/pls/multicolor.cards";
 
 type ModeListShape = {
@@ -90,7 +91,7 @@ function modeListOffences(
     ];
 }
 
-function cardOffences(card: CardDefinition): string[] {
+function cardOffences(card: ExpandedCardDefinition): string[] {
     return [
         ...modeListOffences(card.name, card.modeSelection, card.modes),
         ...(card.activatedAbilities ?? []).flatMap((a) =>
@@ -119,8 +120,8 @@ describe("ModeSelection catalogue guard (ADR 0094)", () => {
     });
 
     it("guards the guard: both offences are reported on a synthetic card", () => {
-        const offender: CardDefinition = {
-            ...hullBreach(),
+        const offender: ExpandedCardDefinition = {
+            ...expandDefinition(hullBreach()),
             modeSelection: {
                 min: 1,
                 max: 1,
@@ -152,11 +153,11 @@ describe("ModeSelection catalogue guard (ADR 0094)", () => {
         };
         expect(
             cardOffences({
-                ...hullBreach(),
+                ...expandDefinition(hullBreach()),
                 modes: undefined,
                 modeSelection: undefined,
                 triggeredAbilities: [trigger],
-            } as unknown as CardDefinition)
+            } as unknown as ExpandedCardDefinition)
         ).toEqual([
             "Hull Breach :: trigger t mode a: imperative resolve on a multi-mode list",
             "Hull Breach :: trigger t: ability-level groups on a multi-mode list",
@@ -167,14 +168,14 @@ describe("ModeSelection catalogue guard (ADR 0094)", () => {
         ]);
         expect(
             cardOffences({
-                ...hullBreach(),
+                ...expandDefinition(hullBreach()),
                 modeSelection: { min: 3, max: 2 },
             })
         ).toEqual(["Hull Breach: base bounds 3..2 are not 1 <= min <= max"]);
         // CR 700.2i — a budget with an unweighted mode, a weight with none.
         expect(
             cardOffences({
-                ...hullBreach(),
+                ...expandDefinition(hullBreach()),
                 modeSelection: { min: 1, max: 1, pawprintBudget: 5 },
             })
         ).toEqual([
@@ -184,7 +185,7 @@ describe("ModeSelection catalogue guard (ADR 0094)", () => {
         ]);
         expect(
             cardOffences({
-                ...hullBreach(),
+                ...expandDefinition(hullBreach()),
                 modeSelection: undefined,
                 modes: [{ ...hullBreach().modes![0], pawprints: 1 }],
             })

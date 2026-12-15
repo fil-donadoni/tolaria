@@ -3744,20 +3744,11 @@ export interface CardBackFace {
     activatedAbilities?: ActivatedAbility[];
     /** Triggered abilities the back face has (CR 712.8e — a transformed
      *  permanent has only its back face's characteristics, abilities
-     *  included). Issue #3249, Aang, Destined Savior's "At the beginning of
-     *  combat on your turn, earthbend 2." Full closure-bearing
-     *  `TriggeredAbility[]`, folded onto the synthesized back-face definition
-     *  like `TokenSpec.triggeredAbilities`. A cold decode of the back face's
-     *  content-derived id recovers the REAL closures from the printed card
-     *  that declares this face (`maybeSynthesizeToken`, `cards/registry.ts`),
-     *  so a printed back face's triggers never degrade to the token codec's
-     *  never-firing stub. */
-    triggeredAbilities?: TriggeredAbility[];
-    /** The compiler's JSON form of `triggeredAbilities` above, for the reason
-     *  {@link CardDefinition.triggerDescriptors} exists: a compiled
-     *  card is JSON and `matches` is a closure. `expandCompiledTriggers` rebuilds
-     *  it into `triggeredAbilities` at the registry seam, on the card that
-     *  declares the face, so everything downstream reads one field. */
+     *  included), as the JSON form {@link CardDefinition.triggerDescriptors}
+     *  takes. `expandCompiledTriggers` rebuilds it into
+     *  {@link ExpandedCardBackFace.triggeredAbilities} at the registry seam,
+     *  on the card that declares the face, so everything downstream reads one
+     *  field. */
     triggerDescriptors?: TriggerDescriptor[];
     /** CR 714.2 / 712.8e (issue #8338) — the chapter abilities of a Saga back
      *  face, declared as data exactly as on a front face
@@ -3790,6 +3781,13 @@ export interface CardBackFace {
     entersTapped?: boolean;
     /** Optional Scryfall id for the back face's own art. */
     imagePrintId?: string;
+}
+
+/** A {@link CardBackFace} once `expandCompiledTriggers` has rebuilt its
+ *  descriptors — the face the engine registers and a token spec carries. */
+export interface ExpandedCardBackFace extends CardBackFace {
+    triggerDescriptors?: never;
+    triggeredAbilities?: TriggeredAbility[];
 }
 
 /** CR 712.1 — "there are three kinds of double-faced cards: nonmodal
@@ -4178,7 +4176,7 @@ export interface TokenSpec {
      *  "{2}: Transform this artifact" flips it to a Construct creature
      *  token). See {@link CardBackFace} for the full contract. Undefined for
      *  the overwhelming majority of (single-faced) tokens. */
-    backFace?: CardBackFace;
+    backFace?: ExpandedCardBackFace;
     /** Which face THIS spec's own `imagePrintId` renders (issue #1595). Only
      *  set by `backFaceAsTokenSpec` (`gre/transform.ts`) when reshaping a
      *  `CardBackFace` into a `TokenSpec` for `registerBackFaceDefinition` —
@@ -15101,9 +15099,6 @@ export interface ClassLevelBarDefinition {
     /** Static effects printed in this section — live at level N or greater
      *  (CR 716.2a). */
     staticEffects?: GateableStaticEffect[];
-    /** Triggered abilities printed in this section — they function, and so can
-     *  trigger, only at level N or greater (CR 716.2a). */
-    triggeredAbilities?: TriggeredAbility[];
     /** Activated abilities printed in this section — activatable only at level
      *  N or greater (CR 716.2a). */
     activatedAbilities?: ActivatedAbility[];
@@ -15120,9 +15115,18 @@ export interface ClassLevelBarDefinition {
      *  {@link CardDefinition.compiledStaticEffects} exists: rebuilt into it by
      *  `expandCompiledStatics`, before `expandClassLevelBars` gates it. */
     compiledStaticEffects?: CompiledStaticEffect[];
-    /** The compiler's JSON form of `triggeredAbilities` above, rebuilt by
+    /** Triggered abilities printed in this section — they function, and so can
+     *  trigger, only at level N or greater (CR 716.2a). Rebuilt into
+     *  {@link ExpandedClassLevelBar.triggeredAbilities} by
      *  `expandCompiledTriggers` at the same seam. */
     triggerDescriptors?: TriggerDescriptor[];
+}
+
+/** A Class section once `expandCompiledTriggers` has rebuilt its descriptors:
+ *  what `expandClassLevelBars` gates. */
+export interface ExpandedClassLevelBar extends ClassLevelBarDefinition {
+    triggerDescriptors?: never;
+    triggeredAbilities?: TriggeredAbility[];
 }
 
 /** One station symbol of a station card (CR 721.2) with the abilities printed
@@ -15140,18 +15144,24 @@ export interface StationThresholdDefinition {
     keywords?: string[];
     /** Static effects printed in the striation (CR 721.2a). */
     staticEffects?: GateableStaticEffect[];
-    /** Triggered abilities printed in the striation — they exist, and so can
-     *  trigger, only at N or more charge counters (CR 721.2a, 603.2). */
-    triggeredAbilities?: TriggeredAbility[];
     /** Activated abilities printed in the striation, activatable only at N or
      *  more charge counters (CR 721.2a, 602.1). */
     activatedAbilities?: ActivatedAbility[];
     /** The compiler's JSON form of `staticEffects`, rebuilt by
      *  `expandCompiledStatics` before `expandStationThresholds` gates it. */
     compiledStaticEffects?: CompiledStaticEffect[];
-    /** The compiler's JSON form of `triggeredAbilities`, rebuilt by
+    /** Triggered abilities printed in the striation — they exist, and so can
+     *  trigger, only at N or more charge counters (CR 721.2a, 603.2). Rebuilt
+     *  into {@link ExpandedStationThreshold.triggeredAbilities} by
      *  `expandCompiledTriggers` at the same seam. */
     triggerDescriptors?: TriggerDescriptor[];
+}
+
+/** A station striation once `expandCompiledTriggers` has rebuilt its
+ *  descriptors: what `expandStationThresholds` gates. */
+export interface ExpandedStationThreshold extends StationThresholdDefinition {
+    triggerDescriptors?: never;
+    triggeredAbilities?: TriggeredAbility[];
 }
 
 /** A triggered ability's CR 603.4 check-time gate, RESTATED in a form a reader
@@ -25459,7 +25469,6 @@ export interface CardDefinition {
      *  receive a reference via `grantedActivatedAbilities`. The `id` on each
      *  template is the value referenced by the grant's `abilityId` field. */
     grantTemplates?: ActivatedAbility[];
-    triggeredAbilities?: TriggeredAbility[];
     /** JSON-pure triggered-ability DESCRIPTORS, rebuilt into real
      *  `triggeredAbilities` at the `expandDefinition` seam (ADR 0054) by
      *  `expandCompiledTriggers` (`cards/compiledTriggers.ts`, issue #2698).
@@ -25489,14 +25498,6 @@ export interface CardDefinition {
      *  Oracle compiler; the expander CONSUMES the field, so it is absent from
      *  the expanded definition every engine read sees. */
     compiledStaticEffects?: CompiledStaticEffect[];
-    /** Triggered-ability templates GRANTED to other permanents by a
-     *  StaticTriggeredGrant on this card's `staticEffects` (CR 113.1, 611).
-     *  Kept separate from `triggeredAbilities` so the source itself does not
-     *  fire the granted trigger — only matching permanents receive a reference
-     *  via `grantedTriggeredAbilities` and are scanned for it by the trigger
-     *  collector. The `id` on each template is the value referenced by the
-     *  grant's `abilityId` field. Used by Energy Flux. */
-    triggeredGrantTemplates?: TriggeredAbility[];
     /** Static abilities this card's effects GRANT to a permanent as a QUOTED
      *  ability (CR 113.1, 611.2a) — "becomes a 4/4 … creature with flying and
      *  \"This creature gets +1/+1 for each artifact you control\"" (Iron Man
@@ -25506,18 +25507,15 @@ export interface CardDefinition {
      *  (CR 113.3d). Only layer-7c `pt-buff` is supported — the one shape a
      *  quoted static needs today; widen the union with the second card. */
     staticGrantTemplates?: StaticGrantTemplate[];
-    /** The descriptor twin of `triggeredGrantTemplates` above, for the SAME
-     *  reason `triggerDescriptors` exists beside `triggeredAbilities`: a
-     *  granted trigger's `matches` is a required closure, and the Oracle
-     *  compiler emits JSON only. Rebuilt into `triggeredGrantTemplates` at the
-     *  `expandDefinition` seam by `expandCompiledTriggers`, through the SAME
-     *  `resolveCompiledTrigger` factory dispatch a printed trigger uses (CR
-     *  614.1c kicked entry rider — "… and with '<triggered ability>'",
-     *  Necravolver). The compiler emits the JSON form; a hand-written card
-     *  authors the same form and may add the declared escapes of
-     *  {@link AuthoredTriggerDescriptor} (ADR 0182 §4), exactly as on
-     *  `triggerDescriptors`. Consumed and removed by the expander, so it never
-     *  reaches an engine read. */
+    /** Descriptors of the triggered abilities this card GRANTS to other
+     *  permanents by a StaticTriggeredGrant on its `staticEffects` (CR 113.1,
+     *  611). The same form as {@link triggerDescriptors}, declared escapes
+     *  included, and rebuilt at the same `expandDefinition` seam by
+     *  `expandCompiledTriggers` through the SAME `resolveCompiledTrigger`
+     *  dispatch, into {@link ExpandedCardDefinition.triggeredGrantTemplates}
+     *  (also CR 614.1c's kicked entry rider — "… and with '<triggered
+     *  ability>'", Necravolver). Consumed and removed by the expander, so it
+     *  never reaches an engine read. */
     triggerGrantDescriptors?: AuthoredTriggerDescriptor[];
     /** Continuous replacement effects (CR 614). Each effect declares the kind
      *  of game event it can intercept ("damage", "lifegain", "lifeloss",
@@ -25734,8 +25732,8 @@ export interface CardDefinition {
      *  `evoked: true` (`convex/game.ts`), which then rides onto the entering
      *  permanent for free (a stack item IS its `CardInstanceState`, same
      *  object — the `escaped` precedent). The SECOND half (the sacrifice) is a
-     *  real `TriggeredAbility` a card adds to its own `triggeredAbilities[]`
-     *  via the `evokeTrigger` template (`convex/cards/abilities/evoke.ts`),
+     *  real triggered ability a card lists in its own `triggerDescriptors[]`
+     *  via the `evokeTriggerDescriptor` template (`convex/cards/abilities/evoke.ts`),
      *  gated on `CardInstanceState.evoked`. Used by Solitude, Grief (MH2
      *  Elemental Incarnations — their evoke cost is a pure HAND leg, "Exile a
      *  <colour> card from your hand", so it composes with the EXISTING
@@ -25761,8 +25759,8 @@ export interface CardDefinition {
      *  real MANA leg (`AlternativeCost.mana`, not a permanent/life/hand
      *  give-up) — CR 702.109a is a mana-for-mana swap, not a mana-for-something
      *  substitution. The SECOND half (haste + delayed return) is a real
-     *  `TriggeredAbility` a card adds to its own `triggeredAbilities[]` via the
-     *  `dashTrigger` template (`convex/cards/abilities/dash.ts`), gated on
+     *  triggered ability a card lists in its own `triggerDescriptors[]` via the
+     *  `dashTriggerDescriptor` template (`convex/cards/abilities/dash.ts`), gated on
      *  `CardInstanceState.dashed`. By convention this card's
      *  `AlternativeCost.id` is `"dash"`. */
     dash?: AlternativeCost;
@@ -26559,4 +26557,56 @@ export interface CardDefinition {
      *  moment a `transformPermanent` swap points `card.card.id` at it. See
      *  {@link CardImageFace}. */
     imagePrintFace?: CardImageFace;
+}
+
+/** The trigger lists an expander writes and a card file may not (ADR 0182 §8). */
+interface NoTriggerLists {
+    triggeredAbilities?: never;
+    triggeredGrantTemplates?: never;
+}
+
+/**
+ * A {@link CardDefinition} as `defineCard` accepts it from a card file: a
+ * trigger is a Trigger Descriptor (`triggerDescriptors`,
+ * `triggerGrantDescriptors`), on the card and on every slot that holds its own
+ * abilities.
+ *
+ * Leaving the lists out of `CardDefinition` is not enough to refuse them:
+ * TypeScript runs no excess-property check on what an arrow function returns,
+ * nor on a spread, and a card is written as `defineCard(() => ({ … }))`. The
+ * `never` is what makes the file fail to type-check.
+ */
+export interface AuthoredCardDefinition extends CardDefinition, NoTriggerLists {
+    classLevelBars?: (ClassLevelBarDefinition & NoTriggerLists)[];
+    stationThresholds?: (StationThresholdDefinition & NoTriggerLists)[];
+    backFace?: CardBackFace & NoTriggerLists;
+}
+
+/**
+ * A {@link CardDefinition} after the `expandDefinition` seam (ADR 0054, ADR
+ * 0182 §8) — what `getDefinition` returns and every engine read sees. Only
+ * this type has triggered abilities: a card file authors Trigger Descriptors,
+ * and the expander rebuilds each into the closure-bearing
+ * {@link TriggeredAbility} the trigger scanner runs.
+ *
+ * The descriptor fields are `never` here because the expander consumes them.
+ * That is also what keeps the two types apart: a raw definition is not
+ * assignable to this one, so a reader of `triggeredAbilities` cannot be handed
+ * a card whose triggers are still descriptors.
+ */
+export interface ExpandedCardDefinition extends CardDefinition {
+    triggerDescriptors?: never;
+    triggerGrantDescriptors?: never;
+    triggeredAbilities?: TriggeredAbility[];
+    /** Triggered-ability templates GRANTED to other permanents by a
+     *  StaticTriggeredGrant on this card's `staticEffects` (CR 113.1, 611).
+     *  Kept separate from `triggeredAbilities` so the source itself does not
+     *  fire the granted trigger — only matching permanents receive a reference
+     *  via `grantedTriggeredAbilities` and are scanned for it by the trigger
+     *  collector. The `id` on each template is the value referenced by the
+     *  grant's `abilityId` field. Used by Energy Flux. */
+    triggeredGrantTemplates?: TriggeredAbility[];
+    classLevelBars?: ExpandedClassLevelBar[];
+    stationThresholds?: ExpandedStationThreshold[];
+    backFace?: ExpandedCardBackFace;
 }

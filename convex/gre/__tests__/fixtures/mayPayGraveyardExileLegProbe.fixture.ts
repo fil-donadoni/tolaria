@@ -5,7 +5,7 @@
 // `oracle/grammar/fixtures.ts`). The GRE, wire, frontend and bot layers all
 // drive THIS definition and cannot drift.
 
-import type { CardDefinition, CostLegs } from "../../../cards/types";
+import type { ExpandedCardDefinition, CostLegs } from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import type { CardInstanceState, GameState, StackItem } from "../../state";
@@ -23,7 +23,7 @@ export const EXILE_TWO_CARDS: CostLegs = {
     graveyard: { action: "exile-chosen", filter: {}, count: 2 },
 };
 
-const probeDefinition: CardDefinition = {
+const probeDefinition: ExpandedCardDefinition = {
     id: PROBE_ID,
     rarity: "common",
     name: "Graveyard-Exile-Leg Probe",

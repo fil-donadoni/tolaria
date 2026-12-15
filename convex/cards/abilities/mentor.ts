@@ -18,7 +18,7 @@
 // tells the resolution path to queue `CREATURE_MENTORED`; a fizzled mentor
 // (CR 608.2b) reaches no such point.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 const MENTOR_KEYWORD = "mentor";
@@ -57,7 +57,9 @@ export function mentorTrigger(): TriggeredAbility {
 /** ADR 0054 keyword expansion — injects one CR 702.134a trigger per declared
  *  instance of mentor (CR 702.134b). Returns the input unchanged without the
  *  keyword; never mutates it; idempotent. */
-export function expandMentor(def: CardDefinition): CardDefinition {
+export function expandMentor(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = (def.staticAbilities ?? []).filter(
         (s) => s.trim().toLowerCase() === MENTOR_KEYWORD
     );

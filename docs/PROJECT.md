@@ -430,7 +430,10 @@ priority.
 
 Quattro famiglie, tutte implementate:
 
-- **normali** — dichiarate su una `CardDefinition` come `triggeredAbilities[]`;
+- **normali** — dichiarate su una `CardDefinition` come `triggerDescriptors[]`
+  (ADR 0182): la carta scrive il Trigger Head, `expandDefinition` ne ricava la
+  `TriggeredAbility` con il suo `matches`. Solo la definizione espansa ha
+  `triggeredAbilities[]`; una carta che la scrive non compila;
 - **ritardate** (CR 603.7) — create durante una risoluzione ("all'inizio del
   prossimo end step, distruggilo"). In un Effect Script si scrivono inline: l'Op
   di schedulazione porta il corpo ritardato e le sue capture (ADR 0048), così la
@@ -447,10 +450,11 @@ vengono ordinati dal controllore stesso. Il batch resta off-stack in
 `pendingTriggerBatch` mentre le `PendingChoice` di tipo `trigger-order` sono
 attive, poi atterra sullo stack tutto insieme.
 
-**Una riga di oracle text = una `TriggeredAbility`.** Quando una singola frase
+**Una riga di oracle text = un trigger.** Quando una singola frase
 scatta su più eventi engine ("messa in un cimitero da qualsiasi zona" =
-`CREATURE_DIED` + `CARD_DISCARDED` + `CARD_MILLED`) si dichiara **una** abilità
-con `event: GameEventType[]` (array), non N abilità quasi identiche. Duplicare
+`CREATURE_DIED` + `CARD_DISCARDED` + `CARD_MILLED`) si dichiara **un** Trigger
+Descriptor, il cui head si espande in `event: GameEventType[]` (array), non N
+trigger quasi identici. Duplicare
 renderizza la stessa riga N volte sullo stack — un bug UI. Un guard test
 catalogue-wide (`triggerDedup.test.ts`) fallisce la CI su qualunque carta con due
 trigger stesso-`oracleText` che differiscono solo per `event`. Limite noto: una
@@ -560,7 +564,7 @@ non significhi aggiungere logica.
 - **effetti**: `effects[]` (Effect Script — il default), `resolve()` /
   `resolveSteps[]` / `effect` (mutuamente esclusivi con `effects`), `modes[]`;
 - **abilità**: `staticAbilities[]` (keyword come stringhe), `staticEffects[]`
-  (continui, layer system), `activatedAbilities[]`, `triggeredAbilities[]`,
+  (continui, layer system), `activatedAbilities[]`, `triggerDescriptors[]`,
   `replacementEffects[]`, `chapterAbilities[]` (Saga, ADR 0078);
 - **costi alternativi e addizionali**: `flashback`, `escape`, `madness`,
   `buyback`, `kicker`, `evoke`, `dash`, `alternativeCosts[]`;

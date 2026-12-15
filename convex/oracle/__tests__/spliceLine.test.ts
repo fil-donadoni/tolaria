@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { getAllRawCards } from "../../cards/catalogue";
 import { compileCard } from "../compile";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { spliceCardIsSupported } from "../../gre/splice";
 import { sortKeys } from "../gates";
 import { keywordLineSlot, spliceRule } from "../grammar/slots/keywordLine";
@@ -135,7 +135,7 @@ describe("Splice line — refusals (fail-closed)", () => {
             count: 1,
         });
         expect(
-            spliceCardIsSupported(outcome.definition as CardDefinition)
+            spliceCardIsSupported(outcome.definition as ExpandedCardDefinition)
         ).toBe(true);
     });
 

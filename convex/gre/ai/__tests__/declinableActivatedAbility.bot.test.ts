@@ -7,8 +7,8 @@
 
 import { describe, expect, it } from "vitest";
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     EffectOp,
     TriggeredAbility,
 } from "../../../cards/types";
@@ -35,8 +35,11 @@ function activated(extra: Partial<ActivatedAbility> = {}): ActivatedAbility {
 }
 
 function creatureWith(
-    abilities: Pick<CardDefinition, "activatedAbilities" | "triggeredAbilities">
-): CardDefinition {
+    abilities: Pick<
+        ExpandedCardDefinition,
+        "activatedAbilities" | "triggeredAbilities"
+    >
+): ExpandedCardDefinition {
     return {
         id: "declinable-test-creature",
         name: "Declinable Test Creature",
@@ -45,7 +48,7 @@ function creatureWith(
         power: 1,
         toughness: 2,
         ...abilities,
-    } as CardDefinition;
+    } as ExpandedCardDefinition;
 }
 
 describe("a declinable activated ability never lowers its permanent's worth (CR 602.2)", () => {
@@ -55,7 +58,7 @@ describe("a declinable activated ability never lowers its permanent's worth (CR 
     });
 
     it("still READS the declined option, at zero, so the card keeps a reading", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...creatureWith({ activatedAbilities: [activated()] }),
             types: ["Artifact"],
             power: undefined,

@@ -25,7 +25,11 @@ import {
     trainedTrigger,
 } from "../../cards/abilities/training";
 import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition, PermanentView } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    PermanentView,
+} from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { validateAbilityEffectScript } from "../effects/validate";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
@@ -42,7 +46,7 @@ import {
     type GameState,
 } from "../state";
 
-const TRAINEE: CardDefinition = {
+const TRAINEE: ExpandedCardDefinition = {
     id: "test-only-trainee",
     rarity: "common",
     name: "Test Trainee",
@@ -55,7 +59,7 @@ const TRAINEE: CardDefinition = {
     staticAbilities: ["training"],
 };
 
-const TRAINED_REACTOR: CardDefinition = {
+const TRAINED_REACTOR: ExpandedCardDefinition = {
     ...TRAINEE,
     id: "test-only-trained-reactor",
     name: "Test Trained Reactor",
@@ -70,7 +74,7 @@ const TRAINED_REACTOR: CardDefinition = {
 };
 
 /** Reads "trains", and puts a +1/+1 counter on itself through another trigger. */
-const OTHER_COUNTER_REACTOR: CardDefinition = {
+const OTHER_COUNTER_REACTOR: ExpandedCardDefinition = {
     ...TRAINED_REACTOR,
     id: "test-only-other-counter-reactor",
     name: "Test Other Counter Reactor",

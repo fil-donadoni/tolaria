@@ -14,7 +14,7 @@
 // artifact card it picked, artifacts only, from library, graveyard or hand
 // (Tinker), or swaps one in from a graveyard (Goblin Welder).
 
-import type { CardDefinition } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
@@ -36,7 +36,7 @@ import {
 } from "./reads";
 import { scriptedSitesOf } from "./sites";
 
-function artifactProvides(def: CardDefinition): ProvidesReading {
+function artifactProvides(def: ExpandedCardDefinition): ProvidesReading {
     return hasType(def, "Artifact")
         ? { fires: true, magnitude: manaValueOf(def), unread: [] }
         : { fires: false, unread: [] };
@@ -47,7 +47,7 @@ function namesArtifacts(filter: unknown): boolean {
     return (namedTypes(filter) ?? []).includes("Artifact");
 }
 
-function countAsk(def: CardDefinition): CapabilityAsk | null {
+function countAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
     if (
         hasKeyword(def, "affinity for artifacts") ||
         hasKeyword(def, "improvise")
@@ -72,7 +72,7 @@ function countAsk(def: CardDefinition): CapabilityAsk | null {
     return null;
 }
 
-function cheapArtifactRequires(def: CardDefinition): RequiresReading {
+function cheapArtifactRequires(def: ExpandedCardDefinition): RequiresReading {
     const asks = countAsk(def);
     return asks
         ? { fires: true, asks, unread: [] }
@@ -85,7 +85,7 @@ const CHEAT_ZONES: ReadonlySet<string> = new Set([
     "hand",
 ]);
 
-function bigArtifactRequires(def: CardDefinition): RequiresReading {
+function bigArtifactRequires(def: ExpandedCardDefinition): RequiresReading {
     const siteList = scriptedSitesOf(def);
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];

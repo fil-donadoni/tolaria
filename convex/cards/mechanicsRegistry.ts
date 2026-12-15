@@ -56,7 +56,7 @@
 // Ward cycle, a protection Aura, not the modern templated keyword). Its row
 // stays `status: "planned"`, unchanged.
 
-import type { CardDefinition } from "./types";
+import type { ExpandedCardDefinition } from "./types";
 
 export type MechanicKind =
     | "keyword-ability"
@@ -112,13 +112,13 @@ export type MechanicKind =
     | "deck-construction";
 export type MechanicStatus = "implemented" | "planned" | "out-of-scope";
 
-/** One `CardDefinition` field a keyword's enforcement lives in. A bare field
+/** One expanded-definition field a keyword's enforcement lives in. A bare field
  *  name is satisfied by a present, non-empty value (`undefined`, `false` and
  *  `[]` are absent). The `entersWith` form further demands an entry counter
  *  whose `count` is the named value — the CR 614.1c replacement that IS the
  *  keyword (`"sunburst"`, `"X"`), not merely some entry counter. */
 export type KeywordFieldRequirement =
-    | keyof CardDefinition
+    | keyof ExpandedCardDefinition
     | { readonly field: "entersWith"; readonly counterCount: string };
 
 /** How an `implemented` keyword ability (CR 702) is enforced — data a guard
@@ -1086,7 +1086,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         status: "implemented",
         enforcement: requiresFields("triggeredAbilities"),
         bindingPattern: /^rampage \d+$/,
-        note: 'convex/cards/abilities/triggers/rampageTrigger.ts factory — "rampage N" static string is board-visible reminder data, rampageTrigger(N) is the enforcing triggered ability',
+        note: 'convex/cards/abilities/triggers/rampageTrigger.ts — "rampage N" static string is board-visible reminder data, rampageTriggerDescriptor(N) is the enforcing trigger',
     },
     // 702.24 Cumulative Upkeep
     {

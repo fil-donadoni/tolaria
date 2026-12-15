@@ -1,7 +1,10 @@
 // CR 603.3d (issue #8475) — fixture shared by the GRE, Bot and full-path suites:
 // a card whose ETB trigger announces independent target groups, its effect
 // reading them positionally ({ target: 0 }, { target: 1 }).
-import type { CardDefinition, TargetRequirement } from "../../cards/types";
+import type {
+    ExpandedCardDefinition,
+    TargetRequirement,
+} from "../../cards/types";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
 import type { StackItem } from "../state";
 import { getDefinition } from "../../cards/index";
@@ -29,7 +32,7 @@ export const UP_TO_ONE_CREATURE: TargetRequirement = {
 export function groupsCard(
     primary: TargetRequirement,
     additional: TargetRequirement[]
-): CardDefinition {
+): ExpandedCardDefinition {
     return {
         ...grizzlyBears(),
         id: GROUPS_CARD_ID,

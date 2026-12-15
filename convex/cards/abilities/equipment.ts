@@ -5,7 +5,7 @@
 // printed keyword shells every Equipment carries.
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     EffectTokenSpec,
     ManaCost,
@@ -239,8 +239,8 @@ const EQUIPMENT_ATTACH_TOKEN_KEYWORDS: ReadonlyArray<{
  *  trigger through the factory: an existing trigger stamped with the same
  *  keyword stands for the declared instance. */
 export function expandEquipmentAttachTokens(
-    def: CardDefinition
-): CardDefinition {
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const declared = (def.staticAbilities ?? []).map((s) =>
         s.trim().toLowerCase()
     );

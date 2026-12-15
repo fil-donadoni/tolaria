@@ -45,7 +45,10 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions, registerTokenDefinition } from "../../cards";
 import { spellCastTrigger } from "../../cards/abilities/triggers/spellCastTrigger";
-import type { CardDefinition, SpellCopiedEvent } from "../../cards/types";
+import type {
+    ExpandedCardDefinition,
+    SpellCopiedEvent,
+} from "../../cards/types";
 import {
     fork,
     giantGrowth,
@@ -71,7 +74,7 @@ preloadDefinitions([witherbloomApprentice(), sedgemoorWitch()]);
 /** Watches every copy and nothing else, so a row's count cannot be confused
  *  with a cast trigger. */
 const COPY_WATCHER_ID = "test:spell-copied-watcher";
-const copyWatcher: CardDefinition = {
+const copyWatcher: ExpandedCardDefinition = {
     id: COPY_WATCHER_ID,
     rarity: "common",
     name: "Copy Watcher",
@@ -92,7 +95,7 @@ registerTokenDefinition(copyWatcher);
 /** Watches every CAST and nothing else — the existing `SPELL_CAST` listener
  *  shape a copy must not start firing. */
 const CAST_WATCHER_ID = "test:spell-cast-only-watcher";
-const castWatcher: CardDefinition = {
+const castWatcher: ExpandedCardDefinition = {
     id: CAST_WATCHER_ID,
     rarity: "common",
     name: "Cast Watcher",

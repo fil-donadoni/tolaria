@@ -28,7 +28,7 @@ import {
     livingWeapon,
 } from "../../cards/abilities/equipment";
 import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
 import {
     resolveTopOfStack,
@@ -43,7 +43,7 @@ const FLAYER_HUSK = "cbd47a02-5a6e-4daa-9877-f65c8639c569";
 const MIRRAN_BARDICHE = "3006ea5a-5391-41eb-b0c8-092741dca2eb";
 
 /** No compiled card in the pool prints Job select bare: a test-only one. */
-const JOB_SELECT_EQUIPMENT: CardDefinition = {
+const JOB_SELECT_EQUIPMENT: ExpandedCardDefinition = {
     id: "test-only-job-select-equipment",
     rarity: "common",
     name: "Test Job Select Equipment",
@@ -86,7 +86,7 @@ function castAndResolve(defId: string): {
 
 describe("expandEquipmentAttachTokens", () => {
     it("adds one trigger per declared instance, once", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...JOB_SELECT_EQUIPMENT,
             staticAbilities: ["living weapon", "living weapon"],
         };
@@ -99,7 +99,7 @@ describe("expandEquipmentAttachTokens", () => {
     });
 
     it("a hand-built factory trigger stands for the declared instance", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...JOB_SELECT_EQUIPMENT,
             staticAbilities: ["living weapon"],
             triggeredAbilities: [livingWeapon({ id: "hand-living-weapon" })],

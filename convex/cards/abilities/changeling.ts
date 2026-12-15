@@ -21,7 +21,7 @@
 // declaration build the same array (`gre/serialize.ts` compacts an instance whose
 // line equals its definition's, and compares in order).
 import { CREATURE_SUBTYPES } from "../../oracle/grammar/shared/subtypes";
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 
 const CHANGELING_KEYWORD = "changeling";
 
@@ -55,7 +55,9 @@ export function withChangelingSubtypes(
 /** CR 702.73a — ADR 0054 expander: a definition (or its back face) declaring
  *  changeling carries every creature type on its subtype line. A no-op for
  *  every other card, so it composes freely in `expandDefinition`'s chain. */
-export function expandChangeling(def: CardDefinition): CardDefinition {
+export function expandChangeling(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const subtypes = withChangelingSubtypes(def.subtypes, def.staticAbilities);
     const backSubtypes = def.backFace
         ? withChangelingSubtypes(

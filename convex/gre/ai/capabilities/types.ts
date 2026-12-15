@@ -2,7 +2,7 @@
 // rule, and what a rule reports it could not read. `derive.ts` runs the
 // rules; each row's rules live in a file of their own under `rules/`.
 
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 
 /** The two sides of a Capability: the card offers it, or wants it from its
  *  deck-mates. */
@@ -70,10 +70,10 @@ export type CapabilityRule =
     | {
           readonly capability: string;
           readonly relation: "provides";
-          readonly read: (def: CardDefinition) => ProvidesReading;
+          readonly read: (def: ExpandedCardDefinition) => ProvidesReading;
       }
     | {
           readonly capability: string;
           readonly relation: "requires";
-          readonly read: (def: CardDefinition) => RequiresReading;
+          readonly read: (def: ExpandedCardDefinition) => RequiresReading;
       };

@@ -25,7 +25,11 @@ import {
     type KeywordFieldRequirement,
     type MechanicRow,
 } from "../mechanicsRegistry";
-import type { CardDefinition, GameEvent } from "../types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    GameEvent,
+} from "../types";
 
 describe("Mechanics Registry (CR 701 keyword actions + CR 702 keyword abilities, ADR 0045/0046)", () => {
     it("is a total census: ~240+ rows spanning both CR 701 and CR 702", () => {
@@ -258,7 +262,7 @@ function unimplementedKeywordOffenders(
 /** Whether `def` carries one required field: present and non-empty, and for
  *  the `entersWith` form an entry counter with the named `count`. */
 function hasKeywordField(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     req: KeywordFieldRequirement
 ): boolean {
     if (typeof req !== "string") {
@@ -281,10 +285,13 @@ function describeKeywordField(req: KeywordFieldRequirement): string {
  *  an `implemented` keyword whose row's `enforcement` names fields the
  *  definition lacks. */
 function unenforcedKeywordOffenders(
-    cards: readonly CardDefinition[]
-): { card: CardDefinition; keyword: string; missing: string[] }[] {
-    const out: { card: CardDefinition; keyword: string; missing: string[] }[] =
-        [];
+    cards: readonly ExpandedCardDefinition[]
+): { card: ExpandedCardDefinition; keyword: string; missing: string[] }[] {
+    const out: {
+        card: ExpandedCardDefinition;
+        keyword: string;
+        missing: string[];
+    }[] = [];
     for (const card of cards) {
         for (const s of card.staticAbilities ?? []) {
             if (isEngineInternalMarker(s)) continue;

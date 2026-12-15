@@ -65,6 +65,7 @@
 // which leaves the stack with the item.
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     KickerCost,
     TargetRequirement,
@@ -125,7 +126,7 @@ export function spliceAcceptsSpell(def: CardDefinition): boolean {
  *  See exclusion 2 in the file header. A card declaring `splice` that fails
  *  this is a mis-declared card, not an unpayable cost, so the catalogue guard
  *  rejects it outright rather than leaving it silently unofferable. */
-export function spliceCardIsSupported(def: CardDefinition): boolean {
+export function spliceCardIsSupported(def: ExpandedCardDefinition): boolean {
     return (
         def.splice !== undefined &&
         def.effects !== undefined &&

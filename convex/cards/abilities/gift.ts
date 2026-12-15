@@ -213,10 +213,10 @@ export function giftTriggerParts(args: GiftTriggerArgs): {
     };
 }
 
-/** CR 702.174b — a permanent's gift trigger. Add it to the card's
- *  `triggeredAbilities[]` beside the {@link giftCost} entry it names; the
- *  catalogue guard (`additionalCostKeywords.test.ts`) fails on either half
- *  without the other. */
+/** CR 702.174b — a permanent's gift trigger, expanded. A card lists its
+ *  descriptor in `triggerDescriptors[]` beside the {@link giftCost} entry it
+ *  names; the catalogue guard (`additionalCostKeywords.test.ts`) fails on
+ *  either half without the other. */
 export function giftTrigger(args: GiftTriggerArgs): TriggeredAbility {
     const parts = giftTriggerParts(args);
     const twin: AdditionalCostTwin = { keyword: "gift", costId: parts.costId };

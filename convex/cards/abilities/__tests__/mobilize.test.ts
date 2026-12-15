@@ -11,7 +11,7 @@
 import { describe, it, expect } from "vitest";
 import { preloadDefinitions, getDefinition } from "../..";
 import { getCardColors } from "../../colors";
-import type { CardDefinition, GameEvent } from "../../types";
+import type { ExpandedCardDefinition, GameEvent } from "../../types";
 import type { GameState } from "../../../gre/state";
 import { resolveTopOfStack } from "../../../gre/state";
 import { fireDelayedTriggers } from "../../../gre/phases";
@@ -49,7 +49,7 @@ function registerMobilizeCreature(
             power: 1,
             toughness: 3,
             staticAbilities,
-        } as CardDefinition,
+        } as ExpandedCardDefinition,
     ]);
     return id;
 }
@@ -116,7 +116,7 @@ describe("Mobilize N — expansion (CR 702.181a)", () => {
             power: 1,
             toughness: 1,
             staticAbilities: ["mobilize 2", "mobilize 1"],
-        } as CardDefinition);
+        } as ExpandedCardDefinition);
         expect(def.triggeredAbilities!.map((t) => t.id)).toEqual([
             mobilizeTriggerId(2),
             mobilizeTriggerId(1),

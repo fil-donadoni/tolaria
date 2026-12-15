@@ -27,7 +27,7 @@
 // counting: a definition that already declares the clause (an `"X"` +1/+1
 // entry) and a trigger stamped `keyword: "ravenous"` gains nothing.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 const RAVENOUS_PATTERN = /^ravenous$/i;
@@ -76,7 +76,9 @@ export function countRavenous(
  *  `"X"` +1/+1 entry clause and one draw trigger. Returns the input unchanged
  *  without the keyword or when already complete; never mutates it;
  *  idempotent. */
-export function expandRavenous(def: CardDefinition): CardDefinition {
+export function expandRavenous(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = countRavenous(def.staticAbilities);
     if (instances === 0) return def;
     const counters = def.entersWith?.counters ?? [];

@@ -50,8 +50,8 @@
 // No card names, no per-card registry (ADR 0102): the walk reads the Op.
 
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     EffectCardFilter,
     EffectComparisonOp,
     EffectOp,
@@ -119,7 +119,7 @@ function firesOnCounterAdded(ability: TriggeredAbility): boolean {
     return events.includes("COUNTER_ADDED");
 }
 
-function definitionRetrievals(def: CardDefinition): SourcedRetrieval[] {
+function definitionRetrievals(def: ExpandedCardDefinition): SourcedRetrieval[] {
     const out: SourcedRetrieval[] = [];
     const push = (
         effects: readonly EffectOp[] | undefined,

@@ -9,7 +9,7 @@
 // countered on resolution does not resolve and gives nothing), never by an Op.
 // The gift's effect itself is the object's own Effect Script
 // (`cards/abilities/gift.ts`).
-import type { CardDefinition, GameEvent } from "../cards/types";
+import type { ExpandedCardDefinition, GameEvent } from "../cards/types";
 import { CASTABLE_PERMANENT_TYPES } from "./constants";
 import { additionalCostKeywordOf, additionalCostPaidCount } from "./kicker";
 import type { GameState, StackItem } from "./state";
@@ -18,7 +18,7 @@ import type { GameState, StackItem } from "./state";
  *  spell/ability discriminator. */
 export function stackItemGivesGift(
     item: StackItem,
-    cardDef: CardDefinition | undefined,
+    cardDef: ExpandedCardDefinition | undefined,
     isSpell: boolean
 ): boolean {
     if (cardDef === undefined) return false;
@@ -52,7 +52,7 @@ export function stackItemGivesGift(
 export function emitGiftGivenIfGiven(
     state: GameState,
     item: StackItem,
-    cardDef: CardDefinition | undefined,
+    cardDef: ExpandedCardDefinition | undefined,
     isSpell: boolean
 ): void {
     if (!stackItemGivesGift(item, cardDef, isSpell)) return;

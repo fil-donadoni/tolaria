@@ -47,7 +47,7 @@
 // injected id on N — see `mobilizeTriggerId`.
 
 import { WARRIOR_TOKEN } from "../sharedTokens";
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"mobilize 2"` (CR 702.181a
@@ -140,7 +140,9 @@ function parseMobilize(
 /** ADR 0054 keyword expansion — injects one CR 702.181a attack trigger per
  *  declared instance of `mobilize N`. A no-op for every other card, so it
  *  composes freely in `expandDefinition`'s chain (order irrelevant). */
-export function expandMobilize(def: CardDefinition): CardDefinition {
+export function expandMobilize(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = parseMobilize(def.staticAbilities);
     if (instances.length === 0) return def;
     // Idempotence guard: never inject twice.

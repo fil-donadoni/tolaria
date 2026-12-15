@@ -42,7 +42,7 @@ import {
 import { getEffectivePower, getEffectiveToughness } from "../../../gre/layers";
 import { projectPublicState } from "../../../gameProjections";
 import { offspringTrigger, OFFSPRING_COST_ID } from "../offspring";
-import type { CardDefinition } from "../../types";
+import type { CardDefinition, ExpandedCardDefinition } from "../../types";
 
 const SUBJECT_ID = "off1";
 
@@ -61,7 +61,7 @@ const intrepidRabbit = getDefinition("4d70b99d-c8bf-4a56-8957-cf587fe60b81");
 // KEYWORD. The catalogue is frozen, so the probe is served through
 // `withTemporaryDefinition`.
 const PROBE_ID = "test:offspring-mechanic-probe";
-const probe: CardDefinition = {
+const probe: ExpandedCardDefinition = {
     id: PROBE_ID,
     name: "Offspring Probe",
     rarity: "common",
@@ -312,7 +312,7 @@ describe("Offspring — multiple instances (CR 702.175b)", () => {
     // of offspring." No printed card has two instances, so the claim needs a
     // probe of its own.
     const TWO_INSTANCE_ID = "test:offspring-two-instances-probe";
-    const twoInstances: CardDefinition = {
+    const twoInstances: ExpandedCardDefinition = {
         ...probe,
         id: TWO_INSTANCE_ID,
         name: "Offspring Two-Instance Probe",

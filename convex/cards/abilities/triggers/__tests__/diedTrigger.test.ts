@@ -8,7 +8,7 @@ import { diedTrigger } from "../diedTrigger";
 import { getAbilityEffectFn } from "../../../effectRegistry";
 import { matchesPermanentScope } from "../shared";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     CardType,
     CreatureDiedEvent,
     PermanentView,
@@ -383,7 +383,7 @@ const CAT_ID = "test-3719-cat";
 
 /** A watcher carrying "Whenever [one or more] other Cats you control die,
  *  draw a card." — batched or not. */
-function catWatcher(oncePerEventBatch: boolean): CardDefinition {
+function catWatcher(oncePerEventBatch: boolean): ExpandedCardDefinition {
     return {
         ...grizzlyBears(),
         id: CAT_WATCH_ID,
@@ -403,7 +403,7 @@ function catWatcher(oncePerEventBatch: boolean): CardDefinition {
     };
 }
 
-const CAT: CardDefinition = {
+const CAT: ExpandedCardDefinition = {
     ...grizzlyBears(),
     id: CAT_ID,
     name: "Test Cat",

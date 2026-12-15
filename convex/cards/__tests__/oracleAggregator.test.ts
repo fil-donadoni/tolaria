@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { aggregateOracleText } from "../oracleAggregator";
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 
 describe("aggregateOracleText", () => {
-    const stub = (overrides: Partial<CardDefinition>): CardDefinition => ({
+    const stub = (
+        overrides: Partial<ExpandedCardDefinition>
+    ): ExpandedCardDefinition => ({
         id: "stub",
         name: "Stub",
         rarity: "common",

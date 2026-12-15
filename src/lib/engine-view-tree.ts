@@ -3,8 +3,9 @@ import {
     type EngineViewBadge,
 } from "~/lib/engine-view-badge";
 import type {
-    ActivatedAbility,
     CardDefinition,
+    ExpandedCardDefinition,
+    ActivatedAbility,
     EffectOp,
     SpellMode,
     TriggeredAbility,
@@ -545,7 +546,9 @@ function cardRiderNode(def: CardDefinition): EngineNode[] {
  * registry lookup returns, so the chapters are already covered — reading the raw
  * field too would render every chapter twice.
  */
-export function buildEngineViewTree(def: CardDefinition): EngineViewTree {
+export function buildEngineViewTree(
+    def: ExpandedCardDefinition
+): EngineViewTree {
     const cov: Coverage = { declarative: 0, total: 0 };
     const nodes: EngineNode[] = [];
 

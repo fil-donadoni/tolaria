@@ -20,7 +20,7 @@
 // unread: the card provides the row, the magnitude counts only what the
 // script states.
 
-import type { CardDefinition } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityRule,
     ProvidesReading,
@@ -45,7 +45,7 @@ const DYNAMIC_COUNT =
     "a token count computed in play: the magnitude does not count it";
 
 function tokenProvides(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     counts: (made: TokensMade) => boolean
 ): ProvidesReading {
     let fires = false;
@@ -72,13 +72,13 @@ function namesCreatures(filter: unknown): boolean {
     return (namedTypes(filter) ?? []).includes("Creature");
 }
 
-function goWideProvides(def: CardDefinition): ProvidesReading {
+function goWideProvides(def: ExpandedCardDefinition): ProvidesReading {
     return tokenProvides(def, (made) =>
         (made.types ?? []).includes("Creature")
     );
 }
 
-function goWideRequires(def: CardDefinition): RequiresReading {
+function goWideRequires(def: ExpandedCardDefinition): RequiresReading {
     const unread: UnreadShape[] = [];
     if (hasKeyword(def, "convoke")) {
         return {
@@ -115,11 +115,11 @@ function goWideRequires(def: CardDefinition): RequiresReading {
     return { fires: false, unread };
 }
 
-function fodderProvides(def: CardDefinition): ProvidesReading {
+function fodderProvides(def: ExpandedCardDefinition): ProvidesReading {
     return tokenProvides(def, () => true);
 }
 
-function fodderRequires(def: CardDefinition): RequiresReading {
+function fodderRequires(def: ExpandedCardDefinition): RequiresReading {
     const unread: UnreadShape[] = [];
     const sacrifice = ownSacrificesOf(def, scriptedSitesOf(def)).find(
         (s) => !filtersLands(s.filter)

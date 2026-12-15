@@ -33,7 +33,7 @@ import { getCardByName, getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { projectPublicState } from "../../gameProjections";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     CounterAddedEvent,
     PermanentView,
 } from "../../cards/types";
@@ -69,7 +69,7 @@ const selfView = (id: string): PermanentView =>
 
 /** A two-chapter test Saga whose chapters are declared SEPARATELY, so each is
  *  its own ability — the shape CR 714.2b describes for "I —" / "II —". */
-const twoChapterSaga: CardDefinition = {
+const twoChapterSaga: ExpandedCardDefinition = {
     id: "test-saga-separate-chapters",
     name: "Test Saga",
     rarity: "rare",
@@ -123,7 +123,7 @@ describe("Saga desugaring (CR 714.2, ADR 0078)", () => {
     });
 
     it("is a no-op for a card with no chapterAbilities", () => {
-        const plain: CardDefinition = {
+        const plain: ExpandedCardDefinition = {
             id: "x",
             name: "x",
             rarity: "common",
@@ -232,7 +232,7 @@ describe("chapter I triggers on entry (ADR 0078 §7 — applyEntersWithCounters 
 const TARGETED_SAGA_ID = "test-saga-targeted-chapter";
 
 /** A one-chapter Saga whose chapter I prints a target (CR 714.2b + 603.3d). */
-const targetedChapterSaga: CardDefinition = {
+const targetedChapterSaga: ExpandedCardDefinition = {
     id: TARGETED_SAGA_ID,
     name: "Targeted Saga",
     rarity: "rare",

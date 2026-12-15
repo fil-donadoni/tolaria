@@ -7,7 +7,7 @@
 // a copiable declaration (CR 707.2) every entry path already reads. The second
 // is read off the instance by `validateBlockerEligibility` (`gre/combat.ts`).
 
-import type { AsEntersChoice, CardDefinition } from "../types";
+import type { AsEntersChoice, ExpandedCardDefinition } from "../types";
 
 const UNLEASH_KEYWORD = "unleash";
 
@@ -20,7 +20,9 @@ const UNLEASH_CLAUSE: AsEntersChoice = {
 /** Adds the CR 702.98a entry clause to a definition carrying `unleash`, after
  *  any "as it enters" clause the card declares itself. Returns the input
  *  unchanged without the keyword; never mutates it; idempotent. */
-export function expandUnleash(def: CardDefinition): CardDefinition {
+export function expandUnleash(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     if (!def.staticAbilities?.includes(UNLEASH_KEYWORD)) return def;
     const asEnters = def.entersWith?.asEnters ?? [];
     if (asEnters.some((c) => c.kind === UNLEASH_CLAUSE.kind)) return def;

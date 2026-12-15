@@ -5,7 +5,7 @@
 // `childOpArrays`, and this test holds it to the shared nesting-shape fixture.
 import { describe, it, expect } from "vitest";
 import { computeEngineViewBadge } from "~/lib/engine-view-badge";
-import type { CardDefinition } from "@convex/cards/types";
+import type { ExpandedCardDefinition } from "@convex/cards/types";
 import {
     NESTING_SHAPES,
     markerOp,
@@ -18,7 +18,7 @@ describe("computeEngineViewBadge — nested Op count (issue #4654)", () => {
             const def = {
                 name: "Nesting Probe",
                 effects: [shape.nest([markerOp()])],
-            } as unknown as CardDefinition;
+            } as unknown as ExpandedCardDefinition;
             // The host Op plus the one marker nested under it.
             expect(computeEngineViewBadge(def)).toEqual({
                 kind: "dsl",

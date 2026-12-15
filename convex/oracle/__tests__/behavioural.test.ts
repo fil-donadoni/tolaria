@@ -16,10 +16,10 @@
 // Every assertion below is one of those two.
 
 import { describe, expect, it } from "vitest";
-import { getCardByName } from "../../cards/catalogue";
+import { getCardByName, getExpandedCardByName } from "../../cards/catalogue";
 import { getDefinition, preloadDefinitions } from "../../cards/registry";
 import type { TriggerDescriptor } from "../../cards/compiledTriggers";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, ExpandedCardDefinition } from "../../cards/types";
 import {
     assertSwapped,
     BehaviouralSwapError,
@@ -57,7 +57,7 @@ describe("behavioural swap — every failure is loud (issue #2703)", () => {
         // Word of Command is the canonical protocol card (ADR 0045) — grammar
         // v0 does not read it, and the harness must say so rather than fall
         // back to the hand-written definition.
-        const card = getCardByName("Word of Command");
+        const card = getExpandedCardByName("Word of Command");
         expect(compiledTwin(card).ok).toBe(false);
         expect(() => resolveSwapTwins([card.id])).toThrow(
             /did not compile — unparsed/
@@ -68,7 +68,7 @@ describe("behavioural swap — every failure is loud (issue #2703)", () => {
         // The anti-vacuity assertion, exercised without performing the swap:
         // a twin that was compiled but never registered must not read as a
         // successful swap just because the definitions look alike.
-        const card = getCardByName("Drowned");
+        const card = getExpandedCardByName("Drowned");
         const twin = compiledTwin(card);
         expect(twin.ok).toBe(true);
         if (!twin.ok) return;
@@ -87,7 +87,7 @@ describe("behavioural swap — every failure is loud (issue #2703)", () => {
     it("passes once the twin IS what the registry serves", () => {
         // The same assertion's positive half, restored afterwards so no later
         // file in this worker (node runs `isolate: false`) sees the twin.
-        const card = getCardByName("Drowned");
+        const card = getExpandedCardByName("Drowned");
         const twin = compiledTwin(card);
         expect(twin.ok).toBe(true);
         if (!twin.ok) return;
@@ -115,7 +115,7 @@ describe("compiled twin — ability ids are grafted, not invented (issue #2703)"
         // compiled body is exactly right. (Royal Assassin, the original
         // fixture, retired in issue #4027 — ADR 0114 — and is no longer
         // hand-written.)
-        const card = getCardByName("Drowned");
+        const card = getExpandedCardByName("Drowned");
         const twin = compiledTwin(card);
         expect(twin.ok).toBe(true);
         if (!twin.ok) return;
@@ -144,11 +144,11 @@ describe("compiled twin — ability ids are grafted, not invented (issue #2703)"
         // A count difference is a real behavioural difference — the twin must
         // keep it so the behavioural run reds on it, rather than have it
         // papered over by a positional graft.
-        const card = getCardByName("Drowned");
+        const card = getExpandedCardByName("Drowned");
         const twin = compiledTwin(card);
         expect(twin.ok).toBe(true);
         if (!twin.ok) return;
-        const extraAbility: CardDefinition = {
+        const extraAbility: ExpandedCardDefinition = {
             ...card,
             activatedAbilities: [
                 ...(card.activatedAbilities ?? []),
@@ -170,15 +170,16 @@ describe("ability id graft — paired by structural key, not position (issue #30
     // of a kind (the previous position-only graft was dormant for exactly
     // that reason), so these build hand-written/compiled fragments directly
     // rather than through `compiledTwin`.
-    const assassin = getCardByName("Royal Assassin");
+    const assassin = getExpandedCardByName("Royal Assassin");
     const activatedTemplate = assassin.activatedAbilities![0];
-    const djinn = getDefinition(getCardByName("Juzám Djinn").id);
+    const rawDjinn = getCardByName("Juzám Djinn");
+    const djinn = getDefinition(rawDjinn.id);
     const triggeredTemplate = djinn.triggeredAbilities![0];
 
     it("pairs activated abilities by COST when the compiler reorders them", () => {
         const tapCost = { tap: true };
         const tapManaCost = { tap: true, mana: { generic: 1 } };
-        const handWritten: CardDefinition = {
+        const handWritten: ExpandedCardDefinition = {
             ...assassin,
             activatedAbilities: [
                 { ...activatedTemplate, id: "gold-tap", cost: tapCost },
@@ -214,7 +215,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
         // guess, so neither gets grafted and the compiled body keeps its own
         // invented id (a refusal, not a silent mispairing).
         const tapCost = { tap: true };
-        const handWritten: CardDefinition = {
+        const handWritten: ExpandedCardDefinition = {
             ...assassin,
             activatedAbilities: [
                 { ...activatedTemplate, id: "gold-a", cost: tapCost },
@@ -236,7 +237,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
     });
 
     it("pairs triggered descriptors by their HEAD's event when reordered", () => {
-        const handWritten: CardDefinition = {
+        const handWritten: ExpandedCardDefinition = {
             ...djinn,
             triggeredAbilities: [
                 {
@@ -266,8 +267,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
             },
         ];
         const compiled: CardDefinition = {
-            ...djinn,
-            triggeredAbilities: undefined,
+            ...rawDjinn,
             triggerDescriptors: descriptors,
         };
         const grafted = graftAbilityIds(handWritten, compiled);
@@ -284,7 +284,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
             oracleText: id,
             effects: [],
         });
-        const handWritten: CardDefinition = {
+        const handWritten: ExpandedCardDefinition = {
             ...djinn,
             triggeredAbilities: [
                 {
@@ -298,8 +298,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
         const compiledWith = (
             modes: ReturnType<typeof mode>[]
         ): CardDefinition => ({
-            ...djinn,
-            triggeredAbilities: undefined,
+            ...rawDjinn,
             triggerDescriptors: [
                 {
                     id: "compiled-etb",
@@ -327,7 +326,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
     });
 
     it("refuses to graft when two of the card's OWN triggers share an event", () => {
-        const handWritten: CardDefinition = {
+        const handWritten: ExpandedCardDefinition = {
             ...djinn,
             triggeredAbilities: [
                 {
@@ -357,8 +356,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
             },
         ];
         const compiled: CardDefinition = {
-            ...djinn,
-            triggeredAbilities: undefined,
+            ...rawDjinn,
             triggerDescriptors: descriptors,
         };
         const grafted = graftAbilityIds(handWritten, compiled);

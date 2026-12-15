@@ -49,7 +49,7 @@ import {
     resolveTriggerOrder,
 } from "../../cards/__tests__/setup.helper";
 import { registerTokenDefinition } from "../../cards";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { grief } from "../../cards/sets/mh2/black.cards";
 import { solitude } from "../../cards/sets/mh2/white.cards";
 import { darkRitual } from "../../cards/sets/lea/black.cards";
@@ -440,7 +440,7 @@ describe("Evoke — frontend wiring SURFACE (projectPublicState)", () => {
 // NON-hybrid cost; the hybrid-evoke combination the Incarnations actually use
 // is proven on Vibrance itself in the last describe block of this file.
 const SPENT_MANA_PROBE_ID = "test:spent-mana-color-probe";
-const spentManaProbe: CardDefinition = {
+const spentManaProbe: ExpandedCardDefinition = {
     id: SPENT_MANA_PROBE_ID,
     rarity: "common",
     name: "Spent Mana Probe",

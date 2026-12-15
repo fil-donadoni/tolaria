@@ -19,7 +19,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { getCardByName, registerTokenDefinition } from "../../cards";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
-import type { BeholdCost, CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition, BeholdCost } from "../../cards/types";
 import { applyPlayLand } from "../playLand";
 import {
     applyLandEntrySubmit,
@@ -251,7 +251,7 @@ const PROBE_ORACLE =
 /** CR 701.4b probe: the beheld card leaves the hand BEFORE "if you do" is
  *  read, and the answer still stands — the quality was judged as the action
  *  was taken. */
-const beholdProbe: CardDefinition = {
+const beholdProbe: ExpandedCardDefinition = {
     id: PROBE_ID,
     rarity: "common",
     name: "Behold Probe",

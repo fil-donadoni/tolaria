@@ -32,10 +32,11 @@ import {
     type ControlContinuityView,
 } from "@convex/gre/controlContinuity";
 import type {
+    CardDefinition,
+    ExpandedCardDefinition,
     ActivatedAbility,
     AdditionalCostLeg,
     AlternativeCost,
-    CardDefinition,
     BeholdCost,
     CostLegs,
     EffectCardFilter,
@@ -3884,7 +3885,7 @@ export type DisplayAbilities = {
  *  (they cover the rare shape where an oracle-only clause shares a printed line
  *  with a keyword, so paragraph count alone would undercount). */
 export function shouldShowOracleText(
-    def: CardDefinition | null | undefined,
+    def: ExpandedCardDefinition | null | undefined,
     types: readonly string[],
     subtypes: readonly string[]
 ): boolean {

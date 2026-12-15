@@ -15,7 +15,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     TriggeredAbility,
 } from "../../../convex/cards/types";
 import {
@@ -74,14 +74,14 @@ const SCRATCH = join(REPO, "node_modules", ".cache", "trigger-migrate");
 
 type Module = Record<string, unknown>;
 
-function definitionsOf(mod: Module): Map<string, CardDefinition> {
-    const out = new Map<string, CardDefinition>();
+function definitionsOf(mod: Module): Map<string, ExpandedCardDefinition> {
+    const out = new Map<string, ExpandedCardDefinition>();
     for (const [name, value] of Object.entries(mod))
         if (
             typeof value === "function" &&
             (value as { builds?: unknown }).builds !== undefined
         )
-            out.set(name, (value as () => CardDefinition)());
+            out.set(name, (value as () => ExpandedCardDefinition)());
     return out;
 }
 
@@ -145,7 +145,7 @@ function proofRefusal(
 
 function planCard(
     site: CardSite,
-    def: CardDefinition | undefined
+    def: ExpandedCardDefinition | undefined
 ): { plan: CardPlan; proven: ProvenTrigger[] } {
     const name = def?.name ?? site.exportName;
     const olds = def?.triggeredAbilities ?? [];
@@ -231,9 +231,9 @@ async function importRewritten(
 /** The end-to-end proof of one migrated card: its expanded definition, old
  *  and new. Returns the cases compared, or the first disagreement. */
 function proveExpanded(
-    expand: (d: CardDefinition) => CardDefinition,
-    oldDef: CardDefinition,
-    newDef: CardDefinition
+    expand: (d: ExpandedCardDefinition) => ExpandedCardDefinition,
+    oldDef: ExpandedCardDefinition,
+    newDef: ExpandedCardDefinition
 ): { cases: number } | { failure: string } {
     const a = expand(oldDef);
     const b = expand(newDef);
@@ -252,7 +252,7 @@ function proveExpanded(
             };
         cases += r.casesCompared;
     }
-    const rest = (d: CardDefinition) => {
+    const rest = (d: ExpandedCardDefinition) => {
         const others: Record<string, unknown> = { ...d };
         delete others.triggeredAbilities;
         delete others.triggerDescriptors;

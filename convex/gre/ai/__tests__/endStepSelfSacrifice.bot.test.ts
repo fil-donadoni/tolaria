@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { phaseTrigger } from "../../../cards/abilities/triggers/phaseTrigger";
 import { withTemporaryDefinition } from "../../../cards/registry";
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 import { cardValueById } from "../../cardValue";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import {
@@ -18,7 +18,7 @@ import { playBotReach } from "../botReach";
 import { contextFreeGrounding } from "../grounding";
 
 /** A 3/1 trample, haste creature sacrificed at the beginning of the end step. */
-const DOOMED_HASTY: CardDefinition = {
+const DOOMED_HASTY: ExpandedCardDefinition = {
     id: "end-step-sac-test:hasty",
     name: "End Step Sacrifice Hasty",
     rarity: "common",
@@ -41,7 +41,7 @@ const DOOMED_HASTY: CardDefinition = {
 };
 
 /** The same body with no trigger: it stays. */
-const STANDING_HASTY: CardDefinition = {
+const STANDING_HASTY: ExpandedCardDefinition = {
     ...DOOMED_HASTY,
     id: "end-step-sac-test:standing",
     name: "End Step Sacrifice Standing",
@@ -49,7 +49,7 @@ const STANDING_HASTY: CardDefinition = {
 };
 
 /** The doomed body without haste: gone before it could ever attack. */
-const DOOMED_SLOW: CardDefinition = {
+const DOOMED_SLOW: ExpandedCardDefinition = {
     ...DOOMED_HASTY,
     id: "end-step-sac-test:slow",
     name: "End Step Sacrifice Slow",
@@ -58,7 +58,7 @@ const DOOMED_SLOW: CardDefinition = {
 
 /** The doomed body whose trigger asks a board question first: an
  *  intervening "if" the latent reading cannot answer. */
-const DOOMED_GATED: CardDefinition = {
+const DOOMED_GATED: ExpandedCardDefinition = {
     ...DOOMED_HASTY,
     id: "end-step-sac-test:gated",
     name: "End Step Sacrifice Gated",

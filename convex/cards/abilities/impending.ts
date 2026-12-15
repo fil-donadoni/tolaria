@@ -36,7 +36,7 @@
 // printed with nothing enforcing it, and N lives in exactly one place.
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     PermanentView,
     StaticEffect,
     TriggeredAbility,
@@ -123,7 +123,9 @@ function impendingEndStepTrigger(): TriggeredAbility {
  *  `{ ifImpended: N }` entry counters, the layer-4 removal and the end-step
  *  trigger; never mutates the input. Idempotent: skips a definition that
  *  already carries the synthesized trigger. */
-export function expandImpending(def: CardDefinition): CardDefinition {
+export function expandImpending(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const count = parseImpending(def.staticAbilities);
     if (count === null) return def;
     const existing = def.triggeredAbilities ?? [];

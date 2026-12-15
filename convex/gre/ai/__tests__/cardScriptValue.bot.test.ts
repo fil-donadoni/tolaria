@@ -11,8 +11,8 @@
 
 import { describe, it, expect } from "vitest";
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     TriggeredAbility,
 } from "../../../cards/types";
 import { masterOfDeath } from "../../../cards/sets/mh2/index.cards";
@@ -27,14 +27,14 @@ import {
 /** A minimal card carrying exactly ONE triggered ability, so the ability's
  *  own script value is the WHOLE result (no other ability's contribution to
  *  disentangle) — mirrors `triggerGate.bot.test.ts`'s own `defWith` helper. */
-function defWith(ability: TriggeredAbility): CardDefinition {
+function defWith(ability: TriggeredAbility): ExpandedCardDefinition {
     return {
         id: "test-zone-card",
         name: "Test Zone Card",
         manaCost: { generic: 2 },
         types: ["Creature"],
         triggeredAbilities: [ability],
-    } as CardDefinition;
+    } as ExpandedCardDefinition;
 }
 
 const selfBounceToHand: TriggeredAbility["effects"] = [
@@ -92,14 +92,16 @@ describe("dslAbilityScriptOpValue — zone-aware self-bounce (issue #1964)", () 
     /** A minimal card carrying exactly ONE activated ability, so the
      *  ability's own script value is the WHOLE result — the ACTIVATED-
      *  ability sibling of `defWith` above. */
-    function defWithActivated(ability: ActivatedAbility): CardDefinition {
+    function defWithActivated(
+        ability: ActivatedAbility
+    ): ExpandedCardDefinition {
         return {
             id: "test-zone-activated-card",
             name: "Test Zone Activated Card",
             manaCost: { generic: 2 },
             types: ["Creature"],
             activatedAbilities: [ability],
-        } as CardDefinition;
+        } as ExpandedCardDefinition;
     }
 
     it("an `activateFromGraveyard` ActivatedAbility's $source -> hand is card advantage, NOT a self-cost (Whiteout shape, review round 1 regression)", () => {

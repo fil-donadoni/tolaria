@@ -27,7 +27,7 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 
 const WATCHER_YOU_ID = "test-token-created-watcher-you";
 const WATCHER_OPPONENTS_ID = "test-token-created-watcher-opponents";
@@ -55,7 +55,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 registerTokenDefinition({
     id: WATCHER_OPPONENTS_ID,
@@ -80,7 +80,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 // Filters to creature tokens only — mirrors Staff of the Storyteller's exact
 // clause ("whenever you create one or more CREATURE tokens").
@@ -105,7 +105,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 function pushItem(state: GameState, cardId: string, controllerId = "p1") {
     return pushSpell(state, cardId, controllerId);

@@ -31,7 +31,7 @@ import { getCardByName, getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { cardLeftGraveyardTrigger } from "../../cards/abilities/triggers/cardLeftGraveyardTrigger";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     CardLeftGraveyardEvent,
     GameEvent,
 } from "../../cards/types";
@@ -48,7 +48,7 @@ const BEARS = getCardByName("Grizzly Bears").id; // Creature
 /** A Murktide-shaped creature: "Whenever an instant or sorcery card leaves your
  *  graveyard, put a +1/+1 counter on this creature." */
 const WATCHER_ID = "test-9423-graveyard-watcher";
-function watcher(): CardDefinition {
+function watcher(): ExpandedCardDefinition {
     return {
         ...getDefinition(BEARS),
         id: WATCHER_ID,
@@ -289,7 +289,7 @@ describe("cardLeftGraveyardTrigger (issue #9423, CR 603.10a / 603.2c)", () => {
 
     it("a source that left the graveyard itself does not see its own departure", () => {
         const def = watcher();
-        const anyCard: CardDefinition = {
+        const anyCard: ExpandedCardDefinition = {
             ...def,
             triggeredAbilities: [
                 cardLeftGraveyardTrigger({

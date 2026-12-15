@@ -33,7 +33,7 @@ import { literalTokenPT } from "./sharedTokens";
 import { resolveTokenTriggeredAbilities } from "./tokenTriggeredAbilities";
 import { childOpArrays } from "../gre/ai/effectOpChildren";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     EffectTokenSpec,
     TokenSpec,
@@ -82,7 +82,9 @@ export function collectTokenSpecs(ops: readonly EffectOp[]): EffectTokenSpec[] {
 }
 
 /** Every `effects[]` site on a card that can carry a `createToken` Op. */
-export function allTokenSpecsFor(card: CardDefinition): EffectTokenSpec[] {
+export function allTokenSpecsFor(
+    card: ExpandedCardDefinition
+): EffectTokenSpec[] {
     const sites: (EffectOp[] | undefined)[] = [card.effects].concat(
         (card.activatedAbilities ?? []).map((a) => a.effects),
         (card.triggeredAbilities ?? []).map((a) => a.effects),

@@ -17,7 +17,11 @@ import {
     makePlayer,
     makeState,
 } from "../../__tests__/setup.helper";
-import type { CardDefinition, GameEvent, PermanentView } from "../../types";
+import type {
+    ExpandedCardDefinition,
+    GameEvent,
+    PermanentView,
+} from "../../types";
 import type {
     CardInstanceState,
     GameState,
@@ -35,7 +39,7 @@ const NOBLE_HIERARCH_ID = "6adfe928-1305-444d-b709-1e714544daaf";
 
 /** Minimal synthetic creature def carrying the given keyword, run through the
  *  expander so we can inspect the injected triggered ability. */
-function expandedWith(keyword: string): CardDefinition {
+function expandedWith(keyword: string): ExpandedCardDefinition {
     return expandKeywordTriggers({
         id: `synthetic-${keyword}`,
         name: `Synthetic ${keyword}`,
@@ -46,7 +50,7 @@ function expandedWith(keyword: string): CardDefinition {
         power: 1,
         toughness: 1,
         staticAbilities: [keyword],
-    } as CardDefinition);
+    } as ExpandedCardDefinition);
 }
 
 /** Push a triggered ability onto the stack with its firing event, then resolve

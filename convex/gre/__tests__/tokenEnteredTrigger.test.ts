@@ -36,7 +36,11 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition, GameEvent, TokenSpec } from "../../cards/types";
+import type {
+    ExpandedCardDefinition,
+    GameEvent,
+    TokenSpec,
+} from "../../cards/types";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -81,7 +85,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** Watcher: "Whenever a creature enters, you gain 1 life." — scope `any`, so
  *  BOTH players' copies fire off one entry. Used for the APNAP row. */
@@ -103,7 +107,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** Watcher: "Whenever a creature TOKEN you control enters, you gain 1 life."
  *  (CR 111.1, issue #3220 — Securitron Squadron's counter clause, reduced to
@@ -129,7 +133,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** The OTHER direction: "Whenever a NONTOKEN creature you control enters …".
  *  `matchesPermanentFilter` compares `card.isToken === true`, so an absent
@@ -156,7 +160,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** Watcher keyed on the EFFECTIVE 1/1 snapshot the event carries — the Sword
  *  of the Meek matcher, reduced to its P/T clause (CR 603.2 / 613.4). */
@@ -182,7 +186,7 @@ registerTokenDefinition({
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** An anthem (CR 613.4 layer 7c): "Creatures you control get +1/+1." A 1/1
  *  token created while this is out is EFFECTIVELY 2/2 at the moment of entry. */
@@ -203,7 +207,7 @@ registerTokenDefinition({
             toughness: 1,
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** CR 614 — "If a permanent would enter, exile it instead." Deliberately
  *  UNLIKE Containment Priest, which exempts tokens: this one catches them, so
@@ -232,7 +236,7 @@ registerTokenDefinition({
             },
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** A printed GREEN 3/4 Beast — the copy SOURCE, so the token-copy row can
  *  assert the event describes the COPIED characteristics and not the 0/0
@@ -247,7 +251,7 @@ registerTokenDefinition({
     subtypes: ["Beast"],
     power: 3,
     toughness: 4,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** A printed BLUE 1/1 — shares blue with the Thopter token. */
 const ONE_ONE_BLUE_ID = "test-2300-blue-one-one";
@@ -260,7 +264,7 @@ registerTokenDefinition({
     subtypes: ["Drake"],
     power: 1,
     toughness: 1,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

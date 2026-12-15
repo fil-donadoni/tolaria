@@ -31,7 +31,7 @@
 // in.
 
 import { CAPABILITY_REGISTRY } from "../../../cards/capabilityRegistry";
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 import { BIG_ARTIFACT_RULES, CHEAP_ARTIFACT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
 import {
@@ -142,7 +142,7 @@ export function capabilityRules(): readonly CapabilityRule[] {
     return rulesOverride ?? CAPABILITY_RULES;
 }
 
-let cache = new WeakMap<CardDefinition, DerivedCapabilities>();
+let cache = new WeakMap<ExpandedCardDefinition, DerivedCapabilities>();
 
 /**
  * Runs `fn` with `rules` in place of the committed ones, then puts them back.
@@ -166,7 +166,9 @@ export function withCapabilityRules<T>(
 }
 
 /** The Capabilities `def` provides and requires, and what could not be read. */
-export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
+export function capabilitiesOf(
+    def: ExpandedCardDefinition
+): DerivedCapabilities {
     let derived = cache.get(def);
     if (!derived) {
         const provides: string[] = [];

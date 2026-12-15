@@ -56,8 +56,8 @@ import type {
     Player,
 } from "~/types/game";
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     EmblemInstance,
     MayPayCost,
     TargetRequirement,
@@ -5882,7 +5882,7 @@ describe("may-pay cost union helpers (CR 117.3a / 118.4 / 702.24, #638)", () => 
 // a structured ability would suppress its Oracle text and show nothing for the
 // oracle-only clause. See shouldShowOracleText in card-utils.
 describe("shouldShowOracleText — preview Oracle-text gate", () => {
-    const show = (def: CardDefinition) =>
+    const show = (def: ExpandedCardDefinition) =>
         shouldShowOracleText(def, def.types, def.subtypes ?? []);
 
     it("shows Oracle text for a replacement-effect permanent that also has a triggered ability (Sulfuric Vortex)", () => {
@@ -5909,7 +5909,7 @@ describe("shouldShowOracleText — preview Oracle-text gate", () => {
         // A keyword flyer with no oracle-only mechanic: the structured rows
         // fully describe it, so the Oracle text is suppressed to avoid
         // double-printing.
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             id: "x",
             name: "Test Flyer",
             rarity: "common",
@@ -5954,7 +5954,7 @@ describe("shouldShowOracleText — preview Oracle-text gate", () => {
         // structured representation (a single triggered ability). Regardless of
         // WHICH field the second clause lives in, the paragraph/row mismatch
         // surfaces the full text.
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             id: "cov",
             name: "Coverage Test",
             rarity: "common",
@@ -5968,7 +5968,7 @@ describe("shouldShowOracleText — preview Oracle-text gate", () => {
                     oracleText: "Whenever this enters, draw a card.",
                     // minimal shape — only oracleText is read by the gate
                 } as unknown as NonNullable<
-                    CardDefinition["triggeredAbilities"]
+                    ExpandedCardDefinition["triggeredAbilities"]
                 >[number],
             ],
         };
@@ -5976,7 +5976,7 @@ describe("shouldShowOracleText — preview Oracle-text gate", () => {
     });
 
     it("shows Oracle text for spells, auras, and ability-less cards", () => {
-        const spell: CardDefinition = {
+        const spell: ExpandedCardDefinition = {
             id: "s",
             name: "Test Bolt",
             rarity: "common",
@@ -5984,7 +5984,7 @@ describe("shouldShowOracleText — preview Oracle-text gate", () => {
             manaCost: { R: 1 },
             types: ["Instant"],
         };
-        const ability: CardDefinition = {
+        const ability: ExpandedCardDefinition = {
             id: "a",
             name: "Test Aura",
             rarity: "common",
@@ -5993,7 +5993,7 @@ describe("shouldShowOracleText — preview Oracle-text gate", () => {
             types: ["Enchantment"],
             subtypes: ["Aura"],
         };
-        const vanilla: CardDefinition = {
+        const vanilla: ExpandedCardDefinition = {
             id: "v",
             name: "Test Bear",
             rarity: "common",

@@ -12,7 +12,7 @@
 // This guard keeps the next card from being authored back onto that shape.
 import { describe, it, expect } from "vitest";
 import { getAllCards } from "..";
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 
 /** "As this land enters, choose …", "As Lost Order of Jarkeld enters, choose
  *  …", "As this Aura enters, name …" — one sentence, never across a full
@@ -21,7 +21,7 @@ const AS_ENTERS_CHOICE = /\bAs [^.\n]*?\benters\b[^.\n]*?,\s*(choose|name)\b/i;
 
 /** The triggered abilities that restate the card's "As … enters" sentence —
  *  the clause authored as a trigger. */
-function asEntersTriggers(def: CardDefinition): string[] {
+function asEntersTriggers(def: ExpandedCardDefinition): string[] {
     if (!AS_ENTERS_CHOICE.test(def.oracleText ?? "")) return [];
     return (def.triggeredAbilities ?? [])
         .filter((t) => /^\s*As\b[^.\n]*\benters\b/i.test(t.oracleText ?? ""))
