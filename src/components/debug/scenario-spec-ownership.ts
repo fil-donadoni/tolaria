@@ -153,6 +153,19 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     playerProtectionFromEverything: "preserved",
     playerRestrictions: "preserved",
     maxHandSizeOverride: "preserved",
+    // CR 117.3c / 732.1a — how a seat asked the engine to act for it: the
+    // auto-pass intents (a Pass Until Action baseline INDEXES the stack),
+    // the replacement opt-outs, Phase Stops and automatic ordering. No input
+    // kind here has those shapes; captured (`specFromState`) or
+    // hand-written, and carried through untouched.
+    singleShotAutoPass: "preserved",
+    autoPassPlayers: "preserved",
+    queuedEndTurn: "preserved",
+    passUntilAction: "preserved",
+    queuedPassUntilAction: "preserved",
+    playerPreferences: "preserved",
+    seatSkipPrefs: "preserved",
+    autoOrderSeats: "preserved",
     // CR 610.3 (issue #12466) — the exile-and-return records, `preserved`
     // for the reason `combat` is: each CROSS-REFERENCES the card list (the
     // holding permanent, the exiled host, its Auras). Captured

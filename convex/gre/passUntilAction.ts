@@ -112,7 +112,7 @@ export function clearPassUntilAction(
 /** Per stack index (bottom first): true when the object is one of the
  *  baseline's — the bottom-most occurrences of each baseline id, as many as
  *  the baseline holds. */
-function baselineMask(
+export function baselineMask(
     state: GameState,
     intent: PassUntilActionIntent
 ): boolean[] {

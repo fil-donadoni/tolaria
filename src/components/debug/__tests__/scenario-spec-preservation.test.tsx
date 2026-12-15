@@ -205,6 +205,15 @@ const STORED: Required<ScenarioSpec> = {
     playerProtectionFromEverything: { me: true },
     playerRestrictions: [{ player: "opp", kind: "cantGainLife" }],
     maxHandSizeOverride: { me: "unlimited" },
+    // CR 117.3c / 732.1a — the client automation fields, all `preserved`.
+    singleShotAutoPass: "opp",
+    autoPassPlayers: ["opp"],
+    queuedEndTurn: ["me"],
+    passUntilAction: [{ player: "opp", ignoredStack: [0] }],
+    queuedPassUntilAction: [{ player: "opp", ignoredStack: [] }],
+    playerPreferences: { me: { discardRouting: "graveyard" } },
+    seatSkipPrefs: { opp: { END_STEP: { self: false, opponent: true } } },
+    autoOrderSeats: ["me"],
     // CR 610.3 (issue #12466) — an exile-and-return record, `preserved`: its
     // objects cross-reference the card list.
     exileHeld: [

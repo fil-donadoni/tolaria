@@ -253,6 +253,14 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                 },
             ],
             turnScopedTriggerGrants: ["me"],
+            singleShotAutoPass: "opp",
+            autoPassPlayers: ["opp", "me"],
+            queuedEndTurn: ["me"],
+            passUntilAction: [{ player: "opp", ignoredStack: [0] }],
+            queuedPassUntilAction: [{ player: "me", ignoredStack: [] }],
+            playerPreferences: { opp: { discardRouting: "graveyard" } },
+            seatSkipPrefs: { me: { UPKEEP: { self: true, opponent: false } } },
+            autoOrderSeats: ["opp"],
             damageTriggeredLifegain: [
                 {
                     watch: { zone: "battlefield", name: "Plains", seat: "me" },

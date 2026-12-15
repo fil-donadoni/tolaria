@@ -230,6 +230,10 @@ import {
     lowerPlayerRestrictions,
     seedPlayerRestrictions,
 } from "./scenarioPlayerRestrictions";
+import {
+    lowerClientAutomation,
+    seedClientAutomation,
+} from "./scenarioClientAutomation";
 import type {
     ContinuousEffect,
     ContinuousEffectExpiry,
@@ -4278,18 +4282,10 @@ export function buildStateFromScenario(
     // behind points at an exiled card the placement loop destroyed.
     state.madnessCastWindow = undefined;
     state.reboundCastWindow = undefined;
-    // CR 117.3 (issue #3515 review) — and the rest-of-turn AUTO-PASS state,
-    // which is a DECISION the seat took about a turn that no longer exists.
-    // `drainAutoPasses` runs on every priority change, so a Pass Turn pressed
-    // before the load would cascade through the loaded response window and
-    // resolve the declared stack without ever presenting it — the one field
-    // here that silently defeats the position rather than pointing at a dead
-    // object.
-    state.autoPassPlayers = undefined;
-    state.singleShotAutoPass = undefined;
-    state.queuedEndTurn = undefined;
-    state.passUntilAction = undefined;
-    state.queuedPassUntilAction = undefined;
+    // CR 117.3c / 732.1a — the loaded game's client automation (auto-pass
+    // intents, preferences, orderings) is not cleared here: nothing before
+    // the stack is seeded runs the drain or reads them, and
+    // `seedClientAutomation` overwrites every one of them from the spec.
 
     // Pin the PRNG so the next random draw is deterministic (CR 705 /
     // ADR 0023) — e.g. force a Bottle of Suleiman coin flip to WIN/LOSE.
@@ -4709,6 +4705,13 @@ export function buildStateFromScenario(
     // `ability` entry clones a permanent the combat seeding may have marked
     // attacking, and every target names an object placed above.
     seedDeclaredStack(state, spec, mySeatId);
+    // CR 117.3c / 732.1a / 614.1a — the client automation, every field
+    // overwritten from the spec so a rebuild onto a live game inherits none
+    // of that game's intents (a Pass Turn pressed before the load would
+    // otherwise pass through the loaded response window unasked). After the
+    // stack, which a Pass Until Action baseline indexes; before the resumed
+    // resolution below, which may read a discard routing or an ordering seat.
+    seedClientAutomation(state, spec, mySeatId);
 
     refreshOffBattlefieldCharacteristics(state);
 
@@ -9808,11 +9811,6 @@ const BESPOKE_REPORTED_GAME_KEYS: ReadonlySet<string> = new Set<
     "scheduledExtraTurns",
     "extraPhases",
     "extraCombatsThisTurn",
-    "autoPassPlayers",
-    "singleShotAutoPass",
-    "queuedEndTurn",
-    "passUntilAction",
-    "queuedPassUntilAction",
 ]);
 
 /** The player allowlist, DERIVED from `PLAYER_STATE_DISPOSITIONS` (ADR 0189). */
@@ -11213,6 +11211,8 @@ export function specFromState(
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerDamageShields(state, spec, opts.mySeatId, dropped, notCaptured);
+    // After `lowerStack`: a Pass Until Action baseline indexes `spec.stack`.
+    lowerClientAutomation(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {
         dropped.push(
             `pendingCast: a spell payment is mid-flight — not lowered`
@@ -11262,16 +11262,9 @@ export function specFromState(
     if (
         (state.extraTurns && state.extraTurns.length > 0) ||
         (state.scheduledExtraTurns && state.scheduledExtraTurns.length > 0) ||
-        (state.turnControls?.some((c) => !c.active) ?? false) ||
-        (state.autoPassPlayers && state.autoPassPlayers.length > 0) ||
-        state.singleShotAutoPass ||
-        (state.queuedEndTurn && state.queuedEndTurn.length > 0) ||
-        (state.passUntilAction && state.passUntilAction.length > 0) ||
-        (state.queuedPassUntilAction && state.queuedPassUntilAction.length > 0)
+        (state.turnControls?.some((c) => !c.active) ?? false)
     ) {
-        dropped.push(
-            `turn-scheduling state (extra turns / auto-pass intents) — not lowered`
-        );
+        dropped.push(`turn-scheduling state (extra turns) — not lowered`);
     }
     // CR 500.8 — its OWN message, not folded into the line above: a state
     // carrying only a Pass-Turn intent must not be reported as owing an extra
