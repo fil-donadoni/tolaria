@@ -1672,7 +1672,9 @@ verifies formatting afterwards (ADR 0191 §7).
 `.husky/pre-push` — nothing on a feature-branch push. A push updating the
 **default branch** runs the full gate (#2203), skipped only when the SHA is
 already in `.claude/telemetry/green-sha`, or explicitly via
-`TOLARIA_SKIP_PUSH_GATE=1` (which prints a red banner).
+`TOLARIA_SKIP_PUSH_GATE=1` (which prints a red banner). The release's
+fast-forward (`bun run release`) and the derive commit push with
+`--no-verify`: neither runs a suite (ADR 0191 §4, issue #7150).
 
 Both are tracked in git and guarded by
 `scripts/__tests__/worktree-bootstrap.test.ts`, because a missing husky hook is
