@@ -614,8 +614,8 @@ const TURN_STRUCTURE: ScenarioSpec = {
     },
 };
 
-/** What spells cost and what mana pays for them, this turn, and the mana a
- *  battery noted (CR 601.2f / 609.4b / 614.1a / 106.6). */
+/** What spells cost and what mana pays for them, this turn (CR 601.2f /
+ *  609.4b / 614.1a), and the mana a battery noted. */
 const MANA_MODIFIERS: ScenarioSpec = {
     cards: [
         { name: "Jeweled Amulet", owner: "me", notedMana: { mana: { G: 1 } } },
