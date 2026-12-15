@@ -5,20 +5,24 @@
 // reads structured definition fields only — never a card's name, id or
 // Oracle text (`__tests__/ruleSource.bot.test.ts`).
 
+import {
+    compiledStaticOf,
+    type CompiledStaticEffect,
+} from "../../../../cards/compiledStatics";
 import type {
     CardDefinition,
     EffectOp,
     TargetRequirement,
 } from "../../../../cards/types";
 import { LAND_TYPES, manaValue } from "../../../constants";
-import type { RequirerHome } from "../types";
+import type { RequirerHome, UnreadShape } from "../types";
 import type { ScriptedSite } from "./sites";
 
 /** A loosely-read object: the readers walk definition data whose exact Op
  *  shape varies by Op. */
 type Fields = Readonly<Record<string, unknown>>;
 
-function fields(value: unknown): Fields {
+export function fields(value: unknown): Fields {
     return value !== null && typeof value === "object" ? (value as Fields) : {};
 }
 
@@ -95,6 +99,29 @@ export function filtersLands(filter: unknown): boolean {
     return onlyLandTypes(asList((f.subtypes ?? f.subtype) as unknown));
 }
 
+/** CR 110.4 — every card type a permanent has in a "permanent card" filter,
+ *  which the compiler writes out as the whole list. */
+function namesAnyPermanent(filter: unknown): boolean {
+    return ["Artifact", "Creature", "Enchantment", "Planeswalker"].every(
+        (type) => passesType(filter, type)
+    );
+}
+
+/** A filter that NAMES lands, alone or among other types ("an artifact or
+ *  land"): its controller can answer it with a land. "A permanent" names
+ *  none, whether it is written with no type or with every one. */
+export function namesLand(filter: unknown): boolean {
+    if (filter === undefined) return false;
+    if (filtersLands(filter)) return true;
+    const either = asList(fields(filter).any as unknown);
+    if (either.some(namesLand)) return true;
+    return (
+        (namedTypes(filter) ?? []).includes("Land") &&
+        !excludedTypes(filter).includes("Land") &&
+        !namesAnyPermanent(filter)
+    );
+}
+
 /** CR 110.4 — the card types a permanent can have; a land among them has no
  *  mana cost to cheat (CR 202.1b). */
 export const NONLAND_PERMANENT_TYPES: readonly string[] = [
@@ -137,7 +164,7 @@ export function hasKeyword(def: CardDefinition, keyword: string): boolean {
 // ---------------------------------------------------------------------------
 
 /** The binding a value refers to (`{ ref: "$x" }`, or `$x.field`). */
-function refOf(value: unknown): string | null {
+export function refOf(value: unknown): string | null {
     const ref = fields(value).ref;
     if (typeof ref !== "string") return null;
     const dot = ref.indexOf(".");
@@ -464,6 +491,14 @@ export function tokensMadeIn(ops: readonly EffectOp[]): TokensMade[] {
 // Sacrifice costs
 // ---------------------------------------------------------------------------
 
+/** A cost leg that sacrifices permanents (`permanent: { action:
+ *  "sacrifice" }`, the shape every optional cost shares): what it accepts;
+ *  undefined for any other cost. */
+function sacrificeLeg(cost: unknown): unknown {
+    const permanent = fields(fields(cost).permanent);
+    return permanent.action === "sacrifice" ? permanent.filter : undefined;
+}
+
 /** A permanent its controller sacrifices to a card, other than the card
  *  itself: where, and what the cost accepts. */
 export interface OwnSacrifice {
@@ -474,7 +509,10 @@ export interface OwnSacrifice {
 
 /** Every sacrifice of the controller's own OTHER permanents a card asks for:
  *  an activation cost (CR 602.1), an additional or alternative cost to cast
- *  it (CR 601.2b), or a script whose controller chooses what to sacrifice. */
+ *  it (CR 601.2b) — a kicker (CR 702.33a) and a flashback cost (CR 702.34a)
+ *  among them — a cumulative upkeep (CR 702.24a), a choice as it enters
+ *  (CR 614.12), or a script whose controller chooses what to sacrifice or
+ *  pays for an effect with it. */
 export function ownSacrificesOf(
     def: CardDefinition,
     sites: readonly ScriptedSite[]
@@ -504,36 +542,185 @@ export function ownSacrificesOf(
         alternativeAt++
     ) {
         const alternative = alternativeList[alternativeAt];
-        const permanent = fields(fields(alternative).permanent);
-        if (permanent.action === "sacrifice") {
-            out.push({ site: "spell", home: "hand", filter: permanent.filter });
+        const filter = sacrificeLeg(alternative);
+        if (filter !== undefined) {
+            out.push({ site: "spell", home: "hand", filter });
+        }
+    }
+    const kickerList = def.kickers ?? [];
+    for (let k = 0; k < kickerList.length; k++) {
+        const filter = sacrificeLeg(kickerList[k]);
+        if (filter !== undefined) {
+            out.push({ site: "spell", home: "hand", filter });
+        }
+    }
+    const flashback = fields(def.flashback).sacrifice;
+    if (flashback !== undefined) {
+        out.push({ site: "spell", home: "hand", filter: flashback });
+    }
+    const upkeep = sacrificeLeg(def.cumulativeUpkeep);
+    if (upkeep !== undefined) {
+        out.push({
+            site: "cumulativeUpkeep",
+            home: "battlefield",
+            filter: upkeep,
+        });
+    }
+    const entering = def.entersWith?.asEnters ?? [];
+    for (let e = 0; e < entering.length; e++) {
+        const f = fields(entering[e]);
+        if (f.kind === "sacrifice") {
+            out.push({ site: "entersWith", home: "hand", filter: f.filter });
         }
     }
     for (let s = 0; s < sites.length; s++) {
-        const ops = sites[s].ops;
-        for (let i = 0; i < ops.length; i++) {
-            const f = fields(ops[i]);
-            if (
-                f.op === "choice" &&
-                f.kind === "sacrifice-permanents" &&
-                f.player === "controller"
-            ) {
-                out.push({
-                    site: sites[s].site,
-                    home: sites[s].home,
-                    filter: f.filter,
-                });
-            }
+        const filters = scriptSacrifices(sites[s].ops);
+        for (let i = 0; i < filters.length; i++) {
+            out.push({
+                site: sites[s].site,
+                home: sites[s].home,
+                filter: filters[i],
+            });
         }
     }
     return out;
 }
 
-/** Whether a land sacrifices itself to an ability of its own (a fetch land,
- *  Wasteland): it goes to its owner's graveyard as a cost. */
-export function landSacrificesItself(def: CardDefinition): boolean {
+/** What a script's controller chooses and then sacrifices, or pays a "you
+ *  may" with. */
+function scriptSacrifices(ops: readonly EffectOp[]): unknown[] {
+    const given = new Set<string>();
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        const ref = f.op === "sacrifice" ? refOf(f.permanents) : null;
+        if (ref !== null) given.add(ref);
+    }
+    const out: unknown[] = [];
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        if (f.player !== "controller") continue;
+        if (f.op === "choice") {
+            const sacrifices =
+                f.kind === "sacrifice-permanents" ||
+                (f.zone === "battlefield" &&
+                    typeof f.bind === "string" &&
+                    given.has(f.bind));
+            if (sacrifices) out.push(f.filter);
+        } else if (f.op === "mayPay") {
+            const filter = sacrificeLeg(f.cost);
+            if (filter !== undefined) out.push(filter);
+        }
+    }
+    return out;
+}
+
+/** The filters of a cost leg that discards cards from hand (`hand: { action:
+ *  "discard" }`). */
+function discardLeg(cost: unknown): unknown[] {
+    const hand = fields(fields(cost).hand);
+    if (hand.action !== "discard") return [];
+    return asList(hand.requirements as unknown).map((r) => fields(r).filter);
+}
+
+/** What each discard of the controller's own OTHER cards accepts: an
+ *  activation cost, an additional or alternative cost to cast the card, a
+ *  choice as it enters, a "you may" payment, or a script whose controller
+ *  chooses what to discard. */
+export function ownDiscardsOf(
+    def: CardDefinition,
+    sites: readonly ScriptedSite[]
+): unknown[] {
+    const out: unknown[] = [];
+    (def.activatedAbilities ?? []).forEach((ability) => {
+        out.push(fields(ability.cost.discardFilter).filter);
+    });
+    out.push(fields(fields(def.additionalCosts).discard).filter);
+    (def.alternativeCosts ?? []).forEach((cost) => {
+        out.push(...discardLeg(cost));
+    });
+    (def.entersWith?.asEnters ?? []).forEach((entry) => {
+        const f = fields(entry);
+        if (f.kind === "discard") out.push(f.filter);
+    });
+    for (let s = 0; s < sites.length; s++) {
+        const ops = sites[s].ops;
+        const discarded = new Set<string>();
+        for (let i = 0; i < ops.length; i++) {
+            const f = fields(ops[i]);
+            const ref = f.op === "discard" ? refOf(f.cards) : null;
+            if (ref !== null) discarded.add(ref);
+        }
+        for (let i = 0; i < ops.length; i++) {
+            const f = fields(ops[i]);
+            if (f.player !== "controller") continue;
+            if (f.op === "mayPay") out.push(...discardLeg(f.cost));
+            if (
+                f.op === "choice" &&
+                f.zone === "hand" &&
+                typeof f.bind === "string" &&
+                discarded.has(f.bind)
+            ) {
+                out.push(f.filter);
+            }
+        }
+    }
+    return out.filter((filter) => filter !== undefined);
+}
+
+/** Whether a land puts itself into its owner's graveyard through an ability
+ *  of its own: sacrificed as a cost (a fetch land, Wasteland) or by its
+ *  script, or discarded as one (cycling, CR 702.29a; a channel land). */
+export function landSpendsItself(
+    def: CardDefinition,
+    sites: readonly ScriptedSite[]
+): boolean {
+    if (!hasType(def, "Land")) return false;
     return (
-        hasType(def, "Land") &&
-        (def.activatedAbilities ?? []).some((a) => a.cost.sacrifice === true)
+        (def.activatedAbilities ?? []).some(
+            ({ cost }) =>
+                cost.sacrifice === true ||
+                cost.discardThis === true ||
+                cost.cyclingCost !== undefined
+        ) ||
+        sites.some((site) =>
+            site.ops.some((op) => op.op === "sacrifice" && actsOnSource(op))
+        )
     );
+}
+
+// ---------------------------------------------------------------------------
+// Static effects
+// ---------------------------------------------------------------------------
+
+/** The static effect fields that hold an amount or a condition as code. */
+const STATIC_CLOSURES: readonly string[] = [
+    "condition",
+    "compute",
+    "computeFor",
+];
+
+/** The card's static effects, each as the data it was rebuilt from, or as
+ *  unread when its amount or condition is a closure with no data beside it
+ *  (CR 611.3a). */
+export function staticReadsOf(def: CardDefinition): {
+    descriptors: CompiledStaticEffect[];
+    unread: UnreadShape[];
+} {
+    const descriptors: CompiledStaticEffect[] = [];
+    const unread: UnreadShape[] = [];
+    (def.staticEffects ?? []).forEach((effect, i) => {
+        const descriptor = compiledStaticOf(effect);
+        if (descriptor !== undefined) {
+            descriptors.push(descriptor);
+            return;
+        }
+        const f = fields(effect);
+        if (STATIC_CLOSURES.some((key) => typeof f[key] === "function")) {
+            unread.push({
+                site: `staticEffects[${i}]`,
+                reason: "a static effect whose amount or condition is a closure: what it counts is not data",
+            });
+        }
+    });
+    return { descriptors, unread };
 }

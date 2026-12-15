@@ -55,6 +55,11 @@ export interface ScriptedSite {
      *  by discarding the card itself works from hand; everything else from
      *  the battlefield. */
     readonly home: RequirerHome;
+    /** Whether the site still does its work once the card is in play: false
+     *  for a spell, a trigger on the card's own arrival and an ability
+     *  activated from hand. A trigger that also fires later ("enters or
+     *  attacks") works from both. */
+    readonly worksInPlay: boolean;
 }
 
 function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
@@ -83,6 +88,7 @@ function scriptedSite(
         additionalTargetRequirements?: readonly TargetRequirement[];
     },
     home: RequirerHome,
+    worksInPlay: boolean = home === "battlefield",
     extra?: readonly EffectOp[]
 ): ScriptedSite {
     const scripts: (readonly EffectOp[])[] = [];
@@ -90,13 +96,15 @@ function scriptedSite(
     if (extra) scripts.push(extra);
     const ops: EffectOp[] = [];
     for (let i = 0; i < scripts.length; i++) flattenOps(scripts[i], ops);
-    return { site, ops, targets: targetsOf(host), home };
+    return { site, ops, targets: targetsOf(host), home, worksInPlay };
 }
 
 /** An ability activated by discarding the card itself (cycling and its
- *  kin) works from hand. */
+ *  kin), or declared as activated from hand, works from hand. */
 function activatedHome(ability: ActivatedAbility): RequirerHome {
-    return ability.cost.cyclingCost || ability.cost.discardThis
+    return ability.cost.cyclingCost ||
+        ability.cost.discardThis ||
+        ability.activateFromHand
         ? "hand"
         : "battlefield";
 }
@@ -106,6 +114,12 @@ function activatedHome(ability: ActivatedAbility): RequirerHome {
 const ARRIVAL_HEADS: ReadonlySet<string> = new Set([
     "enters-or-leaves",
     "enters-or-sacrificed",
+    "enters-or-attacks",
+    "enters-or-upkeep",
+]);
+
+/** The arrival heads whose other half fires while the card stays in play. */
+const REPEATING_ARRIVAL_HEADS: ReadonlySet<string> = new Set([
     "enters-or-attacks",
     "enters-or-upkeep",
 ]);
@@ -130,6 +144,7 @@ export function scriptedSitesOf(def: CardDefinition): ScriptedSite[] {
                 `activatedAbilities[${i}]`,
                 ability,
                 activatedHome(ability),
+                undefined,
                 ability.manaAbilityEffects
             )
         )
@@ -140,7 +155,9 @@ export function scriptedSitesOf(def: CardDefinition): ScriptedSite[] {
             scriptedSite(
                 `triggeredAbilities[${i}]`,
                 ability,
-                triggeredHome(ability)
+                triggeredHome(ability),
+                triggeredHome(ability) === "battlefield" ||
+                    REPEATING_ARRIVAL_HEADS.has(ability.head?.kind ?? "")
             )
         )
     );

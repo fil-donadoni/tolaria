@@ -548,8 +548,8 @@ the Capability Registry (`convex/cards/capabilityRegistry.ts`) that a card
 provides to, or requires of, the cards around it, tagged by a program instead
 of by hand (ADR 0192). The derivator reads a card's structured definition —
 its types, its Effect Script Ops, its Trigger Heads — never its name or text:
-a landfall trigger requires `land-enters`, a land card or a card that puts a
-land onto the battlefield provides it. A trigger with no head is reported as
+a landfall trigger requires `land-enters`, a card that makes a land enter
+beyond the turn's land drop provides it (a basic land does not). A trigger with no head is reported as
 an unread shape, never guessed. It runs in memory once per definition, so the
 Bot needs no table. `bun run capabilities:derive` writes the review file:
 every tagged card, each rule's firing count, every unread shape. A row is

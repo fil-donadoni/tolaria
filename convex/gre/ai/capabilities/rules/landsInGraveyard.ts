@@ -2,17 +2,24 @@
 // requirer's own text checks is "a land card in my graveyard" (ADR 0192,
 // Decision 3).
 //
-// PROVIDES — a land that sacrifices itself to an ability of its own (a fetch
-// land, Wasteland: CR 701.21, it goes to its owner's graveyard), or a cost
-// that sacrifices lands only — of an ability, an additional or alternative
-// cost to cast (Knight of the Reliquary, Crop Rotation, Fireblast).
+// PROVIDES — a land that spends itself to an ability of its own: sacrificed
+// (a fetch land, Wasteland: CR 701.21, it goes to its owner's graveyard) or
+// discarded (a cycling land, CR 702.29a; a channel land). Or a card its
+// controller feeds OTHER land cards to: any sacrifice or discard whose filter
+// names lands, alone or among other types — a cost of an ability or of the
+// spell, a kicker, a flashback or retrace cost (CR 702.81a), a cumulative
+// upkeep, a choice as it enters, a choice or a payment in its script.
 //
-// REQUIRES — a card that counts the land cards in its controller's graveyard
-// (an amount), picks one there by a choice or a target whose filter only lands
-// pass (Life from the Loam, Ramunap's kin), plays lands from it (a graveyard
-// play permission, CR 305.1 + ADR 0093), or triggers on a land going there
-// (a `left-to-graveyard` or `graveyard-entry` head over lands).
+// REQUIRES — a card that counts the land cards in a graveyard (an amount of
+// its script, or of a static effect whose count is data), returns them by a
+// choice, a target or a sweep whose filter names lands (Life from the Loam,
+// Splendid Reclamation), pays with them, enters as a copy of one, plays lands
+// from its controller's graveyard (a permission, CR 305.1 + ADR 0093, or an
+// Op granting one), or triggers on a land going there (a `left-to-graveyard`
+// or `graveyard-entry` head over lands). A static effect whose amount or
+// condition is a closure is unread: nothing says what it counts.
 
+import type { CompiledStaticEffect } from "../../../../cards/compiledStatics";
 import type { CardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
@@ -23,20 +30,27 @@ import type {
 import {
     countsIn,
     countsOwn,
+    fields,
     filtersLands,
     graveyardPicks,
-    landSacrificesItself,
+    hasKeyword,
+    landSpendsItself,
+    namesLand,
+    ownDiscardsOf,
     ownSacrificesOf,
+    staticReadsOf,
 } from "./reads";
-import { scriptedSitesOf } from "./sites";
+import { scriptedSitesOf, type ScriptedSite } from "./sites";
 
 const CAPABILITY = "lands-in-graveyard";
 
 function readProvides(def: CardDefinition): ProvidesReading {
-    if (landSacrificesItself(def)) return { fires: true, unread: [] };
-    const fires = ownSacrificesOf(def, scriptedSitesOf(def)).some((s) =>
-        filtersLands(s.filter)
-    );
+    const sites = scriptedSitesOf(def);
+    const fires =
+        landSpendsItself(def, sites) ||
+        hasKeyword(def, "retrace") ||
+        ownSacrificesOf(def, sites).some((s) => namesLand(s.filter)) ||
+        ownDiscardsOf(def, sites).some(namesLand);
     return { fires, unread: [] };
 }
 
@@ -64,6 +78,51 @@ function headAsk(def: CardDefinition): CapabilityAsk | null {
     return watches ? ON_BATTLEFIELD : null;
 }
 
+/** Whether a static effect's amount counts land cards in a graveyard. */
+function staticCountsLands(descriptor: CompiledStaticEffect): boolean {
+    const count = fields(fields(descriptor).count);
+    return (
+        (count.kind === "graveyard-cards" ||
+            count.kind === "controller-graveyard-cards") &&
+        filtersLands(count)
+    );
+}
+
+/** Whether the script sweeps the land cards of its controller's graveyard,
+ *  pays with them, or lets its controller play lands from there. */
+function scriptUsesGraveyardLands(site: ScriptedSite): boolean {
+    return site.ops.some((op) => {
+        const f = fields(op);
+        switch (f.op) {
+            case "forEach": {
+                const select = fields(f.select);
+                return (
+                    select.set === "graveyard" &&
+                    countsOwn({
+                        zone: select.set,
+                        controller: select.controller,
+                        filter: select.filter,
+                    }) &&
+                    namesLand(select.filter)
+                );
+            }
+            case "mayPay":
+                return (
+                    f.player === "controller" &&
+                    namesLand(fields(fields(f.cost).graveyard).filter)
+                );
+            case "grantGraveyardPlay":
+                return (
+                    f.player === "controller" &&
+                    (f.actions === undefined ||
+                        (f.actions as readonly string[]).includes("play-land"))
+                );
+            default:
+                return false;
+        }
+    });
+}
+
 function readRequires(def: CardDefinition): RequiresReading {
     const permission = def.graveyardPlayPermission;
     if (permission?.actions.includes("play-land")) {
@@ -71,6 +130,23 @@ function readRequires(def: CardDefinition): RequiresReading {
     }
     const watched = headAsk(def);
     if (watched) return { fires: true, asks: watched, unread: [] };
+    const statics = staticReadsOf(def);
+    const paysWithOne = (def.activatedAbilities ?? []).some(
+        ({ cost }) => cost.exileFromGraveyard?.cardType === "Land"
+    );
+    if (paysWithOne || statics.descriptors.some(staticCountsLands)) {
+        return { fires: true, asks: ON_BATTLEFIELD, unread: [] };
+    }
+    const copiesOne = (def.entersWith?.asEnters ?? []).some((entry) =>
+        namesLand(fields(entry).fromGraveyard)
+    );
+    if (copiesOne) {
+        return {
+            fires: true,
+            asks: { from: "hand", suppliedIn: "graveyard" },
+            unread: [],
+        };
+    }
     const siteList = scriptedSitesOf(def);
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];
@@ -80,7 +156,9 @@ function readRequires(def: CardDefinition): RequiresReading {
                     read.zone === "graveyard" &&
                     countsOwn(read) &&
                     filtersLands(read.filter)
-            ) || graveyardPicks(site).some(filtersLands);
+            ) ||
+            graveyardPicks(site).some(namesLand) ||
+            scriptUsesGraveyardLands(site);
         if (reads) {
             return {
                 fires: true,
@@ -89,7 +167,7 @@ function readRequires(def: CardDefinition): RequiresReading {
             };
         }
     }
-    return { fires: false, unread: [] };
+    return { fires: false, unread: statics.unread };
 }
 
 export const LANDS_IN_GRAVEYARD_RULES: readonly CapabilityRule[] = [
