@@ -1838,6 +1838,30 @@ describe("specFromState (issue #2148)", () => {
         ).toBe(true);
     });
 
+    it("reports a parked land-sacrifice attack tax the board does not charge (CR 508.1h)", () => {
+        const declared = declaredCombatState();
+        declared.combat!.confirmed = false;
+        // No taxing permanent is on the board: the rebuild's own charge
+        // would ask for no land at all.
+        declared.combat!.pendingAttackSacrifice = {
+            playerId: declared.players[0].id,
+            reason: "Green creatures can't attack unless their controller sacrifices a land",
+            requirements: [{ filter: { types: ["Land"] }, count: 1 }],
+            picked: [],
+        };
+
+        const { spec, dropped } = specFromState(declared, {
+            mySeatId: declared.players[0].id,
+        });
+
+        expect(spec.combat?.attackTax).toBeUndefined();
+        expect(
+            dropped.some((d) =>
+                d.includes("the parked land-sacrifice attack tax")
+            )
+        ).toBe(true);
+    });
+
     it("reports an attacker left blocked with no blocker assigned (CR 509.1h)", () => {
         const declared = declaredCombatState();
         // The blocker was removed from combat; CR 509.1h keeps its attacker
