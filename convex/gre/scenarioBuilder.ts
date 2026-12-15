@@ -9619,7 +9619,6 @@ function lowerCastTimingFlashGrants(
  *  whose card has no name the spec places back by refuses by name; the
  *  `grant-N` handle is re-minted by the rebuild (`nextGrantSeq` is inert). */
 function lowerGrantedAbilities(
-    state: GameState,
     spec: ScenarioSpec,
     dropped: string[],
     notCaptured: UncapturedField[],
@@ -10276,7 +10275,7 @@ export function specFromState(
     // touches.
     lowerContinuousEffects(state, spec, dropped, me, opp);
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
-    lowerGrantedAbilities(state, spec, dropped, notCaptured, me, opp);
+    lowerGrantedAbilities(spec, dropped, notCaptured, me, opp);
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {
