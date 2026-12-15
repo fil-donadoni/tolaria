@@ -179,6 +179,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "card-left-your-graveyard-this-turn" }
     /**
+     * CR 603.4 + CR 121.1 — "if you've drawn more than one card this turn",
+     * "if you've drawn three or more cards this turn": a count over the
+     * ability controller's draws this turn, re-read as the trigger resolves.
+     */
+    | CardsDrawnThisTurnIR
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -191,6 +197,12 @@ export type TriggerConditionIR =
      * ability controller's graveyard, re-read as the trigger resolves.
      */
     | GraveyardCountIR;
+
+/** CR 121.1 + CR 603.4 — see {@link TriggerConditionIR}. */
+export type CardsDrawnThisTurnIR = {
+    readonly kind: "cards-drawn-this-turn";
+    readonly atLeast: number;
+};
 
 /** CR 119.3 — which per-turn life tally a condition reads. */
 export type LifeChangeDirectionIR = "gained" | "lost";
@@ -357,6 +369,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({ kind: "entered-or-cast-from-graveyard" as const });
         if (CARD_LEFT_YOUR_GRAVEYARD.test(clause))
             return ok({ kind: "card-left-your-graveyard-this-turn" as const });
+        if (CARDS_DRAWN_THIS_TURN.test(clause))
+            return cardsDrawnThisTurnRule.run(clause, ctx);
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
         if (lifeChanged !== undefined) return ok(lifeChanged);
         const domain = clause.match(BASIC_LAND_TYPES);
@@ -420,6 +434,34 @@ export const graveyardCountRule: Rule<GraveyardCountIR> = rule(
         if (atLeast === null || atLeast < 2)
             return fail(`"${match[1]}" is not a card-count threshold`, span);
         return ok({ kind: "graveyard-count" as const, atLeast });
+    }
+);
+
+const CARDS_DRAWN_THIS_TURN =
+    /^you've drawn (?:more than one card|(\S+) or more cards) this turn$/;
+
+/**
+ * `"you've drawn more than one card this turn"`, `"you've drawn three or more
+ * cards this turn"` (CR 121.1) — the two spellings of one threshold. A number
+ * word from two up: the corpus prints neither "one or more cards" nor a
+ * numeral, and "more than" takes only "one card".
+ */
+export const cardsDrawnThisTurnRule: Rule<CardsDrawnThisTurnIR> = rule(
+    "cards drawn this turn",
+    (span) => {
+        const match = span.match(CARDS_DRAWN_THIS_TURN);
+        if (match === null)
+            return fail("not a cards-drawn-this-turn condition", span);
+        const word = match[1];
+        const atLeast =
+            word === undefined
+                ? 2
+                : /^[a-z]+$/.test(word)
+                  ? readNumberWord(word)
+                  : null;
+        if (atLeast === null || atLeast < 2)
+            return fail(`"${word}" is not a drawn-card threshold`, span);
+        return ok({ kind: "cards-drawn-this-turn" as const, atLeast });
     }
 );
 

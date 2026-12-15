@@ -78,13 +78,10 @@ export const forensicGadgeteer = defineCard(() => ({
 //     PlayerState bookkeeping and no enter/leave churn;
 //  3. the combat trigger is a CR 603.4 intervening-if ("if you've drawn more
 //     than one card this turn") over an amount that reads the SAME per-turn
-//     tally. The gate is a declared narrowing predicate over `TriggerStateView`
-//     (no condition kind names the tally yet) — an intervening-if is not an
-//     effect and never reaches the interpreter — while the amount is
-//     the DSL `{ cardsDrawnThisTurn: { of } }` value member (issue #3240)
-//     composed with `difference` for the "minus one". The tally only grows
-//     until the turn ends, so the resolution re-check CR 603.4 owes reads the
-//     same answer the firing test did.
+//     tally. The gate is the `cards-drawn-this-turn` condition — an
+//     intervening-if is not an effect and never reaches the interpreter —
+//     while the amount is the DSL `{ cardsDrawnThisTurn: { of } }` value member
+//     (issue #3240) composed with `difference` for the "minus one".
 //
 // The counters go on ONE target creature you control, announced when the
 // trigger goes on the stack (CR 603.3d) and re-checked at resolution
@@ -125,16 +122,8 @@ export const proftsEideticMemory = defineCard(() => ({
                 phase: "BEGINNING_OF_COMBAT",
                 scope: "your",
             },
-            // CR 603.4 intervening-if — "more than one card", so exactly one
-            // drawn card does nothing (X would be 0 anyway; the rule removes
-            // the ability from the stack rather than resolving a no-op). No
-            // condition kind names the draw tally, so it is a declared
-            // narrowing predicate (ADR 0182 §4); the tally only grows until
-            // the turn ends, so the resolution re-check reads the same answer.
-            // compiler-gap: if you've drawn more than one card this turn (#12795)
-            narrow: (_event, self, state) =>
-                (state?.players.find((p) => p.id === self.controllerId)
-                    ?.drawnThisTurn?.length ?? 0) > 1,
+            // CR 603.4 intervening-if — "more than one card" is two or more.
+            condition: { kind: "cards-drawn-this-turn", atLeast: 2 },
             targetRequirement: {
                 type: "Creature",
                 count: 1,

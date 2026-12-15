@@ -600,6 +600,15 @@ export type TriggerCondition =
      */
     | { readonly kind: "spells-cast-this-turn"; readonly atLeast: number }
     /**
+     * CR 603.4 + CR 121.1 — "if you've drawn two or more cards this turn",
+     * "if you've drawn more than one card this turn" (`atLeast: 2`): the
+     * ability controller has drawn at least `atLeast` cards this turn, read
+     * off the live per-turn tally as the trigger would trigger and again as it
+     * resolves. A card put into hand without being drawn is not in the tally.
+     * An absent view fails closed.
+     */
+    | { readonly kind: "cards-drawn-this-turn"; readonly atLeast: number }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies (`TriggerStateView.lifeGainedThisTurn` /
@@ -1578,6 +1587,11 @@ function conditionHolds(
         return (
             (state.players.find((p) => p.id === self.controllerId)
                 ?.spellsCastThisTurn ?? 0) >= condition.atLeast
+        );
+    if (condition.kind === "cards-drawn-this-turn")
+        return (
+            (state.players.find((p) => p.id === self.controllerId)
+                ?.drawnThisTurn?.length ?? 0) >= condition.atLeast
         );
     if (condition.kind === "life-changed-this-turn")
         return lifeChangedThisTurn(condition, self, state);
