@@ -231,7 +231,6 @@ import {
     seedPlayerRestrictions,
 } from "./scenarioPlayerRestrictions";
 import {
-    clearClientAutomation,
     lowerClientAutomation,
     seedClientAutomation,
 } from "./scenarioClientAutomation";
@@ -4283,13 +4282,10 @@ export function buildStateFromScenario(
     // behind points at an exiled card the placement loop destroyed.
     state.madnessCastWindow = undefined;
     state.reboundCastWindow = undefined;
-    // CR 117.3c / 732.1a — and the loaded game's client automation: the
-    // auto-pass intents, preferences and orderings its seats asked for. A
-    // Pass Turn pressed before the load would cascade through the loaded
-    // response window and resolve the declared stack without ever presenting
-    // it, so the position's own are re-seeded from the spec, last
-    // (`seedClientAutomation`), never inherited.
-    clearClientAutomation(state);
+    // CR 117.3c / 732.1a — the loaded game's client automation (auto-pass
+    // intents, preferences, orderings) is not cleared here: nothing before
+    // the stack is seeded runs the drain or reads them, and
+    // `seedClientAutomation` overwrites every one of them from the spec.
 
     // Pin the PRNG so the next random draw is deterministic (CR 705 /
     // ADR 0023) — e.g. force a Bottle of Suleiman coin flip to WIN/LOSE.
@@ -4709,6 +4705,13 @@ export function buildStateFromScenario(
     // `ability` entry clones a permanent the combat seeding may have marked
     // attacking, and every target names an object placed above.
     seedDeclaredStack(state, spec, mySeatId);
+    // CR 117.3c / 732.1a / 614.1a — the client automation, every field
+    // overwritten from the spec so a rebuild onto a live game inherits none
+    // of that game's intents (a Pass Turn pressed before the load would
+    // otherwise pass through the loaded response window unasked). After the
+    // stack, which a Pass Until Action baseline indexes; before the resumed
+    // resolution below, which may read a discard routing or an ordering seat.
+    seedClientAutomation(state, spec, mySeatId);
 
     refreshOffBattlefieldCharacteristics(state);
 
@@ -4717,10 +4720,6 @@ export function buildStateFromScenario(
     // Pending Choice the position is suspended on.
     resumeDeclaredResolution(state, spec);
     raiseDeclaredTriggerTargetAnnouncement(state, spec);
-    // CR 117.3c / 732.1a — the client automation, LAST: a Pass Until Action
-    // baseline indexes the finished stack, and nothing after this point may
-    // run the drain the intents feed.
-    seedClientAutomation(state, spec, mySeatId);
 
     // A turn-1 position is where its game begins: entry 0 of the life series
     // is its placed life totals. Any later turn has no entries to stand on, so

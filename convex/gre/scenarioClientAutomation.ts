@@ -3,9 +3,9 @@
 // what the engine does on the seat's behalf, so a rebuild without it is a
 // different position. `specFromState` lowers each engine field into the
 // Scenario Spec field of the same name, the player named by seat (a rebuild
-// reassigns the ids); `buildStateFromScenario` clears the engine fields of the
-// LOADED game and seeds them back from the spec, last, once the stack the
-// Pass Until Action baselines index is final.
+// reassigns the ids); `buildStateFromScenario` overwrites every one of them
+// on the LOADED game from the spec, once the stack the Pass Until Action
+// baselines index is final.
 //
 //  - CR 117.3c / 117.4 — `singleShotAutoPass`: the caster's pass the drain
 //    (`drainAutoPasses`) takes when the response window comes back to them.
@@ -38,21 +38,6 @@ type Seat = "me" | "opp";
 /** Where an inexpressible field was found — `UncapturedField`'s shape,
  *  restated so this module stays below `scenarioBuilder.ts`. */
 type Uncaptured = { where: string; field: string };
-
-/** The engine fields this module lowers, cleared before the seed so a rebuild
- *  onto a live game never inherits that game's intents: `drainAutoPasses`
- *  runs on every priority change, so a Pass Turn pressed before the load
- *  would otherwise pass through the loaded response window unasked. */
-export function clearClientAutomation(state: GameState): void {
-    state.singleShotAutoPass = undefined;
-    state.autoPassPlayers = undefined;
-    state.queuedEndTurn = undefined;
-    state.passUntilAction = undefined;
-    state.queuedPassUntilAction = undefined;
-    state.playerPreferences = undefined;
-    state.seatSkipPrefs = undefined;
-    state.autoOrderSeatIds = undefined;
-}
 
 /** Lower the client automation fields into `spec` (header). A player id
  *  naming neither seat, or a Pass Until Action baseline over a stack the spec
@@ -161,10 +146,12 @@ function baselineIndices(
     return indices;
 }
 
-/** The inverse of {@link lowerClientAutomation}, run on the finished board:
- *  each seat back to its player id, each baseline index to the id of the
- *  rebuilt stack object at that index. An index past the stack throws — the
- *  spec names an object the board does not hold. */
+/** The inverse of {@link lowerClientAutomation}, run once the stack is
+ *  seeded: each seat back to its player id, each baseline index to the id of
+ *  the rebuilt stack object at that index. EVERY field is written, an omitted
+ *  one as absent, so a rebuild onto a live game inherits none of that game's
+ *  intents. An index past the stack throws — the spec names an object the
+ *  board does not hold. */
 export function seedClientAutomation(
     state: GameState,
     spec: ScenarioSpec,
@@ -202,9 +189,9 @@ export function seedClientAutomation(
         return Object.keys(out).length > 0 ? out : undefined;
     };
 
-    if (spec.singleShotAutoPass) {
-        state.singleShotAutoPass = idOf(spec.singleShotAutoPass);
-    }
+    state.singleShotAutoPass = spec.singleShotAutoPass
+        ? idOf(spec.singleShotAutoPass)
+        : undefined;
     state.autoPassPlayers = ids(spec.autoPassPlayers);
     state.queuedEndTurn = ids(spec.queuedEndTurn);
     state.autoOrderSeatIds = ids(spec.autoOrderSeats);
