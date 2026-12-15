@@ -198,6 +198,14 @@ describe("'When <this> is put into a graveyard from anywhere' — real departure
         }
     );
 
+    it("a token printing it fires before it ceases to exist (CR 111.7)", () => {
+        const state = board("battlefield", [
+            on(CREATURE, "self", "battlefield", { isToken: true }),
+        ]);
+        removePermanentTo(state, "self", "graveyard");
+        expect(fired(state)).toHaveLength(1);
+    });
+
     it("a source that died under another player's control: its owner controls the trigger (CR 113.8)", () => {
         const stolen = on(CREATURE, "self", "battlefield", {
             controllerId: "p2",
@@ -210,6 +218,66 @@ describe("'When <this> is put into a graveyard from anywhere' — real departure
         });
         removePermanentTo(state, "self", "graveyard");
         expect(fired(state).map((item) => item.controllerId)).toEqual(["p1"]);
+    });
+});
+
+describe("'you' on a card in a graveyard is its owner (CR 109.5 / 113.8)", () => {
+    const WATCHER = "test-12779-graveyard-watcher";
+    registerTokenDefinition({
+        id: WATCHER,
+        name: "Test Watcher",
+        rarity: "common",
+        manaCost: { X: 1 },
+        types: ["Creature"],
+        power: 1,
+        toughness: 1,
+        triggerDescriptors: [
+            {
+                id: ABILITY,
+                oracleText:
+                    "Whenever a creature you control enters, draw a card.",
+                head: { kind: "entered", scope: "yours" },
+                zone: "graveyard",
+                effects: [{ op: "draw", player: "controller", count: 1 }],
+            },
+        ],
+    });
+
+    // The watcher is p1's card; p2 controlled the permanent it was.
+    it.each([
+        ["its owner's creature fires it", "p1", ["p1"]],
+        ["its last controller's creature does not", "p2", []],
+    ])("%s", (_label, enteringUnder, controllers) => {
+        const entering = makeInstance(GRIZZLY_BEARS, {
+            id: "bears",
+            controllerId: enteringUnder,
+            ownerId: enteringUnder,
+            zone: "battlefield",
+        });
+        const seat = (id: string) => ({
+            battlefield: id === enteringUnder ? [entering] : [],
+            graveyard:
+                id === "p1"
+                    ? [on(WATCHER, "self", "graveyard", { controllerId: "p2" })]
+                    : [],
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", seat("p1")),
+                makePlayer("p2", seat("p2")),
+            ],
+        });
+        const entered = {
+            type: "PERMANENT_ENTERED",
+            instanceId: "bears",
+            controllerId: enteringUnder,
+            cardId: GRIZZLY_BEARS,
+            types: ["Creature"],
+            subtypes: ["Bear"],
+        } as unknown as GameEvent;
+        expect(
+            collectTriggers(state, [entered]).map((t) => t.controllerId)
+        ).toEqual(controllers);
     });
 });
 
