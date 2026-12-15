@@ -63,6 +63,11 @@ const POWER_REACHED = /^when (.+)'s power is (\d+) or greater$/i;
 // and `compile.ts` holds it to the section it is printed in.
 const CLASS_LEVEL_GAINED = /^when this class becomes level (\d+)$/i;
 
+/** CR 122.1 + CR 113.6b — "when the last <counter> counter is removed from
+ *  <self>[ while it's exiled]". */
+const LAST_COUNTER_REMOVED =
+    /^when the last (\S+) counter is removed from (.+?)( while it['’]s exiled)?$/i;
+
 /** CR 603.1 — the three words a trigger condition begins with. */
 const TRIGGER_OPENER = /^(when|whenever|at) /i;
 
@@ -384,6 +389,17 @@ export type TriggerHeadIR =
            *  when the event fires — not an intervening-if, CR 603.4). Self
            *  only. */
           readonly whileYouControl?: PermanentFilter;
+      }
+    /**
+     * CR 122.1 + CR 603.2 — "when the last <counter> counter is removed from
+     * <self>": the removal that leaves none of that kind on the source.
+     * CR 113.6b — "while it's exiled" names the zone the ability functions
+     * from (`fromExile`).
+     */
+    | {
+          readonly kind: "counter-removed";
+          readonly counterType: string;
+          readonly fromExile?: true;
       }
     /**
      * CR 122.6 + CR 603.2 — "whenever you put one or more +1/+1 counters on a
@@ -1585,6 +1601,20 @@ export function matchSelfHead(span: string): TriggerHeadIR | null {
     const gained = CLASS_LEVEL_GAINED.exec(span);
     if (gained !== null)
         return { kind: "class-level-gained", level: Number(gained[1]) };
+    const lastRemoved = LAST_COUNTER_REMOVED.exec(span);
+    if (lastRemoved !== null && isSelfPhrase(lastRemoved[2]!)) {
+        // CR 113.6b — "this card" is the source off the battlefield, read
+        // only where the line names that zone; a permanent's own counters
+        // are read on the battlefield, never "while it's exiled".
+        const fromExile = lastRemoved[3] !== undefined;
+        if ((lastRemoved[2]!.toLowerCase() === "this card") !== fromExile)
+            return null;
+        return {
+            kind: "counter-removed",
+            counterType: lastRemoved[1]!.toLowerCase(),
+            ...(fromExile ? { fromExile: true } : {}),
+        };
+    }
     const pluralName = PLURAL_NAME_HEADS.get(probe);
     if (pluralName !== undefined) return pluralName;
     for (const head of SELF_HEADS) {
@@ -1742,6 +1772,9 @@ export function headPronounReferent(
             return "source";
         // CR 716.2a — so does the level.
         case "class-level-gained":
+            return "source";
+        // CR 122.1 — the counters were removed from the source itself.
+        case "counter-removed":
             return "source";
         // CR 119.3 — a life-change head names a player, never an object.
         // CR 603.2c — a cards-exiled head names a set of cards, never one.
