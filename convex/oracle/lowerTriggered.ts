@@ -955,6 +955,13 @@ function lowerCondition(
             return head.kind === "spell-cast" && head.scope !== "self"
                 ? { kind: "no-mana-spent-to-cast" }
                 : '"no mana was spent to cast it" needs a head that introduced the spell cast';
+        case "entered-or-cast-from-graveyard":
+            // CR 603.4 — "they" are the permanents a "one or more … enter"
+            // head introduced; the event each of them entered on carries the
+            // provenance the condition reads.
+            return head.kind === "enters" && head.oneOrMore === true
+                ? { kind: "entered-or-cast-from-graveyard" }
+                : '"if they entered or were cast from a graveyard" needs a head that introduced the entering permanents';
         case "no-mana-added-by-this-ability-this-turn":
             // CR 603.4 — read off the source's record of THIS ability's
             // resolutions that added mana, never a count of triggerings.

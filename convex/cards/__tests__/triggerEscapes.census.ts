@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 29;
+export const TRIGGER_ESCAPE_COUNT = 28;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -22,8 +22,6 @@ export const TRIGGER_ESCAPE_COUNT = 29;
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
-    // "if they entered or were cast from a graveyard": Twilight Diviner.
-    12722,
     // "becomes blocked by a Wall", "blocked by blue and/or black
     // creatures", "blocks or becomes blocked by a creature with toughness 3
     // or less": Battering Ram, Amphibious Kavu, Infinite Authority.

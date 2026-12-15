@@ -167,6 +167,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "no-mana-spent-to-cast" }
     /**
+     * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
+     * "they" are the permanents a "one or more … enter" head introduced, so
+     * lowering refuses it behind any other head.
+     */
+    | { readonly kind: "entered-or-cast-from-graveyard" }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -256,6 +262,12 @@ const NO_MANA_ADDED_BY_THIS_ABILITY =
  *  names the source, a different referent no cast head here introduces. */
 const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
 
+/** `"they entered or were cast from a graveyard"` (CR 603.4) — both halves
+ *  and any graveyard: one half alone, or "your graveyard", is a narrower
+ *  reading the condition does not hold. */
+const ENTERED_OR_CAST_FROM_GRAVEYARD =
+    /^they entered or were cast from a graveyard$/;
+
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
  *
@@ -330,6 +342,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             });
         if (NO_MANA_SPENT_TO_CAST.test(clause))
             return ok({ kind: "no-mana-spent-to-cast" as const });
+        if (ENTERED_OR_CAST_FROM_GRAVEYARD.test(clause))
+            return ok({ kind: "entered-or-cast-from-graveyard" as const });
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
         if (lifeChanged !== undefined) return ok(lifeChanged);
         const domain = clause.match(BASIC_LAND_TYPES);
