@@ -23,6 +23,7 @@ import {
 } from "../_generated/server";
 import { assertIsAdmin } from "../auth";
 import { listScopeCards } from "./cardRatingsCore";
+import { CUBE_SOURCE_KEY } from "./cubeSource";
 import { loadArchetypeCatalogue } from "./archetypeCatalogue";
 import { catalogueIds } from "./archetypeCatalogueCore";
 import {
@@ -34,6 +35,7 @@ import {
     buildDbProfileLayers,
     buildScopeCardProfiles,
     capabilitiesWriteErrors,
+    listCardsByIds,
     type CardCapabilitiesRow,
     type ProfileLayerRows,
     type ScopeCardProfile,
@@ -172,7 +174,10 @@ export const listScopeCardProfiles = query({
 // is scope-free, so an edit made from any tab holds in every scope (§1).
 // ─────────────────────────────────────────────────────────────────────────
 
-async function loadCapabilitiesDoc(ctx: MutationCtx, cardId: string) {
+async function loadCapabilitiesDoc(
+    ctx: QueryCtx | MutationCtx,
+    cardId: string
+) {
     return ctx.db
         .query("cardCapabilities")
         .withIndex("by_cardId", (q) => q.eq("cardId", cardId))
@@ -346,6 +351,46 @@ export const listScopeCardProfilesForEditor = query({
         return buildScopeCardProfiles(normalizedScope, cards, db).sort((a, b) =>
             a.name.localeCompare(b.name)
         );
+    },
+});
+
+/** At most this many cards per `listCardProfilesForEditorByIds` read — a
+ *  Capability Sample is two halves of 30. */
+const MAX_EDITOR_CARD_IDS = 60;
+
+/** Admin-only editor read of named cards, catalogue-wide — the Capability
+ *  Sample queue (ADR 0192, Decision 6): a drawn card need not be in any
+ *  scope's list. Same row shape as `listScopeCardProfilesForEditor`, in
+ *  `cardIds` order; an id the catalogue lacks is dropped. Reads ONE
+ *  `cardCapabilities` row per id by its index, never the table; the
+ *  Archetype half is the cube's seed, and the queue never shows it.
+ *  `assertIsAdmin` runs FIRST. */
+export const listCardProfilesForEditorByIds = query({
+    args: { cardIds: v.array(v.string()) },
+    returns: v.array(
+        v.object({
+            cardId: v.string(),
+            name: v.string(),
+            colours: v.array(v.string()),
+            dbProfile: v.union(editorCardProfileValidator, v.null()),
+            seedProfile: v.union(editorCardProfileValidator, v.null()),
+        })
+    ),
+    handler: async (ctx, { cardIds }): Promise<ScopeCardProfile[]> => {
+        await assertIsAdmin(ctx);
+        if (cardIds.length > MAX_EDITOR_CARD_IDS) {
+            throw new Error(
+                `At most ${MAX_EDITOR_CARD_IDS} cards per read, got ${cardIds.length}`
+            );
+        }
+        const cards = listCardsByIds(cardIds);
+        const capabilities: CardCapabilitiesRow[] = [];
+        for (const card of cards) {
+            const doc = await loadCapabilitiesDoc(ctx, card.cardId);
+            if (doc) capabilities.push(capabilitiesFromDoc(doc));
+        }
+        const db = buildDbProfileLayers({ capabilities, archetypes: [] });
+        return buildScopeCardProfiles(CUBE_SOURCE_KEY, cards, db);
     },
 });
 

@@ -9,6 +9,12 @@ import {
     type ColourSignature,
 } from "@convex/limited/archetypeCatalogueCore";
 import type { Color } from "@convex/cards/types";
+import {
+    capabilitySampleId,
+    derivedAnswer,
+    sampleCardIds,
+    type CapabilitySampleFile,
+} from "@convex/gre/ai/capabilities/sample";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import { matchesAny, sortRows, type SortState } from "~/lib/adminTableSort";
 
@@ -278,3 +284,42 @@ export const BLANK_CATALOGUE_ROW: ArchetypeCatalogueRow = {
     gloss: { when: "", not: "" },
     example: "",
 };
+
+/** The Sample filter's options: one per drawn Capability Sample. */
+export function sampleOptions(
+    samples: readonly CapabilitySampleFile[]
+): { value: string; label: string }[] {
+    return samples.map((sample) => ({
+        value: capabilitySampleId(sample),
+        label: `${sample.capability} · ${sample.relation} (${sampleCardIds(sample).length} cards)`,
+    }));
+}
+
+/** How many of the sample's cards carry a reviewed Capability row — the
+ *  judgements made so far, over every drawn card. */
+export function sampleJudged(cards: readonly ScopeCardProfile[] | undefined) {
+    const total = cards?.length ?? 0;
+    const judged = (cards ?? []).filter(
+        (card) => layerReviewed(card, "capabilities") === true
+    ).length;
+    return { judged, total };
+}
+
+/** The focus dialog's lines for a sampled card: the derivator's answer and
+ *  how to give the owner's. `null` for a card outside the sample. */
+export function sampleVerdictText(
+    sample: CapabilitySampleFile,
+    cardId: string
+): { derived: string; howTo: string } | null {
+    const answer = derivedAnswer(sample, cardId);
+    if (answer === null) return null;
+    const side = sample.relation === "provides" ? "Prov" : "Req";
+    const nominee = sample.recall.find((card) => card.cardId === cardId);
+    const derived = answer
+        ? `The derivator says YES: it tags this card as ${sample.relation === "provides" ? "providing" : "requiring"} ${sample.capability}.`
+        : `The derivator says NO: it does not tag this card (nominated by ${(nominee?.nominatedBy ?? []).join(" and ")}).`;
+    return {
+        derived,
+        howTo: `Your answer: tick ${side} on ${sample.capability} for yes, clear it for no, then Mark reviewed & next.`,
+    };
+}

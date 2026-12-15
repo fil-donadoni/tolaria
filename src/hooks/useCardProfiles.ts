@@ -46,6 +46,19 @@ export function useScopeCardProfiles(
     );
 }
 
+/** Named cards with both profile layers, catalogue-wide — the Capability
+ *  Sample queue's list (`listCardProfilesForEditorByIds`), `undefined`
+ *  while loading. `cardIds` undefined skips the query (no sample chosen).
+ *  Admin-gated server-side. */
+export function useCardProfilesByIds(
+    cardIds: readonly string[] | undefined
+): ScopeCardProfile[] | undefined {
+    return useQuery(
+        api.limited.cardProfiles.listCardProfilesForEditorByIds,
+        cardIds ? { cardIds: [...cardIds] } : "skip"
+    );
+}
+
 /** The effective Archetype Catalogue (seed ∪ DB) the editor's Archetype
  *  picker offers — the checked-in seed while the query loads, so the picker
  *  is never empty; a row an Admin adds arrives with the query. Admin-gated

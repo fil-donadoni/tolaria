@@ -2,6 +2,7 @@ import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCo
 import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
 import MultiCombobox from "~/components/lobby/deck-builder/multi-combobox";
 import { Input } from "~/components/ui/input";
+import SelectField from "~/components/ui/select-field";
 import {
     STATUS_LABEL,
     type ProfileFilters,
@@ -17,6 +18,11 @@ interface CardProfilesFiltersProps {
     onSearch: (search: string) => void;
     onToggle: (filter: FilterKey, value: string) => void;
     catalogue: readonly ArchetypeCatalogueRow[];
+    /** The Sample filter's options (`sampleOptions`), the chosen sample's id
+     *  (`""` = none) and its setter — Capabilities tab only. */
+    samples: readonly { value: string; label: string }[];
+    sample: string;
+    onSample: (sample: string) => void;
 }
 
 const STATUS_OPTIONS = (Object.keys(STATUS_LABEL) as ProfileStatus[]).map(
@@ -30,13 +36,17 @@ const CAPABILITY_OPTIONS = CAPABILITY_REGISTRY.map((row) => ({
 
 /** Search plus the tab's MultiCombobox filters — OR within one, AND across
  *  (`filterCards`). Status on both tabs; Archetype on the Archetypes tab;
- *  Provides and Requires on the Capabilities tab. */
+ *  Provides, Requires and the Capability Sample queue on the Capabilities
+ *  tab: a chosen sample lists its drawn cards in place of the cube's. */
 export default function CardProfilesFilters({
     tab,
     filters,
     onSearch,
     onToggle,
     catalogue,
+    samples,
+    sample,
+    onSample,
 }: CardProfilesFiltersProps) {
     return (
         <div className="flex flex-wrap items-center gap-2">
@@ -90,6 +100,16 @@ export default function CardProfilesFilters({
                         searchPlaceholder="Search capabilities…"
                         emptyText="No such capability."
                         labelClassName=""
+                    />
+                    <SelectField
+                        aria-label="Capability Sample"
+                        value={sample}
+                        onValueChange={onSample}
+                        options={[
+                            { value: "", label: "No sample" },
+                            ...samples,
+                        ]}
+                        className="w-auto text-xs"
                     />
                 </>
             )}

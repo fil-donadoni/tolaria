@@ -31,6 +31,13 @@ import { TooltipProvider } from "~/components/ui/tooltip";
 import CardProfilesPage from "../card-profiles-page";
 import { descriptionHalves } from "../card-profiles-model";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
+import { listCardsByIds } from "@convex/limited/cardProfilesCore";
+import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+    optionLabels,
+} from "@/components/ui/__tests__/select-field.helper";
 
 // The page reads its data through three hooks; they are the seam, so the
 // rows each test passes are the REAL `listScopeCardProfilesForEditor`
@@ -52,6 +59,15 @@ const page = vi.hoisted(() => ({
     scopesAsked: [] as (string | undefined)[],
     exports: [] as [string, string | undefined][],
     downloads: [] as [string, string][],
+    /** The checked-in Capability Samples the page sees (mutated in place). */
+    samples: [] as CapabilitySampleFile[],
+    /** The by-id read's rows for the asked ids, `undefined` = loading. */
+    byIds: undefined as ((ids: readonly string[]) => unknown) | undefined,
+    idsAsked: [] as (readonly string[] | undefined)[],
+}));
+
+vi.mock("~/lib/capabilitySamples", () => ({
+    CAPABILITY_SAMPLES: page.samples,
 }));
 
 vi.mock("~/lib/downloadTextFile", () => ({
@@ -81,6 +97,10 @@ vi.mock("~/hooks/useCardProfiles", async () => {
         useScopeCardProfiles: (scope: string | undefined) => {
             page.scopesAsked.push(scope);
             return page.cards;
+        },
+        useCardProfilesByIds: (ids: readonly string[] | undefined) => {
+            page.idsAsked.push(ids);
+            return ids === undefined ? undefined : page.byIds?.(ids);
         },
         useArchetypeCatalogue: () => page.catalogue ?? seed,
         // The export query's handler, minus `ctx`: the REAL seed-file
@@ -195,7 +215,12 @@ function pickFilter(filter: string, option: string) {
     fireEvent.click(screen.getByRole("option", { name: option }));
 }
 
+cleanUpSelectLeftovers();
+
 afterEach(() => {
+    page.samples.length = 0;
+    page.byIds = undefined;
+    page.idsAsked = [];
     page.catalogue = null;
     page.scopesAsked = [];
 });
@@ -1145,5 +1170,128 @@ describe("CardProfilesPage — the sweep board (issue #8905)", () => {
         expect(JSON.parse(page.downloads[1][1])).toEqual(
             getCardCapabilityFile()
         );
+    });
+});
+
+describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
+    /** A drawn sample of `land-enters` on the provides side: two cards the
+     *  derivator tagged, one a model nominated that it did not. */
+    function landEntersSample(): CapabilitySampleFile {
+        const card = (name: string) => ({ cardId: cardId(name), name });
+        return {
+            capability: "land-enters",
+            relation: "provides",
+            seed: 1,
+            fires: 2,
+            precision: [card("Forest"), card("Rampant Growth")],
+            recall: [{ ...card("Ancestral Recall"), nominatedBy: ["model"] }],
+        };
+    }
+
+    /** The by-id read, through the REAL editor-query core. */
+    function byIdsRows(db: ProfileLayers = EMPTY_PROFILE_LAYERS) {
+        return (ids: readonly string[]) =>
+            buildScopeCardProfiles(CUBE_SOURCE_KEY, listCardsByIds(ids), db);
+    }
+
+    function tableNames(): string[] {
+        return screen
+            .getAllByRole("button", { name: "Open" })
+            .map(
+                (button) =>
+                    button.closest("tr")?.querySelector("td")?.textContent ?? ""
+            );
+    }
+
+    const sampleSelect = () =>
+        screen.getByRole("combobox", { name: "Capability Sample" });
+
+    it("lists exactly the sample's drawn cards in place of the cube's, and asks for nothing until one is chosen", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        renderPageOnCapabilities();
+        expect(page.idsAsked.every((ids) => ids === undefined)).toBe(true);
+        expect(await optionLabels(sampleSelect())).toEqual([
+            "No sample",
+            "land-enters · provides (3 cards)",
+        ]);
+
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        expect(page.idsAsked.at(-1)).toEqual(
+            ["Forest", "Rampant Growth", "Ancestral Recall"].map(cardId)
+        );
+        const rows = screen.getAllByRole("button", { name: "Open" });
+        expect(rows).toHaveLength(3);
+        for (const name of ["Forest", "Rampant Growth", "Ancestral Recall"]) {
+            expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+        }
+        // None of the cube's rows is left.
+        expect(screen.queryByText("Griselbrand")).toBeNull();
+        expect(screen.getByText("0 of 3 (0%)")).toBeTruthy();
+
+        await chooseOption(sampleSelect(), "No sample");
+        expect(screen.getByText("Griselbrand")).toBeTruthy();
+    });
+
+    it("shows the derivator's answer, and a judgement saves a reviewed Capability row", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+
+        // Name-sorted: Ancestral Recall, the model's nominee, opens first.
+        openRow();
+        const recall = editor("Ancestral Recall")!;
+        expect(recall).toBeTruthy();
+        expect(
+            within(recall).getByText(/The derivator says NO/).textContent
+        ).toContain("nominated by model");
+
+        // The owner says YES: the derivator missed it.
+        fireEvent.click(
+            screen.getByLabelText("Provides land-enters for Ancestral Recall")
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Mark reviewed & next" })
+        );
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave).toHaveBeenCalledWith(cardId("Ancestral Recall"), {
+            layer: "capabilities",
+            provides: expect.arrayContaining(["land-enters"]),
+            requires: expect.any(Array),
+            comboEdges: undefined,
+            reviewed: true,
+        });
+
+        // The walk stays in the sample: Forest, which the derivator tagged.
+        await waitFor(() => expect(editor("Forest")).toBeTruthy());
+        expect(
+            within(editor("Forest")!).getByText(/The derivator says YES/)
+        ).toBeTruthy();
+    });
+
+    it("counts the sample's judgements over every drawn card", () => {
+        page.samples.push(landEntersSample());
+        const judgedForest = buildCardProfileRows(
+            CUBE_SOURCE_KEY,
+            cardId("Forest"),
+            {
+                archetypes: [],
+                provides: ["land-enters"],
+                requires: [],
+                reviewed: true,
+            }
+        );
+        page.byIds = byIdsRows(dbAfterSaves(judgedForest));
+        renderPageOnCapabilities();
+        return chooseOption(
+            sampleSelect(),
+            "land-enters · provides (3 cards)"
+        ).then(() => {
+            expect(screen.getByText("1 of 3 (33%)")).toBeTruthy();
+            expect(tableNames()).toHaveLength(3);
+        });
     });
 });

@@ -5,11 +5,13 @@ import {
     useArchetypeCatalogue,
     useArchetypeCatalogueMutations,
     useCardProfileMutations,
+    useCardProfilesByIds,
     useScopeCardProfiles,
     type EditableCardProfile,
     type ScopeCardProfile,
 } from "~/hooks/useCardProfiles";
 import { CENSUS_RESIDUE_FILES, residueForScope } from "~/lib/censusResidue";
+import { CAPABILITY_SAMPLES } from "~/lib/capabilitySamples";
 import SegmentedControl from "~/components/ui/segmented-control";
 import type { SortState } from "~/lib/adminTableSort";
 import AdminReviewProgress from "../tool/admin-review-progress";
@@ -26,6 +28,8 @@ import {
     EMPTY_FILTERS,
     filterCards,
     reviewProgress,
+    sampleJudged,
+    sampleOptions,
     sortCards,
     TAB_COLUMNS,
     type LayerSave,
@@ -36,6 +40,10 @@ import {
 import type { SweepRow } from "./card-profiles-sweep-model";
 import { sweepTab } from "./card-profiles-sweep-model";
 import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
+import {
+    capabilitySampleId,
+    sampleCardIds,
+} from "@convex/gre/ai/capabilities/sample";
 
 const TAB_OPTIONS = [
     { value: "capabilities", label: "Capabilities" },
@@ -68,7 +76,10 @@ interface Walk {
  *  board on one catalogue row (issue #8905) in the table's place — the
  *  Capabilities tab's rail carries no scope, only the Capability rows.
  *  Either rail's Export downloads its layer in seed-file format (issue
- *  #8907). Mounted only by `CardProfilesAdminPanel` once the admin gate has
+ *  #8907). The Capabilities tab's Sample filter swaps the cube's list for a
+ *  Capability Sample's drawn cards (ADR 0192): the owner judges each
+ *  through the same focus dialog, its "Mark reviewed & next" saving a
+ *  reviewed Capability row. Mounted only by `CardProfilesAdminPanel` once the admin gate has
  *  passed. */
 export default function CardProfilesPage() {
     const draftableSets = useDraftableSets();
@@ -82,11 +93,26 @@ export default function CardProfilesPage() {
     const [sort, setSort] = useState(DEFAULT_SORT);
     const [walk, setWalk] = useState<Walk | null>(null);
     const [sweep, setSweep] = useState<SweepRow | null>(null);
+    const [sampleId, setSampleId] = useState("");
 
     const resolvedScope = scope ?? scopes[0]?.setCode;
     const activeScope =
         tab === "capabilities" ? CUBE_SOURCE_KEY : resolvedScope;
     const cards = useScopeCardProfiles(activeScope);
+    const sample =
+        tab === "capabilities"
+            ? (CAPABILITY_SAMPLES.find(
+                  (entry) => capabilitySampleId(entry) === sampleId
+              ) ?? null)
+            : null;
+    const sampleIds = useMemo(
+        () => (sample === null ? undefined : sampleCardIds(sample)),
+        [sample]
+    );
+    const sampleCards = useCardProfilesByIds(sampleIds);
+    /** The list the table, the walk and the dialog read: the sample's drawn
+     *  cards while one is chosen, else the scope's. */
+    const listCards = sample === null ? cards : sampleCards;
     const {
         setCapabilities,
         setArchetypes,
@@ -99,23 +125,25 @@ export default function CardProfilesPage() {
     const sortable = TAB_COLUMNS[tab].includes(sort.key) ? sort : DEFAULT_SORT;
     const visible = useMemo(
         () =>
-            cards
-                ? sortCards(filterCards(cards, filters, tab), sortable, tab)
+            listCards
+                ? sortCards(filterCards(listCards, filters, tab), sortable, tab)
                 : undefined,
-        [cards, filters, sortable, tab]
+        [listCards, filters, sortable, tab]
     );
     const progress = reviewProgress(cards, tab);
+    const judged = sampleJudged(sampleCards);
     const openCardId = walk ? walk.ids[walk.index] : null;
     const openCard =
         openCardId === null
             ? null
-            : (cards?.find((card) => card.cardId === openCardId) ?? null);
+            : (listCards?.find((card) => card.cardId === openCardId) ?? null);
 
     function resetView() {
         setFilters(EMPTY_FILTERS);
         setSort(DEFAULT_SORT);
         setWalk(null);
         setSweep(null);
+        setSampleId("");
     }
 
     function changeTab(next: ProfileTab) {
@@ -261,12 +289,20 @@ export default function CardProfilesPage() {
                     onChange={changeTab}
                     ariaLabel="Profile layer"
                 />
-                {tab === "capabilities" && (
+                {tab === "capabilities" && sample === null && (
                     <AdminReviewProgress
                         label="Human review pass"
                         done={progress.reviewed}
                         total={progress.profiled}
                         emptyText="No profiled cards yet"
+                    />
+                )}
+                {sample !== null && (
+                    <AdminReviewProgress
+                        label="Capability Sample judged"
+                        done={judged.judged}
+                        total={judged.total}
+                        emptyText="Loading the sample…"
                     />
                 )}
                 <p className="text-xs leading-snug text-text-muted">
@@ -299,6 +335,12 @@ export default function CardProfilesPage() {
                             }
                             onToggle={toggleFilter}
                             catalogue={archetypeCatalogue}
+                            samples={sampleOptions(CAPABILITY_SAMPLES)}
+                            sample={sample === null ? "" : sampleId}
+                            onSample={(next) => {
+                                setWalk(null);
+                                setSampleId(next);
+                            }}
                         />
                         {activeScope === undefined ? (
                             <p className="text-xs text-text-muted">
@@ -306,7 +348,7 @@ export default function CardProfilesPage() {
                             </p>
                         ) : visible === undefined ? (
                             <p className="text-xs text-text-muted">Loading…</p>
-                        ) : cards?.length === 0 ? (
+                        ) : listCards?.length === 0 ? (
                             <p className="text-xs text-text-muted">
                                 No cards for this scope yet.
                             </p>
@@ -334,6 +376,7 @@ export default function CardProfilesPage() {
                 total={walk?.ids.length ?? 0}
                 scopeCards={cards ?? []}
                 archetypeCatalogue={archetypeCatalogue}
+                sample={sample}
                 onSave={(card, save) => saveToLayer(tab, card, save)}
                 onClear={clearLayer}
                 onPrev={walk !== null && walk.index > 0 ? () => step(-1) : null}

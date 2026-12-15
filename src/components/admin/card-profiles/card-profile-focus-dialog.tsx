@@ -1,6 +1,7 @@
 import GameDialog from "~/components/ui/game-dialog";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
+import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
 import CardProfileFocusEditor from "./card-profile-focus-editor";
 import type { LayerSave, ProfileTab } from "./card-profiles-model";
 
@@ -13,6 +14,8 @@ interface CardProfileFocusDialogProps {
     total: number;
     scopeCards: readonly ScopeCardProfile[];
     archetypeCatalogue: readonly ArchetypeCatalogueRow[];
+    /** The Capability Sample being judged, `null` outside the queue. */
+    sample: CapabilitySampleFile | null;
     onSave: (card: ScopeCardProfile, save: LayerSave) => Promise<unknown>;
     onClear: (card: ScopeCardProfile) => Promise<unknown>;
     /** Steps the walk; `null` at its first card. */
@@ -37,6 +40,7 @@ export default function CardProfileFocusDialog({
     total,
     scopeCards,
     archetypeCatalogue,
+    sample,
     onSave,
     onClear,
     onPrev,
@@ -67,6 +71,7 @@ export default function CardProfileFocusDialog({
                     card={card}
                     scopeCards={scopeCards}
                     archetypeCatalogue={archetypeCatalogue}
+                    sample={sample}
                     onSave={(save) => onSave(card, save)}
                     onClear={() => onClear(card)}
                     onPrev={onPrev}
