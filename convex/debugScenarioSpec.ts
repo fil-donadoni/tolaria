@@ -21,10 +21,12 @@ import {
 import type {
     CardInstanceState,
     Duration,
+    GameState,
     PlayerPreferences,
     PlayerRestrictionDuration,
     PlayerRestrictionKind,
 } from "./gre/state";
+import type { PermanentFilter } from "./cards/filters";
 import { sanitizeSkipPrefs, type PhaseSkipPrefs } from "./phaseStopPrefs";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
@@ -424,6 +426,113 @@ const scenarioColorValidator = v.union(
     v.literal("G"),
     v.literal("C")
 );
+
+const seatValidator = v.union(v.literal("me"), v.literal("opp"));
+
+/** The card's combat rules that are a bare marker, named as the engine's
+ *  fields: an attack requirement (CR 508.1d), the defender override
+ *  (CR 702.3b), the "can't attack" / "can't block" / "can't be blocked"
+ *  restrictions (CR 508.1c / 509.1b) and "blocks each attacker if able"
+ *  (CR 509.1c). */
+export const SCENARIO_CARD_COMBAT_FLAGS = [
+    "mustAttackThisTurn",
+    "canAttackDespiteDefenderThisTurn",
+    "cantAttackThisTurn",
+    "cantBlockThisTurn",
+    "cantBeBlockedThisTurn",
+    "mustBlockAllThisTurn",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/** The game's combat rules that are a bare marker: "creatures can't attack" /
+ *  "can't block this turn" (CR 508.1c / 509.1b / 611.2c), and the two ways an
+ *  effect replaces who declares this combat's blocks (CR 509.1). */
+export const SCENARIO_COMBAT_FLAGS = [
+    "cantAttackThisTurn",
+    "allCreaturesCantBlockThisTurn",
+    "blocksPredeterminedThisCombat",
+    "blocksDeclaredByAttacker",
+] as const satisfies readonly (keyof GameState)[];
+
+/**
+ * The rules about attacking and blocking a resolved effect left on a
+ * battlefield permanent (`ScenarioCard.combatRules`, lowered and seeded by
+ * `gre/scenarioCombatRules.ts`), each key named after its engine field:
+ *
+ *  - the markers of `SCENARIO_CARD_COMBAT_FLAGS`;
+ *  - `grantedAttackRequirements` — CR 508.1d: "attacks each combat if able"
+ *    granted, one row per grant; `duration` absent = indefinite (CR 611.2a),
+ *    `defender` the player it must attack;
+ *  - `canBlockAdditional` — CR 509.1a: how many attackers beyond one it can
+ *    block (999 = any number);
+ *  - `mustBlockAttackersThisTurn` / `mustBlockAttackersThisCombat` —
+ *    CR 509.1c / 702.39a: the attackers it must block if able;
+ *  - `cantBeBlockedBySubtypesThisTurn` / `cantBeBlockedExceptByThisTurn` —
+ *    CR 509.1b: which blockers it evades. A filter is the engine's own
+ *    `PermanentFilter`, carried verbatim.
+ */
+export const scenarioCardCombatRulesValidator = v.object({
+    mustAttackThisTurn: v.optional(v.literal(true)),
+    canAttackDespiteDefenderThisTurn: v.optional(v.literal(true)),
+    cantAttackThisTurn: v.optional(v.literal(true)),
+    cantBlockThisTurn: v.optional(v.literal(true)),
+    cantBeBlockedThisTurn: v.optional(v.literal(true)),
+    mustBlockAllThisTurn: v.optional(v.literal(true)),
+    grantedAttackRequirements: v.optional(
+        v.array(
+            v.object({
+                duration: v.optional(scenarioContinuousEffectDurationValidator),
+                defender: v.optional(seatValidator),
+            })
+        )
+    ),
+    canBlockAdditional: v.optional(v.number()),
+    mustBlockAttackersThisTurn: v.optional(
+        v.array(scenarioZoneObjectRefValidator)
+    ),
+    mustBlockAttackersThisCombat: v.optional(
+        v.array(scenarioZoneObjectRefValidator)
+    ),
+    cantBeBlockedBySubtypesThisTurn: v.optional(v.array(v.string())),
+    cantBeBlockedExceptByThisTurn: v.optional(v.array(v.any())),
+});
+
+/** See {@link scenarioCardCombatRulesValidator}. */
+export type ScenarioCardCombatRules = Omit<
+    Infer<typeof scenarioCardCombatRulesValidator>,
+    "cantBeBlockedExceptByThisTurn"
+> & { cantBeBlockedExceptByThisTurn?: PermanentFilter[] };
+
+/**
+ * The rules about attacking and blocking standing on the game
+ * (`spec.combatRules`), each key named after its engine field:
+ *
+ *  - the markers of `SCENARIO_COMBAT_FLAGS`;
+ *  - `allCreaturesMustAttack` — CR 508.1d: the player whose creatures attack
+ *    this turn if able;
+ *  - `playerAttackRequirements` — CR 508.1c: the player only creatures with
+ *    flying or islandwalk can attack, until that player's next turn;
+ *  - `combatBlockRestrictions` — CR 509.1b: attackers only a creature with
+ *    flying or in the named pile can block this combat.
+ */
+export const scenarioCombatRulesValidator = v.object({
+    cantAttackThisTurn: v.optional(v.literal(true)),
+    allCreaturesCantBlockThisTurn: v.optional(v.literal(true)),
+    blocksPredeterminedThisCombat: v.optional(v.literal(true)),
+    blocksDeclaredByAttacker: v.optional(v.literal(true)),
+    allCreaturesMustAttack: v.optional(seatValidator),
+    playerAttackRequirements: v.optional(seatValidator),
+    combatBlockRestrictions: v.optional(
+        v.array(
+            v.object({
+                attacker: scenarioZoneObjectRefValidator,
+                allowedPileLabel: v.string(),
+            })
+        )
+    ),
+});
+
+/** See {@link scenarioCombatRulesValidator}. */
+export type ScenarioCombatRules = Infer<typeof scenarioCombatRulesValidator>;
 
 /**
  * The continuous-effect overlays a resolved effect left on a
@@ -849,6 +958,9 @@ export const scenarioCardValidator = v.object({
     // Issue #12471 — the continuous-effect overlays left on the permanent;
     // see `scenarioCardOverlaysValidator`.
     overlays: v.optional(scenarioCardOverlaysValidator),
+    // CR 508.1 / 509.1 — the rules about attacking and blocking left on the
+    // permanent; see `scenarioCardCombatRulesValidator`.
+    combatRules: v.optional(scenarioCardCombatRulesValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -1084,8 +1196,6 @@ export const scenarioPlayerRestrictionFields = {
         v.object({ me: maxHandSizeValidator, opp: maxHandSizeValidator })
     ),
 };
-
-const seatValidator = v.union(v.literal("me"), v.literal("opp"));
 
 /** CR 732.1a — one Pass Until Action intent (`PassUntilActionIntent`), the
  *  seat named by seat and its baseline — the stack objects the press said it
@@ -2556,6 +2666,10 @@ export const scenarioSpecValidator = v.object({
     // replacement shields standing on the game, the shape
     // `scenarioDamageShieldsValidator` documents. Omitted means none.
     damageShields: v.optional(scenarioDamageShieldsValidator),
+    // CR 508.1 / 509.1 — the rules about attacking and blocking standing on
+    // the game, the shape `scenarioCombatRulesValidator` documents. Omitted
+    // means none.
+    combatRules: v.optional(scenarioCombatRulesValidator),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -2726,6 +2840,9 @@ export type ScenarioCard = {
     /** Issue #12471 — the continuous-effect overlays left on the permanent.
      *  See `scenarioCardOverlaysValidator`. */
     overlays?: ScenarioCardOverlays;
+    /** CR 508.1 / 509.1 — the rules about attacking and blocking left on the
+     *  permanent. See `scenarioCardCombatRulesValidator`. */
+    combatRules?: ScenarioCardCombatRules;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -3965,6 +4082,9 @@ export type ScenarioSpec = {
     /** CR 615 / 614 — the shields standing on the game. See
      *  `scenarioDamageShieldsValidator`. */
     damageShields?: ScenarioDamageShields;
+    /** CR 508.1 / 509.1 — the rules about attacking and blocking standing on
+     *  the game. See `scenarioCombatRulesValidator`. */
+    combatRules?: ScenarioCombatRules;
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -5010,6 +5130,95 @@ function normalizeEnchantRestriction(
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** The stored `ScenarioCard.combatRules` block: a marker kept only as `true`,
+ *  a must-block reference kept on its own, the grants and the evasion filters
+ *  kept WHOLE or not at all (a filter missing from a cumulative list would
+ *  widen what blocks). A block with nothing left is an absence. */
+function normalizeCardCombatRules(
+    raw: unknown
+): ScenarioCardCombatRules | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCardCombatRules = {};
+    for (let i = 0; i < SCENARIO_CARD_COMBAT_FLAGS.length; i++) {
+        const key = SCENARIO_CARD_COMBAT_FLAGS[i];
+        if (raw[key] === true) out[key] = true;
+    }
+    const extra = pickNumber(raw.canBlockAdditional);
+    if (extra !== undefined && Number.isInteger(extra) && extra > 0) {
+        out.canBlockAdditional = extra;
+    }
+    const keys = [
+        "mustBlockAttackersThisTurn",
+        "mustBlockAttackersThisCombat",
+    ] as const;
+    for (let i = 0; i < keys.length; i++) {
+        const list = raw[keys[i]];
+        if (!Array.isArray(list)) continue;
+        const refs = list.flatMap((entry) => normalizeZoneRef(entry) ?? []);
+        if (refs.length > 0) out[keys[i]] = refs;
+    }
+    set(
+        out,
+        "cantBeBlockedBySubtypesThisTurn",
+        pickStringArray(raw.cantBeBlockedBySubtypesThisTurn)
+    );
+    set(
+        out,
+        "cantBeBlockedExceptByThisTurn",
+        normalizeLedgerRows(raw.cantBeBlockedExceptByThisTurn, (entry) =>
+            isRecord(entry) ? (entry as PermanentFilter) : undefined
+        )
+    );
+    set(
+        out,
+        "grantedAttackRequirements",
+        normalizeLedgerRows(raw.grantedAttackRequirements, (entry) => {
+            if (!isRecord(entry)) return undefined;
+            const duration = normalizeContinuousEffectDuration(entry.duration);
+            const defender = pickSeat(entry.defender);
+            // An unreadable boundary or player is not "indefinite" or
+            // "attacks anyone": the row is unreadable.
+            if (entry.duration !== undefined && !duration) return undefined;
+            if (entry.defender !== undefined && !defender) return undefined;
+            return {
+                ...(duration ? { duration } : {}),
+                ...(defender ? { defender } : {}),
+            };
+        })
+    );
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** The stored `spec.combatRules` block: a marker kept only as `true`, a player
+ *  only as a seat, a pile restriction only whole. A block with nothing left is
+ *  an absence. */
+function normalizeCombatRules(raw: unknown): ScenarioCombatRules | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCombatRules = {};
+    for (let i = 0; i < SCENARIO_COMBAT_FLAGS.length; i++) {
+        const key = SCENARIO_COMBAT_FLAGS[i];
+        if (raw[key] === true) out[key] = true;
+    }
+    set(out, "allCreaturesMustAttack", pickSeat(raw.allCreaturesMustAttack));
+    set(
+        out,
+        "playerAttackRequirements",
+        pickSeat(raw.playerAttackRequirements)
+    );
+    if (Array.isArray(raw.combatBlockRestrictions)) {
+        const rows = raw.combatBlockRestrictions.flatMap((entry) => {
+            if (!isRecord(entry)) return [];
+            const attacker = normalizeZoneRef(entry.attacker);
+            const allowedPileLabel = pickString(entry.allowedPileLabel);
+            return attacker && allowedPileLabel !== undefined
+                ? [{ attacker, allowedPileLabel }]
+                : [];
+        });
+        if (rows.length > 0) out.combatBlockRestrictions = rows;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Issue #12476 — the stored `damageShields` block: each list kept entry by
  *  entry, an entry with an unreadable reference, seat, amount or duration
  *  dropped WHOLE (a shield missing its scope would protect the wrong thing).
@@ -5822,6 +6031,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "zoneChange", normalizeZoneChange(raw.zoneChange));
     set(card, "cardChoices", normalizeCardChoices(raw.cardChoices));
     set(card, "overlays", normalizeCardOverlays(raw.overlays));
+    set(card, "combatRules", normalizeCardCombatRules(raw.combatRules));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -7020,6 +7230,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     // dropped whole.
     const shields = normalizeDamageShields(raw.damageShields);
     if (shields) spec.damageShields = shields;
+    set(spec, "combatRules", normalizeCombatRules(raw.combatRules));
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is
     // skipped rather than thrown on, and a list that normalizes to nothing at

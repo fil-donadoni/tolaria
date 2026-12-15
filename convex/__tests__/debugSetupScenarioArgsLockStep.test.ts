@@ -281,6 +281,20 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     },
                 ],
             },
+            combatRules: {
+                cantAttackThisTurn: true,
+                allCreaturesMustAttack: "opp",
+                combatBlockRestrictions: [
+                    {
+                        attacker: {
+                            zone: "battlefield",
+                            name: "Plains",
+                            seat: "me",
+                        },
+                        allowedPileLabel: "left",
+                    },
+                ],
+            },
             continuousEffects: [
                 {
                     layer: 7,

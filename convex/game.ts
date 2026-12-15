@@ -36,6 +36,8 @@ import {
     scenarioZoneChangeValidator,
     scenarioCardChoicesValidator,
     scenarioCardOverlaysValidator,
+    scenarioCardCombatRulesValidator,
+    scenarioCombatRulesValidator,
     scenarioExileHeldValidator,
     scenarioDelayedTriggerValidator,
     scenarioDamageTriggeredLifegainValidator,
@@ -16063,6 +16065,10 @@ export const debugSetupScenario = mutation({
                 // Issue #12471 — the continuous-effect overlays left on the
                 // permanent; see `scenarioCardOverlaysValidator`.
                 overlays: v.optional(scenarioCardOverlaysValidator),
+                // CR 508.1 / 509.1 — the rules about attacking and blocking
+                // left on the permanent; see
+                // `scenarioCardCombatRulesValidator`.
+                combatRules: v.optional(scenarioCardCombatRulesValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in
@@ -16448,6 +16454,9 @@ export const debugSetupScenario = mutation({
         /** CR 615 / 614 — the prevention, redirection and replacement
          *  shields standing on the game; see `scenarioDamageShieldsValidator`. */
         damageShields: v.optional(scenarioDamageShieldsValidator),
+        /** CR 508.1 / 509.1 — the rules about attacking and blocking
+         *  standing on the game; see `scenarioCombatRulesValidator`. */
+        combatRules: v.optional(scenarioCombatRulesValidator),
         /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry
          *  entries a RESOLVED spell or ability left behind (a "+3/+3 until end
          *  of turn", a "gains flying until end of turn"): the one provenance
