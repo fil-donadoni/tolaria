@@ -290,6 +290,14 @@ export interface SiteAntecedents {
      */
     readonly creature?: EffectObjectSelector;
     /**
+     * CR 608.2h — "that creature's controller" when the head's event names
+     * the creature's controller itself (the tap of an Aura's host,
+     * `$event.controllerId`): read off the event, so a creature or Aura gone
+     * by resolution still names that player. Read only while `creature` is
+     * still the head's own host. Absent = the host's live controller.
+     */
+    readonly creatureController?: EffectPlayerRef;
+    /**
      * CR 608.2h — the number of target slots announced BEFORE `creature` was
      * named. Set when the referent is a creature an earlier sentence put onto
      * the battlefield (`SentenceWalk.introduced`): targets announced before
@@ -8852,8 +8860,9 @@ function lowerThatCreatureController(
     // CR 303.4b + CR 608.2h — behind a head whose subject is the Aura's host
     // ("whenever enchanted creature becomes tapped, this Aura deals 2 damage
     // to that creature's controller"), with nothing announced and nothing
-    // acted on before it, "that creature" is the host, and its controller is
-    // read off the `$host` snapshot.
+    // acted on before it, "that creature" is the host. Its controller is the
+    // one the head's event named (`creatureController`) when it names one,
+    // else read off the `$host` snapshot.
     const creature = site.antecedents?.creature;
     if (
         announced.length === 0 &&
@@ -8862,7 +8871,11 @@ function lowerThatCreatureController(
         "ref" in creature &&
         creature.ref === "$host"
     )
-        return lowered({ player: { ref: "$host.controller" } });
+        return lowered({
+            player: site.antecedents?.creatureController ?? {
+                ref: "$host.controller",
+            },
+        });
     const only = announced.length === 1 ? announced[0]! : null;
     if (
         only === null ||
