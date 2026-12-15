@@ -331,8 +331,8 @@ describe("CR 202.2e — a meld back face's colour indicator is its colour", () =
         expect(outcome.definition.backFace?.colors).toEqual(["U", "W"]);
     });
 
-    // The combined back face has no mana cost (CR 712.4b), so no rules text
-    // states its colour: the result row's colour indicator does.
+    // The combined back face has no mana cost (CR 202.1b), so its colour is
+    // its colour indicator's alone (CR 202.2e), which no rules text states.
     const INDICATED = { ...RESULT, colorIndicator: ["U", "W"] };
     const paired = withMeldPairs([HOLDER, PARTNER, INDICATED]);
     const partner = byName(paired, "Quiet Warden");
