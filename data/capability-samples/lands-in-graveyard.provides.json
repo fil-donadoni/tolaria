@@ -1,0 +1,43 @@
+{
+    "capability": "lands-in-graveyard",
+    "relation": "provides",
+    "seed": 7,
+    "fires": 314,
+    "precision": [
+        {"cardId":"b0e02737-0193-46e4-a506-cec86a44dc99","name":"Akki Scrapchomper"},
+        {"cardId":"7e129be5-e2c5-4f69-b8e8-539ac2085c7a","name":"Army Ants"},
+        {"cardId":"189b4925-b34b-43bd-869e-1b1db99450e6","name":"Bog Wreckage"},
+        {"cardId":"2ae6828e-ff19-45db-8b59-61616353491f","name":"Deceptive Landscape"},
+        {"cardId":"0dfe1352-27be-4c99-a58f-b961f911f270","name":"Dwarven Ruins"},
+        {"cardId":"b841bfa8-7c17-4df2-8466-780ab9a4a53a","name":"Fabled Passage"},
+        {"cardId":"1c9d3579-3fc1-434e-8f26-d5dbd6344429","name":"Fault Riders"},
+        {"cardId":"e744b593-13fe-4967-b492-ac02f5815e57","name":"Geothermal Crevice"},
+        {"cardId":"cb5a61f8-aab1-48d7-aebb-cf500ac5cb0e","name":"Gruul Guildmage"},
+        {"cardId":"9028f200-80dd-4c53-877f-ea380ff417cb","name":"Havenwood Battleground"},
+        {"cardId":"26d40e03-6de4-4373-9fbf-04c1dd79e995","name":"Jetmir's Garden"},
+        {"cardId":"5e24c687-f070-469d-a09d-acf4ac6ed374","name":"Junktown"},
+        {"cardId":"612cf954-f86c-4629-99df-4874d56fded3","name":"Mirkwood"},
+        {"cardId":"bb9465a6-d009-4ecd-9fd1-d046547de902","name":"Port of Karfell"},
+        {"cardId":"af11d41a-0d29-45e9-9d27-a41282b9e292","name":"Ramunap Ruins"},
+        {"cardId":"4ce2e734-8cff-4bfe-85f8-17b3e1903f18","name":"Ruins of Trokair"},
+        {"cardId":"661fc907-7003-45c6-820c-9616e9a71c30","name":"Seething Landscape"},
+        {"cardId":"cc494af5-4da4-43f5-a193-426ef84d80a7","name":"Seismic Assault"},
+        {"cardId":"0fe070f4-8877-4280-b8fd-869f3ac34ab6","name":"Sheltering Landscape"},
+        {"cardId":"155dcf54-8fdb-4715-97dc-4eb5d3d80d78","name":"Slagdrill Scrapper"},
+        {"cardId":"f220fada-5cbb-4266-bca3-a44d51773d63","name":"Spitting Spider"},
+        {"cardId":"ae04c862-095f-41d2-8aef-21036d5a0cdc","name":"Sun-Blessed Peak"},
+        {"cardId":"c36820fa-ee86-4206-9a0d-737a67cf5208","name":"Sunbaked Canyon"},
+        {"cardId":"5a61db44-80dc-4058-9c9d-65cd18e63fd4","name":"Sustenance"},
+        {"cardId":"8b3fde62-ab21-459b-9c5d-01aa6fe1d08e","name":"Svyelunite Temple"},
+        {"cardId":"f1b8413f-c9fc-4cea-b416-a1fcf651b009","name":"Sylvan Safekeeper"},
+        {"cardId":"4b2d6c41-7d82-4062-a783-37d88536279c","name":"Thran Quarry"},
+        {"cardId":"dd2e8770-c72b-439c-8f79-3aa24646cdd5","name":"Timberland Ruins"},
+        {"cardId":"d0e3e7b3-7ba9-47a2-b46c-a40bffb445e2","name":"Twisted Landscape"},
+        {"cardId":"9c110fa1-2320-4652-b282-ed064a9ec9a9","name":"Vibrant Cityscape"}
+    ],
+    "recall": [
+        {"cardId":"6c9bb8b1-fb79-4b99-ba09-c6e6c860de50","name":"Demonic Hordes","nominatedBy":["model"]},
+        {"cardId":"f857a00a-82e0-4227-86ee-1f9c7ca232ae","name":"Mana Vortex","nominatedBy":["model"]},
+        {"cardId":"0d48fb47-1bed-4791-a014-504515f3d36f","name":"Safe Haven","nominatedBy":["model"]}
+    ]
+}
