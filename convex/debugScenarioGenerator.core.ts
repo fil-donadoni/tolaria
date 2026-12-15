@@ -556,6 +556,10 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // and names what it protects, the same way.
     damageShields:
         "a prevention, redirection or replacement shield is left behind by a resolved effect and names what it protects — captured, never generated",
+    // CR 508.1 / 509.1 — a standing combat rule is left behind by a resolved
+    // effect, the same way.
+    combatRules:
+        "a rule about who must or cannot attack or block is left behind by a resolved effect — captured, never generated",
     // CR 611.2a / 613 (issue #3488) — a registry entry left behind by a
     // RESOLVED spell has to cohere with the board the way `combat` does: its
     // affected permanents must be on the battlefield it names them on, its

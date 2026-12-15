@@ -29,7 +29,8 @@
 //   one pass banked, none when the active player is the one deciding. A
 //   combat exists only inside the combat phase (CR 506.1), and only the
 //   turn's own — so it is dropped outside a combat step and whenever the turn
-//   holder changes.
+//   holder changes, and the rules about attacking and blocking that last the
+//   combat go with it (CR 511.2 / 511.3).
 //
 //   When the turn holder changes, the position is a later turn: the anchor's
 //   turn went through its cleanup step, which removes marked damage
@@ -38,7 +39,8 @@
 //   the builder reads as "omitted = nothing yet this turn", and each card's
 //   `activations` / `abilityResolutions` / `loyaltyActivations` — are
 //   cleared, as are the new turn holder's cast-timing flash grants ("until
-//   your next turn", CR 601.3b); and the seat whose turn ended carries its
+//   your next turn", CR 601.3b) and the "this turn" rules about attacking and
+//   blocking (CR 514.2); and the seat whose turn ended carries its
 //   qualifying-action flag into `qualifyingActionLastTurn`.
 //
 //   What the prefill does NOT imply, and leaves to the tester's touch-up: the
@@ -206,6 +208,82 @@ export function clearCombatScopedChoices(card: ScenarioCard): void {
     if (Object.keys(choices).length === 0) delete card.cardChoices;
 }
 
+/** CR 611.2a — `card`'s granted attack requirements once `active`'s turn has
+ *  passed the boundaries `phases` names, as the engine's `tickDuration` counts
+ *  them: a grant waiting for another boundary or the other player's is kept, one
+ *  with boundaries left to skip counts one down, the rest end. */
+function passGrantBoundary(
+    card: ScenarioCard,
+    phases: readonly ("end-of-combat" | "end-of-turn")[],
+    active: BladeSeat
+): void {
+    const rules = card.combatRules;
+    if (!rules?.grantedAttackRequirements) return;
+    const kept = rules.grantedAttackRequirements.flatMap((grant) => {
+        const { duration } = grant;
+        if (
+            !duration ||
+            !(phases as readonly string[]).includes(duration.phase) ||
+            (duration.player !== undefined && duration.player !== active)
+        ) {
+            return [grant];
+        }
+        const { skip = 0, ...rest } = duration;
+        if (skip === 0) return [];
+        return [
+            {
+                ...grant,
+                duration: skip > 1 ? { ...rest, skip: skip - 1 } : rest,
+            },
+        ];
+    });
+    if (kept.length > 0) rules.grantedAttackRequirements = kept;
+    else delete rules.grantedAttackRequirements;
+}
+
+/** CR 511.2 / 511.3 / 702.39a — the combat rules that last the combat end with
+ *  it: who declares its blocks, its pile restrictions, "blocks this creature
+ *  this combat", and a requirement granted until end of combat. */
+export function clearCombatScopedRules(spec: ScenarioSpec): void {
+    const rules = spec.combatRules;
+    if (rules) {
+        delete rules.blocksPredeterminedThisCombat;
+        delete rules.blocksDeclaredByAttacker;
+        delete rules.combatBlockRestrictions;
+        if (Object.keys(rules).length === 0) delete spec.combatRules;
+    }
+    for (let i = 0; i < spec.cards.length; i++) {
+        const card = spec.cards[i];
+        if (!card.combatRules) continue;
+        delete card.combatRules.mustBlockAttackersThisCombat;
+        passGrantBoundary(card, ["end-of-combat"], activeOf(spec));
+        if (Object.keys(card.combatRules).length === 0) delete card.combatRules;
+    }
+}
+
+/** CR 514.2 — a new turn ends every "this turn" combat rule, the combat's own
+ *  with them, and the attack requirements granted until a boundary of the turn
+ *  that ended. An "until your next turn" attack protection ends as its
+ *  player's turn begins. */
+export function clearTurnScopedRules(
+    spec: ScenarioSpec,
+    ended: BladeSeat,
+    next: BladeSeat
+): void {
+    const protectedSeat = spec.combatRules?.playerAttackRequirements;
+    delete spec.combatRules;
+    if (protectedSeat && protectedSeat !== next) {
+        spec.combatRules = { playerAttackRequirements: protectedSeat };
+    }
+    for (let i = 0; i < spec.cards.length; i++) {
+        const card = spec.cards[i];
+        passGrantBoundary(card, ["end-of-combat", "end-of-turn"], ended);
+        const grants = card.combatRules?.grantedAttackRequirements;
+        delete card.combatRules;
+        if (grants) card.combatRules = { grantedAttackRequirements: grants };
+    }
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -268,6 +346,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
     if (restrictions && restrictions.length > 0) {
         spec.playerRestrictions = restrictions;
     } else delete spec.playerRestrictions;
+    clearTurnScopedRules(spec, ended, next);
     const cardList = spec.cards;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
@@ -293,6 +372,8 @@ function applyStep(
 ): void {
     if (change.activePlayer !== activeOf(spec)) {
         advanceTurn(spec, change.activePlayer);
+    } else if (!COMBAT_STEPS.has(change.phase)) {
+        clearCombatScopedRules(spec);
     }
     spec.phase = change.phase;
     spec.activePlayer = change.activePlayer;

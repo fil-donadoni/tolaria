@@ -183,6 +183,9 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // reference and players by seat; captured or hand-written, and carried
     // through untouched.
     damageShields: "preserved",
+    // CR 508.1 / 509.1 — the standing rules about attacking and blocking,
+    // naming attackers by zone reference and players by seat, the same way.
+    combatRules: "preserved",
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind, `preserved` for the same reason `combat` is: a list of
     // records that CROSS-REFERENCES the card list by presented name, carrying
