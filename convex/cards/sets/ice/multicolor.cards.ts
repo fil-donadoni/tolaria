@@ -958,9 +958,10 @@ export const monsoon = defineCard(() => ({
 // arms an until-end-of-turn cast-watch trigger via `grantTriggeredAbility` with
 // `{ phase: "end-of-turn" }`, CR 611.2a; the granted rider — a `spell-cast`
 // descriptor (`scope: "you"`, black) on `triggerGrantDescriptors[]` — fires
-// on each black spell you cast and adds a +1/+1 counter, CR 122.1.) The Bone Shaman pattern: the rider is grant-only
-// (off `triggeredAbilities`) so it functions only while armed. Each activation
-// stacks another copy until end of turn, matching the printed wording.
+// on each black spell you cast and adds a +1/+1 counter, CR 122.1.) The Bone
+// Shaman pattern: the rider is grant-only (off `triggeredAbilities`) so it
+// functions only while armed. Each activation stacks another copy until end
+// of turn, matching the printed wording.
 const MOUNTAIN_TITAN_ID = "bcc1d589-02a2-4896-a283-9d0385534667";
 export const mountainTitan = defineCard(() => ({
     id: MOUNTAIN_TITAN_ID,
