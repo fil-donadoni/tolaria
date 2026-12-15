@@ -1074,29 +1074,42 @@ export function canPayFilteredGiveUpCost(
     stateView?: TriggerStateView
 ): boolean {
     if (!stateView) return true;
+    if (!canGiveUpPermanents(ability.cost, card, card.controllerId, stateView))
+        return false;
     const mine = stateView.players.find((p) => p.id === card.controllerId);
-    const payable = canPayPermanentGiveUpCostLegs(
-        ability.cost,
-        (filter) =>
-            (mine?.battlefield ?? []).filter((c) =>
-                matchesEnginePermanentFilter(c, filter, {
-                    selfControllerId: card.controllerId,
-                    // CR 109.2 (issue #2367) — honoured ONLY by an
-                    // `excludeSource` filter, exactly as the server's own gate
-                    // passes it: Skirk Prospector IS a Goblin and may eat
-                    // itself, so a blanket self-exclusion here would hide a
-                    // legal payment.
-                    selfInstanceId: card.id,
-                    // "Sacrifice enchanted creature": the host, or
-                    // `hostOfSource` fails closed and hides the ability.
-                    selfAttachedToId: card.attachedTo,
-                })
-            ).length
-    );
-    if (!payable) return false;
     const discard = ability.cost.discardFilter;
     if (discard && (mine?.hand.length ?? 0) < discard.count) return false;
     return true;
+}
+
+/** CR 118.3 — whether `payerId` controls enough permanents for every give-up
+ *  leg of `cost` (`permanentGiveUpCostLegs`: sacrifice, return to hand,
+ *  exile), counted and not merely existence-checked (issue #2398). The one
+ *  board read behind every menu that lists an activated ability, whatever zone
+ *  `source` is in.
+ *
+ *  CR 109.2 (issue #2367) — `source`'s id and host are always passed:
+ *  `selfInstanceId` is honoured ONLY by an `excludeSource` filter (Skirk
+ *  Prospector IS a Goblin and may eat itself), and that filter, like
+ *  `hostOfSource`, fails closed without them. */
+function canGiveUpPermanents(
+    cost: Parameters<typeof canPayPermanentGiveUpCostLegs>[0],
+    source: CardInstance,
+    payerId: string,
+    stateView: TriggerStateView
+): boolean {
+    const payer = stateView.players.find((p) => p.id === payerId);
+    return canPayPermanentGiveUpCostLegs(
+        cost,
+        (filter) =>
+            (payer?.battlefield ?? []).filter((c) =>
+                matchesEnginePermanentFilter(c, filter, {
+                    selfControllerId: payerId,
+                    selfInstanceId: source.id,
+                    selfAttachedToId: source.attachedTo,
+                })
+            ).length
+    );
 }
 
 /** Returns the mana color produced by an activated tap ability, or null.
@@ -2977,32 +2990,8 @@ export function getStackAbilities(
             // combines a give-up leg with either shape), but mirroring the
             // server exactly here is what keeps it that way.
             const payerId = activatorId ?? card.controllerId;
-            const mine = stateView.players.find((p) => p.id === payerId);
-            // CR 602.1 / 118.5 (issue #2398) — a multi-permanent sacrifice cost
-            // ("Sacrifice ten nonland permanents", Bolas's Citadel) needs the
-            // COUNT, not mere existence; otherwise the ability is offered with
-            // three permanents out and the server throws on click.
-            const payable = canPayPermanentGiveUpCostLegs(
-                a.cost,
-                (filter) =>
-                    (mine?.battlefield ?? []).filter((c) =>
-                        matchesEnginePermanentFilter(c, filter, {
-                            selfControllerId: payerId,
-                            // CR 109.2 (issue #2367) — "Sacrifice ANOTHER
-                            // artifact" (Legion Extruder) / "another Orc or
-                            // Goblin" (Orc General): the source is never a
-                            // legal payment for its own cost, so it must not
-                            // count toward this gate. Without the id an
-                            // `excludeSource` filter matches nothing here
-                            // (fail-closed) and the ability is simply never
-                            // offered — wrong, but never an illegal click.
-                            selfInstanceId: card.id,
-                            // "Sacrifice enchanted creature".
-                            selfAttachedToId: card.attachedTo,
-                        })
-                    ).length
-            );
-            if (!payable) return false;
+            if (!canGiveUpPermanents(a.cost, card, payerId, stateView))
+                return false;
         }
         // CR 606 — a LOYALTY ABILITY (signed `cost.loyalty`) is offered only as
         // a UI hint when its three restrictions can be met; the `activateAbility`
@@ -3244,29 +3233,8 @@ export function getGraveyardStackAbilities(
             // have been offered unconditionally regardless of board state,
             // hitting the server's "No legal permanent to pay the sacrifice
             // cost" throw on click.
-            const mine = stateView.players.find((p) => p.id === card.ownerId);
-            // CR 602.1 / 118.5 (issue #2398) — counted, not merely
-            // existence-checked (see the battlefield gate above).
-            const payable = canPayPermanentGiveUpCostLegs(
-                a.cost,
-                (filter) =>
-                    (mine?.battlefield ?? []).filter((c) =>
-                        matchesEnginePermanentFilter(c, filter, {
-                            selfControllerId: card.ownerId,
-                            // CR 109.2 (issue #2367) — "Sacrifice ANOTHER
-                            // <filter>". A graveyard-source ability's own card
-                            // isn't on the battlefield at all, so this can
-                            // never exclude a real candidate; threaded anyway
-                            // because an `excludeSource` filter fails CLOSED
-                            // without it (the ability would be permanently
-                            // hidden rather than wrongly offered).
-                            selfInstanceId: card.id,
-                            // "Sacrifice enchanted creature".
-                            selfAttachedToId: card.attachedTo,
-                        })
-                    ).length
-            );
-            if (!payable) return false;
+            if (!canGiveUpPermanents(a.cost, card, card.ownerId, stateView))
+                return false;
             // CR 602.1b — the shared precondition authority (data condition
             // and closure alike), see `getStackAbilities`.
             if (
@@ -3376,6 +3344,11 @@ export function getHandStackAbilities(
             ) {
                 return false;
             }
+            // CR 602.1a / 118.3 — "return a tapped creature you control to its
+            // owner's hand" (Urban Retreat) is unpayable with none out. The
+            // card is in hand, so its owner is the one who pays.
+            if (!canGiveUpPermanents(a.cost, card, card.ownerId, stateView))
+                return false;
             // CR 602.2b / 601.2g (issue #10370) — an unfundable mana cost.
             if (!isAbilityManaAffordable(card, a.id)) return false;
             // CR 602.1b — the shared precondition authority (data condition
