@@ -88,7 +88,9 @@ describe("golden fixture (CR 603.4, CR 601.2a)", () => {
 describe("the condition is no longer a gap", () => {
     it("Twilight Diviner stops on another part of its copy line", () => {
         const outcome = compileCard(TWILIGHT_DIVINER);
-        const gaps = outcome.state === "ready" ? [] : outcome.gaps;
+        expect(outcome.state).toBe("unparsed");
+        const gaps = outcome.state === "unparsed" ? outcome.gaps : [];
+        expect(gaps.length).toBeGreaterThan(0);
         for (const gap of gaps)
             expect(gap.attribution?.path ?? []).not.toContain("condition");
     });
