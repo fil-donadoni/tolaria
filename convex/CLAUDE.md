@@ -338,7 +338,7 @@ When adding/modifying cards in `convex/cards/sets/`:
   justification; missing Op → issue, never a closure
 - **One Oracle line = ONE Trigger Descriptor (ADR 0182; multi-event).** A
   sentence firing on several engine events ("put into a graveyard from
-  anywhere" = `CREATURE_DIED` + `CARD_DISCARDED` + `CARD_MILLED`) is ONE
+  anywhere" = `GRAVEYARD_ENTRY_EVENTS`) is ONE
   `triggerDescriptors[]` entry whose head expands to an `event` array
   (CR 603.2) — duplicates render N times on the stack (UI bug), and
   `triggerDedup.test.ts` fails CI on same-`oracleText` duplicates. Reference:

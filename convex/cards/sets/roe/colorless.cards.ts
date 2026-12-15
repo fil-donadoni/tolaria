@@ -55,29 +55,10 @@ export const emrakulTheAeonsTorn = defineCard(() => ({
             // CR 603.2 / 113.6k — "When Emrakul is put into a graveyard from anywhere, its
             // owner shuffles their graveyard into their library."
             //
-            // ONE headless descriptor on an ARRAY `event`, never one near-duplicate ability
-            // per event (a duplicate renders the same Oracle line N times on the stack;
-            // `triggerDedup.test.ts` guards it). The FOUR events partition graveyard entry:
-            // battlefield death (CR 700.4), discard (CR 701.9), mill (CR 701.17), and
-            // `CARD_PUT_INTO_GRAVEYARD` — the residual catch-all without which "from
-            // anywhere" misses a "put the rest into your graveyard" dig, which is NOT a
-            // mill (CR 701.17a). `PERMANENT_LEFT` is deliberately EXCLUDED: it is emitted
-            // from the same `removePermanentTo` call as `CREATURE_DIED`, so listing both
-            // would fire this trigger twice on every battlefield death. Same shape as
-            // Worldspine Wurm (`rtr/green.ts`) — both are genuine CR 603 "when [this] IS
-            // put into a graveyard from anywhere" triggers (no "would"/"instead" in
-            // either card's Oracle text, verified against Scryfall), so the object
-            // legitimately dies first and other permanents correctly observe that
-            // departure. Distinct from Blightsteel Colossus (`mbs/colorless.cards.ts`), whose
-            // Oracle text DOES say "would ... instead" — a true CR 614.1a replacement,
-            // fixed in issue #2106 to use `shuffleFromAnywhereReplacement` instead of
-            // this trigger shape.
-            //
-            // `zone: "graveyard"` (CR 113.6k) puts this on `collectTriggers`'s graveyard
-            // pass, which matches every card CURRENTLY SITTING in a graveyard against
-            // every event in the batch — the only scan that also reaches a hand/library
-            // origin, where there is no live battlefield permanent to anchor the default
-            // pass.
+            // The self form of the `graveyard-entry` head: Emrakul dies first and other
+            // permanents see it go. Distinct from Blightsteel Colossus
+            // (`mbs/colorless.cards.ts`), whose Oracle text says "would … instead", a
+            // CR 614.1a replacement (`shuffleFromAnywhereReplacement`).
             //
             // THE DELTA vs. the Wurm / the Colossus: those two shuffle only THEMSELVES
             // back; Emrakul shuffles its owner's WHOLE graveyard. Three Ops, and the first
@@ -101,37 +82,10 @@ export const emrakulTheAeonsTorn = defineCard(() => ({
             // Steps 1+2 together move exactly the set the Oracle names (Emrakul is itself
             // in that graveyard when the trigger resolves), and step 3 randomizes, so the
             // split into two moves is outcome-identical to one sweep.
-            //
-            // A card put into a graveyard FROM THE STACK routes through
-            // `sendStackItemToGraveyard`, which emits CARD_PUT_INTO_GRAVEYARD with
-            // `fromZone: "stack"`, so the array observes that origin as well.
             id: "emrakul-shuffle-graveyard",
             oracleText:
                 "When Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
-            event: [
-                "CREATURE_DIED",
-                "CARD_DISCARDED",
-                "CARD_MILLED",
-                "CARD_PUT_INTO_GRAVEYARD",
-            ],
-            zone: "graveyard",
-            // ADR 0182 §4 — headless: the `graveyard-entry` head watches other
-            // cards from a source on the battlefield, so no head is an honest
-            // superset of this card's own move into a graveyard.
-            // compiler-gap: When Emrakul is put into a graveyard from anywhere (#12779)
-            matches: (event, self) => {
-                if (event.type === "CREATURE_DIED") {
-                    return event.creatureInstanceId === self.id;
-                }
-                if (
-                    event.type === "CARD_DISCARDED" ||
-                    event.type === "CARD_MILLED" ||
-                    event.type === "CARD_PUT_INTO_GRAVEYARD"
-                ) {
-                    return event.cardInstanceId === self.id;
-                }
-                return false;
-            },
+            head: { kind: "graveyard-entry", scope: "self" },
             effects: [
                 {
                     op: "moveZone",

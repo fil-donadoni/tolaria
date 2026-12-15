@@ -44,6 +44,7 @@ import type { GraveyardEntryTriggerArgs } from "./abilities/triggers/graveyardEn
 import type { LandfallTriggerArgs } from "./abilities/triggers/landfallTrigger";
 import type { LeftTriggerArgs } from "./abilities/triggers/leftTrigger";
 import type { LibrarySearchedTriggerArgs } from "./abilities/triggers/librarySearchedTrigger";
+import type { SelfGraveyardEntryTriggerArgs } from "./abilities/triggers/selfGraveyardEntryTrigger";
 import type { LibraryToGraveyardTriggerArgs } from "./abilities/triggers/libraryToGraveyardTrigger";
 import type { LifeChangedTriggerArgs } from "./abilities/triggers/lifeChangedTrigger";
 import type { LifeLostTriggerArgs } from "./abilities/triggers/lifeLostTrigger";
@@ -534,6 +535,12 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             cardTypes: { head: "cardTypes" },
             oncePerEventBatch: { head: "oncePerEventBatch" },
         }
+    ),
+    "triggers/selfGraveyardEntryTrigger.ts": row<SelfGraveyardEntryTriggerArgs>(
+        "selfGraveyardEntryTrigger",
+        ["graveyard-entry"],
+        { ...COMMON_EFFECTS_ONLY },
+        { scope: "self" }
     ),
     // CR 207.2c — Landfall is an entered head of scope `yours` over a Land
     // filter; the factory is that head pre-applied.

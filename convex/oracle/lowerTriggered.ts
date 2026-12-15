@@ -332,6 +332,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 last: true,
             };
         case "graveyard-entry":
+            if (head.scope === "self")
+                return { kind: "graveyard-entry", scope: "self" };
             return {
                 kind: "graveyard-entry",
                 graveyard: head.graveyard,
@@ -698,9 +700,10 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "counters-put"
             ? { amount: { ref: "$event.added" } }
             : {}),
+        // The self `graveyard-entry` names its source ("it"), no other card.
         ...(head.kind === "dies" ||
         head.kind === "left-to-graveyard" ||
-        head.kind === "graveyard-entry"
+        (head.kind === "graveyard-entry" && head.scope !== "self")
             ? { card: { ref: "$event.card" } }
             : {}),
         // CR 404.1 — only a head that pins the card's OWNER to the ability's

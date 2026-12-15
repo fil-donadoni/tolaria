@@ -527,6 +527,15 @@ function noteTriggerFired(
     permanent.triggersThisTurn = tally;
 }
 
+/** CR 113.8 — a card in a graveyard or exile has no controller, so its
+ *  trigger (and the "you" its condition reads, CR 109.5) is its owner's,
+ *  whoever controlled the permanent it was. */
+function asOwnersCard(card: CardInstanceState): CardInstanceState {
+    return card.controllerId === card.ownerId
+        ? card
+        : { ...card, controllerId: card.ownerId };
+}
+
 /** CR 113.6b — the triggers of one card sitting in `zone` whose abilities
  *  state that they function from there (`TriggeredAbility.zone`). The
  *  graveyard and exile scans of `collectTriggers` share it. */
@@ -541,14 +550,15 @@ function collectZoneTriggers(
     if (!cardId) return;
     const abilities = tryGetDefinition(cardId)?.triggeredAbilities;
     if (!abilities || abilities.length === 0) return;
+    const source = asOwnersCard(card);
     for (let i = 0; i < abilities.length; i++) {
         const ability = abilities[i];
         if (ability.zone !== zone) continue;
         for (let j = 0; j < events.length; j++) {
             const event = events[j];
             if (!triggerHandlesEventType(ability, event.type)) continue;
-            if (!ability.matches(event, card, state)) continue;
-            out.push(buildTriggerItem(state, card, ability.id, [event]));
+            if (!ability.matches(event, source, state)) continue;
+            out.push(buildTriggerItem(state, source, ability.id, [event]));
         }
     }
 }
@@ -1335,12 +1345,13 @@ export function collectTriggers(
         if (!cardId) continue;
         const abilities = tryGetDefinition(cardId)?.triggeredAbilities;
         if (!abilities || abilities.length === 0) continue;
+        const source = asOwnersCard(card);
         for (let k = 0; k < abilities.length; k++) {
             const ability = abilities[k];
             if (!ability.functionsFromOwnDiscard) continue;
             if (!triggerHandlesEventType(ability, event.type)) continue;
-            if (!ability.matches(event, card, state)) continue;
-            out.push(buildTriggerItem(state, card, ability.id, [event]));
+            if (!ability.matches(event, source, state)) continue;
+            out.push(buildTriggerItem(state, source, ability.id, [event]));
         }
     }
 

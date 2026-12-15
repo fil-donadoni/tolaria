@@ -572,6 +572,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "per-scope Archetype profiles a person reviews (`reviewed` flag)",
     },
     {
+        pattern: "data/capability-samples/*",
+        kind: "sticky",
+        why: "a seeded draw the owner judges card by card; `capability:sample draw` over a moved catalogue would swap the cards under the judgement (ADR 0192)",
+    },
+    {
         pattern: "data/archetype-catalogue.json",
         kind: "human-input",
         why: "the Archetype Catalogue seed: rows a person writes, each with its TAG WHEN / NOT rubric",

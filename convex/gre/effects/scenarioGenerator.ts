@@ -353,8 +353,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     // while the source stays.
     "left-to-graveyard": (head) => !("scope" in head && head.scope === "self"),
     // CR 603.6c — "from anywhere" is never a leaves-the-battlefield ability;
-    // the source watches OTHER cards reach a graveyard and is still in play.
-    "graveyard-entry": () => true,
+    // the source watches OTHER cards reach a graveyard and is still in play,
+    // except in the self form, whose source is the card in the graveyard.
+    "graveyard-entry": (head) => !("scope" in head && head.scope === "self"),
     // CR 113.6k — the source IS the milled card and functions from the
     // graveyard it landed in, never from the battlefield.
     "library-to-graveyard": () => false,

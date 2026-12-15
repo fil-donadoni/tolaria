@@ -8541,11 +8541,9 @@
         {"key":"1317c5469d3c","text":"Hellbent — {self} deals 5 damage instead if you have no cards in hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"{self} deals 5 damage instead if you have no cards in hand"}},
         {"key":"6cfa2fafc057","text":"Hero","reason":"unknown type-line word \"Hero\"","cards":16},
         {"key":"4942110025e9","text":"Hero Artifact — Equipment","reason":"unknown type-line word \"Hero\"","cards":5},
-        {"key":"aa5a1a6ecc33","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, each player draws a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
-        {"key":"91eb5610925e","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, each player gains 5 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
-        {"key":"3bcb10904783","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, each player returns a creature card from their graveyard to the battlefield.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
-        {"key":"9d610aa95792","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, put the top seven cards of the Horde's library into its graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
-        {"key":"6a050603c36e","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, the Horde sacrifices two Minotaurs.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
+        {"key":"817823141ff8","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, each player returns a creature card from their graveyard to the battlefield.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Each player returns a creature card from their graveyard to the battlefield"}},
+        {"key":"87565459ff60","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, put the top seven cards of the Horde's library into its graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","zone reference"],"span":"its graveyard"}},
+        {"key":"f8ecb977e689","text":"Hero's Reward — When {self} is put into a graveyard from anywhere, the Horde sacrifices two Minotaurs.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"The Horde sacrifices two Minotaurs"}},
         {"key":"c19cc6f741ac","text":"Hero's Sundering — {7}, {T}: Exile target nonland permanent. Transform {self}. Activate only as a sorcery.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["activation cost"],"span":"Hero's Sundering — {7}"}},
         {"key":"d715ed4cd06d","text":"Heroes you control get +2/+2.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Heroes you control get +2/+2"}},
         {"key":"658f0be06e1d","text":"Heroic — Whenever you cast a spell that targets this creature, create a 1/1 red Soldier creature token with haste.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you cast a spell that targets this creature"}},
@@ -17540,8 +17538,8 @@
         {"key":"905a3cc47e7f","text":"When {self} enters, you take the initiative.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"You take the initiative"}},
         {"key":"26c9bb6c9b75","text":"When {self} exploits a creature, you may search your library for a card, put it into your hand, then shuffle.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} exploits a creature"}},
         {"key":"bd18c8ef7d79","text":"When {self} has no ice counters on it, sacrifice it. If you do, create Marit Lage, a legendary 20/20 black Avatar creature token with flying and indestructible.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} has no ice counters on it"}},
-        {"key":"417b2d090fe1","text":"When {self} is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.","reason":"no slot consumed the line","cards":3,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
-        {"key":"071f6d1cbdec","text":"When {self} is put into a graveyard from anywhere, shuffle it into its owner's library.","reason":"no slot consumed the line","cards":7,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} is put into a graveyard from anywhere"}},
+        {"key":"fc81bc091d9d","text":"When {self} is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.","reason":"no slot consumed the line","cards":3,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Its owner shuffles their graveyard into their library"}},
+        {"key":"cf6098685900","text":"When {self} is put into a graveyard from anywhere, shuffle it into its owner's library.","reason":"no slot consumed the line","cards":7,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Shuffle it into its owner's library"}},
         {"key":"088249219c43","text":"When {self} is put into a graveyard from the battlefield, create a 1/1 colorless Spirit creature token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create a 1/1 colorless Spirit creature token"}},
         {"key":"d41c7fe10874","text":"When {self} is put into a graveyard from the battlefield, create a token that's a copy of enchanted creature, except the token is black.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"enchanted creature, except the token is black"}},
         {"key":"e918597cbbdb","text":"When {self} is put into a graveyard from the battlefield, exile equipped creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"equipped creature"}},
@@ -29818,7 +29816,7 @@
 
         {"oracleId":"09f3d60c-34ee-41ec-a047-fe2140b11950","name":"Dead Drop","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["choice","sacrifice"],"definition":{"name":"Dead Drop","types":["Sorcery"],"manaCost":{"X":9,"B":1},"oracleText":"Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nTarget player sacrifices two creatures of their choice.","staticAbilities":["delve"],"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"target":0},"zone":"battlefield","filter":{"type":"Creature"},"count":2,"prompt":"Sacrifice two creatures.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}],"targetRequirement":{"type":"player","count":1}},"botReach":"played"},
 
-        {"oracleId":"09f41fac-8285-457a-bb71-8c6a93af2df9","name":"Dread","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["071f6d1cbdec","b9decd209840"]},
+        {"oracleId":"09f41fac-8285-457a-bb71-8c6a93af2df9","name":"Dread","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b9decd209840","cf6098685900"]},
 
         {"oracleId":"09f52275-99e6-45e0-b2db-cafe26d5fb91","name":"Secluded Glen","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6184f679ddbe"]},
 
@@ -32432,7 +32430,7 @@
 
         {"oracleId":"136596a0-b179-40be-b42d-c0b992621c95","name":"Mage-Ring Network","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c4f5a359fffe"]},
 
-        {"oracleId":"136bce30-d1bf-4e54-93f6-6c74f6fa6567","name":"Altar of Mogis","state":"unparsed","gaps":["290b99235a6b","6a050603c36e"]},
+        {"oracleId":"136bce30-d1bf-4e54-93f6-6c74f6fa6567","name":"Altar of Mogis","state":"unparsed","gaps":["290b99235a6b","f8ecb977e689"]},
 
         {"oracleId":"136c9ecb-59b4-4ef6-bcb2-7b8d3df3ee75","name":"Razaketh, the Foulblooded","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["choice","libraryLook","moveZone"],"definition":{"name":"Razaketh, the Foulblooded","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Demon"],"manaCost":{"X":5,"B":3},"power":8,"toughness":8,"oracleText":"Flying, trample\nPay 2 life, Sacrifice another creature: Search your library for a card, put that card into your hand, then shuffle.","staticAbilities":["flying","trample"],"activatedAbilities":[{"id":"razaketh-the-foulblooded-ability","oracleText":"Pay 2 life, Sacrifice another creature: Search your library for a card, put that card into your hand, then shuffle.","cost":{"life":2,"sacrificeFilter":{"types":["Creature"],"excludeSource":true}},"useStack":true,"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","count":1,"prompt":"Search your library for a card.","bind":"$found1"},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}]},"botReach":"ignored","botGap":"never-chosen › Creature [flying,trample] › choice+libraryLook+moveZone"},
 
@@ -36924,7 +36922,7 @@
 
         {"oracleId":"23eea077-90fc-4b91-93d6-736bb5ae8f13","name":"Brokers' Safeguard","state":"unparsed","gaps":["2253cd2eee2d"]},
 
-        {"oracleId":"23ef92b0-2298-4e8d-bf64-46d096c84a9d","name":"Purity","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["071f6d1cbdec","a2a974967005"]},
+        {"oracleId":"23ef92b0-2298-4e8d-bf64-46d096c84a9d","name":"Purity","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["a2a974967005","cf6098685900"]},
 
         {"oracleId":"23f01235-b5a5-4b2e-a90b-b49fc0c7b18d","name":"Mirror-Shield Hoplite","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d0737c7f6101"]},
 
@@ -37274,7 +37272,7 @@
 
         {"oracleId":"254f133a-eee5-48b9-b19f-110555e49300","name":"Winter, Team Player","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["forEach","pump"],"definition":{"name":"Winter, Team Player","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Warrior"],"manaCost":{"X":4,"R":1},"power":3,"toughness":3,"oracleText":"Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nWhenever you cast a noncreature spell, creatures you control get +1/+0 until end of turn.","staticAbilities":["convoke"],"triggerDescriptors":[{"id":"winter-team-player-trigger","oracleText":"Whenever you cast a noncreature spell, creatures you control get +1/+0 until end of turn.","head":{"kind":"spell-cast","scope":"you","filter":{"excludeTypes":["Creature"]}},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]}]},"botReach":"played"},
 
-        {"oracleId":"254f87cc-e0c2-484d-b5e8-1ea8c366990c","name":"Worldspine Wurm","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["071f6d1cbdec"]},
+        {"oracleId":"254f87cc-e0c2-484d-b5e8-1ea8c366990c","name":"Worldspine Wurm","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["cf6098685900"]},
 
         {"oracleId":"2550099d-b3e2-4eb6-9f36-0fc412828ca6","name":"Rivendell","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["70bc47ed11fb","8fc7508af7e4"]},
 
@@ -51510,7 +51508,7 @@
 
         {"oracleId":"59180e94-ccdf-4d9f-9a4a-fe55497d0d63","name":"Creeping Mold","state":"ready","poolIn":["premodern","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy"],"definition":{"name":"Creeping Mold","types":["Sorcery"],"manaCost":{"X":2,"G":2},"oracleText":"Destroy target artifact, enchantment, or land.","effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":["Artifact","Enchantment","Land"],"count":1}},"botReach":"played"},
 
-        {"oracleId":"591bbf84-259d-4885-8b5f-b29c04222d41","name":"Guile","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["071f6d1cbdec","626978735e5a"]},
+        {"oracleId":"591bbf84-259d-4885-8b5f-b29c04222d41","name":"Guile","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["626978735e5a","cf6098685900"]},
 
         {"oracleId":"591ce7dc-8407-43ed-acfc-e3d8fd547125","name":"Nomad Mythmaker","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["637b51995412"]},
 
@@ -57950,7 +57948,7 @@
 
         {"oracleId":"7077ee9a-59c6-4b8e-bf33-9b094412ad38","name":"Null Profusion","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2f94f4c69d72","935f16867e87"]},
 
-        {"oracleId":"70787d8b-0a40-43ea-837a-9617dc13e7e5","name":"Vigor","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["031f5ff3fdfa","071f6d1cbdec"]},
+        {"oracleId":"70787d8b-0a40-43ea-837a-9617dc13e7e5","name":"Vigor","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["031f5ff3fdfa","cf6098685900"]},
 
         {"oracleId":"707b30b9-e831-4c3c-b1e9-727ac1955539","name":"Irrefutable Evidence","state":"unparsed","gaps":["1be3ec3691af","7d67e3abb0d7"]},
 
@@ -61068,7 +61066,7 @@
 
         {"oracleId":"7b82045f-5a2b-4e6e-976c-986c80ecd8b2","name":"Kessig Wolf","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["grantAbility"],"definition":{"name":"Kessig Wolf","types":["Creature"],"subtypes":["Wolf"],"manaCost":{"X":2,"R":1},"power":3,"toughness":1,"oracleText":"{1}{R}: This creature gains first strike until end of turn.","activatedAbilities":[{"id":"kessig-wolf-ability","oracleText":"{1}{R}: This creature gains first strike until end of turn.","cost":{"mana":{"X":1,"R":1}},"useStack":true,"effects":[{"op":"grantAbility","target":{"ref":"$source"},"ability":"first strike","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
-        {"oracleId":"7b8528b0-71eb-4c9e-bed9-aa2d2e84038f","name":"Kozilek, Butcher of Truth","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["417b2d090fe1","bae10e78df22"]},
+        {"oracleId":"7b8528b0-71eb-4c9e-bed9-aa2d2e84038f","name":"Kozilek, Butcher of Truth","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["bae10e78df22","fc81bc091d9d"]},
 
         {"oracleId":"7b8559a7-e11f-430d-8a7a-785a7005c4c4","name":"Kjeldoran Outrider","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["pump"],"definition":{"name":"Kjeldoran Outrider","types":["Creature"],"subtypes":["Human","Soldier"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"{W}: This creature gets +0/+1 until end of turn.","activatedAbilities":[{"id":"kjeldoran-outrider-ability","oracleText":"{W}: This creature gets +0/+1 until end of turn.","cost":{"mana":{"W":1}},"useStack":true,"effects":[{"op":"pump","target":{"ref":"$source"},"power":0,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
@@ -66772,7 +66770,7 @@
 
         {"oracleId":"900b9409-9c16-414d-8674-2ea42c2415a1","name":"Magmakin Artillerist","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["6ee0526a6c90"]},
 
-        {"oracleId":"900ca697-ad38-4b2b-bc74-2ff7eb6ea951","name":"Emrakul, the Aeons Torn","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"bannedIn":["commander"],"gaps":["417b2d090fe1","b8e499357783"]},
+        {"oracleId":"900ca697-ad38-4b2b-bc74-2ff7eb6ea951","name":"Emrakul, the Aeons Torn","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"bannedIn":["commander"],"gaps":["b8e499357783","fc81bc091d9d"]},
 
         {"oracleId":"90109cb4-1e16-4d54-9332-b5fb1e71042c","name":"Ravenous Necrotitan","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["feb04d4029d2"]},
 
@@ -77706,7 +77704,7 @@
 
         {"oracleId":"b816b3cc-ae4b-4fb7-8b1a-e01ab83459a3","name":"Brion Stoutarm","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f9a68f94f48a"]},
 
-        {"oracleId":"b817bc56-9b4d-4c50-bafa-3c652b99578f","name":"Ulamog, the Infinite Gyre","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["417b2d090fe1","bae10e78df22"]},
+        {"oracleId":"b817bc56-9b4d-4c50-bafa-3c652b99578f","name":"Ulamog, the Infinite Gyre","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["bae10e78df22","fc81bc091d9d"]},
 
         {"oracleId":"b8181d53-1954-4f46-8670-8696440208e8","name":"Horn of Greed","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["53b47cb58e79"]},
 
@@ -79388,7 +79386,7 @@
 
         {"oracleId":"be15e131-0753-4ceb-a36b-4f9172241080","name":"Conquer","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Conquer","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":3,"R":2},"oracleText":"Enchant land\nYou control enchanted land.","compiledStaticEffects":[{"kind":"control-change","appliesTo":"host"}],"targetRequirement":{"type":"Land","count":1}},"botReach":"played"},
 
-        {"oracleId":"be16e9d8-aa73-448b-919c-7d02e2e15911","name":"Hostility","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["071f6d1cbdec","a8f64e989ef8"]},
+        {"oracleId":"be16e9d8-aa73-448b-919c-7d02e2e15911","name":"Hostility","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["a8f64e989ef8","cf6098685900"]},
 
         {"oracleId":"be175e92-567a-42e3-ad54-136c0631fe0e","name":"Trudge Garden","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["createToken","if","mayPay"],"definition":{"name":"Trudge Garden","types":["Enchantment"],"manaCost":{"X":2,"G":1},"oracleText":"Whenever you gain life, you may pay {2}. If you do, create a 4/4 green Fungus Beast creature token with trample.","triggerDescriptors":[{"id":"trudge-garden-trigger","oracleText":"Whenever you gain life, you may pay {2}. If you do, create a 4/4 green Fungus Beast creature token with trample.","head":{"kind":"life-gained","scope":"your"},"effects":[{"op":"mayPay","player":"controller","cost":{"X":2},"prompt":"You may pay {2}. If you do, create a 4/4 green Fungus Beast creature token with trample","bind":"$paid1"},{"op":"if","predicate":{"binding":"$paid1"},"then":[{"op":"createToken","token":{"name":"Fungus Beast","types":["Creature"],"subtypes":["Fungus","Beast"],"power":4,"toughness":4,"colors":["G"],"staticAbilities":["trample"]},"controller":"controller"}]}]}]},"botReach":"played"},
 
@@ -80382,7 +80380,7 @@
 
         {"oracleId":"c1bdd361-c7f2-4aa2-8d07-b582775551ff","name":"Blech, Loafing Pest","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["430e2b7a4df8"]},
 
-        {"oracleId":"c1bf4f41-1afa-467d-96f0-a7b610907d2d","name":"Refreshing Elixir","state":"unparsed","gaps":["290b99235a6b","91eb5610925e"]},
+        {"oracleId":"c1bf4f41-1afa-467d-96f0-a7b610907d2d","name":"Refreshing Elixir","state":"unparsed","gaps":["290b99235a6b"]},
 
         {"oracleId":"c1c3edf0-81a4-4d25-9bb1-7b8a078e6398","name":"Silent Extraction","state":"unparsed","gaps":["5dace8eddf9f","85b584e33e8f"]},
 
@@ -80824,7 +80822,7 @@
 
         {"oracleId":"c3601f22-7b22-4116-8633-ba67841524bd","name":"Feast of Succession","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["spell"],"opsUsed":["becomeMonarch","forEach","pump"],"definition":{"name":"Feast of Succession","types":["Sorcery"],"manaCost":{"X":4,"B":2},"oracleText":"All creatures get -4/-4 until end of turn. You become the monarch.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":-4,"toughness":-4,"duration":{"phase":"end-of-turn"}}]},{"op":"becomeMonarch"}]},"botReach":"played"},
 
-        {"oracleId":"c363725f-15cf-4955-aaf1-536b1f8daaed","name":"Serra Avatar","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["071f6d1cbdec","a88cdde9f299"]},
+        {"oracleId":"c363725f-15cf-4955-aaf1-536b1f8daaed","name":"Serra Avatar","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["a88cdde9f299","cf6098685900"]},
 
         {"oracleId":"c363f338-0777-45e6-b13c-f15ba026b63a","name":"Built to Smash","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["92963c09266c"]},
 
@@ -84644,7 +84642,7 @@
 
         {"oracleId":"d0f06250-25a5-4003-8f3a-6d85ef32ea10","name":"Keening Stone","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6121cfa75a30"]},
 
-        {"oracleId":"d0f600b1-9f43-4054-b93c-be7cceb9c6dd","name":"Massacre Totem","state":"unparsed","gaps":["290b99235a6b","9d610aa95792"]},
+        {"oracleId":"d0f600b1-9f43-4054-b93c-be7cceb9c6dd","name":"Massacre Totem","state":"unparsed","gaps":["290b99235a6b","87565459ff60"]},
 
         {"oracleId":"d0f62148-1015-49b8-b61f-a4332325a6b0","name":"Elven Raft-Steerer","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["609e0aa148d7"]},
 
@@ -84712,7 +84710,7 @@
 
         {"oracleId":"d13c111a-ebfc-48ac-b734-f203c7c29d21","name":"Puppet Crafting","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1dcde95e6d1f","e34579506a3c"]},
 
-        {"oracleId":"d13c60f7-5517-4421-8326-6fd86f59ec98","name":"Vitality Salve","state":"unparsed","gaps":["290b99235a6b","3bcb10904783"]},
+        {"oracleId":"d13c60f7-5517-4421-8326-6fd86f59ec98","name":"Vitality Salve","state":"unparsed","gaps":["290b99235a6b","817823141ff8"]},
 
         {"oracleId":"d13f0907-de39-4a90-940a-831740d7aa9b","name":"Pilfer","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","discard","reveal"],"definition":{"name":"Pilfer","types":["Sorcery"],"manaCost":{"X":1,"B":1},"oracleText":"Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.","effects":[{"op":"reveal","player":{"target":0},"zone":"hand"},{"op":"choice","kind":"choose-hand-card","player":"controller","zoneOwnerId":{"target":0},"zone":"hand","filter":{"excludeType":"Land"},"count":1,"prompt":"Choose a nonland card from that player's hand.","bind":"$picked1"},{"op":"discard","player":{"target":0},"cards":{"ref":"$picked1"}}],"targetRequirement":{"type":"player","count":1,"controller":"opponent"}},"botReach":"played"},
 
@@ -97812,7 +97810,7 @@
 
         {"oracleId":"ffbaefad-4207-4d5e-bf35-d6e2ab079617","name":"Form of the Mulldrifter","state":"unparsed","gaps":["59d88575bf03"]},
 
-        {"oracleId":"ffbd4683-219e-401c-852d-f5f1809d5063","name":"Plundered Statue","state":"unparsed","gaps":["290b99235a6b","aa5a1a6ecc33"]},
+        {"oracleId":"ffbd4683-219e-401c-852d-f5f1809d5063","name":"Plundered Statue","state":"unparsed","gaps":["290b99235a6b"]},
 
         {"oracleId":"ffbf8459-fda2-4c1d-9841-c001c37d2141","name":"Grudge Keeper","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"gaps":["f4e2f9523ea5"]},
 

@@ -344,10 +344,17 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "graveyard-entry";
+          readonly scope?: undefined;
           readonly graveyard: "any" | "yours" | "opponents";
           readonly excludeSelf?: true;
           readonly colors?: readonly Color[];
       }
+    /**
+     * CR 603.6c / 113.6k — "when <this> is put into a graveyard from
+     * anywhere": the source is the card that moved, by any route, and the
+     * head fires from the graveyard it reached.
+     */
+    | { readonly kind: "graveyard-entry"; readonly scope: "self" }
     /**
      * CR 508.3a — "whenever [this creature / a creature you control] attacks".
      * The rule counts PER CREATURE: the ability triggers once for each
@@ -1364,6 +1371,14 @@ export const SELF_HEADS: readonly {
         tail: " is put into your graveyard from your library",
         ir: { kind: "library-to-graveyard" },
     },
+    // CR 603.6c / 113.6k — the same card's trip from any zone. "your
+    // graveyard" and "from anywhere other than the battlefield" are
+    // neighbours with no fixture here and stay refused.
+    {
+        opener: "when ",
+        tail: " is put into a graveyard from anywhere",
+        ir: { kind: "graveyard-entry", scope: "self" },
+    },
     {
         opener: "whenever ",
         tail: " attacks",
@@ -1774,8 +1789,10 @@ export function headPronounReferent(
         // it reached; `$source` finds it there (`moveZone`).
         case "library-to-graveyard":
             return "source";
+        // The self form is that card too; any other names a card the event
+        // picks, which is "that card", never "it".
         case "graveyard-entry":
-            return null;
+            return head.scope === "self" ? "source" : null;
         // CR 120.3 — `self`: the source is the receiver and is still the
         // object "it" names; `host` names the Aura's host, not the Aura.
         case "damage-taken":
