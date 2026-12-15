@@ -7051,6 +7051,11 @@
         },
         {
             "kind": "migration",
+            "key": "activated + mana-ability + static + triggered",
+            "issue": 12845
+        },
+        {
+            "kind": "migration",
             "key": "activated + static",
             "issue": 4043
         },
