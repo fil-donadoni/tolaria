@@ -17355,7 +17355,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
-    // CR 701.26a + CR 303.4b — "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller": the host-scoped tap head; "that creature" is the host, its controller read off `$host` (issue #4583).
+    // CR 701.26a + CR 303.4b — "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller": the host-scoped tap head; "that creature" is the host, its controller read off the tap event (`$event.controllerId`), so a host or Aura gone by resolution still names that player (issue #12770).
     {
         rule: "trigger head",
         card: {
@@ -17384,7 +17384,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         {
                             op: "dealDamage",
                             amount: 2,
-                            to: { player: { ref: "$host.controller" } },
+                            to: { player: { ref: "$event.controllerId" } },
                         },
                     ],
                 },

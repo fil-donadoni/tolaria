@@ -677,6 +677,13 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         head.scope === "host"
             ? { creature: { ref: "$host" } }
             : {}),
+        // CR 701.26a + CR 608.2h — "that creature's controller" behind the
+        // host's tap is the controller the tap event names
+        // (`PERMANENT_TAPPED.controllerId`), not the live host's: the host
+        // or the Aura may be gone by resolution.
+        ...(head.kind === "becomes-tapped" && head.scope === "host"
+            ? { creatureController: { ref: "$event.controllerId" } }
+            : {}),
         // CR 701.3a + CR 608.2h — "that creature" behind "becomes attached to
         // a creature" is the host the source became attached to.
         ...(head.kind === "becomes-attached"
