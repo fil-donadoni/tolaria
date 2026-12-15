@@ -947,6 +947,14 @@ export type CardInstanceState = {
      *  ability triggering, cleared at the turn boundary and on any zone
      *  change. Read and written through `gre/oncePerTurnAction.ts`. */
     actionsTakenThisTurn?: string[];
+    /** CR 603.4 — ids of this object's triggered abilities whose resolution
+     *  actually ADDED mana this turn (at least one mana, any colour), read by
+     *  the "if you haven't added mana with this ability this turn" condition
+     *  as the ability would trigger and again as it resolves. Written by the
+     *  resolving trigger's mana primitives, cleared at the turn boundary and
+     *  on any zone change. Read and written through
+     *  `gre/manaAddedByAbility.ts`. */
+    manaAddedByAbilitiesThisTurn?: string[];
     /** When set, the lethal-damage SBA exiles this creature instead of sending
      *  it to the graveyard (CR 614.1a — Disintegrate). Also incompatible with
      *  regeneration: the SBA path treats this identically to `cantBeRegenerated`.

@@ -58,7 +58,9 @@ describe("add X mana of any one color (CR 106.1a, CR 107.3)", () => {
                             scope: "your",
                             phases: ["PRECOMBAT_MAIN", "POSTCOMBAT_MAIN"],
                         },
-                        maxTriggersPerTurn: 1,
+                        condition: {
+                            kind: "no-mana-added-by-this-ability-this-turn",
+                        },
                         targetRequirement: {
                             type: "player",
                             count: 1,

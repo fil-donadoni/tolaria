@@ -151,6 +151,10 @@ const VALUE_SAMPLES: {
     exhaustedAbilities: { on: MERFOLK, value: ["mindspring-merfolk-ability"] },
     triggersThisTurn: { on: SENGIR, value: { "sengir-vampire-counter": 2 } },
     actionsTakenThisTurn: { on: SENGIR, value: ["sengir-vampire-counter"] },
+    manaAddedByAbilitiesThisTurn: {
+        on: SENGIR,
+        value: ["sengir-vampire-counter"],
+    },
 };
 
 describe("per-card damage and action history lowers (issue #12465)", () => {

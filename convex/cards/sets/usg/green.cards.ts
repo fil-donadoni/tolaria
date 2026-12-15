@@ -63,15 +63,9 @@ export const fertileGround = defineCard(() => ({
 // line, one ability; CR 603.3d the opponent is targeted as the trigger goes on
 // the stack; CR 106.1 + CR 500.5 the mana is added to the controller's pool.)
 //
-// The colour is one `optionChoice` mode per colour (`colorChoiceModes`), each
-// an `addMana` whose amount is a `count` of the targeted opponent's Islands read
-// at resolution. "Haven't added mana with this ability this turn" is
-// `maxTriggersPerTurn: 1` (a per-source tally), made exact by a narrowing
-// predicate on the `phase` head (ADR 0182 §4): the ability only triggers while
-// an opponent has an Island, so a zero-Island main phase adds nothing and does
-// not spend the turn's one use.
-// The "you may" is not offered: unspent mana has no cost, so adding is never
-// worse than declining, and a decline would spend the use for nothing.
+// CR 603.4 — the intervening if reads the source's record of mana THIS ability
+// added, so a main phase that added none (no Islands, or the "may" declined)
+// leaves the second main phase its chance.
 export const carpetOfFlowers = defineCard(() => ({
     id: "93abb48a-85f2-432d-8602-0a1d17fbb409",
     rarity: "uncommon",
@@ -91,37 +85,42 @@ export const carpetOfFlowers = defineCard(() => ({
                 phases: ["PRECOMBAT_MAIN", "POSTCOMBAT_MAIN"],
                 scope: "your",
             },
+            condition: { kind: "no-mana-added-by-this-ability-this-turn" },
             targetRequirement: {
                 type: "player",
                 count: 1,
                 controller: "opponent",
             },
-            maxTriggersPerTurn: 1,
-            // compiler-gap: if you haven't added mana with this ability this turn (#12755)
-            narrow: (_event, self, state) =>
-                !!state?.players.some(
-                    (p) =>
-                        p.id !== self.controllerId &&
-                        p.battlefield.some((c) => c.subtypes.includes("Island"))
-                ),
             effects: [
                 {
-                    op: "optionChoice",
-                    prompt: "Carpet of Flowers: add mana of which color?",
-                    modes: colorChoiceModes((color) => [
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Add X mana of any one color, where X is the number of Islands target opponent controls?",
+                    bind: "$may1",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$may1" },
+                    then: [
                         {
-                            op: "addMana",
-                            mana: {
-                                [color]: {
-                                    count: {
-                                        zone: "battlefield",
-                                        controller: { target: 0 },
-                                        filter: { subtype: "Island" },
+                            op: "optionChoice",
+                            prompt: "Carpet of Flowers: add mana of which color?",
+                            modes: colorChoiceModes((color) => [
+                                {
+                                    op: "addMana",
+                                    mana: {
+                                        [color]: {
+                                            count: {
+                                                zone: "battlefield",
+                                                controller: { target: 0 },
+                                                filter: { subtype: "Island" },
+                                            },
+                                        },
                                     },
                                 },
-                            },
+                            ]),
                         },
-                    ]),
+                    ],
                 },
             ],
         },

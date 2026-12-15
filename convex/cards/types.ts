@@ -9783,6 +9783,12 @@ export interface PermanentView {
      *  like Whirling Dervish's "if this creature dealt damage to an opponent
      *  this turn". Cleared at CLEANUP. */
     dealtDamageToOpponentThisTurn?: boolean;
+    /** CR 603.4 — ids of this object's triggered abilities whose resolution
+     *  added mana this turn (`CardInstanceState.manaAddedByAbilitiesThisTurn`).
+     *  The trigger system passes the raw `CardInstanceState` as `self`, so the
+     *  "if you haven't added mana with this ability this turn" condition reads
+     *  it here. */
+    manaAddedByAbilitiesThisTurn?: string[];
     /** True if this permanent was untapped when its controller's untap step
      *  began this turn (CR 502.1). Read by upkeep triggers phrased "if ~
      *  started the turn untapped" (Rasputin Dreamweaver). */

@@ -268,6 +268,8 @@ export const scenarioCastRouteValidator = v.object({
  *    capped ability ("triggers only twice each turn") fired this turn.
  *  - `actionsTakenThisTurn` (CR 603.2h) — the abilities whose "do this only
  *    once each turn" action its controller has taken.
+ *  - `manaAddedByAbilitiesThisTurn` (CR 603.4) — the triggered abilities whose
+ *    resolution added mana this turn.
  *  - `damagedBySources` (CR 120.1) — the sources that dealt it damage this
  *    turn, each by zone, name, seat and `nth`
  *    (`scenarioZoneObjectRefValidator`), in the engine's order.
@@ -285,6 +287,7 @@ export const scenarioCardHistoryValidator = v.object({
     exhaustedAbilities: v.optional(v.array(v.string())),
     triggersThisTurn: v.optional(v.record(v.string(), v.number())),
     actionsTakenThisTurn: v.optional(v.array(v.string())),
+    manaAddedByAbilitiesThisTurn: v.optional(v.array(v.string())),
     damagedBySources: v.optional(v.array(scenarioZoneObjectRefValidator)),
     damagedPermanentsThisGame: v.optional(
         v.array(scenarioZoneObjectRefValidator)
@@ -2535,6 +2538,7 @@ export const SCENARIO_CARD_HISTORY_VALUE_KEYS = [
     "exhaustedAbilities",
     "triggersThisTurn",
     "actionsTakenThisTurn",
+    "manaAddedByAbilitiesThisTurn",
 ] as const satisfies readonly (keyof CardInstanceState)[];
 
 /** Issue #12465 — the `CardInstanceState` fields `ScenarioCard.history`
@@ -3911,6 +3915,11 @@ function normalizeCardHistory(raw: unknown): ScenarioCardHistory | undefined {
     if (raw.dealtDeathtouchDamage === true) out.dealtDeathtouchDamage = true;
     set(out, "exhaustedAbilities", pickStringArray(raw.exhaustedAbilities));
     set(out, "actionsTakenThisTurn", pickStringArray(raw.actionsTakenThisTurn));
+    set(
+        out,
+        "manaAddedByAbilitiesThisTurn",
+        pickStringArray(raw.manaAddedByAbilitiesThisTurn)
+    );
     if (isRecord(raw.triggersThisTurn)) {
         const tally: Record<string, number> = {};
         for (const [abilityId, count] of Object.entries(raw.triggersThisTurn)) {

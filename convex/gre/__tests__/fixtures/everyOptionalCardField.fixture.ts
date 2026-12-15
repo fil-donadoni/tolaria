@@ -123,6 +123,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         exhaustedAbilities: ["ab-1"],
         triggersThisTurn: { "tr-1": 1 },
         actionsTakenThisTurn: ["tr-1"],
+        manaAddedByAbilitiesThisTurn: ["tr-1"],
         exileOnDeath: true,
         damageLockThisTurn: true,
         exileOnLeave: true,

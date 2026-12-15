@@ -4279,6 +4279,11 @@ function advanceTurn(state: GameState): void {
             // CR 603.2h — "Do this only once each turn": the indicated
             // action is taken at most once per turn, so its record ends here.
             if (c.actionsTakenThisTurn) c.actionsTakenThisTurn = undefined;
+            // CR 603.4 — "if you haven't added mana with this ability this
+            // turn": the record of mana added ends with the turn.
+            if (c.manaAddedByAbilitiesThisTurn) {
+                c.manaAddedByAbilitiesThisTurn = undefined;
+            }
             // CR 606.3 — the loyalty-activation tally is per turn; clear it so
             // each planeswalker gets its whole allowance again next turn.
             if (c.loyaltyActivationsThisTurn) {
