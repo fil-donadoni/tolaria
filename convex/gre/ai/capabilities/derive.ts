@@ -119,7 +119,7 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
             } else {
                 const reading = rule.read(def);
                 shapes = reading.unread;
-                if (reading.asks && !requires.includes(rule.capability)) {
+                if (reading.fires && !requires.includes(rule.capability)) {
                     requires.push(rule.capability);
                     asks.push(reading.asks);
                 }

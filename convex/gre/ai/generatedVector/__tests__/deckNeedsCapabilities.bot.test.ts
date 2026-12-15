@@ -175,13 +175,14 @@ describe("deck needs — a required Capability read in the graveyard", () => {
         {
             capability: "reanimatable",
             relation: "requires",
-            read: (def) => ({
-                asks:
-                    def.name === "Reanimate"
-                        ? { from: "hand", suppliedIn: "graveyard" }
-                        : null,
-                unread: [],
-            }),
+            read: (def) =>
+                def.name === "Reanimate"
+                    ? {
+                          fires: true,
+                          asks: { from: "hand", suppliedIn: "graveyard" },
+                          unread: [],
+                      }
+                    : { fires: false, unread: [] },
         },
     ];
     const LIST = deck({

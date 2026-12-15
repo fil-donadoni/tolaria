@@ -79,7 +79,7 @@ function filtersLandCards(
 const ASKS: CapabilityAsk = { from: "battlefield", suppliedIn: "battlefield" };
 
 function readRequires(def: CardDefinition): RequiresReading {
-    let asks: CapabilityAsk | null = null;
+    let fires = false;
     const unread: UnreadShape[] = [];
     (def.triggeredAbilities ?? []).forEach((ability, i) => {
         if (!triggersOn(ability, "PERMANENT_ENTERED")) return;
@@ -96,10 +96,10 @@ function readRequires(def: CardDefinition): RequiresReading {
             CONTROLLER_SCOPES.has(head.scope) &&
             filtersLands(head.filter)
         ) {
-            asks = ASKS;
+            fires = true;
         }
     });
-    return { asks, unread };
+    return fires ? { fires, asks: ASKS, unread } : { fires, unread };
 }
 
 /** Whether `ops` (one site, flattened) put a land card onto the battlefield:

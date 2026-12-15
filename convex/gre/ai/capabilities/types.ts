@@ -38,12 +38,15 @@ export interface ProvidesReading {
     readonly unread: readonly UnreadShape[];
 }
 
-/** What a REQUIRES rule reads off one definition: the card is tagged exactly
- *  when it asks for something. */
-export interface RequiresReading {
-    readonly asks: CapabilityAsk | null;
-    readonly unread: readonly UnreadShape[];
-}
+/** What a REQUIRES rule reads off one definition: a tagged card says what it
+ *  asks. */
+export type RequiresReading =
+    | { readonly fires: false; readonly unread: readonly UnreadShape[] }
+    | {
+          readonly fires: true;
+          readonly asks: CapabilityAsk;
+          readonly unread: readonly UnreadShape[];
+      };
 
 /** One side of one Capability Registry row, as a program. `capability` is a
  *  `CAPABILITY_REGISTRY` row id. */
