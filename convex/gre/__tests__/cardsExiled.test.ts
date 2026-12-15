@@ -10,14 +10,21 @@
 // `convex/cards/sets/c21/__tests__/red.test.ts`.
 import { describe, it, expect, beforeAll } from "vitest";
 import type { CardInstanceState, GameState } from "../state";
+import type { PendingTarget } from "../state";
 import {
     buildSpellContext,
     exileWithAttachments,
     flushPendingEvents,
+    payExileThisCost,
+    payGraveyardCostCards,
+    payMayPayCost,
     sendStackItemToGraveyard,
 } from "../state";
+import { payAlternativeCostHandChoice } from "../activation";
+import { buildDelveExileChoice, collapseForcedDelvePick } from "../payWith";
+import { finalizeTargetSelection, tryAutoCommitPendingCast } from "../../game";
 import { checkStateBasedActions } from "../sba";
-import { registerTokenDefinition } from "../../cards";
+import { getCardByName, registerTokenDefinition } from "../../cards";
 import { cardsExiledTrigger } from "../../cards/abilities/triggers/cardsExiledTrigger";
 import type { CardDefinition, GameEvent } from "../../cards/types";
 import {
@@ -443,5 +450,278 @@ describe("CARDS_EXILED from the battlefield-departure funnel (CR 406.2 / 603.2c 
             fromZone: "stack",
             ownerId: "p1",
         });
+    });
+});
+
+// ─── A card exiled to pay a COST (CR 406.2 / 603.2c) ──────────────────────
+// CR 406.2 — to exile an object is to put it into exile from whatever zone it
+// is in; nothing exempts a cost. Each payment is ONE occurrence (CR 603.2c):
+// one CARDS_EXILED however many cards it moved.
+
+const TREASURE_CRUISE_ID = "7a59d4b1-6cf4-44ec-8a96-1bb7094fea21"; // {7}{U}, delve
+const ISLAND_ID = "90a57c0e-fa61-45ef-955d-d296403967d5";
+const MOUNTAIN_ID = "eace2c85-976c-425e-9800-5a6ccbd91b56";
+const KETRAMOSE_ID = "cffae8d0-7b4e-42ed-8124-24a86b38f490";
+const MARCH_ID = "553fb946-2706-475b-89f9-e4355ec9ea2b"; // March of Otherworldly Light
+const BEAR_ID = "ce2d603a-3231-4a8c-bf39-1617586ea870"; // Grizzly Bears
+
+function costCard(
+    id: string,
+    zone: "hand" | "graveyard",
+    ownerId = "p1"
+): CardInstanceState {
+    return makeInstance(MOUNTAIN_ID, {
+        id,
+        controllerId: ownerId,
+        ownerId,
+        zone,
+    });
+}
+
+/** "Whenever one or more cards are put into exile from <zone>" — the commit
+ *  drains its events into triggers, so a cast-commit test counts these. */
+function costZoneWatcher(zone: "hand" | "graveyard"): CardDefinition {
+    return {
+        id: `test-cards-exiled-${zone}-watcher`,
+        name: `Test CARDS_EXILED ${zone} Watcher`,
+        rarity: "common",
+        types: ["Artifact"],
+        triggeredAbilities: [
+            cardsExiledTrigger({
+                id: `watch-${zone}`,
+                oracleText: `Whenever one or more cards are put into exile from a ${zone}, do nothing.`,
+                scope: "any",
+                fromZones: [zone],
+                resolve: () => {},
+            }),
+        ],
+    };
+}
+
+function onlyExileEvent(state: GameState) {
+    const events = cardsExiledEvents(flushPendingEvents(state));
+    expect(events).toHaveLength(1);
+    return events[0].cards.map((c) => `${c.fromZone}:${c.cardInstanceId}`);
+}
+
+describe("CARDS_EXILED from a cost payment (CR 406.2 / 603.2c)", () => {
+    beforeAll(() => {
+        registerTokenDefinition(costZoneWatcher("hand"));
+        registerTokenDefinition(costZoneWatcher("graveyard"));
+    });
+    const watcher = (zone: "hand" | "graveyard") =>
+        makeInstance(costZoneWatcher(zone).id, {
+            id: "watcher",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+    const watcherTriggers = (state: GameState) =>
+        state.stack.filter((i) => i.triggerSourceId === "watcher").length;
+
+    function delveBoard(
+        battlefield: CardInstanceState[] = [],
+        opponentBattlefield: CardInstanceState[] = []
+    ) {
+        const spell = makeInstance(TREASURE_CRUISE_ID, {
+            id: "cruise",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "hand",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [spell],
+                    battlefield,
+                    graveyard: Array.from({ length: 7 }, (_, i) =>
+                        costCard(`gy${i}`, "graveyard")
+                    ),
+                }),
+                makePlayer("p2", { battlefield: opponentBattlefield }),
+            ],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+        });
+        const player = state.players[0];
+        const cost: Record<string, number> = { X: 7, U: 1 };
+        const choice = buildDelveExileChoice(player, spell, cost, spell.id, 7)!;
+        collapseForcedDelvePick(player, spell.id, choice, cost);
+        player.manaPool = { W: 0, U: 1, B: 0, R: 0, G: 0, C: 0 };
+        state.pendingCast = {
+            playerId: "p1",
+            cardInstanceId: "cruise",
+            manaCost: cost,
+            tappedLandIds: [],
+            exileFromGraveyardChoice: choice,
+        };
+        return state;
+    }
+
+    it("delve's seven-card graveyard exile at cast commit triggers a watcher ONCE", () => {
+        const state = delveBoard([], [watcher("graveyard")]);
+        tryAutoCommitPendingCast(state, "p1");
+        expect(state.players[0].exile).toHaveLength(7);
+        expect(watcherTriggers(state)).toBe(1);
+    });
+
+    it("Ketramose triggers once on its controller's turn when delve exiles from the graveyard", () => {
+        const state = delveBoard([
+            makeInstance(KETRAMOSE_ID, { id: "ketramose", controllerId: "p1" }),
+            makeInstance(ISLAND_ID, { id: "isle", controllerId: "p1" }),
+        ]);
+        tryAutoCommitPendingCast(state, "p1");
+        checkStateBasedActions(state);
+        expect(
+            state.stack.filter((i) => i.triggerSourceId === "ketramose")
+        ).toHaveLength(1);
+    });
+
+    it("a two-card hand exile pick at cast commit triggers a hand watcher ONCE", () => {
+        const spell = makeInstance(MARCH_ID, {
+            id: "march",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "hand",
+        });
+        const lion = (id: string) =>
+            makeInstance(getCardByName("Lion Sash")!.id, {
+                id,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "hand",
+            });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { hand: [spell, lion("w0"), lion("w1")] }),
+                makePlayer("p2", {
+                    battlefield: [
+                        watcher("hand"),
+                        makeInstance(BEAR_ID, {
+                            id: "victim",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        }),
+                    ],
+                }),
+            ],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+        });
+        const pt: PendingTarget = {
+            playerId: "p1",
+            cardInstanceId: spell.id,
+            targetType: "any",
+            count: 1,
+            selected: [{ type: "permanent", id: "victim" }] as never,
+            chosenX: 4,
+        };
+        state.pendingTarget = pt;
+        finalizeTargetSelection(state, pt, "p1");
+        // No land: the shortfall forces both white cards, collapsed at park.
+        expect(state.pendingCast?.exileFromGraveyardChoice?.zone).toBe("hand");
+        state.players[0].manaPool = { W: 1, U: 0, B: 0, R: 0, G: 0, C: 0 };
+        tryAutoCommitPendingCast(state, "p1");
+        expect(state.players[0].exile.map((c) => c.id).sort()).toEqual([
+            "w0",
+            "w1",
+        ]);
+        expect(watcherTriggers(state)).toBe(1);
+    });
+
+    it("an alternative cost's hand exile is ONE event (payAlternativeCostHandChoice)", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [costCard("h0", "hand"), costCard("h1", "hand")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        expect(
+            payAlternativeCostHandChoice(state, "p1", {
+                action: "exile",
+                requirements: [{ filter: {}, count: 2 }],
+                excludeInstanceId: "spell",
+                pickedCardIds: ["h0", "h1"],
+            })
+        ).toBe(true);
+        expect(onlyExileEvent(state)).toEqual(["hand:h0", "hand:h1"]);
+    });
+
+    it("a graveyard exile cost is ONE event (payGraveyardCostCards)", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    graveyard: [
+                        costCard("g0", "graveyard"),
+                        costCard("g1", "graveyard"),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        payGraveyardCostCards(state, state.players[0], ["g0", "g1"], undefined);
+        expect(onlyExileEvent(state)).toEqual(["graveyard:g0", "graveyard:g1"]);
+    });
+
+    it('"Exile this card" from the graveyard and from the hand each report it (payExileThisCost)', () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [costCard("guide", "hand")],
+                    graveyard: [costCard("embalmer", "graveyard")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        const player = state.players[0];
+        expect(payExileThisCost(state, player, "embalmer", "graveyard")).toBe(
+            true
+        );
+        expect(onlyExileEvent(state)).toEqual(["graveyard:embalmer"]);
+        expect(payExileThisCost(state, player, "guide", "hand")).toBe(true);
+        expect(onlyExileEvent(state)).toEqual(["hand:guide"]);
+    });
+
+    it("a may-pay hand exile leg is ONE event (payMayPayCost)", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [costCard("h0", "hand"), costCard("h1", "hand")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        payMayPayCost(state, "p1", {
+            hand: {
+                action: "exile",
+                requirements: [{ filter: {}, count: 2 }],
+            },
+        });
+        expect(onlyExileEvent(state)).toEqual(["hand:h0", "hand:h1"]);
+    });
+
+    it("a may-pay graveyard exile leg is ONE event (payMayPayCost)", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    graveyard: [
+                        costCard("g0", "graveyard"),
+                        costCard("g1", "graveyard"),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        payMayPayCost(
+            state,
+            "p1",
+            { graveyard: { action: "exile-chosen", filter: {}, count: 2 } },
+            undefined,
+            undefined,
+            undefined,
+            ["g0", "g1"]
+        );
+        expect(onlyExileEvent(state)).toEqual(["graveyard:g0", "graveyard:g1"]);
     });
 });

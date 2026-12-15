@@ -142,7 +142,6 @@ import {
     manaRidersForAbility,
     manaSpentDelta,
     matchesPermanentFilter,
-    moveCard,
     normalizeManaCost,
     payDiscardAtRandomCost,
     payExileTopOfLibraryCost,
@@ -175,6 +174,8 @@ import {
     type StackItem,
     isManaPaymentChoiceWindow,
     payLifeCost,
+    exileHandOrGraveyardCard,
+    withCardsExiledBatch,
 } from "./state";
 import type { ManaRiders, SpellManaRiders } from "./state";
 import { canPayTapOtherCost, singleCostTappedId } from "./tapOtherCost";
@@ -1778,14 +1779,17 @@ export function payAlternativeCostHandChoice(
     if (!picks.every((id) => player.hand.some((c) => c.id === id))) {
         return false;
     }
-    for (let i = 0; i < picks.length; i++) {
-        const id = picks[i];
-        if (choice.action === "exile") {
-            moveCard(player, id, "hand", "exile");
-        } else {
-            discardToGraveyard(state, playerId, id, { kind: "cost" });
+    // CR 406.2 / 603.2c — the hand leg is one payment: one CARDS_EXILED.
+    withCardsExiledBatch(state, () => {
+        for (let i = 0; i < picks.length; i++) {
+            const id = picks[i];
+            if (choice.action === "exile") {
+                exileHandOrGraveyardCard(state, player, id, "hand");
+            } else {
+                discardToGraveyard(state, playerId, id, { kind: "cost" });
+            }
         }
-    }
+    });
     return true;
 }
 
