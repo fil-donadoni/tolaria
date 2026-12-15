@@ -618,12 +618,7 @@ function readAttackerBlockedOnlyBy(
     if (!descriptor.ok) return descriptor;
     const filter = controlledFilter(descriptor.value, span);
     if (!filter.ok) return filter;
-    const { types, subtypes, ...rest } = filter.value;
-    if (
-        types === undefined ||
-        subtypes?.length !== 1 ||
-        Object.keys(rest).length > 0
-    )
+    if (filter.value.subtypes?.length !== 1)
         return fail(`"${word}" is not a creature type`, span);
     return ok({
         kind: "attacker-blocked-only-by" as const,
