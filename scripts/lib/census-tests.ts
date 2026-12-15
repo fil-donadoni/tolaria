@@ -331,6 +331,16 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/cards/__tests__/effectScriptSmoke.test.ts",
         admits: /^convex\/.*\.test\.ts$/,
     },
+    // scripts/ci/*.sh — every CI shell script is named and parses (issue #12637)
+    {
+        test: "scripts/__tests__/ci-shell-syntax.test.ts",
+        admits: /^scripts\/ci\//,
+    },
+    // .husky/ hooks, .github/ YAML, package.json — no gate verifies formatting
+    {
+        test: "scripts/__tests__/prettier-scope.test.ts",
+        admits: /^(\.husky|\.github)\/|^package\.json$/,
+    },
     // .github/ workflows and actions, .mergify.yml, the job harness (issue #5636)
     {
         test: "scripts/__tests__/workflow-structure.test.ts",
@@ -369,6 +379,14 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
     {
         test: "convex/cards/__tests__/triggerFactoryTable.test.ts",
         admits: /^convex\/cards\/abilities\/triggers\//,
+    },
+    // convex/cards/, data/targets.json, the two Target lists, the Oracle
+    // lockfile — every trigger of a vintage-cube / modern-metagame card has a
+    // Trigger Head (ADR 0182). Measured: 1.8 s of tests, ~25 s wall —
+    // admitted, not healthOnly.
+    {
+        test: "convex/cards/__tests__/triggerHeadTargets.test.ts",
+        admits: /^convex\/cards\/|^data\/(targets\.json|oracle-compiled\.json|modern-metagame-decks\.json|worklists\/vintage-cube\.txt)$/,
     },
     // convex/ — a registry row's engine wiring is self-verifying (issue #959)
     {
