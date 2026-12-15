@@ -2773,10 +2773,11 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
         expect(plan.kind).toBe("skip");
     });
 
-    it("a filter the run cannot decide keeps the `if` skipped", () => {
-        const { plans } = planSmokeBranches(
-            sacrificeThenAsk({ manaValueAtMost: 2 })
-        );
+    it.each([
+        ["no subtype named", { manaValueAtMost: 2 }],
+        ["a subtype and more", { subtype: "Island", manaValueAtMost: 2 }],
+    ])("a filter the run cannot decide keeps the `if` skipped: %s", (_, f) => {
+        const { plans } = planSmokeBranches(sacrificeThenAsk(f));
         expect(plans.map((plan) => plan.kind)).toEqual(["skip"]);
     });
 
