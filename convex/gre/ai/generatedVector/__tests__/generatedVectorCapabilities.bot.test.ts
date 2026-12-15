@@ -133,9 +133,44 @@ describe("generated vector — the cap family (ADR 0192)", () => {
     it("refuses to admit a row no derivation rule reads", () => {
         expect(() =>
             withAdmittedCapabilities(
-                [{ capability: "self-mills", relation: "provides" }],
+                [{ capability: "reanimatable-mv-2", relation: "requires" }],
                 () => generatedColumns()
             )
-        ).toThrow(/self-mills\.provides/);
+        ).toThrow(/reanimatable-mv-2\.requires/);
+    });
+
+    it("an admitted provides side with a magnitude sums it in a column of its own (ADR 0192, Decision 3)", () => {
+        const spec: ScenarioSpec = {
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 0,
+            cards: [
+                { name: "Griselbrand", owner: "me", zone: "graveyard" },
+                { name: "Lotus Cobra", owner: "me", zone: "graveyard" },
+                { name: "Reanimate", owner: "me", zone: "hand" },
+            ],
+        };
+        const state = buildPositionFromSpec(
+            spec,
+            undefined,
+            "capabilities: magnitude"
+        );
+        const me = state.players[0].id;
+        const counted = withAdmittedCapabilities(
+            [{ capability: "reanimatable", relation: "provides" }],
+            () => Object.fromEntries(capEntries(state, me))
+        );
+        expect(counted).toEqual({
+            "cap.reanimatable.provides.graveyard.self": 2,
+            // Griselbrand's 8 and Lotus Cobra's 2 (CR 202.3).
+            "cap.reanimatable.provides.mana-value.graveyard.self": 10,
+        });
+        // A row that declares no magnitude has no such column.
+        expect(
+            withAdmittedCapabilities(LAND_ENTERS, () =>
+                generatedColumns().filter((n) => n.startsWith("cap."))
+            ).filter((n) => n.split(".").length > 5)
+        ).toEqual([]);
     });
 });

@@ -48,7 +48,11 @@ import {
     ADMITTED_CAPABILITY_ROWS,
     type AdmittedCapabilityRow,
 } from "../capabilities/admitted";
-import { capabilityRuleKey, capabilityRules } from "../capabilities/derive";
+import {
+    capabilityMagnitudeKey,
+    capabilityRuleKey,
+    capabilityRules,
+} from "../capabilities/derive";
 
 /** The seat the vector is read for, and everybody else. With more than two
  *  players every other seat adds into `opp`. */
@@ -405,8 +409,10 @@ function pointerFamilies(
 let admittedOverride: readonly AdmittedCapabilityRow[] | undefined;
 
 /** The `cap` family's first axis: one `<capability>.<relation>` item per
- *  admitted row, in code-unit order. A row no derivation rule reads is
- *  refused by name: it could only ever count zero. */
+ *  admitted row, and for an admitted provides side whose registry row
+ *  declares a magnitude one `<capability>.provides.<magnitude>` item more
+ *  (ADR 0192, Decision 3) — in code-unit order. A row no derivation rule
+ *  reads is refused by name: it could only ever count zero. */
 function admittedCapabilityKeys(): string[] {
     const rows = admittedOverride ?? ADMITTED_CAPABILITY_ROWS;
     const ruled = new Set(
@@ -423,7 +429,14 @@ function admittedCapabilityKeys(): string[] {
             `generated vector: admitted Capability rows with no derivation rule: ${unruled.join(", ")}`
         );
     }
-    return sorted(keys);
+    const magnitudes = rows.flatMap((row) => {
+        const key =
+            row.relation === "provides"
+                ? capabilityMagnitudeKey(row.capability)
+                : null;
+        return key === null ? [] : [key];
+    });
+    return sorted([...keys, ...magnitudes]);
 }
 
 function buildFamilies(): Record<FamilyKey, ColumnFamily> {
@@ -505,7 +518,9 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         shieldHidden: shield.hidden,
         // A Capability a card provides or requires (ADR 0192): per admitted
         // row and side, per zone, per seat — `cap.land-enters.requires.
-        // battlefield.self`. Unit counts: one per card tagged.
+        // battlefield.self`. Unit counts: one per card tagged; a magnitude
+        // item (`cap.reanimatable.provides.mana-value.graveyard.self`) sums
+        // the tagged cards' magnitudes.
         capability: {
             tag: "cap",
             axes: [admittedCapabilityKeys(), CAPABILITY_ZONES, SIDES],

@@ -12,17 +12,40 @@
 // into a tag: a trigger whose filter is a closure (no Trigger Head) is
 // reported, not counted.
 //
-// Rules live one row to a file beside this one (`landEnters.ts`) and are
-// listed in `CAPABILITY_RULES`; a row with no rule derives nothing and cannot
-// be admitted into the Generated Vector (`admitted.ts`).
+// Rules live under `rules/`, one row (or one cluster sharing a reading) to a
+// file, and are listed in `CAPABILITY_RULES` in registry order. Every
+// UNBOUNDED registry row has a rule on both sides; a bounded row
+// (`reanimatable-mv-2` and its kin) stays the draft Bot's (ADR 0192,
+// Decision 3) and derives nothing (`__tests__/ruleCoverage.bot.test.ts`). A row
+// with no rule cannot be admitted into the Generated Vector (`admitted.ts`).
+//
+// A MAGNITUDE rides beside a provided row that declares one
+// (`CapabilityRow.magnitude`): the provider's mana value, the tokens it
+// makes. The rule reads it; the row states the fact and the magnitude how
+// much, and no rule compares either with a number (`__tests__/
+// ruleSource.bot.test.ts`).
 //
 // Computed once per definition OBJECT and kept, as the card's Op profile is
 // (`generatedVector/profile.ts`): a definition does not change between two
 // positions, and a test that swaps one in gets a reading of what it swapped
 // in.
 
+import { CAPABILITY_REGISTRY } from "../../../cards/capabilityRegistry";
 import type { CardDefinition } from "../../../cards/types";
-import { LAND_ENTERS_RULES } from "./landEnters";
+import { BIG_ARTIFACT_RULES, CHEAP_ARTIFACT_RULES } from "./rules/artifacts";
+import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
+import {
+    CHEAT_TARGET_RULES,
+    VALUE_ON_ATTACK_RULES,
+    VALUE_ON_DEATH_RULES,
+    VALUE_ON_ETB_RULES,
+} from "./rules/cheats";
+import { DISCARD_OUTLET_RULES, SELF_MILLS_RULES } from "./rules/graveyardFuel";
+import { LAND_ENTERS_RULES } from "./rules/landEnters";
+import { LANDS_IN_GRAVEYARD_RULES } from "./rules/landsInGraveyard";
+import { REANIMATABLE_RULES } from "./rules/reanimatable";
+import { imperativeBodiesOf } from "./rules/sites";
+import { CHEAP_SPELL_RULES, VALUE_ON_CAST_RULES } from "./rules/spells";
 import type {
     CapabilityAsk,
     CapabilityRelation,
@@ -48,15 +71,36 @@ export interface UnreadCapabilityShape extends UnreadShape {
  *  `CAPABILITY_RULES` order; a Capability appears at most once in each. */
 export interface DerivedCapabilities {
     readonly provides: readonly string[];
+    /** The magnitude of each Capability in `provides`, same order; null for a
+     *  row that declares none. */
+    readonly magnitudes: readonly (number | null)[];
     readonly requires: readonly string[];
     /** What the card asks of each Capability in `requires`, same order. */
     readonly asks: readonly CapabilityAsk[];
     readonly unread: readonly UnreadCapabilityShape[];
+    /** The card's bodies NO rule can read — an imperative closure with no
+     *  Effect Script beside it — named once for the card, not once per
+     *  rule. */
+    readonly opaque: readonly UnreadShape[];
 }
 
-/** Every rule the derivator runs, in a fixed order. */
+/** Every rule the derivator runs, in registry order. */
 export const CAPABILITY_RULES: readonly CapabilityRule[] = [
+    ...REANIMATABLE_RULES,
+    ...SELF_MILLS_RULES,
+    ...DISCARD_OUTLET_RULES,
+    ...CHEAT_TARGET_RULES,
+    ...VALUE_ON_ETB_RULES,
+    ...VALUE_ON_ATTACK_RULES,
+    ...VALUE_ON_DEATH_RULES,
+    ...VALUE_ON_CAST_RULES,
+    ...CHEAP_ARTIFACT_RULES,
+    ...BIG_ARTIFACT_RULES,
+    ...CHEAP_SPELL_RULES,
+    ...GO_WIDE_RULES,
+    ...SACRIFICE_FODDER_RULES,
     ...LAND_ENTERS_RULES,
+    ...LANDS_IN_GRAVEYARD_RULES,
 ];
 
 /** The key of one rule: `<capability>.<relation>` — also the item a
@@ -66,6 +110,24 @@ export function capabilityRuleKey(
     relation: CapabilityRelation
 ): string {
     return `${capability}.${relation}`;
+}
+
+/** The registry's declared magnitude per row, read once. */
+const MAGNITUDE_OF: ReadonlyMap<string, string> = new Map(
+    CAPABILITY_REGISTRY.flatMap((row) =>
+        row.magnitude === null ? [] : [[row.id, row.magnitude] as const]
+    )
+);
+
+/** The item a provided row's magnitude is counted under —
+ *  `reanimatable.provides.mana-value` — or null for a row that declares none
+ *  (`CapabilityRow.magnitude`). A column of its own in the `cap` family,
+ *  beside the row's unit count. */
+export function capabilityMagnitudeKey(capability: string): string | null {
+    const magnitude = MAGNITUDE_OF.get(capability);
+    return magnitude === undefined
+        ? null
+        : `${capabilityRuleKey(capability, "provides")}.${magnitude}`;
 }
 
 let rulesOverride: readonly CapabilityRule[] | undefined;
@@ -104,6 +166,7 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
     let derived = cache.get(def);
     if (!derived) {
         const provides: string[] = [];
+        const magnitudes: (number | null)[] = [];
         const requires: string[] = [];
         const asks: CapabilityAsk[] = [];
         const rules = capabilityRules();
@@ -116,6 +179,7 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
                 shapes = reading.unread;
                 if (reading.fires && !provides.includes(rule.capability)) {
                     provides.push(rule.capability);
+                    magnitudes.push(reading.magnitude ?? null);
                 }
             } else {
                 const reading = rule.read(def);
@@ -134,7 +198,14 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
                 });
             }
         }
-        derived = { provides, requires, asks, unread };
+        derived = {
+            provides,
+            magnitudes,
+            requires,
+            asks,
+            unread,
+            opaque: imperativeBodiesOf(def),
+        };
         cache.set(def, derived);
     }
     return derived;

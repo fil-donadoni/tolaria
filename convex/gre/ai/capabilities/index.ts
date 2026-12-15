@@ -9,6 +9,7 @@ export {
     CAPABILITY_RELATIONS,
     CAPABILITY_RULES,
     capabilitiesOf,
+    capabilityMagnitudeKey,
     capabilityRuleKey,
     capabilityRules,
     withCapabilityRules,

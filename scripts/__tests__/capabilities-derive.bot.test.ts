@@ -12,6 +12,8 @@ import {
     getDefinition,
 } from "../../convex/cards";
 import type { CardDefinition } from "../../convex/cards/types";
+import { withCapabilityRules } from "../../convex/gre/ai/capabilities/derive";
+import { LAND_ENTERS_RULES } from "../../convex/gre/ai/capabilities/rules/landEnters";
 import { CAPABILITIES_PATH } from "../lib/derive-sync";
 import { BASE_OWNED_PATHS } from "../lib/generated-artifacts";
 import {
@@ -50,12 +52,12 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
                 ({ head: _head, ...ability }) => ability
             ),
         };
-        const file = deriveCapabilitiesFile([
-            card("Forest"),
-            cobra,
-            headless,
-            card("Ancestral Recall"),
-        ]);
+        const file = withCapabilityRules(LAND_ENTERS_RULES, () =>
+            deriveCapabilitiesFile(
+                [card("Forest"), cobra, headless, card("Ancestral Recall")],
+                []
+            )
+        );
         expect(file.cardsRead).toBe(4);
         expect(file.rules).toEqual([
             { rule: "land-enters.provides", fires: 1, unread: 0 },
@@ -74,6 +76,50 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
                 name: "Lotus Cobra",
                 site: "triggeredAbilities[0]",
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
+            },
+        ]);
+    });
+
+    it("names each opaque body once per card, and lists where the Card Capabilities layer disagrees", () => {
+        const forest = card("Forest");
+        const probe = card("Gitaxian Probe");
+        const file = withCapabilityRules(LAND_ENTERS_RULES, () =>
+            deriveCapabilitiesFile(
+                [forest, probe],
+                [
+                    // The layer says the land provides nothing: the rule says
+                    // it does.
+                    {
+                        cardId: forest.id,
+                        provides: [],
+                        requires: [],
+                        reviewed: false,
+                    },
+                    // A row with no definition is skipped.
+                    {
+                        cardId: "not-a-card",
+                        provides: ["land-enters"],
+                        requires: [],
+                        reviewed: false,
+                    },
+                ]
+            )
+        );
+        expect(file.opaque).toEqual([
+            {
+                id: probe.id,
+                name: "Gitaxian Probe",
+                site: "spell",
+                reason: "an imperative body with no Effect Script: what it does is a closure",
+            },
+        ]);
+        expect(file.layer).toEqual([
+            {
+                rule: "land-enters.provides",
+                id: forest.id,
+                name: "Forest",
+                derived: true,
+                layer: false,
             },
         ]);
     });

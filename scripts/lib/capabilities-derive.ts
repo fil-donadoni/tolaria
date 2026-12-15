@@ -6,16 +6,28 @@
 // It is a review surface and the population a Capability Sample is drawn
 // from, never what the Bot reads: the Bot derives in memory, per definition.
 //
+// Beside the tags: the shapes each rule could not read (`unread`, counted
+// per rule so a rule shrinking to one card shows), the bodies no rule can
+// read (`opaque`, an imperative closure with no script, named once per card),
+// and where the Card Capabilities layer disagrees with a rule (`layer`). The
+// layer is unreviewed, so a disagreement is information for the Capability
+// Samples, never a failure (ADR 0192, Decision 6).
+//
 // ONE CATALOGUE, ONE FILE. Rows are sorted by card name, then id, and every
 // list in them is in rule order, so the order the catalogue is walked in
 // cannot move a byte. One row per line, so a rule or a card that changes is
 // a readable line of difference.
 import {
-    CAPABILITY_RULES,
+    layerDisagreements,
+    type CapabilityLayerRow,
+} from "../../convex/gre/ai/capabilities/agreement";
+import {
     capabilitiesOf,
     capabilityRuleKey,
+    capabilityRules,
 } from "../../convex/gre/ai/capabilities/derive";
 import type { CardDefinition } from "../../convex/cards/types";
+import capabilityLayer from "../../data/card-profiles/capabilities.json";
 
 /** One card that carries a tag or an unread shape. */
 export type CapabilityCardRow = {
@@ -41,6 +53,24 @@ export type CapabilityRuleRow = {
     unread: number;
 };
 
+/** One body no rule can read, on one card. */
+export type CapabilityOpaqueRow = {
+    id: string;
+    name: string;
+    site: string;
+    reason: string;
+};
+
+/** One ruled Capability on which the Card Capabilities layer and the
+ *  derivator differ. */
+export type CapabilityLayerDisagreementRow = {
+    rule: string;
+    id: string;
+    name: string;
+    derived: boolean;
+    layer: boolean;
+};
+
 export type CapabilitiesFile = {
     /** How many playable cards were read. */
     cardsRead: number;
@@ -48,6 +78,8 @@ export type CapabilitiesFile = {
     /** Only the cards with a tag; every other card read derives nothing. */
     cards: CapabilityCardRow[];
     unread: CapabilityUnreadRow[];
+    opaque: CapabilityOpaqueRow[];
+    layer: CapabilityLayerDisagreementRow[];
 };
 
 /** Code-unit order: the same on every machine, whatever its locale. */
@@ -68,18 +100,36 @@ export function isPlayableDefinition(def: CardDefinition): boolean {
     return !def.id.includes("#");
 }
 
-/** The file's content for `definitions`. */
+/** The checked-in Card Capabilities layer, as rows. */
+export function checkedInLayerRows(): CapabilityLayerRow[] {
+    const rows: Record<
+        string,
+        { provides: string[]; requires: string[]; reviewed: boolean }
+    > = capabilityLayer.capabilities;
+    return Object.entries(rows).map(([cardId, row]) => ({
+        cardId,
+        provides: row.provides,
+        requires: row.requires,
+        reviewed: row.reviewed,
+    }));
+}
+
+/** The file's content for `definitions`, its `layer` report read against
+ *  the Card Capabilities rows `layerRows` (the checked-in layer unless a
+ *  caller names others). */
 export function deriveCapabilitiesFile(
-    definitions: Iterable<CardDefinition>
+    definitions: Iterable<CardDefinition>,
+    layerRows: readonly CapabilityLayerRow[] = checkedInLayerRows()
 ): CapabilitiesFile {
     const fires = new Map<string, number>();
     const unreadCount = new Map<string, number>();
     const cards: CapabilityCardRow[] = [];
     const unread: CapabilityUnreadRow[] = [];
-    let cardsRead = 0;
+    const opaque: CapabilityOpaqueRow[] = [];
+    const read = new Map<string, CardDefinition>();
     for (const def of definitions) {
         if (!isPlayableDefinition(def)) continue;
-        cardsRead++;
+        read.set(def.id, def);
         const derived = capabilitiesOf(def);
         for (const id of derived.provides) {
             const rule = capabilityRuleKey(id, "provides");
@@ -108,8 +158,27 @@ export function deriveCapabilitiesFile(
                 reason: shape.reason,
             });
         }
+        for (const shape of derived.opaque) {
+            opaque.push({
+                id: def.id,
+                name: def.name,
+                site: shape.site,
+                reason: shape.reason,
+            });
+        }
     }
-    const rules = CAPABILITY_RULES.map((r) => {
+    const layer = layerDisagreements(
+        layerRows,
+        (id) => read.get(id) ?? null,
+        capabilityRules()
+    ).map((d) => ({
+        rule: d.rule,
+        id: d.cardId,
+        name: (read.get(d.cardId) as CardDefinition).name,
+        derived: d.derived,
+        layer: d.layer,
+    }));
+    const rules = capabilityRules().map((r) => {
         const rule = capabilityRuleKey(r.capability, r.relation);
         return {
             rule,
@@ -122,7 +191,9 @@ export function deriveCapabilitiesFile(
         (a, b) =>
             byCard(a, b) || byCode(a.rule, b.rule) || byCode(a.site, b.site)
     );
-    return { cardsRead, rules, cards, unread };
+    opaque.sort((a, b) => byCard(a, b) || byCode(a.site, b.site));
+    layer.sort((a, b) => byCard(a, b) || byCode(a.rule, b.rule));
+    return { cardsRead: read.size, rules, cards, unread, opaque, layer };
 }
 
 /** The file's bytes: one row per line, a trailing newline. */
@@ -136,7 +207,9 @@ export function serializeCapabilitiesFile(file: CapabilitiesFile): string {
         `  "cardsRead": ${file.cardsRead},`,
         `  "rules": ${block(file.rules)},`,
         `  "cards": ${block(file.cards)},`,
-        `  "unread": ${block(file.unread)}`,
+        `  "unread": ${block(file.unread)},`,
+        `  "opaque": ${block(file.opaque)},`,
+        `  "layer": ${block(file.layer)}`,
         "}",
         "",
     ].join("\n");

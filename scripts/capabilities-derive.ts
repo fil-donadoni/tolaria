@@ -24,7 +24,7 @@ function main(): void {
     writeFileSync(out, serializeCapabilitiesFile(file));
     console.log(
         [
-            `capabilities:derive — ${file.cardsRead} cards read, ${file.cards.length} tagged, ${file.unread.length} unread shapes`,
+            `capabilities:derive — ${file.cardsRead} cards read, ${file.cards.length} tagged, ${file.unread.length} unread shapes, ${file.opaque.length} opaque bodies, ${file.layer.length} disagreements with the layer`,
             ...file.rules.map(
                 (r) => `  ${r.rule}: fires on ${r.fires}, unread ${r.unread}`
             ),

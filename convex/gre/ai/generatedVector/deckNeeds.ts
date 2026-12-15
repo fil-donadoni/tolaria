@@ -671,6 +671,9 @@ const STEP_COST: Record<SupplyZone, Record<keyof Copies, number | null>> = {
     battlefield: { battlefield: 0, hand: 1, graveyard: null, library: 2 },
     hand: { battlefield: null, hand: 0, graveyard: null, library: 1 },
     graveyard: { battlefield: 1, hand: 1, graveyard: 0, library: 2 },
+    // A cheat from library (Tinker, Natural Order) finds its provider where
+    // it sits; a drawn or played copy no longer serves it.
+    library: { battlefield: null, hand: null, graveyard: null, library: 0 },
 };
 
 const ZONES: readonly (keyof Copies)[] = [

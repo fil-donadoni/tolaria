@@ -1,6 +1,6 @@
 // The derivator's vocabulary (ADR 0192): the two sides of a Capability, a
 // rule, and what a rule reports it could not read. `derive.ts` runs the
-// rules; each row's rules live in a file of their own (`landEnters.ts`).
+// rules; each row's rules live in a file of their own under `rules/`.
 
 import type { CardDefinition } from "../../../cards/types";
 
@@ -19,8 +19,9 @@ export interface UnreadShape {
 /** Where a requirer functions from: in play, or as a spell in hand. */
 export type RequirerHome = "battlefield" | "hand";
 
-/** The zone a requirer reads its provider in. */
-export type SupplyZone = "battlefield" | "hand" | "graveyard";
+/** The zone a requirer reads its provider in: a cheat from library (Natural
+ *  Order, Tinker) reads its provider where it already is. */
+export type SupplyZone = "battlefield" | "hand" | "graveyard" | "library";
 
 /** What a requirer asks, as the two zones its own text names: a landfall
  *  payoff watches the battlefield from the battlefield; a reanimation spell
@@ -32,9 +33,12 @@ export interface CapabilityAsk {
     readonly suppliedIn: SupplyZone;
 }
 
-/** What a PROVIDES rule reads off one definition. */
+/** What a PROVIDES rule reads off one definition. `magnitude` is how much
+ *  of the row a tagged card offers — its mana value, the tokens it makes —
+ *  set exactly when the row declares one (`CapabilityRow.magnitude`). */
 export interface ProvidesReading {
     readonly fires: boolean;
+    readonly magnitude?: number;
     readonly unread: readonly UnreadShape[];
 }
 
