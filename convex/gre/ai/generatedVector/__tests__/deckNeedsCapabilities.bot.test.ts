@@ -117,10 +117,11 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
             const state = position([
                 ["Lotus Cobra", "battlefield"],
                 ["Forest", "battlefield"],
-                ["Forest", "battlefield"],
+                ["Mountain", "battlefield"],
             ]);
-            expect(measure(state, LIST, "requirements")).toBe(1);
-            expect(measure(state, LIST, "met")).toBe(1);
+            const list = [...LIST, id("Mountain")];
+            expect(measure(state, list, "requirements")).toBe(1);
+            expect(measure(state, list, "met")).toBe(1);
         });
     });
 
