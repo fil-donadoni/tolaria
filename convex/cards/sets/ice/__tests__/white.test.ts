@@ -35,6 +35,7 @@ import {
     getEffectiveToughness,
 } from "../../../../gre/layers";
 import { projectPublicState } from "../../../../gameProjections";
+import { collectTriggers } from "../../../../gre/triggers";
 import {
     getLegalTargets,
     NO_TARGETING_SOURCE,
@@ -2842,14 +2843,13 @@ describe("Enduring Renewal (draw-reveal + hand-reveal + return, CR 614/700.4, #7
             ],
         });
         resolveTrigger(state, er, "enduring-renewal-return", {
-            type: "CREATURE_DIED",
-            creatureInstanceId: "dead-bear",
-            creatureControllerId: "p1",
-            creatureOwnerId: "p1",
-            creatureTypes: ["Creature"],
-            damagedBySources: [],
-            creaturePower: 2,
-            creatureToughness: 2,
+            type: "PERMANENT_LEFT",
+            instanceId: "dead-bear",
+            controllerId: "p1",
+            ownerId: "p1",
+            types: ["Creature"],
+            wasAura: false,
+            toZone: "graveyard",
         });
         expect(state.players[0].graveyard).toHaveLength(0);
         expect(state.players[0].hand.map((c) => c.id)).toContain("dead-bear");
@@ -2881,28 +2881,26 @@ describe("Enduring Renewal (draw-reveal + hand-reveal + return, CR 614/700.4, #7
         });
         const p1Owned = ability.matches(
             {
-                type: "CREATURE_DIED",
-                creatureInstanceId: "x",
-                creatureControllerId: "p1",
-                creatureOwnerId: "p1",
-                creatureTypes: ["Creature"],
-                damagedBySources: [],
-                creaturePower: 1,
-                creatureToughness: 1,
+                type: "PERMANENT_LEFT",
+                instanceId: "x",
+                controllerId: "p1",
+                ownerId: "p1",
+                types: ["Creature"],
+                wasAura: false,
+                toZone: "graveyard",
             },
             selfView,
             state
         );
         const p2Owned = ability.matches(
             {
-                type: "CREATURE_DIED",
-                creatureInstanceId: "y",
-                creatureControllerId: "p1",
-                creatureOwnerId: "p2",
-                creatureTypes: ["Creature"],
-                damagedBySources: [],
-                creaturePower: 1,
-                creatureToughness: 1,
+                type: "PERMANENT_LEFT",
+                instanceId: "y",
+                controllerId: "p1",
+                ownerId: "p2",
+                types: ["Creature"],
+                wasAura: false,
+                toZone: "graveyard",
             },
             selfView,
             state
@@ -3167,7 +3165,28 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         ).toBeUndefined();
     });
 
-    it("survives the state-trigger while the chosen colour stays the strict plurality (intervening-if)", () => {
+    it("does not trigger while the chosen colour stays the strict plurality (CR 603.8, checked at firing)", () => {
+        const black1 = makeInstance(knightOfStromgald.id, {
+            id: "b1",
+            controllerId: "p2",
+        });
+        const held = withCall("B", [black1]);
+        const firesOn = (state: GameState) =>
+            collectTriggers(state, [{ type: "STATE_CHECK" } as never]).some(
+                (t) => t.triggeredAbilityId === "call-to-arms-sacrifice"
+            );
+        expect(firesOn(held.state)).toBe(false);
+        // Tied (one black, one blue): the state holds, the trigger fires.
+        const blue1 = makeInstance("f2d93d05-98bc-4504-9045-dedb925895ae", {
+            id: "u1",
+            controllerId: "p2",
+        });
+        expect(firesOn(withCall("B", [black1, blue1]).state)).toBe(true);
+    });
+
+    it("a fired trigger sacrifices: a state trigger has no resolution re-check (CR 603.8)", () => {
+        // The trigger fired on a tie; by resolution black is the strict
+        // plurality again. With no intervening "if", it still sacrifices.
         const black1 = makeInstance(knightOfStromgald.id, {
             id: "b1",
             controllerId: "p2",
@@ -3178,6 +3197,6 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         } as StackItem["triggerEvent"]);
         expect(
             state.players[0].battlefield.find((c) => c.id === "call")
-        ).toBeDefined();
+        ).toBeUndefined();
     });
 });

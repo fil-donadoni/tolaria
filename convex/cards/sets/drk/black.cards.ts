@@ -12,8 +12,6 @@ import {
     type SpellContext,
     type TargetSelection,
 } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // BLACK free tranche (#413) — all 17 DRK Black cards. Every card is expressible
@@ -140,13 +138,12 @@ export const curseArtifact = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Artifact", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "curse-artifact-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted artifact's controller, this Aura deals 2 damage to that player unless they sacrifice that artifact.",
-            phase: "UPKEEP",
-            scope: "host-controller",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             // NOT DSL-migratable (ADR 0045): two gaps remain even though
             // `sacrifice` now takes a `target: EffectObjectSelector` (issue
             // #1083) — (1) there is no object-ref/selector naming "the
@@ -159,9 +156,17 @@ export const curseArtifact = defineCard(() => ({
             // `opponent` / `{ target }` / `{ controllerOf }` all name
             // something other than an aura's host-controller). Stays
             // resolve().
-            resolve: (ctx, _event, scopedPlayerId) => {
+            resolve: (ctx) => {
                 const hostId = ctx.getAttachedToId();
                 if (hostId === undefined) return; // host gone — nothing to do
+                // "That player" is the enchanted artifact's controller, read
+                // as the ability resolves: a control change in response moves
+                // the choice with the artifact (only its controller can
+                // sacrifice it, CR 701.21a).
+                const scopedPlayerId = ctx.getController({
+                    type: "permanent",
+                    id: hostId,
+                });
                 // CR 117.3a — offer to sacrifice the enchanted artifact;
                 // declining (or being unable) takes 2 damage.
                 const sacrifice = ctx.requestMayPay({
@@ -176,7 +181,7 @@ export const curseArtifact = defineCard(() => ({
                 }
                 ctx.dealDamage({ type: "player", id: scopedPlayerId }, 2);
             },
-        }),
+        },
     ],
 }));
 
@@ -396,13 +401,12 @@ export const seasonOfTheWitch = defineCard(() => ({
         "At the beginning of your upkeep, sacrifice this enchantment unless you pay 2 life.\nAt the beginning of the end step, destroy all untapped creatures that didn't attack this turn, except for creatures that couldn't attack.",
     manaCost: { B: 3 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "season-of-the-witch-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay 2 life.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): a `mayPay(cost:{life:2})` Op pays
             // the cost inside `applyMayPaySubmit` (the mutation-level submit
             // handler) at ACCEPT time — `SpellContext.requestMayPay`'s resume
@@ -440,13 +444,12 @@ export const seasonOfTheWitch = defineCard(() => ({
                 }
                 ctx.sacrifice(ctx.sourceInstanceId);
             },
-        }),
-        phaseTrigger({
+        },
+        {
             id: "season-of-the-witch-end-step",
             oracleText:
                 "At the beginning of the end step, destroy all untapped creatures that didn't attack this turn, except for creatures that couldn't attack.",
-            phase: "END_STEP",
-            scope: "each",
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // NOT DSL-migratable (ADR 0045): the destroy set is filtered by
             // runtime predicates (hasAttackedThisTurn / couldHaveAttacked)
             // the forEach `permanents` selector can't express (it
@@ -469,7 +472,7 @@ export const seasonOfTheWitch = defineCard(() => ({
                     }
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -491,15 +494,18 @@ export const theFallen = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 2,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         // Stamp a persistent "has dealt damage to an opponent this game" flag
-        // the first (and every) time The Fallen deals damage to a player.
-        damageDealtTrigger({
+        // the first (and every) time The Fallen deals damage to an opponent.
+        {
             id: "the-fallen-mark",
             oracleText:
                 "Marks each opponent The Fallen has dealt damage to this game.",
-            source: "self",
-            target: { kind: "player", player: { relation: "opponent" } },
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "opponent",
+            },
             // Migrated resolve()→effects[] (ADR 0045, issue #1015): the
             // `damageDealtTrigger` factory now exposes an `effects[]` site;
             // the body is a plain `counters` add on `$source` (Powder Keg
@@ -513,13 +519,12 @@ export const theFallen = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "the-fallen-upkeep",
             oracleText:
                 "At the beginning of your upkeep, this creature deals 1 damage to each opponent and planeswalker it has dealt damage to this game.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // Migrated resolve()→effects[] (ADR 0045, issue #1015): the
             // `counters` EffectValue member (a SIXTH grammar member, not a new
             // Op) reads the LIVE "fallen-marked" counter count on `$source`
@@ -567,7 +572,7 @@ export const theFallen = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -667,13 +672,12 @@ export const wormsOfTheEarth = defineCard(() => ({
     manaCost: { X: 2, B: 3 },
     types: ["Enchantment"],
     preventsLandPlayAndETB: true,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "worms-of-the-earth-upkeep",
             oracleText:
                 "At the beginning of each upkeep, any player may sacrifice two lands of their choice or have this enchantment deal 5 damage to that player. If a player does either, destroy this enchantment.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             // NOT DSL-migratable (ADR 0045, issue #849): the modal pick's option
             // SET is dynamic — "sacrifice two lands" is offered only when the
             // upkeep player controls at least two lands — which the
@@ -681,60 +685,63 @@ export const wormsOfTheEarth = defineCard(() => ({
             // would let a pick-sacrifice-with-fewer-than-two clamp and still
             // destroy Worms, a behaviour change). It is also a `scope: "each"`
             // per-player trigger whose chooser is the iterated `playerId`, not a
-            // fixed EffectPlayerRef. Stays resolve().
-            resolveSteps: [
-                (ctx, playerId) => {
-                    const self: TargetSelection = {
-                        type: "permanent",
-                        id: ctx.sourceInstanceId,
-                    };
-                    const landIds = ctx.getBattlefieldIds(playerId, {
-                        types: "Land",
-                    });
-                    // CR 117.3a — the upkeep player chooses. "Sacrifice two
-                    // lands" is offered only when they control at least two.
-                    const options = [
-                        ...(landIds.length >= 2
-                            ? [
-                                  {
-                                      id: "sacrifice",
-                                      label: "Sacrifice two lands (destroys Worms of the Earth)",
-                                  },
-                              ]
-                            : []),
-                        {
-                            id: "damage",
-                            label: "Take 5 damage (destroys Worms of the Earth)",
-                        },
-                        { id: "decline", label: "Do nothing" },
-                    ];
-                    const choice = ctx.requestOptionChoice({
+            // fixed EffectPlayerRef. Stays resolve(): one body, whose every
+            // irreversible act follows the last choice, so a resumed pass
+            // re-reads the stored answers and acts once.
+            resolve: (ctx, event) => {
+                if (event.type !== "PHASE_BEGIN") return;
+                // CR 503.1a — the upkeep player chooses.
+                const playerId = event.activePlayerId;
+                const self: TargetSelection = {
+                    type: "permanent",
+                    id: ctx.sourceInstanceId,
+                };
+                const landIds = ctx.getBattlefieldIds(playerId, {
+                    types: "Land",
+                });
+                // CR 117.3a — the upkeep player chooses. "Sacrifice two
+                // lands" is offered only when they control at least two.
+                const options = [
+                    ...(landIds.length >= 2
+                        ? [
+                              {
+                                  id: "sacrifice",
+                                  label: "Sacrifice two lands (destroys Worms of the Earth)",
+                              },
+                          ]
+                        : []),
+                    {
+                        id: "damage",
+                        label: "Take 5 damage (destroys Worms of the Earth)",
+                    },
+                    { id: "decline", label: "Do nothing" },
+                ];
+                const choice = ctx.requestOptionChoice({
+                    playerId,
+                    choiceId: `worms-${playerId}`,
+                    options,
+                    prompt: "Worms of the Earth: sacrifice two lands or take 5 damage?",
+                });
+                if (choice === undefined) return;
+                if (choice === "sacrifice") {
+                    const picked = ctx.requestChoice({
                         playerId,
-                        choiceId: `worms-${playerId}`,
-                        options,
-                        prompt: "Worms of the Earth: sacrifice two lands or take 5 damage?",
+                        choiceId: `worms-sac-${playerId}`,
+                        kind: "sacrifice-permanents",
+                        zone: "battlefield",
+                        filter: { types: "Land" },
+                        count: 2,
+                        prompt: "Sacrifice two lands.",
                     });
-                    if (choice === undefined) return;
-                    if (choice === "sacrifice") {
-                        const picked = ctx.requestChoice({
-                            playerId,
-                            choiceId: `worms-sac-${playerId}`,
-                            kind: "sacrifice-permanents",
-                            zone: "battlefield",
-                            filter: { types: "Land" },
-                            count: 2,
-                            prompt: "Sacrifice two lands.",
-                        });
-                        if (picked === undefined) return;
-                        for (const id of picked) ctx.sacrifice(id);
-                        ctx.destroy(self);
-                    } else if (choice === "damage") {
-                        ctx.dealDamage({ type: "player", id: playerId }, 5);
-                        ctx.destroy(self);
-                    }
-                    // decline: do nothing; Worms survives.
-                },
-            ],
-        }),
+                    if (picked === undefined) return;
+                    for (const id of picked) ctx.sacrifice(id);
+                    ctx.destroy(self);
+                } else if (choice === "damage") {
+                    ctx.dealDamage({ type: "player", id: playerId }, 5);
+                    ctx.destroy(self);
+                }
+                // decline: do nothing; Worms survives.
+            },
+        },
     ],
 }));

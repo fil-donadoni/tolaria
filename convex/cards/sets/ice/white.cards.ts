@@ -17,12 +17,7 @@ import {
     EFFECT_AFFECTS_SELF,
 } from "../../types";
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
-import { payOrSacrificeUpkeepTrigger } from "../leg/index.cards";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 
 // The five colours a "choose a color" effect can name (CR 105.1), in WUBRG
 // order. Prismatic Ward stores the pick as `chosenModeId`.
@@ -458,6 +453,8 @@ const CALL_TO_ARMS_COLORS: ("W" | "U" | "B" | "R" | "G")[] = [
     "G",
 ];
 
+type CallToArmsColor = (typeof CALL_TO_ARMS_COLORS)[number];
+
 /** Battlefield-permanent shape both `StaticEffectStateView` (layer reads) and
  *  `TriggerStateView` (state-trigger reads) satisfy — the only fields the
  *  plurality count needs. */
@@ -530,19 +527,21 @@ export const callToArms = defineCard(() => ({
             },
         ],
     })),
-    triggeredAbilities: [
-        stateTrigger({
+    triggerDescriptors: [
+        {
             id: "call-to-arms-sacrifice",
             oracleText:
                 "When the chosen color isn't the strict plurality among nontoken permanents the chosen player controls, sacrifice this enchantment.",
-            condition: (self, state) => {
-                const color = self.chosenModeId as
-                    | "W"
-                    | "U"
-                    | "B"
-                    | "R"
-                    | "G"
-                    | undefined;
+            // CR 603.8 — a state trigger, probed at every state check. No
+            // condition kind names the chosen colour's plurality, and a state
+            // head IS its condition, so no head is an honest superset: a
+            // declared headless descriptor (ADR 0182 §4).
+            event: "STATE_CHECK",
+            // compiler-gap: When the chosen color isn't the most common color among nontoken permanents the chosen player controls (#12811)
+            matches: (event, self, state) => {
+                if (event.type !== "STATE_CHECK" || state === undefined)
+                    return false;
+                const color = self.chosenModeId as CallToArmsColor | undefined;
                 if (!color) return false;
                 return !chosenColorIsStrictPlurality(
                     state.players.flatMap((p) => p.battlefield),
@@ -551,11 +550,10 @@ export const callToArms = defineCard(() => ({
                     (c) => colorsOfView(c)
                 );
             },
-            // Migrated resolve()→effects[] (ADR 0045, PRD #795): sacrifice
-            // the source permanent (CR 701.21) via the implicit `$source`
-            // binding — the arn/green.cards.ts Sacred Boon shape.
+            // CR 701.21a — sacrifice the source. A state trigger has no
+            // intervening "if" (CR 603.8): once it fired, it sacrifices.
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 // Caribou Range — {2}{W}{W} Aura on a land you control. Grants the enchanted
@@ -634,13 +632,12 @@ export const coldSnap = defineCard(() => ({
     manaCost: { X: 2, W: 1 },
     types: ["Enchantment"],
     cumulativeUpkeep: { X: 2 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "cold-snap-upkeep-damage",
             oracleText:
                 "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of snow lands they control.",
-            phase: "UPKEEP",
-            scope: "each",
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             // Migrated resolve()→effects[] (ADR 0045, PRD #795): an
             // `each`-scope trigger reads the scoped player via
             // `{ ref: "$event.activePlayerId" }` (issue #1066, the
@@ -662,7 +659,7 @@ export const coldSnap = defineCard(() => ({
                     to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 // Cooperation — Aura that grants the enchanted creature banding (CR 702.22,
@@ -700,13 +697,27 @@ export const drought = defineCard(() => ({
         'At the beginning of your upkeep, sacrifice Drought unless you pay {W}{W}.\nSpells cost an additional "Sacrifice a Swamp" to cast for each black mana symbol in their mana costs.\nActivated abilities cost an additional "Sacrifice a Swamp" to activate for each black mana symbol in their activation costs.',
     manaCost: { X: 2, W: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             id: "drought-upkeep",
-            cardName: "Drought",
-            cost: { W: 2 },
-            costText: "{W}{W}",
-        }),
+            oracleText:
+                "At the beginning of your upkeep, sacrifice Drought unless you pay {W}{W}.",
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { W: 2 },
+                    prompt: "Pay {W}{W} or sacrifice Drought?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
     staticEffects: [
         // CR 601.2f / 118.5 — one "Sacrifice a Swamp" additional cost per black
@@ -780,17 +791,11 @@ export const elvishHealer = defineCard(() => ({
 //     outcome is `reveal-type-to-graveyard`. Fires at all draw sites (draw step
 //     + effect draws), no player choice.
 //   • "Whenever a creature is put into your graveyard from the battlefield,
-//     return it to your hand." — an OWNER-scoped death trigger (CR 700.4 /
-//     603.2). `diedTrigger` matches any dying creature and the `condition`
-//     narrows to the ones OWNED by this card's controller (CR 400.7 — a card
-//     goes to its owner's graveyard), then returns it to that owner's hand.
-//     NOT DSL-migratable (ADR 0045): "return IT" references the trigger's
-//     dead-creature LKI (`deadCreature.id`, CR 603.10) — `diedTrigger`'s
-//     `effects[]` site binds only `$source`/`ctx.controller`, NOT the dead
-//     creature's last-known-info payload (no `CREATURE_DIED` row in
-//     EVENT_FIELD_REGISTRY, `mechanicsRegistry.ts`), and `moveCardById` needs
-//     that captured id. Blocked on: dead-creature LKI reachable from a
-//     script (the `$event.<field>` grammar gap, issue #865).
+//     return it to your hand." — an OWNER-scoped departure trigger (CR
+//     603.6c): a `left-to-graveyard` head over creatures, `ownedBy: "you"`
+//     (CR 404.1 — a card goes to its owner's graveyard), then returns that
+//     card to its owner's hand. "Return IT" reads the departed card's id off
+//     the firing `PERMANENT_LEFT` event, so the body stays `resolve`.
 export const enduringRenewal = defineCard(() => ({
     id: "be77edac-9a8b-4b7f-a859-27df76b10aa6",
     name: "Enduring Renewal",
@@ -808,29 +813,32 @@ export const enduringRenewal = defineCard(() => ({
         applies: (event, source) => event.drawingPlayer === source.controllerId,
         outcome: { kind: "reveal-type-to-graveyard", cardType: "Creature" },
     },
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "enduring-renewal-return",
             oracleText:
                 "Whenever a creature is put into your graveyard from the battlefield, return it to your hand.",
-            scope: "any",
-            // CR 400.7 — a creature goes to its OWNER's graveyard; "your
-            // graveyard" is owner-scoped. Narrow to creatures this card's
-            // controller owns (creatureOwnerId, issue #735).
-            condition: (event, self) =>
-                event.creatureOwnerId === self.controllerId,
-            resolve: (ctx, _event, deadCreature) => {
+            // CR 603.6c + CR 404.1 — a creature goes to its OWNER's graveyard,
+            // so "your graveyard" is the departure's owner (`ownedBy`).
+            head: {
+                kind: "left-to-graveyard",
+                scope: "any",
+                filter: { types: ["Creature"] },
+                ownedBy: "you",
+            },
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
                 // CR 400.7 — the card is in its owner's (= this controller's)
                 // graveyard; return it to that owner's hand. A no-op if it has
                 // since left the graveyard (CR 608.2b).
                 ctx.moveCardById(
                     ctx.controller,
-                    deadCreature.id,
+                    event.instanceId,
                     "graveyard",
                     "hand"
                 );
             },
-        }),
+        },
     ],
 }));
 // Energy Storm — {1}{W} Enchantment. Three data-only clauses over shipped
@@ -1173,19 +1181,18 @@ export const justice = defineCard(() => ({
         "At the beginning of your upkeep, sacrifice this enchantment unless you pay {W}{W}.\nWhenever a red creature or spell deals damage, this enchantment deals that much damage to that creature's or spell's controller.",
     manaCost: { X: 2, W: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // Migrated resolve()→effects[] (ADR 0045, PRD #795): the upkeep
         // pay-or-sacrifice half inlines `mayPay` + `if` (the Force Spike
         // shape, leg/blue.cards.ts) directly on `phaseTrigger` instead of the
         // (now-unused) local `makeUpkeepPayOrElse` closure factory —
         // `scope: "your"` so the plain `"controller"` selector is the
         // ability's controller (CR 117.3a).
-        phaseTrigger({
+        {
             id: "justice-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless you pay {W}{W}.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -1200,31 +1207,31 @@ export const justice = defineCard(() => ({
                     then: [{ op: "sacrifice", target: { ref: "$source" } }],
                 },
             ],
-        }),
-        damageDealtTrigger({
+        },
+        {
             id: "justice-reflect",
             oracleText:
                 "Whenever a red creature or spell deals damage, this enchantment deals that much damage to that creature's or spell's controller.",
-            source: "any",
-            sourceFilter: { colors: "R" },
-            // CR 205 — "creature or spell": include sources whose snapshot types
-            // mark them a creature, an instant, or a sorcery (a cast red spell).
-            condition: (event) => {
-                const t = event.sourceTypes ?? [];
-                return (
-                    t.includes("Creature") ||
-                    t.includes("Instant") ||
-                    t.includes("Sorcery")
-                );
+            // CR 120.3 — "red creature or spell": a red source whose snapshot
+            // types mark it a creature, an instant or a sorcery (a cast red
+            // spell); the filter's types are any-of.
+            head: {
+                kind: "damage-dealt",
+                source: "any",
+                sourceFilter: {
+                    colors: "R",
+                    types: ["Creature", "Instant", "Sorcery"],
+                },
+                recipient: "any",
             },
             resolve: (ctx, event) => {
-                if (event.amount <= 0) return;
+                if (event.type !== "DAMAGE_DEALT" || event.amount <= 0) return;
                 ctx.dealDamage(
                     { type: "player", id: event.sourceControllerId },
                     event.amount
                 );
             },
-        }),
+        },
     ],
 }));
 // Kjeldoran Elite Guard — instance leave-watch (CR 603.7a / 603.10, issue
@@ -1699,13 +1706,18 @@ export const seraph = defineCard(() => ({
     power: 4,
     toughness: 4,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        diedTrigger({
+    triggerDescriptors: [
+        {
             id: "seraph-mark",
             oracleText:
                 "Whenever a creature dealt damage by this creature this turn dies, reanimate it under your control at the beginning of the next end step.",
-            scope: "any-other",
-            condition: (event, self) =>
+            head: { kind: "died", scope: "any-other" },
+            // CR 603.2 — "a creature dealt damage by this creature this turn"
+            // is part of the trigger event, read off the death's damage
+            // history (`CREATURE_DIED.damagedBySources`) as the event occurs.
+            // compiler-gap: a creature dealt damage by this creature this turn dies (#12721)
+            narrow: (event, self) =>
+                event.type === "CREATURE_DIED" &&
                 event.damagedBySources.includes(self.id),
             // CR 603.7c / 400.7e: a delayed trigger created off a death
             // trigger; the dying card is captured from the firing event
@@ -1729,7 +1741,7 @@ export const seraph = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Snow Hound — {1}, {T}: Return this creature and target green or blue creature

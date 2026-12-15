@@ -7,34 +7,31 @@
 // removed after blocks are declared but before this resolves lowers the
 // bonus. Rampage abilities of the same creature are cumulative (CR 702.23c).
 //
-// Modeled as a keyword→triggered-ability factory (ADR 0002): the card carries
-// the parametric keyword `"rampage N"` in `staticAbilities[]` (board-visible
-// reminder data) and a matching `rampageTrigger(N)` in `triggeredAbilities[]`,
-// so no per-card trigger code is written.
+// Modeled as a keyword→Trigger Descriptor builder (ADR 0002, ADR 0182): the
+// card carries the parametric keyword `"rampage N"` in `staticAbilities[]`
+// (board-visible reminder data) and a matching `rampageTriggerDescriptor(N)`
+// in `triggerDescriptors[]`, so no per-card trigger code is written.
 //
-// Firing once per "becomes blocked": the engine emits BLOCKERS_CONFIRMED once
-// per attacker-blocker pair (CR 509.1h). A creature blocked by K blockers thus
-// produces K events for the same attacker. To fire Rampage exactly once we
-// dedupe in `matches` against the live block graph in `state.combat`: only the
-// pair whose `blockerId` is the FIRST blocker assigned to this attacker passes.
+// Firing once per "becomes blocked": the `becomes-blocked` head listens to
+// ATTACKER_BLOCKED, one event per blocked attacker, never one per
+// attacker-blocker pair.
 
 import type {
-    GameEvent,
-    BlockersConfirmedEvent,
-    PermanentView,
     SpellContext,
     TriggerStateView,
     TriggeredAbility,
 } from "../../types";
+import {
+    resolveCompiledTrigger,
+    type HeadedTriggerDescriptor,
+} from "../../compiledTriggers";
 
 /** First blocker (by assignment-iteration order) of `attackerId` in the live
- *  block graph, or undefined if the attacker has no recorded blocker. The
- *  BLOCKERS_CONFIRMED pair whose `blockerId` equals this is the single pair we
- *  let through, so a multi-blocked attacker fires Rampage just once. Exported
- *  (not Rampage-specific) so any other "whenever this becomes blocked" trigger
- *  can reuse the same becomes-blocked-once dedupe (Sparring Golem, INV —
- *  "gets +1/+1 for each creature blocking it", the non-"beyond the first"
- *  sibling of Rampage's math). */
+ *  block graph, or undefined if the attacker has no recorded blocker. A
+ *  trigger read off the per-pair BLOCKERS_CONFIRMED lets through only the
+ *  pair whose `blockerId` equals this, so a multi-blocked attacker fires it
+ *  just once (Sparring Golem, INV — "gets +1/+1 for each creature blocking
+ *  it", the non-"beyond the first" sibling of Rampage's math). */
 export function firstBlockerOf(
     state: TriggerStateView | undefined,
     attackerId: string
@@ -49,36 +46,17 @@ export function firstBlockerOf(
     return undefined;
 }
 
-/** Builds the Rampage N triggered ability (CR 702.23) for a value of `n`. */
-export function rampageTrigger(n: number): TriggeredAbility {
-    const oracleText = `Rampage ${n} (Whenever this creature becomes blocked, it gets +${n}/+${n} until end of turn for each creature blocking it beyond the first.)`;
-
-    function isSelfFirstPair(
-        event: BlockersConfirmedEvent,
-        self: PermanentView,
-        state?: TriggerStateView
-    ): boolean {
-        // Only fire on the source as the blocked ATTACKER (CR 702.23a).
-        if (event.attackerId !== self.id) return false;
-        // Dedupe the per-pair emission: pass only on the first blocker so the
-        // ability triggers once per becoming-blocked even with a band of
-        // blockers. `state` is undefined only in synthetic test events that
-        // push a single pair — treat that as the first pair.
-        const first = firstBlockerOf(state, self.id);
-        if (first === undefined) return true;
-        return event.blockerId === first;
-    }
-
+/** The Rampage N trigger (CR 702.23) as a Trigger Descriptor (ADR 0182
+ *  §1), for a value of `n` — what a card file lists in `triggerDescriptors`.
+ *  "Whenever this creature becomes blocked" is the `becomes-blocked` head
+ *  (CR 509.3c): one `ATTACKER_BLOCKED` per blocked attacker, so the ability
+ *  fires once however many creatures block it. */
+export function rampageTriggerDescriptor(n: number): HeadedTriggerDescriptor {
     return {
         id: `rampage-${n}`,
-        oracleText,
-        event: "BLOCKERS_CONFIRMED",
-        matches: (event: GameEvent, self, state) => {
-            if (event.type !== "BLOCKERS_CONFIRMED") return false;
-            return isSelfFirstPair(event, self, state);
-        },
-        resolve: (ctx: SpellContext, event: GameEvent) => {
-            if (event.type !== "BLOCKERS_CONFIRMED") return;
+        oracleText: `Rampage ${n} (Whenever this creature becomes blocked, it gets +${n}/+${n} until end of turn for each creature blocking it beyond the first.)`,
+        head: { kind: "becomes-blocked" },
+        resolve: (ctx: SpellContext) => {
             const attackerId = ctx.sourceInstanceId;
             // CR 702.23b — count blockers AT RESOLUTION. `getBlockersByAttacker`
             // reads the (band-expanded) block graph, but `blockerAssignments`
@@ -88,12 +66,8 @@ export function rampageTrigger(n: number): TriggeredAbility {
             const live = new Set<string>();
             const pidList = ctx.allPlayerIds;
             for (let i = 0; i < pidList.length; i++) {
-                const pid = pidList[i];
-                const idList = ctx.getBattlefieldIds(pid);
-                for (let j = 0; j < idList.length; j++) {
-                    const id = idList[j];
-                    live.add(id);
-                }
+                const idList = ctx.getBattlefieldIds(pidList[i]);
+                for (let j = 0; j < idList.length; j++) live.add(idList[j]);
             }
             const blockers = (
                 ctx.getBlockersByAttacker()[attackerId] ?? []
@@ -110,4 +84,11 @@ export function rampageTrigger(n: number): TriggeredAbility {
             );
         },
     };
+}
+
+/** The same trigger, expanded, for a grant template (`triggeredGrantTemplates`)
+ *  or a card that still authors raw `triggeredAbilities` (ADR 0182 — the
+ *  per-set migration retires it). */
+export function rampageTrigger(n: number): TriggeredAbility {
+    return resolveCompiledTrigger(rampageTriggerDescriptor(n));
 }
