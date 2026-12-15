@@ -13394,6 +13394,12 @@ export interface CreatureDiedEvent {
      *  trigger on ANOTHER object that puts "its counters" elsewhere (CR
      *  122.8). Omitted when it had none. */
     countersBeforeLeave?: Readonly<Record<string, number>>;
+    /** The dying creature was a token (CR 111.1) — fixed as it leaves (CR
+     *  603.10a), so a "when this creature dies, if it isn't a token" reading
+     *  answers the same as the trigger fires and as it resolves (CR 603.4),
+     *  after the token itself has ceased to exist (CR 704.5d). Omitted for a
+     *  nontoken. */
+    creatureIsToken?: true;
 }
 
 /** Enter-the-battlefield event emitted whenever a permanent enters play via

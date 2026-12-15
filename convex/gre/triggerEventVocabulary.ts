@@ -132,6 +132,7 @@ export const EVENT_FIELD_KINDS: {
         combatPartnerIds: "objectList",
         attachmentsBeforeLeave: "objectList",
         countersBeforeLeave: "scalar",
+        creatureIsToken: "scalar",
     },
     // CR 603.6a — a permanent entered.
     PERMANENT_ENTERED: {

@@ -694,7 +694,17 @@ export type TriggerCondition =
      * leaves, so the resolution re-check reads the same answer. Any other
      * firing event fails closed.
      */
-    | { readonly kind: "departed-not-sacrificed" };
+    | { readonly kind: "departed-not-sacrificed" }
+    /**
+     * CR 603.4 + CR 111.1 — "when this creature dies, if it isn't a token":
+     * the dying creature was not a token. Read off the `CREATURE_DIED` event
+     * (`creatureIsToken`), which fixes it as the creature leaves (CR 603.10a),
+     * so the resolution re-check reads the same answer after a token has
+     * ceased to exist. A token copy of the source (CR 707.2) carries the same
+     * ability, and its own death fails the condition. Any other firing event
+     * fails closed.
+     */
+    | { readonly kind: "departed-not-token" };
 
 /**
  * The predicate of a condition decided from the SOURCE permanent alone — a
@@ -1657,6 +1667,10 @@ function conditionHolds(
     }
     if (condition.kind === "departed-not-sacrificed")
         return event?.type === "PERMANENT_LEFT" && !wasSacrificed(event);
+    if (condition.kind === "departed-not-token")
+        return (
+            event?.type === "CREATURE_DIED" && event.creatureIsToken !== true
+        );
     if (state === undefined) return false;
     if (condition.kind === "graveyard-card-types") {
         const graveyard = state.players.find(

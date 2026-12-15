@@ -1033,6 +1033,17 @@ function lowerCondition(
             return head.kind === "left-to-graveyard"
                 ? { kind: "departed-not-sacrificed" }
                 : '"if it wasn\'t sacrificed" needs a head that introduced the permanent put into a graveyard';
+        case "departed-not-token":
+            // CR 603.4 + CR 700.4 — "it" is the creature a "dies" head
+            // introduced; that death's event carries the token status the
+            // condition reads. "One or more" names no single "it", and an
+            // enchanted creature's death fires on the departure event, which
+            // carries none.
+            return head.kind === "dies" &&
+                head.scope !== "host" &&
+                head.oneOrMore !== true
+                ? { kind: "departed-not-token" }
+                : '"if it isn\'t a token" needs a head that introduced the creature that died';
         case "self-attacked-or-blocked-this-combat":
             // CR 511.2 + CR 603.4 — "this combat" is the one whose end of
             // combat step fires the head; behind any other head the source's

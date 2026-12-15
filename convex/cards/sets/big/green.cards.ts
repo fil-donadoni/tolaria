@@ -130,13 +130,11 @@ export const sandstormSalvager = defineCard(() => ({
 // reads the SAME expanded triggers this card's descriptors carry (CR
 // 707.2 — a copy has the same abilities the original had) with real,
 // working closures — not a re-authored duplicate. The dies trigger's
-// own narrowing predicate `(_event, self) => !self.isToken` does real work once the
-// token presents it too: `applyCopy` never touches `isToken` (only
+// `departed-not-token` condition does real work once the token presents it
+// too: `applyCopy` never touches `isToken` (only
 // `card.id`/types/subtypes/P-T/staticAbilities/color/mana-cost/art), so the
-// predicate reads the token as a token and the trigger's own `matches`
-// returns false for the token's own death — no infinite copy chain, closing
-// the exact gap the tracked stub warned about ("no 'if it's not a token'
-// self-check without the trigger existing at all").
+// token's death event says it died a token and the condition fails — no
+// infinite copy chain.
 export const vaultbornTyrant = defineCard(() => ({
     id: "62b3f560-262b-4bc3-9aef-535fd7082c28",
     name: "Vaultborn Tyrant",
@@ -173,8 +171,8 @@ export const vaultbornTyrant = defineCard(() => ({
             oracleText:
                 "When this creature dies, if it's not a token, create a token that's a copy of it, except it's an artifact in addition to its other types.",
             head: { kind: "died", scope: "self" },
-            // compiler-gap: if it's not a token (#12776)
-            narrow: (_event, self) => !self.isToken,
+            // CR 603.4 — the intervening "if", read off the death event.
+            condition: { kind: "departed-not-token" },
             // protocol card: CR 707.2's copy machinery (`applyCopy` id-swap onto the
             // token, carrying the printed definition's real triggered-ability
             // closures and art) has no Effect Script Op exposing `additionalTypes` +
