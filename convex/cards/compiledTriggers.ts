@@ -1147,12 +1147,14 @@ export type TriggerHead =
      *  enchanted creature becomes the target of a spell or ability";
      *  `scope: "yours"` — "whenever a creature you control becomes …";
      *  `scope: "another-yours"` — "another permanent you control becomes …"
-     *  (any type, never the source). `by`
+     *  (any type, never the source); `scope: "you-or-yours"` — "you or a
+     *  permanent you control becomes …" (CR 115.1: the controller as a player
+     *  target, or any permanent of theirs, the source included). `by`
      *  (CR 109.4) — the targeting spell or ability's controller: "you
      *  control" / "an opponent controls". */
     | {
           readonly kind: "became-target";
-          readonly scope?: "host" | "yours" | "another-yours";
+          readonly scope?: "host" | "yours" | "another-yours" | "you-or-yours";
           readonly by?: "you" | "opponent";
           /** CR 115.1 — "becomes the target of a SPELL": the targeting
            *  object is a spell, never an ability. */

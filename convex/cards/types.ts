@@ -14456,8 +14456,8 @@ export interface PermanentBecameMonstrousEvent {
     subtypes: ReadonlyArray<string>;
 }
 
-/** Target-declaration event (CR 603.2b / 115.5) emitted once PER TARGET when a
- *  spell or ability's targets are locked onto its stack object — at cast
+/** Target-declaration event (CR 115.1, CR 603.2c) emitted once PER DISTINCT
+ *  TARGET when a spell or ability's targets are locked onto its stack object — at cast
  *  (`emitSpellCastEvent`), at activated-ability commit, and at targeted-trigger
  *  announcement (CR 603.3d). Drives "whenever ~ becomes the target of a spell
  *  or ability" triggers (Leovold, Emissary of Trest — issue #1265). The event

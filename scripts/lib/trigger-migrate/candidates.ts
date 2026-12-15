@@ -343,7 +343,13 @@ export function inferenceVocabulary(): TriggerHead[] {
         out.push({ kind });
     for (const scope of ["host", "any"])
         out.push({ kind: "tapped-for-mana", scope });
-    for (const scope of [undefined, "host", "yours", "another-yours"])
+    for (const scope of [
+        undefined,
+        "host",
+        "yours",
+        "another-yours",
+        "you-or-yours",
+    ])
         for (const by of [undefined, "you", "opponent"])
             for (const sourceKind of [undefined, "spell"])
                 out.push({
