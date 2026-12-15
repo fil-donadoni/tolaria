@@ -183,5 +183,5 @@ export const urzaPlaneswalkerFace: CardBackFace = {
     oracleText:
         "You may activate the loyalty abilities of Urza twice each turn rather than only once.\n+2: Artifact, instant, and sorcery spells you cast this turn cost {2} less to cast. You gain 2 life.\n+1: Draw two cards, then discard a card.\n0: Create two 1/1 colorless Soldier artifact creature tokens.\n−3: Exile target nonland permanent.\n−10: Artifacts and planeswalkers you control gain indestructible until end of turn. Destroy all nonland permanents.",
     imagePrintId: "40a01679-3224-427e-bd1d-b797b0ab68b7",
-    colors: ["W", "U"],
+    colors: ["U", "W"],
 };

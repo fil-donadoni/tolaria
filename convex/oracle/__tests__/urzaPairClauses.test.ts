@@ -170,7 +170,6 @@ describe("Urza, Lord Protector is the compiler's output, art aside", () => {
         expect(urza.activatedAbilities).toEqual(definition.activatedAbilities);
         const { activatedAbilities, ...face } = urza.backFace!;
         delete face.imagePrintId;
-        delete face.colors;
         const { activatedAbilities: compiledAbilities, ...compiledFace } =
             definition.backFace!;
         expect(face).toEqual(compiledFace);
