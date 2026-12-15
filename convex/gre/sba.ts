@@ -1060,6 +1060,26 @@ function allWorldPermanents(state: GameState): CardInstanceState[] {
     return result;
 }
 
+/** CR 704.5k — stamp every world permanent not yet stamped with ONE freshly
+ *  allocated `worldSeq`, and return every world permanent. Every unstamped one
+ *  is part of the same arrival event from the caller's point of view, so they
+ *  share the seq (the tie). Shared by the world rule below and by the
+ *  Scenario Spec rebuild (`buildStateFromScenario`, issue #12830), which
+ *  places a board's lone world permanent the way a sweep would have stamped
+ *  it on arrival. */
+export function stampWorldPermanents(state: GameState): CardInstanceState[] {
+    const worlds = allWorldPermanents(state);
+    const unstamped = worlds.filter((c) => c.worldSeq === undefined);
+    if (unstamped.length > 0) {
+        state.nextWorldSeq = (state.nextWorldSeq ?? 0) + 1;
+        for (let i = 0; i < unstamped.length; i++) {
+            const card = unstamped[i];
+            card.worldSeq = state.nextWorldSeq;
+        }
+    }
+    return worlds;
+}
+
 /** CR 704.5k — the "world rule." If two or more permanents have the World
  *  supertype, all except the one that has had the World supertype for the
  *  shortest amount of time are put into their owners' graveyards. In the event
@@ -1078,20 +1098,7 @@ function allWorldPermanents(state: GameState): CardInstanceState[] {
  *  Returns true when a permanent was moved (the SBA caller re-runs the sweep
  *  per CR 704.3 until no SBA applies). */
 export function checkWorldRuleSBA(state: GameState): boolean {
-    const worlds = allWorldPermanents(state);
-    // No World permanent: nothing to stamp, nothing to compare.
-    if (worlds.length === 0) return false;
-    // Stamp any newly-arrived world permanent. Every world permanent that is
-    // currently unstamped is part of the same arrival event from this sweep's
-    // point of view, so they all share one freshly-allocated seq (the tie).
-    const unstamped = worlds.filter((c) => c.worldSeq === undefined);
-    if (unstamped.length > 0) {
-        state.nextWorldSeq = (state.nextWorldSeq ?? 0) + 1;
-        for (let i = 0; i < unstamped.length; i++) {
-            const card = unstamped[i];
-            card.worldSeq = state.nextWorldSeq;
-        }
-    }
+    const worlds = stampWorldPermanents(state);
     if (worlds.length < 2) return false;
     // Survivor(s): the permanent(s) with the maximum seq (shortest time).
     const maxSeq = Math.max(...worlds.map((c) => c.worldSeq ?? 0));

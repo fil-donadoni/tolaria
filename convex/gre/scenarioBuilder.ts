@@ -111,6 +111,8 @@ function placedCard(
     return { def: front, backFaceUp: zone === "battlefield" };
 }
 import { ensureLayer6Base, INDEFINITE_SOURCE_ID, syncLayer6 } from "./layer6";
+import { COLOR_OVERRIDE_SOURCE_ID } from "../cards/effectiveColors";
+import { stampWorldPermanents } from "./sba";
 import { ensureLayers2to5Base, syncLayers2to5 } from "./layers2to5";
 import { CREATURE_SUBTYPES } from "../oracle/grammar/shared/subtypes";
 import { basicLandsForColors, getColorsFromCost } from "../cards/colors";
@@ -166,6 +168,8 @@ import {
     SCENARIO_CARD_CHOICE_VALUE_KEYS,
     type ScenarioCardChoices,
     type ScenarioCardOverlays,
+    type ScenarioColorSet,
+    type ScenarioSubtypeSet,
     type ScenarioCapturedBinding,
     type ScenarioCapturedValue,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
@@ -774,7 +778,9 @@ function carriesOverlayLedger(
         (overlays.subtypeAdds !== undefined ||
             overlays.supertypeChanges !== undefined ||
             overlays.typeLineSets !== undefined ||
-            overlays.textChanges !== undefined)
+            overlays.textChanges !== undefined ||
+            overlays.colorSets !== undefined ||
+            overlays.subtypeSets !== undefined)
     );
 }
 
@@ -790,11 +796,17 @@ function carriesOverlayLedger(
  *  - `supertypeHolds` — CR 205.4a, a supertype added or removed
  *    (`SpellContext.setSupertype`);
  *  - `typeLineHolds` — CR 205.1a, a card-type set (`applyCardTypeSet`);
- *  - `textChangeHolds` — CR 612.2, a text change (`SpellContext.addTextChange`).
+ *  - `textChangeHolds` — CR 612.2, a text change (`SpellContext.addTextChange`);
+ *  - `indefiniteSubtypeSet` / `temporarySubtypeChange` — CR 205.1a / 305.7, a
+ *    subtype SET (`applyIndefiniteSubtypeSet`, `SpellContext.setSubtypesUntil`),
+ *    issue #12830;
+ *  - `colorOverride` / `temporaryColorOverrides` — CR 105.3 / 613.1e, the
+ *    colour SET ledger (`applyColorOverrideToPermanent`), issue #12830.
  */
 function seedOverlayLedgers(
     state: GameState,
-    pending: PendingOverlayLedgers[]
+    pending: PendingOverlayLedgers[],
+    mySeatId: string
 ): void {
     if (pending.length === 0) return;
     for (let i = 0; i < pending.length; i++) {
@@ -849,8 +861,72 @@ function seedOverlayLedgers(
                 });
             }
         }
+        seedSubtypeSets(state, card, overlays.subtypeSets ?? [], mySeatId);
+        seedColorSets(state, card, overlays.colorSets ?? [], mySeatId);
     }
     syncLayers2to5(state);
+}
+
+/** CR 205.1a / 613.7 (issue #12830) — the inverse of `lowerSubtypeSets`: each
+ *  set back on its own record, stamped in the lowered order. */
+function seedSubtypeSets(
+    state: GameState,
+    card: CardInstanceState,
+    sets: readonly ScenarioSubtypeSet[],
+    mySeatId: string
+): void {
+    for (let i = 0; i < sets.length; i++) {
+        const set = sets[i];
+        const seq = allocStaticTimestamp(state);
+        if (set.duration) {
+            card.temporarySubtypeChange = {
+                subtypes: set.subtypes.slice(),
+                restoreSubtypes: set.restoreSubtypes.slice(),
+                duration: durationFromSpec(state, set.duration, mySeatId),
+                seq,
+                ...(set.family ? { family: set.family } : {}),
+            };
+        } else {
+            card.indefiniteSubtypeSet = {
+                restoreSubtypes: set.restoreSubtypes.slice(),
+                subtypes: set.subtypes.slice(),
+                seq,
+            };
+        }
+    }
+}
+
+/** CR 105.3 / 613.7 (issue #12830) — the inverse of `colorLedgerRows`: one
+ *  indefinite set is `colorOverride` alone; anything else is the timed ledger,
+ *  whose top row is what `colorOverride` shows. */
+function seedColorSets(
+    state: GameState,
+    card: CardInstanceState,
+    rows: readonly ScenarioColorSet[],
+    mySeatId: string
+): void {
+    if (rows.length === 0) return;
+    // `allocStaticTimestamp` reads the ledger's stamps, so each row is on the
+    // card before the next is minted.
+    const ledger: NonNullable<CardInstanceState["temporaryColorOverrides"]> =
+        [];
+    card.temporaryColorOverrides = ledger;
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        ledger.push({
+            colors: row.colors.slice(),
+            ...(row.duration
+                ? { duration: durationFromSpec(state, row.duration, mySeatId) }
+                : {}),
+            seq: allocStaticTimestamp(state),
+        });
+    }
+    const top = ledger[ledger.length - 1];
+    card.colorOverride = top.colors.slice();
+    card.colorOverrideSeq = top.seq;
+    if (ledger.length === 1 && !top.duration) {
+        delete card.temporaryColorOverrides;
+    }
 }
 
 /** Issue #12471 — the inverse of {@link applyOverlayDesignations} and
@@ -864,7 +940,9 @@ function lowerOverlays(
     state: GameState,
     card: CardInstanceState,
     label: string,
-    dropped: string[]
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
 ): ScenarioCardOverlays | undefined {
     const out: ScenarioCardOverlays = {};
     const bySeq = <T extends { seq: number }>(rows: readonly T[]): T[] =>
@@ -894,7 +972,22 @@ function lowerOverlays(
     if (textChangeHolds.length > 0) {
         out.textChanges = bySeq(textChangeHolds).map((h) => ({ ...h.change }));
     }
-    if (holds.length + supertypeHolds.length + typeLineHolds.length > 0) {
+    // Issue #12830 — CR 205.1a / 305.7: the subtype SETS, in timestamp order.
+    const subtypeSets = lowerSubtypeSets(
+        card,
+        label,
+        mySeatId,
+        dropped,
+        notCaptured
+    );
+    if (subtypeSets) out.subtypeSets = subtypeSets;
+    if (
+        holds.length +
+            supertypeHolds.length +
+            typeLineHolds.length +
+            (subtypeSets?.length ?? 0) >
+        0
+    ) {
         const competing = (state.continuousEffects ?? []).filter(
             (entry) =>
                 entry.layer === 4 &&
@@ -903,7 +996,7 @@ function lowerOverlays(
         );
         if (competing.length > 0) {
             dropped.push(
-                `${label}: a layer 4 ledger (added subtypes, supertypes or a type-line set) AND affected by ${competing.length} other layer 4 continuous effect(s) — the rebuild re-mints the ledger's CR 613.7 timestamps above them whatever the live order was`
+                `${label}: a layer 4 ledger (added subtypes, supertypes, a type-line or subtype set) AND affected by ${competing.length} other layer 4 continuous effect(s) — the rebuild re-mints the ledger's CR 613.7 timestamps above them whatever the live order was`
             );
         }
     }
@@ -911,6 +1004,162 @@ function lowerOverlays(
     if (card.saddled) out.saddled = true;
     if (card.classLevel !== undefined) out.classLevel = card.classLevel;
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 205.1a / 305.7 / 613.7 (issue #12830) — the subtype SETS a resolved
+ *  effect left on `card`, in timestamp order: the indefinite one
+ *  (`indefiniteSubtypeSet`, `SpellContext.setSubtypes`) and the timed one
+ *  (`temporarySubtypeChange`, `SpellContext.setSubtypesUntil`). The later set
+ *  is the one the layer-4 derivation shows, so the order is the outcome and
+ *  the rebuild re-mints the stamps in it. Two shapes the spec cannot carry
+ *  refuse by name: a row with no stamp (persisted before PRD #2064 S4, which
+ *  the derivation orders below every minted stamp — a re-mint would lift it
+ *  above the board's sources) and an indefinite row with no recorded value
+ *  (persisted before issue #1705, whose live subtypes the record cannot
+ *  restate). */
+function lowerSubtypeSets(
+    card: CardInstanceState,
+    label: string,
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): ScenarioSubtypeSet[] | undefined {
+    const rows: { row: ScenarioSubtypeSet; seq: number }[] = [];
+    const refuse = (field: string, why: string): void => {
+        dropped.push(`${label}: ${field} ${why}; not lowered`);
+        notCaptured.push({ where: label, field });
+    };
+    const indefinite = card.indefiniteSubtypeSet;
+    if (indefinite) {
+        if (indefinite.seq === undefined || indefinite.subtypes === undefined) {
+            refuse(
+                "indefiniteSubtypeSet",
+                "predates the layer timestamp or the recorded set value (CR 613.7)"
+            );
+        } else {
+            rows.push({
+                row: {
+                    subtypes: indefinite.subtypes.slice(),
+                    restoreSubtypes: indefinite.restoreSubtypes.slice(),
+                },
+                seq: indefinite.seq,
+            });
+        }
+    }
+    const timed = card.temporarySubtypeChange;
+    if (timed) {
+        if (timed.seq === undefined) {
+            refuse(
+                "temporarySubtypeChange",
+                "predates the layer timestamp (CR 613.7)"
+            );
+        } else {
+            rows.push({
+                row: {
+                    subtypes: timed.subtypes.slice(),
+                    restoreSubtypes: timed.restoreSubtypes.slice(),
+                    duration: durationToSpec(timed.duration, mySeatId),
+                    ...(timed.family ? { family: timed.family } : {}),
+                },
+                seq: timed.seq,
+            });
+        }
+    }
+    if (rows.length === 0) return undefined;
+    return rows.sort((a, b) => a.seq - b.seq).map((r) => r.row);
+}
+
+/** The layer-5 colour ledger keys (CR 105.3 / 613.1e). */
+const COLOR_LEDGER_KEYS = [
+    "colorOverride",
+    "colorOverrideSeq",
+    "temporaryColorOverrides",
+] as const;
+
+/** CR 105.3 / 613.1e / 613.7 (issue #12830) — lower `card`'s layer-5 colour
+ *  ledger onto `entry.overlays.colorSets` and say whether the rebuild restores
+ *  it. The ledger has three writers: a resolved `setColor` (lowered here), an
+ *  animate clause's `colors` (re-written by the lowered animation,
+ *  `animationRebuildKeys`) and a copy's colour exception (re-written by the
+ *  lowered "except" clause, `copyExceptRebuildKeys`). A ledger another
+ *  lowered producer explains is theirs; one claimed by an animation or a copy
+ *  that does NOT explain it, or with a shape the spec cannot carry, refuses
+ *  by name:
+ *
+ *  - a row with no stamp — a copy's colour exception underneath a timed row
+ *    (CR 707.9b, a copiable value beneath every layer-5 effect): a re-mint
+ *    would lift it above them;
+ *  - a ledger whose top is not what the permanent shows (written over since by
+ *    another writer, `colorLedgerIsLive`), whose rows nothing restores. */
+function lowerColorLedger(
+    card: CardInstanceState,
+    entry: ScenarioCard,
+    animated: AnimateSpec | undefined,
+    label: string,
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): boolean {
+    const present = COLOR_LEDGER_KEYS.filter((key) => card[key] !== undefined);
+    if (present.length === 0) return false;
+    const explained = unionKeys(
+        animationRebuildKeys(card, animated),
+        copyExceptRebuildKeys(card, entry.copyExcept)
+    );
+    const unexplained = present.filter((key) => !explained?.has(key));
+    if (unexplained.length === 0) return true;
+    const claimed =
+        card.animation?.colors !== undefined ||
+        (card.colorOverride !== undefined &&
+            card.colorOverrideSeq === undefined);
+    const rows = claimed ? undefined : colorLedgerRows(card, mySeatId);
+    if (!rows) {
+        dropped.push(
+            `${label}: a layer-5 colour ledger (${unexplained.join(", ")}) the spec cannot carry — unstamped, overwritten, or claimed by an animation or copy that does not restate it; not lowered`
+        );
+        for (let i = 0; i < unexplained.length; i++) {
+            notCaptured.push({ where: label, field: unexplained[i] });
+        }
+        return false;
+    }
+    entry.overlays = { ...(entry.overlays ?? {}), colorSets: rows };
+    return true;
+}
+
+/** The colour ledger's rows in CR 613.7 order, or `undefined` when a row has
+ *  no stamp or the ledger is not what the permanent shows. */
+function colorLedgerRows(
+    card: CardInstanceState,
+    mySeatId: string
+): ScenarioColorSet[] | undefined {
+    const shown = card.colorOverride;
+    const seq = card.colorOverrideSeq;
+    if (shown === undefined || seq === undefined) return undefined;
+    const ledger = card.temporaryColorOverrides ?? [];
+    if (ledger.length === 0) return [{ colors: shown.slice() }];
+    const top = ledger[ledger.length - 1];
+    if (
+        top.seq !== seq ||
+        top.colors.length !== shown.length ||
+        top.colors.some((c, i) => c !== shown[i])
+    ) {
+        return undefined;
+    }
+    const rows: ScenarioColorSet[] = [];
+    for (let i = 0; i < ledger.length; i++) {
+        const row = ledger[i];
+        // Only the first row may be indefinite (the set underneath).
+        if (row.seq === undefined || (i > 0 && !row.duration)) {
+            return undefined;
+        }
+        rows.push({
+            colors: row.colors.slice(),
+            ...(row.duration
+                ? { duration: durationToSpec(row.duration, mySeatId) }
+                : {}),
+        });
+    }
+    return rows;
 }
 
 /** A spec duration's boundary on the rebuilt board: the seat becomes that
@@ -2971,7 +3220,7 @@ export function buildStateFromScenario(
     }
     // CR 205.1b / 613.7 (issue #12471) — the subtypes a resolved effect
     // added, after the animations for the same reason they run here.
-    seedOverlayLedgers(state, pendingOverlayLedgers);
+    seedOverlayLedgers(state, pendingOverlayLedgers, mySeatId);
 
     // CR 122.1b / 613.7c (issue #3488) — replay the KEYWORD-COUNTER grants the
     // placement loop bypassed. A counter's grant is a registry entry with a
@@ -3544,6 +3793,12 @@ export function buildStateFromScenario(
     // must read the ones the captured position had rather than the printed
     // ones. Nothing here needs the combat.
     seedContinuousEffects(state, spec, mySeatId, handles);
+    // CR 704.5k (issue #12830) — `worldSeq` is rebuild behaviour: a stable
+    // board holds at most one world permanent (the world rule leaves no
+    // other), and the stamp the sweep gave it on arrival is minted afresh,
+    // once every supertype on the board is derived. Unstamped, a second world
+    // permanent arriving later would TIE it and both would die.
+    stampWorldPermanents(state);
 
     seedDeclaredCombat(state, spec, mySeatId, handles);
 
@@ -4007,6 +4262,7 @@ function seedContinuousEffects(
     const p1 = state.players.find((p) => p.id === mySeatId)!;
     const p2 = state.players.find((p) => p.id !== mySeatId)!;
     let seededLayer6 = false;
+    let seededLayers2to5 = false;
     for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
         const affected: CardInstanceState[] = resolveCombatants(
@@ -4034,6 +4290,13 @@ function seedContinuousEffects(
                 ensureLayer6Base(card);
             }
             seededLayer6 = true;
+        } else if (entry.layer >= 2 && entry.layer <= 5) {
+            // CR 613.1b-e (issue #12830) — the pre-layer-2 base, captured
+            // before the entry exists, as `seedOverlayLedgers` does.
+            for (let j = 0; j < affected.length; j++) {
+                ensureLayers2to5Base(affected[j]);
+            }
+            seededLayers2to5 = true;
         }
         const slot =
             entry.layer === 7
@@ -4055,6 +4318,9 @@ function seedContinuousEffects(
     // a seeded until-end-of-turn flying grant would sit in the registry and be
     // invisible to combat until the next stable transition recomputed it.
     if (seededLayer6) syncLayer6(state);
+    // CR 613.1d / 613.1e — the supertypes and colours are the derivation's
+    // output too (`grantedSupertypes`, `colorSet`, …).
+    if (seededLayers2to5) syncLayers2to5(state);
 }
 
 /**
@@ -5367,7 +5633,14 @@ function reportCharacteristicDrift(
     if (card.power !== baseline.power) drifted.push("power");
     if (card.toughness !== baseline.toughness) drifted.push("toughness");
     if (!sameStringSet(card.types, baseline.types)) drifted.push("types");
-    if (!sameStringSet(card.subtypes, baseline.subtypes)) {
+    // CR 205.1a / 305.7 (issue #12830) — a lowered subtype SET is re-written
+    // on the rebuild, and the layer-4 derivation composes it against the
+    // running line (the land-type narrowing, a creature-family set), so the
+    // subtypes are what that derivation shows, not a baseline to compare.
+    if (
+        !overlays?.subtypeSets &&
+        !sameStringSet(card.subtypes, baseline.subtypes)
+    ) {
         drifted.push("subtypes");
     }
     if (drifted.length > 0) {
@@ -5589,23 +5862,39 @@ function sourceStillOnBattlefield(state: GameState, sourceId: string): boolean {
     );
 }
 
-/** CR 613.1d / 613.1e (issue #12471) — the layer 4-5 DERIVED OUTPUT keys
- *  (`grantedSupertypes`, `removedSupertypes`, `grantedColors`, `colorSet`)
- *  THIS CARD may treat as rebuild behaviour: `syncLayers2to5` overwrites them
- *  at every sync, so they come back exactly when what they are derived FROM
- *  does. Each is skipped only when every row names, as its source, a
- *  permanent still on the battlefield whose definition declares a layer 2-5
- *  static ability (Super-Soldier Serum's "equipped creature is legendary") —
- *  the board source `beginApplyingStaticEffects` re-derives on the rebuild.
- *  A row attributed to anything else (a resolved effect's ledger, a registry
- *  entry, a colour override — `INDEFINITE_SOURCE_ID` /
- *  `COLOR_OVERRIDE_SOURCE_ID`) keeps its line: its producer is a field of its
- *  own, and this output is what refuses the position while that producer is
- *  not lowered. */
-function derivedLayerOutputRebuildKeys(
+/** CR 613.1d / 613.1e (issue #12830) — refuse BY NAME each
+ *  layer 4-5 DERIVED OUTPUT key (`grantedSupertypes`, `removedSupertypes`,
+ *  `grantedColors`, `colorSet`) whose rows the rebuild cannot re-derive.
+ *  `syncLayers2to5` overwrites them at every sync, so they come back exactly
+ *  when what each row is derived FROM does — its producer, named by the row's
+ *  `sourceId`:
+ *
+ *  - a permanent still on the battlefield whose definition declares a layer
+ *    2-5 static ability (Super-Soldier Serum's "equipped creature is
+ *    legendary"), which `beginApplyingStaticEffects` re-derives;
+ *  - the `"indefinite"` sentinel: a resolved effect's ledger
+ *    (`supertypeHolds`, lowered into `overlays.supertypeChanges`) or a stored
+ *    registry entry with a duration (a lingering static's snapshot,
+ *    `gre/lingeringStatics.ts`) — rebuilt when the card has such a producer
+ *    and EVERY stored entry of that kind naming the card lowers into
+ *    `spec.continuousEffects` (`lowerContinuousEffects`); one that does not
+ *    keeps the row's refusal, since the row cannot say which producer it
+ *    came from;
+ *  - `COLOR_OVERRIDE_SOURCE_ID`: the colour ledger, when `lowerColorLedger`
+ *    found it restored.
+ *
+ *  The keys are `lowered` (`loweringDispositions.ts`): this is the shape of
+ *  them the spec cannot carry, refused on its own line. */
+function reportDerivedLayerOutput(
     state: GameState,
-    card: CardInstanceState
-): ReadonlySet<string> | undefined {
+    card: CardInstanceState,
+    me: PlayerState,
+    opp: PlayerState,
+    colorLedgerRebuilt: boolean,
+    label: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): void {
     const boardSource = (sourceId: string): boolean => {
         for (let i = 0; i < state.players.length; i++) {
             const found = state.players[i].battlefield.find(
@@ -5619,36 +5908,63 @@ function derivedLayerOutputRebuildKeys(
         }
         return false;
     };
-    // Issue #12715 — CR 205.4a: a supertype row under the `"indefinite"`
-    // sentinel is the card's own lowered ledger (`supertypeHolds`), which the
-    // rebuild re-writes, PROVIDED no stored registry entry could have produced
-    // it instead: that entry's own lowering is a separate question, and an
-    // ambiguous attribution keeps refusing.
-    const ledgerSource =
-        (card.supertypeHolds ?? []).length > 0 &&
-        !(state.continuousEffects ?? []).some(
+    const stored = (kind: "supertype-change" | "color-change") =>
+        (state.continuousEffects ?? []).filter(
             (entry) =>
-                entry.payload.kind === "supertype-change" &&
+                entry.payload.kind === kind &&
                 entry.affected.kind === "instances" &&
-                entry.affected.instanceIds.includes(card.id)
+                entry.affected.instanceIds.includes(card.id) &&
+                entry.expiry.kind !== "source"
         );
+    const indefiniteRebuilt = (
+        entries: readonly ContinuousEffect[],
+        ownLedger: boolean
+    ): boolean =>
+        (ownLedger || entries.length > 0) &&
+        entries.every((entry) => registryEntryLowers(entry, me, opp));
+    const supertypeIndefinite = indefiniteRebuilt(
+        stored("supertype-change"),
+        (card.supertypeHolds ?? []).length > 0
+    );
+    const colorIndefinite = indefiniteRebuilt(stored("color-change"), false);
     const supertypeSource = (sourceId: string): boolean =>
         boardSource(sourceId) ||
-        (ledgerSource && sourceId === INDEFINITE_SOURCE_ID);
-    const allowed = new Set<string>();
+        (supertypeIndefinite && sourceId === INDEFINITE_SOURCE_ID);
+    const colorSource = (sourceId: string): boolean =>
+        boardSource(sourceId) ||
+        (colorIndefinite && sourceId === INDEFINITE_SOURCE_ID) ||
+        (colorLedgerRebuilt && sourceId === COLOR_OVERRIDE_SOURCE_ID);
     const rowLists = [
         ["grantedSupertypes", card.grantedSupertypes, supertypeSource],
         ["removedSupertypes", card.removedSupertypes, supertypeSource],
-        ["grantedColors", card.grantedColors, boardSource],
-        ["colorSet", card.colorSet ? [card.colorSet] : undefined, boardSource],
+        ["grantedColors", card.grantedColors, colorSource],
+        ["colorSet", card.colorSet ? [card.colorSet] : undefined, colorSource],
     ] as const;
     for (let i = 0; i < rowLists.length; i++) {
         const [key, rows, rebuilt] = rowLists[i];
-        if (rows && rows.every((row) => rebuilt(row.sourceId))) {
-            allowed.add(key);
+        if (rows && !rows.every((row) => rebuilt(row.sourceId))) {
+            dropped.push(
+                `${label}: ${key} derived from a producer the rebuild does not restore (an unlowered ledger or registry entry, or a source with no layer 2-5 static); not lowered`
+            );
+            notCaptured.push({ where: label, field: key });
         }
     }
-    return allowed.size > 0 ? allowed : undefined;
+}
+
+/** CR 611.2a / 613 (issue #12830) — true when `lowerContinuousEffects` lowers
+ *  this stored entry: the same four gates, its expiry, its affected set, its
+ *  payload and the names that reach it. */
+function registryEntryLowers(
+    entry: ContinuousEffect,
+    me: PlayerState,
+    opp: PlayerState
+): boolean {
+    return (
+        loweredExpiry(entry.expiry) !== undefined &&
+        entry.affected.kind === "instances" &&
+        lowerablePayload(entry.payload) !== undefined &&
+        typeof affectedNames(entry.affected.instanceIds, me, opp) !== "string"
+    );
 }
 
 /** `removedKeywords`/`abilitiesSuppressedBy` are source-keyed (`sourceId`),
@@ -5738,6 +6054,15 @@ function lowerCard(
 ): ScenarioCard {
     const { name, copyOf, copyExcept, transformed } = entryIdentity(card);
     const label = `${name} (${owner}${zone === "battlefield" ? "" : `, ${zone}`})`;
+    // The seat a lowered duration's player is named against (a rebuild
+    // reassigns every player id).
+    const mySeatId =
+        owner === "me"
+            ? player.id
+            : state.players.find((p) => p.id !== player.id)!.id;
+    /** Issue #12830 — whether the colour ledger comes back, which decides
+     *  whether a `colorSet` row it derived can. */
+    let colorLedgerRebuilt = false;
 
     const entry: ScenarioCard = { name, owner };
     if (card.isToken) entry.token = true;
@@ -5839,7 +6164,14 @@ function lowerCard(
     // on the permanent: battlefield only, every one ends as it leaves
     // (CR 400.7).
     if (zone === "battlefield") {
-        const overlays = lowerOverlays(state, card, label, dropped);
+        const overlays = lowerOverlays(
+            state,
+            card,
+            label,
+            mySeatId,
+            dropped,
+            notCaptured
+        );
         if (overlays) entry.overlays = overlays;
     } else if (card.animation) {
         // CR 400.7 / 611.1 (issue #12715) — every departure reverts the
@@ -5993,6 +6325,17 @@ function lowerCard(
             entry.animated = animated;
             reportAnimationOrderLoss(state, card, label, dropped);
         }
+        // Issue #12830 — CR 105.3 / 613.1e: the colour ledger, once the
+        // animation and the copy that may restate it are known.
+        colorLedgerRebuilt = lowerColorLedger(
+            card,
+            entry,
+            animated,
+            label,
+            mySeatId,
+            dropped,
+            notCaptured
+        );
         reportCharacteristicDrift(
             card,
             label,
@@ -6034,6 +6377,18 @@ function lowerCard(
         }
     }
 
+    // CR 613.1d / 613.1e (issue #12830) — every zone: a colour grant can
+    // reach a card in any zone (`affectsEveryZone`).
+    reportDerivedLayerOutput(
+        state,
+        card,
+        state.players.find((p) => p.id === mySeatId)!,
+        state.players.find((p) => p.id !== mySeatId)!,
+        colorLedgerRebuilt,
+        label,
+        dropped,
+        notCaptured
+    );
     reportCardResidue(
         state,
         card,
@@ -6042,13 +6397,8 @@ function lowerCard(
         notCaptured,
         unionKeys(
             unionKeys(
-                unionKeys(
-                    animationRebuildKeys(card, entry.animated),
-                    modalBackFaceRebuildKeys(card, zone)
-                ),
-                zone === "battlefield"
-                    ? derivedLayerOutputRebuildKeys(state, card)
-                    : undefined
+                animationRebuildKeys(card, entry.animated),
+                modalBackFaceRebuildKeys(card, zone)
             ),
             unionKeys(
                 // CR 712.8e — the two markers `stampBackFaceForEntry`
@@ -8395,10 +8745,11 @@ export const RESTRICTED_MANA_KEY_DISPOSITION = {
  *  payload indexes its source card's own `staticEffects[]`, which is
  *  meaningless once the source has left; `activated-grant` / `triggered-grant`
  *  name an ability on a definition whose grant template the rebuild never
- *  installed; and the layer 2-5 payloads (`control-change`, `text-change`, the
- *  type / subtype / supertype / colour changes) are shapes no push site in the
- *  engine writes with a `duration` or `indefinite` expiry today — lowering
- *  them would be a vocabulary with no producer and no test. */
+ *  installed; and the other layer 2-5 payloads (`control-change`,
+ *  `text-change`, the type / subtype changes) are reported until a slice
+ *  lowers them with a producer and a test. The supertype and colour changes
+ *  are lowered: a lingering static's snapshot writes them with a `duration`
+ *  expiry. */
 export const CONTINUOUS_EFFECT_PAYLOAD_DISPOSITION = {
     // CR 613.4b-d — layer 7's three P/T shapes. Scalars, and the decisive
     // ones: a resolved "+3/+3 until end of turn" is the combat maths a
@@ -8420,8 +8771,12 @@ export const CONTINUOUS_EFFECT_PAYLOAD_DISPOSITION = {
     "text-change": "reported",
     "type-change": "reported",
     "subtype-change": "reported",
-    "supertype-change": "reported",
-    "color-change": "reported",
+    // CR 205.4a / 105.3 (issue #12830) — layers 4 and 5's supertype and colour
+    // changes: plain data, written with a `duration` expiry by a lingering
+    // static's snapshot (`gre/lingeringStatics.ts`, CR 611.3b + a stated
+    // duration).
+    "supertype-change": "lowered",
+    "color-change": "lowered",
 } as const satisfies Record<
     ContinuousEffectPayload["kind"],
     "lowered" | "reported"

@@ -4060,7 +4060,7 @@ describe("scenario spec — an animated permanent (issue #3459)", () => {
     // two fields on a permanent the spec lowers no animation for are residue,
     // because `applyColorOverrideToPermanent` is the `setColor` Op's primitive
     // too and the rebuild regenerates nothing for it.
-    it("still reports a setColor-sourced override on a non-animated permanent (CR 105.3)", () => {
+    it("lowers a setColor-sourced override on a non-animated permanent as its own colour set, not the animation's (CR 105.3, issue #12830)", () => {
         const live = buildStateFromScenario(makeState(), {
             cards: [
                 { name: grizzlyBears().name, owner: "me", zone: "battlefield" },
@@ -4069,8 +4069,13 @@ describe("scenario spec — an animated permanent (issue #3459)", () => {
         const bear = live.players[0].battlefield[0];
         applyColorOverrideToPermanent(bear, ["U"], undefined, 1);
 
-        const { dropped } = roundTrip(live);
-        expect(dropped.some((d) => /colorOverride/.test(d))).toBe(true);
+        const { spec, dropped, rebuilt } = roundTrip(live);
+        expect(dropped.some((d) => /colorOverride/.test(d))).toBe(false);
+        expect(spec.cards[0].animated).toBeUndefined();
+        expect(spec.cards[0].overlays).toEqual({
+            colorSets: [{ colors: ["U"] }],
+        });
+        expect(rebuilt.players[0].battlefield[0].colorOverride).toEqual(["U"]);
     });
 
     // ACCEPTANCE CRITERION — the declared CR 613.7 loss (decision 4 on the
