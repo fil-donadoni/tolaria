@@ -1096,11 +1096,12 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     // CR 400.3 / 601.2 — the rebuild writes the CASTER into both, because the
     // spec has one `controller` field. Safe only while the two cannot disagree
     // in this engine: `removeFromZone` stamps `controllerId` with the caster,
-    // and the one path that casts another player's card (Word of Command,
-    // `gre/state.ts`) sets `actingPlayerId`, which is NOT lowered and is
-    // therefore refused. A future cross-owner cast that does not set it would
-    // rebuild the spell into the wrong owner's graveyard with nothing
-    // reporting it — give the spec an `owner` field then, do not widen here.
+    // and the one path where another player decides for a cast (Word of
+    // Command, `gre/state.ts`) still has the card's owner cast it, recording
+    // the deciding player in `actingPlayerId` (lowered as `actingPlayer`). A
+    // future cross-owner cast would rebuild the spell into the wrong owner's
+    // graveyard with nothing reporting it — give the spec an `owner` field
+    // then, do not widen here.
     ownerId: ON_EVERY_OBJECT,
     zone: ON_EVERY_OBJECT,
     isTapped: ON_EVERY_OBJECT,
@@ -1162,6 +1163,22 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     grantedFlashback: ON_SPELL,
     // CR 702.143c — the spell was a foretold card before it was cast.
     foretold: ON_SPELL,
+    // CR 702.27a / 702.88a / 106.6 / 702.62a / 601.2h / 702.47c / 601.2d —
+    // the cast riders the commit stamps and the resolution reads: buyback,
+    // rebound, the two mana riders, suspend's haste, the restricted X still
+    // owed, the spliced text, the announced division.
+    buybackPaid: ON_SPELL,
+    reboundFromHand: ON_SPELL,
+    dynamicCantBeCountered: ON_SPELL,
+    dynamicHasteFromMana: ON_SPELL,
+    hasteWhileControlledBy: ON_SPELL,
+    restrictedXManaOwed: ON_SPELL,
+    splicedCardIds: ON_SPELL,
+    targetAmounts: ON_SPELL,
+    // CR 608.2 / ADR 0037 — the player who answers the resolution's choices
+    // when it is not the caster (Word of Command): the caster still owns and
+    // controls the spell.
+    actingPlayerId: ON_SPELL,
     // CR 607.2q / 118.8 — the cost-payment record.
     castExiledCardIds: ON_SPELL,
     additionalSacrificeSnapshot: loweredOn({
@@ -1209,16 +1226,7 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     // CR 603.3b — one entry carries one event, so a batch refuses.
     triggerEventBatch: STACK_OBJECT_FACTS,
     monarchCrowningsAtTrigger: STACK_OBJECT_FACTS,
-    targetAmounts: STACK_OBJECT_FACTS,
     illegalTargetSlots: STACK_OBJECT_FACTS,
-    splicedCardIds: STACK_OBJECT_FACTS,
-    buybackPaid: STACK_OBJECT_FACTS,
-    restrictedXManaOwed: STACK_OBJECT_FACTS,
-    dynamicCantBeCountered: STACK_OBJECT_FACTS,
-    dynamicHasteFromMana: STACK_OBJECT_FACTS,
-    hasteWhileControlledBy: STACK_OBJECT_FACTS,
-    reboundFromHand: STACK_OBJECT_FACTS,
-    actingPlayerId: STACK_OBJECT_FACTS,
     massRiderTargets: STACK_OBJECT_FACTS,
     exileOnResolveCounters: STACK_OBJECT_FACTS,
     shuffleIntoLibraryOnResolve: STACK_OBJECT_FACTS,

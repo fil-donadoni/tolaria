@@ -737,6 +737,16 @@ const SPELLS_ON_STACK: ScenarioSpec = {
             castSpellInGraveyard: true,
             grantedFlashback: { R: 1 },
             foretold: true,
+            buybackPaid: true,
+            reboundFromHand: true,
+            dynamicCantBeCountered: true,
+            dynamicHasteFromMana: true,
+            hasteWhileControlledBy: "opp",
+            actingPlayer: "me",
+            restrictedXManaOwed: 2,
+            // Through the Breach (CHK), spliced onto the spell.
+            splicedCardIds: ["6da09e6a-2965-4855-bd41-41b41ba188fb"],
+            targetAmounts: [3],
         },
         { kind: "spell", name: "Serra Angel", controller: "opp" },
         {
