@@ -6,11 +6,8 @@
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { equipAbility } from "../../abilities/equipment";
 
-// Cori-Steel Cutter (TDM #103, issue #1202, parent PRD #620 — split out of
-// #699). Confirmed against Scryfall (the issue's paraphrase was inaccurate on
-// three points, corrected here): mana cost {1}{R} (mono-red, not colourless),
-// the token is a 1/1 WHITE Monk (not red), and the attach clause is "You MAY
-// attach" (CR 608.2b optional action), not a mandatory "then attach". Full
+// Cori-Steel Cutter (TDM #103). Mana cost {1}{R}, a 1/1 WHITE Monk token, and
+// an attach clause that is "You MAY attach" (CR 608.2d optional action). Full
 // oracle text: "Equipped creature gets +1/+1 and has trample and haste.
 // Flurry — Whenever you cast your second spell each turn, create a 1/1 white
 // Monk creature token with prowess. You may attach this Equipment to it.
@@ -25,12 +22,12 @@ import { equipAbility } from "../../abilities/equipment";
 // MECHANICS_REGISTRY row and is never declared in `staticAbilities[]`; the
 // underlying trigger condition — "whenever you cast your second spell each
 // turn" — is exactly the `spell-cast` head's `nthSpellThisTurn: 2` + `scope: "you"`
-// (abilities/triggers/spellCastTrigger.ts, issue #1343/#1041), the SAME
+// (abilities/triggers/spellCastTrigger.ts), the SAME
 // per-player spell-count plumbing Ledger Shredder (snc/blue.cards.ts) already
 // exercises for connive's "a player casts their second spell" (that one uses
 // `scope: "any"`; Cori-Steel Cutter's own controller only, hence "you").
 //
-// The token engine (Prowess, #699) rides `getDefinition`'s
+// The token engine (Prowess) rides `getDefinition`'s
 // `expandKeywordTriggers` seam unmodified: a token's synthesized def is
 // registered via `registerTokenDefinition` and read back through the same
 // `getDefinition`/`tryGetDefinition` call every printed card uses, so
@@ -40,24 +37,13 @@ import { equipAbility } from "../../abilities/equipment";
 // memoizes per-object-identity, keyed off the token's own synthesized def).
 //
 // "Create a token, then [optionally] attach THIS equipment to the
-// JUST-CREATED token" is the one genuinely new composition this card needs.
-// AUDITED (per the task brief) whether the DSL could express it before
-// reaching for `resolve()`: `createToken` had no way to hand the created
-// token's id to a later Op, but `destroy` / `exile` / `moveZone`'s `to:
-// "battlefield"` shape already carry a near-identical `bind?: string` field
-// that snapshots an object for a later Op to `{ ref }` — the SAME
-// snapshot-family binding `attach`'s `target: EffectObjectSelector` already
-// accepts (Reconfigure, neo/white.cards.ts). Generalizing `createToken` with the
-// identical `bind` field (issue #1202, `cards/types.ts` +
-// `gre/effects/interpreter.ts` + `gre/effects/validate.ts`) is a "generalize,
-// don't add" primitive-reuse move, not a new Op — it required no new grammar,
-// no new validator family, and no new binding kind (the schema row tags its
-// `bind` with the existing "snapshot" family). The "you MAY attach"
-// half reuses the pre-existing cost-free `mayPay` Op (issue #680 — "a bare
-// optional action with no payment", the exact shape `drk/white.cards.ts`'s Fasting
-// already exercises for "you may skip your draw step"). No STOP-AND-ISSUE
-// needed: the full oracle text is expressible with zero new Ops, only a
-// field generalization on an existing one.
+// JUST-CREATED token" rides `createToken`'s `bind` field: like the `bind` of
+// `destroy` / `exile` / `moveZone`'s `to: "battlefield"` shape, it snapshots
+// an object for a later Op to `{ ref }` — the snapshot-family binding
+// `attach`'s `target: EffectObjectSelector` accepts (Reconfigure,
+// neo/white.cards.ts). The "you MAY attach" half is the cost-free `mayPay` Op
+// ("a bare optional action with no payment", the shape
+// `drk/white.cards.ts`'s Fasting uses for "you may skip your draw step").
 //
 // Static effects (CR 611, layer 7c + 6): +1/+1 is a flat `pt-buff`; trample
 // and haste are two `keyword-grant`s. All three gate on `AURA_AFFECTS_HOST`

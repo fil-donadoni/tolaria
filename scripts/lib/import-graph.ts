@@ -1,6 +1,5 @@
 /**
- * The static import graph of the client app, and the closure of one module
- * (issue #3627, PRD #3625 slice B).
+ * The static import graph of the client app, and the closure of one module.
  *
  * `check:ui` scopes its walk to the surfaces a diff can reach, and "can reach"
  * is answered here: a surface's rendered layout is a function of its route

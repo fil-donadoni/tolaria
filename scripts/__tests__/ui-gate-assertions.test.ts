@@ -263,14 +263,13 @@ describe("check:ui surface table — Named Assertions", () => {
     });
 
     /**
-     * Issue #4418's half, reduced by issue #5075: `/settings`, the one screen
-     * left of the group the `/admin` pages used to share — they are staff-only
-     * tooling now and out of the lane's scope. It is held to the entry points
-     * its runbook names (`docs/guides/ui-runbooks.md` § /settings), promised
-     * by its RADIOGROUPS rather than options, because an option's accessible
-     * name is its label AND its description line. The sections are the shared
-     * `RadioGroup` (`role="radiogroup"`) since issue #11629: a `group`
-     * locator matched nothing there (issue #12667).
+     * `/settings` is held to the entry points its runbook names
+     * (`docs/guides/ui-runbooks.md` § /settings); the `/admin` pages are
+     * staff-only tooling, out of the lane's scope. It is promised by its
+     * RADIOGROUPS rather than options, because an option's accessible name is
+     * its label AND its description line. The sections are the shared
+     * `RadioGroup` (`role="radiogroup"`): a `group` locator matches nothing
+     * there (issue #12667).
      */
     it("/settings promises its entry points", () => {
         expectPromised({

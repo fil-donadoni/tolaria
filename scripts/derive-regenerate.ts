@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * `bun run derive:regenerate` — rebuild the derived whole-file state for the
- * tree it runs in (ADR 0157 § Option 1b, issue #6246).
+ * tree it runs in (ADR 0157 § Option 1b).
  *
  * The queue's lane runs this in the draft's working tree before `check:lane`,
  * so the draft (base + PR + fresh derived state) is the one integration test

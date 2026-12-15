@@ -1,22 +1,21 @@
 // jud — white cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
 
-// Solitary Confinement (issue #1130, parent PRD #1058) — {2}{W} Enchantment.
-// Four clauses, each composed from an already-shipped primitive — no new
-// SpellContext primitive, no new StaticEffect kind, no new Op:
+// Solitary Confinement — {2}{W} Enchantment. Four clauses, each composed from
+// a shared primitive:
 //   1. "At the beginning of your upkeep, sacrifice this enchantment unless
 //      you discard a card." — CR 603.2b beginning-of-upkeep trigger + CR
 //      118.12a "unless" + CR 701.9 discard: a `phase` head on
 //      your upkeep whose `resolve` body is the `upkeepDiscardOrElseTrigger`
-//      factory's own (issue #1129), kept as ADR 0182 §4's declared escape.
+//      factory's own, kept as ADR 0182 §4's declared escape.
 //      An empty hand cannot discard, so it goes straight to the sacrifice
 //      (CR 701.21).
 //   2. "Skip your draw step." — CR 504 / 614 draw-step skip via
 //      `drawStepReplacement: true` (Necropotence / Island Sanctuary
 //      precedent, ice/black.cards.ts). The skip is unconditional (no "may"), so
 //      the flag alone suffices.
-//   3. "You have shroud." — CR 702.18 shroud applied to a PLAYER via CR
-//      115.4, the player-scoped `player-guard` StaticEffect (issue #1128).
+//   3. "You have shroud." — CR 702.18a shroud applied to a PLAYER, the
+//      player-scoped `player-guard` StaticEffect.
 //      `cantBeTargeted: true`; `appliesTo` defaults to `"controller"` — the
 //      card's own controller, read by `playerHasShroud`
 //      (`convex/gre/permanentGuard.ts`).

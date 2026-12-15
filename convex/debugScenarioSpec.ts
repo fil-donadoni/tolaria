@@ -424,7 +424,7 @@ const scenarioColorValidator = v.union(
 );
 
 /**
- * Issue #12471 — the continuous-effect overlays a resolved effect left on a
+ * The continuous-effect overlays a resolved effect left on a
  * permanent, which the layer system reads to compute what the permanent IS
  * and which nothing on the rebuilt board could re-derive
  * (`ScenarioCard.overlays`). Battlefield only: every one of them ends when
@@ -444,9 +444,9 @@ const scenarioColorValidator = v.union(
  *  - `regenerationShields` — CR 701.19a: regeneration shields standing on
  *    it this turn; `cantBeRegeneratedThisTurn` — CR 701.19c;
  *    `damageLockThisTurn` — CR 615.12 / 614.9: damage dealt to it can't be
- *    prevented or dealt instead to another object this turn (issue #12476).
+ *    prevented or dealt instead to another object this turn.
  *
- * Issue #12715 — three more LEDGERS, each lowered as its rows in CR 613.7
+ * Three more are LEDGERS, each lowered as its rows in CR 613.7
  * timestamp order and re-minted, in that order, above the board's sources,
  * exactly as `subtypeAdds` is:
  *
