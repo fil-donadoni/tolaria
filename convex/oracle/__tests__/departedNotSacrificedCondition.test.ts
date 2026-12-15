@@ -101,12 +101,16 @@ describe("golden fixture (CR 603.4, CR 701.21a)", () => {
 
 describe("refusals — 'it' needs a permanent the head put into a graveyard", () => {
     it.each([
-        `When this artifact enters, ${CONDITION_SPAN}, draw a card.`,
+        "When this artifact enters",
         // CR 603.6c — any exit: a permanent that went elsewhere is another form.
-        `Whenever an artifact you control leaves the battlefield, ${CONDITION_SPAN}, draw a card.`,
-        `At the beginning of your upkeep, ${CONDITION_SPAN}, draw a card.`,
-    ])("%s", (oracleText) => {
-        expect(compileCard({ ...URZAS_MITER, oracleText }).state).toBe(
+        "Whenever an artifact you control leaves the battlefield",
+        "At the beginning of your upkeep",
+    ])("%s", (head) => {
+        const state = (oracleText: string) =>
+            compileCard({ ...URZAS_MITER, oracleText }).state;
+        // The line compiles without the clause, so the clause is what refuses it.
+        expect(state(`${head}, draw a card.`)).toBe("ready");
+        expect(state(`${head}, ${CONDITION_SPAN}, draw a card.`)).toBe(
             "unparsed"
         );
     });
