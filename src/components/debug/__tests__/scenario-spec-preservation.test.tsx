@@ -184,6 +184,19 @@ const STORED: Required<ScenarioSpec> = {
             duration: { phase: "end-of-turn" },
         },
     ],
+    // CR 114.2 / 725.1 / 702.131c — an emblem, the monarch with its
+    // crown-change count and a Palace Jailer watch, and the city's blessing,
+    // all `preserved`.
+    emblems: [{ owner: "me", emblem: "sorin-lord-of-innistrad-emblem" }],
+    monarch: "me",
+    monarchCrownings: 1,
+    monarchReturnWatch: [
+        {
+            source: { zone: "battlefield", name: "Psychatog", seat: "me" },
+            controller: "me",
+        },
+    ],
+    cityBlessing: { opp: true },
     // CR 610.3 (issue #12466) — an exile-and-return record, `preserved`: its
     // objects cross-reference the card list.
     exileHeld: [

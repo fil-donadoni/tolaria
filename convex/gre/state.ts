@@ -6142,6 +6142,47 @@ export function pushContinuousEffect(
     return created;
 }
 
+/** CR 114.2 — put an emblem with `emblemId`'s abilities into `ownerId`'s
+ *  command zone; the emblem is both owned and controlled by that player. The
+ *  closure-bearing definition is resolved from the registry (throws on an
+ *  unknown key); game state keeps only the pure-data instance (key + owner +
+ *  display fields), so it serializes. Returns the new `emblem-N` id. The one
+ *  write path: `SpellContext.createEmblem` and the scenario rebuild
+ *  (`buildStateFromScenario`) both mint through it. */
+export function putEmblemIntoCommandZone(
+    state: GameState,
+    emblemId: string,
+    ownerId: string
+): string {
+    const def = getEmblemDefinition(emblemId);
+    state.nextEmblemSeq = (state.nextEmblemSeq ?? 0) + 1;
+    const id = `emblem-${state.nextEmblemSeq}`;
+    const emblem: EmblemInstance = {
+        id,
+        ownerId,
+        emblemId,
+        name: def.name,
+        text: def.text,
+        // Denormalize the art print id so the wire is self-describing
+        // (spread through the projection like name/text); omit the key
+        // entirely when the def declares none to keep the object JSON-
+        // minimal (client falls back to a text placeholder).
+        ...(def.imagePrintId ? { imagePrintId: def.imagePrintId } : {}),
+        // CR 613.7d — an object receives a timestamp at the time it
+        // enters a zone, and CR 613.7a gives every continuous effect its
+        // static abilities generate that same stamp. Minted here (PRD
+        // #2064 S6b-part-2) because the layer walks used to stand the
+        // emblem's creation ORDER in for one, at a floor below every
+        // minted stamp: an emblem could not outrank a permanent that
+        // entered before it, whatever the CR says.
+        staticSeq: allocStaticTimestamp(state),
+    };
+    // CR 114.4 — emblems can't be removed and persist the rest of the
+    // game, so the list only ever grows.
+    state.emblems = (state.emblems ?? []).concat([emblem]);
+    return id;
+}
+
 /** CR 613.7 (issue #1715) — mints the next layer timestamp. Monotonic over
  *  the live battlefield: strictly greater than every `staticSeq` currently
  *  stamped, so a source applying now sorts AFTER every source already
@@ -19843,36 +19884,7 @@ export function buildSpellContext(
         },
         createEmblem(emblemId, ownerId): string {
             // CR 114 — put a new emblem into the command zone (issue #1221).
-            // The closure-bearing definition is resolved from the registry
-            // (throws on an unknown key); game state keeps only the pure-data
-            // instance (key + owner + display fields), so it serializes.
-            const def = getEmblemDefinition(emblemId);
-            state.nextEmblemSeq = (state.nextEmblemSeq ?? 0) + 1;
-            const id = `emblem-${state.nextEmblemSeq}`;
-            const emblem: EmblemInstance = {
-                id,
-                ownerId,
-                emblemId,
-                name: def.name,
-                text: def.text,
-                // Denormalize the art print id so the wire is self-describing
-                // (spread through the projection like name/text); omit the key
-                // entirely when the def declares none to keep the object JSON-
-                // minimal (client falls back to a text placeholder).
-                ...(def.imagePrintId ? { imagePrintId: def.imagePrintId } : {}),
-                // CR 613.7d — an object receives a timestamp at the time it
-                // enters a zone, and CR 613.7a gives every continuous effect its
-                // static abilities generate that same stamp. Minted here (PRD
-                // #2064 S6b-part-2) because the layer walks used to stand the
-                // emblem's creation ORDER in for one, at a floor below every
-                // minted stamp: an emblem could not outrank a permanent that
-                // entered before it, whatever the CR says.
-                staticSeq: allocStaticTimestamp(state),
-            };
-            // CR 114.4 — emblems can't be removed and persist the rest of the
-            // game, so the list only ever grows.
-            state.emblems = (state.emblems ?? []).concat([emblem]);
-            return id;
+            return putEmblemIntoCommandZone(state, emblemId, ownerId);
         },
         createTokenCopyOf(
             sourceCreatureId,
