@@ -74,6 +74,8 @@ export interface SubjectFilterIR {
     readonly colors?: readonly Color[];
     readonly powerAtLeast?: number;
     readonly powerAtMost?: number;
+    readonly toughnessAtLeast?: number;
+    readonly toughnessAtMost?: number;
     readonly manaValueAtLeast?: number;
     readonly manaValueAtMost?: number;
     /** CR 702.1d — an object "with [keyword ability]": one keyword, by
@@ -96,8 +98,10 @@ const CARD_TYPE_NOUNS: ReadonlyMap<string, SubjectCardType> = new Map([
     ["planeswalker", "Planeswalker"],
 ]);
 
-/** CR 208.1 / CR 202.3 — a bound on power or mana value, last in the phrase. */
-const BOUND = /^(.+) with (power|mana value) (\d+) or (greater|less)$/;
+/** CR 208.1 / CR 202.3 — a bound on power, toughness or mana value, last in
+ *  the phrase. */
+const BOUND =
+    /^(.+) with (power|toughness|mana value) (\d+) or (greater|less)$/;
 
 /** CR 702.1d — "with <keyword>", last in the phrase. */
 const WITH_KEYWORD = /^(.+) with ([a-z ]+)$/;
@@ -283,14 +287,13 @@ function readNarrowedSubject(
         rest = boundMatch[1]!;
         const n = Number(boundMatch[3]);
         const floor = boundMatch[4] === "greater";
-        bound =
-            boundMatch[2] === "power"
-                ? floor
-                    ? { powerAtLeast: n }
-                    : { powerAtMost: n }
-                : floor
-                  ? { manaValueAtLeast: n }
-                  : { manaValueAtMost: n };
+        bound = {
+            power: floor ? { powerAtLeast: n } : { powerAtMost: n },
+            toughness: floor ? { toughnessAtLeast: n } : { toughnessAtMost: n },
+            "mana value": floor
+                ? { manaValueAtLeast: n }
+                : { manaValueAtMost: n },
+        }[boundMatch[2] as "power" | "toughness" | "mana value"];
     }
 
     let controller: "you" | "opponent" | undefined;
@@ -321,9 +324,13 @@ function readNarrowedSubject(
     const noun = nounOf(rest);
     if (noun === null) return null;
     if (nontoken && noun.isToken === true) return null;
-    // A bound on power is a creature's (CR 208.1): the noun must name one.
+    // A bound on power or toughness is a creature's (CR 208.1): the noun
+    // must name one.
     if (
-        (bound.powerAtLeast !== undefined || bound.powerAtMost !== undefined) &&
+        (bound.powerAtLeast !== undefined ||
+            bound.powerAtMost !== undefined ||
+            bound.toughnessAtLeast !== undefined ||
+            bound.toughnessAtMost !== undefined) &&
         !namesCreature(noun)
     )
         return null;
@@ -411,4 +418,84 @@ export function readSelfOrAnotherSubject(
         (k) => k === "types" || k === "subtypes" || k === "requireAbility"
     );
     return readable ? { scope, filter: other.filter } : null;
+}
+
+/**
+ * CR 509.3b / 509.3d — the OBJECT of a per-pair block head: the creature on
+ * the other side of the block ("becomes blocked by A WALL", "blocks or
+ * becomes blocked by ONE OR MORE BLUE AND/OR BLACK CREATURES").
+ */
+export interface BlockObjectIR {
+    /** The object's narrowing; empty is "a creature" / "one or more
+     *  creatures". The creature type is the event's own and is left off. */
+    readonly filter: SubjectFilterIR;
+    /** CR 603.2c — "one or more": one firing for the declaration. */
+    readonly oneOrMore: boolean;
+}
+
+/** CR 509.3f — what the pair event snapshots of the other creature: its
+ *  type line, its colours and its toughness. A narrowing on anything else
+ *  (power, a keyword, token status) would fail closed against the event. */
+const BLOCK_OBJECT_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
+    "types",
+    "subtypes",
+    "colors",
+    "toughnessAtLeast",
+    "toughnessAtMost",
+]);
+
+/** CR 105.2 — a colour word, or two joined by "or" / "and/or" ("a green or
+ *  white creature", "one or more blue and/or black creatures": either). */
+const COLOUR_LIST = /^(\w+)(?: (?:or|and\/or) (\w+))? (.+)$/;
+
+/** The leading colour list of a noun phrase, and the rest. */
+function readColourList(
+    phrase: string
+): { readonly colors: readonly Color[]; readonly rest: string } | null {
+    const m = COLOUR_LIST.exec(phrase);
+    if (m === null) return null;
+    const first = COLOR_WORDS.get(m[1]!);
+    if (first === undefined) return null;
+    if (m[2] === undefined) return { colors: [first], rest: m[3]! };
+    const second = COLOR_WORDS.get(m[2]);
+    return second === undefined || second === first
+        ? null
+        : { colors: [first, second], rest: m[3]! };
+}
+
+/**
+ * The object phrase of a block head read whole, or `null`: "a/an <noun>"
+ * or "one or more <plural noun>", with an optional colour list and the
+ * shared subject's type, subtype and toughness narrowings — never a
+ * controller, "another" / "other", or a field the pair event lacks.
+ */
+export function readBlockObject(phrase: string): BlockObjectIR | null {
+    const plural = phrase.startsWith("one or more ");
+    const article = /^(?:one or more|an?) (.+)$/.exec(phrase);
+    if (article === null) return null;
+    const colours = readColourList(article[1]!);
+    const body = colours?.rest ?? article[1]!;
+    const subject = plural
+        ? readOneOrMoreSubject(`one or more ${body}`)
+        : readTriggerSubject(`a ${body}`);
+    if (subject === null || subject.scope !== "any") return null;
+    const { filter } = subject;
+    if (colours !== null && filter.colors !== undefined) return null;
+    if (
+        !(Object.keys(filter) as SubjectFilterKey[]).every((k) =>
+            BLOCK_OBJECT_FIELDS.has(k)
+        )
+    )
+        return null;
+    if (!namesCreature(filter)) return null;
+    const { types, ...rest } = filter;
+    const kept = types?.filter((t) => t !== "Creature") ?? [];
+    return {
+        filter: {
+            ...rest,
+            ...(kept.length > 0 ? { types: kept } : {}),
+            ...(colours !== null ? { colors: colours.colors } : {}),
+        },
+        oneOrMore: plural,
+    };
 }

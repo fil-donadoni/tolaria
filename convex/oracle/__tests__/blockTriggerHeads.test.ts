@@ -588,3 +588,106 @@ describe("block trigger heads — refusals (CR 509.3)", () => {
         ).toBe(true);
     });
 });
+
+describe("block trigger heads — the object filter (CR 509.3b, CR 509.3d)", () => {
+    it.each([
+        [
+            "Whenever this creature becomes blocked by a Wall",
+            {
+                kind: "becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { subtypes: ["Wall"] },
+            },
+        ],
+        [
+            "Whenever this creature becomes blocked by a white creature",
+            {
+                kind: "becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { colors: ["W"] },
+            },
+        ],
+        [
+            "Whenever this creature blocks or becomes blocked by a green or white creature",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { colors: ["G", "W"] },
+            },
+        ],
+        [
+            "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { colors: ["U", "B"] },
+                oneOrMore: true,
+            },
+        ],
+        [
+            "Whenever this creature blocks or becomes blocked by one or more Orcs",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { subtypes: ["Orc"] },
+                oneOrMore: true,
+            },
+        ],
+        [
+            "Whenever enchanted creature blocks or becomes blocked by a creature with toughness 3 or less",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "host",
+                perPair: true,
+                objectFilter: { toughnessAtMost: 3 },
+            },
+        ],
+        [
+            "Whenever equipped creature blocks or becomes blocked by one or more creatures",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "host",
+                perPair: true,
+                oneOrMore: true,
+            },
+        ],
+        [
+            "Whenever a creature blocks a black or red creature",
+            {
+                kind: "blocks",
+                scope: "any",
+                perPair: true,
+                objectFilter: { colors: ["B", "R"] },
+            },
+        ],
+    ])("%s", (span, head) => {
+        expect(matchSubjectHead(span)).toEqual(head);
+    });
+
+    it.each([
+        // CR 509.3f — the pair event snapshots no power, no keyword, no
+        // equipment and no damage: a bound on any of them would fail closed.
+        "Whenever this creature blocks or becomes blocked by a creature with power 1 or less",
+        "Whenever this creature blocks a creature with flying",
+        "Whenever this creature blocks or becomes blocked by an equipped creature",
+        "Whenever this creature blocks or becomes blocked by a creature that has been dealt damage this turn",
+        // A negated object is no reading here.
+        "Whenever this creature blocks or becomes blocked by a non-Wall creature",
+        "Whenever this creature blocks or becomes blocked by a nonblack creature",
+        // A controller or "another" on the object is no printed form.
+        "Whenever this creature becomes blocked by a creature you control",
+        "Whenever this creature becomes blocked by another creature",
+        // A non-creature object never blocks or attacks.
+        "Whenever this creature becomes blocked by an artifact",
+        // A colour word twice is no reading.
+        "Whenever this creature becomes blocked by a white white creature",
+    ])("refuses: %s", (span) => {
+        expect(matchSubjectHead(span)).toBeNull();
+        expect(matchSelfHead(span)).toBeNull();
+    });
+});

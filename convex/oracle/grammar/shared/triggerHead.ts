@@ -92,6 +92,12 @@ export interface BlockHeadIR {
     readonly scope: TriggerSubjectScope;
     readonly filter?: SubjectFilterIR;
     readonly perPair?: true;
+    /** CR 509.3b / 509.3d — the object's narrowing ("becomes blocked by A
+     *  WALL"): the creature on the other side of the pair. Per pair only. */
+    readonly objectFilter?: SubjectFilterIR;
+    /** CR 603.2c — "by ONE OR MORE <creatures>": one firing for the pairs
+     *  one declaration confirms. Per pair only. */
+    readonly oneOrMore?: true;
 }
 
 export type TriggerHeadIR =
