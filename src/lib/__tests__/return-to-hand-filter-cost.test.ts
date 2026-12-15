@@ -2,8 +2,9 @@
 // 118.3 — "Return an Elf you control to its owner's hand", Wirewood Symbiote).
 //
 // The server refuses the activation with no matching permanent; the client must
-// not offer it either, or the click dispatches a doomed activation. Three
+// not offer it either, or the click dispatches a doomed activation. Four
 // surfaces read the leg: `getStackAbilities` (the ability menu),
+// `getHandStackAbilities` (an ability activated from the hand, Urban Retreat),
 // `getManaCostMenuAbility` (a `useStack: false` ability carrying the leg) and
 // `describeSacrificeChoice` (the banner over the parked pick, which must say
 // "return", not "sacrifice").
@@ -26,6 +27,7 @@ import {
 import type { CardInstance } from "../../types/game";
 import {
     buildTriggerStateView,
+    getHandStackAbilities,
     getManaCostMenuAbility,
     getStackAbilities,
 } from "../card-utils";
@@ -36,6 +38,7 @@ const ELF = getCardByName("Llanowar Elves").id;
 const FOREST = getCardByName("Forest").id;
 const SYMBIOTE_ID = "00000000-0000-4000-8000-000065000021";
 const MANA_ID = "00000000-0000-4000-8000-000065000022";
+const HAND_LAND_ID = "00000000-0000-4000-8000-000065000023";
 
 preloadDefinitions([
     {
@@ -72,6 +75,32 @@ preloadDefinitions([
                 cost: { returnToHandFilter: { types: ["Land"] } },
                 useStack: false,
                 manaProduced: { G: 1 },
+            },
+        ],
+    } as CardDefinition,
+    {
+        id: HAND_LAND_ID,
+        name: "Synthetic Client Hand Land",
+        rarity: "common",
+        types: ["Land"],
+        activatedAbilities: [
+            {
+                id: "hand-land-put",
+                oracleText:
+                    "Return a tapped creature you control to its owner's hand: Put this card from your hand onto the battlefield.",
+                cost: {
+                    returnToHandFilter: { types: "Creature", tapped: true },
+                },
+                activateFromHand: true,
+                useStack: true,
+                effects: [
+                    {
+                        op: "moveZone",
+                        target: { ref: "$source" },
+                        from: "hand",
+                        to: "battlefield",
+                    },
+                ],
             },
         ],
     } as CardDefinition,
@@ -137,6 +166,32 @@ describe("returnToHandFilter — the ability menu gate (CR 118.3)", () => {
             })
         );
         expect(offeredIds(state)).not.toContain("symbiote-gain");
+    });
+});
+
+describe("returnToHandFilter — the hand menu gate (CR 118.3)", () => {
+    /** The ids the viewer is offered on the hand land, with one Elf out. */
+    function offeredFromHand(elf: Partial<CardInstanceState>): string[] {
+        const state = engineState([{ ...inst(ELF, "elf"), ...elf }]);
+        state.players[0].hand.push({
+            ...inst(HAND_LAND_ID, "src"),
+            zone: "hand",
+        });
+        const { projected, view } = clientView(state);
+        const card = projected.players[0].hand!.find(
+            (c) => c?.id === "src"
+        ) as CardInstance;
+        return getHandStackAbilities(card, "PRECOMBAT_MAIN", view).map(
+            (a) => a.id
+        );
+    }
+
+    it("offers the ability while the viewer controls a tapped creature", () => {
+        expect(offeredFromHand({ isTapped: true })).toEqual(["hand-land-put"]);
+    });
+
+    it("hides it when the only creature is untapped", () => {
+        expect(offeredFromHand({ isTapped: false })).toEqual([]);
     });
 });
 

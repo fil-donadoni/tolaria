@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 520;
+export const UNGUARDED_SMOKE_SITES_CEILING = 519;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -440,7 +440,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Sword of the Meek (e9f13705-6ede-4c29-a2b4-a082bf69e9c5) ability "sword-of-the-meek-return"',
     "Swords to Plowshares (386ea9eb-abc1-4862-aa2d-8fb808d79490)",
     "Sylvan Paradise (f323c3bb-cece-4035-b1a7-c4817cf7a08c)",
-    'Talon Gates of Madara (de92facf-762b-4a23-8d5e-bb673b0500c0) ability "talon-gates-of-madara-put-from-hand"',
     'Tamiyo, Collector of Tales (76776b24-a2e1-4590-88e7-8a421baf2fc4) ability "tamiyo-collector-of-tales-plus1"',
     'Tamiyo, Inquisitive Student (2a717b98-cdac-416d-bf6c-f6b6638e65d1) ability "tamiyo-inquisitive-student-flip"',
     "Tangle (6b37e39c-8aa4-4938-a492-7dac5de98dfb)",
