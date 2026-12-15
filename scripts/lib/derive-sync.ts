@@ -23,7 +23,7 @@ export const LOCKFILE_PATH = "data/oracle-compiled.json";
  * that changes any row (ADR 0157 § The problem): the lockfile (header
  * `compilerHash` / `registryHash` / `poolHash` / `botHash`) and the four
  * catalogue files. The base writes them after each merge; a PR never
- * carries them.
+ * carries the header hashes or the catalogue files, only the lockfile's rows.
  *
  * Then the Bot's refit artefacts (issue #7653, {@link REFIT_ARTIFACT_PATHS}):
  * the fitted eval weights and the search / census pins `bot:refit` records.
