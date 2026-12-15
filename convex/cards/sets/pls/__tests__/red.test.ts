@@ -190,6 +190,38 @@ describe("Insolence — host-scoped becomes-tapped damage (CR 303.4b / 701.20a, 
         expect(state.players[1].life).toBe(18);
     });
 
+    // CR 608.2h — "that creature" is the creature whose tap fired the
+    // trigger: its controller is read off the tap event, so the damage is
+    // dealt even when the host (tapped and sacrificed for a cost) and the
+    // Aura (then put into the graveyard by SBAs) are gone by resolution.
+    it("still deals 2 to the host's controller when the Aura and its host left before resolution", () => {
+        const host = makeInstance(savannahLions.id, {
+            id: "host-gone",
+            controllerId: "p2",
+        });
+        const aura = makeInstance(insolence.id, {
+            id: "aura-gone",
+            controllerId: "p1",
+            attachedTo: "host-gone",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [aura] }),
+                makePlayer("p2", { life: 20, battlefield: [host] }),
+            ],
+        });
+        tapPermanent(state, host);
+        emitPermanentTapped(state, host, false);
+        expect(collectAndStack(state, "insolence-tapped")).toBeDefined();
+        state.players[1].battlefield = [];
+        state.players[1].graveyard.push(host);
+        checkStateBasedActions(state);
+        expect(state.players[0].battlefield).toHaveLength(0);
+        resolveTopOfStack(state);
+        expect(state.players[1].life).toBe(18);
+        expect(state.players[0].life).toBe(20);
+    });
+
     it("does NOT fire when a different permanent becomes tapped (host scope)", () => {
         const host = makeInstance(savannahLions.id, {
             id: "host2",

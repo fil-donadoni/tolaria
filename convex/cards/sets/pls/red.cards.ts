@@ -64,10 +64,10 @@ export const calderaKavu = defineCard(() => ({
 // creature's controller." (CR 303.4 aura attachment; CR 701.26a becomes-tapped
 // trigger scoped to the host via a `tapped` head (`scope: "host"`), the
 // Seizures precedent `ice/black.cards.ts` — this card is the SAME shape minus the
-// "unless that player pays" rider.) "That creature's controller" is the
-// host's controller (`$host.controller`), the compiled form: the enchanted
-// host's controller need not be this Aura's own controller. An Aura or host
-// gone by resolution seeds no `$host`, so no damage (issue #12770).
+// "unless that player pays" rider.) "That creature's controller" is read
+// off the firing PERMANENT_TAPPED event (`$event.controllerId`, CR 608.2h):
+// the enchanted host's controller need not be this Aura's own controller, and
+// the damage is still dealt when the host or the Aura is gone by resolution.
 export const insolence = defineCard(() => ({
     id: "d8009a37-f966-4a71-9a2a-469127758dc6", // PLS 63
     rarity: "common",
@@ -88,7 +88,7 @@ export const insolence = defineCard(() => ({
                 {
                     op: "dealDamage",
                     amount: 2,
-                    to: { player: { ref: "$host.controller" } },
+                    to: { player: { ref: "$event.controllerId" } },
                 },
             ],
         },
