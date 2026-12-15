@@ -761,6 +761,10 @@ function lowerBlockHead(head: BlockHeadIRKind): TriggerHead {
             ? { filter: subjectFilter(head.filter) }
             : {}),
         ...(head.perPair === true ? { perPair: true as const } : {}),
+        ...(head.objectFilter !== undefined
+            ? { objectFilter: subjectFilter(head.objectFilter) }
+            : {}),
+        ...batched(head),
     };
 }
 

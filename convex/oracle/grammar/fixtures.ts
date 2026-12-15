@@ -6158,6 +6158,54 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 509.3d — "becomes blocked by a green creature, destroy that
+    // creature": the object filter on the pair head, and "that creature" the
+    // blocker of the pair (`$event.otherCombatant`), which the canned smoke
+    // scenario cannot seed — the "destroy acts on $event.otherCombatant"
+    // card-dependent form.
+    {
+        rule: "trigger head",
+        card: {
+            name: "Phyrexian Reaper",
+            manaCost: "{4}{B}",
+            typeLine: "Creature \u2014 Phyrexian Zombie",
+            oracleText:
+                "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
+            power: "3",
+            toughness: "3",
+            oracleId: "245c3681-fc47-47fe-b6e5-34c96315c135",
+            layout: "normal",
+        },
+        expected: {
+            name: "Phyrexian Reaper",
+            types: ["Creature"],
+            subtypes: ["Phyrexian", "Zombie"],
+            manaCost: { X: 4, B: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
+            triggerDescriptors: [
+                {
+                    id: "phyrexian-reaper-trigger",
+                    oracleText:
+                        "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
+                    head: {
+                        kind: "becomes-blocked",
+                        perPair: true,
+                        objectFilter: { colors: ["G"] },
+                    },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$event.otherCombatant" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 613.1f + CR 611.2c — "Permanents your opponents control lose hexproof
     // and indestructible until end of turn": a keyword pair lost by the
     // opponents' permanents (CR 109.5 + CR 102.2), one sweep fixed at

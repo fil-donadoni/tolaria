@@ -672,20 +672,20 @@ export const phyrexianBattleflies = defineCard(() => ({
 // 509.1h becomes-blocked, CR 701.8 destroy, CR 701.19c regen suppression.)
 //
 // The trigger CONDITION depends on the blocker's effective colour (layer
-// 5), read off the event's own `blockerColors` in `matches` (a plain
-// `TriggeredAbility` field, orthogonal to the effect body) so the ability
+// 5), read off the pair event's `blockerColors` by the head's object filter
+// (`objectFilter`, orthogonal to the effect body) so the ability
 // doesn't even go on the stack when blocked by a non-green creature (CR
 // 603.2). The live `GameState` handed to `matches` carries no colours.
 // `combatPairKillTrigger` doesn't fit — it destroys at END of combat
 // (a delayed trigger) and has no color filter; this is an IMMEDIATE destroy,
 // one direction only ("becomes blocked by", not "blocks or becomes blocked
 // by"), matching Lim-Dûl's Cohort's precedent of declaring the
-// BLOCKERS_CONFIRMED trigger directly (ice/black.cards.ts). The effect body itself
-// is now pure DSL (ADR 0049, issue #865): `BLOCKERS_CONFIRMED.blockerId` is a
-// censused `$event.<field>` row (mechanicsRegistry.ts EVENT_FIELD_REGISTRY),
-// so `destroy`'s `target` reads the blocking creature straight off the firing
-// event with no `resolve` needed; `cantBeRegenerated` is the same shipped
-// passthrough Annihilate uses above.
+// BLOCKERS_CONFIRMED trigger directly (ice/black.cards.ts). The effect body is
+// pure DSL (ADR 0049): `$event.otherCombatant` is the censused pair
+// complement, the blocking creature when the source is the attacker, so
+// `destroy`'s `target` reads it straight off the firing event — the form the
+// Oracle compiler reads "that creature" to; `cantBeRegenerated` is the same
+// shipped passthrough Annihilate uses above.
 export const phyrexianReaper = defineCard(() => ({
     id: "ccdd498b-1081-43fe-8193-518337a5a3ea", // INV 117
     rarity: "common",
@@ -710,7 +710,7 @@ export const phyrexianReaper = defineCard(() => ({
             effects: [
                 {
                     op: "destroy",
-                    target: { ref: "$event.blockerId" },
+                    target: { ref: "$event.otherCombatant" },
                     cantBeRegenerated: true,
                 },
             ],
@@ -721,7 +721,7 @@ export const phyrexianReaper = defineCard(() => ({
 // Phyrexian Slayer — {3}{B} 2/2. "Flying. Whenever this creature becomes
 // blocked by a white creature, destroy that creature. It can't be
 // regenerated." (Same shape as Phyrexian Reaper above, filtered to white —
-// same `$event.blockerId` DSL effect body, same `blockerColors` `matches` gate.)
+// same `$event.otherCombatant` DSL effect body, same colour object filter.)
 export const phyrexianSlayer = defineCard(() => ({
     id: "5fa8c604-343f-4c94-ac25-439ab1845c19", // INV 118
     rarity: "common",
@@ -747,7 +747,7 @@ export const phyrexianSlayer = defineCard(() => ({
             effects: [
                 {
                     op: "destroy",
-                    target: { ref: "$event.blockerId" },
+                    target: { ref: "$event.otherCombatant" },
                     cantBeRegenerated: true,
                 },
             ],

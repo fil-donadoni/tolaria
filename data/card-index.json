@@ -40618,6 +40618,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ghost Hounds",
+        "scryfallId": "d1298b43-0b10-4b7c-9d33-786d4d7bd80e",
+        "oracleId": "26957a44-6155-4688-a850-a3b49b011a9f",
+        "firstSet": "hml",
+        "firstPrintId": "d1298b43-0b10-4b7c-9d33-786d4d7bd80e",
+        "firstPrintSet": "hml",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ghost Lantern // Bind Spirit",
         "scryfallId": "f2bde2d6-7c2a-4566-a45a-ccdbbed039b7",
         "oracleId": "4af03564-1d1c-4582-9248-cfe9551bad30",
@@ -89627,6 +89637,16 @@
         "firstSet": "lea",
         "firstPrintId": "f8ac5006-91bd-4803-93da-f87cf196dd2f",
         "firstPrintSet": "lea",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Serra Inquisitors",
+        "scryfallId": "f1fbe3c8-92fb-41b9-b778-726d22c63054",
+        "oracleId": "3c6a32e8-0c2a-45cb-8b79-c7f022fe5129",
+        "firstSet": "hml",
+        "firstPrintId": "f1fbe3c8-92fb-41b9-b778-726d22c63054",
+        "firstPrintSet": "hml",
         "rarity": "uncommon",
         "source": "compiled"
     },
