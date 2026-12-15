@@ -129,9 +129,13 @@ describe("per-card graveyard play grant — lands (CR 305.1 / 116.2a)", () => {
         );
     });
 
-    it("the grant ends with the turn (CR 514.2)", () => {
+    it("the grant ends with the turn, its exile rider included (CR 514.2)", () => {
         const state = milledBoard(MOUNTAIN, PLAY_GRANT);
+        graveyardCard(state, "top").castFromGraveyardExilesOnResolve = true;
         finalizeCleanup(state);
+        expect(
+            graveyardCard(state, "top").castFromGraveyardExilesOnResolve
+        ).toBeUndefined();
         const milled = graveyardCard(state, "top");
         expect(milled.castableFromGraveyardBy).toBeUndefined();
         expect(milled.castableFromGraveyardIncludesLand).toBeUndefined();

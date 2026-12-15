@@ -214,6 +214,10 @@ const STORED: Required<ScenarioSpec> = {
     playerPreferences: { me: { discardRouting: "graveyard" } },
     seatSkipPrefs: { opp: { END_STEP: { self: false, opponent: true } } },
     autoOrderSeats: ["me"],
+    // CR 601.3 / 400.11b — the player-wide permissions, all `preserved`.
+    graveyardPlayPermissionThisTurn: [{ player: "me", actions: ["cast"] }],
+    graveyardPlayPermissionUsesThisTurn: [{ player: "me", permission: 0 }],
+    outsideGamePlaysThisTurn: { me: 1 },
     // CR 610.3 (issue #12466) — an exile-and-return record, `preserved`: its
     // objects cross-reference the card list.
     exileHeld: [
@@ -532,6 +536,13 @@ describe("scenario spec field ownership", () => {
                 },
                 keywordsAtLeave: ["flying"],
             },
+            plotted: true,
+            warpExiled: true,
+            castPermission: {
+                castableFromExileBy: "opp" as const,
+                castFromExileCostIncrease: { X: 2 },
+            },
+            prepared: false,
             cardChoices: {
                 chosenName: "Lightning Bolt",
                 capturedBindings: [

@@ -3369,6 +3369,9 @@ export function finalizeCleanup(state: GameState): void {
                 delete card.castableFromGraveyardUntilTurn;
                 delete card.castableFromGraveyardIncludesLand;
                 delete card.castFromGraveyardWithoutPayingManaCost;
+                // CR 614.1a — the rider binds a cast made under this grant
+                // only.
+                delete card.castFromGraveyardExilesOnResolve;
             }
         }
     }

@@ -261,6 +261,13 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             playerPreferences: { opp: { discardRouting: "graveyard" } },
             seatSkipPrefs: { me: { UPKEEP: { self: true, opponent: false } } },
             autoOrderSeats: ["opp"],
+            graveyardPlayPermissionThisTurn: [
+                { player: "opp", actions: ["cast"], maxManaValue: 2 },
+            ],
+            graveyardPlayPermissionUsesThisTurn: [
+                { player: "opp", permission: 0 },
+            ],
+            outsideGamePlaysThisTurn: { opp: 1 },
             damageTriggeredLifegain: [
                 {
                     watch: { zone: "battlefield", name: "Plains", seat: "me" },

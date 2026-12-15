@@ -537,6 +537,14 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "Phase Stops are a player's preference — captured, never generated",
     autoOrderSeats:
         "automatic ordering is a player's setting — captured, never generated",
+    // CR 601.3 / 400.11b — what a resolved effect let a player cast or play
+    // from a graveyard or from outside the game this turn.
+    graveyardPlayPermissionThisTurn:
+        "a player-wide graveyard permission names the object that granted it — captured, never generated",
+    graveyardPlayPermissionUsesThisTurn:
+        "a spent use names the permission it was spent under — captured, never generated",
+    outsideGamePlaysThisTurn:
+        "the plays left from outside the game are granted by a resolved effect — captured, never generated",
     // CR 610.3 — an exile-and-return record names its holding permanent and
     // the card it exiled, so it has to cohere with both the battlefield and
     // the exile zone the way `combat` coheres with the attackers it names.

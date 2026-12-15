@@ -108,6 +108,15 @@ export type CardDraft = {
      *  chosen name, type or mode, a combat pile, its captured rows), written
      *  by `specFromState`. */
     cardChoices?: ScenarioCard["cardChoices"];
+    /** Carried opaquely like `castRoute`: the permissions to cast or play the
+     *  card from where it is (CR 601.3), the two designations with a knob of
+     *  their own (CR 702.170d / 702.185a), and whether it is prepared where
+     *  that is not what it enters as (CR 722.3a), written by
+     *  `specFromState`. */
+    castPermission?: ScenarioCard["castPermission"];
+    plotted?: boolean;
+    warpExiled?: boolean;
+    prepared?: boolean;
     /** Carried opaquely like `castRoute`: the continuous-effect overlays left
      *  on the permanent (issue #12471), written by `specFromState`. */
     overlays?: ScenarioCard["overlays"];
@@ -192,6 +201,10 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         history: card.history,
         zoneChange: card.zoneChange,
         cardChoices: card.cardChoices,
+        castPermission: card.castPermission,
+        plotted: card.plotted,
+        warpExiled: card.warpExiled,
+        prepared: card.prepared,
         overlays: card.overlays,
         combatRules: card.combatRules,
     };
@@ -276,6 +289,11 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.zoneChange) card.zoneChange = draft.zoneChange;
     // Re-emitted exactly as it was inflated — see `CardDraft.cardChoices`.
     if (draft.cardChoices) card.cardChoices = draft.cardChoices;
+    // Re-emitted exactly as they were inflated — see `CardDraft.castPermission`.
+    if (draft.castPermission) card.castPermission = draft.castPermission;
+    if (draft.plotted) card.plotted = true;
+    if (draft.warpExiled) card.warpExiled = true;
+    if (draft.prepared !== undefined) card.prepared = draft.prepared;
     // Re-emitted exactly as it was inflated — see `CardDraft.overlays`.
     if (draft.overlays) card.overlays = draft.overlays;
     // Re-emitted exactly as it was inflated — see `CardDraft.combatRules`.

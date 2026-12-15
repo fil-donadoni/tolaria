@@ -115,9 +115,9 @@ describe("lowering sweep: dropped-message classes (issue #3461)", () => {
         // A sentence that opens in lower case is not a card label.
         expect(
             droppedMessageClass(
-                `an unprepared preparation card (me) — the builder stages it prepared`
+                `hidden identity: a face-down permanent (me) — this state carries only the face-down sentinel`
             )
-        ).toContain("an unprepared preparation card");
+        ).toContain("a face-down permanent");
     });
 
     it("keeps genuinely different causes apart", () => {

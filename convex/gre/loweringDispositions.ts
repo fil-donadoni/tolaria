@@ -72,8 +72,6 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
-/** Cast-from-zone permissions. */
-const CAST_PERMISSIONS = pending("issue #12481");
 /** Turn-scoped cost and mana modifiers. */
 const COST_AND_MANA_MODIFIERS = pending("issue #12483");
 /** Turn-structure changes. */
@@ -108,6 +106,16 @@ const DAMAGE_SHIELDS: LoweringDisposition = LOWERED;
  *  (`gre/scenarioCombatRules.ts`). One naming an object or player the spec
  *  cannot say refuses by name. */
 const COMBAT_RULES: LoweringDisposition = LOWERED;
+
+/** CR 601.3 / 400.11b / 722.3a (issue #12481) — the permissions to cast or play
+ *  a card from a zone other than the hand, LOWERED by
+ *  `gre/scenarioCastPermissions.ts`: the card's into
+ *  `ScenarioCard.castPermission` (or the one-flag knob that stages exactly
+ *  it), a permanent's prepared designation into `ScenarioCard.prepared` where
+ *  it is not what the card enters as, the game's into the spec fields of the
+ *  same names. A player no seat names, or a spent use whose source is there
+ *  but cannot be named, refuses by name. */
+const CAST_PERMISSIONS: LoweringDisposition = LOWERED;
 
 /** `GameState`, every key. */
 export const GAME_STATE_DISPOSITIONS: Readonly<

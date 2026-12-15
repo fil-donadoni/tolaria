@@ -145,16 +145,18 @@ describe("an Adventured Card round-trips through the scenario spec (CR 715.3d)",
         expect(exiled.castFromExileNotAsAdventure).toBe(true);
     });
 
-    it("names the lost restriction when the grant is another player's", () => {
+    it("keeps the restriction when the grant is another player's", () => {
         const live = adventuredPosition();
         live.players[0].exile[0].castableFromExileBy = "p2";
 
-        const { spec, dropped } = specFromState(live, { mySeatId: "p1" });
+        const { spec, notCaptured } = specFromState(live, { mySeatId: "p1" });
 
         const borrower = spec.cards.find((c) => c.name === "Brazen Borrower");
         expect(borrower?.adventured).toBeUndefined();
-        expect(dropped.join("\n")).toContain(
-            "DIFFERENT player than the pile's owner (an Adventured Card's permission)"
-        );
+        expect(borrower?.castPermission).toEqual({
+            castableFromExileBy: "opp",
+            castFromExileNotAsAdventure: true,
+        });
+        expect(notCaptured).toEqual([]);
     });
 });
