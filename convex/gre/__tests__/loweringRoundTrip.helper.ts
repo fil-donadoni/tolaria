@@ -18,6 +18,10 @@ export type RoundTripReport = Map<string, string[]>;
 
 type Located = { shape: StateShape; where: string; value: object };
 
+/** Away from the specimens' own ids, so an id the rebuild kept by accident
+ *  cannot pass for one it resolved. */
+const FIRST_REBUILT_ID = 9000;
+
 const ZONES = ["battlefield", "hand", "graveyard", "exile"] as const;
 
 function cardsOf(
@@ -108,7 +112,7 @@ export function roundTripReport(live: GameState): RoundTripReport {
         mySeatId: live.players[0].id,
     });
     const after = buildStateFromScenario(
-        makeState(),
+        makeState({ nextInstanceId: FIRST_REBUILT_ID }),
         normalizeScenarioSpec(JSON.parse(JSON.stringify(spec)))
     );
     const rebuilt = new Map(

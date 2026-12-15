@@ -13,6 +13,8 @@
 //             § Development cycle)
 //   convex-io the `Convex I/O:` line, when the diff reaches Convex data (ADR
 //             0188)
+//   lowering  the `Lowering:` line, when the diff adds a state field or a
+//             stack-object key (ADR 0189)
 //   review    the `review: <level> · <model> · blocking N · minor M` line
 //             of a code diff
 //   retired-rows / draft-audit / robustness-baseline — the `pr-checks` ones,
@@ -39,6 +41,11 @@ import {
     convexDataReach,
     type ConvexDiff,
 } from "./lib/convex-io";
+import {
+    LOWERING_DISPOSITIONS_PATH,
+    newStateKeys,
+} from "./lib/lowering-ratchet";
+import { dispositionRevisions } from "./lib/lowering-revisions";
 import { safeReviewLineRefusal } from "./lib/review-line";
 import { pureRevertOf } from "./lib/revert-restores";
 import { runPrCheck, type PrCheckContext, type PrCheckName } from "./pr-checks";
@@ -48,6 +55,9 @@ const DOCS_LINE_RE = /^Docs: \S/m;
 
 /** The ADR 0188 line, owed only by a diff that reaches Convex data. */
 const CONVEX_IO_LINE_RE = /^Convex I\/O: \S/m;
+
+/** The ADR 0189 line, owed only by a diff that adds a state field. */
+const LOWERING_LINE_RE = /^Lowering: \S/m;
 
 /** The `pr-checks` refusals that read only the body and the diff. */
 export const BODY_PR_CHECKS: readonly PrCheckName[] = [
@@ -65,6 +75,8 @@ export interface BodyCheckInput {
     reviewRefusal?: string | null;
     /** What `convexDataReach` judges. */
     convexDiff: ConvexDiff;
+    /** The state fields and stack-object keys the diff adds (`newStateKeys`). */
+    addedStateKeys: readonly string[];
 }
 
 export interface BodyCheckResult {
@@ -84,6 +96,10 @@ export function bodyCheck(input: BodyCheckInput): BodyCheckResult {
     if (reached !== null && !CONVEX_IO_LINE_RE.test(input.prBody))
         refusals.push(
             `convex-io — ${reached} reaches Convex data: add \`Convex I/O: <analysis>\` or \`Convex I/O: none (<why>)\` on its own line (ADR 0188, docs/agents/convex-io.md)`
+        );
+    if (input.addedStateKeys.length > 0 && !LOWERING_LINE_RE.test(input.prBody))
+        refusals.push(
+            `lowering — the diff adds ${input.addedStateKeys.join(", ")}: add \`Lowering: <field> — <spec field it lowers to, or why it is inert or out of scope>\` on its own line (ADR 0189)`
         );
     if (input.reviewRefusal) refusals.push(`review — ${input.reviewRefusal}`);
     for (const name of BODY_PR_CHECKS) {
@@ -129,6 +145,16 @@ function convexAddedLines(cwd: string): ConvexDiff["added"] {
             "src",
         ])
     );
+}
+
+/** The state fields and stack-object keys the branch adds. */
+async function addedStateKeys(
+    cwd: string,
+    changed: readonly string[]
+): Promise<string[]> {
+    if (!changed.includes(LOWERING_DISPOSITIONS_PATH)) return [];
+    const { before, after } = await dispositionRevisions(cwd, ORIGIN_BASE);
+    return newStateKeys(before, after);
 }
 
 /** The robustness baseline of the BRANCH's tree: the hook runs this script
@@ -178,6 +204,7 @@ async function main(): Promise<number> {
         lane: plan.lane,
         prBody,
         convexDiff: { paths: all, added: convexAddedLines(cwd) },
+        addedStateKeys: await addedStateKeys(cwd, all),
         prChecks,
         reviewRefusal: safeReviewLineRefusal(cwd, prBody),
     });

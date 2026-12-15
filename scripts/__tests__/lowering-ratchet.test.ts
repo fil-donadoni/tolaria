@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { admitGuards } from "../lib/gate-plan";
 import {
     LOWERING_DISPOSITIONS_PATH,
+    newStateKeys,
     pendingAdditions,
 } from "../lib/lowering-ratchet";
 
@@ -18,6 +19,24 @@ const outOfScope = { kind: "inexpressible", outOfScope: "why" };
 const module = (rows: Record<string, unknown>) => ({
     GAME_STATE_DISPOSITIONS: rows,
     capturedKeys: () => new Set(),
+});
+
+describe("newStateKeys — what owes a PR its `Lowering:` line", () => {
+    it("names a field the base has no row for, whatever its disposition", () => {
+        expect(
+            newStateKeys(
+                module({ fog: lowered }),
+                module({ fog: pending(1), ledger: lowered, cache: outOfScope })
+            )
+        ).toEqual([
+            "GAME_STATE_DISPOSITIONS.ledger",
+            "GAME_STATE_DISPOSITIONS.cache",
+        ]);
+    });
+
+    it("a table the base does not hold adds no field", () => {
+        expect(newStateKeys({}, module({ fog: lowered }))).toEqual([]);
+    });
 });
 
 describe("pendingAdditions", () => {

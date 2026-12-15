@@ -22,22 +22,46 @@ const TABLE_EXPORT = /_DISPOSITIONS$/;
 
 export type DispositionModule = Readonly<Record<string, unknown>>;
 
-/** Every table of a disposition module → its pending (issue-tracked) keys. */
-export function pendingRowsByTable(
-    module: DispositionModule
+/** Every table of a disposition module → the keys `keep` admits. */
+function rowsByTable(
+    module: DispositionModule,
+    keep: (row: { trackedBy?: string }) => boolean
 ): Map<string, Set<string>> {
     const out = new Map<string, Set<string>>();
     for (const [name, table] of Object.entries(module)) {
         if (!TABLE_EXPORT.test(name)) continue;
-        const pending = new Set<string>();
-        for (const [key, row] of Object.entries(
+        const rows = Object.entries(
             table as Record<string, { trackedBy?: string }>
-        )) {
-            if (row.trackedBy !== undefined) pending.add(key);
-        }
-        out.set(name, pending);
+        );
+        out.set(
+            name,
+            new Set(rows.filter(([, row]) => keep(row)).map(([key]) => key))
+        );
     }
     return out;
+}
+
+/** Every table of a disposition module → its pending (issue-tracked) keys. */
+export const pendingRowsByTable = (
+    module: DispositionModule
+): Map<string, Set<string>> =>
+    rowsByTable(module, (row) => row.trackedBy !== undefined);
+
+/** The state fields and stack-object keys `after` declares and `before` does
+ *  not, as `TABLE.key`: every new one owes a row (`tsc`), so the tables name
+ *  them all. A table `before` does not hold adds no field. */
+export function newStateKeys(
+    before: DispositionModule,
+    after: DispositionModule
+): string[] {
+    const was = rowsByTable(before, () => true);
+    return [...rowsByTable(after, () => true)].flatMap(([table, keys]) => {
+        const base = was.get(table);
+        if (base === undefined) return [];
+        return [...keys]
+            .filter((key) => !base.has(key))
+            .map((key) => `${table}.${key}`);
+    });
 }
 
 export interface PendingAddition {

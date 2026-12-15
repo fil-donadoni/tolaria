@@ -669,6 +669,11 @@ export type ScenarioTurnStructure = Omit<
  *  - `enchantRestriction` — CR 303.4: an enchant clause granted with the Aura
  *    subtype (`grantedEnchantRestriction`, Necromancy's "enchant creature put
  *    onto the battlefield with Necromancy"); `host` is its instance form.
+ *  - `abilityLosses` — CR 613.1f: each "loses all abilities" a resolved effect
+ *    left (`abilityLossHolds`: Oko's Elk), in timestamp order. A `source` is
+ *    the permanent it lasts as long as (CR 611.2b, Tishana's Tidebinder);
+ *    without one it does not end. One a static ability makes is not here: the
+ *    rebuilt source makes it again.
  */
 /** CR 205.4a — the `CardSupertype` union, member for member. */
 const scenarioSupertypeValidator = v.union(
@@ -809,6 +814,11 @@ export const scenarioCardOverlaysValidator = v.object({
                 })
             ),
         })
+    ),
+    abilityLosses: v.optional(
+        v.array(
+            v.object({ source: v.optional(scenarioZoneObjectRefValidator) })
+        )
     ),
 });
 
@@ -3930,7 +3940,12 @@ export type ScenarioCardOverlays = {
     control?: ScenarioControlLedger;
     sourceTappedPT?: ScenarioSourceTappedPT[];
     enchantRestriction?: ScenarioEnchantRestriction;
+    abilityLosses?: ScenarioAbilityLoss[];
 };
+
+/** CR 613.1f — one "loses all abilities"; `source` is what it lasts as long
+ *  as, absent when it does not end. */
+export type ScenarioAbilityLoss = { source?: ScenarioZoneObjectRef };
 
 /** CR 613.1b / 108.3 — the layer-2 control ledger a resolving ability left,
  *  rows in timestamp order, without their timestamps. */
@@ -5387,6 +5402,11 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
         "enchantRestriction",
         normalizeEnchantRestriction(raw.enchantRestriction)
     );
+    set(
+        out,
+        "abilityLosses",
+        normalizeLedgerRows(raw.abilityLosses, normalizeAbilityLoss)
+    );
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -5465,6 +5485,15 @@ function normalizeControlChange(
     }
     if (raw.tapOnLoss === true) out.tapOnLoss = true;
     return out;
+}
+
+/** CR 613.1f — one ability loss. A `source` that does not read drops the row:
+ *  without it the loss would never end. */
+function normalizeAbilityLoss(raw: unknown): ScenarioAbilityLoss | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.source === undefined) return {};
+    const source = normalizeZoneRef(raw.source);
+    return source ? { source } : undefined;
 }
 
 /** CR 611.2b — one source-tapped P/T row: two integers and a source. */

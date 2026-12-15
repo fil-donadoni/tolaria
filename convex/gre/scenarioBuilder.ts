@@ -109,7 +109,12 @@ function placedCard(
     }
     return { def: front, backFaceUp: zone === "battlefield" };
 }
-import { ensureLayer6Base, INDEFINITE_SOURCE_ID, syncLayer6 } from "./layer6";
+import {
+    ensureLayer6Base,
+    INDEFINITE_SOURCE_ID,
+    LAYER_6_STATIC_EFFECT_KINDS,
+    syncLayer6,
+} from "./layer6";
 import { COLOR_OVERRIDE_SOURCE_ID } from "../cards/effectiveColors";
 import { stampWorldPermanents } from "./sba";
 import { ensureLayers2to5Base, syncLayers2to5 } from "./layers2to5";
@@ -210,6 +215,7 @@ import {
     allocInstanceId,
     allocStaticTimestamp,
     animatePermanentAsCreature,
+    applyAbilityLossHold,
     applyKeywordCounterGrant,
     beginApplyingStaticEffects,
     buildSelfCastTriggerItem,
@@ -851,7 +857,8 @@ function carriesOverlayRefs(
         overlays !== undefined &&
         (overlays.control !== undefined ||
             overlays.sourceTappedPT !== undefined ||
-            overlays.enchantRestriction !== undefined)
+            overlays.enchantRestriction !== undefined ||
+            overlays.abilityLosses !== undefined)
     );
 }
 
@@ -866,7 +873,10 @@ function carriesOverlayRefs(
  *    where it is: no CR 302.6 continuity break is invented.
  *  - `sourceTappedPT` — CR 611.2b: the mods, each naming its source.
  *  - `enchantRestriction` — CR 303.4: the granted clause, its host named by
- *    id. */
+ *    id.
+ *  - `abilityLosses` — CR 613.1f: the holds, each stamped NOW (CR 613.7):
+ *    above every static ability of the placed board, below every registry
+ *    entry seeded after it. `abilityLossesOutOfOrder` refuses the rest. */
 function seedOverlayRefs(
     state: GameState,
     pending: PendingOverlayLedgers[],
@@ -874,6 +884,7 @@ function seedOverlayRefs(
 ): void {
     if (pending.length === 0) return;
     let controlSeeded = false;
+    let lossSeeded = false;
     for (let i = 0; i < pending.length; i++) {
         const { card, overlays } = pending[i];
         const resolve = (ref: ScenarioZoneObjectRef, what: string) =>
@@ -888,6 +899,20 @@ function seedOverlayRefs(
                 toughness: row.toughness,
                 sourceId: resolve(row.source, "a card's sourceTappedPT"),
             }));
+        }
+        const losses = overlays.abilityLosses ?? [];
+        for (let j = 0; j < losses.length; j++) {
+            const { source } = losses[j];
+            ensureLayer6Base(card);
+            applyAbilityLossHold(
+                card,
+                source
+                    ? resolve(source, "a card's abilityLosses")
+                    : INDEFINITE_SOURCE_ID,
+                allocStaticTimestamp(state),
+                { restamp: true }
+            );
+            lossSeeded = true;
         }
         const clause = overlays.enchantRestriction;
         if (clause) {
@@ -909,6 +934,7 @@ function seedOverlayRefs(
         }
     }
     if (controlSeeded) syncLayers2to5(state);
+    if (lossSeeded) syncLayer6(state);
 }
 
 /** CR 613.1b / 108.3 (issue #12835) — one card's control ledger. THROWS when
@@ -1264,7 +1290,43 @@ const OVERLAY_REF_KEYS = [
     "controlChanges",
     "sourceTappedPTMods",
     "grantedEnchantRestriction",
+    "abilityLossHolds",
 ] as const;
+
+/** CR 613.7 — whether a rebuild would put one of `card`'s ability losses on
+ *  the wrong side of another layer-6 effect. `seedOverlayRefs` stamps a loss
+ *  above every static ability on the board and above the re-executed animation,
+ *  and below every lowered registry entry: a live order that disagrees would
+ *  strip what the live card kept, or hand back what it lost. */
+function abilityLossesOutOfOrder(
+    state: GameState,
+    card: CardInstanceState,
+    holds: NonNullable<CardInstanceState["abilityLossHolds"]>
+): boolean {
+    if (card.animation) return true;
+    const first = Math.min(...holds.map((h) => h.seq));
+    const last = Math.max(...holds.map((h) => h.seq));
+    const registryBelow = (state.continuousEffects ?? []).some(
+        (entry) =>
+            entry.layer === 6 &&
+            entry.timestamp < last &&
+            entry.affected.kind === "instances" &&
+            entry.affected.instanceIds.includes(card.id)
+    );
+    if (registryBelow) return true;
+    return state.players.some((player) =>
+        player.battlefield.some((source) => {
+            if ((source.staticSeq ?? 0) < first) return false;
+            const id = (source.card as { id?: string }).id;
+            const statics = id
+                ? tryGetDefinition(id)?.staticEffects
+                : undefined;
+            return (statics ?? []).some(
+                (effect) => LAYER_6_STATIC_EFFECT_KINDS[effect.kind] === true
+            );
+        })
+    );
+}
 
 /** Issue #12835 — the overlays on a battlefield permanent that name ANOTHER
  *  object, each lowered with that object as a zone reference
@@ -1277,7 +1339,9 @@ const OVERLAY_REF_KEYS = [
  *    the controller now (another layer-2 effect outranks it).
  *  - `sourceTappedPTMods` — CR 611.2b: refused when a source sits where the
  *    spec places nothing.
- *  - `grantedEnchantRestriction` — CR 303.4: refused when its host does. */
+ *  - `grantedEnchantRestriction` — CR 303.4: refused when its host does.
+ *  - `abilityLossHolds` — CR 613.1f: refused when its source does, or when the
+ *    rebuild would order it wrongly (CR 613.7). */
 function lowerOverlayRefs(
     state: GameState,
     card: CardInstanceState,
@@ -1329,6 +1393,28 @@ function lowerOverlayRefs(
                 "names a source in no zone the spec places (CR 611.2b)"
             );
         }
+    }
+    const holds = card.abilityLossHolds ?? [];
+    if (holds.length > 0) {
+        const rows = holds
+            .slice()
+            .sort((a, b) => a.seq - b.seq)
+            .map((hold) =>
+                hold.sourceId === INDEFINITE_SOURCE_ID
+                    ? {}
+                    : { source: ref(hold.sourceId) }
+            );
+        if (rows.some((row) => "source" in row && !row.source)) {
+            refuse(
+                "abilityLossHolds",
+                "names a source in no zone the spec places (CR 611.2b)"
+            );
+        } else if (abilityLossesOutOfOrder(state, card, holds)) {
+            refuse(
+                "abilityLossHolds",
+                "stands in a timestamp order the rebuild does not reproduce (CR 613.7)"
+            );
+        } else out.abilityLosses = rows;
     }
     const clause = card.grantedEnchantRestriction;
     if (clause) {
@@ -4259,8 +4345,8 @@ export function buildStateFromScenario(
             if (source.chosenPlayerId !== undefined) continue;
             const cardId = (source.card as { id?: string }).id;
             const def = cardId ? tryGetDefinition(cardId) : undefined;
-            const choosesOpponent = def?.triggeredAbilities?.some((t) =>
-                t.id.endsWith("-choose-opponent")
+            const choosesOpponent = def?.entersWith?.asEnters?.some(
+                (choice) => choice.kind === "opponent"
             );
             if (choosesOpponent) {
                 source.chosenPlayerId = getOpponentId(
@@ -4749,9 +4835,9 @@ export function buildStateFromScenario(
     // resolved on the finished board and BEFORE the stack: an `ability` or
     // `trigger` entry clones its source, history included.
     seedCardHistoryRefs(state, pendingHistoryRefs, mySeatId);
-    // CR 613.1b / 611.2b / 303.4 (issue #12835) — the control ledger, the
-    // source-tapped P/T and the granted enchant clause, each naming another
-    // object of the finished board.
+    // CR 613.1b / 611.2b / 303.4 / 613.1f (issue #12835) — the control ledger,
+    // the source-tapped P/T, the granted enchant clause and the ability
+    // losses, each naming another object of the finished board.
     seedOverlayRefs(state, pendingOverlayRefs, mySeatId);
     // CR 607.2a / 610.3 (issue #12466) — the exile links and the
     // exile-and-return records, on the finished board for the same reason.

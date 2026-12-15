@@ -19,6 +19,7 @@ const LIONS = "Savannah Lions";
 const BOLT = "Lightning Bolt";
 const PINGER = "Prodigal Sorcerer";
 const PINGER_ABILITY = getCardByName(PINGER).activatedAbilities![0].id;
+const SHIVAN_PUMP = getCardByName("Shivan Dragon").activatedAbilities![0].id;
 const END_OF_TURN = { phase: "end-of-turn" } as const;
 
 const onMine = (name: string) =>
@@ -340,12 +341,12 @@ const ZONES_AND_IDENTITIES: ScenarioSpec = {
         {
             name: BEARS,
             owner: "me",
-            counters: { flying: 1 },
+            counters: { "+1/+1": 1 },
             animated: {
                 power: 4,
                 toughness: 4,
                 colors: ["U"],
-                addTypes: ["Artifact"],
+                additionalTypes: ["Artifact"],
                 duration: END_OF_TURN,
             },
         },
@@ -357,9 +358,24 @@ const ZONES_AND_IDENTITIES: ScenarioSpec = {
         { name: "The Rack", owner: "me" },
         { name: "Zombie Master", owner: "me" },
         { name: "Scathe Zombies", owner: "me" },
-        { name: "Super-Soldier Serum", owner: "me", attachedTo: BEARS },
+        {
+            name: "Super-Soldier Serum",
+            owner: "me",
+            attachedTo: "Scathe Zombies",
+        },
         { name: "Energy Flux", owner: "opp" },
-        { name: "Painter's Servant", owner: "opp" },
+        { name: "Melting", owner: "opp" },
+        { name: "Snow-Covered Forest", owner: "opp" },
+        {
+            name: "Sinister Strength",
+            owner: "opp",
+            attachedTo: "Zombie Master",
+        },
+        {
+            name: "Serra Angel",
+            owner: "opp",
+            overlays: { abilityLosses: [{}, { source: onMine(BEARS) }] },
+        },
         { name: "Taiga", owner: "opp" },
         {
             name: GIANT,
@@ -456,6 +472,81 @@ const ZONES_AND_IDENTITIES: ScenarioSpec = {
     turn: 6,
     landCount: 0,
     libraryCount: 20,
+};
+
+/** Permissions to cast or play a card from where it is (CR 601.3). */
+const CAST_PERMISSIONS: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me" },
+        { name: "Emeritus of Truce", owner: "me", prepared: true },
+        {
+            name: BOLT,
+            owner: "opp",
+            zone: "exile",
+            castPermission: {
+                castableFromExileBy: "me",
+                castableFromExileUntilTurn: 7,
+                castableFromExileFromTurn: 6,
+                castableFromExileIncludesLand: true,
+                castFromExileNotAsAdventure: true,
+                castFromExileWithoutPayingManaCost: true,
+                castFromExileManaSubstitution: "any-color",
+                castFromExileCostIncrease: { X: 2 },
+                castFromExileAlternativeCost: { X: 2 },
+                castableFromExileCondition: { kind: "your-turn" },
+            },
+        },
+        {
+            name: "Gray Ogre",
+            owner: "me",
+            zone: "exile",
+            castPermission: {
+                castableFromExileBy: "me",
+                castableFromExileUntilOwnTurn: 4,
+                castableFromExileUntilOwnUpkeep: 4,
+                castableFromExileFromOwnTurn: 3,
+            },
+        },
+        {
+            name: LIONS,
+            owner: "me",
+            zone: "exile",
+            castPermission: {
+                foretold: true,
+                foretoldOnTurn: 4,
+                grantedForetellCost: { W: 1 },
+            },
+        },
+        {
+            name: GIANT,
+            owner: "me",
+            zone: "graveyard",
+            castPermission: {
+                castableFromGraveyardBy: "me",
+                castableFromGraveyardUntilTurn: 7,
+                castableFromGraveyardIncludesLand: true,
+                castFromGraveyardWithoutPayingManaCost: true,
+                castFromGraveyardExilesOnResolve: true,
+            },
+        },
+        {
+            name: BOLT,
+            owner: "me",
+            zone: "graveyard",
+            castPermission: { grantedFlashback: { R: 1 } },
+        },
+    ],
+    turn: 6,
+    turnsTaken: { me: 3, opp: 3 },
+    landCount: 1,
+    libraryCount: 20,
+    graveyardPlayPermissionThisTurn: [
+        { player: "me", source: onMine(BEARS), actions: ["cast"] },
+    ],
+    graveyardPlayPermissionUsesThisTurn: [
+        { player: "me", source: onMine(BEARS) },
+    ],
+    outsideGamePlaysThisTurn: { me: 1 },
 };
 
 /** Mid-declaration combat: attackers confirmed, blocks locked in, one
@@ -565,8 +656,10 @@ const SPELLS_ON_STACK: ScenarioSpec = {
             exileAnyTimeLeavesStack: true,
             exileOnResolve: true,
             castSpellInGraveyard: true,
+            grantedFlashback: { R: 1 },
+            foretold: true,
         },
-        { kind: "spell", name: "Gray Ogre", controller: "opp" },
+        { kind: "spell", name: "Serra Angel", controller: "opp" },
         {
             kind: "spell",
             name: "Counterspell",
@@ -583,6 +676,21 @@ const ABILITIES_ON_STACK: ScenarioSpec = {
         ...STACK_BOARD.cards,
         { name: "Karplusan Yeti", owner: "me", zone: "graveyard" },
         { name: "Elvish Visionary", owner: "me" },
+        // Sources under layers 4 and 6, whose clones keep the bases.
+        {
+            name: "Zombie Master",
+            owner: "me",
+            summoningSick: true,
+            overlays: { subtypeAdds: ["Elf"] },
+        },
+        { name: "Scathe Zombies", owner: "me", summoningSick: true },
+        { name: "Clue", owner: "me", token: true },
+        { name: "Karn, the Great Creator", owner: "me" },
+        {
+            name: "Shivan Dragon",
+            owner: "me",
+            overlays: { abilityLosses: [{}] },
+        },
     ],
     stack: [
         {
@@ -601,6 +709,30 @@ const ABILITIES_ON_STACK: ScenarioSpec = {
             source: { zone: "graveyard", seat: "me" },
             sourceLki: { power: 4, tapped: true },
             targets: [{ kind: "permanent", seat: "opp", name: GIANT }],
+        },
+        {
+            kind: "ability",
+            name: "Scathe Zombies",
+            controller: "me",
+            abilityId: "zombie-master-regenerate",
+        },
+        {
+            kind: "ability",
+            name: "Clue",
+            controller: "me",
+            abilityId: "sacrifice-draw",
+        },
+        {
+            kind: "ability",
+            name: "Karn, the Great Creator",
+            controller: "me",
+            abilityId: "karn-the-great-creator-plus1",
+        },
+        {
+            kind: "ability",
+            name: "Shivan Dragon",
+            controller: "me",
+            abilityId: SHIVAN_PUMP,
         },
         {
             kind: "trigger",
@@ -752,6 +884,10 @@ const TRIGGER_ANNOUNCEMENT: ScenarioSpec = {
     triggerTargetAnnouncement: true,
 };
 
+/** Past every number a specimen states as a value, so no scalar of a captured
+ *  row reads as an instance id. */
+const FIRST_LIVE_ID = 500;
+
 export type LoweringSpecimen = {
     /** What the position carries, as the failure message names it. */
     label: string;
@@ -760,7 +896,11 @@ export type LoweringSpecimen = {
 
 const fromSpec = (label: string, spec: ScenarioSpec): LoweringSpecimen => ({
     label,
-    state: () => buildStateFromScenario(makeState(), spec),
+    state: () =>
+        buildStateFromScenario(
+            makeState({ nextInstanceId: FIRST_LIVE_ID }),
+            spec
+        ),
 });
 
 export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
@@ -768,6 +908,7 @@ export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
     fromSpec("standing effects", STANDING_EFFECTS),
     fromSpec("permanents", PERMANENTS),
     fromSpec("zones and identities", ZONES_AND_IDENTITIES),
+    fromSpec("cast permissions", CAST_PERMISSIONS),
     fromSpec("combat", COMBAT),
     fromSpec("combat rules", COMBAT_RULES),
     fromSpec("spells on the stack", SPELLS_ON_STACK),

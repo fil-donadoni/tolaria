@@ -732,9 +732,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // Same class, PRD #2064 S3: `baseStaticAbilities` is the pre-layer-6
     // keyword multiset and `abilityLossHolds` the resolving-ability ledger.
     // The base is re-captured from the reloaded `staticAbilities` at the first
-    // `syncLayer6`, so it is rebuild behaviour, never spec-keyed data. A hold
-    // whose source has left is caught by `reportCardResidue` below, on the same
-    // rule as a duration-scoped grant.
+    // `syncLayer6`, so it is rebuild behaviour, never spec-keyed data. The
+    // ledger is `ScenarioCard.overlays.abilityLosses`, refused by name in
+    // `lowerOverlayRefs` when its source or its order cannot be said.
     baseStaticAbilities: LOWERED,
     abilityLossHolds: LOWERED,
     // Same class again, PRD #2064 S4, for layers 2-5: `baseControllerId`,
@@ -1155,6 +1155,8 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     // CR 702.34a — the flashback cost an effect gave the card, lowered
     // verbatim.
     grantedFlashback: ON_SPELL,
+    // CR 702.143c — the spell was a foretold card before it was cast.
+    foretold: ON_SPELL,
     // CR 607.2q / 118.8 — the cost-payment record.
     castExiledCardIds: ON_SPELL,
     additionalSacrificeSnapshot: loweredOn({
