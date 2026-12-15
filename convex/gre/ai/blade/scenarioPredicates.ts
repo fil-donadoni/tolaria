@@ -754,11 +754,12 @@ export const GRAVEYARD_TOP_READER: Discriminant = {
 };
 /** Issue #9541 — what the opponent's next turn holds for a controller: two
  *  Serra Angels on their side, a Serra Angel and two Chainer's Edicts in hand
- *  (sorcery-speed, so they wait for the controlled turn; issue #11485) — the
- *  Bot's own two Serra Angels keep the board even. */
+ *  (three on the Worst Fears board; sorcery-speed, so they wait for the
+ *  controlled turn; issue #11485) — the Bot's own two Serra Angels keep the
+ *  board even. */
 export const CONTROLLED_TURN_HOLDS_PLAYS: Discriminant = {
     kind: "card",
-    detail: "the opponent's next turn holds plays: a Serra Angel and two Chainer's Edicts in hand, two Serra Angels on each side",
+    detail: "the opponent's next turn holds plays: a Serra Angel and Chainer's Edicts in hand (two; three on the Worst Fears board), two Serra Angels on each side",
 };
 /** Issue #9541 — the opponent's 30-card list behind the hidden hand of the
  *  Mindslaver pair's anchor, so the determinized hand holds real cards. */
