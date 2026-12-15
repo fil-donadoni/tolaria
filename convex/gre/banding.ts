@@ -278,3 +278,9 @@ export function outstandingDamageAssigner(combat: {
     }
     return undefined;
 }
+
+/** CR 702.22c — the handle a declared band is named by: its members' ids,
+ *  sorted. Opaque — only the client passes it back to dissolve the band. */
+export function bandIdFor(memberIds: readonly string[]): string {
+    return `band-${[...memberIds].sort().join(":")}`;
+}

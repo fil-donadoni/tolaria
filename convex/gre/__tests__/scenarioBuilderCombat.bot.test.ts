@@ -327,8 +327,9 @@ describe("live combat state the spec carries (CR 508.1b / 510.2)", () => {
         );
     });
 
-    it("still refuses an OPEN damage assignment, which the spec cannot pose (CR 510.1)", () => {
+    it("lowers an OPEN damage assignment: the assigner owes the same decision (CR 510.1)", () => {
         const live = attackingBoard("COMBAT_DAMAGE");
+        const botId = live.players[0].id;
         const bears = live.players[0].battlefield.find(
             (c) => cardNameOf(c) === grizzlyBears().name
         )!;
@@ -336,15 +337,24 @@ describe("live combat state the spec carries (CR 508.1b / 510.2)", () => {
             [bears.id]: { [live.players[1].id]: 2 },
         };
         live.combat!.damageConfirmed = false;
+        live.combat!.damageAssignerIds = { [bears.id]: botId };
+        live.combat!.damageAssignmentConfirmedBy = [];
 
-        const { dropped } = specFromState(live, {
-            mySeatId: live.players[0].id,
+        const { spec } = loweredSpec(live);
+        const rebuilt = buildStateFromScenario(buildBladeBaseState(), spec);
+        const rebuiltBears = rebuilt.players[0].battlefield.find(
+            (c) => cardNameOf(c) === grizzlyBears().name
+        )!;
+
+        expect(rebuilt.combat?.damageConfirmed).toBe(false);
+        expect(rebuilt.combat?.damageAssignments).toEqual({
+            [rebuiltBears.id]: { [rebuilt.players[1].id]: 2 },
         });
-
-        expect(
-            dropped.filter((d) => d.startsWith("combat: live-only state"))
-        ).toEqual([
-            "combat: live-only state not captured (damageAssignments, damageConfirmed)",
-        ]);
+        expect(rebuilt.combat?.damageAssignerIds).toEqual({
+            [rebuiltBears.id]: rebuilt.players[0].id,
+        });
+        expect(movesFor(rebuilt, rebuilt.players[0].id)).toEqual(
+            movesFor(live, botId)
+        );
     });
 });

@@ -299,32 +299,8 @@ export function tryCommitAttackManaTax(state: GameState): boolean {
 export function applyAttackSacrificeTaxAndFinalize(state: GameState): boolean {
     const combat = state.combat;
     if (!combat) return false;
-    const charges = collectAttackSacrificeTax(state);
-    if (charges.length > 0) {
-        // The attack-tax cards tax the attacking (active) player, so all
-        // charges share one controller. A future multi-payer tax would need a
-        // per-payer selection — flag it rather than silently paying one.
-        if (new Set(charges.map((c) => c.controllerId)).size > 1) {
-            throw new Error(
-                "Multi-payer attack sacrifice tax is not supported"
-            );
-        }
-        const payerId = charges[0].controllerId;
-        const landFilter: PermanentFilter = { types: ["Land"] };
-        const totalNeeded = charges.reduce((a, ch) => a + ch.count, 0);
-        if (
-            sacrificeCandidates(state, payerId, landFilter).length < totalNeeded
-        ) {
-            throw new Error(charges[0].reason);
-        }
-        const sel: SacrificeSelection = {
-            playerId: payerId,
-            reason: charges[0].reason,
-            requirements: buildSacrificeRequirements(
-                charges.map((ch) => ({ filter: landFilter, count: ch.count }))
-            ),
-            picked: [],
-        };
+    const sel = attackSacrificeTaxSelection(state);
+    if (sel) {
         autoResolveFungible(state, sel);
         // Park the choice; selectSacrifice resumes finalizeConfirmAttackers.
         // A complete selection waits here too while its payment is a unit of
@@ -335,6 +311,39 @@ export function applyAttackSacrificeTaxAndFinalize(state: GameState): boolean {
     }
     finalizeConfirmAttackers(state);
     return false;
+}
+
+/** CR 508.1c / 508.1h / 701.21a — the land-SACRIFICE attack tax the board owes
+ *  for the current declaration, as the selection the attacking player answers,
+ *  with nothing picked yet; `undefined` when no attacker is taxed. Read off
+ *  the attackers and the taxing statics alone, so a rebuilt board derives the
+ *  same selection the live one parked (`gre/scenarioBuilder.ts`). Throws when
+ *  the payer has too few lands to pay (the declaration is illegal). */
+export function attackSacrificeTaxSelection(
+    state: GameState
+): SacrificeSelection | undefined {
+    const charges = collectAttackSacrificeTax(state);
+    if (charges.length === 0) return undefined;
+    // The attack-tax cards tax the attacking (active) player, so all
+    // charges share one controller. A future multi-payer tax would need a
+    // per-payer selection — flag it rather than silently paying one.
+    if (new Set(charges.map((c) => c.controllerId)).size > 1) {
+        throw new Error("Multi-payer attack sacrifice tax is not supported");
+    }
+    const payerId = charges[0].controllerId;
+    const landFilter: PermanentFilter = { types: ["Land"] };
+    const totalNeeded = charges.reduce((a, ch) => a + ch.count, 0);
+    if (sacrificeCandidates(state, payerId, landFilter).length < totalNeeded) {
+        throw new Error(charges[0].reason);
+    }
+    return {
+        playerId: payerId,
+        reason: charges[0].reason,
+        requirements: buildSacrificeRequirements(
+            charges.map((ch) => ({ filter: landFilter, count: ch.count }))
+        ),
+        picked: [],
+    };
 }
 
 /** CR 508.1j / 616.1 (ADR 0190) — pays the completed land-sacrifice tax
