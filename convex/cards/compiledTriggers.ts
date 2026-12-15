@@ -1496,7 +1496,9 @@ function attackerBlockedOnlyBy(
     const blocked = combat.bands?.find((b) => b.memberIds.includes(attackerId))
         ?.memberIds ?? [attackerId];
     // CR 506.4 — a blocker that left the battlefield is on no row below.
-    const isBlocking = (permanent: PermanentView): boolean =>
+    const isBlocking = (
+        permanent: TriggerStateView["players"][number]["battlefield"][number]
+    ): boolean =>
         permanent.types.includes("Creature") &&
         (combat.blockerAssignments[permanent.id] ?? []).some((id) =>
             blocked.includes(id)
