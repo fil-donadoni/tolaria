@@ -71,6 +71,7 @@ import {
 } from "./types";
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
+import type { CastFromZone } from "../gre/state/declarations";
 import { hasMaxSpeed } from "../gre/speed";
 import { manaAddedByAbilityThisTurn } from "../gre/manaAddedByAbility";
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
@@ -1172,6 +1173,11 @@ export type TriggerHead =
            *  it. Part of the trigger event, tested once as the spell is cast,
            *  never re-checked; an absent view fails closed. */
           readonly duringYourTurn?: true;
+          /** CR 601.2a — "whenever you cast a spell from exile": only a spell
+           *  moved to the stack from this zone fires it. A fact of the cast
+           *  (`SpellCastEvent.spellCastFromZone`), tested once as the spell
+           *  is cast; an event with no zone fails closed. */
+          readonly castFromZone?: CastFromZone;
       }
     /** CR 121.1 / 120.3 — "whenever [you / a player / an opponent] draws a
      *  card": one firing per card drawn (`drawTrigger`). */
@@ -2916,9 +2922,13 @@ function resolveTriggerHead(
                 ...spellOrdinalGate(
                     head.nthSpellThisTurn,
                     head.filter,
-                    duringYourTurnGate(
-                        head.duringYourTurn,
-                        (gating as { condition?: SpellCastCondition }).condition
+                    castFromZoneGate(
+                        head.castFromZone,
+                        duringYourTurnGate(
+                            head.duringYourTurn,
+                            (gating as { condition?: SpellCastCondition })
+                                .condition
+                        )
                     )
                 ),
             });
@@ -3393,6 +3403,22 @@ function duringYourTurnGate(
         ? yourTurn
         : (event, self, state) =>
               yourTurn(event, self, state) && printed(event, self, state);
+}
+
+/** CR 601.2a — the head's cast-from-zone gate, on top of any printed
+ *  condition: the zone the spell was moved to the stack from, read off the
+ *  cast event, deciding whether the ability triggers and never re-checked. */
+function castFromZoneGate(
+    zone: CastFromZone | undefined,
+    printed: SpellCastCondition | undefined
+): SpellCastCondition | undefined {
+    if (zone === undefined) return printed;
+    const fromZone: SpellCastCondition = (event) =>
+        event.spellCastFromZone === zone;
+    return printed === undefined
+        ? fromZone
+        : (event, self, state) =>
+              fromZone(event, self, state) && printed(event, self, state);
 }
 
 type DrawCondition = NonNullable<DrawTriggerArgs["condition"]>;
