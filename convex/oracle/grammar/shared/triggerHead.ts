@@ -211,11 +211,15 @@ export type TriggerHeadIR =
      * first one they draw in each of their draw steps": an opponent's draw,
      * the draw step's turn-based draw excepted. The plain draw head ("whenever
      * an opponent draws a card") is not read here (issue #8494).
+     * CR 603.2 + CR 121.2 — "whenever an opponent draws their second card
+     * each turn": the draw's ordinal is part of the trigger event, so only the
+     * drawing player's Nth draw this turn fires it (issue #12792).
      */
     | {
           readonly kind: "card-drawn";
           readonly scope: "opponents";
-          readonly exceptTurnBasedDraw: true;
+          readonly exceptTurnBasedDraw?: true;
+          readonly nthDrawThisTurn?: number;
       }
     /** CR 702.174c — "whenever you give a gift". */
     | { readonly kind: "gift-given"; readonly scope: "you" }
@@ -1138,6 +1142,12 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever an opponent draws a card except the first one they draw in each of their draw steps",
         { kind: "card-drawn", scope: "opponents", exceptTurnBasedDraw: true },
+    ],
+    // CR 603.2 + CR 121.2 — the drawing player's own tally of draws this turn
+    // ("their second card each turn" = the draw whose prior count is 1).
+    [
+        "whenever an opponent draws their second card each turn",
+        { kind: "card-drawn", scope: "opponents", nthDrawThisTurn: 2 },
     ],
     // CR 702.174c — a gift-paid instant or sorcery of yours, or a gift
     // trigger of a permanent you control, resolving.

@@ -38,16 +38,14 @@ export const faerieMastermind = defineCard(() => ({
             id: "faerie-mastermind-opponent-second-draw",
             oracleText:
                 "Whenever an opponent draws their second card each turn, you draw a card.",
-            head: { kind: "card-drawn", scope: "opponents" },
-            // CR 603.2 + CR 121.1 — "their SECOND card each turn" is part of
-            // the trigger event (0-based `drawIndexThisTurn === 1`, what
-            // `nthDrawThisTurn(2)` tests), checked once as the card is drawn.
-            // The `card-drawn` head has no ordinal field, so it is a declared
-            // narrowing predicate (ADR 0182 §4).
-            // compiler-gap: draws their second card each turn (#12792)
-            narrow: (event) =>
-                event.type === "CARD_DRAWN" &&
-                (event.drawIndexThisTurn ?? 0) === 1,
+            // CR 603.2 + CR 121.2 — "their SECOND card each turn" is part of the
+            // trigger event (0-based `drawIndexThisTurn === 1`), tested once as
+            // the card is drawn: the head's `nthDrawThisTurn` field.
+            head: {
+                kind: "card-drawn",
+                scope: "opponents",
+                nthDrawThisTurn: 2,
+            },
             effects: [{ op: "draw", player: "controller", count: 1 }],
         },
     ],

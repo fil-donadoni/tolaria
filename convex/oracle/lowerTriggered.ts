@@ -220,7 +220,12 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return {
                 kind: "card-drawn",
                 scope: head.scope,
-                exceptTurnBasedDraw: head.exceptTurnBasedDraw,
+                ...(head.exceptTurnBasedDraw === true
+                    ? { exceptTurnBasedDraw: true as const }
+                    : {}),
+                ...(head.nthDrawThisTurn !== undefined
+                    ? { nthDrawThisTurn: head.nthDrawThisTurn }
+                    : {}),
             };
         case "gift-given":
             return { kind: "gift-given", scope: head.scope };
