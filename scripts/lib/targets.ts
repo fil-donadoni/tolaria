@@ -278,8 +278,12 @@ export function mtgjsonSetCards(
     });
 }
 
-/** The card names of a deck-list source, main and sideboard together. */
-function deckListNames(row: TargetRow, root: string): string[] {
+/** The decks a deck-list source names: one with `path#slug`, every deck of
+ *  the file with a bare path. Throws on a slug the file does not hold. */
+export function deckListDecks(
+    row: TargetRow,
+    root: string
+): readonly Tier1Deck[] {
     const [file, slug] = row.source.split("#");
     const doc = JSON.parse(readFileSync(join(root, file!), "utf8")) as {
         decks: readonly Tier1Deck[];
@@ -293,7 +297,12 @@ function deckListNames(row: TargetRow, root: string): string[] {
         throw new Error(
             `${TARGETS_PATH}: ${row.id} names deck \`${slug}\`, which ${file} does not hold`
         );
-    return decks.flatMap((deck) =>
+    return decks;
+}
+
+/** The card names of a deck-list source, main and sideboard together. */
+function deckListNames(row: TargetRow, root: string): string[] {
+    return deckListDecks(row, root).flatMap((deck) =>
         [...deck.main, ...deck.sideboard].map((entry) => entry.name)
     );
 }
