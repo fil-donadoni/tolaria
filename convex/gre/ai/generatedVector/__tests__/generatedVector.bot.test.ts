@@ -13,6 +13,7 @@ import {
     getDefinition,
     withTemporaryDefinition,
 } from "../../../../cards";
+import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
 import {
     EFFECT_OP_REGISTRY,
     MECHANICS_REGISTRY,
@@ -286,6 +287,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
     const mechanicNames = new Set<string>([
         ...implementedOps,
         ...implementedKeywords.map((row) => row.id),
+        // A `cap` column's Capability (ADR 0192): a Capability Registry row.
+        ...CAPABILITY_REGISTRY.map((row) => row.id),
     ]);
     const structural = new Set<string>([
         // family tags
@@ -312,6 +315,10 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "pool",
         "permanent",
         "mode",
+        // the derived-Capability family (ADR 0192)
+        "cap",
+        "provides",
+        "requires",
         // engine vocabularies
         ...SIDES,
         ...READ_ZONES,

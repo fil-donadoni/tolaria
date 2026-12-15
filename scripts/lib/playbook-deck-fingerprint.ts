@@ -8,7 +8,8 @@
 //
 //   * the card families of the zone grid at (`hand`, `self`) — Ops by
 //     carrier, keywords, card types, printed mana symbols, mana value,
-//     activation-cost legs — so each is the column summed over the list;
+//     activation-cost legs — and the derived Capabilities of the admitted
+//     rows (`cap.*`, ADR 0192) — so each is the column summed over the list;
 //   * `cards.hand.self`, the list's size;
 //   * the `need` family (`deckNeeds.ts`), the Deck Needs measures as the
 //     engine reads them on that position: every requirement the list states,
@@ -25,6 +26,7 @@
 // it; the row's `list` is the list as sorted name counts and its columns are
 // in name order, so the same list writes the same bytes.
 import {
+    CAPABILITY_ZONES,
     READ_ZONES,
     SIDES,
     generatedColumnFamilies,
@@ -59,17 +61,17 @@ function byName(a: string, b: string): number {
 }
 
 /** The tags of the families that read one card in a zone (the zone grid's
- *  card families: zone then side are their last two axes), less `hidden`,
- *  which counts the cards the seat cannot read. */
+ *  card families and the `cap` family: zone then side are their last two
+ *  axes), less `hidden`, which counts the cards the seat cannot read. */
 function cardFamilyTags(): string[] {
-    const zones = READ_ZONES.join();
+    const zones = [READ_ZONES.join(), CAPABILITY_ZONES.join()];
     const sides = SIDES.join();
     return generatedColumnFamilies()
         .filter((f) => {
             const n = f.axes.length;
             return (
                 n >= 2 &&
-                f.axes[n - 2].join() === zones &&
+                zones.includes(f.axes[n - 2].join()) &&
                 f.axes[n - 1].join() === sides &&
                 f.tag !== "hidden"
             );

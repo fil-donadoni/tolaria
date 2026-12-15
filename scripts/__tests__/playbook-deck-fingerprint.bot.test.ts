@@ -6,7 +6,10 @@
 
 import { describe, expect, it } from "vitest";
 import { tryGetCardByName } from "../../convex/cards/catalogue";
-import { generatedColumns } from "../../convex/gre/ai/generatedVector/columns";
+import {
+    generatedColumns,
+    withAdmittedCapabilities,
+} from "../../convex/gre/ai/generatedVector/columns";
 import {
     deckFingerprintOf,
     fingerprintDecks,
@@ -83,6 +86,29 @@ describe("a deck's fingerprint (PRD issue #12502)", () => {
         );
         expect(again).toBe(once);
         expect(reversed).toBe(once);
+    });
+
+    it("sums the derived Capabilities of the admitted rows over the list (ADR 0192)", () => {
+        const landfall = seated("landfall", [
+            ["Forest", 6],
+            ["Rampant Growth", 2],
+            ["Lotus Cobra", 3],
+            ["Lightning Bolt", 4],
+        ]);
+        const admitted = withAdmittedCapabilities(
+            [
+                { capability: "land-enters", relation: "provides" },
+                { capability: "land-enters", relation: "requires" },
+            ],
+            () => deckFingerprintOf(landfall)
+        );
+        expect(admitted.columns["deck.cap.land-enters.provides"]).toBe(8);
+        expect(admitted.columns["deck.cap.land-enters.requires"]).toBe(3);
+        // Not admitted, the family is not there at all.
+        const plain = deckFingerprintOf(landfall);
+        expect(
+            Object.keys(plain.columns).filter((n) => n.startsWith("deck.cap."))
+        ).toEqual([]);
     });
 
     it("refuses a deck id it does not know, by name, and one the population left out, with why", () => {

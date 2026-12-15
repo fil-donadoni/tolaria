@@ -40,6 +40,7 @@ import {
     type PlayerCounterKind,
     type TargetSelection,
 } from "../../../cards/types";
+import { isFaceDownExile } from "../../faceDown";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { ManaUnits } from "../../manaAvailability";
 import { censusOf, type ManaCensusMemo } from "../../manaCensusMemo";
@@ -50,7 +51,9 @@ import {
     type PlayerState,
     type StackItem,
 } from "../../state";
+import { capabilitiesOf } from "../capabilities/derive";
 import {
+    CAPABILITY_ZONES,
     COUNT_ZONES,
     MANA_POOL_KINDS,
     MANA_UNIT_KINDS,
@@ -63,6 +66,7 @@ import {
     ZONE_GRID,
     columnAt,
     columnLayout,
+    type CapabilityZone,
     type CardGrid,
     type ColumnLayout,
     type CountZone,
@@ -689,6 +693,73 @@ function addManaUnits(
     }
 }
 
+const CAPABILITY_ZONE_POSITION: Record<CapabilityZone, number> = {
+    hand: CAPABILITY_ZONES.indexOf("hand"),
+    library: CAPABILITY_ZONES.indexOf("library"),
+    battlefield: CAPABILITY_ZONES.indexOf("battlefield"),
+    graveyard: CAPABILITY_ZONES.indexOf("graveyard"),
+    exile: CAPABILITY_ZONES.indexOf("exile"),
+};
+
+/** The zones whose Capabilities each side is counted on (ADR 0192, Decision
+ *  5): the seat's own five; another seat's public three. */
+const CAPABILITY_ZONES_READ: readonly (readonly CapabilityZone[])[] = [
+    CAPABILITY_ZONES,
+    ["battlefield", "graveyard", "exile"],
+];
+
+/** The admitted Capabilities of `player`'s cards, by zone (the `cap`
+ *  family). A card whose definition does not resolve, or a face-down one, is
+ *  counted for nothing: what it provides is not known to the seat. The seat's
+ *  own library is read as the set of cards it holds, never its order — the
+ *  state adapter rebuilds it from the seat's own list. */
+function addCapabilities(
+    run: Run,
+    player: PlayerState,
+    side: number,
+    seatId: string
+): void {
+    const { layout } = run;
+    const index = layout.capabilityIndex;
+    if (index.size === 0) return;
+    const zones = CAPABILITY_ZONES_READ[side];
+    for (let z = 0; z < zones.length; z++) {
+        const zone = zones[z];
+        const cards = player[zone];
+        const position = CAPABILITY_ZONE_POSITION[zone];
+        for (let i = 0; i < cards.length; i++) {
+            const card = cards[i];
+            if (card.faceDown) continue;
+            // A card exiled face down is read only by a player allowed to
+            // look at it (CR 406.3).
+            if (
+                zone === "exile" &&
+                isFaceDownExile(card) &&
+                card.knownTo?.includes(seatId) !== true
+            ) {
+                continue;
+            }
+            const def = definitionOf(card);
+            if (!def) continue;
+            const derived = capabilitiesOf(def);
+            const sides = [derived.provides, derived.requires] as const;
+            for (let r = 0; r < sides.length; r++) {
+                const relation = r === 0 ? "provides" : "requires";
+                const ids = sides[r];
+                for (let k = 0; k < ids.length; k++) {
+                    const row = index.get(`${ids[k]}.${relation}`);
+                    if (row === undefined) continue;
+                    add(
+                        run,
+                        columnAt(layout, "capability", row, position, side),
+                        1
+                    );
+                }
+            }
+        }
+    }
+}
+
 /** Adds `player`'s columns; returns the mana it can pay with right now. */
 function addPlayer(
     run: Run,
@@ -740,6 +811,7 @@ function addPlayer(
         );
     }
     addManaPool(run, player, side);
+    addCapabilities(run, player, side, seatId);
 
     // What a mana source yields is a QUANTITY, and stays the engine's code
     // (ADR 0186, Decision 1): the census the castability gate itself reads.
