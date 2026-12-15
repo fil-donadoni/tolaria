@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
-import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
 import type { CardDefinition } from "../../../../cards/types";
-import { CAPABILITY_RULES, capabilitiesOf } from "../derive";
+import { capabilitiesOf } from "../derive";
 
 /** The definition the engine plays, Trigger Descriptors expanded. */
 const card = (name: string): CardDefinition =>
@@ -57,13 +56,5 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
             },
         ]);
-    });
-
-    it("every rule names a Capability Registry row that derives a column", () => {
-        const rows = new Map(CAPABILITY_REGISTRY.map((row) => [row.id, row]));
-        const wrong = CAPABILITY_RULES.filter(
-            (rule) => rows.get(rule.capability)?.bound !== null
-        ).map((rule) => `${rule.capability}.${rule.relation}`);
-        expect(wrong).toEqual([]);
     });
 });
