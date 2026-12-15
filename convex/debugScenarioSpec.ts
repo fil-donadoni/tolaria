@@ -10,6 +10,7 @@ import type {
     DelayedTriggerTiming,
     EffectOp,
     ManaPersistence,
+    TextChange,
 } from "./cards/types";
 import {
     colors as ALL_COLORS,
@@ -401,12 +402,72 @@ export const scenarioCardChoicesValidator = v.object({
  *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
  *    turn.
  *  - `classLevel` — CR 716.2b: the level a permanent reached.
+ *
+ * Issue #12715 — three more LEDGERS, each lowered as its rows in CR 613.7
+ * timestamp order and re-minted, in that order, above the board's sources,
+ * exactly as `subtypeAdds` is:
+ *
+ *  - `supertypeChanges` — CR 205.4a: one row per resolved "becomes snow" / "is
+ *    no longer snow" (`CardInstanceState.supertypeHolds`, Arcum's
+ *    Weathervane). A later row outranks an earlier opposite one, so the order
+ *    is the outcome.
+ *  - `typeLineSets` — CR 205.1a: the card types a resolved effect SET
+ *    (`typeLineHolds`, the DSK "Enduring" cycle's "it's an enchantment").
+ *  - `textChanges` — CR 612.2: a resolved text change (`textChangeHolds`,
+ *    Magical Hack's land word, Sleight of Mind's colour word), applied in
+ *    CR 613.7 timestamp order.
  */
+/** CR 205.4a — the `CardSupertype` union, member for member. */
+const scenarioSupertypeValidator = v.union(
+    v.literal("Basic"),
+    v.literal("Legendary"),
+    v.literal("Ongoing"),
+    v.literal("Snow"),
+    v.literal("World")
+);
+
 export const scenarioCardOverlaysValidator = v.object({
     subtypeAdds: v.optional(v.array(v.string())),
     monstrous: v.optional(v.literal(true)),
     saddled: v.optional(v.literal(true)),
     classLevel: v.optional(v.number()),
+    // The `CardSupertype` union, member for member, for the same reason.
+    supertypeChanges: v.optional(
+        v.array(
+            v.object({
+                add: v.optional(v.array(scenarioSupertypeValidator)),
+                remove: v.optional(v.array(scenarioSupertypeValidator)),
+            })
+        )
+    ),
+    // The `CardType` union, member for member, for the reason
+    // `scenarioAnimationValidator.additionalTypes` gives.
+    typeLineSets: v.optional(
+        v.array(
+            v.array(
+                v.union(
+                    v.literal("Creature"),
+                    v.literal("Planeswalker"),
+                    v.literal("Instant"),
+                    v.literal("Sorcery"),
+                    v.literal("Artifact"),
+                    v.literal("Enchantment"),
+                    v.literal("Land"),
+                    v.literal("Battle"),
+                    v.literal("Kindred")
+                )
+            )
+        )
+    ),
+    textChanges: v.optional(
+        v.array(
+            v.object({
+                kind: v.union(v.literal("land-type"), v.literal("color-word")),
+                from: v.string(),
+                to: v.string(),
+            })
+        )
+    ),
 });
 
 /**
@@ -2739,6 +2800,16 @@ export type ScenarioCardOverlays = {
     monstrous?: true;
     saddled?: true;
     classLevel?: number;
+    supertypeChanges?: ScenarioSupertypeChange[];
+    typeLineSets?: CardType[][];
+    textChanges?: TextChange[];
+};
+
+/** Issue #12715 — one row of the CR 205.4a supertype ledger, without its
+ *  timestamp. */
+export type ScenarioSupertypeChange = {
+    add?: CardSupertype[];
+    remove?: CardSupertype[];
 };
 
 /** What the validator accepts on the write path. */
@@ -3844,7 +3915,89 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
     if (level !== undefined && Number.isInteger(level) && level > 0) {
         out.classLevel = level;
     }
+    set(
+        out,
+        "supertypeChanges",
+        normalizeLedgerRows(raw.supertypeChanges, normalizeSupertypeChange)
+    );
+    set(
+        out,
+        "typeLineSets",
+        normalizeLedgerRows(raw.typeLineSets, normalizeTypeLineSet)
+    );
+    set(
+        out,
+        "textChanges",
+        normalizeLedgerRows(raw.textChanges, normalizeTextChange)
+    );
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Issue #12715 — a stored ledger, kept only WHOLE: its rows replay in order
+ *  and a later row outranks an earlier one (CR 613.7), so a ledger that lost a
+ *  row would rebuild a different outcome rather than a smaller one. A
+ *  malformed row drops the ledger. */
+function normalizeLedgerRows<T>(
+    raw: unknown,
+    normalizeRow: (row: unknown) => T | undefined
+): T[] | undefined {
+    if (!Array.isArray(raw) || raw.length === 0) return undefined;
+    const rows: T[] = [];
+    for (let i = 0; i < raw.length; i++) {
+        const row = normalizeRow(raw[i]);
+        if (row === undefined) return undefined;
+        rows.push(row);
+    }
+    return rows;
+}
+
+/** CR 205.4a — one supertype ledger row: a non-empty add or remove of known
+ *  supertypes. */
+function normalizeSupertypeChange(
+    raw: unknown
+): ScenarioSupertypeChange | undefined {
+    if (!isRecord(raw)) return undefined;
+    const known = (list: unknown): CardSupertype[] | undefined =>
+        Array.isArray(list) &&
+        list.length > 0 &&
+        list.every((n) => (CARD_SUPERTYPES as readonly unknown[]).includes(n))
+            ? (list as CardSupertype[])
+            : undefined;
+    const out: ScenarioSupertypeChange = {};
+    if (raw.add !== undefined) {
+        const add = known(raw.add);
+        if (!add) return undefined;
+        out.add = add;
+    }
+    if (raw.remove !== undefined) {
+        const remove = known(raw.remove);
+        if (!remove) return undefined;
+        out.remove = remove;
+    }
+    return out.add || out.remove ? out : undefined;
+}
+
+/** CR 205.1a — one type-line set: a non-empty list of card types. */
+function normalizeTypeLineSet(raw: unknown): CardType[] | undefined {
+    if (!Array.isArray(raw) || raw.length === 0) return undefined;
+    return raw.every((t) => (CARD_TYPES as readonly unknown[]).includes(t))
+        ? (raw as CardType[])
+        : undefined;
+}
+
+/** CR 612.2 — one text change: a land word or a colour word. */
+function normalizeTextChange(raw: unknown): TextChange | undefined {
+    if (!isRecord(raw)) return undefined;
+    const from = pickString(raw.from);
+    const to = pickString(raw.to);
+    if (
+        (raw.kind !== "land-type" && raw.kind !== "color-word") ||
+        from === undefined ||
+        to === undefined
+    ) {
+        return undefined;
+    }
+    return { kind: raw.kind, from, to };
 }
 
 /** CR 608.2h — one stored captured row, dropped WHOLE when its name or any
