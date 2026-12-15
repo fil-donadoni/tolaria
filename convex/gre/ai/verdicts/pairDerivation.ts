@@ -39,9 +39,15 @@
 //   the builder reads as "omitted = nothing yet this turn", and each card's
 //   `activations` / `abilityResolutions` / `loyaltyActivations` — are
 //   cleared, as are the new turn holder's cast-timing flash grants ("until
-//   your next turn", CR 601.3b) and the "this turn" rules about attacking and
-//   blocking (CR 514.2); and the seat whose turn ended carries its
-//   qualifying-action flag into `qualifyingActionLastTurn`.
+//   your next turn", CR 601.3b), the "this turn" rules about attacking and
+//   blocking (CR 514.2) and the turn's added phases and skipped draw step
+//   (CR 500.8 / 514.2); the extra turns scheduled after the turn that ended
+//   are owed now (CR 500.7), the one the new turn holder is taking leaves
+//   the queue, and those waiting for its turn are armed; and the seat whose
+//   turn ended carries its qualifying-action flag into
+//   `qualifyingActionLastTurn`. A seat's turns still to skip wait for the
+//   next turn it actually takes (CR 614.10a), and its permanents that skip
+//   their untap are the new turn's untap step's, left to the touch-up below.
 //
 //   What the prefill does NOT imply, and leaves to the tester's touch-up: the
 //   new turn holder's untap step (its permanents may have been tapped since),
@@ -365,6 +371,43 @@ export function clearTurnScopedRules(
     }
 }
 
+/** CR 500.7 / 500.8 / 514.2 — a new turn ends the turn's added phases and
+ *  its skipped draw step, releases the extra turns scheduled after the turn
+ *  that ended (the engine's `endTurnScopedControl`), takes the new turn
+ *  holder's own off the queue when that is whose turn it now is, and arms the
+ *  extra turns owed after the new turn (`beginTurnScopedControl`). A queue
+ *  whose next turn is the other seat's is left as it stands: the position the
+ *  half names is not the one the engine would reach, and that is the tester's
+ *  touch-up. */
+export function clearTurnScopedStructure(
+    spec: ScenarioSpec,
+    next: BladeSeat
+): void {
+    const turns = spec.turnStructure;
+    if (!turns) return;
+    delete turns.extraPhases;
+    delete turns.extraCombatsThisTurn;
+    delete turns.skipDrawStepThisTurn;
+    const scheduled = turns.scheduledExtraTurns ?? [];
+    const due = scheduled.filter((entry) => entry.armed);
+    const queue = (turns.extraTurns ?? []).concat(
+        due.map((entry) => entry.player)
+    );
+    if (queue[queue.length - 1] === next) queue.pop();
+    if (queue.length > 0) turns.extraTurns = queue;
+    else delete turns.extraTurns;
+    const waiting = scheduled
+        .filter((entry) => !entry.armed)
+        .map((entry) =>
+            entry.afterNextTurnOf === next
+                ? { ...entry, armed: true as const }
+                : entry
+        );
+    if (waiting.length > 0) turns.scheduledExtraTurns = waiting;
+    else delete turns.scheduledExtraTurns;
+    if (Object.keys(turns).length === 0) delete spec.turnStructure;
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -429,6 +472,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         spec.playerRestrictions = restrictions;
     } else delete spec.playerRestrictions;
     clearTurnScopedRules(spec, ended, next);
+    clearTurnScopedStructure(spec, next);
     const cardList = spec.cards;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];

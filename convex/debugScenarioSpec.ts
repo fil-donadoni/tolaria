@@ -22,6 +22,7 @@ import {
 import type {
     CardInstanceState,
     Duration,
+    ExtraPhase,
     GameState,
     PlayerPreferences,
     PlayerRestrictionDuration,
@@ -536,6 +537,70 @@ export const scenarioCombatRulesValidator = v.object({
 export type ScenarioCombatRules = Infer<typeof scenarioCombatRulesValidator>;
 
 /**
+ * What comes after the decision in the turn order, left on a battlefield
+ * permanent by a resolved effect (`ScenarioCard.turnStructure`, lowered and
+ * seeded by `gre/scenarioTurnStructure.ts`), each key named after its engine
+ * field:
+ *
+ *  - `skipNextUntap` — CR 502.3 / 701.43a: the permanent does not untap
+ *    during its controller's next untap step, then the flag clears itself;
+ *  - `untapLockedBy` — CR 502.3 / 611.2b: the permanents that hold it tapped
+ *    for as long as each stays tapped, each a zone reference.
+ */
+export const scenarioCardTurnStructureValidator = v.object({
+    skipNextUntap: v.optional(v.literal(true)),
+    untapLockedBy: v.optional(v.array(scenarioZoneObjectRefValidator)),
+});
+
+/** See {@link scenarioCardTurnStructureValidator}. */
+export type ScenarioCardTurnStructure = Infer<
+    typeof scenarioCardTurnStructureValidator
+>;
+
+/**
+ * The changes to the turn structure standing on the game
+ * (`spec.turnStructure`), each key named after its engine field, every player
+ * by seat:
+ *
+ *  - `extraTurns` — CR 500.7: the queue of extra turns, in the engine's
+ *    order (the last one is taken first);
+ *  - `scheduledExtraTurns` — CR 500.7: an extra turn owed directly after
+ *    `afterNextTurnOf`'s next turn, `armed` while that turn is in progress;
+ *  - `extraPhases` — CR 500.8: the added phases owed by this turn;
+ *  - `extraCombatsThisTurn` — CR 500.8: how many added combats this turn has
+ *    already entered;
+ *  - `skipDrawStepThisTurn` — CR 504.1 / 614.10: the seats whose draw step
+ *    is skipped this turn;
+ *  - `skipNextTurn` — CR 614.10 / 614.10a: how many of each seat's coming
+ *    turns are skipped.
+ */
+export const scenarioTurnStructureValidator = v.object({
+    extraTurns: v.optional(v.array(seatValidator)),
+    scheduledExtraTurns: v.optional(
+        v.array(
+            v.object({
+                player: seatValidator,
+                afterNextTurnOf: seatValidator,
+                armed: v.optional(v.literal(true)),
+            })
+        )
+    ),
+    extraPhases: v.optional(v.array(v.object({ kind: v.literal("combat") }))),
+    extraCombatsThisTurn: v.optional(v.number()),
+    skipDrawStepThisTurn: v.optional(v.array(seatValidator)),
+    skipNextTurn: v.optional(
+        v.object({ me: v.optional(v.number()), opp: v.optional(v.number()) })
+    ),
+});
+
+/** See {@link scenarioTurnStructureValidator}. The phase kind is the engine's
+ *  own, so a kind added there reds `tsc` at the lowering. */
+export type ScenarioTurnStructure = Omit<
+    Infer<typeof scenarioTurnStructureValidator>,
+    "extraPhases"
+> & { extraPhases?: { kind: ExtraPhase["kind"] }[] };
+
+/**
  * The continuous-effect overlays a resolved effect left on a
  * permanent, which the layer system reads to compute what the permanent IS
  * and which nothing on the rebuilt board could re-derive
@@ -1029,6 +1094,9 @@ export const scenarioCardValidator = v.object({
     // CR 508.1 / 509.1 — the rules about attacking and blocking left on the
     // permanent; see `scenarioCardCombatRulesValidator`.
     combatRules: v.optional(scenarioCardCombatRulesValidator),
+    // CR 502.3 / 701.43a / 611.2b — the untap restrictions left on the
+    // permanent; see `scenarioCardTurnStructureValidator`.
+    turnStructure: v.optional(scenarioCardTurnStructureValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -2790,6 +2858,10 @@ export const scenarioSpecValidator = v.object({
     // the game, the shape `scenarioCombatRulesValidator` documents. Omitted
     // means none.
     combatRules: v.optional(scenarioCombatRulesValidator),
+    // CR 500.7 / 500.8 / 504.1 / 614.10 — the extra turns and phases, the
+    // skipped draw step and turns standing on the game, the shape
+    // `scenarioTurnStructureValidator` documents. Omitted means none.
+    turnStructure: v.optional(scenarioTurnStructureValidator),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -2969,6 +3041,9 @@ export type ScenarioCard = {
     /** CR 508.1 / 509.1 — the rules about attacking and blocking left on the
      *  permanent. See `scenarioCardCombatRulesValidator`. */
     combatRules?: ScenarioCardCombatRules;
+    /** CR 502.3 / 701.43a / 611.2b — the untap restrictions left on the
+     *  permanent. See `scenarioCardTurnStructureValidator`. */
+    turnStructure?: ScenarioCardTurnStructure;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -4361,6 +4436,10 @@ export type ScenarioSpec = {
     /** CR 508.1 / 509.1 — the rules about attacking and blocking standing on
      *  the game. See `scenarioCombatRulesValidator`. */
     combatRules?: ScenarioCombatRules;
+    /** CR 500.7 / 500.8 / 504.1 / 614.10 — the extra turns and phases, the
+     *  skipped draw step and turns standing on the game. See
+     *  `scenarioTurnStructureValidator`. */
+    turnStructure?: ScenarioTurnStructure;
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -5543,6 +5622,82 @@ function normalizeCombatRules(raw: unknown): ScenarioCombatRules | undefined {
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** CR 502.3 / 611.2b — the stored `ScenarioCard.turnStructure` block: the
+ *  flag kept only as `true`, the lock list kept WHOLE or not at all (a source
+ *  missing from it would free the permanent to untap). A block with nothing
+ *  left is an absence. */
+function normalizeCardTurnStructure(
+    raw: unknown
+): ScenarioCardTurnStructure | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCardTurnStructure = {};
+    if (raw.skipNextUntap === true) out.skipNextUntap = true;
+    set(
+        out,
+        "untapLockedBy",
+        normalizeLedgerRows(raw.untapLockedBy, normalizeZoneRef)
+    );
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 500.7 / 500.8 / 504.1 / 614.10 — the stored `spec.turnStructure` block.
+ *  Every list is a queue or a tally whose loss changes what comes next, so
+ *  each is kept WHOLE or not at all, a count only as a positive integer. A
+ *  block with nothing left is an absence. */
+function normalizeTurnStructure(
+    raw: unknown
+): ScenarioTurnStructure | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioTurnStructure = {};
+    set(out, "extraTurns", normalizeLedgerRows(raw.extraTurns, pickSeat));
+    set(
+        out,
+        "scheduledExtraTurns",
+        normalizeLedgerRows(raw.scheduledExtraTurns, (entry) => {
+            if (!isRecord(entry)) return undefined;
+            const player = pickSeat(entry.player);
+            const afterNextTurnOf = pickSeat(entry.afterNextTurnOf);
+            if (!player || !afterNextTurnOf) return undefined;
+            return {
+                player,
+                afterNextTurnOf,
+                ...(entry.armed === true ? { armed: true as const } : {}),
+            };
+        })
+    );
+    set(
+        out,
+        "extraPhases",
+        normalizeLedgerRows(raw.extraPhases, (entry) =>
+            isRecord(entry) && entry.kind === "combat"
+                ? { kind: "combat" as const }
+                : undefined
+        )
+    );
+    const combats = pickNumber(raw.extraCombatsThisTurn);
+    if (combats !== undefined && Number.isInteger(combats) && combats > 0) {
+        out.extraCombatsThisTurn = combats;
+    }
+    set(
+        out,
+        "skipDrawStepThisTurn",
+        normalizeLedgerRows(raw.skipDrawStepThisTurn, pickSeat)
+    );
+    if (isRecord(raw.skipNextTurn)) {
+        const count = (value: unknown): number | undefined => {
+            const n = pickNumber(value);
+            return n !== undefined && Number.isInteger(n) && n > 0
+                ? n
+                : undefined;
+        };
+        const skips: NonNullable<ScenarioTurnStructure["skipNextTurn"]> = {};
+        set(skips, "me", count(raw.skipNextTurn.me));
+        set(skips, "opp", count(raw.skipNextTurn.opp));
+        if (Object.keys(skips).length > 0) out.skipNextTurn = skips;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Issue #12476 — the stored `damageShields` block: each list kept entry by
  *  entry, an entry with an unreadable reference, seat, amount or duration
  *  dropped WHOLE (a shield missing its scope would protect the wrong thing).
@@ -6358,6 +6513,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "prepared", pickBoolean(raw.prepared));
     set(card, "overlays", normalizeCardOverlays(raw.overlays));
     set(card, "combatRules", normalizeCardCombatRules(raw.combatRules));
+    set(card, "turnStructure", normalizeCardTurnStructure(raw.turnStructure));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -7642,6 +7798,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     const shields = normalizeDamageShields(raw.damageShields);
     if (shields) spec.damageShields = shields;
     set(spec, "combatRules", normalizeCombatRules(raw.combatRules));
+    set(spec, "turnStructure", normalizeTurnStructure(raw.turnStructure));
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is
     // skipped rather than thrown on, and a list that normalizes to nothing at

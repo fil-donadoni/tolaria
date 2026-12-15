@@ -74,8 +74,6 @@ const MID_FLIGHT_WINDOWS = pending("issue #12472");
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
 /** Turn-scoped cost and mana modifiers. */
 const COST_AND_MANA_MODIFIERS = pending("issue #12483");
-/** Turn-structure changes. */
-const TURN_STRUCTURE = pending("issue #12484");
 
 const OUT_OF_SCOPE_GAME_OVER: LoweringDisposition = {
     kind: "inexpressible",
@@ -117,6 +115,15 @@ const COMBAT_RULES: LoweringDisposition = LOWERED;
  *  but cannot be named, refuses by name. */
 const CAST_PERMISSIONS: LoweringDisposition = LOWERED;
 
+/** CR 500.7 / 500.8 / 502.3 / 504.1 / 611.2b / 614.10 / 614.10a (issue
+ *  #12484) — what comes after the decision in the turn order, LOWERED: the
+ *  game's into `spec.turnStructure` (the extra turns and phases, the skipped
+ *  draw step and, off the player, each seat's skipped turns), the card's into
+ *  `ScenarioCard.turnStructure` (the permanent that will not untap), each key
+ *  named after its field (`gre/scenarioTurnStructure.ts`). One naming a
+ *  player or a source the spec cannot say refuses by name. */
+const TURN_STRUCTURE: LoweringDisposition = LOWERED;
+
 /** `GameState`, every key. */
 export const GAME_STATE_DISPOSITIONS: Readonly<
     Record<keyof GameState, LoweringDisposition>
@@ -133,8 +140,8 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     priorityPlayerId: LOWERED,
     passCount: LOWERED,
     // CR 723.1 (issue #8446) — the ACTIVE control is lowered into
-    // `turnControl`; a pending one, and an extra turn scheduled after a
-    // player's next turn, are turn-scheduling residue reported in `dropped`.
+    // `turnControl`; a pending one is turn-scheduling residue reported in
+    // `dropped`.
     turnControls: LOWERED,
     scheduledExtraTurns: TURN_STRUCTURE,
     // CR 702.40a (issue #3449) — lowered into `stormCount`, the Storm tally of
@@ -612,8 +619,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     //
     // `exertedThisTap` closes the UNDO half of the exert only: its behavioural
     // half, `skipNextUntap` (CR 701.43a — the permanent that does not untap
-    // next untap step), is neither lowered nor allowlisted and keeps its own
-    // `dropped[]` line. That is a separate hole, not one this row hides.
+    // next untap step), is lowered by its own row (issue #12484).
     //
     // All nine rows here — the trio above included — describe BATTLEFIELD
     // facts, and all nine are cleared on the way back IN

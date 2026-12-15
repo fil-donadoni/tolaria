@@ -238,6 +238,13 @@ import {
     type PendingCombatRules,
 } from "./scenarioCombatRules";
 import {
+    lowerCardTurnStructure,
+    lowerGameTurnStructure,
+    seedCardTurnStructure,
+    seedGameTurnStructure,
+    type PendingTurnStructure,
+} from "./scenarioTurnStructure";
+import {
     lowerClientAutomation,
     seedClientAutomation,
 } from "./scenarioClientAutomation";
@@ -3526,6 +3533,9 @@ export function buildStateFromScenario(
     // CR 508.1 / 509.1 — the rules about attacking and blocking left on a
     // permanent, for the same reason (`seedCardCombatRules`).
     const pendingCombatRules: PendingCombatRules[] = [];
+    // CR 502.3 / 611.2b — the untap restrictions left on a permanent, for the
+    // same reason (`seedCardTurnStructure`).
+    const pendingTurnStructure: PendingTurnStructure[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -3582,6 +3592,12 @@ export function buildStateFromScenario(
                     pendingCombatRules.push({
                         card: token,
                         rules: entry.combatRules,
+                    });
+                }
+                if (entry.turnStructure) {
+                    pendingTurnStructure.push({
+                        card: token,
+                        rules: entry.turnStructure,
                     });
                 }
                 if (entry.attachedTo) {
@@ -3690,6 +3706,12 @@ export function buildStateFromScenario(
                     pendingCombatRules.push({
                         card: instance as CardInstanceState,
                         rules: entry.combatRules,
+                    });
+                }
+                if (entry.turnStructure) {
+                    pendingTurnStructure.push({
+                        card: instance as CardInstanceState,
+                        rules: entry.turnStructure,
                     });
                 }
             }
@@ -4316,7 +4338,6 @@ export function buildStateFromScenario(
               },
           ]
         : undefined;
-    state.scheduledExtraTurns = undefined;
     state.stack = [];
 
     // CR 117.1 / 601.2 / 608.2 (issue #3515) — every MID-FLIGHT decision the
@@ -4762,6 +4783,10 @@ export function buildStateFromScenario(
     };
     seedCardCombatRules(state, pendingCombatRules, combatRuleIds);
     seedGameCombatRules(state, spec.combatRules, combatRuleIds);
+    // CR 500.7 / 500.8 / 502.3 / 504.1 / 614.10 — what comes after the
+    // decision in the turn order, on the finished board for the same reason.
+    seedCardTurnStructure(pendingTurnStructure, combatRuleIds);
+    seedGameTurnStructure(state, spec.turnStructure, combatRuleIds);
     // CR 608.2h — the captured rows, on the finished board for the same
     // reason.
     seedCapturedBindings(state, pendingCapturedBindings, mySeatId);
@@ -7267,6 +7292,16 @@ function lowerCard(
             }
         );
         if (combatRules) entry.combatRules = combatRules;
+        // CR 502.3 / 611.2b — the untap restrictions left on the permanent.
+        const turnStructure = lowerCardTurnStructure(
+            card,
+            combatRuleNames(state, mySeatId),
+            (field, why) => {
+                dropped.push(`${label}: ${field} ${why}; not lowered`);
+                notCaptured.push({ where: label, field });
+            }
+        );
+        if (turnStructure) entry.turnStructure = turnStructure;
     } else {
         // CR 400.7 — every departure ends them (`CARD_FIELD_LIFECYCLE`), and
         // the rebuild re-writes them on the battlefield only: one on a card in
@@ -9896,7 +9931,7 @@ export { GAME_STATE_ALLOWLIST };
 
 /** `GameState` keys that are NOT lowered and are named by their own
  *  `dropped` line in `specFromState` (a mid-flight payment, the delayed
- *  triggers, the turn-scheduling state, …) rather than by the generic
+ *  triggers, …) rather than by the generic
  *  `game state: live-only state not captured` line. Every one is
  *  `inexpressible`, so each still REFUSES: this set only keeps the generic
  *  line from naming it a second time. */
@@ -9911,10 +9946,6 @@ const BESPOKE_REPORTED_GAME_KEYS: ReadonlySet<string> = new Set<
     "madnessCastWindow",
     "reboundCastWindow",
     "gameOver",
-    "extraTurns",
-    "scheduledExtraTurns",
-    "extraPhases",
-    "extraCombatsThisTurn",
 ]);
 
 /** The player allowlist, DERIVED from `PLAYER_STATE_DISPOSITIONS` (ADR 0189). */
@@ -11304,6 +11335,15 @@ export function specFromState(
             notCaptured.push({ where: "game state", field });
         }
     );
+    lowerGameTurnStructure(
+        state,
+        spec,
+        combatRuleNames(state, opts.mySeatId),
+        (field, why) => {
+            dropped.push(`${field}: ${why} — not lowered`);
+            notCaptured.push({ where: "game state", field });
+        }
+    );
     // After `lowerStack`: a Pass Until Action baseline indexes `spec.stack`.
     lowerClientAutomation(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerCastPermissions(
@@ -11360,26 +11400,12 @@ export function specFromState(
             `gameOver — capturing a finished game as a scenario is unusual; the game-over state itself isn't lowered`
         );
     }
-    if (
-        (state.extraTurns && state.extraTurns.length > 0) ||
-        (state.scheduledExtraTurns && state.scheduledExtraTurns.length > 0) ||
-        (state.turnControls?.some((c) => !c.active) ?? false)
-    ) {
-        dropped.push(`turn-scheduling state (extra turns) — not lowered`);
-    }
-    // CR 500.8 — its OWN message, not folded into the line above: a state
-    // carrying only a Pass-Turn intent must not be reported as owing an extra
-    // phase. The queue and its marker counter are deliberately not lowered —
-    // a spec captures a BOARD, and a position mid-extra-combat (or owing one)
-    // is turn-structure state the spec vocabulary has no field for. A preset
-    // scenario for an extra-combat card captures the PRE-ATTACK setup instead
-    // (ADR 0111).
-    if (
-        (state.extraPhases && state.extraPhases.length > 0) ||
-        state.extraCombatsThisTurn
-    ) {
+    // CR 723.1 — a Turn Control still PENDING (the active one is lowered into
+    // `turnControl`). The extra turns and phases and the skips are lowered
+    // into `spec.turnStructure` (issue #12484).
+    if (state.turnControls?.some((c) => !c.active) ?? false) {
         dropped.push(
-            `turn-structure state (extra phases — CR 500.8) — not lowered`
+            `turn-scheduling state (pending turn control) — not lowered`
         );
     }
 

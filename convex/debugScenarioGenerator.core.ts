@@ -568,6 +568,10 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // effect, the same way.
     combatRules:
         "a rule about who must or cannot attack or block is left behind by a resolved effect — captured, never generated",
+    // CR 500.7 / 500.8 / 504.1 / 614.10 — an extra turn or phase and a skipped
+    // step or turn are left behind by a resolved effect, the same way.
+    turnStructure:
+        "an extra turn or phase and a skipped step or turn are left behind by a resolved effect — captured, never generated",
     // CR 611.2a / 613 (issue #3488) — a registry entry left behind by a
     // RESOLVED spell has to cohere with the board the way `combat` does: its
     // affected permanents must be on the battlefield it names them on, its

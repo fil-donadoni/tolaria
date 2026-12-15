@@ -40,6 +40,8 @@ import {
     scenarioCardOverlaysValidator,
     scenarioCardCombatRulesValidator,
     scenarioCombatRulesValidator,
+    scenarioCardTurnStructureValidator,
+    scenarioTurnStructureValidator,
     scenarioExileHeldValidator,
     scenarioDelayedTriggerValidator,
     scenarioDamageTriggeredLifegainValidator,
@@ -16077,6 +16079,9 @@ export const debugSetupScenario = mutation({
                 // left on the permanent; see
                 // `scenarioCardCombatRulesValidator`.
                 combatRules: v.optional(scenarioCardCombatRulesValidator),
+                // CR 502.3 / 701.43a / 611.2b — the untap restrictions left
+                // on the permanent; see `scenarioCardTurnStructureValidator`.
+                turnStructure: v.optional(scenarioCardTurnStructureValidator),
                 /** Make this battlefield permanent a COPY of another card by
                  *  name (CR 707.2 — Clone, Copy Artifact, Vesuvan Doppelganger).
                  *  `name` is the copy's printed identity (preserved in
@@ -16466,6 +16471,10 @@ export const debugSetupScenario = mutation({
         /** CR 508.1 / 509.1 — the rules about attacking and blocking
          *  standing on the game; see `scenarioCombatRulesValidator`. */
         combatRules: v.optional(scenarioCombatRulesValidator),
+        /** CR 500.7 / 500.8 / 504.1 / 614.10 — the extra turns and phases,
+         *  the skipped draw step and turns standing on the game; see
+         *  `scenarioTurnStructureValidator`. */
+        turnStructure: v.optional(scenarioTurnStructureValidator),
         /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry
          *  entries a RESOLVED spell or ability left behind (a "+3/+3 until end
          *  of turn", a "gains flying until end of turn"): the one provenance
