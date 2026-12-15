@@ -78,7 +78,7 @@ const MUST_BLOCK_KEYS = [
 
 /** Whether `filter` names an object by instance id, which the rebuild
  *  reassigns and no spec value could carry. */
-function filterNamesInstance(filter: PermanentFilter): boolean {
+export function filterNamesInstance(filter: PermanentFilter): boolean {
     return (
         filter.instanceIds !== undefined ||
         filter.excludeInstanceIds !== undefined ||

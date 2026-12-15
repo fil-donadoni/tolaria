@@ -7,10 +7,12 @@ import type {
     CardType,
     Color,
     CopyExcept,
+    CostReductionAmount,
     DelayedTriggerTiming,
     EffectOp,
     GraveyardPlayPermission,
     ManaPersistence,
+    ManaSubstitutionBreadth,
     TextChange,
 } from "./cards/types";
 import {
@@ -28,7 +30,7 @@ import type {
     PlayerRestrictionDuration,
     PlayerRestrictionKind,
 } from "./gre/state";
-import type { PermanentFilter } from "./cards/filters";
+import type { PermanentFilter, SpellFilter } from "./cards/filters";
 import { sanitizeSkipPrefs, type PhaseSkipPrefs } from "./phaseStopPrefs";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
@@ -539,6 +541,122 @@ export const scenarioCombatRulesValidator = v.object({
 
 /** See {@link scenarioCombatRulesValidator}. */
 export type ScenarioCombatRules = Infer<typeof scenarioCombatRulesValidator>;
+
+const manaSubstitutionBreadthValidator = v.union(
+    v.literal("any-color"),
+    v.literal("any-type")
+);
+
+/** One floating cost reduction: whose spells it reduces, and the engine's own
+ *  amount and spell filter, carried verbatim. */
+const spellCostReductionFields = {
+    player: seatValidator,
+    costReduction: v.any(),
+    filter: v.optional(v.any()),
+};
+
+const manaSubstitutionGrantsValidator = v.optional(
+    v.array(
+        v.object({
+            from: scenarioColorValidator,
+            breadth: manaSubstitutionBreadthValidator,
+        })
+    )
+);
+
+/**
+ * The effects standing on the game that change what a spell costs or what
+ * mana pays for it (`spec.manaModifiers`, lowered and seeded by
+ * `gre/scenarioManaModifiers.ts`), each key named after its engine field and
+ * every player by seat:
+ *
+ *  - `spellCostReductionsThisTurn` / `spellCostReductionsUntilNextTurn` —
+ *    CR 601.2f: "spells you cast cost {N} less", one row per effect since they
+ *    add up; the second lasts until the next turn of `expiresAtTurnOf`
+ *    (CR 611.2a);
+ *  - `spellManaSubstitutionGrants` — CR 609.4b / 118.14: "for one spell this
+ *    turn, spend mana as though it were any type / color", one entry per spell;
+ *  - `manaSubstitutionGrantsThisTurn` — CR 609.4b: the same for every cost,
+ *    for mana of the color `from`;
+ *  - `manaProductionColorThisTurn` — CR 614.1a: the color a seat's spells and
+ *    abilities produce instead of any other color;
+ *  - `landManaRidersThisTurn` — CR 614.1a / 106.3: what a land tapped for mana
+ *    produces instead (`override`) or as well (`additional`): `player` the
+ *    only seat whose taps it covers, `subtype` the only land type,
+ *    `controller` whose effect adds the extra mana.
+ */
+export const scenarioManaModifiersValidator = v.object({
+    spellCostReductionsThisTurn: v.optional(
+        v.array(v.object(spellCostReductionFields))
+    ),
+    spellCostReductionsUntilNextTurn: v.optional(
+        v.array(
+            v.object({
+                ...spellCostReductionFields,
+                expiresAtTurnOf: seatValidator,
+            })
+        )
+    ),
+    spellManaSubstitutionGrants: v.optional(
+        v.object({
+            me: v.optional(v.array(manaSubstitutionBreadthValidator)),
+            opp: v.optional(v.array(manaSubstitutionBreadthValidator)),
+        })
+    ),
+    manaSubstitutionGrantsThisTurn: v.optional(
+        v.object({
+            me: manaSubstitutionGrantsValidator,
+            opp: manaSubstitutionGrantsValidator,
+        })
+    ),
+    manaProductionColorThisTurn: v.optional(
+        v.object({
+            me: v.optional(scenarioColorValidator),
+            opp: v.optional(scenarioColorValidator),
+        })
+    ),
+    landManaRidersThisTurn: v.optional(
+        v.array(
+            v.object({
+                subtype: v.optional(v.string()),
+                player: v.optional(seatValidator),
+                color: scenarioColorValidator,
+                mode: v.union(v.literal("additional"), v.literal("override")),
+                controller: v.optional(seatValidator),
+            })
+        )
+    ),
+});
+
+/** One floating cost reduction of {@link scenarioManaModifiersValidator}. */
+export type ScenarioSpellCostReduction = {
+    player: "me" | "opp";
+    costReduction: CostReductionAmount;
+    filter?: SpellFilter;
+};
+
+/** See {@link scenarioManaModifiersValidator}. */
+export type ScenarioManaModifiers = Omit<
+    Infer<typeof scenarioManaModifiersValidator>,
+    "spellCostReductionsThisTurn" | "spellCostReductionsUntilNextTurn"
+> & {
+    spellCostReductionsThisTurn?: ScenarioSpellCostReduction[];
+    spellCostReductionsUntilNextTurn?: (ScenarioSpellCostReduction & {
+        expiresAtTurnOf: "me" | "opp";
+    })[];
+};
+
+/** The mana a battery last noted (`ScenarioCard.notedMana` — Jeweled Amulet,
+ *  Ice Cauldron): an amount per color, empty when none was spent, and the one
+ *  card it may be spent on (CR 106.6), omitted when it may be spent on
+ *  anything. */
+export const scenarioNotedManaValidator = v.object({
+    mana: v.record(v.string(), v.number()),
+    castableCard: v.optional(scenarioZoneObjectRefValidator),
+});
+
+/** See {@link scenarioNotedManaValidator}. */
+export type ScenarioNotedMana = Infer<typeof scenarioNotedManaValidator>;
 
 /**
  * What comes after the decision in the turn order, left on a battlefield
@@ -1111,6 +1229,8 @@ export const scenarioCardValidator = v.object({
     // CR 502.3 / 701.43a / 611.2b — the untap restrictions left on the
     // permanent; see `scenarioCardTurnStructureValidator`.
     turnStructure: v.optional(scenarioCardTurnStructureValidator),
+    // CR 106.6 — the mana a battery noted; see `scenarioNotedManaValidator`.
+    notedMana: v.optional(scenarioNotedManaValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
     // its own to name); `name` then repeats the copied name and is not read.
@@ -2876,6 +2996,10 @@ export const scenarioSpecValidator = v.object({
     // skipped draw step and turns standing on the game, the shape
     // `scenarioTurnStructureValidator` documents. Omitted means none.
     turnStructure: v.optional(scenarioTurnStructureValidator),
+    // CR 601.2f / 609.4b / 614.1a — the effects that change what a spell costs
+    // or what mana pays for it, the shape `scenarioManaModifiersValidator`
+    // documents. Omitted means none.
+    manaModifiers: v.optional(scenarioManaModifiersValidator),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -3058,6 +3182,9 @@ export type ScenarioCard = {
     /** CR 502.3 / 701.43a / 611.2b — the untap restrictions left on the
      *  permanent. See `scenarioCardTurnStructureValidator`. */
     turnStructure?: ScenarioCardTurnStructure;
+    /** CR 106.6 — the mana a battery noted. See
+     *  `scenarioNotedManaValidator`. */
+    notedMana?: ScenarioNotedMana;
     /** CR 707.2 — the copied object this permanent presents. With `token`,
      *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
@@ -4460,6 +4587,9 @@ export type ScenarioSpec = {
      *  skipped draw step and turns standing on the game. See
      *  `scenarioTurnStructureValidator`. */
     turnStructure?: ScenarioTurnStructure;
+    /** CR 601.2f / 609.4b / 614.1a — the effects that change what a spell
+     *  costs or what mana pays for it. See `scenarioManaModifiersValidator`. */
+    manaModifiers?: ScenarioManaModifiers;
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -5733,6 +5863,145 @@ function normalizeTurnStructure(
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+function pickColor(value: unknown): Color | undefined {
+    return typeof value === "string" && SPENDABLE_COLORS.has(value)
+        ? (value as Color)
+        : undefined;
+}
+
+/** The entries of a stored list that read, each kept or dropped WHOLE: a row
+ *  missing its filter, player or card would apply to more than it states. */
+function pickRows<T>(
+    raw: unknown,
+    pickRow: (row: Record<string, unknown>) => T | undefined
+): T[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const rows = raw.flatMap((entry) => {
+        const row = isRecord(entry) ? pickRow(entry) : undefined;
+        return row === undefined ? [] : [row];
+    });
+    return rows.length > 0 ? rows : undefined;
+}
+
+/** A stored `{ me?, opp? }` pair, each seat read by `pick`. */
+function pickSeatPair<T>(
+    raw: unknown,
+    pick: (value: unknown) => T | undefined
+): { me?: T; opp?: T } | undefined {
+    if (!isRecord(raw)) return undefined;
+    const pair: { me?: T; opp?: T } = {};
+    set(pair, "me", pick(raw.me));
+    set(pair, "opp", pick(raw.opp));
+    return Object.keys(pair).length > 0 ? pair : undefined;
+}
+
+const pickBreadth = (value: unknown): ManaSubstitutionBreadth | undefined =>
+    value === "any-color" || value === "any-type" ? value : undefined;
+
+function pickSpellCostReduction(
+    row: Record<string, unknown>
+): ScenarioSpellCostReduction | undefined {
+    const player = pickSeat(row.player);
+    if (!player || !isRecord(row.costReduction)) return undefined;
+    if (row.filter !== undefined && !isRecord(row.filter)) return undefined;
+    return {
+        player,
+        costReduction: row.costReduction as CostReductionAmount,
+        ...(row.filter ? { filter: row.filter as SpellFilter } : {}),
+    };
+}
+
+/** The stored `spec.manaModifiers` block, read entry by entry. A block with
+ *  nothing left is an absence. */
+function normalizeManaModifiers(
+    raw: unknown
+): ScenarioManaModifiers | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioManaModifiers = {};
+    set(
+        out,
+        "spellCostReductionsThisTurn",
+        pickRows(raw.spellCostReductionsThisTurn, pickSpellCostReduction)
+    );
+    set(
+        out,
+        "spellCostReductionsUntilNextTurn",
+        pickRows(raw.spellCostReductionsUntilNextTurn, (row) => {
+            const reduction = pickSpellCostReduction(row);
+            const expiresAtTurnOf = pickSeat(row.expiresAtTurnOf);
+            return reduction && expiresAtTurnOf
+                ? { ...reduction, expiresAtTurnOf }
+                : undefined;
+        })
+    );
+    set(
+        out,
+        "spellManaSubstitutionGrants",
+        pickSeatPair(raw.spellManaSubstitutionGrants, (value) => {
+            const list = Array.isArray(value)
+                ? value.flatMap((entry) => pickBreadth(entry) ?? [])
+                : [];
+            return list.length > 0 ? list : undefined;
+        })
+    );
+    set(
+        out,
+        "manaSubstitutionGrantsThisTurn",
+        pickSeatPair(raw.manaSubstitutionGrantsThisTurn, (value) =>
+            pickRows(value, (row) => {
+                const from = pickColor(row.from);
+                const breadth = pickBreadth(row.breadth);
+                return from && breadth ? { from, breadth } : undefined;
+            })
+        )
+    );
+    set(
+        out,
+        "manaProductionColorThisTurn",
+        pickSeatPair(raw.manaProductionColorThisTurn, pickColor)
+    );
+    set(
+        out,
+        "landManaRidersThisTurn",
+        pickRows(raw.landManaRidersThisTurn, (row) => {
+            const color = pickColor(row.color);
+            const { mode } = row;
+            const subtype = pickString(row.subtype);
+            const player = pickSeat(row.player);
+            const controller = pickSeat(row.controller);
+            if (
+                !color ||
+                (mode !== "additional" && mode !== "override") ||
+                (row.subtype !== undefined && subtype === undefined) ||
+                (row.player !== undefined && !player) ||
+                (row.controller !== undefined && !controller)
+            ) {
+                return undefined;
+            }
+            return {
+                ...(subtype !== undefined ? { subtype } : {}),
+                ...(player ? { player } : {}),
+                color,
+                mode,
+                ...(controller ? { controller } : {}),
+            };
+        })
+    );
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** The stored `ScenarioCard.notedMana`, kept whole or not at all: without the
+ *  card it names, its mana would be spendable on anything (CR 106.6). */
+function normalizeNotedMana(raw: unknown): ScenarioNotedMana | undefined {
+    if (!isRecord(raw) || !isRecord(raw.mana)) return undefined;
+    const castableCard = normalizeZoneRef(raw.castableCard);
+    if (raw.castableCard !== undefined && !castableCard) return undefined;
+    return {
+        mana: pickManaRecord(raw.mana) ?? {},
+        ...(castableCard ? { castableCard } : {}),
+    };
+}
+
 /** Issue #12476 — the stored `damageShields` block: each list kept entry by
  *  entry, an entry with an unreadable reference, seat, amount or duration
  *  dropped WHOLE (a shield missing its scope would protect the wrong thing).
@@ -6549,6 +6818,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "overlays", normalizeCardOverlays(raw.overlays));
     set(card, "combatRules", normalizeCardCombatRules(raw.combatRules));
     set(card, "turnStructure", normalizeCardTurnStructure(raw.turnStructure));
+    set(card, "notedMana", normalizeNotedMana(raw.notedMana));
     set(card, "copyOf", pickString(raw.copyOf));
     const copyExcept = normalizeCopyExcept(raw.copyExcept);
     if (copyExcept) card.copyExcept = copyExcept;
@@ -7834,6 +8104,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     if (shields) spec.damageShields = shields;
     set(spec, "combatRules", normalizeCombatRules(raw.combatRules));
     set(spec, "turnStructure", normalizeTurnStructure(raw.turnStructure));
+    set(spec, "manaModifiers", normalizeManaModifiers(raw.manaModifiers));
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is
     // skipped rather than thrown on, and a list that normalizes to nothing at

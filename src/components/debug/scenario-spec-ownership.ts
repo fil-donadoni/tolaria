@@ -196,6 +196,9 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // skipped step or turns standing on the game, players by seat; captured
     // or hand-written, and carried through untouched.
     turnStructure: "preserved",
+    // CR 601.2f / 609.4b / 614.1a — the standing cost and mana modifiers,
+    // naming players by seat, the same way.
+    manaModifiers: "preserved",
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind, `preserved` for the same reason `combat` is: a list of
     // records that CROSS-REFERENCES the card list by presented name, carrying

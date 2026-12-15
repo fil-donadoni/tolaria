@@ -263,6 +263,12 @@ const STORED: Required<ScenarioSpec> = {
         extraTurns: ["me"],
         skipNextTurn: { opp: 1 },
     },
+    manaModifiers: {
+        spellCostReductionsThisTurn: [
+            { player: "me", costReduction: { X: 2 } },
+        ],
+        manaProductionColorThisTurn: { opp: "W" },
+    },
     // CR 611.2a / 613.4c (issue #3488) — a curated row captured after a pump
     // resolved: the spell has left, so nothing on the board could re-derive
     // this. `preserved`, and its affected names resolve against the assembled
@@ -560,6 +566,14 @@ describe("scenario spec field ownership", () => {
                 ],
             },
             overlays: { subtypeAdds: ["Orc"], monstrous: true as const },
+            notedMana: {
+                mana: { U: 2 },
+                castableCard: {
+                    zone: "exile" as const,
+                    name: "Hill Giant",
+                    seat: "me" as const,
+                },
+            },
             history: {
                 exhaustedAbilities: ["exhaust"],
                 damagedBySources: [

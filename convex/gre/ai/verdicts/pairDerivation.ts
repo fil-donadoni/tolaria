@@ -40,14 +40,15 @@
 //   `activations` / `abilityResolutions` / `loyaltyActivations` — are
 //   cleared, as are the new turn holder's cast-timing flash grants ("until
 //   your next turn", CR 601.3b), the "this turn" rules about attacking and
-//   blocking (CR 514.2) and the turn's added phases and skipped draw step
-//   (CR 500.8 / 514.2); the extra turns scheduled after the turn that ended
-//   are owed now (CR 500.7), the one the new turn holder is taking leaves
-//   the queue, and those waiting for its turn are armed; and the seat whose
-//   turn ended carries its qualifying-action flag into
-//   `qualifyingActionLastTurn`. A seat's turns still to skip wait for the
-//   next turn it actually takes (CR 614.10a), and its permanents that skip
-//   their untap are the new turn's untap step's, left to the touch-up below.
+//   blocking and the cost and mana modifiers (CR 514.2) and the turn's added
+//   phases and skipped draw step (CR 500.8 / 514.2); the extra turns
+//   scheduled after the turn that ended are owed now (CR 500.7), the one the
+//   new turn holder is taking leaves the queue, and those waiting for its turn
+//   are armed; and the seat whose turn ended carries its qualifying-action
+//   flag into `qualifyingActionLastTurn`. A seat's turns still to skip wait
+//   for the next turn it actually takes (CR 614.10a), and its permanents that
+//   skip their untap are the new turn's untap step's, left to the touch-up
+//   below.
 //
 //   What the prefill does NOT imply, and leaves to the tester's touch-up: the
 //   new turn holder's untap step (its permanents may have been tapped since),
@@ -408,6 +409,20 @@ export function clearTurnScopedStructure(
     if (Object.keys(turns).length === 0) delete spec.turnStructure;
 }
 
+/** CR 514.2 / 611.2a — a new turn ends every cost and mana modifier but the
+ *  reductions lasting until the OTHER seat's next turn. */
+function clearTurnScopedManaModifiers(
+    spec: ScenarioSpec,
+    next: BladeSeat
+): void {
+    const lasting = spec.manaModifiers?.spellCostReductionsUntilNextTurn;
+    delete spec.manaModifiers;
+    const kept = lasting?.filter((row) => row.expiresAtTurnOf !== next) ?? [];
+    if (kept.length > 0) {
+        spec.manaModifiers = { spellCostReductionsUntilNextTurn: kept };
+    }
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -473,6 +488,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
     } else delete spec.playerRestrictions;
     clearTurnScopedRules(spec, ended, next);
     clearTurnScopedStructure(spec, next);
+    clearTurnScopedManaModifiers(spec, next);
     const cardList = spec.cards;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];

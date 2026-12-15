@@ -312,6 +312,19 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     },
                 ],
             },
+            manaModifiers: {
+                spellCostReductionsThisTurn: [
+                    {
+                        player: "me",
+                        costReduction: { X: 2 },
+                        filter: { types: ["Artifact"] },
+                    },
+                ],
+                spellManaSubstitutionGrants: { opp: ["any-type"] },
+                landManaRidersThisTurn: [
+                    { player: "me", color: "U", mode: "override" },
+                ],
+            },
             continuousEffects: [
                 {
                     layer: 7,
