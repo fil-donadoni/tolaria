@@ -1,10 +1,5 @@
 // m20 — green cards (ADR 0043 colour split).
-import {
-    defineCard,
-    EFFECT_AFFECTS_SELF,
-    type PermanentView,
-    type StaticEffectStateView,
-} from "../../types";
+import { defineCard } from "../../types";
 
 // Elvish Reclaimer — {G} Creature — Elf Warrior, 1/2. "This creature gets +2/+2
 // as long as there are three or more land cards in your graveyard.\n{2}, {T},
@@ -26,17 +21,17 @@ export const elvishReclaimer = defineCard(() => ({
     subtypes: ["Elf", "Warrior"],
     power: 1,
     toughness: 2,
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-buff",
-            applies: EFFECT_AFFECTS_SELF,
-            condition: (source: PermanentView, state: StaticEffectStateView) =>
-                (
-                    state.players.find((p) => p.id === source.controllerId)
-                        ?.graveyard ?? []
-                ).filter((card) => card.types.includes("Land")).length >= 3,
+            appliesTo: "self",
             power: 2,
             toughness: 2,
+            condition: {
+                kind: "graveyard-count",
+                types: ["Land"],
+                atLeast: 3,
+            },
         },
     ],
     activatedAbilities: [
