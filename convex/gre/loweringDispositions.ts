@@ -68,9 +68,6 @@ function inert(reason: string): LoweringDisposition {
 const CAST_ROUTE = pending("issue #12464");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
-/** Control, P/T, enchant-clause and ability overlays a continuous effect left
- *  on the object — the rows the ledger and colour slices did not lower. */
-const CHARACTERISTIC_OVERLAYS = pending("issue #12835");
 /** Mid-flight windows and queues. */
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
@@ -468,7 +465,11 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     keywordsUntilEndOfTurn: LOWERED,
     leftGraveyardThisTurn: LOWERED,
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
-    grantedAbilities: CHARACTERISTIC_OVERLAYS,
+    // CR 113.1b / 611.2a (issue #12835) — `spec.grantedAbilities`, the
+    // template's card by name and the duration's player by seat, re-minted
+    // `grant-N` handles in order (`seedGrantedAbilities`). A grant whose card
+    // has no name the spec places back by refuses by name.
+    grantedAbilities: LOWERED,
     skipNextTurn: TURN_STRUCTURE,
     maxHandSizeOverride: PLAYER_RESTRICTIONS,
 };
@@ -700,8 +701,14 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // spec cannot place is a `dropped` line of its own.
     damagedBySources: LOWERED,
     damagedPermanentsThisGame: LOWERED,
-    grantedEnchantRestriction: CHARACTERISTIC_OVERLAYS,
-    controlChanges: CHARACTERISTIC_OVERLAYS,
+    // CR 303.4 / 613.1b / 108.3 (issue #12835) — `ScenarioCard.overlays`'
+    // `enchantRestriction` and `control`, each naming another object as a
+    // zone reference resolved on the finished board (`seedOverlayRefs`): the
+    // granted enchant clause's host, and the control ledger's sources with
+    // the card's owner and layer-2 base. A shape the spec cannot carry
+    // refuses by name (`lowerOverlayRefs`).
+    grantedEnchantRestriction: LOWERED,
+    controlChanges: LOWERED,
     // CR 611.1 (issues #3459, #12715) — `ScenarioCard.animated`, the
     // animate CALL re-executed on the rebuild (`lowerAnimation`). Its two
     // shapes the spec cannot carry refuse by name: a record that cannot say
@@ -713,9 +720,15 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // above the board's sources (`seedSubtypeSets`). A row with no stamp or
     // no recorded value refuses by name (`lowerSubtypeSets`).
     temporarySubtypeChange: LOWERED,
-    entersAsTypeLine: CHARACTERISTIC_OVERLAYS,
+    // CR 205.1a / 611.2c — present only on a card parked in `stagedEntries`
+    // (held off every zone, so no lowered card ever carries it): the entry
+    // funnel consumes it as the card enters, and every branch that does not
+    // enter drops it (`discardEntryTypeLine`). Its window is that family's.
+    entersAsTypeLine: MID_FLIGHT_WINDOWS,
     indefiniteSubtypeSet: LOWERED,
-    sourceTappedPTMods: CHARACTERISTIC_OVERLAYS,
+    // CR 611.2b (issue #12835) — `ScenarioCard.overlays.sourceTappedPT`,
+    // each mod's source a zone reference (`seedOverlayRefs`).
+    sourceTappedPTMods: LOWERED,
     untapLockedBy: TURN_STRUCTURE,
     skipNextUntap: TURN_STRUCTURE,
     returnToHandAtUntapOf: ZONE_CHANGE_RIDERS,
@@ -803,7 +816,11 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // cannot carry refuses by name (`lowerColorLedger`).
     colorOverride: LOWERED,
     colorOverrideSeq: LOWERED,
-    manaCostOverride: CHARACTERISTIC_OVERLAYS,
+    // CR 707.9b — the one writer is a copy's "except it has no mana cost"
+    // (`applyCopy`), and the rebuild re-writes it beside that lowered
+    // "except" clause (`copyExceptRebuildKeys`): it rides the copy family's
+    // window.
+    manaCostOverride: COPY_AND_FACE_OVERLAYS,
     imagePrintId: inert("a cosmetic print pin: no rule reads it"),
     temporaryColorOverrides: LOWERED,
     copyExcept: COPY_AND_FACE_OVERLAYS,

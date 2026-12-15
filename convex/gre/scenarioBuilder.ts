@@ -169,6 +169,10 @@ import {
     type ScenarioCardChoices,
     type ScenarioCardOverlays,
     type ScenarioColorSet,
+    type ScenarioControlLedger,
+    type ScenarioEnchantRestriction,
+    type ScenarioGrantedAbility,
+    type ScenarioSourceTappedPT,
     type ScenarioSubtypeSet,
     type ScenarioCapturedBinding,
     type ScenarioCapturedValue,
@@ -784,6 +788,132 @@ function carriesOverlayLedger(
     );
 }
 
+/** True when `overlays` carries an overlay {@link seedOverlayRefs} writes. */
+function carriesOverlayRefs(
+    overlays: ScenarioCardOverlays | undefined
+): overlays is ScenarioCardOverlays {
+    return (
+        overlays !== undefined &&
+        (overlays.control !== undefined ||
+            overlays.sourceTappedPT !== undefined ||
+            overlays.enchantRestriction !== undefined)
+    );
+}
+
+/** Issue #12835 — the inverse of {@link lowerOverlayRefs}: each overlay that
+ *  names another object back on its engine field, the object resolved to its
+ *  rebuilt instance id and every seat to its player id:
+ *
+ *  - `control` — CR 613.1b / 108.3: the owner and the layer-2 base, then the
+ *    ledger's rows in the lowered order, each stamped NOW (CR 613.7), and the
+ *    layer-2 derivation re-run. The card is placed under the seat that
+ *    controls it, the last row's controller, so the derivation leaves it
+ *    where it is: no CR 302.6 continuity break is invented.
+ *  - `sourceTappedPT` — CR 611.2b: the mods, each naming its source.
+ *  - `enchantRestriction` — CR 303.4: the granted clause, its host named by
+ *    id. */
+function seedOverlayRefs(
+    state: GameState,
+    pending: PendingOverlayLedgers[],
+    mySeatId: string
+): void {
+    if (pending.length === 0) return;
+    let controlSeeded = false;
+    for (let i = 0; i < pending.length; i++) {
+        const { card, overlays } = pending[i];
+        const resolve = (ref: ScenarioZoneObjectRef, what: string) =>
+            resolveScenarioZoneRef(state, ref, mySeatId, what).id;
+        if (overlays.control) {
+            seedControlLedger(state, card, overlays.control, mySeatId, resolve);
+            controlSeeded = true;
+        }
+        if (overlays.sourceTappedPT) {
+            card.sourceTappedPTMods = overlays.sourceTappedPT.map((row) => ({
+                power: row.power,
+                toughness: row.toughness,
+                sourceId: resolve(row.source, "a card's sourceTappedPT"),
+            }));
+        }
+        const clause = overlays.enchantRestriction;
+        if (clause) {
+            card.grantedEnchantRestriction = {
+                ...(clause.types ? { types: clause.types.slice() } : {}),
+                ...(clause.players ? { players: true } : {}),
+                ...(clause.host
+                    ? {
+                          hostId: resolve(
+                              clause.host,
+                              "a card's enchantRestriction.host"
+                          ),
+                      }
+                    : {}),
+                ...(clause.typeOrSubtype
+                    ? { typeOrSubtype: structuredClone(clause.typeOrSubtype) }
+                    : {}),
+            };
+        }
+    }
+    if (controlSeeded) syncLayers2to5(state);
+}
+
+/** CR 613.1b / 108.3 (issue #12835) — one card's control ledger. THROWS when
+ *  the last row's controller is not the seat the card is placed under: the
+ *  derivation would move it, inventing a control change the position does
+ *  not have. */
+function seedControlLedger(
+    state: GameState,
+    card: CardInstanceState,
+    ledger: ScenarioControlLedger,
+    mySeatId: string,
+    resolve: (ref: ScenarioZoneObjectRef, what: string) => string
+): void {
+    const seat = (s: "me" | "opp") => seatPlayerId(state, s, mySeatId);
+    const last = ledger.changes[ledger.changes.length - 1];
+    if (seat(last.controller) !== card.controllerId) {
+        throw new Error(
+            `buildStateFromScenario: a control ledger whose last row installs ${last.controller}, on a card placed under the other seat.`
+        );
+    }
+    ensureLayers2to5Base(card);
+    card.ownerId = seat(ledger.owner);
+    card.baseControllerId = seat(ledger.base);
+    // `allocStaticTimestamp` reads the stamps already on the card, so each
+    // row is on it before the next is minted (CR 613.7).
+    const rows: NonNullable<CardInstanceState["controlChanges"]> = [];
+    card.controlChanges = rows;
+    for (let i = 0; i < ledger.changes.length; i++) {
+        const change = ledger.changes[i];
+        const condition = change.condition;
+        rows.push({
+            auraId: resolve(change.source, "a card's control.source"),
+            previousControllerId: seat(change.previous),
+            controllerId: seat(change.controller),
+            seq: allocStaticTimestamp(state),
+            ...(condition
+                ? {
+                      condition:
+                          condition.kind === "controller-controls-source"
+                              ? {
+                                    kind: condition.kind,
+                                    controllerId: seat(condition.controller),
+                                }
+                              : { kind: condition.kind },
+                  }
+                : {}),
+            ...(change.duration
+                ? {
+                      duration: durationFromSpec(
+                          state,
+                          change.duration,
+                          mySeatId
+                      ),
+                  }
+                : {}),
+            ...(change.tapOnLoss ? { tapOnLoss: true } : {}),
+        });
+    }
+}
+
 /** CR 613.7 (issues #12471, #12715) — re-write each placed permanent's layer
  *  3-4 LEDGERS, each in its lowered order, each row with a timestamp minted
  *  NOW: after the static-effect pass and the animations, so the rows order
@@ -1067,6 +1197,164 @@ function lowerSubtypeSets(
     }
     if (rows.length === 0) return undefined;
     return rows.sort((a, b) => a.seq - b.seq).map((r) => r.row);
+}
+
+/** The card fields {@link lowerOverlayRefs} lowers (issue #12835). */
+const OVERLAY_REF_KEYS = [
+    "controlChanges",
+    "sourceTappedPTMods",
+    "grantedEnchantRestriction",
+] as const;
+
+/** Issue #12835 — the overlays on a battlefield permanent that name ANOTHER
+ *  object, each lowered with that object as a zone reference
+ *  (`lowerZoneObjectRef`), or refused by name when the spec cannot carry it:
+ *
+ *  - `controlChanges` — CR 613.1b / 611.2b / 108.3: the layer-2 control
+ *    ledger, rows in CR 613.7 timestamp order. Refused when a row predates
+ *    its timestamp or its installed controller, when a row's source sits
+ *    where the spec places nothing, or when the last row is not what decides
+ *    the controller now (another layer-2 effect outranks it).
+ *  - `sourceTappedPTMods` — CR 611.2b: refused when a source sits where the
+ *    spec places nothing.
+ *  - `grantedEnchantRestriction` — CR 303.4: refused when its host does. */
+function lowerOverlayRefs(
+    state: GameState,
+    card: CardInstanceState,
+    seatOf: (playerId: string) => "me" | "opp",
+    mySeatId: string,
+    label: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): ScenarioCardOverlays | undefined {
+    const out: ScenarioCardOverlays = {};
+    const refuse = (field: string, why: string): void => {
+        dropped.push(`${label}: ${field} ${why}; not lowered`);
+        notCaptured.push({ where: label, field });
+    };
+    const ref = (id: string): ScenarioZoneObjectRef | undefined => {
+        const found = lowerZoneObjectRef(state, id, seatOf);
+        return found === "absent" ? undefined : found;
+    };
+    const isPlayer = (id: string) => state.players.some((p) => p.id === id);
+    const rows = card.controlChanges ?? [];
+    if (rows.length > 0) {
+        const control = lowerControlLedger(
+            card,
+            rows,
+            seatOf,
+            isPlayer,
+            ref,
+            mySeatId
+        );
+        if (typeof control === "string") refuse("controlChanges", control);
+        else out.control = control;
+    }
+    const mods = card.sourceTappedPTMods ?? [];
+    if (mods.length > 0) {
+        const lowered: ScenarioSourceTappedPT[] = [];
+        for (let i = 0; i < mods.length; i++) {
+            const source = ref(mods[i].sourceId);
+            if (!source) break;
+            lowered.push({
+                power: mods[i].power,
+                toughness: mods[i].toughness,
+                source,
+            });
+        }
+        if (lowered.length === mods.length) out.sourceTappedPT = lowered;
+        else {
+            refuse(
+                "sourceTappedPTMods",
+                "names a source in no zone the spec places (CR 611.2b)"
+            );
+        }
+    }
+    const clause = card.grantedEnchantRestriction;
+    if (clause) {
+        const host = clause.hostId !== undefined ? ref(clause.hostId) : null;
+        if (host === undefined) {
+            refuse(
+                "grantedEnchantRestriction",
+                "names a host in no zone the spec places (CR 303.4)"
+            );
+        } else {
+            const lowered: ScenarioEnchantRestriction = {};
+            if (clause.types) lowered.types = clause.types.slice();
+            if (clause.players) lowered.players = true;
+            if (host) lowered.host = host;
+            if (clause.typeOrSubtype) {
+                lowered.typeOrSubtype = structuredClone(clause.typeOrSubtype);
+            }
+            out.enchantRestriction = lowered;
+        }
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 613.1b / 108.3 (issue #12835) — `card`'s control ledger as the spec says
+ *  it, or why it cannot. */
+function lowerControlLedger(
+    card: CardInstanceState,
+    rows: NonNullable<CardInstanceState["controlChanges"]>,
+    seatOf: (playerId: string) => "me" | "opp",
+    isPlayer: (id: string) => boolean,
+    ref: (id: string) => ScenarioZoneObjectRef | undefined,
+    mySeatId: string
+): ScenarioControlLedger | string {
+    if (
+        rows.some(
+            (row) => row.seq === undefined || row.controllerId === undefined
+        )
+    ) {
+        return "predates the layer timestamp or the installed controller (CR 613.7)";
+    }
+    const ordered = rows.slice().sort((a, b) => a.seq! - b.seq!);
+    const base = card.baseControllerId ?? ordered[0].previousControllerId;
+    const players = [
+        card.ownerId,
+        base,
+        ...ordered.flatMap((row) => [
+            row.controllerId!,
+            row.previousControllerId,
+        ]),
+    ];
+    if (!players.every(isPlayer)) return "names a player who is not seated";
+    if (ordered[ordered.length - 1].controllerId !== card.controllerId) {
+        return "is outranked by another layer-2 effect that decides the controller now (CR 613.7)";
+    }
+    const changes: ScenarioControlLedger["changes"] = [];
+    for (let i = 0; i < ordered.length; i++) {
+        const row = ordered[i];
+        const source = ref(row.auraId);
+        if (!source) {
+            return "names a source in no zone the spec places (CR 613.1b)";
+        }
+        const change: ScenarioControlLedger["changes"][number] = {
+            controller: seatOf(row.controllerId!),
+            previous: seatOf(row.previousControllerId),
+            source,
+        };
+        const condition = row.condition;
+        if (condition) {
+            if (condition.kind === "controller-controls-source") {
+                if (!isPlayer(condition.controllerId)) {
+                    return "names a player who is not seated";
+                }
+                change.condition = {
+                    kind: condition.kind,
+                    controller: seatOf(condition.controllerId),
+                };
+            } else {
+                change.condition = { kind: condition.kind };
+            }
+        }
+        if (row.duration)
+            change.duration = durationToSpec(row.duration, mySeatId);
+        if (row.tapOnLoss) change.tapOnLoss = true;
+        changes.push(change);
+    }
+    return { owner: seatOf(card.ownerId), base: seatOf(base), changes };
 }
 
 /** The layer-5 colour ledger keys (CR 105.3 / 613.1e). */
@@ -2283,6 +2571,10 @@ export function buildStateFromScenario(
     // window: re-seeded from `spec.turnHistory`, never inherited.
     p1.keywordsUntilEndOfTurn = undefined;
     p2.keywordsUntilEndOfTurn = undefined;
+    // CR 113.1b — the player-granted abilities: re-seeded from
+    // `spec.grantedAbilities`, never inherited.
+    p1.grantedAbilities = undefined;
+    p2.grantedAbilities = undefined;
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
@@ -2606,6 +2898,9 @@ export function buildStateFromScenario(
     const pendingCapturedBindings: PendingCapturedBindings[] = [];
     /** Issues #12471, #12715 — placed permanents whose overlays carry a ledger. */
     const pendingOverlayLedgers: PendingOverlayLedgers[] = [];
+    // Issue #12835 — the overlays naming another object, resolved once the
+    // whole board is placed (`seedOverlayRefs`).
+    const pendingOverlayRefs: PendingOverlayLedgers[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -2645,6 +2940,12 @@ export function buildStateFromScenario(
                 }
                 if (carriesOverlayLedger(entry.overlays)) {
                     pendingOverlayLedgers.push({
+                        card: token,
+                        overlays: entry.overlays,
+                    });
+                }
+                if (carriesOverlayRefs(entry.overlays)) {
+                    pendingOverlayRefs.push({
                         card: token,
                         overlays: entry.overlays,
                     });
@@ -2741,6 +3042,12 @@ export function buildStateFromScenario(
                 applyOverlayDesignations(instance as CardInstanceState, entry);
                 if (carriesOverlayLedger(entry.overlays)) {
                     pendingOverlayLedgers.push({
+                        card: instance as CardInstanceState,
+                        overlays: entry.overlays,
+                    });
+                }
+                if (carriesOverlayRefs(entry.overlays)) {
+                    pendingOverlayRefs.push({
                         card: instance as CardInstanceState,
                         overlays: entry.overlays,
                     });
@@ -3584,6 +3891,7 @@ export function buildStateFromScenario(
     seedRestricted(p1, "me", spec.restrictedMana?.me);
     seedRestricted(p2, "opp", spec.restrictedMana?.opp);
     seedCastTimingFlashGrants(state, p1.id, p2.id, spec.castTimingFlashGrants);
+    seedGrantedAbilities(state, p1, p2, spec.grantedAbilities);
 
     // Seed what has already been CAST (issue #3449, PRD #3397). Three tallies
     // a rebuilt position otherwise opens at zero:
@@ -3770,6 +4078,10 @@ export function buildStateFromScenario(
     // resolved on the finished board and BEFORE the stack: an `ability` or
     // `trigger` entry clones its source, history included.
     seedCardHistoryRefs(state, pendingHistoryRefs, mySeatId);
+    // CR 613.1b / 611.2b / 303.4 (issue #12835) — the control ledger, the
+    // source-tapped P/T and the granted enchant clause, each naming another
+    // object of the finished board.
+    seedOverlayRefs(state, pendingOverlayRefs, mySeatId);
     // CR 607.2a / 610.3 (issue #12466) — the exile links and the
     // exile-and-return records, on the finished board for the same reason.
     seedZoneChangeRefs(state, pendingZoneChangeRefs, mySeatId);
@@ -6173,7 +6485,32 @@ function lowerCard(
             notCaptured
         );
         if (overlays) entry.overlays = overlays;
-    } else if (card.animation) {
+        // Issue #12835 — the overlays naming another object.
+        const refs = lowerOverlayRefs(
+            state,
+            card,
+            (playerId) =>
+                playerId === player.id ? owner : owner === "me" ? "opp" : "me",
+            mySeatId,
+            label,
+            dropped,
+            notCaptured
+        );
+        if (refs) entry.overlays = { ...(entry.overlays ?? {}), ...refs };
+    } else {
+        // CR 400.7 — every departure ends them (`CARD_FIELD_LIFECYCLE`), and
+        // the rebuild re-writes them on the battlefield only: one on a card in
+        // another zone refuses by name.
+        for (let i = 0; i < OVERLAY_REF_KEYS.length; i++) {
+            const key = OVERLAY_REF_KEYS[i];
+            if (card[key] === undefined) continue;
+            dropped.push(
+                `${label}: ${key} on a card in ${zone} — CR 400.7 ends it with the object that leaves the battlefield; not lowered`
+            );
+            notCaptured.push({ where: label, field: key });
+        }
+    }
+    if (zone !== "battlefield" && card.animation) {
         // CR 400.7 / 611.1 (issue #12715) — every departure reverts the
         // animation (`removePermanentTo`), so a record on a card in any other
         // zone is a defect, and the rebuild, which re-executes an animation
@@ -9278,6 +9615,90 @@ function lowerCastTimingFlashGrants(
     if (lowered.length > 0) spec.castTimingFlashGrants = lowered;
 }
 
+/** CR 113.1b / 611.2a — lower each seat's `grantedAbilities` into
+ *  `spec.grantedAbilities`, the template's card by NAME (the rebuild resolves
+ *  the definition back from it) and the duration's player by seat. A grant
+ *  whose card has no name the spec places back by refuses by name; the
+ *  `grant-N` handle is re-minted by the rebuild (`nextGrantSeq` is inert). */
+function lowerGrantedAbilities(
+    spec: ScenarioSpec,
+    dropped: string[],
+    notCaptured: UncapturedField[],
+    me: PlayerState,
+    opp: PlayerState
+): void {
+    const lowered: ScenarioGrantedAbility[] = [];
+    const seats = [
+        [me, "me"],
+        [opp, "opp"],
+    ] as const;
+    for (let i = 0; i < seats.length; i++) {
+        const [player, seat] = seats[i];
+        const grants = player.grantedAbilities ?? [];
+        let refused = false;
+        const rows: ScenarioGrantedAbility[] = [];
+        for (let j = 0; j < grants.length; j++) {
+            const grant = grants[j];
+            const card = displayNameForDefId(
+                grant.sourceCardId,
+                isSynthesizedTokenDefinitionId(grant.sourceCardId)
+            );
+            let roundTrips = false;
+            try {
+                roundTrips = combatDefId(card) === grant.sourceCardId;
+            } catch {
+                roundTrips = false;
+            }
+            if (!roundTrips) {
+                refused = true;
+                break;
+            }
+            rows.push({
+                player: seat,
+                card,
+                abilityId: grant.abilityId,
+                duration: durationToSpec(grant.duration, me.id),
+                grantedAtTurn: grant.grantedAtTurn,
+            });
+        }
+        if (refused) {
+            dropped.push(
+                `${seat}: a granted ability whose card has no name the spec places back by (CR 113.1b); not lowered`
+            );
+            notCaptured.push({ where: seat, field: "grantedAbilities" });
+            continue;
+        }
+        lowered.push(...rows);
+    }
+    if (lowered.length > 0) spec.grantedAbilities = lowered;
+}
+
+/** CR 113.1b — the inverse of {@link lowerGrantedAbilities}: each grant onto
+ *  its seat, in the declared order, with a freshly minted `grant-N` handle as
+ *  the engine's own `grantAbility` mints one. */
+function seedGrantedAbilities(
+    state: GameState,
+    me: PlayerState,
+    opp: PlayerState,
+    grants: ScenarioSpec["grantedAbilities"]
+): void {
+    if (!grants || grants.length === 0) return;
+    for (let i = 0; i < grants.length; i++) {
+        const grant = grants[i];
+        const player = grant.player === "me" ? me : opp;
+        state.nextGrantSeq = (state.nextGrantSeq ?? 0) + 1;
+        player.grantedAbilities = (player.grantedAbilities ?? []).concat([
+            {
+                id: `grant-${state.nextGrantSeq}`,
+                sourceCardId: combatDefId(grant.card),
+                abilityId: grant.abilityId,
+                duration: durationFromSpec(state, grant.duration, me.id),
+                grantedAtTurn: grant.grantedAtTurn ?? state.turn,
+            },
+        ]);
+    }
+}
+
 /** Generic "top-level state residue" detector for `GameState`, the same
  *  shape as `reportCardResidue` one level up: any key present on `state`
  *  that isn't in `GAME_STATE_ALLOWLIST` is live state the spec has no field
@@ -9856,6 +10277,7 @@ export function specFromState(
     // touches.
     lowerContinuousEffects(state, spec, dropped, me, opp);
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
+    lowerGrantedAbilities(spec, dropped, notCaptured, me, opp);
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {

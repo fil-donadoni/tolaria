@@ -176,6 +176,14 @@ const STORED: Required<ScenarioSpec> = {
     // CR 601.3b — a curated row captured after Teferi, Time Raveler's +1
     // resolved. `preserved`, so this exercises the carry-through path.
     castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
+    grantedAbilities: [
+        {
+            player: "me",
+            card: "Channel",
+            abilityId: "channel-mana",
+            duration: { phase: "end-of-turn" },
+        },
+    ],
     // CR 610.3 (issue #12466) — an exile-and-return record, `preserved`: its
     // objects cross-reference the card list.
     exileHeld: [

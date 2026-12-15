@@ -485,6 +485,10 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // position's history the way `restrictedMana` coheres with its sources.
     castTimingFlashGrants:
         "a flash grant is left behind by a resolved effect — captured, never generated",
+    // CR 113.1b — a player-granted ability is left behind by a resolved
+    // effect (Channel), the same way.
+    grantedAbilities:
+        "a player-granted ability is left behind by a resolved effect — captured, never generated",
     // CR 610.3 — an exile-and-return record names its holding permanent and
     // the card it exiled, so it has to cohere with both the battlefield and
     // the exile zone the way `combat` coheres with the attackers it names.
