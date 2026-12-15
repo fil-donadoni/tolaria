@@ -20,7 +20,7 @@
 // land card onto the battlefield for its controller: what a choice or a
 // target in a graveyard picked under a filter naming lands, every land card
 // of the graveyard, what a look or a reveal of the library found, the card
-// itself when it is a land (an ability activated from hand) — or the same in
+// itself when it is a land (an ability of it in hand or graveyard) — or the same in
 // an ability of a token it makes. A land handed to another player
 // supplies nothing; one each player puts in is left to the owner's judgement.
 
@@ -164,6 +164,14 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
                     f.match === "battlefield" &&
                     namesLand(f.filter)
                 );
+            case "revealTopAndRoute":
+                return (
+                    f.player === "controller" &&
+                    asList(f.routes as unknown).some((route) => {
+                        const r = fields(route);
+                        return r.to === "battlefield" && namesLand(r.filter);
+                    })
+                );
             case "forEach":
                 return sweepsGraveyardLands(op);
             case "createToken":
@@ -196,10 +204,11 @@ function readProvides(def: CardDefinition): ProvidesReading {
     const isLand = hasType(def, "Land");
     const giving = scriptedSitesOf(def).filter((s) => givesLand(s, isLand));
     if (!extraDrop && giving.length === 0) return { fires: false, unread: [] };
-    const inPlay = extraDrop || giving.some((site) => site.worksInPlay);
+    const inPlay =
+        extraDrop || giving.some((site) => site.suppliesFrom === "battlefield");
     return {
         fires: true,
-        worksFrom: inPlay ? "battlefield" : "hand",
+        worksFrom: inPlay ? "battlefield" : giving[0].suppliesFrom,
         unread: [],
     };
 }

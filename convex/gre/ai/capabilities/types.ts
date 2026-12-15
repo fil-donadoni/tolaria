@@ -50,7 +50,7 @@ export interface ProvidesReading {
     readonly magnitude?: number;
     /** Where the card has to be to supply the row. Set by the rows asked for
      *  `WHERE_IT_WORKS`, and by no other. */
-    readonly worksFrom?: RequirerHome;
+    readonly worksFrom?: SupplyZone;
     readonly unread: readonly UnreadShape[];
 }
 

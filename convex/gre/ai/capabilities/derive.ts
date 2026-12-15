@@ -50,7 +50,7 @@ import type {
     CapabilityAsk,
     CapabilityRelation,
     CapabilityRule,
-    RequirerHome,
+    SupplyZone,
     UnreadShape,
 } from "./types";
 
@@ -77,7 +77,7 @@ export interface DerivedCapabilities {
     readonly magnitudes: readonly (number | null)[];
     /** Where the card supplies each Capability in `provides` from, same order;
      *  null for a row read by zone alone (`ProvidesReading.worksFrom`). */
-    readonly homes: readonly (RequirerHome | null)[];
+    readonly homes: readonly (SupplyZone | null)[];
     readonly requires: readonly string[];
     /** What the card asks of each Capability in `requires`, same order. */
     readonly asks: readonly CapabilityAsk[];
@@ -171,7 +171,7 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
     if (!derived) {
         const provides: string[] = [];
         const magnitudes: (number | null)[] = [];
-        const homes: (RequirerHome | null)[] = [];
+        const homes: (SupplyZone | null)[] = [];
         const requires: string[] = [];
         const asks: CapabilityAsk[] = [];
         const rules = capabilityRules();

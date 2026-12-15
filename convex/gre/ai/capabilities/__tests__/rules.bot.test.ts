@@ -146,8 +146,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // From the top of the library, with no choice to bind.
             "Planar Genesis",
             "U.S.S. Voyager, Lone Wanderer",
-            // A land that puts itself onto the battlefield from hand.
+            "Skyward Eye Prophets",
+            // A land that puts itself onto the battlefield, from hand or
+            // from the graveyard.
             "Urban Retreat",
+            "Drownyard Temple",
             // A token whose own ability fetches.
             "Sami's Curiosity",
         ],
@@ -160,6 +163,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // The land goes to another player.
             "Boseiju, Who Endures",
             "Path to Exile",
+            // A look and a reveal that find creatures only.
+            "Aang, at the Crossroads",
+            "Raph & Mikey, Troublemakers",
             // "A Rebel permanent card", "a permanent card": no land named.
             "Ramosian Sergeant",
             "Sun Titan",
@@ -182,6 +188,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // They act on whoever played the land.
             "Ankh of Mishra",
             "Tectonic Instability",
+            // A union over Dwarves; a spell conditional on its kicker.
+            "Giott, King of the Dwarves",
+            "Bog Down",
         ],
     },
     "lands-in-graveyard.provides": {
@@ -213,6 +222,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
         not: [
             "Forest",
+            // Sacrificed only as the penalty for not paying.
+            "Rupture Spire",
+            "Crosis's Catacombs",
             // Another player's land.
             "Chain of Vapor",
             // Any card, no land named.
@@ -237,7 +249,14 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A land is one of the named targets.
             "Pulse of Murasa",
         ],
-        not: ["Tireless Tracker", "Raise Dead", "Sun Titan"],
+        not: [
+            "Tireless Tracker",
+            "Raise Dead",
+            "Sun Titan",
+            // Paid with any cards of the graveyard.
+            "Grim Lavamancer",
+            "Kroxa and Kunoros",
+        ],
     },
 };
 
@@ -330,6 +349,24 @@ describe("what a tagged card carries", () => {
     });
 });
 
+describe("a graveyard play grant", () => {
+    it("requires lands-in-graveyard only while it lets lands be played", () => {
+        const will = card("Yawgmoth's Will");
+        const castOnly: CardDefinition = {
+            ...will,
+            effects: (will.effects ?? []).map((op) =>
+                op.op === "grantGraveyardPlay"
+                    ? { ...op, actions: ["cast" as const] }
+                    : op
+            ),
+        };
+        expect(capabilitiesOf(will).requires).toContain("lands-in-graveyard");
+        expect(capabilitiesOf(castOnly).requires).not.toContain(
+            "lands-in-graveyard"
+        );
+    });
+});
+
 describe("where a provided Capability works from", () => {
     const home = (name: string, capability: string) => {
         const derived = capabilitiesOf(card(name));
@@ -348,6 +385,7 @@ describe("where a provided Capability works from", () => {
         expect(home("Explore", "land-enters")).toBe("hand");
         expect(home("Arboreal Grazer", "land-enters")).toBe("hand");
         expect(home("Urban Retreat", "land-enters")).toBe("hand");
+        expect(home("Drownyard Temple", "land-enters")).toBe("graveyard");
     });
 
     it("a row read by zone alone carries none", () => {

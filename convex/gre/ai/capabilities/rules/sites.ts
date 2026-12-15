@@ -11,7 +11,7 @@ import type {
     TriggeredAbility,
 } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
-import type { RequirerHome, UnreadShape } from "../types";
+import type { RequirerHome, SupplyZone, UnreadShape } from "../types";
 
 /** A script-bearing site, as `generatedVector/profile.ts` reads one. */
 type ScriptSite = {
@@ -55,11 +55,11 @@ export interface ScriptedSite {
      *  by discarding the card itself works from hand; everything else from
      *  the battlefield. */
     readonly home: RequirerHome;
-    /** Whether the site still does its work once the card is in play: false
-     *  for a spell, a trigger on the card's own arrival and an ability
-     *  activated from hand. A trigger that also fires later ("enters or
-     *  attacks") works from both. */
-    readonly worksInPlay: boolean;
+    /** Where the card has to be for the site to do its work again: in play
+     *  for an ability or a trigger that fires there, its own arrival aside
+     *  ("enters or attacks"); in the graveyard for an ability activated from
+     *  it; else in hand. */
+    readonly suppliesFrom: SupplyZone;
 }
 
 function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
@@ -88,7 +88,7 @@ function scriptedSite(
         additionalTargetRequirements?: readonly TargetRequirement[];
     },
     home: RequirerHome,
-    worksInPlay: boolean = home === "battlefield",
+    suppliesFrom: SupplyZone = home,
     extra?: readonly EffectOp[]
 ): ScriptedSite {
     const scripts: (readonly EffectOp[])[] = [];
@@ -96,7 +96,7 @@ function scriptedSite(
     if (extra) scripts.push(extra);
     const ops: EffectOp[] = [];
     for (let i = 0; i < scripts.length; i++) flattenOps(scripts[i], ops);
-    return { site, ops, targets: targetsOf(host), home, worksInPlay };
+    return { site, ops, targets: targetsOf(host), home, suppliesFrom };
 }
 
 /** An ability activated by discarding the card itself (cycling and its
@@ -144,7 +144,7 @@ export function scriptedSitesOf(def: CardDefinition): ScriptedSite[] {
                 `activatedAbilities[${i}]`,
                 ability,
                 activatedHome(ability),
-                undefined,
+                ability.activateFromGraveyard ? "graveyard" : undefined,
                 ability.manaAbilityEffects
             )
         )
@@ -156,8 +156,9 @@ export function scriptedSitesOf(def: CardDefinition): ScriptedSite[] {
                 `triggeredAbilities[${i}]`,
                 ability,
                 triggeredHome(ability),
-                triggeredHome(ability) === "battlefield" ||
-                    REPEATING_ARRIVAL_HEADS.has(ability.head?.kind ?? "")
+                REPEATING_ARRIVAL_HEADS.has(ability.head?.kind ?? "")
+                    ? "battlefield"
+                    : undefined
             )
         )
     );

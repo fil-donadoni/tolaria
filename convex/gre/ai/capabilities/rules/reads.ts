@@ -669,7 +669,7 @@ export function ownDiscardsOf(
 
 /** Whether a land puts itself into its owner's graveyard through an ability
  *  of its own: sacrificed as a cost (a fetch land, Wasteland) or by its
- *  script, or discarded as one (cycling, CR 702.29a; a channel land). */
+ *  script (never as the penalty for a cost left unpaid), or discarded as one (cycling, CR 702.29a; a channel land). */
 export function landSpendsItself(
     def: CardDefinition,
     sites: readonly ScriptedSite[]
@@ -682,10 +682,30 @@ export function landSpendsItself(
                 cost.discardThis === true ||
                 cost.cyclingCost !== undefined
         ) ||
-        sites.some((site) =>
-            site.ops.some((op) => op.op === "sacrifice" && actsOnSource(op))
-        )
+        sites.some((site) => {
+            const penalties = unlessPaid(site.ops);
+            return site.ops.some(
+                (op) =>
+                    op.op === "sacrifice" &&
+                    actsOnSource(op) &&
+                    !penalties.has(op)
+            );
+        })
     );
+}
+
+/** The Ops a script runs only when its controller did not pay ("sacrifice it
+ *  unless you pay {1}"): a penalty, not what the card is for. */
+function unlessPaid(ops: readonly EffectOp[]): ReadonlySet<EffectOp> {
+    const out = new Set<EffectOp>();
+    for (let i = 0; i < ops.length; i++) {
+        const op = ops[i];
+        if (op.op !== "if") continue;
+        const refused = fields(fields(op.predicate).not).binding;
+        if (refused === undefined) continue;
+        for (let t = 0; t < op.then.length; t++) out.add(op.then[t]);
+    }
+    return out;
 }
 
 // ---------------------------------------------------------------------------

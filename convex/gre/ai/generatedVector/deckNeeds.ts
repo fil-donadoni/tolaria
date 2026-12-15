@@ -29,10 +29,11 @@
 //     that provides it", in the zone the requirer reads (`CapabilityAsk`): a
 //     reanimation spell's provider in the graveyard, a landfall payoff's
 //     where that provider works from (an extra land drop in play, a ramp
-//     sorcery in hand: it never reaches the battlefield). One provider is asked for, so two meet the Need once.
-//     Read only while BOTH sides of the registry row are admitted: without
-//     the provides side nothing could say whether it is met. No row is
-//     admitted today, so this shape adds nothing to a stored vector.
+//     sorcery in hand: it never reaches the battlefield). One provider is
+//     asked for, so two meet the Need once. Read only while BOTH sides of the
+//     registry row are admitted: without the provides side nothing could say
+//     whether it is met. No row is admitted today, so this shape adds nothing
+//     to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
 // `requirementShapes` names it: an alternative cost's or a mode count's
