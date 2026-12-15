@@ -14733,9 +14733,9 @@
         {"key":"b64aa7c9e5f7","text":"When the fourth plan counter is put on this enchantment, sacrifice it. When you do, put an indestructible counter on target creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the fourth plan counter is put on this enchantment"}},
         {"key":"10a94e9d480a","text":"When the fourth plan counter is put on this enchantment, sacrifice it. When you do, return target creature card from your graveyard to the battlefield.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the fourth plan counter is put on this enchantment"}},
         {"key":"63ea8306107a","text":"When the fourth plan counter is put on this enchantment, sacrifice it. When you do, return up to two target instant and/or sorcery cards from your graveyard to your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the fourth plan counter is put on this enchantment"}},
-        {"key":"5f651be04cac","text":"When the last ore counter is removed from this Aura, destroy enchanted land and this Aura deals 2 damage to that land's controller.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the last ore counter is removed from this Aura"}},
-        {"key":"aa48710ca533","text":"When the last time counter is removed from this card while it's exiled, create a 2/2 black Knight creature token with flanking, protection from white, and haste.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the last time counter is removed from this card while it's exiled"}},
-        {"key":"1056fe60288f","text":"When the last time counter is removed from this card while it's exiled, creatures can't be blocked this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the last time counter is removed from this card while it's exiled"}},
+        {"key":"99e0266a9e08","text":"When the last ore counter is removed from this Aura, destroy enchanted land and this Aura deals 2 damage to that land's controller.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Destroy enchanted land and this Aura deals 2 damage to that land's controller"}},
+        {"key":"955920c54448","text":"When the last time counter is removed from this card while it's exiled, create a 2/2 black Knight creature token with flanking, protection from white, and haste.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create a 2/2 black Knight creature token with flanking, protection from white, and haste"}},
+        {"key":"28da26a85ca7","text":"When the last time counter is removed from this card while it's exiled, creatures can't be blocked this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Creatures"}},
         {"key":"27ba2df6688a","text":"When the names of three or more nonland permanents begin with the same letter, sacrifice this creature. If you do, it deals 2 damage to each creature and each player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the names of three or more nonland permanents begin with the same letter"}},
         {"key":"ff7c26f2429e","text":"When the seventh plan counter is put on this enchantment, sacrifice it. When you do, you control target opponent during their next turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the seventh plan counter is put on this enchantment"}},
         {"key":"fb2a7be1d6e1","text":"When the sixth plan counter is put on this enchantment, sacrifice it. If you do, exile the top four cards of your library. You may cast any number of spells from among them without paying their mana costs. Put the rest into your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When the sixth plan counter is put on this enchantment"}},
@@ -49733,7 +49733,7 @@
 
         {"oracleId":"52963d93-a90c-41a6-984d-fbc49ebfb20a","name":"Crude Abattoir // Unsavory Kitchen","state":"unparsed","gaps":["90059a0f059e"]},
 
-        {"oracleId":"5297c493-59ec-43e9-9980-8ae03e3264d8","name":"Veiling Oddity","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["1056fe60288f"]},
+        {"oracleId":"5297c493-59ec-43e9-9980-8ae03e3264d8","name":"Veiling Oddity","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["28da26a85ca7"]},
 
         {"oracleId":"5297f646-8235-47da-a290-a6883b374977","name":"Warcry Phoenix","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["ace1ff8c326a"]},
 
@@ -71729,7 +71729,7 @@
 
         {"oracleId":"a2006755-8812-4aad-8567-e8df6e8923da","name":"Heavy Fog","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"gaps":["8a4ad4424b2f","c970c537fa86"]},
 
-        {"oracleId":"a20093c6-b8b4-4051-808f-febd030f7fe4","name":"Riftmarked Knight","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["aa48710ca533"]},
+        {"oracleId":"a20093c6-b8b4-4051-808f-febd030f7fe4","name":"Riftmarked Knight","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["955920c54448"]},
 
         {"oracleId":"a200daec-983c-4ea6-ae98-1c963b50fbb1","name":"Identity Thief","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4c4ae2c54e66"]},
 
@@ -72987,7 +72987,7 @@
 
         {"oracleId":"a6becd5f-d279-4df8-81d9-deeb1b513c95","name":"Kaya's Guile","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["11a0e00ec8ed","f9eb8444613e"]},
 
-        {"oracleId":"a6bfa03e-6317-4550-960b-fbd2a30e521f","name":"Orcish Mine","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["5f651be04cac","aa0b8e015f91"]},
+        {"oracleId":"a6bfa03e-6317-4550-960b-fbd2a30e521f","name":"Orcish Mine","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["99e0266a9e08","aa0b8e015f91"]},
 
         {"oracleId":"a6c05941-2cfb-4dac-a7c0-ab808187eb7c","name":"Liliana Vess","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["316f7b6a8a82"]},
 

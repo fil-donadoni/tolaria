@@ -21,16 +21,8 @@
 //     than fading and fires however the last counter leaves (upkeep or a
 //     fade-counter-as-cost drain).
 
-import type {
-    ExpandedCardDefinition,
-    GameEvent,
-    PermanentView,
-    TriggeredAbility,
-} from "../types";
-import {
-    expandKeywordTrigger,
-    keywordHeadlessTrigger,
-} from "../compiledTriggers";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Counter type each keyword enters with (CR 702.32a / 702.63a). */
 const FADE_COUNTER = "fade";
@@ -128,21 +120,19 @@ function vanishingUpkeepTrigger(): TriggeredAbility {
 }
 
 /** Vanishing's sacrifice trigger (CR 702.63a): "When the last time counter is
- *  removed from this permanent, sacrifice it." Fires on any removal that takes
- *  the `time` count to zero — upkeep or otherwise — not only the upkeep step. */
+ *  removed from this permanent, sacrifice it." The `counter-removed` head fires
+ *  on any removal that takes the `time` count to zero — upkeep or otherwise —
+ *  not only the upkeep step. */
 function vanishingSacrificeTrigger(): TriggeredAbility {
-    // compiler-gap: when the last time counter is removed from this permanent (#12291)
-    return keywordHeadlessTrigger({
+    return expandKeywordTrigger({
         id: "vanishing-last-counter",
         oracleText:
             "When the last time counter is removed from this permanent, sacrifice it. (CR 702.63a)",
-        event: "COUNTER_REMOVED",
-        matches: (event: GameEvent, self: PermanentView) => {
-            if (event.type !== "COUNTER_REMOVED") return false;
-            if (event.instanceId !== self.id) return false;
-            if (event.counterType !== TIME_COUNTER) return false;
-            // CR 702.63a — only the removal that empties the last counter.
-            return event.remaining === 0;
+        head: {
+            kind: "counter-removed",
+            scope: "self",
+            counterType: TIME_COUNTER,
+            last: true,
         },
         resolve: (ctx) => {
             ctx.sacrifice(ctx.sourceInstanceId);

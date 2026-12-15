@@ -23,6 +23,7 @@ import type { CardLeftGraveyardTriggerArgs } from "./abilities/triggers/cardLeft
 import type { CardsExiledTriggerArgs } from "./abilities/triggers/cardsExiledTrigger";
 import type { CardsPutIntoLibraryTriggerArgs } from "./abilities/triggers/cardsPutIntoLibraryTrigger";
 import type { CounterAddedTriggerArgs } from "./abilities/triggers/counterAddedTrigger";
+import type { CounterRemovedTriggerArgs } from "./abilities/triggers/counterRemovedTrigger";
 import type { DamageDealtTriggerArgs } from "./abilities/triggers/damageDealtTrigger";
 import type { DamageTakenTriggerArgs } from "./abilities/triggers/damageTakenTrigger";
 import type { DiedTriggerArgs } from "./abilities/triggers/diedTrigger";
@@ -318,6 +319,23 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             interveningIf: CONDITION,
             resolve: RESOLVE,
             effects: EFFECTS,
+        }
+    ),
+    "triggers/counterRemovedTrigger.ts": row<CounterRemovedTriggerArgs>(
+        "counterRemovedTrigger",
+        ["counter-removed"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            scope: { head: "scope" },
+            counterType: { head: "counterType" },
+            last: { head: "last" },
+            zone: { descriptor: "zone" },
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            resolve: RESOLVE,
+            effects: EFFECTS,
+            aiEffects: AI_EFFECTS,
         }
     ),
     "triggers/damageDealtTrigger.ts": row<DamageDealtTriggerArgs>(
