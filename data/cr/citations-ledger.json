@@ -62718,6 +62718,7 @@
         {"id":"603.10","line":"* consumed by damage trigger factories (CR 603.10). */","sites":1,"status":"baseline"},
         {"id":"120.1","line":"it(\"a position after combat damage lowers instead of refusing, and a creature dealt damage by Sengir Vampire this turn dying still counts on the rebuild (CR 120.1)\", () => {","sites":1,"status":"confirmed","ruleHash":"d1119346253514fd"},
         {"id":"702.33e","line":"* Wrap a sentence rule so it also reads CR 702.33e's \"If it was kicked,","sites":1,"status":"confirmed","ruleHash":"e92da7df33a3748a"},
+        {"id":"613.7","line":"it(\"a creature that changed hands twice lowers both rows in timestamp order, and the rebuild re-mints them in that order (CR 613.7)\", () => {","sites":1,"status":"confirmed","ruleHash":"ffe811ddca6ca8ff"},
         {"id":"118.9","line":"/** CR 601.2b / 118.9 (issue #7525) — the printed cast off the top of the","sites":1,"status":"confirmed","ruleHash":"895e658bfd86a268"},
         {"id":"603.4","line":"* CR 603.4 — \"if no creatures attacked this turn\": no creature","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
         {"id":"613.1f","line":"// 613.1f).","sites":1,"status":"confirmed","ruleHash":"5989d9ab6130f2aa"},

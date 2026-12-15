@@ -228,6 +228,52 @@ describe("control changes, source-tapped P/T, granted enchant clauses and player
         );
     });
 
+    it("a creature that changed hands twice lowers both rows in timestamp order, and the rebuild re-mints them in that order (CR 613.7)", () => {
+        const { state, botId } = board([
+            { name: ALADDIN, owner: "me" },
+            { name: BATTLE_GEAR, owner: "opp" },
+        ]);
+        const oppId = state.players[1].id;
+        const giant = stealGiant(state, botId);
+        // The opponent takes it back with a later change of its own.
+        applyControlChange(
+            state,
+            giant.id,
+            oppId,
+            named(state, BATTLE_GEAR).id
+        );
+        giant.isSummoningSick = false;
+        state.controlChangedThisTurn = undefined;
+        expect(giant.controllerId).toBe(oppId);
+        const liveMoves = describedMoves(state, botId);
+
+        const { spec } = lowered(state, botId);
+        const entry = spec.cards.find((c) => c.name === GIANT)!;
+        expect(entry.owner).toBe("opp");
+        expect(
+            entry.overlays?.control?.changes.map((c) => [
+                c.source.name,
+                c.previous,
+                c.controller,
+            ])
+        ).toEqual([
+            [ALADDIN, "opp", "me"],
+            [BATTLE_GEAR, "me", "opp"],
+        ]);
+        const rebuilt = buildVerdictPosition(spec);
+        const rebuiltGiant = named(rebuilt, GIANT);
+        expect(rebuilt.players[1].battlefield).toContain(rebuiltGiant);
+        const rows = rebuiltGiant.controlChanges ?? [];
+        expect(rows.map((r) => r.auraId)).toEqual([
+            named(rebuilt, ALADDIN).id,
+            named(rebuilt, BATTLE_GEAR).id,
+        ]);
+        expect(rows[0].seq!).toBeLessThan(rows[1].seq!);
+        expect(describedMoves(rebuilt, rebuilt.players[0].id)).toEqual(
+            liveMoves
+        );
+    });
+
     it("a control row whose source the spec cannot place refuses by name (CR 613.1b)", () => {
         const { state, botId } = board([]);
         applyControlChange(state, named(state, GIANT).id, botId, "gone-1");

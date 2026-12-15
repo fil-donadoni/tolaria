@@ -2313,9 +2313,6 @@ export type ScenarioRestrictedMana = {
     persistsUntil?: ManaPersistence;
 };
 
-/** CR 601.3b — the read-path twin of
- *  {@link scenarioCastTimingFlashGrantValidator}. `cardTypes` is the engine's
- *  own `CardType`, so the builder writes it onto the live grant uncast. */
 /** CR 113.1b — see `scenarioGrantedAbilityValidator`. */
 export type ScenarioGrantedAbility = {
     player: "me" | "opp";
@@ -2325,6 +2322,9 @@ export type ScenarioGrantedAbility = {
     grantedAtTurn?: number;
 };
 
+/** CR 601.3b — the read-path twin of
+ *  {@link scenarioCastTimingFlashGrantValidator}. `cardTypes` is the engine's
+ *  own `CardType`, so the builder writes it onto the live grant uncast. */
 export type ScenarioCastTimingFlashGrant = {
     player: "me" | "opp";
     cardTypes?: CardType[];

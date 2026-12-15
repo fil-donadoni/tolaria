@@ -877,7 +877,10 @@ function seedControlLedger(
     ensureLayers2to5Base(card);
     card.ownerId = seat(ledger.owner);
     card.baseControllerId = seat(ledger.base);
+    // `allocStaticTimestamp` reads the stamps already on the card, so each
+    // row is on it before the next is minted (CR 613.7).
     const rows: NonNullable<CardInstanceState["controlChanges"]> = [];
+    card.controlChanges = rows;
     for (let i = 0; i < ledger.changes.length; i++) {
         const change = ledger.changes[i];
         const condition = change.condition;
@@ -909,7 +912,6 @@ function seedControlLedger(
             ...(change.tapOnLoss ? { tapOnLoss: true } : {}),
         });
     }
-    card.controlChanges = rows;
 }
 
 /** CR 613.7 (issues #12471, #12715) — re-write each placed permanent's layer
