@@ -1672,7 +1672,7 @@ function rootMoveFate(
 
 /**
  * Issue #4758 — does every target requirement of the card's ETB Abilities
- * (CR 603.6a, `TriggeredAbility.etbAbility`) find NO legal target in the
+ * (CR 603.6a, `isEtbAbility`) find NO legal target in the
  * position, asked of the card as the source that will be on the battlefield
  * (CR 603.3d: the trigger announces its targets as it goes on the stack)? False
  * for a card with no targeted ETB Ability. Reads the REGISTERED definition

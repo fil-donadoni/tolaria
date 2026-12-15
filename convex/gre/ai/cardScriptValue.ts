@@ -723,7 +723,7 @@ function abilityScriptOpValue(
         // abilities are, while a basic or a dual still reads nothing.
         if (selection === "standing" && ability.manaAbility === true) continue;
         // Issue #4758 — a spent ETB Ability is no part of a permanent's
-        // realized worth. Only an explicit `true` counts as spent: an
+        // realized worth. Only a classified self-entry counts as spent: an
         // unclassified trigger stays realized (fail-closed, the census in
         // `etbAbilityCensus.bot.test.ts` keeps the catalogue classified).
         if (isEtbAbility(ability) !== (selection === "etb")) continue;

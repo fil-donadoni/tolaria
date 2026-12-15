@@ -14,8 +14,8 @@
  *     is REFUSED, whatever its answers: they never saw that field change.
  *
  * Every other field must be equal too, functions by source text: the event
- * set, the body, the target, every restated field a reader consults (`gate`,
- * `etbAbility`, `phaseScope`, … — the Bot reads them, so a delta there is a
+ * set, the body, the target, every restated field a reader consults
+ * (`gate`, `sourceTapCondition`, … — the Bot reads them, so a delta there is a
  * behaviour change). Only the fields that describe where the ability came
  * from and that no engine or Bot code reads (`IGNORED_FIELDS`) may differ.
  */
