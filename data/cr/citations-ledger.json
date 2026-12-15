@@ -45878,7 +45878,7 @@
         {"id":"702.26b","line":"/** CR 702.26b — \"<target> phases out\". */","sites":1,"status":"confirmed","ruleHash":"0ab1185dd5d76179"},
         {"id":"113.7a","line":"// alphabetically. CR 113.7a — an ability on the stack is not its source.)","sites":1,"status":"baseline"},
         {"id":"700.2","line":"it(\"every cast-time mode-site Effect Script passes validation (CR 700.2 modes[], issue #1274)\", () => {","sites":1,"status":"baseline"},
-        {"id":"611.2b","line":"\"names a source in no zone the spec places (CR 611.2b)\"","sites":2,"status":"confirmed","ruleHash":"fc941c401b71e62e"},
+        {"id":"611.2b","line":"\"names a source in no zone the spec places (CR 611.2b)\"","sites":3,"status":"confirmed","ruleHash":"fc941c401b71e62e"},
         {"id":"608.2b","line":"// 608.2b — `resolvePlayerRef` returns undefined).","sites":1,"status":"baseline"},
         {"id":"613.1b","line":"/** CR 613.1b — `me` gained control of the opponent's Giant on an earlier","sites":1,"status":"confirmed","ruleHash":"cf41cbcd56355ad3"},
         {"id":"613.4c","line":"// CR 613.4c (ADR 0082, PRD #2064 S6) — an until-end-of-turn pump is a","sites":1,"status":"baseline"},
