@@ -16,9 +16,12 @@ import { KNOWN_REVIEWED_DISAGREEMENTS } from "../reviewedDisagreements";
 const definitionOf = (cardId: string) => tryGetDefinition(cardId);
 const idOf = (name: string) => getCardByName(name).id;
 
-/** Reviewed rows as the owner would answer them for the `land-enters` row:
- *  a fetch-free basic land puts a land onto the battlefield, a landfall
- *  payoff requires one, a draw spell does neither. */
+/** Reviewed rows as the owner would answer them for every ruled row, each a
+ *  mechanical fact (ADR 0192, Decision 3): a basic land puts a land onto the
+ *  battlefield and is never cast; a landfall payoff requires one, and is a
+ *  creature card (reanimatable, a cheat target, cast) that makes Clues
+ *  (sacrifice fodder); a ramp sorcery and a draw instant are cast, and are
+ *  instants or sorceries. */
 const JUDGED_FIXTURE: CapabilityLayerRow[] = [
     {
         cardId: idOf("Forest"),
@@ -28,19 +31,24 @@ const JUDGED_FIXTURE: CapabilityLayerRow[] = [
     },
     {
         cardId: idOf("Tireless Tracker"),
-        provides: [],
+        provides: [
+            "reanimatable",
+            "cheat-target",
+            "value-on-cast",
+            "sacrifice-fodder",
+        ],
         requires: ["land-enters"],
         reviewed: true,
     },
     {
         cardId: idOf("Rampant Growth"),
-        provides: ["land-enters"],
+        provides: ["value-on-cast", "cheap-spell", "land-enters"],
         requires: [],
         reviewed: true,
     },
     {
         cardId: idOf("Ancestral Recall"),
-        provides: [],
+        provides: ["value-on-cast", "cheap-spell"],
         requires: [],
         reviewed: true,
     },
@@ -64,10 +72,8 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
     it("an unreviewed row asserts nothing; a reviewed one that disagrees is named", () => {
         const tracker = idOf("Tireless Tracker");
         const disagreeing: CapabilityLayerRow = {
-            cardId: tracker,
-            provides: [],
+            ...(JUDGED_FIXTURE[1] as CapabilityLayerRow),
             requires: [],
-            reviewed: true,
         };
         expect(
             reviewedRowDisagreements(
