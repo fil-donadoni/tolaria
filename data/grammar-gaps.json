@@ -7066,6 +7066,11 @@
         },
         {
             "kind": "migration",
+            "key": "activated + static + triggered",
+            "issue": 12942
+        },
+        {
+            "kind": "migration",
             "key": "activated + triggered",
             "issue": 4044
         },
@@ -7143,6 +7148,11 @@
             "kind": "migration",
             "key": "spell",
             "issue": 4028
+        },
+        {
+            "kind": "migration",
+            "key": "spell + triggered",
+            "issue": 12943
         },
         {
             "kind": "migration",
