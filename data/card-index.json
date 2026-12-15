@@ -59291,6 +59291,16 @@
         "firstPrintSet": "tsp"
     },
     {
+        "name": "Living History",
+        "scryfallId": "2028792c-fd60-40d4-bff7-3b82dbe1ffb5",
+        "oracleId": "a76adc88-e7db-43e2-8fbf-bae95c0838ef",
+        "firstSet": "sos",
+        "firstPrintId": "2028792c-fd60-40d4-bff7-3b82dbe1ffb5",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Living Lands",
         "scryfallId": "80be0580-7948-4d8e-8c0f-5e2797ac411b",
         "oracleId": "8f0179fe-6d7d-49cc-ab06-d3b402c6fc8d",
@@ -76869,6 +76879,16 @@
         "source": "compiled"
     },
     {
+        "name": "Primary Research",
+        "scryfallId": "f6fdb814-45c6-4d14-afff-7f5bd1bd10a1",
+        "oracleId": "51af3da5-0970-436e-baa6-3171889a40e0",
+        "firstSet": "sos",
+        "firstPrintId": "f6fdb814-45c6-4d14-afff-7f5bd1bd10a1",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Primeval Bounty",
         "scryfallId": "e750d55d-d5e8-4abe-99cf-f6b8ba86cf16",
         "oracleId": "f633c16d-d943-421c-ad18-af35db9ec9fc",
@@ -81535,6 +81555,16 @@
         "firstSet": "ltc",
         "firstPrintId": "175b3d28-5c74-4972-9b5c-5e39762c78f4",
         "firstPrintSet": "ltc"
+    },
+    {
+        "name": "Relic Retriever",
+        "scryfallId": "a016463d-a0aa-44a5-97ca-17ff70c4eb95",
+        "oracleId": "689c41e9-800a-4998-bb04-74bf90141035",
+        "firstSet": "soc",
+        "firstPrintId": "a016463d-a0aa-44a5-97ca-17ff70c4eb95",
+        "firstPrintSet": "soc",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Relic Sloth",

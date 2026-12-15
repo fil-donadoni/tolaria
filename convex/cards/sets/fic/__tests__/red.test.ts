@@ -5,6 +5,7 @@ import { describe, it, expect } from "vitest";
 import {
     resolveTopOfStack,
     moveCard,
+    removePermanentTo,
     type CardInstanceState,
     type GameState,
     type StackItem,
@@ -118,6 +119,24 @@ describe("Gau, Feral Youth — end-step damage (CR 603.4 / 400.7 / 120.1)", () =
         const { state, gau } = setup({ graveyard: 1, counters: 3 });
         moveCard(state.players[0], "gy-0", "graveyard", "exile", state);
         resolveTrigger(state, gau, "gau-feral-youth-end-step", endStep("p1"));
+        expect(state.players[1].life).toBe(15); // 20 - (2 + 3)
+    });
+
+    it("deals its last known power when it leaves with the trigger on the stack (CR 608.2h)", () => {
+        const { state, gau } = setup({ graveyard: 1, counters: 3 });
+        moveCard(state.players[0], "gy-0", "graveyard", "exile", state);
+        state.stack.push({
+            ...gau,
+            id: "gau-trigger",
+            zone: "stack",
+            castById: "p1",
+            triggeredAbilityId: "gau-feral-youth-end-step",
+            triggerSourceId: gau.id,
+            triggerEvent: endStep("p1"),
+        });
+        removePermanentTo(state, gau.id, "graveyard");
+        expect(state.players[0].battlefield).toHaveLength(0);
+        resolveTopOfStack(state);
         expect(state.players[1].life).toBe(15); // 20 - (2 + 3)
     });
 

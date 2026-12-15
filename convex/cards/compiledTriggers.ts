@@ -629,6 +629,13 @@ export type TriggerCondition =
      */
     | { readonly kind: "lands-played-this-turn"; readonly atLeast: number }
     /**
+     * CR 603.4 + CR 109.5 — "if a card left your graveyard this turn": a card
+     * left the ability controller's graveyard this turn, to any zone, read off
+     * that player's `leftGraveyardThisTurn` tally as the trigger would trigger
+     * and again as it resolves. An absent view fails closed.
+     */
+    | { readonly kind: "card-left-your-graveyard-this-turn" }
+    /**
      * CR 603.4 — "if you haven't added mana with this ability this turn":
      * THIS ability's resolution has not added a mana this turn, read off the
      * source's own record (`manaAddedByAbilitiesThisTurn`, keyed by the
@@ -1580,6 +1587,11 @@ function conditionHolds(
         );
         return (controller?.landsPlayedThisTurn ?? 0) >= condition.atLeast;
     }
+    if (condition.kind === "card-left-your-graveyard-this-turn")
+        return (
+            (state.players.find((p) => p.id === self.controllerId)
+                ?.leftGraveyardThisTurn ?? 0) > 0
+        );
     if (condition.kind === "holds-exile-bundle")
         return holdsExileBundle(event, self, state);
     if (condition.kind === "basic-land-types") {
