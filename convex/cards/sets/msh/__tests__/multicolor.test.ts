@@ -148,7 +148,9 @@ describe("Jennifer Walters // The Sensational She-Hulk (issue #8171)", () => {
     });
 
     it("the redirect script deals the event's amount to the chosen target", () => {
-        const ability = twin.triggeredAbilities?.find(
+        // The registered face, expanded as the engine reads it: its trigger
+        // is authored as a Trigger Descriptor (ADR 0182).
+        const ability = getDefinition(twin.id).triggeredAbilities?.find(
             (t) => t.id === SHE_HULK_TRIGGER
         );
         expect(ability?.oncePerTurnAction).toBe("$deal");

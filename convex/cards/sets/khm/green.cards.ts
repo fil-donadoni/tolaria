@@ -5,8 +5,6 @@
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import { makeVehicle } from "../../abilities/vehicle";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { CAT_TOKEN } from "../../sharedTokens";
 
 // Esika's Chariot — {3}{G} Legendary Artifact — Vehicle, 4/4 (KHM, issue
@@ -62,12 +60,12 @@ export const esikasChariot = defineCard(() =>
         toughness: 4,
         crew: 4,
         supertypes: ["Legendary"],
-        triggeredAbilities: [
-            enteredTrigger({
+        triggerDescriptors: [
+            {
                 id: "esikas-chariot-etb-cats",
                 oracleText:
                     "When Esika's Chariot enters, create two 2/2 green Cat creature tokens.",
-                scope: "self",
+                head: { kind: "entered", scope: "self" },
                 effects: [
                     {
                         op: "createToken",
@@ -76,12 +74,12 @@ export const esikasChariot = defineCard(() =>
                         count: 2,
                     },
                 ],
-            }),
-            attacksTrigger({
+            },
+            {
                 id: "esikas-chariot-attack-copy",
                 oracleText:
                     "Whenever Esika's Chariot attacks, create a token that's a copy of target token you control.",
-                scope: "self",
+                head: { kind: "attacks" },
                 // CR 603.3d — chosen as the trigger is put on the stack.
                 targetRequirement: {
                     type: [...PERMANENT_TYPES],
@@ -96,7 +94,7 @@ export const esikasChariot = defineCard(() =>
                         controller: "controller",
                     },
                 ],
-            }),
+            },
         ],
     })
 );

@@ -13,7 +13,12 @@
 // trigger scan finds the departed source in the zone it reached, whichever
 // ability on it is listening.
 
-import type { GameEventType, TriggeredAbility } from "../../types";
+import {
+    UNDECIDABLE_TRIGGER_GATE,
+    type GameEventType,
+    type TriggerGate,
+    type TriggeredAbility,
+} from "../../types";
 
 /** CR 603.2 — the event types one built ability listens to. */
 function eventTypes(ability: TriggeredAbility): readonly GameEventType[] {
@@ -31,13 +36,13 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
     "oracleText",
     "effects",
     "targetRequirement",
-    "gate",
 ]);
 const MERGED_KEYS: ReadonlySet<string> = new Set([
     "event",
     "matches",
     "interveningIf",
     "etbAbility",
+    "gate",
     "factoryHead",
     "perAttacker",
     "functionsFromOwnDiscard",
@@ -97,6 +102,20 @@ function halvesByEvent(
 
 const NONE: readonly TriggeredAbility[] = [];
 
+/**
+ * CR 603.4 — the check-time gate the union restates for non-engine readers.
+ * Halves gated alike keep that gate; halves gated differently (one gated,
+ * one not, or two different gates) leave no single answer a reader could
+ * decide without knowing which half fired, so the union is undecidable.
+ */
+function unionGate(
+    first: TriggeredAbility,
+    second: TriggeredAbility
+): TriggerGate | undefined {
+    if (first.gate === second.gate) return first.gate;
+    return UNDECIDABLE_TRIGGER_GATE;
+}
+
 export interface UnionTriggerArgs {
     /** The two halves, each built by the factory its own head kind names. */
     readonly parts: readonly [TriggeredAbility, TriggeredAbility];
@@ -134,6 +153,7 @@ export function unionTrigger(args: UnionTriggerArgs): TriggeredAbility {
         );
     const listening = (type: GameEventType): readonly TriggeredAbility[] =>
         byEvent.get(type) ?? NONE;
+    const gate = unionGate(first, second);
     const union: TriggeredAbility = {
         id: first.id,
         oracleText: first.oracleText,
@@ -145,7 +165,7 @@ export function unionTrigger(args: UnionTriggerArgs): TriggeredAbility {
         ...(first.targetRequirement !== undefined
             ? { targetRequirement: first.targetRequirement }
             : {}),
-        ...(first.gate !== undefined ? { gate: first.gate } : {}),
+        ...(gate !== undefined ? { gate } : {}),
         ...(fanned ? { perAttacker: true as const } : {}),
         ...(fromDiscard ? { functionsFromOwnDiscard: true as const } : {}),
         ...(first.factoryHead !== undefined || second.factoryHead !== undefined

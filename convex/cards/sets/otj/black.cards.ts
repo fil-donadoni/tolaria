@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { withSaddle } from "../../abilities/mount";
 
 // Caustic Bronco — {1}{B} Creature — Snake Horse Mount 2/2, Saddle 3.
@@ -33,12 +32,12 @@ export const causticBronco = defineCard(() =>
             subtypes: ["Snake", "Horse", "Mount"],
             power: 2,
             toughness: 2,
-            triggeredAbilities: [
-                attacksTrigger({
+            triggerDescriptors: [
+                {
                     id: "caustic-bronco-attacks",
                     oracleText:
                         "Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life.",
-                    scope: "self",
+                    head: { kind: "attacks" },
                     effects: [
                         {
                             op: "digMatchingToHand",
@@ -77,7 +76,7 @@ export const causticBronco = defineCard(() =>
                             ],
                         },
                     ],
-                }),
+                },
             ],
         },
         3

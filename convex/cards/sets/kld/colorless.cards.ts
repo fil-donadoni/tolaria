@@ -70,17 +70,12 @@ export const concealedCourtyard = defineCard(() =>
 // board-visible "crew 1" keyword string and its enforcing CR 702.122a activated
 // ability (see `cards/abilities/vehicle.ts` for the full modelling note).
 //
-// The loot trigger is ONE `TriggeredAbility` over an ARRAY of events (the
-// multi-event standard, CR 603.2): one Oracle sentence, two engine events
-// (ATTACKERS_DECLARED / BLOCKERS_CONFIRMED). Its effect is the bare cost-free
+// The loot trigger is ONE ability over two engine events (the multi-event
+// standard, CR 603.2): the `attacks-or-blocks` head reads the attacker
+// declaration and the per-blocker BLOCKER_DECLARED, so a Copter blocking two
+// attackers triggers once (CR 509.3a). Its effect is the bare cost-free
 // `mayPay` ("you may…", issue #680) gating the standard draw-then-choose-then-
 // discard loot idiom (Vodalian Merchant), so no Op is new here.
-//
-// One narrowing, out of scope: `BLOCKERS_CONFIRMED` is emitted per
-// attacker/blocker PAIR, so a Copter that somehow blocks two attackers at once
-// would trigger twice where CR 509.1 fires "whenever this blocks" once. Blocking
-// multiple attackers requires an outside effect none of the current pool
-// provides, so this is out of scope rather than a tracked gap.
 export const smugglersCopter = defineCard(() =>
     makeVehicle({
         id: "7832abb5-5107-4603-904e-491b221bd3e3",
@@ -93,17 +88,12 @@ export const smugglersCopter = defineCard(() =>
         toughness: 3,
         crew: 1,
         staticAbilities: ["flying"],
-        triggeredAbilities: [
+        triggerDescriptors: [
             {
                 id: "smugglers-copter-loot",
                 oracleText:
                     "Whenever this Vehicle attacks or blocks, you may draw a card. If you do, discard a card.",
-                event: ["ATTACKERS_DECLARED", "BLOCKERS_CONFIRMED"],
-                matches: (event, self) =>
-                    (event.type === "ATTACKERS_DECLARED" &&
-                        event.attackerIds.includes(self.id)) ||
-                    (event.type === "BLOCKERS_CONFIRMED" &&
-                        event.blockerId === self.id),
+                head: { kind: "attacks-or-blocks", scope: "self" },
                 effects: [
                     {
                         op: "mayPay",

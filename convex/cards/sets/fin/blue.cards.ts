@@ -3,7 +3,6 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import type { GameEvent, PermanentView } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { equipAbility } from "../../abilities/equipment";
 
@@ -67,23 +66,26 @@ export const astrologiansPlanisphere = defineCard(() => ({
             abilityId: "astrologians-planisphere-granted-counter",
         },
     ],
-    triggeredGrantTemplates: [
+    triggerGrantDescriptors: [
         {
             id: "astrologians-planisphere-granted-counter",
             oracleText:
                 "Whenever you cast a noncreature spell and whenever you draw your third card each turn, put a +1/+1 counter on this creature.",
-            event: ["SPELL_CAST", "CARD_DRAWN"],
             // CR 603.2 — two independent trigger conditions on one ability:
             // a noncreature spell cast by the host's controller (CR 601.2i),
             // or the host's controller drawing their THIRD card this turn
-            // (CR 121.1 — 0-based `drawIndexThisTurn === 2`).
-            matches: (event: GameEvent, self: PermanentView): boolean =>
-                (event.type === "SPELL_CAST" &&
-                    event.casterId === self.controllerId &&
-                    !event.spellTypes.includes("Creature")) ||
-                (event.type === "CARD_DRAWN" &&
-                    event.playerId === self.controllerId &&
-                    (event.drawIndexThisTurn ?? 0) === 2),
+            // (CR 121.2 — cards are drawn one at a time, so each draw counts).
+            head: {
+                kind: "union",
+                heads: [
+                    {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: { excludeTypes: ["Creature"] },
+                    },
+                    { kind: "card-drawn", scope: "your", nthDrawThisTurn: 3 },
+                ],
+            },
             effects: [
                 {
                     op: "counters",

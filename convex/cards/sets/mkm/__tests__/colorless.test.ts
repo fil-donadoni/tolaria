@@ -49,7 +49,7 @@ const CYCLE: { card: CardDefinition; subtypes: [string, string] }[] = [
 describe("MKM surveil lands (CR 701.25)", () => {
     it("every card resolves in the registry by name", () => {
         for (const { card } of CYCLE) {
-            expect(getCardByName(card.name)).toBe(card);
+            expect(getCardByName(card.name).id).toBe(card.id);
         }
     });
 

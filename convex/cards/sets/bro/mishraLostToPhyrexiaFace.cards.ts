@@ -21,18 +21,12 @@ export const mishraLostToPhyrexiaFace: CardBackFace = {
     power: 9,
     toughness: 9,
     imagePrintId: "0220c1e9-07bc-44f0-b39e-ca345ec4ea28",
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "mishra-lost-to-phyrexia-trigger",
-            // Also fires on attack, so it is not an ETB-only ability.
-            etbAbility: false,
             oracleText: MISHRA_LOST_TO_PHYREXIA_TRIGGER_TEXT,
-            event: ["PERMANENT_ENTERED", "ATTACKERS_DECLARED"],
-            matches: (event, self) =>
-                (event.type === "PERMANENT_ENTERED" &&
-                    event.instanceId === self.id) ||
-                (event.type === "ATTACKERS_DECLARED" &&
-                    event.attackerIds.includes(self.id)),
+            head: { kind: "enters-or-attacks" },
+            effects: [],
             modeSelection: { min: 3, max: 3 },
             modes: [
                 {

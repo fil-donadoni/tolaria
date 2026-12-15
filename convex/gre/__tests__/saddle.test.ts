@@ -403,7 +403,9 @@ describe("objectMatchesFilter on $source — last known information is OPT-IN (C
      *  default form, which other cards use as a "the source is still here"
      *  gate ("if you do" after a self-sacrifice). */
     function withoutLastKnown(): CardDefinition {
-        const def = causticBronco();
+        // The expanded definition: its trigger is a Trigger Descriptor until
+        // the registry seam rebuilds it (ADR 0182).
+        const def = getDefinition(causticBronco().id);
         const [trigger] = def.triggeredAbilities!;
         // The trigger's `matches` is a closure; only its JSON script is copied.
         const effects = JSON.parse(

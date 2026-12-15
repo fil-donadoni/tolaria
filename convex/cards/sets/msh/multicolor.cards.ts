@@ -5,9 +5,6 @@
 
 import { defineCard } from "../../types";
 import type { EffectOp, EffectPredicate } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
-import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
 import { opponentsCantCastDuringYourTurn } from "../../tokenStaticEffects";
 
 const JENNIFER_WALTERS_ID = "61237530-ad49-469c-a952-67c92315708e";
@@ -81,40 +78,39 @@ export const jenniferWaltersTheSensationalSheHulk = defineCard(() => ({
         oracleText:
             "Reach, trample\nYour opponents can't cast spells during your turn.\nWhenever a creature you control is dealt damage, you may have The Sensational She-Hulk deal that much damage to any target. Do this only once each turn.",
         imagePrintId: JENNIFER_WALTERS_ID,
-        triggeredAbilities: [
+        triggerDescriptors: [
             {
-                ...damageTakenTrigger({
-                    id: "the-sensational-she-hulk-redirect",
-                    oracleText:
-                        "Whenever a creature you control is dealt damage, you may have The Sensational She-Hulk deal that much damage to any target. Do this only once each turn.",
-                    target: {
-                        kind: "permanent",
-                        filter: {
-                            types: "Creature",
-                            controllerRelation: "you",
-                        },
+                id: "the-sensational-she-hulk-redirect",
+                oracleText:
+                    "Whenever a creature you control is dealt damage, you may have The Sensational She-Hulk deal that much damage to any target. Do this only once each turn.",
+                head: {
+                    kind: "damage-taken",
+                    scope: "permanent",
+                    filter: {
+                        types: "Creature",
+                        controllerRelation: "you",
                     },
-                    targetRequirement: { type: "any", count: 1 },
-                    effects: [
-                        {
-                            op: "mayPay",
-                            player: "controller",
-                            prompt: "Have The Sensational She-Hulk deal that much damage to the target?",
-                            bind: "$deal",
-                        },
-                        {
-                            op: "if",
-                            predicate: { binding: "$deal" },
-                            then: [
-                                {
-                                    op: "dealDamage",
-                                    amount: { ref: "$event.amount" },
-                                    to: { target: 0 },
-                                },
-                            ],
-                        },
-                    ],
-                }),
+                },
+                targetRequirement: { type: "any", count: 1 },
+                effects: [
+                    {
+                        op: "mayPay",
+                        player: "controller",
+                        prompt: "Have The Sensational She-Hulk deal that much damage to the target?",
+                        bind: "$deal",
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: "$deal" },
+                        then: [
+                            {
+                                op: "dealDamage",
+                                amount: { ref: "$event.amount" },
+                                to: { target: 0 },
+                            },
+                        ],
+                    },
+                ],
                 oncePerTurnAction: "$deal",
             },
         ],
@@ -272,12 +268,12 @@ export const cloakAndDaggerEntwined = defineCard(() => {
         power: 2,
         toughness: 2,
         staticAbilities: ["deathtouch", "lifelink"],
-        triggeredAbilities: [
-            enteredTrigger({
+        triggerDescriptors: [
+            {
                 id: "cloak-and-dagger-entwined-exile",
                 oracleText:
                     "When Cloak and Dagger enter, choose target opponent and up to one target creature they control. They reveal their hand. You may exile a nonland card from their hand or the chosen creature until Cloak and Dagger leave the battlefield.",
-                scope: "self",
+                head: { kind: "entered", scope: "self" },
                 targetRequirement: {
                     type: "player",
                     count: 1,
@@ -355,12 +351,12 @@ export const cloakAndDaggerEntwined = defineCard(() => {
                         ],
                     },
                 ],
-            }),
-            leftTrigger({
+            },
+            {
                 id: "cloak-and-dagger-entwined-return",
                 oracleText:
                     "When Cloak and Dagger leave the battlefield, return the exiled card to its owner's hand and the exiled creature to the battlefield under its owner's control.",
-                scope: "self",
+                head: { kind: "left", scope: "self" },
                 effects: [
                     {
                         op: "moveZone",
@@ -369,7 +365,7 @@ export const cloakAndDaggerEntwined = defineCard(() => {
                     },
                     { op: "returnExiledForSource" },
                 ],
-            }),
+            },
         ],
     };
 });

@@ -2,7 +2,6 @@
 // authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 const ETALI_PRIMAL_CONQUEROR_ID = "95c14c4d-6c16-4826-8d93-d89ad04aee09";
 
@@ -99,14 +98,17 @@ export const etaliPrimalConqueror = defineCard(() => ({
         oracleText:
             "Trample, indestructible\nWhenever Etali deals combat damage to a player, they get that many poison counters. (A player with ten or more poison counters loses the game.)",
         imagePrintId: ETALI_PRIMAL_CONQUEROR_ID,
-        triggeredAbilities: [
-            damageDealtTrigger({
+        triggerDescriptors: [
+            {
                 id: "etali-primal-sickness-poison",
                 oracleText:
                     "Whenever Etali deals combat damage to a player, they get that many poison counters.",
-                source: "self",
-                isCombat: true,
-                target: { kind: "player", player: { relation: "any" } },
+                head: {
+                    kind: "damage-dealt",
+                    source: "self",
+                    recipient: "player",
+                    combat: true,
+                },
                 effects: [
                     {
                         op: "addPlayerCounter",
@@ -115,7 +117,7 @@ export const etaliPrimalConqueror = defineCard(() => ({
                         amount: { ref: "$event.amount" },
                     },
                 ],
-            }),
+            },
         ],
     },
 }));

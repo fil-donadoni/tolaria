@@ -269,21 +269,17 @@ export const naduWingedWisdom = defineCard(() => ({
     // Kept off `triggeredAbilities` so Nadu doesn't fire a SECOND copy of the
     // trigger on top of the one it receives as a creature its controller
     // controls — same convention as Energy Flux / Lavaspur Boots.
-    triggeredGrantTemplates: [
+    triggerGrantDescriptors: [
         {
             id: "nadu-became-target",
             oracleText:
                 "Whenever this creature becomes the target of a spell or ability, reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand. This ability triggers only twice each turn.",
-            event: "BECAME_TARGET",
             // CR 603.2b — "whenever THIS CREATURE becomes the target of a
             // spell or ability". Pinned to this exact permanent, and
             // deliberately NOT filtered by the targeting source's controller:
             // unlike Ward (CR 702.21a, "an opponent controls") Nadu fires on
             // your own spells and abilities too.
-            matches: (event, self) =>
-                event.type === "BECAME_TARGET" &&
-                event.target.type === "permanent" &&
-                event.target.id === self.id,
+            head: { kind: "became-target" },
             // CR 603.2 — "This ability triggers only twice each turn", tallied
             // per source object, so each creature has its own quota.
             maxTriggersPerTurn: 2,

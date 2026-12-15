@@ -463,7 +463,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     "triggers/entersOrAttacksTrigger.ts": row<EntersOrAttacksTriggerArgs>(
         "entersOrAttacksTrigger",
         ["enters-or-attacks"],
-        COMMON_EFFECTS_ONLY
+        { ...COMMON_EFFECTS_ONLY, modes: MODES }
     ),
     "triggers/entersOrLeavesTrigger.ts": row<EntersOrLeavesTriggerArgs>(
         "entersOrLeavesTrigger",
