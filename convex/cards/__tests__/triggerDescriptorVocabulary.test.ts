@@ -28,6 +28,7 @@ import {
 } from "../index";
 import type { CardDefinition, CardType, GameEvent } from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
+import { rampageTriggerDescriptor } from "../abilities/triggers/rampageTrigger";
 
 const BEARS_ID = getCardByName("Grizzly Bears")!.id;
 const FOREST_ID = getCardByName("Forest")!.id;
@@ -625,6 +626,197 @@ describe("Trigger Descriptor vocabulary for batch 05 (issue #12700)", () => {
                 false
             );
         });
+    });
+});
+
+describe("Trigger Descriptor vocabulary for batch 17 (issue #12712)", () => {
+    const PLAINS_ID = getCardByName("Plains")!.id;
+    const ISLAND_ID = getCardByName("Island")!.id;
+
+    it("creature-died-this-turn: checked as it triggers and again as it resolves (CR 603.4, CR 700.4)", () => {
+        const def = watcher(
+            {
+                head: { kind: "phase", phase: "END_STEP", scope: "each" },
+                condition: { kind: "creature-died-this-turn" },
+                effects: DRAW,
+            },
+            ["Enchantment"]
+        );
+        const endStep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "END_STEP",
+            activePlayerId: "p2",
+        };
+        const quiet = () => board({ battlefield: [card(WATCHER_ID, SOURCE)] });
+        const died = () => ({ ...quiet(), deathsThisTurn: 1 });
+        expect(firings(def, quiet, [endStep])).toBe(0);
+        expect(firings(def, died, [endStep])).toBe(1);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(ability.interveningIf!(endStep, self, died())).toBe(true);
+            expect(ability.interveningIf!(endStep, self, quiet())).toBe(false);
+        });
+    });
+
+    it("self-started-turn-untapped: the source's own marker, at both checks (CR 603.4)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            condition: { kind: "self-started-turn-untapped" },
+            effects: DRAW,
+        });
+        const upkeep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+        };
+        expect(
+            firings(def, () => onBattlefield({ startedTurnUntapped: true }), [
+                upkeep,
+            ])
+        ).toBe(1);
+        expect(firings(def, () => onBattlefield({}), [upkeep])).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const state = onBattlefield({});
+            const untapped = card(WATCHER_ID, SOURCE, {
+                startedTurnUntapped: true,
+            });
+            expect(ability.interveningIf!(upkeep, untapped, state)).toBe(true);
+            expect(
+                ability.interveningIf!(upkeep, card(WATCHER_ID, SOURCE), state)
+            ).toBe(false);
+        });
+    });
+
+    it("event-player-controls: the count reads the player the event names, not the controller (CR 603.4)", () => {
+        const def = watcher(
+            {
+                head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+                condition: {
+                    kind: "event-player-controls",
+                    player: { eventField: "activePlayerId" },
+                    filter: { subtypes: "Plains" },
+                    atLeast: 1,
+                },
+                effects: DRAW,
+            },
+            ["Enchantment"]
+        );
+        const upkeepOf = (activePlayerId: string): GameEvent => ({
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId,
+        });
+        const plainsFor = (owner: string) =>
+            makeInstance(PLAINS_ID, {
+                id: `plains-${owner}`,
+                controllerId: owner,
+                ownerId: owner,
+            });
+        // The watcher's controller holds the Plains; p2's upkeep reads p2.
+        const p1Plains = () =>
+            board({ battlefield: [card(WATCHER_ID, SOURCE), plainsFor("p1")] });
+        const p2Plains = () =>
+            board(
+                { battlefield: [card(WATCHER_ID, SOURCE)] },
+                { battlefield: [plainsFor("p2")] }
+            );
+        expect(firings(def, p1Plains, [upkeepOf("p2")])).toBe(0);
+        expect(firings(def, p2Plains, [upkeepOf("p2")])).toBe(1);
+        expect(firings(def, p1Plains, [upkeepOf("p1")])).toBe(1);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(
+                ability.interveningIf!(upkeepOf("p2"), self, p2Plains())
+            ).toBe(true);
+            expect(
+                ability.interveningIf!(upkeepOf("p2"), self, p1Plains())
+            ).toBe(false);
+        });
+    });
+
+    it("tapped-for-mana: an `any` scope narrowed by a filter (CR 106.12a)", () => {
+        const def = watcher(
+            {
+                head: {
+                    kind: "tapped-for-mana",
+                    scope: "any",
+                    filter: { subtypes: "Island" },
+                },
+                effects: DRAW,
+            },
+            ["Enchantment"]
+        );
+        const tapped = (
+            subtypes: string[],
+            forMana: boolean,
+            controllerId = "p2"
+        ): GameEvent => ({
+            type: "PERMANENT_TAPPED",
+            permanentId: "land",
+            controllerId,
+            permanentTypes: ["Land"],
+            permanentSubtypes: subtypes,
+            forMana,
+        });
+        const state = () =>
+            board(
+                { battlefield: [card(WATCHER_ID, SOURCE)] },
+                {
+                    battlefield: [
+                        makeInstance(ISLAND_ID, {
+                            id: "land",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        }),
+                    ],
+                }
+            );
+        expect(firings(def, state, [tapped(["Island"], true)])).toBe(1);
+        expect(firings(def, state, [tapped(["Forest"], true)])).toBe(0);
+        expect(firings(def, state, [tapped(["Island"], false)])).toBe(0);
+    });
+
+    it("rampageTriggerDescriptor: once per becoming blocked, never per blocker (CR 702.23a, CR 509.3c)", () => {
+        const def = expandCompiledTriggers({
+            ...getDefinition(BEARS_ID),
+            id: WATCHER_ID,
+            name: "Vocabulary Watcher",
+            triggerDescriptors: [rampageTriggerDescriptor(2)],
+        });
+        const blocked = (attackerId: string): GameEvent => ({
+            type: "ATTACKER_BLOCKED",
+            attackerId,
+            attackerControllerId: "p1",
+            attackerTypes: ["Creature"],
+            attackerSubtypes: [],
+        });
+        const pair = (blockerId: string): GameEvent => ({
+            type: "BLOCKERS_CONFIRMED",
+            attackerId: SOURCE,
+            attackerControllerId: "p1",
+            attackerTypes: ["Creature"],
+            attackerSubtypes: [],
+            blockerId,
+            blockerControllerId: "p2",
+            blockerTypes: ["Creature"],
+            blockerSubtypes: [],
+        });
+        const count = (events: GameEvent[]) =>
+            withTemporaryDefinition(
+                def,
+                () =>
+                    collectTriggers(
+                        board({ battlefield: [card(WATCHER_ID, SOURCE)] }),
+                        events
+                    ).filter((item) => item.triggeredAbilityId === "rampage-2")
+                        .length
+            );
+        // Two blockers: two pair events, one becomes-blocked event.
+        expect(count([pair("b1"), pair("b2"), blocked(SOURCE)])).toBe(1);
+        expect(count([blocked("another-attacker")])).toBe(0);
     });
 });
 

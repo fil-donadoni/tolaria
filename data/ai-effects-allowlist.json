@@ -1448,13 +1448,6 @@
     },
     {
         "class": "ability",
-        "cardId": "4ecb1362-9a67-4d4c-8d69-9ac2ebf4d0b0",
-        "name": "Lifeblood",
-        "abilityId": "lifeblood-mountain-tapped",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "3c31a957-ad1e-40cc-b3c4-2f4caa492b77",
         "name": "Living Armor",
         "abilityId": "living-armor-counters",
@@ -2004,13 +1997,6 @@
         "cardId": "d829d9de-83fa-4feb-8efc-0075315163c6",
         "name": "Sparring Golem",
         "abilityId": "sparring-golem-becomes-blocked",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "5e2d35f8-3cf6-4843-9030-0e9a885d836c",
-        "name": "Spirit Link",
-        "abilityId": "spirit-link-lifegain",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

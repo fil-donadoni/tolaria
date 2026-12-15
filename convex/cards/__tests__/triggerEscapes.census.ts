@@ -28,8 +28,12 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "if they entered or were cast from a graveyard": Twilight Diviner.
     12722,
     // "becomes blocked by a Wall", "blocked by blue and/or black
-    // creatures": Battering Ram, Amphibious Kavu.
+    // creatures", "blocks or becomes blocked by a creature with toughness 3
+    // or less": Battering Ram, Amphibious Kavu, Infinite Authority.
     12736,
+    // "if at least one other Wall creature is blocking that creature and no
+    // non-Wall creatures are blocking that creature": Wall of Caltrops.
+    12814,
     // "if it wasn't sacrificed": Urza's Miter.
     12737,
     // "if this creature attacked or blocked this combat": Clockwork Avian,

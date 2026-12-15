@@ -5,6 +5,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
 import type {
+    EffectOp,
     ManaCost,
     SpellContext,
     PermanentView,
@@ -13,10 +14,6 @@ import type {
     TriggerStateView,
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
 import { combatPairKill } from "../../abilities/triggers/combatPairKillTrigger";
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
@@ -364,26 +361,24 @@ export const spiritLink = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "spirit-link-lifegain",
             oracleText:
                 "Whenever enchanted creature deals damage, you gain that much life.",
-            // The damage source must be the aura's host (CR 303.4b).
-            source: "any",
-            condition: (event, self) =>
-                event.sourceInstanceId === self.attachedTo,
-            // NOT DSL-migratable (ADR 0045): the lifegain amount is
-            // `event.amount` (DAMAGE_DEALT's damage amount) — a numeric
-            // firing-event field. `EVENT_FIELD_REGISTRY` (ADR 0049) only
-            // censuses `object`/`player` family `$event.<field>` refs, no
-            // numeric family, and DAMAGE_DEALT's rows (`damagedPlayer`/
-            // `damagedPermanent`) are both object/player, not the amount.
-            // Blocked on: a numeric $event ref family. Stays resolve().
-            resolve: (ctx, event) => {
-                ctx.gainLife(ctx.controller, event.amount);
-            },
-        }),
+            // CR 120.3 + CR 303.4b — any damage the Aura's host deals, to any
+            // recipient, combat or not.
+            head: { kind: "damage-dealt", source: "host", recipient: "any" },
+            // CR 120.3 — "that much": the dealt amount, the DAMAGE_DEALT
+            // event's censused number row.
+            effects: [
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: { ref: "$event.amount" },
+                },
+            ],
+        },
     ],
 }));
 
@@ -442,7 +437,42 @@ export const infiniteAuthority = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [infiniteAuthorityCombatKill.trigger],
+    triggerDescriptors: [
+        {
+            id: "infinite-authority-combat-kill",
+            oracleText:
+                "Whenever enchanted creature blocks or becomes blocked by a creature with toughness 3 or less, destroy the other creature at end of combat.",
+            // CR 509.3b / 509.3d + CR 303.4b — every block pair the Aura's
+            // host is in, on either side: one firing per creature on the
+            // other side of the block.
+            head: {
+                kind: "blocks-or-becomes-blocked",
+                scope: "host",
+                perPair: true,
+            },
+            // CR 509.3b / 509.3d — "by a creature with toughness 3 or less":
+            // the other creature's toughness as the pair event snapshotted it
+            // (CR 613), which no block object filter reads yet, so it is a
+            // declared narrowing predicate (ADR 0182 §4).
+            // compiler-gap: blocks or becomes blocked by a creature with toughness 3 or less (#12736)
+            narrow: (event, self) => {
+                if (event.type !== "BLOCKERS_CONFIRMED") return false;
+                const toughness =
+                    event.attackerId === self.attachedTo
+                        ? event.blockerToughness
+                        : event.attackerToughness;
+                return toughness !== undefined && toughness <= 3;
+            },
+            // AI-only shadow (never executed): the paired creature is
+            // destroyed.
+            aiEffects: infiniteAuthorityCombatKill.trigger.aiEffects,
+            // protocol card: the creature to destroy is the OTHER side of the
+            // pair the event names, captured into the delayed end-of-combat
+            // destroy (CR 603.7a) the card declares below, which in turn
+            // schedules the "destroyed this way" counter.
+            resolve: infiniteAuthorityCombatKill.trigger.resolve!,
+        },
+    ],
     delayedTriggers: [
         infiniteAuthorityCombatKill.delayed,
         {
@@ -715,20 +745,19 @@ export const spiritualSanctuary = defineCard(() => ({
         "At the beginning of each player's upkeep, if that player controls a Plains, they gain 1 life.",
     manaCost: { X: 2, W: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "spiritual-sanctuary-lifegain",
             oracleText:
                 "At the beginning of each player's upkeep, if that player controls a Plains, they gain 1 life.",
-            phase: "UPKEEP",
-            scope: "each",
-            interveningIf: (event, _self, state) => {
-                const p = state?.players.find(
-                    (pl) => pl.id === event.activePlayerId
-                );
-                return !!p?.battlefield.some((c) =>
-                    c.subtypes.includes("Plains")
-                );
+            head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            // CR 603.4 — "if that player controls a Plains": the player whose
+            // upkeep it is (`PHASE_BEGIN.activePlayerId`).
+            condition: {
+                kind: "event-player-controls",
+                player: { eventField: "activePlayerId" },
+                filter: { subtypes: "Plains" },
+                atLeast: 1,
             },
             // Migrated resolve()→effects[] (ADR 0045, issue #1066): `scope:
             // "each"` means the plain `"controller"` player selector would
@@ -744,7 +773,7 @@ export const spiritualSanctuary = defineCard(() => ({
                     amount: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -758,27 +787,21 @@ export const lifeblood = defineCard(() => ({
         "Whenever a Mountain an opponent controls becomes tapped, you gain 1 life.",
     manaCost: { X: 2, W: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "lifeblood-mountain-tapped",
             oracleText:
                 "Whenever a Mountain an opponent controls becomes tapped, you gain 1 life.",
-            scope: "opponents",
-            // CR 205.3i — a Mountain is a land type: the subtype alone names
-            // it, as Lifetap's Forest does.
-            filter: { subtypes: "Mountain" },
-            // NOT DSL-migratable (ADR 0045): the effect body itself is a
-            // trivial `gainLife(controller, 1)` — but the `tappedTrigger`
-            // factory (convex/cards/abilities/triggers/tappedTrigger.ts) has
-            // no `effects[]` parameter, unlike `phaseTrigger` /
-            // `damageDealtTrigger` / `spellCastTrigger`, which all accept
-            // `effects` as an alternative to `resolve`. Blocked on: the
-            // shared factory itself, not on Op/value coverage — extending it
-            // is out of scope for a single-card migration. Stays resolve().
-            resolve: (ctx) => {
-                ctx.gainLife(ctx.controller, 1);
+            // CR 701.26a — any tap of an opponent's Mountain. CR 205.3i — a
+            // Mountain is a land type: the subtype alone names it, as
+            // Lifetap's Forest does.
+            head: {
+                kind: "tapped",
+                scope: "opponents",
+                filter: { subtypes: "Mountain" },
             },
-        }),
+            effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+        },
     ],
 }));
 
@@ -791,29 +814,31 @@ export const presenceOfTheMaster = defineCard(() => ({
     oracleText: "Whenever a player casts an enchantment spell, counter it.",
     manaCost: { X: 3, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "presence-of-the-master-counter",
             oracleText:
                 "Whenever a player casts an enchantment spell, counter it.",
-            scope: "any",
-            filter: { types: ["Enchantment"] },
-            // NOT DSL-migratable (ADR 0045): `counter`'s target is the
-            // firing SPELL_CAST event's own `spellInstanceId` — not an
-            // announced target, a bound snapshot, nor a `forEach` member.
-            // `EVENT_FIELD_REGISTRY` (ADR 0049) has no SPELL_CAST row at all
-            // (no censused `$event.<field>`), so there is no ref that names
-            // "the spell that triggered this". Blocked on: an
-            // EVENT_FIELD_REGISTRY row for SPELL_CAST.spellInstanceId. Stays
-            // resolve().
+            // CR 601.2i — any player's enchantment spell, as it becomes cast.
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { types: ["Enchantment"] },
+            },
+            // protocol card: CR 701.6a — counter the spell that triggered it
+            // (no target is announced). The `$event.spell` script is one the
+            // catalogue smoke sweep cannot yet run (Chalice of the Void's
+            // row), so the body stays the declared `resolve` escape (ADR 0182
+            // §4).
             // AI shadow (issue #4143, never executed): the counter of the
             // cast spell, sketched on the announced-target shape the valuer
             // prices as one `disruption` unit.
             aiEffects: [{ op: "counter", target: { target: 0 } }],
-            resolve: (ctx, _event, spell) => {
-                ctx.counter({ type: "spell", id: spell.instanceId });
+            resolve: (ctx, event) => {
+                if (event.type !== "SPELL_CAST") return;
+                ctx.counter({ type: "spell", id: event.spellInstanceId });
             },
-        }),
+        },
     ],
 }));
 
@@ -940,20 +965,18 @@ export const osaiVultures = defineCard(() => ({
     power: 1,
     toughness: 1,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "osai-vultures-carrion",
             oracleText:
                 "At the beginning of each end step, if a creature died this turn, put a carrion counter on this creature.",
-            phase: "END_STEP",
-            scope: "each",
+            head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // CR 603.4 intervening-if: the trigger only fires (and only
             // resolves) while at least one creature has died this turn. A
             // single carrion counter is placed regardless of the death count
             // (the singular "a creature died this turn" condition, not a
             // per-creature count like Khabál Ghoul / Scavenging Ghoul).
-            interveningIf: (_event, _self, state) =>
-                (state?.deathsThisTurn ?? 0) > 0,
+            condition: { kind: "creature-died-this-turn" },
             // CR 122 (issue #841) — put one carrion counter on the source. The
             // "a creature died this turn" gate is the trigger's interveningIf
             // (CR 603.4); the effect itself is a fixed single-counter add.
@@ -966,7 +989,7 @@ export const osaiVultures = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1110,13 +1133,16 @@ export const divineIntervention = defineCard(() => ({
     manaCost: { X: 6, W: 2 },
     types: ["Enchantment"],
     entersWith: { counters: [{ type: "intervention", count: 2 }] },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "divine-intervention-upkeep",
             oracleText:
                 "At the beginning of your upkeep, remove an intervention counter from this enchantment. When you remove the last intervention counter from this enchantment, the game is a draw.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // protocol card: the draw is read off the removal's own result
+            // (the counter that came off was the last one), which no Effect
+            // Script predicate reads; the body stays the declared `resolve`
+            // escape (ADR 0182 §4).
             resolve: (ctx) => {
                 const self: TargetSelection = {
                     type: "permanent",
@@ -1129,7 +1155,7 @@ export const divineIntervention = defineCard(() => ({
                     ctx.drawGame();
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -1365,28 +1391,66 @@ function subtypesOf(
     return undefined;
 }
 
-/** The Wall of Caltrops grant condition (CR 603.4 intervening-if): among every
- *  creature blocking `attackerId`, at least one OTHER (≠ self) is a Wall and
- *  none of them is a non-Wall. Evaluated against the live block graph. */
+/** The Wall of Caltrops grant condition (CR 603.4 intervening-if) over the
+ *  creatures blocking one attacker: at least one OTHER (≠ `selfId`) is a Wall
+ *  and none of them is a non-Wall. */
+function wallCoBlockHolds(
+    selfId: string,
+    blockers: readonly string[],
+    isWall: (id: string) => boolean
+): boolean {
+    let otherWalls = 0;
+    let nonWalls = 0;
+    for (const blockerId of blockers) {
+        if (!isWall(blockerId)) {
+            nonWalls += 1;
+            continue;
+        }
+        if (blockerId !== selfId) otherWalls += 1;
+    }
+    return otherWalls >= 1 && nonWalls === 0;
+}
+
+/** The condition as the trigger event occurs, read off the block graph the
+ *  declaration just recorded. */
 function caltropsConditionHolds(
     self: PermanentView,
     attackerId: string,
     state: TriggerStateView | undefined
 ): boolean {
-    const blockers = blockersOfAttacker(state, attackerId);
-    let otherWalls = 0;
-    let nonWalls = 0;
-    for (const blockerId of blockers) {
-        const subtypes = subtypesOf(state, blockerId);
-        const isWall = subtypes?.includes("Wall") ?? false;
-        if (!isWall) {
-            nonWalls += 1;
-            continue;
-        }
-        if (blockerId !== self.id) otherWalls += 1;
-    }
-    return otherWalls >= 1 && nonWalls === 0;
+    return wallCoBlockHolds(
+        self.id,
+        blockersOfAttacker(state, attackerId),
+        (id) => subtypesOf(state, id)?.includes("Wall") ?? false
+    );
 }
+
+/** The condition again as the ability resolves (CR 603.4). CR 506.4 — a
+ *  blocker that has left the battlefield is removed from combat and is no
+ *  longer blocking, so only the blockers still on the battlefield count. */
+function caltropsCoBlockHolds(ctx: SpellContext, attackerId: string): boolean {
+    const live = new Set<string>();
+    const walls = new Set<string>();
+    for (const playerId of ctx.allPlayerIds) {
+        for (const id of ctx.getBattlefieldIds(playerId)) live.add(id);
+        for (const id of ctx.getBattlefieldIds(playerId, { subtypes: "Wall" }))
+            walls.add(id);
+    }
+    const blockers = (ctx.getBlockersByAttacker()[attackerId] ?? []).filter(
+        (id) => live.has(id)
+    );
+    return wallCoBlockHolds(ctx.sourceInstanceId, blockers, (id) =>
+        walls.has(id)
+    );
+}
+
+/** CR 702.22 — "this creature gains banding until end of turn". */
+const CALTROPS_BANDING_GRANT: EffectOp = {
+    op: "grantAbility",
+    ability: "banding",
+    target: { ref: "$source" },
+    duration: { phase: "end-of-turn" },
+};
 
 export const wallOfCaltrops = defineCard(() => ({
     id: WALL_OF_CALTROPS_ID,
@@ -1400,39 +1464,38 @@ export const wallOfCaltrops = defineCard(() => ({
     power: 2,
     toughness: 1,
     staticAbilities: ["defender"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "wall-of-caltrops-band",
             oracleText:
                 "Whenever this creature blocks a creature, if at least one other Wall creature is blocking that creature and no non-Wall creatures are blocking that creature, this creature gains banding until end of turn.",
-            event: "BLOCKERS_CONFIRMED",
-            // Fire when Caltrops is the BLOCKER of the pair (CR 509.1h — "blocks
-            // a creature"). One event per attacker it blocks; each is its own
-            // block, so no per-pair dedupe is needed here.
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return event.blockerId === self.id;
+            // CR 509.3b — "blocks a creature": one firing per attacker this
+            // creature blocks, each its own block.
+            head: { kind: "blocks", perPair: true },
+            // CR 603.4 — the intervening "if" reads the other creatures
+            // blocking that attacker, which no condition kind names yet, so
+            // its trigger-time half is a declared narrowing predicate
+            // (ADR 0182 §4) and the body checks it again as it resolves.
+            // compiler-gap: if at least one other Wall creature is blocking that creature and no non-Wall creatures are blocking that creature (#12814)
+            narrow: (event, self, state) =>
+                event.type === "BLOCKERS_CONFIRMED" &&
+                caltropsConditionHolds(self, event.attackerId, state),
+            // AI-only shadow (never executed): this creature gains banding.
+            aiEffects: [CALTROPS_BANDING_GRANT],
+            // protocol card: the resolution half of the intervening "if"
+            // (CR 603.4) re-reads the live block graph, which no Effect
+            // Script predicate reads; when it fails the ability does nothing.
+            resolve: (ctx, event) => {
+                if (event.type !== "BLOCKERS_CONFIRMED") return;
+                if (!caltropsCoBlockHolds(ctx, event.attackerId)) return;
+                // CR 702.22 / 514.2 — banding until end of turn; the banding
+                // engine handles combat-damage assignment.
+                ctx.grantStaticAbility(
+                    { type: "permanent", id: ctx.sourceInstanceId },
+                    "banding",
+                    { phase: "end-of-turn" }
+                );
             },
-            // Intervening-if (CR 603.4): re-check the multi-Wall co-block at
-            // resolution against the live block graph; fizzles if a non-Wall
-            // joined or no other Wall is present.
-            interveningIf: (event, self, state) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return caltropsConditionHolds(self, event.attackerId, state);
-            },
-            // Migrated resolve()→effects[] (ADR 0045, #843): self-grant banding
-            // until end of turn (CR 702.22 / 514.2). The multi-Wall co-block
-            // gate stays in `matches` / `interveningIf`; the effect body needs
-            // no event fields (it grants to $source), so the effects site
-            // applies. The banding engine handles combat-damage assignment.
-            effects: [
-                {
-                    op: "grantAbility",
-                    ability: "banding",
-                    target: { ref: "$source" },
-                    duration: { phase: "end-of-turn" },
-                },
-            ],
         },
     ],
 }));
@@ -1460,8 +1523,9 @@ export const greaterRealmOfPreservation = defineCard(() =>
 // controls more lands than you, you may search your library for up to three
 // basic land cards, reveal them, put them into your hand, then shuffle."
 // (CR 603.4 intervening-if checked on trigger AND on
-// resolution, CR 701.23 search, CR 205.4a basic = supertype.) "You may" +
-// "up to three" are both honoured by the 0..3 search count.
+// resolution, CR 701.23 search, CR 205.4a basic = supertype.) "You may" is
+// a yes/no decision before the search: declining searches nothing and does
+// not shuffle; "up to three" is the 0..3 search count.
 export const landTax = defineCard(() => ({
     id: "d53b20b0-67bc-4587-817b-efbf21cb2512",
     rarity: "uncommon",
@@ -1470,51 +1534,60 @@ export const landTax = defineCard(() => ({
         "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
     manaCost: { W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "land-tax-upkeep",
             oracleText:
                 "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
-            phase: "UPKEEP",
-            scope: "your",
-            interveningIf: (_event, self, state) => {
-                if (!state) return true;
-                const landsOf = (p: (typeof state.players)[number]) =>
-                    p.battlefield.filter((c) => c.types.includes("Land"))
-                        .length;
-                const mine = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                const mineCount = mine ? landsOf(mine) : 0;
-                return state.players.some(
-                    (p) => p.id !== self.controllerId && landsOf(p) > mineCount
-                );
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 603.4 — "if an opponent controls more lands than you".
+            condition: {
+                kind: "controls-more",
+                subject: { kind: "opponent" },
+                than: "you",
+                filter: { types: "Land" },
             },
             effects: [
                 {
-                    op: "choice",
-                    kind: "search-library",
+                    op: "mayPay",
                     player: "controller",
-                    zone: "library",
-                    filter: { type: "Land", supertype: "Basic" },
-                    count: { min: 0, max: 3 },
-                    prompt: "Search your library for up to three basic land cards.",
-                    bind: "$picked",
+                    prompt: "Search your library for up to three basic land cards?",
+                    bind: "$search",
                 },
                 {
-                    op: "reveal",
-                    player: "controller",
-                    cards: { ref: "$picked" },
+                    op: "if",
+                    predicate: { binding: "$search" },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 3 },
+                            prompt: "Search your library for up to three basic land cards.",
+                            bind: "$picked",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$picked" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$picked" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
                 },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$picked" },
-                    player: "controller",
-                    from: "library",
-                    to: "hand",
-                },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
-        }),
+        },
     ],
 }));
