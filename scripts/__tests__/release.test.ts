@@ -13,6 +13,7 @@ import {
     parseReleaseArgs,
     productionUrl,
     releaseIssueBody,
+    releasePushArgs,
     releaseIssueTitle,
 } from "../release";
 
@@ -34,6 +35,17 @@ describe("parseReleaseArgs", () => {
     it("refuses a flag the release no longer has, instead of pushing", () => {
         for (const old of ["--no-fix", "--gate-only", "--sha=abcdef1"])
             expect(parseReleaseArgs([old])).toHaveProperty("error");
+    });
+});
+
+describe("releasePushArgs", () => {
+    it("fast-forwards without the pre-push suite, and never forces", () => {
+        const args = releasePushArgs(SHA, "main");
+        expect(args).toContain("--no-verify");
+        expect(args).toContain(`${SHA}:refs/heads/main`);
+        expect(args.some((a) => a.startsWith("--force") || a === "-f")).toBe(
+            false
+        );
     });
 });
 
