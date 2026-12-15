@@ -256,6 +256,39 @@ describe("what a rule cannot read is named, never guessed", () => {
         ]);
     });
 
+    it("an enters trigger with no head is still read when it is flagged as the card's own (`etbAbility`)", () => {
+        const wisp = card("Flickerwisp");
+        const headless: CardDefinition = {
+            ...wisp,
+            triggeredAbilities: (wisp.triggeredAbilities ?? []).map(
+                ({ head: _head, ...ability }) => ability
+            ),
+        };
+        const derived = capabilitiesOf(headless);
+        expect(derived.provides).toContain("value-on-etb");
+        expect(
+            derived.unread.filter((u) => u.capability === "value-on-etb")
+        ).toEqual([]);
+        const unflagged: CardDefinition = {
+            ...headless,
+            triggeredAbilities: (headless.triggeredAbilities ?? []).map(
+                ({ etbAbility: _etb, ...ability }) => ability
+            ),
+        };
+        expect(
+            capabilitiesOf(unflagged).unread.filter(
+                (u) => u.capability === "value-on-etb"
+            )
+        ).toEqual([
+            {
+                capability: "value-on-etb",
+                relation: "provides",
+                site: "triggeredAbilities[0]",
+                reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
+            },
+        ]);
+    });
+
     it("a token count computed in play tags the card and is unread for the magnitude", () => {
         const souls = card("Lingering Souls");
         const dynamic: CardDefinition = {
