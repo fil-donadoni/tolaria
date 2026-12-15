@@ -68,7 +68,7 @@ const LEYLINE_WITH_ETB: ExpandedCardDefinition = {
             id: "test-8833-etb-gain",
             oracleText: "When this enchantment enters, you gain 3 life.",
             event: "PERMANENT_ENTERED",
-            etbAbility: true,
+            factoryHead: { scope: "self" },
             matches: (event, self) =>
                 event.type === "PERMANENT_ENTERED" &&
                 event.instanceId === self.id,

@@ -15283,30 +15283,16 @@ export interface TriggeredAbility {
      *  cumulative upkeep", Balduvian Shaman). Absent on every non-keyword
      *  trigger. */
     keyword?: string;
-    /** Issue #5164 — whose step a `phaseTrigger` fires on (CR 603.2b /
-     *  500.1: "at the beginning of each player's upkeep" vs "your upkeep"),
-     *  restated for non-engine readers exactly like `gate`: the Bot reads a
-     *  standing `"each"` trigger as a Symmetric Effect (ADR 0151) — its
-     *  `$event.activePlayerId` is every player in turn. Stamped by
-     *  `phaseTrigger`; never consulted by the engine (`matches` is the
-     *  authority). */
-    phaseScope?: PhaseTriggerScope;
     /** Issue #5578 — a CR 603.4 intervening-if that reads ONLY its source's
      *  tapped state ("if this artifact is untapped", Howling Mine), restated
      *  for non-engine readers beside the `interveningIf` closure, exactly as
      *  `gate` restates `condition`. The Bot decides it per player's step
      *  against the tapped state the source will have on that player's next
-     *  `phaseStep` (its controller's untap step may come between, CR 502.3).
+     *  phase step (`phaseHeadOf`; its controller's untap step may come between, CR 502.3).
      *  Stamped by `phaseTrigger`; never consulted by the engine
      *  (`interveningIf` is the authority — `eachStepTapGate.bot.test.ts`
      *  pins the two agree). */
     sourceTapCondition?: SourceTapCondition;
-    /** Issue #5578 — the step whose beginning fires a `phaseTrigger`,
-     *  restated for non-engine readers beside `phaseScope`: the step
-     *  `sourceTapCondition` is projected onto. Stamped by
-     *  `phaseTrigger`; never consulted by the engine (`matches` is the
-     *  authority). */
-    phaseStep?: Phase;
     /** Which event kind(s) can fire this ability — used to index-filter before
      *  `matches()`. A scalar for the common single-event case; an ARRAY when a
      *  single Oracle sentence spans several engine events (CR 603.2), e.g.
@@ -15336,23 +15322,6 @@ export interface TriggeredAbility {
      *  source "mentors" its target, and the resolution path queues
      *  `CREATURE_MENTORED`. Set only by `mentorTrigger`. */
     mentorResolution?: true;
-    /** Issue #4758 — is this an **ETB Ability** (GLOSSARY.md): "When [this
-     *  object] enters, …" (CR 603.6a), fired by its OWN permanent entering and
-     *  by nothing else? `true` means it is SPENT on entering: the Bot's value
-     *  model counts it in the card's latent Card Value (hand, library,
-     *  graveyard, playable exile) and never in its realized one on the
-     *  battlefield, where what it did is already visible in the state it left
-     *  behind. `false` means an ability on the entering event that is NOT one
-     *  — scoped to another permanent ("whenever another creature enters"), or
-     *  on a mixed event list ("enters or attacks") — and stays realized.
-     *
-     *  Stamped by `enteredTrigger` from its scope (`self` → `true`), so the
-     *  factory-authored and compiled paths carry it for free; a trigger
-     *  written by hand on `PERMANENT_ENTERED` sets it by hand. Absent reads as
-     *  realized (fail-closed, the pre-#4758 behaviour); the catalogue census
-     *  (`etbAbilityCensus.bot.test.ts`) reds on any `PERMANENT_ENTERED`
-     *  trigger left unclassified. Never consulted by the engine. */
-    etbAbility?: boolean;
     /** CR 603.3d (issue #1193) — a triggered ability's targets are chosen when
      *  it is PUT ON THE STACK (unlike a spell/activated ability, which chooses
      *  targets before it reaches the stack). When set, `placeTriggersOnStack`

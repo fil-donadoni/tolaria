@@ -12,6 +12,7 @@ import type {
 } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
 import type { RequirerHome, SupplyZone, UnreadShape } from "../types";
+import { isEtbAbility } from "../../triggerHead";
 
 /** A script-bearing site, as `generatedVector/profile.ts` reads one. */
 type ScriptSite = {
@@ -126,7 +127,7 @@ const REPEATING_ARRIVAL_HEADS: ReadonlySet<string> = new Set([
 
 function triggeredHome(ability: TriggeredAbility): RequirerHome {
     const head = ability.head;
-    if (!head) return ability.etbAbility ? "hand" : "battlefield";
+    if (!head) return isEtbAbility(ability) ? "hand" : "battlefield";
     if (head.kind === "entered" && head.scope === "self") return "hand";
     return ARRIVAL_HEADS.has(head.kind) ? "hand" : "battlefield";
 }

@@ -62,9 +62,6 @@ export function entersOrUpkeepTrigger(
         id: args.id,
         oracleText: args.oracleText,
         event: ["PERMANENT_ENTERED", "PHASE_BEGIN"],
-        // Issue #4758 — the line is not an ETB-only ability: its upkeep half
-        // fires with the source long on the battlefield.
-        etbAbility: false,
         effects: args.effects,
         ...(args.targetRequirement
             ? { targetRequirement: args.targetRequirement }

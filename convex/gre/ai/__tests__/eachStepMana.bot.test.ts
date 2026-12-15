@@ -34,6 +34,7 @@ import { dslStandingAbilityScriptValue } from "../cardScriptValue";
 import { contextFreeGrounding } from "../grounding";
 import { PLACEHOLDER_CARD_ID } from "../../constants";
 import { getDefinition } from "../../../cards/index";
+import { phaseHeadOf } from "../triggerHead";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
@@ -110,11 +111,11 @@ describe("a standing each-step mana engine reads the board (issue #5626)", () =>
         for (const def of catalogueDefinitions()) {
             for (const t of def.triggeredAbilities ?? []) {
                 const script = t.effects ?? t.aiEffects;
-                if (t.phaseScope !== "each" || !script) continue;
+                if (phaseHeadOf(t)?.scope !== "each" || !script) continue;
                 if (!isEachStepEngineScript(script)) continue;
                 if (!script.some((op) => op.op === "addMana")) continue;
                 family.add(def.name);
-                expect(t.phaseStep, def.name).toBe("PRECOMBAT_MAIN");
+                expect(phaseHeadOf(t)?.step, def.name).toBe("PRECOMBAT_MAIN");
             }
         }
         expect([...family].sort()).toEqual([

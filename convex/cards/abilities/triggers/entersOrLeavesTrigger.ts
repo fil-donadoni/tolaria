@@ -56,9 +56,6 @@ export function entersOrLeavesTrigger(
         id: args.id,
         oracleText: args.oracleText,
         event: ["PERMANENT_ENTERED", "PERMANENT_LEFT"],
-        // Not an ETB Ability (GLOSSARY.md): the leaves half fires again on
-        // the way out, so the line is not spent on entering.
-        etbAbility: false,
         effects: args.effects,
         ...(args.targetRequirement
             ? { targetRequirement: args.targetRequirement }

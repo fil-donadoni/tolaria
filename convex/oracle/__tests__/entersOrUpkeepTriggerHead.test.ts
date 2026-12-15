@@ -21,6 +21,7 @@ import {
     matchSelfHead,
 } from "../grammar/shared/triggerHead";
 import { oracleCard } from "./oracle.fixture";
+import { isEtbAbility } from "../../gre/ai/triggerHead";
 
 const HEAD = "When {self} enters and at the beginning of your upkeep";
 
@@ -79,7 +80,7 @@ describe("enters-or-upkeep trigger head — the rebuilt ability (CR 603.6a, CR 6
 
     it("is ONE ability over both events, not an ETB-only one", () => {
         expect(ability.event).toEqual(["PERMANENT_ENTERED", "PHASE_BEGIN"]);
-        expect(ability.etbAbility).toBe(false);
+        expect(isEtbAbility(ability)).toBe(false);
     });
 
     it("fires on the source's own entry, not another permanent's", () => {
