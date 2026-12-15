@@ -5380,14 +5380,14 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     effects: [
                         {
                             op: "moveZone",
-                            player: "controller",
+                            player: { ref: "$event.ownerId" },
                             from: "graveyard",
                             to: "library",
                         },
                         {
                             op: "libraryLook",
                             action: "shuffle",
-                            player: "controller",
+                            player: { ref: "$event.ownerId" },
                         },
                     ],
                 },

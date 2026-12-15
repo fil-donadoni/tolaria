@@ -239,3 +239,63 @@ describe("Gaea's Blessing — the mill trigger shuffles the milled card's OWNER'
         ]);
     });
 });
+
+describe("Gaea's Blessing — a library → graveyard move that is not a mill (CR 113.6k / 109.5, issue #12816)", () => {
+    it("fires on the general zone move and shuffles its OWNER's graveyard, whoever controlled the source last", () => {
+        // "Put into your graveyard from your library" names the zone change,
+        // not the mill keyword action (CR 701.17a): a spell that puts library
+        // cards into the graveyard emits CARD_PUT_INTO_GRAVEYARD.
+        registerTokenDefinition({
+            id: "test-gaea-library-dump",
+            name: "test-gaea-library-dump",
+            rarity: "common",
+            manaCost: { X: 1 },
+            types: ["Sorcery"],
+            effects: [
+                {
+                    op: "moveZone",
+                    player: "controller",
+                    from: "library",
+                    to: "graveyard",
+                },
+            ],
+        });
+        // CR 109.5 — a card in a graveyard has no controller, so "your" is its
+        // owner: the stale `controllerId` a cross-player cast left must not
+        // aim the shuffle.
+        const gaea = makeInstance(gaeasBlessing.id, {
+            id: "gaea",
+            controllerId: "p2",
+            ownerId: "p1",
+            zone: "library",
+        });
+        const junk = (owner: string) =>
+            makeInstance(FOREST, {
+                id: `${owner}-junk`,
+                controllerId: owner,
+                ownerId: owner,
+                zone: "graveyard",
+            });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { library: [gaea], graveyard: [junk("p1")] }),
+                makePlayer("p2", { graveyard: [junk("p2")] }),
+            ],
+        });
+        pushSpell(state, "test-gaea-library-dump", "p1", []);
+        resolveTopOfStack(state);
+        expect(state.players[0].graveyard.map((c) => c.id)).toContain("gaea");
+        expect(
+            state.stack.filter((s) => s.triggeredAbilityId === MILL_ABILITY)
+        ).toHaveLength(1);
+
+        resolveTopOfStack(state);
+        const libraryIds = state.players[0].library.map((c) => c.id);
+        expect(libraryIds).toContain("gaea");
+        expect(libraryIds).toContain("p1-junk");
+        expect(state.players[1].graveyard.map((c) => c.id)).toEqual([
+            "p2-junk",
+        ]);
+        expect(state.players[1].library).toHaveLength(0);
+    });
+});

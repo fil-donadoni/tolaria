@@ -60,8 +60,9 @@ export interface UntapRestrictionArgs {
      *  source (Winter Orb / Smoke / Stasis). Reserved for future
      *  controller-scoped restrictions. */
     scope?: UntapRestrictionScope;
-    /** Scopes the cap to the SOURCE permanent itself (issue #2713 — Goblin
-     *  Sharpshooter's "This creature doesn't untap during your untap step").
+    /** Scopes the cap to the SOURCE permanent itself (issue #2713). A card
+     *  whose whole line is "This creature doesn't untap during your untap step"
+     *  carries the `does-not-untap` keyword instead (issue #12816).
      *  `filter` is then ignored: the engine synthesizes the source's own
      *  instance-id filter at collection time, the twin of `appliesToHost`. */
     appliesToSelf?: boolean;

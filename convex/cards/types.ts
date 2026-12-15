@@ -10771,8 +10771,8 @@ export interface StaticUntapRestriction {
      *  untap ..."). `filter` is ignored when this is set. */
     appliesToHost?: boolean;
     /** When true, the restriction is scoped to the SOURCE permanent itself
-     *  (issue #2713 — Goblin Sharpshooter's "This creature doesn't untap
-     *  during your untap step"), not to a board-wide filter. The exact twin of
+     *  (issue #2713; the plain line "This creature doesn't untap during
+     *  your untap step" is the `does-not-untap` keyword instead), not to a board-wide filter. The exact twin of
      *  `appliesToHost`, one relation over: the engine synthesizes an
      *  instance-id filter for the source's own id at collection time, so the
      *  dispatcher still sees a plain filter (CR 502.3 — the active player

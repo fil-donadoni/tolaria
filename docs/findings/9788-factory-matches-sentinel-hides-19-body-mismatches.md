@@ -29,8 +29,7 @@ are representational, some are rules differences in production:
 - representational: mode ids (Deceiver Exarch, The Mightstone and
   Weakstone), a mode label (Island Sanctuary), `$each.manaValue` vs
   `manaValue: { of }` (Powder Keg), `generic` vs `X` (Legion Extruder), a
-  grant vs a host-scoped trigger (Farmstead), the untap restriction as a
-  static effect vs a keyword (Goblin Sharpshooter), the shape of a colour
+  grant vs a host-scoped trigger (Farmstead), the shape of a colour
   choice (Quirion Sentinel), a redundant `source` (Sparkcaster), a choice kind
   (Fear of Missing Out), the damaged player named by another reference
   (Wanderlust, Insolence).
