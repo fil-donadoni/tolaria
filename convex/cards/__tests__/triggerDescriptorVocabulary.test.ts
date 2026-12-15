@@ -26,7 +26,12 @@ import {
     getDefinition,
     withTemporaryDefinition,
 } from "../index";
-import type { CardDefinition, CardType, GameEvent } from "../types";
+import type {
+    CardDefinition,
+    CardType,
+    GameEvent,
+    PermanentLeftEvent,
+} from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 import { rampageTriggerDescriptor } from "../abilities/triggers/rampageTrigger";
 
@@ -1629,6 +1634,48 @@ describe("Trigger Descriptor vocabulary for batch 20 (issue #12824)", () => {
         expect(firings(def, state, [cast(["Creature"])])).toBe(0);
         expect(firings(def, state, [drawn(2)])).toBe(1);
         expect(firings(def, state, [drawn(1)])).toBe(0);
+    });
+
+    // CR 701.8a — "whenever a spell or ability an opponent controls destroys a
+    // noncreature permanent you control" (issue #12815).
+    it("left destroyedBy: only a destruction an opponent's spell or ability caused fires it (CR 701.8a)", () => {
+        const def = watcher(
+            {
+                head: {
+                    kind: "left",
+                    scope: "yours",
+                    filter: { excludeTypes: ["Creature"] },
+                    destroyedBy: "opponent",
+                },
+                effects: DRAW,
+            },
+            ["Enchantment"]
+        );
+        const state = () => onBattlefield({});
+        const gone = (
+            how: Pick<PermanentLeftEvent, "cause" | "causerControllerId">
+        ): GameEvent => ({
+            type: "PERMANENT_LEFT",
+            instanceId: "gone",
+            controllerId: "p1",
+            ownerId: "p1",
+            types: ["Artifact"],
+            wasAura: false,
+            toZone: "graveyard",
+            ...how,
+        });
+        const by = (
+            cause: PermanentLeftEvent["cause"],
+            causerControllerId?: string
+        ) => firings(def, state, [gone({ cause, causerControllerId })]);
+        expect(by("destroy", "p2")).toBe(1);
+        // Not by an opponent: the controller's own spell, or no spell or
+        // ability at all (CR 704.5g, the state-based destruction).
+        expect(by("destroy", "p1")).toBe(0);
+        expect(by("destroy")).toBe(0);
+        // CR 701.8b — an opponent's spell that did not destroy it.
+        expect(by("sacrifice", "p2")).toBe(0);
+        expect(by(undefined, "p2")).toBe(0);
     });
 
     it("refuses a mode count with no modes to count (CR 700.2)", () => {

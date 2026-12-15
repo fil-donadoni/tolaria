@@ -308,7 +308,8 @@ export interface DescriptorState {
     excludeSource?: true;
     /** CR 508.5 — `controller` came from "defending player controls". */
     defendingPlayer?: true;
-    /** CR 102.2 — `controller` came from "that player controls". */
+    /** CR 102.2 — `controller` came from "that player controls" / "that
+     *  opponent controls". */
     headOpponent?: true;
     tapped?: "tapped" | "untapped";
     combatRole?: ("attacking" | "blocking")[];
@@ -569,15 +570,10 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
     ],
     // CR 102.2 — "that player controls" behind a head naming an opponent: in a
     // two-player game (ADR 0010) that player is the controller's one opponent.
-    [
-        " that player controls",
-        (into) => {
-            if (into.controller !== undefined) return "two controller clauses";
-            into.controller = "opponent";
-            into.headOpponent = true;
-            return null;
-        },
-    ],
+    [" that player controls", setHeadOpponent],
+    // CR 102.2 — the same player, by the word the head introduced them with
+    // ("a spell or ability an opponent controls … that opponent controls").
+    [" that opponent controls", setHeadOpponent],
     // CR 205.3m (issue #3721) — "of that type" / "of the chosen type": the
     // subtype a `Choose a creature type.` sentence earlier in the same line
     // picked. Both spellings print; the corpus uses the first after "permanent
@@ -603,6 +599,14 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
         },
     ],
 ];
+
+/** CR 102.2 — the opponent the trigger head named. */
+function setHeadOpponent(into: DescriptorState): string | null {
+    if (into.controller !== undefined) return "two controller clauses";
+    into.controller = "opponent";
+    into.headOpponent = true;
+    return null;
+}
 
 /** CR 201.5 — "other than this creature" / "other than {self}": the source. */
 function setExcludeSource(into: DescriptorState): string | null {
@@ -1052,7 +1056,7 @@ export function descriptorRuleWith(
                 true
         )
             return fail(
-                '"that player controls" is read only behind a head naming an opponent',
+                '"that player controls" / "that opponent controls" is read only behind a head naming an opponent',
                 span
             );
         const tokens = joinTypeDisjunctions(

@@ -83,6 +83,12 @@ export interface LeftTriggerArgs {
      *  Clue", and keywords for `requireAbility` / `excludeAbility`, CR
      *  603.10a). */
     filter?: PermanentFilter;
+    /** CR 701.8a — only a departure that was a DESTRUCTION by a spell or
+     *  ability an opponent of the source's controller controls. Part of the
+     *  trigger event (CR 603.2), tested once as the permanent leaves; a
+     *  sacrifice, a bounce and the state-based destruction (CR 704.5g, no
+     *  causer) never match. */
+    destroyedBy?: "opponent";
     /** CR 603.3d (issue #1950) — announcement-time target requirement for a
      *  TARGETED leaves-the-battlefield trigger (Phyrexian Bloodstock: "When
      *  this creature leaves the battlefield, destroy target white creature").
@@ -225,6 +231,12 @@ export function causedByOpponent(
     );
 }
 
+/** CR 701.8a — true when the permanent was destroyed, not sacrificed, bounced
+ *  or moved any other way. */
+function wasDestroyed(event: PermanentLeftEvent): boolean {
+    return event.cause === "destroy";
+}
+
 /** CR 603.4 `condition` helper (issue #1191): true when this departure was a
  *  SACRIFICE (CR 701.21), as opposed to destruction, bounce, mill, or any
  *  other exit. Combine with `scope: "yours"` + `filter: { subtypes: "..." }`
@@ -261,6 +273,7 @@ export function leftTrigger(args: LeftTriggerArgs): TriggeredAbility {
         scope,
         toZone,
         filter,
+        destroyedBy,
         targetRequirement,
         condition,
         interveningIf,
@@ -284,6 +297,12 @@ export function leftTrigger(args: LeftTriggerArgs): TriggeredAbility {
         if (!matchesScope(event, self, scope)) return false;
         if (!matchesToZone(event.toZone, toZone)) return false;
         if (filter !== undefined && !passesFilter(event, self, filter)) {
+            return false;
+        }
+        if (
+            destroyedBy === "opponent" &&
+            !(wasDestroyed(event) && causedByOpponent(event, self))
+        ) {
             return false;
         }
         if (condition !== undefined && !condition(event, self, state)) {
