@@ -297,7 +297,7 @@ function manaAmountSlots(
     requirerId: string,
     ability: ActivatedAbility,
     list: readonly string[],
-    defs: ReadonlyMap<string, CardDefinition>
+    defs: ReadonlyMap<string, ExpandedCardDefinition>
 ): Slot[] | "none" | "unread" {
     const amount = ability.manaAmount;
     const full = manaTotal(ability.manaProduced);
@@ -368,7 +368,7 @@ function permanentCardMatches(
 
 function idsMatching(
     distinct: readonly string[],
-    defs: ReadonlyMap<string, CardDefinition>,
+    defs: ReadonlyMap<string, ExpandedCardDefinition>,
     accepts: (def: ExpandedCardDefinition) => boolean
 ): string[] {
     const out: string[] = [];
@@ -520,7 +520,7 @@ function deriveRequirements(
 /** Where each provider of `capability` supplies it from. */
 function providerHomes(
     ids: readonly string[],
-    defs: ReadonlyMap<string, CardDefinition>,
+    defs: ReadonlyMap<string, ExpandedCardDefinition>,
     capability: string
 ): Map<string, SupplyZone> {
     const out = new Map<string, SupplyZone>();
@@ -534,8 +534,10 @@ function providerHomes(
 
 /** The definitions of a list's card ids, in list order; an id the catalogue
  *  does not hold is left out. */
-function definitionsOf(list: readonly string[]): Map<string, CardDefinition> {
-    const defs = new Map<string, CardDefinition>();
+function definitionsOf(
+    list: readonly string[]
+): Map<string, ExpandedCardDefinition> {
+    const defs = new Map<string, ExpandedCardDefinition>();
     for (let i = 0; i < list.length; i++) {
         if (defs.has(list[i])) continue;
         const def = tryGetDefinition(list[i]);
