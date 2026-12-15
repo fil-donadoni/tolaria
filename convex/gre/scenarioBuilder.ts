@@ -3646,7 +3646,7 @@ export function buildStateFromScenario(
     // CR 502.3 / 611.2b — the untap restrictions left on a permanent, for the
     // same reason (`seedCardTurnStructure`).
     const pendingTurnStructure: PendingTurnStructure[] = [];
-    // CR 106.6 — the mana a battery noted, for the same reason
+    // The mana a battery noted, for the same reason
     // (`seedNotedMana`).
     const pendingNotedMana: PendingNotedMana[] = [];
 
@@ -7432,7 +7432,7 @@ function lowerCard(
         // CR 502.3 / 611.2b — the untap restrictions left on the permanent.
         const turnStructure = lowerCardTurnStructure(card, names, refuse);
         if (turnStructure) entry.turnStructure = turnStructure;
-        // CR 106.6 — the mana it noted.
+        // The mana it noted.
         const notedMana = lowerNotedMana(card, names.refOf, refuse);
         if (notedMana) entry.notedMana = notedMana;
     } else {

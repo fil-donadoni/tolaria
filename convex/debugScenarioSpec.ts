@@ -580,10 +580,11 @@ const manaSubstitutionGrantsValidator = v.optional(
  *    for mana of the color `from`;
  *  - `manaProductionColorThisTurn` — CR 614.1a: the color a seat's spells and
  *    abilities produce instead of any other color;
- *  - `landManaRidersThisTurn` — CR 614.1a / 106.3: what a land tapped for mana
- *    produces instead (`override`) or as well (`additional`): `player` the
- *    only seat whose taps it covers, `subtype` the only land type,
- *    `controller` whose effect adds the extra mana.
+ *  - `landManaRidersThisTurn` — what a land tapped for mana produces instead
+ *    (`override`, CR 614.1a), or the mana an effect adds beside it
+ *    (`additional`, whose source is that effect, CR 106.3): `player` the only
+ *    seat whose taps it covers, `subtype` the only land type, `controller`
+ *    whose effect adds the extra mana.
  */
 export const scenarioManaModifiersValidator = v.object({
     spellCostReductionsThisTurn: v.optional(
@@ -1229,7 +1230,7 @@ export const scenarioCardValidator = v.object({
     // CR 502.3 / 701.43a / 611.2b — the untap restrictions left on the
     // permanent; see `scenarioCardTurnStructureValidator`.
     turnStructure: v.optional(scenarioCardTurnStructureValidator),
-    // CR 106.6 — the mana a battery noted; see `scenarioNotedManaValidator`.
+    // The mana a battery noted; see `scenarioNotedManaValidator`.
     notedMana: v.optional(scenarioNotedManaValidator),
     // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
     // `copyOf` (a token born a copy of a printed card has no token shape of
@@ -3182,7 +3183,7 @@ export type ScenarioCard = {
     /** CR 502.3 / 701.43a / 611.2b — the untap restrictions left on the
      *  permanent. See `scenarioCardTurnStructureValidator`. */
     turnStructure?: ScenarioCardTurnStructure;
-    /** CR 106.6 — the mana a battery noted. See
+    /** The mana a battery noted. See
      *  `scenarioNotedManaValidator`. */
     notedMana?: ScenarioNotedMana;
     /** CR 707.2 — the copied object this permanent presents. With `token`,

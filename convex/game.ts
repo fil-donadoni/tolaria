@@ -16084,7 +16084,7 @@ export const debugSetupScenario = mutation({
                 // CR 502.3 / 701.43a / 611.2b — the untap restrictions left
                 // on the permanent; see `scenarioCardTurnStructureValidator`.
                 turnStructure: v.optional(scenarioCardTurnStructureValidator),
-                // CR 106.6 — the mana a battery noted; see
+                // The mana a battery noted; see
                 // `scenarioNotedManaValidator`.
                 notedMana: v.optional(scenarioNotedManaValidator),
                 /** Make this battlefield permanent a COPY of another card by

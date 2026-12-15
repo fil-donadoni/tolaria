@@ -127,8 +127,8 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the untap restrictions left on the
      *  permanent (CR 502.3 / 611.2b), written by `specFromState`. */
     turnStructure?: ScenarioCard["turnStructure"];
-    /** Carried opaquely like `castRoute`: the mana a battery noted
-     *  (CR 106.6), written by `specFromState`. */
+    /** Carried opaquely like `castRoute`: the mana a battery noted,
+     *  written by `specFromState`. */
     notedMana?: ScenarioCard["notedMana"];
 };
 
