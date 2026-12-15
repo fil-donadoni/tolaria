@@ -581,6 +581,16 @@ export type TriggerCondition =
      */
     | { readonly kind: "was-cast" }
     /**
+     * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
+     * the entering permanent came out of a graveyard, straight onto the
+     * battlefield or by way of the stack as a spell cast from there. Any
+     * player's graveyard. Read off the PERMANENT_ENTERED event
+     * (`enteredFromGraveyard`), which fixes it as the permanent enters, so the
+     * resolution re-check reads the same answer. Any other firing event fails
+     * closed.
+     */
+    | { readonly kind: "entered-or-cast-from-graveyard" }
+    /**
      * CR 603.4 + CR 601.2i — "if you've cast another spell this turn": the
      * ability controller has cast at least `atLeast` spells this turn, read off
      * the live per-turn tally as the trigger would trigger and again as it
@@ -1499,6 +1509,11 @@ function conditionHolds(
         );
     if (condition.kind === "was-cast")
         return event?.type === "PERMANENT_ENTERED" && event.wasCast === true;
+    if (condition.kind === "entered-or-cast-from-graveyard")
+        return (
+            event?.type === "PERMANENT_ENTERED" &&
+            event.enteredFromGraveyard === true
+        );
     if (condition.kind === "departed-had-type") {
         const types =
             event?.type === "CREATURE_DIED"
