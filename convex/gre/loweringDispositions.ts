@@ -68,9 +68,9 @@ function inert(reason: string): LoweringDisposition {
 const CAST_ROUTE = pending("issue #12464");
 /** Zone-change riders and linked exile. */
 const ZONE_CHANGE_RIDERS = pending("issue #12466");
-/** Type, colour, text, control, P/T and ability overlays a continuous effect
- *  left on the object — the rows issue #12471's first slice did not lower. */
-const CHARACTERISTIC_OVERLAYS = pending("issue #12715");
+/** Colour, subtype-set, control, P/T and ability overlays a continuous effect
+ *  left on the object — the rows the ledger slices did not lower. */
+const CHARACTERISTIC_OVERLAYS = pending("issue #12830");
 /** Mid-flight windows and queues. */
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
@@ -750,9 +750,10 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     grantedAttackRequirements: COMBAT_RULES,
     // CR 613.1d / 613.1e — layer 4-5 DERIVED OUTPUT. Rebuild behaviour FOR
     // ONE CARD when every row names a board source that declares a layer 2-5
-    // static (`derivedLayerOutputRebuildKeys` in `scenarioBuilder.ts`); a row
-    // attributed to a ledger, a registry entry or a colour override stays
-    // here until its producer is lowered.
+    // static, or (a supertype row) the card's own lowered supertype ledger
+    // (`derivedLayerOutputRebuildKeys` in `scenarioBuilder.ts`); a row
+    // attributed to a registry entry or a colour override stays here until
+    // its producer is lowered.
     grantedColors: CHARACTERISTIC_OVERLAYS,
     colorSet: CHARACTERISTIC_OVERLAYS,
     grantedSupertypes: CHARACTERISTIC_OVERLAYS,
