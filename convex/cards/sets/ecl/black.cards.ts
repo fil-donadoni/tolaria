@@ -136,13 +136,14 @@ export const ironShieldElf = defineCard(() => ({
 //   - "one or more other creatures you control enter" is the `entered` head,
 //     `another-yours` over a Creature filter, `oncePerEventBatch` (CR 603.2c);
 //     "only once each turn" is `maxTriggersPerTurn: 1` (CR 603.2).
-//   - "if they entered or were cast from a graveyard" reads the
+//   - "if they entered or were cast from a graveyard" is an intervening "if"
+//     (CR 603.4), the `entered-or-cast-from-graveyard` condition over the
 //     `PERMANENT_ENTERED.enteredFromGraveyard` provenance flag, stamped at the
 //     graveyard reanimation chokepoints (`returnToBattlefield` /
 //     `returnCardSetToBattlefield` / Animate Dead) and the cast-from-graveyard
-//     chokepoint (`finalizeSpellResolution` → `castFromZone`). No head or
-//     condition says it yet, so it is a declared narrowing predicate (ADR 0182
-//     §4), tested as the event occurs.
+//     chokepoint (`finalizeSpellResolution` → `castFromZone`). Checked per
+//     entering creature, so the batch the trigger carries holds only the
+//     graveyard entrants.
 //   - the copy is `resolve()` (protocol card: the token copies a RUNTIME
 //     source — the entering creature the firing event names — and, when
 //     several entered at once (Living Death), one of them the controller
@@ -185,10 +186,7 @@ export const twilightDiviner = defineCard(() => ({
                 oncePerEventBatch: true,
             },
             maxTriggersPerTurn: 1,
-            // compiler-gap: if they entered or were cast from a graveyard (#12722)
-            narrow: (event) =>
-                event.type === "PERMANENT_ENTERED" &&
-                event.enteredFromGraveyard === true,
+            condition: { kind: "entered-or-cast-from-graveyard" },
             resolve: (ctx: SpellContext, event) => {
                 if (event.type !== "PERMANENT_ENTERED") return;
                 // CR 603.3b / 707.2 — "create a token that's a copy of ONE OF
