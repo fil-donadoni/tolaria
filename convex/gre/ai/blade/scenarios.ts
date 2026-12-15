@@ -31695,7 +31695,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     name: "Chainer's Edict",
                     owner: "opp",
                     zone: "hand",
-                    count: 2,
+                    count: 3,
                 },
                 {
                     name: "Serra Angel",
@@ -31727,7 +31727,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #12185, CR 723.1. The spell route of `turn control: takes the opponent's next turn with Mindslaver at its own end step`: the same opponent turn (a revealed Serra Angel and two Chainer's Edicts against an even board of Angels), bought by a sorcery in the Bot's own postcombat main phase, where the eight Swamps could also go to the Bot's own turn. Controlled, each Edict makes the opponent sacrifice one of its own Angels. The opponent's removal is SORCERY-speed: an instant (Swords to Plowshares, the board in issue #11326) is fired before control begins, leaving the controlled turn worth little. Conditional on what the controlled turn holds: its twin, `turn control: holds Worst Fears when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair, for the reason the Mindslaver twin's note gives). ROBUST: 5/5 own seeds on `mean-reward`; wide seeds 20/20 at 1× and 2× (`mean-reward` on 39 of 40), 19/20 at ½×, where half the runs fall to `material-tiebreak` and the one miss passes.",
+        note: "Issue #12185, CR 723.1. The spell route of `turn control: takes the opponent's next turn with Mindslaver at its own end step`: an opponent turn holding plays (a revealed Serra Angel and THREE Chainer's Edicts against an even board of Angels), bought by a sorcery in the Bot's own postcombat main phase, where the eight Swamps could also go to the Bot's own turn. Controlled, each Edict makes the opponent sacrifice one of its own Angels; uncontrolled, the same Edicts take the Bot's. The opponent's removal is SORCERY-speed: an instant (Swords to Plowshares, the board in issue #11326) is fired before control begins, leaving the controlled turn worth little. Three Edicts, not the Mindslaver board's two: with two, cast led pass by only 0.03 to 0.08 in rollout reward, and the refit vector of issue #12877 dropped seed 0xb1ade to `material-tiebreak` (pass); the third doubles the smallest lead. Conditional on what the controlled turn holds: its twin, `turn control: holds Worst Fears when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair, for the reason the Mindslaver twin's note gives). ROBUST on both the committed and the refit vector: own seeds 5/5, wide seeds 20/20 at ½×, 1× and 2×, all 30 audit runs, every run on `mean-reward`.",
     },
     {
         label: "turn control: holds Worst Fears when the opponent's next turn holds nothing to take",
