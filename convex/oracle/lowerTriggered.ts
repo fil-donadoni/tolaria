@@ -271,6 +271,13 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 scope: head.scope,
                 counterType: head.counterType,
             };
+        case "cards-exiled":
+            return {
+                kind: "cards-exiled",
+                scope: head.scope,
+                fromZones: [...head.fromZones],
+                duringYourTurn: head.duringYourTurn,
+            };
         case "life-gained":
             return { kind: "life-gained", scope: head.scope };
         case "life-gained-or-lost":
@@ -1128,7 +1135,8 @@ export function lowerTriggeredAbility(input: {
             (input.head.kind !== "phase" &&
                 input.head.kind !== "becomes-target" &&
                 input.head.kind !== "life-gained" &&
-                input.head.kind !== "life-gained-or-lost"))
+                input.head.kind !== "life-gained-or-lost" &&
+                input.head.kind !== "cards-exiled"))
     )
         return {
             ok: false,

@@ -451,6 +451,76 @@ describe("CARDS_EXILED from the battlefield-departure funnel (CR 406.2 / 603.2c 
             ownerId: "p1",
         });
     });
+
+    // CR 111.6 / 108.2b — a token isn't a card, so its exile is no "card put
+    // into exile"; a card exiled beside it still is.
+    it("a token exiled from the battlefield is no card put into exile (CR 111.6)", () => {
+        const state = boardWithRestInPeace([
+            { ...zeroToughnessCreature("token"), isToken: true },
+        ]);
+        checkStateBasedActions(state);
+        expect(state.players[0].battlefield.map((c) => c.id)).toEqual(["rip"]);
+        expect(watcherTriggersOnStack(state)).toBe(0);
+    });
+
+    it("a token and a card exiled together report the card alone (CR 111.6)", () => {
+        const state = boardWithRestInPeace([
+            { ...zeroToughnessCreature("token"), isToken: true },
+            zeroToughnessCreature("card"),
+        ]);
+        checkStateBasedActions(state);
+        expect(watcherTriggersOnStack(state)).toBe(1);
+        const trigger = state.stack.find(
+            (item) => item.triggerSourceId === "watcher"
+        );
+        const event = trigger?.triggerEvent as
+            | Extract<GameEvent, { type: "CARDS_EXILED" }>
+            | undefined;
+        expect(event?.cards.map((c) => c.cardInstanceId)).toEqual(["card"]);
+    });
+});
+
+// Ketramose, the New Dawn: "Whenever one or more cards are put into exile from
+// graveyards and/or the battlefield during your turn, you draw a card and lose
+// 1 life." — the card's own expanded ability, through the real exile primitive
+// and trigger scan (issue #12793).
+describe("cards-exiled during your turn (CR 603.2)", () => {
+    const KETRAMOSE_ID = "cffae8d0-7b4e-42ed-8124-24a86b38f490";
+
+    function ketramoseTriggers(activePlayerId: string): number {
+        const state = makeState({
+            activePlayerId,
+            players: [
+                makePlayer("p1", {
+                    battlefield: [makeInstance(KETRAMOSE_ID, { id: "ketra" })],
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        {
+                            ...zeroToughnessCreature("victim"),
+                            toughness: 2,
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        },
+                    ],
+                }),
+            ],
+        });
+        const stackItem = pushSpell(state, P1_SORCERY_ID, "p1");
+        buildSpellContext(state, stackItem).exile({
+            type: "permanent",
+            id: "victim",
+        });
+        expect(state.players[1].exile.map((c) => c.id)).toEqual(["victim"]);
+        checkStateBasedActions(state);
+        return state.stack.filter((item) => item.triggerSourceId === "ketra")
+            .length;
+    }
+
+    it("an exile on the controller's turn fires it; on an opponent's it does not", () => {
+        expect(ketramoseTriggers("p1")).toBe(1);
+        expect(ketramoseTriggers("p2")).toBe(0);
+    });
 });
 
 // ─── A card exiled to pay a COST (CR 406.2 / 603.2c) ──────────────────────

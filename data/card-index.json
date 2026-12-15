@@ -99903,6 +99903,16 @@
         "source": "compiled"
     },
     {
+        "name": "Stonebinder's Familiar",
+        "scryfallId": "21de4a01-98d3-4af3-9c6e-29e16d2c1767",
+        "oracleId": "87266dec-ac03-4f21-b235-67c14c3024db",
+        "firstSet": "stx",
+        "firstPrintId": "21de4a01-98d3-4af3-9c6e-29e16d2c1767",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Stonecloaker",
         "scryfallId": "f7b11cec-de85-4289-a7b4-e8bfdf655130",
         "oracleId": "b2d597f4-162f-4adc-9dc9-6d44815b7a68",

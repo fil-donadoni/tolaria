@@ -10911,12 +10911,15 @@ export function emitLibrarySearchedEvent(
  *  Checks `moved.zone === "exile"` — the ACTUAL landing zone — rather than
  *  the caller's requested `toZone`, since that is the only reliable signal
  *  once an implicit redirect is in play. No-op when `moved` is null (the
- *  permanent had already left) or landed anywhere other than exile. */
+ *  permanent had already left), landed anywhere other than exile, or is a
+ *  token. */
 export function emitCardsExiledFromBattlefield(
     state: GameState,
     moved: CardInstanceState | null
 ): void {
     if (!moved || moved.zone !== "exile") return;
+    // CR 111.6 — a token isn't a card, so its exile puts no card into exile.
+    if (moved.isToken === true) return;
     // CR 712.21e — a melded permanent exiled is ONE object but TWO cards.
     emitCardsExiled(
         state,

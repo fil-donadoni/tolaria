@@ -63,6 +63,11 @@ export interface CardsExiledTriggerArgs {
      *  least one card in the occurrence must have a `fromZone` in this list
      *  AND satisfy `scope` for the ability to fire. */
     fromZones: ReadonlyArray<CardsExiledFromZone>;
+    /** CR 603.2 — "during your turn": only an exile while the ability's
+     *  controller is the active player fires it. */
+    duringYourTurn?: boolean;
+    /** CR 603.2 — "This ability triggers only once each turn". */
+    maxTriggersPerTurn?: number;
     /** CR 603.4 check-time predicate, evaluated after scope+fromZones pass. */
     condition?: (
         event: CardsExiledEvent,
@@ -134,6 +139,14 @@ export function cardsExiledTrigger(
         if (qualifyingCards(args, event, self.controllerId).length === 0) {
             return false;
         }
+        // CR 603.2 — "during your turn" is part of the trigger event, read
+        // once here and never re-checked; it fails closed on an absent view.
+        if (
+            args.duringYourTurn === true &&
+            state?.activePlayerId !== self.controllerId
+        ) {
+            return false;
+        }
         if (
             args.condition !== undefined &&
             !args.condition(event, self, state)
@@ -162,6 +175,9 @@ export function cardsExiledTrigger(
                       args.resolve!(ctx, event, { cards });
                   },
               }),
+        ...(args.maxTriggersPerTurn !== undefined
+            ? { maxTriggersPerTurn: args.maxTriggersPerTurn }
+            : {}),
     };
     if (args.interveningIf !== undefined) {
         const userInterveningIf = args.interveningIf;
