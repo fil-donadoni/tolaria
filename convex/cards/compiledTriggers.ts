@@ -1177,11 +1177,14 @@ export type TriggerHead =
           readonly filter?: PermanentFilter;
       }
     /** CR 406.2 — "whenever one or more cards [you own] are put into exile
-     *  from <zones>" (`cardsExiledTrigger`). */
+     *  from <zones> [during your turn]" (`cardsExiledTrigger`). */
     | {
           readonly kind: "cards-exiled";
           readonly scope: CardsExiledScope;
           readonly fromZones: readonly CardsExiledFromZone[];
+          /** CR 603.2 — "during your turn": only an exile while the
+           *  ability's controller is the active player fires it. */
+          readonly duringYourTurn?: true;
       }
     /** CR 401.4 — "whenever one or more cards are put into [your / an
      *  opponent's / a] library" (`cardsPutIntoLibraryTrigger`). */
@@ -2212,10 +2215,11 @@ function resolveTriggerHead(
         head.kind !== "attacks" &&
         head.kind !== "became-target" &&
         head.kind !== "life-gained" &&
-        head.kind !== "life-gained-or-lost"
+        head.kind !== "life-gained-or-lost" &&
+        head.kind !== "cards-exiled"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, attacks, became-target or life-change head`
+            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, attacks, became-target, life-change or cards-exiled head`
         );
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
@@ -2853,6 +2857,12 @@ function resolveTriggerHead(
                 ...common,
                 scope: head.scope,
                 fromZones: head.fromZones.slice(),
+                ...(head.duringYourTurn === true
+                    ? { duringYourTurn: true }
+                    : {}),
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
             });
         case "cards-put-into-library":
             return cardsPutIntoLibraryTrigger({

@@ -37,6 +37,7 @@
  * grammars cannot disagree about what "this" means.
  */
 
+import type { CardsExiledFromZone } from "../../../cards/abilities/triggers/cardsExiledTrigger";
 import type { PlayerRelationScope } from "../../../cards/abilities/triggers/shared";
 import type { PermanentFilter, SpellFilter } from "../../../cards/filters";
 import type { CardType, Color } from "../../../cards/types";
@@ -255,6 +256,18 @@ export type TriggerHeadIR =
               | { readonly types: readonly CardType[] }
               | { readonly excludeTypes: readonly CardType[] };
           readonly oncePerEventBatch?: true;
+      }
+    /**
+     * CR 406.2 + CR 603.2 — "whenever one or more cards are put into exile
+     * [from <zones>] during your turn": one firing per exile occurrence of any
+     * owner's cards, from the zones named (every zone when none is), narrowed
+     * to the controller's own turn as the exile happens.
+     */
+    | {
+          readonly kind: "cards-exiled";
+          readonly scope: "any";
+          readonly fromZones: readonly CardsExiledFromZone[];
+          readonly duringYourTurn: true;
       }
     /** CR 700.14 — "whenever you expend N": the mana the controller spent to
      *  cast spells this turn reaching N with a cost paid. */
@@ -1202,6 +1215,28 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever you gain or lose life during your turn",
         { kind: "life-gained-or-lost", scope: "your", duringYourTurn: true },
     ],
+    // CR 406.2 + CR 603.2 — cards of any owner put into exile in one
+    // occurrence, only while it is the controller's turn. "graveyards and/or
+    // the battlefield" names the zones they left; no zone named is every zone
+    // the engine's event reports.
+    [
+        "whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn",
+        {
+            kind: "cards-exiled",
+            scope: "any",
+            fromZones: ["graveyard", "battlefield"],
+            duringYourTurn: true,
+        },
+    ],
+    [
+        "whenever one or more cards are put into exile during your turn",
+        {
+            kind: "cards-exiled",
+            scope: "any",
+            fromZones: ["library", "graveyard", "battlefield", "hand", "stack"],
+            duringYourTurn: true,
+        },
+    ],
 ]);
 
 /** Self-subject heads: `<opener> <self phrase> <tail>` (CR 109.2). */
@@ -1689,6 +1724,7 @@ export function headPronounReferent(
         case "class-level-gained":
             return "source";
         // CR 119.3 — a life-change head names a player, never an object.
+        // CR 603.2c — a cards-exiled head names a set of cards, never one.
         case "phase":
         case "spell-cast":
         case "sacrificed":
@@ -1697,6 +1733,7 @@ export function headPronounReferent(
         case "gift-given":
         case "spell-kicked":
         case "card-milled":
+        case "cards-exiled":
         case "expend":
         case "foraged":
         case "loyalty-ability-activated":

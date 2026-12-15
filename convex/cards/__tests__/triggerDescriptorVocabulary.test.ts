@@ -1386,6 +1386,37 @@ describe("Trigger Descriptor vocabulary for batch 02 (issue #12697)", () => {
         expect(firings(def, turnOf("p1"), [cast])).toBe(1);
         expect(firings(def, turnOf("p2"), [cast])).toBe(0);
     });
+
+    // CR 603.2 — "whenever one or more cards are put into exile from
+    // graveyards and/or the battlefield during your turn" (issue #12793).
+    it("cards-exiled duringYourTurn: only an exile on your turn fires it (CR 603.2)", () => {
+        const def = watcher({
+            head: {
+                kind: "cards-exiled",
+                scope: "any",
+                fromZones: ["graveyard", "battlefield"],
+                duringYourTurn: true,
+            },
+            effects: DRAW,
+        });
+        const exiled = (
+            fromZone: "graveyard" | "battlefield" | "hand"
+        ): GameEvent => ({
+            type: "CARDS_EXILED",
+            cards: [{ cardInstanceId: "gone", fromZone, ownerId: "p2" }],
+        });
+        const turnOf = (activePlayerId: string) => () => ({
+            ...onBattlefield({}),
+            activePlayerId,
+        });
+        expect(firings(def, turnOf("p1"), [exiled("graveyard")])).toBe(1);
+        expect(firings(def, turnOf("p1"), [exiled("battlefield")])).toBe(1);
+        expect(firings(def, turnOf("p1"), [exiled("hand")])).toBe(0);
+        expect(firings(def, turnOf("p2"), [exiled("graveyard")])).toBe(0);
+        // It is the trigger event, not an intervening "if": nothing is
+        // re-checked at resolution (CR 603.4 does not apply).
+        expect(def.triggeredAbilities![0].interveningIf).toBeUndefined();
+    });
 });
 
 describe("Trigger Descriptor vocabulary for batch 12 (issue #12707)", () => {

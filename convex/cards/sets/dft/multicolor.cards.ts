@@ -82,8 +82,8 @@ export const brightglassGearhulk = defineCard(() => ({
 // all players' exile zones (CR 406.1). CR 603.2c — `CARDS_EXILED` is one event
 // per exile occurrence, so the trigger fires once however many cards moved;
 // `scope: "any"` + `fromZones: [graveyard, battlefield]` is "graveyards and/or
-// the battlefield" (any owner); "during your turn" reads `activePlayerId`.
-// hand-tail: Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, you draw a card and lose 1 life. (#8623)
+// the battlefield" (any owner); "during your turn" is the head's own field.
+// hand-tail: Ketramose can't attack or block unless there are seven or more cards in exile. (#8623)
 export const ketramoseTheNewDawn = defineCard(() => ({
     id: "cffae8d0-7b4e-42ed-8124-24a86b38f490",
     name: "Ketramose, the New Dawn",
@@ -131,14 +131,10 @@ export const ketramoseTheNewDawn = defineCard(() => ({
                 kind: "cards-exiled",
                 scope: "any",
                 fromZones: ["graveyard", "battlefield"],
+                // CR 603.2 — part of the trigger event, tested once as the
+                // exile happens (not an intervening "if").
+                duringYourTurn: true,
             },
-            // CR 603.2 — "during your turn" is part of the trigger event,
-            // tested once as the exile happens (not an intervening "if").
-            // The `cards-exiled` head has no turn field, so it is a declared
-            // narrowing predicate (ADR 0182 §4).
-            // compiler-gap: during your turn (#12793)
-            narrow: (_event, self, state) =>
-                state?.activePlayerId === self.controllerId,
             effects: [
                 { op: "draw", player: "controller", count: 1 },
                 { op: "loseLife", player: "controller", amount: 1 },
