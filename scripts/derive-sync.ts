@@ -885,7 +885,15 @@ function write(dryRun: boolean, check = false): number {
     });
     if (!regenerated.ok) return 1;
     // The derived Capabilities, from the catalogue just packed (issue #12851).
-    if (!deriveCapabilities()) return 1;
+    // A failure leaves the file as HEAD holds it: the header, catalogue and
+    // refit still land, and `--fresh` reports the file stale until a run
+    // derives it.
+    if (!deriveCapabilities()) {
+        git(["checkout", "-q", "HEAD", "--", CAPABILITIES_PATH]);
+        complain(
+            "capabilities:derive failed — the file is put back to HEAD; the next run derives it"
+        );
+    }
     const refitExit = (code: number): number =>
         regenerated.refitted || code !== 0 ? code : 1;
     // The card index only when `oracle:index` ran — never a stray edit.
