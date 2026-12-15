@@ -948,9 +948,9 @@ function lowerCondition(
                 ? { kind: "no-mana-spent-to-cast" }
                 : '"no mana was spent to cast it" needs a head that introduced the spell cast';
         case "no-mana-added-by-this-ability-this-turn":
-            // The ability's once-per-turn quota, lifted into
-            // `maxTriggersPerTurn` by `lowerTriggeredAbility`, never a gate.
-            return "a per-turn quota is not a board predicate";
+            // CR 603.4 — read off the source's record of THIS ability's
+            // resolutions that added mana, never a count of triggerings.
+            return { kind: "no-mana-added-by-this-ability-this-turn" };
         case "life-changed-this-turn":
             // CR 119.3 + CR 603.4 — the per-turn tallies, the same shape on
             // both sides.
@@ -1061,9 +1061,9 @@ export function lowerTriggeredAbility(input: {
             ok: false,
             reason: "an intervening-if behind a cycle head is not read",
         };
-    // CR 603.4 — "if you haven't added mana with this ability this turn" is
-    // the ability's once-per-turn quota, not a gate: only the phase factory
-    // carries the cap, so any other head refuses rather than drop it.
+    // CR 603.4 — "if you haven't added mana with this ability this turn" reads
+    // the source's record of mana this ability added; only an "at the
+    // beginning of" head has a fixture behind it, so any other head refuses.
     const onceEachTurn =
         input.condition?.kind === "no-mana-added-by-this-ability-this-turn";
     if (onceEachTurn && input.head.kind !== "phase")
@@ -1077,10 +1077,7 @@ export function lowerTriggeredAbility(input: {
     const firstTimeEachTurn =
         input.head.kind === "becomes-target" &&
         input.head.firstTimeEachTurn === true;
-    if (
-        firstTimeEachTurn &&
-        (input.maxTriggersPerTurn !== undefined || onceEachTurn)
-    )
+    if (firstTimeEachTurn && input.maxTriggersPerTurn !== undefined)
         return {
             ok: false,
             reason: '"for the first time each turn" beside a second per-turn limit is not read',
@@ -1090,8 +1087,7 @@ export function lowerTriggeredAbility(input: {
     // does not count them either, so the cap would be lost there.
     if (
         input.maxTriggersPerTurn !== undefined &&
-        (onceEachTurn ||
-            fromGraveyard ||
+        (fromGraveyard ||
             (input.head.kind !== "phase" &&
                 input.head.kind !== "becomes-target" &&
                 input.head.kind !== "life-gained" &&
@@ -1115,11 +1111,12 @@ export function lowerTriggeredAbility(input: {
             ok: false,
             reason: '"Do this only once each turn" beside a graveyard zone or a second per-turn limit is not read',
         };
-    // The graveyard scan does not count triggerings, so the cap would be lost.
+    // CR 603.4 — the mana-added record lives on a battlefield permanent; a
+    // card in a graveyard keeps none.
     if (onceEachTurn && fromGraveyard)
         return {
             ok: false,
-            reason: "a per-turn quota is not counted on a graveyard-zone ability",
+            reason: "the mana an ability added is not recorded on a graveyard-zone ability",
         };
     // CR 603.10a + CR 301.5a — a leaves-the-battlefield trigger of the source
     // itself resolves after the Equipment has left, so "equipped creature"
@@ -1142,7 +1139,7 @@ export function lowerTriggeredAbility(input: {
             reason: "a leaves-the-battlefield trigger cannot read its source's host from the live attachment (CR 603.10a)",
         };
     const condition =
-        input.condition !== undefined && !zoneCondition && !onceEachTurn
+        input.condition !== undefined && !zoneCondition
             ? lowerCondition(input.condition, input.head, input.kickers ?? [])
             : undefined;
     if (typeof condition === "string") return { ok: false, reason: condition };
@@ -1250,9 +1247,7 @@ export function lowerTriggeredAbility(input: {
             oracleText: input.oracleText,
             head: lowerHead(input.head),
             ...(condition !== undefined ? { condition } : {}),
-            ...(onceEachTurn || firstTimeEachTurn
-                ? { maxTriggersPerTurn: 1 }
-                : {}),
+            ...(firstTimeEachTurn ? { maxTriggersPerTurn: 1 } : {}),
             ...(input.maxTriggersPerTurn !== undefined
                 ? { maxTriggersPerTurn: input.maxTriggersPerTurn }
                 : {}),

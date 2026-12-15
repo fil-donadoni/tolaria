@@ -7132,6 +7132,9 @@ const STACK_CLONE_DIVERGENCE_IGNORED = new Set<string>([
     "exhaustedAbilities",
     "triggersThisTurn",
     "actionsTakenThisTurn",
+    // CR 603.4 — the mana-added record grows on the permanent the same way
+    // (`noteManaAddedByAbility`), and its reader reads the permanent.
+    "manaAddedByAbilitiesThisTurn",
     // CR 400.7 — the "put into a graveyard this turn" stamp names a GRAVEYARD
     // object, and its one reader is the card-kind target filter
     // (`targetFilters.ts`), which tests a card in a zone, never a stack item.

@@ -407,6 +407,7 @@ import {
     indicatedActionSpent,
     noteIndicatedActionTaken,
 } from "./oncePerTurnAction";
+import { noteManaAddedByAbility } from "./manaAddedByAbility";
 // The lookup leaf's helpers stay importable from the core (issue #4452); a
 // module the core imports takes them from `./lookup` instead, so it does not
 // join the core's import cycle.
@@ -18803,6 +18804,8 @@ export function buildSpellContext(
                 item.castById,
                 cost
             );
+            // CR 603.4 — "if you haven't added mana with this ability this turn".
+            noteManaAddedByAbility(state, item, produced);
             const entries2 = Object.entries(produced);
             for (let i = 0; i < entries2.length; i++) {
                 const [color, amount] = entries2[i];
@@ -18827,6 +18830,8 @@ export function buildSpellContext(
                 item.castById,
                 cost
             );
+            // CR 603.4 — "if you haven't added mana with this ability this turn".
+            noteManaAddedByAbility(state, item, produced);
             const entries2 = Object.entries(produced);
             for (let i = 0; i < entries2.length; i++) {
                 const [color, amount] = entries2[i];
@@ -18870,6 +18875,8 @@ export function buildSpellContext(
                 item.castById,
                 cost
             );
+            // CR 603.4 — "if you haven't added mana with this ability this turn".
+            noteManaAddedByAbility(state, item, produced);
             const entries2 = Object.entries(produced);
             for (let i = 0; i < entries2.length; i++) {
                 const [color, amount] = entries2[i];
@@ -18931,6 +18938,8 @@ export function buildSpellContext(
                 item.castById,
                 noted.mana as CardManaCost
             );
+            // CR 603.4 — "if you haven't added mana with this ability this turn".
+            noteManaAddedByAbility(state, item, produced);
             const entries2 = Object.entries(produced);
             for (let i = 0; i < entries2.length; i++) {
                 const [color, amount] = entries2[i];
