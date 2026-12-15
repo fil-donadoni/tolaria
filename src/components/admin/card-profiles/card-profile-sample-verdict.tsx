@@ -1,4 +1,5 @@
 import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
+import { Panel } from "~/components/ui/panel";
 import { sampleVerdictText } from "./card-profiles-model";
 
 interface CardProfileSampleVerdictProps {
@@ -17,15 +18,16 @@ export default function CardProfileSampleVerdict({
     const text = sampleVerdictText(sample, cardId);
     if (text === null) return null;
     return (
-        <div
+        <Panel
+            density="compact"
             data-capability-sample-verdict={cardId}
-            className="flex flex-col gap-0.5 rounded-sm border border-border-subtle bg-surface-elevated px-3 py-2 text-sm leading-snug text-text"
+            className="flex flex-col gap-0.5 px-3 py-2 text-sm leading-snug text-text"
         >
             <span className="text-label">
                 Capability Sample · {sample.capability} ({sample.relation})
             </span>
             <span>{text.derived}</span>
             <span className="text-xs text-text-muted">{text.howTo}</span>
-        </div>
+        </Panel>
     );
 }

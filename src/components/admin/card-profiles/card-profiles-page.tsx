@@ -338,6 +338,9 @@ export default function CardProfilesPage() {
                             samples={sampleOptions(CAPABILITY_SAMPLES)}
                             sample={sample === null ? "" : sampleId}
                             onSample={(next) => {
+                                // The queue shows the drawn cards, all of
+                                // them: no filter left over hides one.
+                                setFilters(EMPTY_FILTERS);
                                 setWalk(null);
                                 setSampleId(next);
                             }}

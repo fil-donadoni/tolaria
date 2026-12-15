@@ -12,8 +12,8 @@
 //   read  — the sample against the layer's reviewed rows (`--profiles`, an
 //           editor export or the checked-in seed): pass, miss or incomplete
 //           per half, against the thresholds ADR 0192 fixed.
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { catalogueDefinitions, tryGetDefinition } from "../convex/cards";
 import type { CapabilitySampleFile } from "../convex/gre/ai/capabilities/sample";
 import {
@@ -61,6 +61,9 @@ function main(): void {
     const out = resolve(
         args.out ?? defaultSamplePath(args.capability, args.relation)
     );
+    // The samples directory is empty until the first draw, and git keeps no
+    // empty directory.
+    mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, serializeCapabilitySample(sample));
     console.log(
         `capability:sample ${args.capability}.${args.relation} — seed ${args.seed}, fires on ${sample.fires}: ${sample.precision.length} precision, ${sample.recall.length} recall\n  → ${out}`

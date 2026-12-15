@@ -24,6 +24,7 @@ import {
 import { assertIsAdmin } from "../auth";
 import { listScopeCards } from "./cardRatingsCore";
 import { CUBE_SOURCE_KEY } from "./cubeSource";
+import { CAPABILITY_SAMPLE_SIZE } from "../gre/ai/capabilities/sample";
 import { loadArchetypeCatalogue } from "./archetypeCatalogue";
 import { catalogueIds } from "./archetypeCatalogueCore";
 import {
@@ -355,8 +356,8 @@ export const listScopeCardProfilesForEditor = query({
 });
 
 /** At most this many cards per `listCardProfilesForEditorByIds` read — a
- *  Capability Sample is two halves of 30. */
-const MAX_EDITOR_CARD_IDS = 60;
+ *  Capability Sample's two halves. */
+const MAX_EDITOR_CARD_IDS = 2 * CAPABILITY_SAMPLE_SIZE;
 
 /** Admin-only editor read of named cards, catalogue-wide — the Capability
  *  Sample queue (ADR 0192, Decision 6): a drawn card need not be in any
