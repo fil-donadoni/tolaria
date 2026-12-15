@@ -5,7 +5,6 @@
 // colorless.ts.
 
 import { defineCard } from "../../types";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Great Hall of the Biblioplex — the Strixhaven manland that animates for good.
 // DSL-first (ADR 0045), no new Op:
@@ -78,13 +77,16 @@ export const greatHallOfTheBiblioplex = defineCard(() => ({
             ],
         },
     ],
-    triggeredGrantTemplates: [
-        spellCastTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "great-hall-of-the-biblioplex-granted-pump",
             oracleText:
                 "Whenever you cast an instant or sorcery spell, this creature gets +1/+0 until end of turn.",
-            scope: "you",
-            filter: { types: ["Instant", "Sorcery"] },
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { types: ["Instant", "Sorcery"] },
+            },
             effects: [
                 {
                     op: "pump",
@@ -94,6 +96,6 @@ export const greatHallOfTheBiblioplex = defineCard(() => ({
                     duration: { phase: "end-of-turn" },
                 },
             ],
-        }),
+        },
     ],
 }));

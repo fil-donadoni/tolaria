@@ -14,7 +14,6 @@ import type {
     Color,
 } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { payOrSacrificeUpkeepTrigger } from "./multicolor.cards";
 import { chooseColorEffects } from "../../abilities/chooseColor";
 
 // --- Vanilla / keyword creatures (CR 110.1 — pure data) -------------------
@@ -496,16 +495,30 @@ export const theTabernacleAtPendrellVale = defineCard(() => ({
             abilityId: "tabernacle-upkeep",
         },
     ],
-    // The granted template lives here, NOT on `triggeredAbilities`, so the
-    // Tabernacle itself (a Land, not a creature) never fires it.
-    triggeredGrantTemplates: [
-        payOrSacrificeUpkeepTrigger({
+    // The granted template lives here, NOT on `triggerDescriptors`, so the
+    // Tabernacle itself (a Land, not a creature) never fires it. CR 117.3a —
+    // the creature's controller may pay {1}; unpaid, it is destroyed (CR 701.8).
+    triggerGrantDescriptors: [
+        {
             id: "tabernacle-upkeep",
-            cardName: "this creature",
-            cost: { X: 1 },
-            costText: "{1}",
-            consequence: "destroy",
-        }),
+            oracleText:
+                "At the beginning of your upkeep, destroy this creature unless you pay {1}.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { X: 1 },
+                    prompt: "Pay {1} or destroy this creature?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "destroy", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
 }));
 
@@ -652,7 +665,7 @@ export const whiteManaBattery = defineCard(() =>
 // Forethought Amulet — {5} Artifact. "At the beginning of your upkeep,
 // sacrifice this artifact unless you pay {3}. If an instant or sorcery source
 // would deal 3 or more damage to you, it deals 2 damage to you instead."
-// Upkeep clause: the shared `payOrSacrificeUpkeepTrigger` (CR 503.1a). Damage
+// Upkeep clause: a `phase` head with the pay-or-sacrifice body (CR 503.1a). Damage
 // clause: a CR 614 REPLACEMENT that rewrites the event's `amount` (it does not
 // cancel the damage, so it is not CR 615 prevention), gated on the source
 // being an instant or sorcery (CR 609.7a).

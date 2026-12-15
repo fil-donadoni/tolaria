@@ -795,13 +795,9 @@ export const urborgDrake = defineCard(() => ({
 // life.'" (CR 113.1/611 `triggered-grant` static effect granting a templated
 // upkeep trigger to EVERY creature — either player's — exact precedent The
 // Tabernacle at Pendrell Vale (`leg/colorless.cards.ts`), generalized from a mana
-// cost to a life cost.) UNLIKE Tabernacle's shared
-// `payOrSacrificeUpkeepTrigger` factory (which is `resolve()`-only and takes
-// a `ManaCost`, not a life payment), the granted template here is written as
-// a RAW `TriggeredAbility` with `effects: EffectOp[]` — `mayPay(cost: {
-// life: 1 })` + `if` + `sacrifice($source)` — so the grant stays DSL-first
-// (ADR 0045) rather than reaching for a resolve()-only helper for a shape
-// that already has full Op coverage. `$source` inside a GRANTED ability's
+// cost to a life cost.) The granted template is a Trigger Descriptor — a
+// `phase` head (UPKEEP, yours) over `mayPay(cost: { life: 1 })` + `if` +
+// `sacrifice($source)`, DSL-first (ADR 0045). `$source` inside a GRANTED ability's
 // body resolves to the CARRYING creature (the trigger collector scans/
 // resolves `triggeredGrantTemplates` "as if printed on the target",
 // `gre/state.ts`), not Vile Consumption itself — each creature's own
@@ -823,16 +819,12 @@ export const vileConsumption = defineCard(() => ({
             abilityId: "vile-consumption-upkeep",
         },
     ],
-    triggeredGrantTemplates: [
+    triggerGrantDescriptors: [
         {
             id: "vile-consumption-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this creature unless you pay 1 life.",
-            event: "PHASE_BEGIN",
-            matches: (event, self) =>
-                event.type === "PHASE_BEGIN" &&
-                event.phase === "UPKEEP" &&
-                event.activePlayerId === self.controllerId,
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",

@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { waterbendCost } from "../../abilities/waterbend";
 
 const AANG_AT_THE_CROSSROADS_ID = "fea89ca0-8070-4f28-9851-994314f9d248";
@@ -107,13 +106,16 @@ export const aangAtTheCrossroads = defineCard(() => ({
         oracleText:
             "Flying\nLand creatures you control have vigilance.\nAt the beginning of combat on your turn, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
         imagePrintId: AANG_AT_THE_CROSSROADS_ID,
-        triggeredAbilities: [
-            phaseTrigger({
+        triggerDescriptors: [
+            {
                 id: "aang-destined-savior-earthbend",
                 oracleText:
                     "At the beginning of combat on your turn, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
-                phase: "BEGINNING_OF_COMBAT",
-                scope: "your",
+                head: {
+                    kind: "phase",
+                    phase: "BEGINNING_OF_COMBAT",
+                    scope: "your",
+                },
                 targetRequirement: {
                     type: "Land",
                     count: 1,
@@ -161,7 +163,7 @@ export const aangAtTheCrossroads = defineCard(() => ({
                         ],
                     },
                 ],
-            }),
+            },
         ],
     },
 }));

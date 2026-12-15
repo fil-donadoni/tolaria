@@ -682,8 +682,8 @@ export const cooperation = defineCard(() => ({
     ],
 }));
 // Disenchant — ICE reprint of the LEA instant (destroy target artifact or
-// Drought — the upkeep "sacrifice unless you pay {W}{W}" clause reuses the leg
-// `payOrSacrificeUpkeepTrigger` (CR 117.3a). Its board-wide, static,
+// Drought — the upkeep "sacrifice unless you pay {W}{W}" clause is the Elder
+// Dragons' pay-or-sacrifice body (CR 117.3a). Its board-wide, static,
 // per-black-pip NON-mana additional cost ("Sacrifice a Swamp" for each black
 // mana symbol) on EVERY spell cast and EVERY activated ability rides the
 // `additional-cost` static-effect kind (CR 601.2f / 118.5), scanned at
@@ -1184,8 +1184,8 @@ export const justice = defineCard(() => ({
     triggerDescriptors: [
         // Migrated resolve()→effects[] (ADR 0045, PRD #795): the upkeep
         // pay-or-sacrifice half inlines `mayPay` + `if` (the Force Spike
-        // shape, leg/blue.cards.ts) directly on `phaseTrigger` instead of the
-        // (now-unused) local `makeUpkeepPayOrElse` closure factory —
+        // shape, leg/blue.cards.ts) directly on a `phase` head instead of a
+        // local pay-or-else closure factory —
         // `scope: "your"` so the plain `"controller"` selector is the
         // ability's controller (CR 117.3a).
         {

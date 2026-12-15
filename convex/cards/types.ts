@@ -25500,16 +25500,19 @@ export interface CardDefinition {
      *  (CR 113.3d). Only layer-7c `pt-buff` is supported — the one shape a
      *  quoted static needs today; widen the union with the second card. */
     staticGrantTemplates?: StaticGrantTemplate[];
-    /** JSON-pure twin of `triggeredGrantTemplates` above, for the SAME reason
-     *  `triggerDescriptors` exists beside `triggeredAbilities`: a
+    /** The descriptor twin of `triggeredGrantTemplates` above, for the SAME
+     *  reason `triggerDescriptors` exists beside `triggeredAbilities`: a
      *  granted trigger's `matches` is a required closure, and the Oracle
      *  compiler emits JSON only. Rebuilt into `triggeredGrantTemplates` at the
      *  `expandDefinition` seam by `expandCompiledTriggers`, through the SAME
      *  `resolveCompiledTrigger` factory dispatch a printed trigger uses (CR
      *  614.1c kicked entry rider — "… and with '<triggered ability>'",
-     *  Necravolver). Written ONLY by the Oracle compiler; consumed and removed
-     *  by the expander, so it never reaches an engine read. */
-    triggerGrantDescriptors?: TriggerDescriptor[];
+     *  Necravolver). The compiler emits the JSON form; a hand-written card
+     *  authors the same form and may add the declared escapes of
+     *  {@link AuthoredTriggerDescriptor} (ADR 0182 §4), exactly as on
+     *  `triggerDescriptors`. Consumed and removed by the expander, so it never
+     *  reaches an engine read. */
+    triggerGrantDescriptors?: AuthoredTriggerDescriptor[];
     /** Continuous replacement effects (CR 614). Each effect declares the kind
      *  of game event it can intercept ("damage", "lifegain", "lifeloss",
      *  "discard", "lose-game"), an `appliesTo` predicate that filters by event
@@ -26019,6 +26022,12 @@ export interface CardDefinition {
      *  cost, declared as DATA (ADR 0155); the seam synthesizes the upkeep
      *  trigger that adds an age counter and offers the cost scaled by it. */
     cumulativeUpkeep?: MayPayCost;
+    /** CR 702.24a + CR 113.1 — "Cumulative upkeep [cost]" this card GRANTS to
+     *  other permanents (a `triggered-grant` static or a
+     *  `grantTriggeredAbilityPermanent` call names the `id`). Declared as data
+     *  beside `cumulativeUpkeep`; the same seam builds each into a
+     *  `triggeredGrantTemplates` entry and consumes the field. */
+    cumulativeUpkeepGrants?: { id: string; cost: MayPayCost }[];
     /** CR 702.138 — a static ability granting escape to EVERY nonland card in
      *  its controller's graveyard (Underworld Breach). The granted escape cost
      *  is each card's OWN mana cost plus exiling `exileOtherCount` other cards

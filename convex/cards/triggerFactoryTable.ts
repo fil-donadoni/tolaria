@@ -58,9 +58,6 @@ import type { TurnedFaceUpTriggerArgs } from "./abilities/triggers/turnedFaceUpT
 import type { UnionTriggerArgs } from "./abilities/triggers/unionTrigger";
 import type { UntappedTriggerArgs } from "./abilities/triggers/untapTrigger";
 import type { UpkeepDiscardOrElseArgs } from "./abilities/upkeepDiscardOrElse";
-import type { makeUpkeepPayOrElse } from "./sets/lea/white.cards";
-import type { payOrSacrificeUpkeepTrigger } from "./sets/leg/multicolor.cards";
-import type { EffectOp } from "./types";
 import type { cycledTrigger } from "./abilities/cycling";
 import type { EnduringReturnArgs } from "./abilities/enduringReturn";
 import type { classLevelGainedTrigger } from "./abilities/classLevels";
@@ -837,57 +834,6 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
                     "the card's printed name, spelled into the oracle text (ADR 0004); the factory also fixes scope `self`, the CR 603.4 \"if it was a creature\" intervening-if over the death event's last-known types and the entersAs-Enchantment body, none of which a `died` head field says: the batch writes the descriptor by hand",
             },
         }
-    ),
-    // CR 603.2b + 118.12a — "at the beginning of your upkeep, <X> unless you
-    // pay <cost>": a phase head fixed to UPKEEP, yours. Three same-named
-    // copies of `makeUpkeepPayOrElse` exist (lea, ice/blue, and drk's
-    // `upkeepPayOrElse` twin): one row covers the union of their arguments.
-    "sets/lea/white.cards.ts#makeUpkeepPayOrElse": row<
-        Parameters<typeof makeUpkeepPayOrElse>[0] & {
-            onDeclineEffects: EffectOp[];
-        }
-    >(
-        "makeUpkeepPayOrElse",
-        ["phase"],
-        {
-            id: ID,
-            oracleText: ORACLE,
-            cost: FOLDED_INTO_BODY,
-            prompt: FOLDED_INTO_BODY,
-            onDecline: ON_DECLINE_CLOSURE,
-            onDeclineEffects: FOLDED_INTO_BODY,
-            aiEffects: AI_EFFECTS,
-        },
-        YOUR_UPKEEP
-    ),
-    "sets/drk/blue.cards.ts#upkeepPayOrElse": row<
-        Parameters<typeof makeUpkeepPayOrElse>[0]
-    >(
-        "upkeepPayOrElse",
-        ["phase"],
-        {
-            id: ID,
-            oracleText: ORACLE,
-            cost: FOLDED_INTO_BODY,
-            prompt: FOLDED_INTO_BODY,
-            onDecline: ON_DECLINE_CLOSURE,
-            aiEffects: AI_EFFECTS,
-        },
-        YOUR_UPKEEP
-    ),
-    "sets/leg/multicolor.cards.ts#payOrSacrificeUpkeepTrigger": row<
-        Parameters<typeof payOrSacrificeUpkeepTrigger>[0]
-    >(
-        "payOrSacrificeUpkeepTrigger",
-        ["phase"],
-        {
-            id: ID,
-            cardName: FOLDED_INTO_BODY,
-            cost: FOLDED_INTO_BODY,
-            costText: FOLDED_INTO_BODY,
-            consequence: FOLDED_INTO_BODY,
-        },
-        YOUR_UPKEEP
     ),
     "upkeepDiscardOrElse.ts": row<UpkeepDiscardOrElseArgs>(
         "upkeepDiscardOrElseTrigger",

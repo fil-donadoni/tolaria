@@ -5,10 +5,9 @@
 // a card rather than mana). Solitary Confinement / Nettletooth-Djinn-style
 // upkeep discards (issue #1129, parent PRD #1058).
 //
-// The existing "upkeep pay-or-else" family — `payOrSacrificeUpkeepTrigger`
-// (leg/multicolor.cards.ts), `makeUpkeepPayOrElse` (lea/white.cards.ts, ice/*.ts), and
-// drk/blue.cards.ts's own local `upkeepPayOrElse` — all thread a
-// `SpellContext.requestMayPay` call with a `ManaCost` / `MayPayCost` `cost`,
+// The "upkeep pay-or-else" cards (the Elder Dragons, Conversion, Energy
+// Flux) all thread a `mayPay` / `SpellContext.requestMayPay` call with a
+// `ManaCost` / `MayPayCost` `cost`,
 // the mana-pool (+ life / typed-sacrifice) payment path. A discard
 // alternative cost is NOT a `MayPayCost` leg — nothing in that union names
 // "give up a card from hand", and widening it would ripple through
@@ -29,8 +28,7 @@
 // gre-development.md` § Primitive reuse).
 //
 // `resolve()` here is shared ability-FACTORY infrastructure — the same
-// footing as `payOrSacrificeUpkeepTrigger` / `cumulativeUpkeepTrigger` /
-// `echoTrigger`, all of which are also `resolve`-based despite the DSL-first
+// footing as `cumulativeUpkeepTrigger` / `echoTrigger`, all of which are also `resolve`-based despite the DSL-first
 // mandate: the body composes THREE suspend/resume primitives across a
 // decline branch that itself conditionally re-suspends on a second primitive
 // (may-pay → choose-hand-card → discardCard), a control-flow shape the DSL's
@@ -60,7 +58,7 @@ export interface UpkeepDiscardOrElseArgs {
     /** Runs when the controller declines the discard, OR has no card to
      *  discard (auto-resolved, no prompt). Typically
      *  `ctx.sacrifice(ctx.sourceInstanceId)` (CR 701.21); a `destroy` variant
-     *  is legal too (mirrors `payOrSacrificeUpkeepTrigger`'s `consequence`). */
+     *  is legal too (as the Tabernacle's granted upkeep tax destroys). */
     onDecline: (ctx: SpellContext) => void;
     /** AI-only shadow of the decline branch (issue #4141): `onDecline` is
      *  opaque to the valuer, so the caller states what declining costs (e.g.
