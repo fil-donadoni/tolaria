@@ -70,8 +70,9 @@ import {
     type PermanentFilter,
 } from "../../../cards/filters";
 import type {
-    ActivatedAbility,
     CardDefinition,
+    ExpandedCardDefinition,
+    ActivatedAbility,
     EffectCardFilter,
     EffectOp,
     EffectPredicate,
@@ -167,7 +168,7 @@ function eachOp(
 
 /** The scripts of `def` with where they function from. */
 function scriptHomes(
-    def: CardDefinition
+    def: ExpandedCardDefinition
 ): { scripts: (readonly EffectOp[])[]; home: Home }[] {
     const out: { scripts: (readonly EffectOp[])[]; home: Home }[] = [
         { scripts: siteScripts(def), home: "hand" },
@@ -245,7 +246,7 @@ function countThreshold(predicate: EffectPredicate): CountThreshold | null {
 
 /** The threshold `if` predicates of a definition's scripts. */
 function scriptThresholds(
-    def: CardDefinition
+    def: ExpandedCardDefinition
 ): { threshold: CountThreshold; home: Home }[] {
     const out: { threshold: CountThreshold; home: Home }[] = [];
     const homes = scriptHomes(def);
@@ -296,7 +297,7 @@ function manaAmountSlots(
     requirerId: string,
     ability: ActivatedAbility,
     list: readonly string[],
-    defs: ReadonlyMap<string, CardDefinition>
+    defs: ReadonlyMap<string, ExpandedCardDefinition>
 ): Slot[] | "none" | "unread" {
     const amount = ability.manaAmount;
     const full = manaTotal(ability.manaProduced);
@@ -367,12 +368,12 @@ function permanentCardMatches(
 
 function idsMatching(
     distinct: readonly string[],
-    defs: ReadonlyMap<string, CardDefinition>,
-    accepts: (def: CardDefinition) => boolean
+    defs: ReadonlyMap<string, ExpandedCardDefinition>,
+    accepts: (def: ExpandedCardDefinition) => boolean
 ): string[] {
     const out: string[] = [];
     for (let i = 0; i < distinct.length; i++) {
-        if (accepts(defs.get(distinct[i]) as CardDefinition)) {
+        if (accepts(defs.get(distinct[i]) as ExpandedCardDefinition)) {
             out.push(distinct[i]);
         }
     }
@@ -386,7 +387,7 @@ type Admitted = ReadonlyMap<string, number>;
 /** What `def` asks of each Capability it requires, for the rows admitted on
  *  both sides. */
 function capabilityAsks(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     admitted: Admitted
 ): (CapabilityAsk & { capability: string })[] {
     if (admitted.size === 0) return [];
@@ -421,7 +422,7 @@ function deriveRequirements(
 
     for (let r = 0; r < distinct.length; r++) {
         const requirerId = distinct[r];
-        const def = defs.get(requirerId) as CardDefinition;
+        const def = defs.get(requirerId) as ExpandedCardDefinition;
 
         const activated = def.activatedAbilities ?? [];
         for (let i = 0; i < activated.length; i++) {
@@ -519,7 +520,7 @@ function deriveRequirements(
 /** Where each provider of `capability` supplies it from. */
 function providerHomes(
     ids: readonly string[],
-    defs: ReadonlyMap<string, CardDefinition>,
+    defs: ReadonlyMap<string, ExpandedCardDefinition>,
     capability: string
 ): Map<string, SupplyZone> {
     const out = new Map<string, SupplyZone>();
@@ -533,8 +534,10 @@ function providerHomes(
 
 /** The definitions of a list's card ids, in list order; an id the catalogue
  *  does not hold is left out. */
-function definitionsOf(list: readonly string[]): Map<string, CardDefinition> {
-    const defs = new Map<string, CardDefinition>();
+function definitionsOf(
+    list: readonly string[]
+): Map<string, ExpandedCardDefinition> {
+    const defs = new Map<string, ExpandedCardDefinition>();
     for (let i = 0; i < list.length; i++) {
         if (defs.has(list[i])) continue;
         const def = tryGetDefinition(list[i]);
@@ -563,7 +566,7 @@ function requirementsOf(list: readonly string[]): Requirement[] {
  *  the census of what this family can and cannot see. A shape is named once
  *  per card. */
 export function requirementShapes(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     list: readonly string[]
 ): RequirementShape[] {
     const shapes = new Set<RequirementShape>();

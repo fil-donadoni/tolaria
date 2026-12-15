@@ -24,7 +24,11 @@
 // permanent enters.
 import { describe, it, expect } from "vitest";
 import { getAllCards } from "..";
-import type { CardDefinition, EffectOp, TriggeredAbility } from "../types";
+import type {
+    ExpandedCardDefinition,
+    EffectOp,
+    TriggeredAbility,
+} from "../types";
 
 /** The printed wording of the CR 121.6 replacement, across the modern Oracle
  *  templating ("~ enters with …") and the older forms the catalogue still
@@ -89,7 +93,7 @@ function isCounterPlacingEntryTrigger(t: TriggeredAbility): boolean {
 }
 
 describe("enters-with-counters is a replacement, not a trigger (CR 121.6 / 614.1c, issue #1693)", () => {
-    const printed: CardDefinition[] = getAllCards().filter((c) =>
+    const printed: ExpandedCardDefinition[] = getAllCards().filter((c) =>
         printsEntersWithCounters(c.oracleText)
     );
 

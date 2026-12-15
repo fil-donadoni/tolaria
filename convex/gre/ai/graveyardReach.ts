@@ -38,7 +38,7 @@
 // is a graveyard and whose DESTINATION is a zone the card can act from? That is
 // the same feature dimension, read exactly instead of approximately.
 
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../cards/types";
 import { tryGetDefinition } from "../../cards";
 import { cardValueById } from "../cardValue";
 import {
@@ -242,7 +242,7 @@ function scriptSelfRecoversFromGraveyard(
  *  modes, and each activated / triggered ability's script — real `effects[]`
  *  first, else the `aiEffects` shadow script a `resolve()` card carries for
  *  exactly this kind of reader (issue #1431). */
-function definitionRecoversFromGraveyard(def: CardDefinition): boolean {
+function definitionRecoversFromGraveyard(def: ExpandedCardDefinition): boolean {
     // Each script is paired with the `targetRequirement` that governs ITS
     // announcement — the spell's own for the card script and its modes, the
     // ability's own for an ability script. Reading the card-level requirement

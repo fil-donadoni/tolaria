@@ -10,25 +10,25 @@ import {
 } from "../cardNames";
 import { buildIndexLookups } from "../definitionIndex";
 import { meldBackFaceStandIn } from "../modalDfc";
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 
 const COMBINED = "Combined Colossus";
 
-const front: CardDefinition = {
+const front: ExpandedCardDefinition = {
     id: "meld-front-1",
     name: "Front Half",
     types: ["Creature"],
     manaCost: { W: 1 },
     backFace: { kind: "meld", name: COMBINED, types: ["Planeswalker"] },
-} as CardDefinition;
+} as ExpandedCardDefinition;
 
 // The melded permanent presents the `#meld` twin, whose own name is the
 // combined one.
-const twin: CardDefinition = {
+const twin: ExpandedCardDefinition = {
     id: "meld-front-1#meld",
     name: COMBINED,
     types: ["Planeswalker"],
-} as CardDefinition;
+} as ExpandedCardDefinition;
 
 describe("the combined back face name — domain, not object (CR 712.19 / 712.4b)", () => {
     it("is offered by the choice domain", () => {

@@ -31,7 +31,11 @@ import { attacksOrBlocksTrigger } from "../../cards/abilities/triggers/attacksOr
 import { emitBlockersConfirmedEvents } from "../phases";
 import { collectTriggers } from "../triggers";
 import { resolveTopOfStack } from "../state";
-import type { CardDefinition, EffectOp, GameEvent } from "../../cards/types";
+import type {
+    ExpandedCardDefinition,
+    EffectOp,
+    GameEvent,
+} from "../../cards/types";
 import type { GameState } from "../state";
 
 // A registered enchantment id, reused as the art anchor for the variants below
@@ -52,8 +56,8 @@ const PUMP_THE_COMBATANT: EffectOp[] = [
 ];
 
 function hostDefinition(
-    triggered: CardDefinition["triggeredAbilities"]
-): CardDefinition {
+    triggered: ExpandedCardDefinition["triggeredAbilities"]
+): ExpandedCardDefinition {
     return {
         id: HOST_CARD,
         name: "Per-creature combat host",

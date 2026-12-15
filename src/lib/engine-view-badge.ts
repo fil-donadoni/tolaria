@@ -1,4 +1,4 @@
-import type { CardDefinition, EffectOp } from "@convex/cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "@convex/cards/types";
 import { childOpArrays } from "@convex/gre/ai/effectOpChildren";
 
 /**
@@ -73,7 +73,7 @@ type ResolutionSite = {
  *  (`convex/cards/registry.ts`) desugars it into `triggeredAbilities[]` before
  *  any registry lookup returns, and every path into this module goes through
  *  `tryGetDefinition`, so the chapters are already in the array above. */
-function resolutionSites(def: CardDefinition): ResolutionSite[] {
+function resolutionSites(def: ExpandedCardDefinition): ResolutionSite[] {
     const sites: ResolutionSite[] = [def];
     for (const mode of def.modes ?? []) sites.push(mode);
     for (const ability of [
@@ -167,7 +167,9 @@ function countSiteOps(site: ResolutionSite): number {
  *  (Mishra's Factory: an imperative mana closure beside two Effect Scripts) —
  *  the fail-safe direction, since the alternative advertises a purity the
  *  card does not have. */
-export function computeEngineViewBadge(def: CardDefinition): EngineViewBadge {
+export function computeEngineViewBadge(
+    def: ExpandedCardDefinition
+): EngineViewBadge {
     const sites = resolutionSites(def);
     if (sites.some(hasHandWrittenBody)) return { kind: "protocol" };
     const opCount = sites.reduce((n, site) => n + countSiteOps(site), 0);

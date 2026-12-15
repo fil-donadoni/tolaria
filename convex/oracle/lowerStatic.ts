@@ -80,7 +80,7 @@ import type { PermanentFilter } from "../cards/filters";
 import type {
     AsEntersChoice,
     BeholdCost,
-    CardDefinition,
+    ExpandedCardDefinition,
     DamageLifeFloor,
     KickerCost,
     ManaCost,
@@ -308,7 +308,7 @@ function minimumBlockersMarker(count: number): string {
  * inert grants.
  */
 export function isDefinitionLevelKeyword(keyword: string): boolean {
-    const bare: CardDefinition = {
+    const bare: ExpandedCardDefinition = {
         ...GRANT_PROBE,
         staticAbilities: [keyword],
     };
@@ -334,7 +334,7 @@ function staticGrantOfKeywordIsExpanded(keyword: string): boolean {
     );
 }
 
-const GRANT_PROBE: CardDefinition = {
+const GRANT_PROBE: ExpandedCardDefinition = {
     id: "oracle-grant-probe",
     rarity: "common",
     name: "Grant probe",
@@ -350,7 +350,7 @@ const GRANT_PROBE: CardDefinition = {
  * can reach it. Each returns its INPUT unchanged when its keyword is absent,
  * which is what makes identity the honest test.
  */
-function expandKeywords(def: CardDefinition): CardDefinition {
+function expandKeywords(def: ExpandedCardDefinition): ExpandedCardDefinition {
     return expandRavenous(
         expandEquipmentAttachTokens(
             expandSunburst(

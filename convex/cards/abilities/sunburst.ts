@@ -29,7 +29,7 @@
 // Out of scope: CR 702.44c ("Modular—Sunburst", sunburst as a variable for
 // another ability) — a different string the grammar refuses.
 
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 
 const SUNBURST_PATTERN = /^sunburst$/i;
 
@@ -49,7 +49,9 @@ export function countSunburst(
  *  entry-counter clause, plus the mana-spent capture it counts. Returns the
  *  input unchanged without the keyword or when already complete; never
  *  mutates it; idempotent. */
-export function expandSunburst(def: CardDefinition): CardDefinition {
+export function expandSunburst(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = countSunburst(def.staticAbilities);
     if (instances === 0) return def;
     const counters = def.entersWith?.counters ?? [];

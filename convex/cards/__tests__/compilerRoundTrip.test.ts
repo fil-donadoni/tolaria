@@ -55,7 +55,7 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { getAllCards } from "../catalogue";
 import { roundTripCard, roundTripLines } from "../../oracle/gold";
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 import {
     COMPILER_GAP,
     HAND_TAIL,
@@ -364,7 +364,7 @@ const LINE_BASELINE = new Set(
     LINE_MISMATCH_ROWS.map((row) => lineKey(row.card, row.line))
 );
 
-const markedLineVerdicts = (cards: readonly CardDefinition[]) =>
+const markedLineVerdicts = (cards: readonly ExpandedCardDefinition[]) =>
     new Map(
         cards
             .filter((card) => MARKED.has(card.name))
@@ -416,7 +416,7 @@ describe("Guard C per line — a marker exempts its own line, not the card (issu
     it("reds the pre-fix Wandering Emperor −2 (moveZone to exile) despite the marker on its static line", () => {
         const emperor = CARDS.find((c) => c.name === "The Wandering Emperor")!;
         expect(MARKED.has(emperor.name)).toBe(true);
-        const preFix: CardDefinition = {
+        const preFix: ExpandedCardDefinition = {
             ...emperor,
             activatedAbilities: emperor.activatedAbilities!.map((a) =>
                 a.cost.loyalty === -2

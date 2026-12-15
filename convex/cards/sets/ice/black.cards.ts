@@ -1645,7 +1645,7 @@ export const leshracsSigil = defineCard(() => ({
 // Lim-Dûl's Cohort — "Whenever this creature blocks or becomes blocked by a
 // creature, that creature can't be regenerated this turn." (CR 509.1h
 // blocks-or-becomes-blocked + CR 701.19c regeneration suppression.) The
-// combatPairKill family captures this exact "the other creature in the pair"
+// combatPairKillResolve family captures this exact "the other creature in the pair"
 // targeting, but it always *destroys* at end of combat — here the effect is an
 // immediate, no-destroy regeneration lock, so we declare the
 // BLOCKERS_CONFIRMED trigger directly. Fully declarative since issue #2762:

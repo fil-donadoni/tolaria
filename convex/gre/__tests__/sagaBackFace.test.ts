@@ -20,7 +20,7 @@ import {
     registerTokenDefinition,
     tokenDefinitionId,
 } from "../../cards";
-import type { CardBackFace } from "../../cards/types";
+import type { ExpandedCardBackFace } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { NO_BOARD_LAYER_VIEW } from "../layers";
 import { advancePhase } from "../phases";
@@ -30,7 +30,7 @@ import { resolveTopOfStack } from "../state";
 import type { CardInstanceState, GameState } from "../state";
 import { transformPermanent } from "../transform";
 
-const BACK_FACE: CardBackFace = {
+const BACK_FACE: ExpandedCardBackFace = {
     name: "Test Etchings",
     types: ["Enchantment"],
     subtypes: ["Saga"],
@@ -202,7 +202,7 @@ describe("the face's id carries its chapters (CR 712.8e, ADR 0067)", () => {
     });
 
     it("two faces differing only in a chapter's script get two ids (CR 714.2)", () => {
-        const other: CardBackFace = {
+        const other: ExpandedCardBackFace = {
             ...BACK_FACE,
             chapterAbilities: [
                 {

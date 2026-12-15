@@ -16,7 +16,7 @@ import { getAllCards, getDefinition, registerTokenDefinition } from "../..";
 import { MECHANICS_REGISTRY } from "../../mechanicsRegistry";
 import { backFaceAsTokenSpec } from "../../backFaceSpec";
 import { expandDefinition, tokenDefinitionId } from "../../registry";
-import type { CardDefinition } from "../../types";
+import type { ExpandedCardDefinition } from "../../types";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../gre/rules";
 import {
     resolveTopOfStack,
@@ -473,7 +473,7 @@ describe("parseWard — the printed cost forms (CR 702.21a)", () => {
 });
 
 describe("expandWard — the keyword string is the declaration (ADR 0054)", () => {
-    const creature: CardDefinition = {
+    const creature: ExpandedCardDefinition = {
         id: "ward-expansion-probe",
         name: "ward-expansion-probe",
         rarity: "common",

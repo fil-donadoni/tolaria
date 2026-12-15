@@ -5,9 +5,9 @@
 import { describe, expect, it } from "vitest";
 import { cumulativeUpkeepTrigger } from "../cumulativeUpkeep";
 import { expandEchoCumulativeUpkeep } from "../echoCumulativeUpkeep";
-import type { CardDefinition, TriggeredAbility } from "../../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../../types";
 
-const granter: CardDefinition = {
+const granter: ExpandedCardDefinition = {
     id: "test-cu-granter",
     name: "Test CU Granter",
     rarity: "common",

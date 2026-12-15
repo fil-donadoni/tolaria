@@ -20,7 +20,7 @@
 // a discard of the controller's own choosing (looting), a discard or cycling
 // cost (CR 702.29), a search whose destination is the graveyard (Entomb).
 
-import type { CardDefinition, EffectOp } from "../../../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
@@ -40,7 +40,9 @@ import { scriptedSitesOf } from "./sites";
 const FROM_HAND: CapabilityAsk = { from: "hand", suppliedIn: "graveyard" };
 
 /** What a graveyard-scaling card asks, or null when it asks nothing. */
-export function graveyardScalingAsk(def: CardDefinition): CapabilityAsk | null {
+export function graveyardScalingAsk(
+    def: ExpandedCardDefinition
+): CapabilityAsk | null {
     if (hasKeyword(def, "delve") || def.escape !== undefined) return FROM_HAND;
     if (def.additionalCosts?.exileFromGraveyard !== undefined) return FROM_HAND;
     if (def.grantsEscapeToOwnGraveyard !== undefined) {
@@ -67,7 +69,7 @@ export function graveyardScalingAsk(def: CardDefinition): CapabilityAsk | null {
     return null;
 }
 
-function readScalingRequires(def: CardDefinition): RequiresReading {
+function readScalingRequires(def: ExpandedCardDefinition): RequiresReading {
     const asks = graveyardScalingAsk(def);
     return asks
         ? { fires: true, asks, unread: [] }
@@ -85,12 +87,12 @@ function millsIn(ops: readonly EffectOp[]): boolean {
     );
 }
 
-function readSelfMills(def: CardDefinition): ProvidesReading {
+function readSelfMills(def: ExpandedCardDefinition): ProvidesReading {
     const fires = scriptedSitesOf(def).some((site) => millsIn(site.ops));
     return { fires, unread: [] };
 }
 
-function readDiscardOutlet(def: CardDefinition): ProvidesReading {
+function readDiscardOutlet(def: ExpandedCardDefinition): ProvidesReading {
     const costs =
         (def.activatedAbilities ?? []).some(
             (a) =>

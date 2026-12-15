@@ -15,7 +15,7 @@
 // ceiling on the pick (a mana-value bound) narrows which creatures; the card
 // still asks for one (the bounded rows are the draft Bot's, ADR 0192).
 
-import type { CardDefinition } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityRule,
     ProvidesReading,
@@ -43,7 +43,7 @@ const LEAVING_OPS: ReadonlySet<string> = new Set([
 
 /** Whether a triggered ability of the card, functioning from its graveyard,
  *  moves the card itself out again. */
-function leavesGraveyardByItself(def: CardDefinition): boolean {
+function leavesGraveyardByItself(def: ExpandedCardDefinition): boolean {
     const sites = scriptedSitesOf(def);
     return (def.triggeredAbilities ?? []).some((ability, i) => {
         if (ability.zone !== "graveyard") return false;
@@ -59,7 +59,7 @@ function leavesGraveyardByItself(def: CardDefinition): boolean {
     });
 }
 
-function readProvides(def: CardDefinition): ProvidesReading {
+function readProvides(def: ExpandedCardDefinition): ProvidesReading {
     if (!hasType(def, "Creature")) return { fires: false, unread: [] };
     if (def.shuffleFromAnywhere || leavesGraveyardByItself(def)) {
         return { fires: false, unread: [] };
@@ -67,7 +67,7 @@ function readProvides(def: CardDefinition): ProvidesReading {
     return { fires: true, magnitude: manaValueOf(def), unread: [] };
 }
 
-function readRequires(def: CardDefinition): RequiresReading {
+function readRequires(def: ExpandedCardDefinition): RequiresReading {
     const siteList = scriptedSitesOf(def);
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];

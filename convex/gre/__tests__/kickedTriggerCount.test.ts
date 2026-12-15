@@ -20,7 +20,7 @@
 import { describe, expect, it } from "vitest";
 import { withTemporaryDefinition } from "../../cards";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, ExpandedCardDefinition } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -35,7 +35,7 @@ import {
     type GameState,
 } from "../state";
 
-const LEAPER: CardDefinition = {
+const LEAPER: ExpandedCardDefinition = {
     id: "test-kicked-trigger-leaper",
     rarity: "rare",
     name: "Kicked Trigger Leaper",

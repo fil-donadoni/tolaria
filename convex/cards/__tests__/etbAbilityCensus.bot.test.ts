@@ -18,7 +18,7 @@
 
 import { describe, it, expect } from "vitest";
 import { getAllCards } from "../index";
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { enteredTrigger } from "../abilities/triggers/enteredTrigger";
 
 function eventsOf(t: TriggeredAbility): readonly string[] {
@@ -26,8 +26,8 @@ function eventsOf(t: TriggeredAbility): readonly string[] {
 }
 
 function entersTriggers(
-    def: CardDefinition
-): { def: CardDefinition; trigger: TriggeredAbility }[] {
+    def: ExpandedCardDefinition
+): { def: ExpandedCardDefinition; trigger: TriggeredAbility }[] {
     return (def.triggeredAbilities ?? [])
         .filter((t) => eventsOf(t).includes("PERMANENT_ENTERED"))
         .map((trigger) => ({ def, trigger }));

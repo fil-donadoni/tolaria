@@ -70,7 +70,6 @@ import {
     planSmokeTest,
     SMOKE_SKIP_CLASS,
     SPELL_HOST,
-    triggeredAbilitySourceOnBattlefield,
     type SmokeHost,
     type SmokeSkip,
 } from "../gre/effects/scenarioGenerator";
@@ -79,7 +78,7 @@ import {
     validateEffectScript,
 } from "../gre/effects/validate";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     TargetRequirement,
     TriggeredAbility,
@@ -208,17 +207,6 @@ function collectScripts(
             // CR 107.3a — an activated ability announces its X as it is
             // activated; a triggered one (below) has no cost to announce it in.
             sourceOf(activatedAbilitySourceOnBattlefield(ability), true)
-        );
-    }
-    for (const ability of definition.triggeredAbilities ?? []) {
-        push(
-            ability.effects,
-            ability,
-            sourceOf(
-                triggeredAbilitySourceOnBattlefield(ability),
-                false,
-                ability.event
-            )
         );
     }
     for (const { ability, head } of rebuiltTriggers) {
@@ -442,7 +430,9 @@ export interface GateResult {
  * reaches the smoke generator.
  */
 export function expanderOps(definition: CompiledDefinition): string[] {
-    const bare = definition as unknown as CardDefinition;
+    // The keyword expanders below read the card's own keywords, never its
+    // descriptors, which the gates rebuild themselves (`runGates`).
+    const bare = definition as unknown as ExpandedCardDefinition;
     // CR 716.2a — a class level bar is the activated ability that sets the
     // level, whose `setLevel` no authored script carries.
     const barOps = collectOps(
@@ -461,12 +451,11 @@ export function expanderOps(definition: CompiledDefinition): string[] {
     // CR 702.75a — `hideaway N` runs the `hideaway` Op via `expandHideaway`.
     const expanded = expandHideaway(expandCascade(bare));
     if (expanded === bare) return barOps;
-    const injected = (expanded.triggeredAbilities ?? []).filter(
-        (t) => !(bare.triggeredAbilities ?? []).includes(t)
-    );
     return [
         ...barOps,
-        ...collectOps(injected as unknown as CompiledDefinition),
+        ...collectOps(
+            (expanded.triggeredAbilities ?? []) as unknown as CompiledDefinition
+        ),
     ];
 }
 

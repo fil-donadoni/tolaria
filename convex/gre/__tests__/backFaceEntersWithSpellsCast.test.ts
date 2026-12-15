@@ -31,7 +31,7 @@ import {
     resolveEntersWithCounters,
     type EntersWithCount,
 } from "../../cards/entersWith";
-import type { CardBackFace } from "../../cards/types";
+import type { ExpandedCardBackFace } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -45,7 +45,7 @@ const INSTANTS_AND_SORCERIES: EntersWithCount = {
     spellsCastThisTurn: { types: ["Instant", "Sorcery"] },
 };
 
-const BACK_FACE: CardBackFace = {
+const BACK_FACE: ExpandedCardBackFace = {
     name: "Test Leyline Walker",
     types: ["Planeswalker"],
     subtypes: ["Ral"],
@@ -197,7 +197,7 @@ describe("a back face's entersWith rides its content-derived id (CR 712.8e, ADR 
     });
 
     it("two faces differing only in their entry count get two ids", () => {
-        const other: CardBackFace = {
+        const other: ExpandedCardBackFace = {
             ...BACK_FACE,
             entersWith: {
                 counters: [

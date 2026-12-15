@@ -248,7 +248,7 @@ export const EVENT_FIELD_REGISTRY: Record<
         // becomes blocked" wording, and a genuinely symmetric "whenever a
         // creature blocks" card wants `attackerId`/`blockerId`, not a
         // complement. Same for the aura wording
-        // ("whenever ENCHANTED creature blocks…", `combatPairKill`'s
+        // ("whenever ENCHANTED creature blocks…", `combatPairKillResolve`'s
         // `combatant: "enchanted"`): the pair contains the aura's HOST, never
         // the aura itself, so this row correctly declines to guess — that
         // scope needs its own row, and has no shipped DSL consumer yet.

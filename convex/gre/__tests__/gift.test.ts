@@ -35,14 +35,18 @@ import {
     type GiftKind,
 } from "../../cards/abilities/gift";
 import { giftGivenTrigger } from "../../cards/abilities/triggers/giftGivenTrigger";
-import type { CardDefinition, TargetSelection } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    TargetSelection,
+} from "../../cards/types";
 
 const CREATURE_ID = "test:gift-creature-probe";
 const SPELL_ID = "test:gift-spell-probe";
 const TARGETED_ID = "test:gift-targeted-probe";
 const WATCHER_ID = "test:gift-watcher-probe";
 
-const creatureProbe: CardDefinition = {
+const creatureProbe: ExpandedCardDefinition = {
     id: CREATURE_ID,
     name: "Gift Creature Probe",
     rarity: "common",
@@ -90,7 +94,7 @@ const targetedProbe: CardDefinition = {
 };
 
 /** "Whenever you give a gift, you gain 1 life." — the CR 702.174c reader. */
-const watcher: CardDefinition = {
+const watcher: ExpandedCardDefinition = {
     id: WATCHER_ID,
     name: "Gift Watcher Probe",
     rarity: "common",

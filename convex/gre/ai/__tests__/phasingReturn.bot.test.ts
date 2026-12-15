@@ -9,7 +9,10 @@ import {
     makeState,
 } from "../../../cards/__tests__/setup.helper";
 import { withTemporaryDefinition } from "../../../cards/registry";
-import type { CardDefinition } from "../../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+} from "../../../cards/types";
 import { evaluateBreakdown } from "../../evaluate";
 import type { CardInstanceState, GameState } from "../../state";
 import { phaseOutPermanent } from "../../state";
@@ -29,7 +32,7 @@ const BEAR = {
     toughness: 2,
 } as unknown as CardDefinition;
 
-const auraGranting = (keyword: string): CardDefinition =>
+const auraGranting = (keyword: string): ExpandedCardDefinition =>
     ({
         id: `test-phasing-return-aura-${keyword}`,
         name: `test-phasing-return-aura-${keyword}`,
@@ -39,7 +42,7 @@ const auraGranting = (keyword: string): CardDefinition =>
         staticEffects: [
             { kind: "keyword-grant", applies: () => true, keyword },
         ],
-    }) as unknown as CardDefinition;
+    }) as unknown as ExpandedCardDefinition;
 
 function boardWith(card: CardInstanceState): GameState {
     return makeState({

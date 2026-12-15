@@ -30,7 +30,10 @@
 // A trigger on the event a provider reads that carries no Trigger Head keeps
 // its subject in a closure: it is reported unread, never guessed.
 
-import type { CardDefinition, TriggeredAbility } from "../../../../cards/types";
+import type {
+    ExpandedCardDefinition,
+    TriggeredAbility,
+} from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
@@ -65,7 +68,7 @@ interface Cheat {
 
 /** Every pick from hand or library a site puts onto the battlefield, when a
  *  nonland permanent can pass the pick. */
-function cheatsOf(def: CardDefinition): Cheat[] {
+function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
     const out: Cheat[] = [];
     const siteList = scriptedSitesOf(def);
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
@@ -94,7 +97,7 @@ function cheatsOf(def: CardDefinition): Cheat[] {
     return out;
 }
 
-function isPermanentCard(def: CardDefinition): boolean {
+function isPermanentCard(def: ExpandedCardDefinition): boolean {
     return (
         hasType(def, "Land") ||
         NONLAND_PERMANENT_TYPES.some((t) => hasType(def, t))
@@ -110,7 +113,7 @@ function fires(asks: CapabilityAsk | undefined): RequiresReading {
 /** Every trigger on `event` that carries no Trigger Head, unless `readable`
  *  says another structured field already tells what it fires on. */
 function headlessOn(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     event: string,
     reason: string,
     readable: (ability: TriggeredAbility) => boolean = () => false
@@ -128,14 +131,14 @@ function headlessOn(
 
 // --- cheat-target -----------------------------------------------------------
 
-function cheatTargetProvides(def: CardDefinition): ProvidesReading {
+function cheatTargetProvides(def: ExpandedCardDefinition): ProvidesReading {
     const nonland = NONLAND_PERMANENT_TYPES.some((t) => hasType(def, t));
     return nonland
         ? { fires: true, magnitude: manaValueOf(def), unread: [] }
         : { fires: false, unread: [] };
 }
 
-function cheatTargetRequires(def: CardDefinition): RequiresReading {
+function cheatTargetRequires(def: ExpandedCardDefinition): RequiresReading {
     const cheat = cheatsOf(def).find(
         (c) => !c.temporary && !onlyType(c.filter, "Artifact")
     );
@@ -159,7 +162,7 @@ function onOwnArrival(ability: TriggeredAbility): boolean {
     return ARRIVAL_KINDS.has(head.kind);
 }
 
-function etbProvides(def: CardDefinition): ProvidesReading {
+function etbProvides(def: ExpandedCardDefinition): ProvidesReading {
     if (!isPermanentCard(def)) return { fires: false, unread: [] };
     const unread = headlessOn(
         def,
@@ -173,7 +176,7 @@ function etbProvides(def: CardDefinition): ProvidesReading {
     };
 }
 
-function etbRequires(def: CardDefinition): RequiresReading {
+function etbRequires(def: ExpandedCardDefinition): RequiresReading {
     const cheat = cheatsOf(def).find((c) => c.temporary);
     if (cheat) {
         return fires({ from: cheat.site.home, suppliedIn: cheat.from });
@@ -207,7 +210,7 @@ function onOwnAttack(ability: TriggeredAbility): boolean {
     }
 }
 
-function attackProvides(def: CardDefinition): ProvidesReading {
+function attackProvides(def: ExpandedCardDefinition): ProvidesReading {
     if (!hasType(def, "Creature")) return { fires: false, unread: [] };
     return {
         fires: (def.triggeredAbilities ?? []).some(onOwnAttack),
@@ -219,7 +222,7 @@ function attackProvides(def: CardDefinition): ProvidesReading {
     };
 }
 
-function attackRequires(def: CardDefinition): RequiresReading {
+function attackRequires(def: ExpandedCardDefinition): RequiresReading {
     const cheat = cheatsOf(def).find((c) => c.temporary && c.hasted);
     return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
 }
@@ -248,7 +251,7 @@ function onOwnDeath(ability: TriggeredAbility): boolean {
     }
 }
 
-function deathProvides(def: CardDefinition): ProvidesReading {
+function deathProvides(def: ExpandedCardDefinition): ProvidesReading {
     if (!isPermanentCard(def)) return { fires: false, unread: [] };
     return {
         fires: (def.triggeredAbilities ?? []).some(onOwnDeath),
@@ -260,7 +263,7 @@ function deathProvides(def: CardDefinition): ProvidesReading {
     };
 }
 
-function deathRequires(def: CardDefinition): RequiresReading {
+function deathRequires(def: ExpandedCardDefinition): RequiresReading {
     const sacrifice = ownSacrificesOf(def, scriptedSitesOf(def)).find(
         (s) => !filtersLands(s.filter)
     );

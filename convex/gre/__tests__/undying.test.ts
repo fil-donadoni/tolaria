@@ -35,7 +35,11 @@ import { withTemporaryDefinition } from "../../cards/registry";
 import { getDefinition } from "../../cards";
 import { liveKeywordTriggerInstances } from "../../cards/abilities/liveKeywordTriggers";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
-import type { CardDefinition, PermanentEnteredEvent } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    PermanentEnteredEvent,
+} from "../../cards/types";
 
 const UNDYING_ID = "test-only-undying";
 /** A 1/1 creature with undying — Young Wolf's body (CR 704.8's own example). */
@@ -79,7 +83,7 @@ const persistAndUndying: CardDefinition = {
 
 const WATCHER_ID = "test-only-undying-entry-watcher";
 /** Records every other permanent's PERMANENT_ENTERED event. */
-function watcher(seen: PermanentEnteredEvent[]): CardDefinition {
+function watcher(seen: PermanentEnteredEvent[]): ExpandedCardDefinition {
     return {
         id: WATCHER_ID,
         name: "Test Entry Watcher",

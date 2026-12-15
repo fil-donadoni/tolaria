@@ -19,13 +19,18 @@ import { stateTrigger } from "../abilities/triggers/stateTrigger";
 import { upkeepDiscardOrElseTrigger } from "../abilities/upkeepDiscardOrElse";
 import type { TriggerHead } from "../compiledTriggers";
 import { TRIGGER_FACTORY_TABLE } from "../triggerFactoryTable";
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { enduringReturnTrigger } from "../abilities/enduringReturn";
 
 const ABILITIES_DIR = join(__dirname, "..", "abilities");
 
-/** Helpers shared by the factories, not a factory. */
-const NOT_A_FACTORY = new Set(["shared.ts"]);
+/** Modules that build no triggered ability: helpers shared by the factories, a
+ *  `resolve` body, and a keyword's Trigger Descriptor builder. */
+const NOT_A_FACTORY = new Set([
+    "shared.ts",
+    "combatPairKillTrigger.ts",
+    "rampageTrigger.ts",
+]);
 
 /** The trigger factory modules on disk, keyed as the table keys them. */
 function factoryModules(): string[] {
@@ -164,7 +169,7 @@ describe("trigger factory table (ADR 0182 §3)", () => {
             expect(row !== undefined && "keywordExpander" in row).toBe(true);
             const expanded = expandEquipmentAttachTokens({
                 staticAbilities: [keyword],
-            } as CardDefinition).triggeredAbilities;
+            } as ExpandedCardDefinition).triggeredAbilities;
             expect(expanded?.map(dataOf)).toEqual([
                 dataOf(build({ id: "card-keyword" })),
             ]);

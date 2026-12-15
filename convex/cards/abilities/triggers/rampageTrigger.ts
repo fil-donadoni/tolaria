@@ -16,15 +16,8 @@
 // ATTACKER_BLOCKED, one event per blocked attacker, never one per
 // attacker-blocker pair.
 
-import type {
-    SpellContext,
-    TriggerStateView,
-    TriggeredAbility,
-} from "../../types";
-import {
-    resolveCompiledTrigger,
-    type HeadedTriggerDescriptor,
-} from "../../compiledTriggers";
+import type { SpellContext, TriggerStateView } from "../../types";
+import type { HeadedTriggerDescriptor } from "../../compiledTriggers";
 
 /** First blocker (by assignment-iteration order) of `attackerId` in the live
  *  block graph, or undefined if the attacker has no recorded blocker. A
@@ -84,11 +77,4 @@ export function rampageTriggerDescriptor(n: number): HeadedTriggerDescriptor {
             );
         },
     };
-}
-
-/** The same trigger, expanded, for a grant template (`triggeredGrantTemplates`)
- *  or a card that still authors raw `triggeredAbilities` (ADR 0182 — the
- *  per-set migration retires it). */
-export function rampageTrigger(n: number): TriggeredAbility {
-    return resolveCompiledTrigger(rampageTriggerDescriptor(n));
 }

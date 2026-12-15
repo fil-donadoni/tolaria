@@ -23,7 +23,7 @@ import {
 import type { CardInstanceState, GameState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
 import { withTemporaryDefinition } from "../../../registry";
-import type { CardDefinition } from "../../../types";
+import type { ExpandedCardDefinition } from "../../../types";
 
 // ---------------------------------------------------------------------------
 // Alpha Deathclaw — Monstrosity (CR 701.37, issue #3217). Driven through the
@@ -193,7 +193,7 @@ describe("Monstrosity X — the X rides the event (CR 701.37c)", () => {
     it("CR 701.37c — a becomes-monstrous trigger reads the count the permanent became monstrous with as $event.count", () => {
         // A Deathclaw variant whose trigger gains life equal to X, the
         // Polukranos shape ("When ~ becomes monstrous, it deals X damage …").
-        const variant: CardDefinition = {
+        const variant: ExpandedCardDefinition = {
             ...alphaDeathclaw,
             triggeredAbilities: [
                 {

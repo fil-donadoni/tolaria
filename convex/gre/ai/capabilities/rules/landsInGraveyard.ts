@@ -20,7 +20,7 @@
 // condition is a closure is unread: nothing says what it counts.
 
 import type { CompiledStaticEffect } from "../../../../cards/compiledStatics";
-import type { CardDefinition } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
@@ -44,7 +44,7 @@ import { scriptedSitesOf, type ScriptedSite } from "./sites";
 
 const CAPABILITY = "lands-in-graveyard";
 
-function readProvides(def: CardDefinition): ProvidesReading {
+function readProvides(def: ExpandedCardDefinition): ProvidesReading {
     const sites = scriptedSitesOf(def);
     const fires =
         landSpendsItself(def, sites) ||
@@ -59,7 +59,7 @@ const ON_BATTLEFIELD: CapabilityAsk = {
     suppliedIn: "graveyard",
 };
 
-function headAsk(def: CardDefinition): CapabilityAsk | null {
+function headAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
     const watches = (def.triggeredAbilities ?? []).some((ability) => {
         const head = ability.head;
         if (!head) return false;
@@ -123,7 +123,7 @@ function scriptUsesGraveyardLands(site: ScriptedSite): boolean {
     });
 }
 
-function readRequires(def: CardDefinition): RequiresReading {
+function readRequires(def: ExpandedCardDefinition): RequiresReading {
     const permission = def.graveyardPlayPermission;
     if (permission?.actions.includes("play-land")) {
         return { fires: true, asks: ON_BATTLEFIELD, unread: [] };

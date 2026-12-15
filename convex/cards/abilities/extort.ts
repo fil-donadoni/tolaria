@@ -12,7 +12,11 @@
 // this way" is measured (`bindLost`), never assumed to be the 1 asked for: a CR
 // 614 replacement can consume the loss, and then nothing is gained.
 
-import type { CardDefinition, EffectOp, TriggeredAbility } from "../types";
+import type {
+    ExpandedCardDefinition,
+    EffectOp,
+    TriggeredAbility,
+} from "../types";
 import { expandStaticKeywordGrants } from "./staticKeywordGrant";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
@@ -58,7 +62,9 @@ function extortTrigger(id: string): TriggeredAbility {
 /** Injects the CR 702.101a trigger for a printed `extort` and a `triggered-grant`
  *  beside each static grant of it. Returns the input unchanged with neither;
  *  never mutates it; idempotent. */
-export function expandExtort(def: CardDefinition): CardDefinition {
+export function expandExtort(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const printed =
         def.staticAbilities?.includes(EXTORT_KEYWORD) === true &&
         !def.triggeredAbilities?.some((t) => t.id === EXTORT_TRIGGER_ID);

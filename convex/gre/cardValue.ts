@@ -18,8 +18,9 @@
 // but now delegates their shared body math (`creatureValueRaw`, the latent
 // core) to this module so there is exactly one implementation.
 import type {
-    AiValueOverride,
     CardDefinition,
+    ExpandedCardDefinition,
+    AiValueOverride,
     PermanentFilter,
     PermanentView,
 } from "../cards/types";
@@ -585,7 +586,7 @@ function withEnteredSacrifice(
  *  grounding — the card's worth in hand). Split out so both the id-keyed and
  *  the live-instance `cardValue` entry points share one derivation. */
 export function dslLatentPieces(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     /** Issue #3398 — the board the card is being valued against, when the
      *  caller has one. Only the SPELL script reads it (a targeted, board-
      *  affecting Op prices at its best legal victim's realised loss); a

@@ -30,17 +30,19 @@
 // `forEach` over every graveyard filtered by card type alone, whose one body
 // Op returns `$each` to the battlefield under its owner's control.
 
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../cards/types";
 import { tryGetDefinition } from "../../cards";
 import { isFaceDownExile } from "../faceDown";
 import type { CardInstanceState, GameState } from "../state";
 
-type TriggerOf = NonNullable<CardDefinition["triggeredAbilities"]>[number];
+type TriggerOf = NonNullable<
+    ExpandedCardDefinition["triggeredAbilities"]
+>[number];
 
 /** CR 113.6b — the triggered abilities of `def` that function while the card
  *  is in exile (`zone: "exile"`). */
 function exileFunctioningTriggers(
-    def: CardDefinition | null | undefined
+    def: ExpandedCardDefinition | null | undefined
 ): TriggerOf[] {
     return (def?.triggeredAbilities ?? []).filter((a) => a.zone === "exile");
 }

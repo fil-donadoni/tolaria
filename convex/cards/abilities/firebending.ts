@@ -43,7 +43,7 @@
 // produced it, which `addMana` already defaults to (`player: "controller"`),
 // so the Op carries no `player` field at all.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"firebending 4"` (CR 702.189a
@@ -115,7 +115,9 @@ function parseFirebending(
 /** ADR 0054 keyword expansion — injects one CR 702.189a attack trigger per
  *  declared instance of `firebending N`. A no-op for every other card, so it
  *  composes freely in `expandDefinition`'s chain (order irrelevant). */
-export function expandFirebending(def: CardDefinition): CardDefinition {
+export function expandFirebending(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = parseFirebending(def.staticAbilities);
     if (instances.length === 0) return def;
     // Idempotence guard: never inject twice (the seam memoizes per base

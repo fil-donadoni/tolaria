@@ -26,7 +26,7 @@
 // `isDefinitionLevelKeyword` (`oracle/lowerStatic.ts`) keeps a card that grants
 // it in quarantine as `ungrantable-keyword`.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 const DEMONSTRATE_KEYWORD = "demonstrate";
@@ -67,7 +67,9 @@ export function demonstrateTrigger(): TriggeredAbility {
 
 /** ADR 0054 keyword expansion — injects one cast trigger per declared instance
  *  of demonstrate. A no-op for every other card. */
-export function expandDemonstrate(def: CardDefinition): CardDefinition {
+export function expandDemonstrate(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = (def.staticAbilities ?? []).filter(
         (s) => s.trim().toLowerCase() === DEMONSTRATE_KEYWORD
     ).length;

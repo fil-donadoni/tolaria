@@ -14,7 +14,7 @@ import {
 import { registerTokenDefinition } from "../../../cards/registry";
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import { attacksTrigger } from "../../../cards/abilities/triggers/attacksTrigger";
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 import {
     putReanimatedSetOnBattlefield,
     removePermanentTo,
@@ -36,7 +36,7 @@ registerTokenDefinition({
     rarity: "common",
     manaCost: {},
     types: ["Sorcery"],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 registerTokenDefinition({
     id: SOURCE_ID,
@@ -86,7 +86,7 @@ registerTokenDefinition({
             ],
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 function etbOnTheStack(x: number): {
     state: GameState;

@@ -14,7 +14,11 @@
 // `permanentRealisedValue`, `cardValue` with the hand term's lens) over real
 // registry definitions, and asserts a direction, never a constant.
 import { describe, expect, it } from "vitest";
-import type { CardDefinition, EffectOp } from "../../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    EffectOp,
+} from "../../../cards/types";
 import { UNDECIDABLE_TRIGGER_GATE } from "../../../cards/types";
 import type { CardInstanceState, GameState } from "../../state";
 import {
@@ -273,9 +277,13 @@ describe("a standing each-step life engine reads the board (issue #5574)", () =>
          *  which `expandCompiledTriggers` lowers to `triggeredAbilities`. */
         function karmaVariant(
             edit: (
-                t: NonNullable<CardDefinition["triggeredAbilities"]>[number]
-            ) => NonNullable<CardDefinition["triggeredAbilities"]>[number]
-        ): CardDefinition {
+                t: NonNullable<
+                    ExpandedCardDefinition["triggeredAbilities"]
+                >[number]
+            ) => NonNullable<
+                ExpandedCardDefinition["triggeredAbilities"]
+            >[number]
+        ): ExpandedCardDefinition {
             const def = expandCompiledTriggers(karma());
             return {
                 ...def,

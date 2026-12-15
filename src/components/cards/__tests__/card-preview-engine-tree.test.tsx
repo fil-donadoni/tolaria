@@ -1,6 +1,6 @@
 // The Engine View tree (issue #2704) rendered for each of the four card
 // classes the issue names, every one of them through the REAL definition the
-// registry hands the client (`getCardByName` / `tryGetDefinition`, ADR 0046) —
+// registry hands the client (`getExpandedCardByName` / `tryGetDefinition`, ADR 0046) —
 // never a hand-built fixture. A hand-built `CardDefinition` would pass this
 // file forever while the real catalogue drifted underneath it, which is the
 // same bug class `engine-view-badge.catalogue.test.ts` was written for.
@@ -10,24 +10,24 @@
 // pick up jest-dom's type augmentation (see `card-preview-engine-view.test.tsx`).
 import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
-import { getCardByName, tryGetDefinition } from "@convex/cards";
+import { getExpandedCardByName, tryGetDefinition } from "@convex/cards";
 import { packedServerCorpus } from "@convex/cards/compiledPool";
 import CardPreviewEngineTree from "../card-preview-engine-tree";
 import { buildEngineViewTree } from "~/lib/engine-view-tree";
-import type { CardDefinition } from "@convex/cards/types";
+import type { ExpandedCardDefinition } from "@convex/cards/types";
 
 afterEach(cleanup);
 
 /** The real definition, or a failure that names the card — a renamed/retired
  *  card must red HERE, not as an inscrutable "cannot read property of
  *  undefined" three frames into the builder. */
-function realDefinition(name: string): CardDefinition {
-    const def = getCardByName(name);
+function realDefinition(name: string): ExpandedCardDefinition {
+    const def = getExpandedCardByName(name);
     if (!def) throw new Error(`no definition in the registry for "${name}"`);
     return def;
 }
 
-function renderTree(def: CardDefinition) {
+function renderTree(def: ExpandedCardDefinition) {
     return render(<CardPreviewEngineTree tree={buildEngineViewTree(def)} />);
 }
 

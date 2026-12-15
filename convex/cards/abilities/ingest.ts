@@ -23,7 +23,7 @@
 // `isDefinitionLevelKeyword` (`oracle/lowerStatic.ts`) keeps a card that grants
 // it in quarantine as `ungrantable-keyword`.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 const INGEST_KEYWORD = "ingest";
@@ -57,7 +57,9 @@ export function ingestTrigger(): TriggeredAbility {
 /** ADR 0054 keyword expansion — injects one combat-damage trigger per declared
  *  instance of ingest (CR 702.115b counts every matching string, not the
  *  first). A no-op for every other card. */
-export function expandIngest(def: CardDefinition): CardDefinition {
+export function expandIngest(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = (def.staticAbilities ?? []).filter(
         (s) => s.trim().toLowerCase() === INGEST_KEYWORD
     ).length;

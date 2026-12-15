@@ -5,7 +5,11 @@
 // planner SKIPS is on the "smoke skip list" (issue #4489,
 // `scripts/purge-identity-tests.ts`).
 
-import type { CardDefinition, EffectOp, TargetRequirement } from "../types";
+import type {
+    ExpandedCardDefinition,
+    EffectOp,
+    TargetRequirement,
+} from "../types";
 import {
     abilityHost,
     activatedAbilitySourceZone,
@@ -98,7 +102,9 @@ export interface DslSite {
  *  and ability sites. Modes carry their own per-mode spell-site scripts; those
  *  are validated elsewhere and are rare — the smoke sweep covers the primary
  *  spell + ability sites (the AC's "every DSL-only card"). */
-export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
+export function collectDslSites(
+    cards: readonly ExpandedCardDefinition[]
+): DslSite[] {
     const sites: DslSite[] = [];
     for (const card of cards) {
         const label = `${card.name} (${card.id})`;

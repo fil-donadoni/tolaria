@@ -17,7 +17,7 @@ import { defineCard } from "../../types";
 // control of it. (This removes this creature from combat.)"
 //   - Trigger (CR 509.1): fires on BLOCKERS_CONFIRMED when the source is either
 //     side of a confirmed pair — the blocker (it "blocks") or the attacker (it
-//     "becomes blocked"). Same pair-matching convention as combatPairKill /
+//     "becomes blocked"). Same pair-matching convention as
 //     Cockatrice / Thicket Basilisk (event.attackerId | event.blockerId).
 //   - Target (CR 603.3d): "target opponent" is announced as the trigger goes
 //     on the stack, through the ability's own `targetRequirement`. It used to

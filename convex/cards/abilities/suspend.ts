@@ -41,7 +41,7 @@
 // `castChosenSpell`'s `free` leg.
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     GameEvent,
     PermanentView,
     TriggerStateView,
@@ -162,7 +162,9 @@ function suspendCastTrigger(): TriggeredAbility {
 /** ADR 0054 — a no-op unless the card carries `"suspend N"`. Appends the two
  *  exile-zone triggered abilities; never mutates the input. Idempotent: skips
  *  a definition that already carries the synthesized triggers. */
-export function expandSuspend(def: CardDefinition): CardDefinition {
+export function expandSuspend(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     if (parseSuspend(def.staticAbilities) === null) return def;
     const existing = def.triggeredAbilities ?? [];
     if (existing.some((t) => t.id === SUSPEND_UPKEEP_TRIGGER_ID)) return def;

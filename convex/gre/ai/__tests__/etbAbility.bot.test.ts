@@ -17,7 +17,11 @@
 //     against the board after the other, through that same probe.
 
 import { describe, expect, it } from "vitest";
-import { getCardByName, getDefinition } from "../../../cards";
+import {
+    getCardByName,
+    getExpandedCardByName,
+    getDefinition,
+} from "../../../cards";
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
 import type { GameState } from "../../state";
 import { cloneGameState } from "../../clone";
@@ -394,7 +398,7 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
         expect(cardValueById(phlage.id)).toBeCloseTo(
             dslAbilityScriptValue(phlage)
         );
-        const dreadnought = getCardByName("Phyrexian Dreadnought");
+        const dreadnought = getExpandedCardByName("Phyrexian Dreadnought");
         expect(etbSelfSacrificeWeight(dreadnought)).toBe(0);
         // Mold Demon's "fewer than two Swamps" branch sacrifices whatever the
         // controller would pay, and the latent reading cannot see the Swamps:
@@ -432,7 +436,7 @@ describe("a self ETB whose delayed trigger waits on another object is spent (iss
     // the LAND the ETB animated, not the creature that entered: what it did,
     // and what it still waits on, stand on that land. Counted on the creature
     // too, a bounce of it read as removal of the land's insurance twice over.
-    const cubDef = () => getCardByName("Badgermole Cub");
+    const cubDef = () => getExpandedCardByName("Badgermole Cub");
 
     function boardCub(): {
         s: GameState;

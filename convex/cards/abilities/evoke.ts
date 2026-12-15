@@ -65,8 +65,8 @@ export function evokeTriggerDescriptor(cardName: string): TriggerDescriptor {
     };
 }
 
-/** The same trigger, expanded, for a card that still authors raw
- *  `triggeredAbilities` (ADR 0182 — the per-set migration retires it). */
+/** The same trigger, expanded. Never a card file's call: a card lists the
+ *  descriptor above (ADR 0182 §8). */
 export function evokeTrigger(cardName: string): TriggeredAbility {
     return resolveCompiledTrigger(evokeTriggerDescriptor(cardName));
 }

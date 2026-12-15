@@ -64,15 +64,15 @@ function auditTarget(
     let cardsWithTriggers = 0;
     let escapes = 0;
     for (const card of cards) {
-        const perimeter = classifyPerimeter(raw.get(card.id), card);
+        const perimeter = classifyPerimeter(card);
         if (perimeter.length === 0) continue;
         cardsWithTriggers++;
         const counted = countRuntimeEscapes(card);
         escapes += counted.narrow + counted.headless;
         for (const t of perimeter)
-            if (t.class === "authored" || t.class === "unheaded")
+            if (t.class === "unheaded")
                 offenders.push(
-                    `${card.name}: ${t.slot} trigger "${t.id}" exposes no Trigger Head (${t.class})`
+                    `${card.name}: ${t.slot} trigger "${t.id}" exposes no Trigger Head`
                 );
     }
     const names = new Set(cards.map((c) => c.name));
@@ -175,7 +175,7 @@ describe("Trigger Head milestone on the deck Plan's Targets (ADR 0182)", () => {
         );
         expect(verdict).toMatchObject({ cardsWithTriggers: 1, escapes: 1 });
         expect(verdict.offenders).toEqual([
-            't: Fixture: own trigger "raw" exposes no Trigger Head (authored)',
+            't: Fixture: own trigger "raw" exposes no Trigger Head',
             "t: Fixture: 1 headless matches with no marker",
         ]);
     });

@@ -20,7 +20,7 @@
  * suppressed permanent still has them.
  */
 import { tryGetDefinition } from "./registry";
-import type { CardDefinition } from "./types";
+import type { ExpandedCardDefinition } from "./types";
 
 /** The two fields the suppression read needs — satisfied by
  *  `CardInstanceState`, `PermanentView` and every projected battlefield row. */
@@ -29,13 +29,15 @@ export interface LiveStaticSource {
     abilitiesSuppressedBy?: ReadonlyArray<unknown>;
 }
 
-type StaticEffect = NonNullable<CardDefinition["staticEffects"]>[number];
+type StaticEffect = NonNullable<
+    ExpandedCardDefinition["staticEffects"]
+>[number];
 
 /** The source's definition while its abilities are in force, else
  *  `undefined` (suppressed, or no resolvable card id). */
 export function liveDefinitionOf(
     source: LiveStaticSource
-): CardDefinition | undefined {
+): ExpandedCardDefinition | undefined {
     if ((source.abilitiesSuppressedBy?.length ?? 0) > 0) return undefined;
     const cardId = (source.card as { id?: string } | undefined)?.id;
     return (cardId ? tryGetDefinition(cardId) : null) ?? undefined;

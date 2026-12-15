@@ -22,7 +22,7 @@
 //     fade-counter-as-cost drain).
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     GameEvent,
     PermanentView,
     TriggeredAbility,
@@ -158,7 +158,9 @@ function vanishingSacrificeTrigger(): TriggeredAbility {
  *  construction: the memo at the `getDefinition` seam (ADR 0054) ensures a given
  *  definition is expanded at most once, but this also guards against
  *  double-injection by skipping when the synthesized trigger id already exists. */
-export function expandFadingVanishing(def: CardDefinition): CardDefinition {
+export function expandFadingVanishing(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const parsed = parseFadingVanishing(def.staticAbilities);
     if (!parsed) return def;
 

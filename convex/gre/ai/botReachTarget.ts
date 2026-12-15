@@ -26,7 +26,7 @@
 
 import { tryGetCardByName } from "../../cards/catalogue";
 import { getCardColors } from "../../cards/colors";
-import { registeredDefinitions } from "../../cards/registry";
+import { expandDefinition, registeredDefinitions } from "../../cards/registry";
 import type {
     CardDefinition,
     CombatRole,
@@ -439,7 +439,8 @@ function favoursItsTarget(
 ): boolean {
     return (
         req.controller === "you" ||
-        targetSlotBeneficence(def, modeId, slot) === "beneficial"
+        targetSlotBeneficence(expandDefinition(def), modeId, slot) ===
+            "beneficial"
     );
 }
 

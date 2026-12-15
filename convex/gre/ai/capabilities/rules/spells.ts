@@ -14,7 +14,10 @@
 // its mana value as the magnitude — how cheap is the reader's to weigh, never
 // a ceiling written here.
 
-import type { CardDefinition, TriggeredAbility } from "../../../../cards/types";
+import type {
+    ExpandedCardDefinition,
+    TriggeredAbility,
+} from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
@@ -59,7 +62,7 @@ function onOwnCast(ability: TriggeredAbility): { filter: unknown } | null {
  *  hand. */
 const CAST_TRIGGER: CapabilityAsk = { from: "battlefield", suppliedIn: "hand" };
 
-function unreadCastTriggers(def: CardDefinition): UnreadShape[] {
+function unreadCastTriggers(def: ExpandedCardDefinition): UnreadShape[] {
     const out: UnreadShape[] = [];
     (def.triggeredAbilities ?? []).forEach((ability, i) => {
         if (ability.head || ability.headless) return;
@@ -74,11 +77,11 @@ function unreadCastTriggers(def: CardDefinition): UnreadShape[] {
 
 // --- value-on-cast ----------------------------------------------------------
 
-function castProvides(def: CardDefinition): ProvidesReading {
+function castProvides(def: ExpandedCardDefinition): ProvidesReading {
     return { fires: !hasType(def, "Land"), unread: [] };
 }
 
-function castRequires(def: CardDefinition): RequiresReading {
+function castRequires(def: ExpandedCardDefinition): RequiresReading {
     const unread = unreadCastTriggers(def);
     if (hasKeyword(def, "storm")) {
         return {
@@ -98,14 +101,14 @@ function castRequires(def: CardDefinition): RequiresReading {
 
 // --- cheap-spell ------------------------------------------------------------
 
-function cheapSpellProvides(def: CardDefinition): ProvidesReading {
+function cheapSpellProvides(def: ExpandedCardDefinition): ProvidesReading {
     const spell = hasType(def, "Instant") || hasType(def, "Sorcery");
     return spell
         ? { fires: true, magnitude: manaValueOf(def), unread: [] }
         : { fires: false, unread: [] };
 }
 
-function cheapSpellRequires(def: CardDefinition): RequiresReading {
+function cheapSpellRequires(def: ExpandedCardDefinition): RequiresReading {
     const unread = unreadCastTriggers(def);
     const casts =
         hasKeyword(def, "prowess") ||

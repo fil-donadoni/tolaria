@@ -37,7 +37,7 @@ import { projectedToGameState } from "../stateAdapter";
 import type { BladeSetupStep } from "../blade/types";
 import type { CardInstanceState, GameState, StackItem } from "../../state";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     TriggeredAbility,
 } from "../../../cards/types";
@@ -1252,7 +1252,7 @@ function withTrigger(
     name: string,
     abilityId: string,
     rewrite: (ability: TriggeredAbility) => TriggeredAbility
-): CardDefinition {
+): ExpandedCardDefinition {
     // The EXPANDED definition: a compiled card (ADR 0114) keeps its triggers as
     // descriptors until `getDefinition` rebuilds them, so a variant spread from
     // the raw row would lose the rewrite on its way back through the seam.

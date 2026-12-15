@@ -21,7 +21,7 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions, registerTokenDefinition } from "../../cards";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { counterspell } from "../../cards/sets/lea/index.cards";
 import { containmentPriest } from "../../cards/sets/c14/white.cards";
 import { wormsOfTheEarth } from "../../cards/sets/drk/black.cards";
@@ -54,7 +54,7 @@ registerTokenDefinition({
 });
 
 const CREATED_WATCHER_ID = "test:permanent-copy-created-watcher";
-const createdWatcher: CardDefinition = {
+const createdWatcher: ExpandedCardDefinition = {
     id: CREATED_WATCHER_ID,
     rarity: "common",
     name: "Created Watcher",
@@ -73,7 +73,7 @@ const createdWatcher: CardDefinition = {
 registerTokenDefinition(createdWatcher);
 
 const ENTERED_WATCHER_ID = "test:permanent-copy-entered-watcher";
-const enteredWatcher: CardDefinition = {
+const enteredWatcher: ExpandedCardDefinition = {
     id: ENTERED_WATCHER_ID,
     rarity: "common",
     name: "Entered Watcher",
@@ -94,7 +94,7 @@ const enteredWatcher: CardDefinition = {
 registerTokenDefinition(enteredWatcher);
 
 const COPY_WATCHER_ID = "test:permanent-copy-copy-watcher";
-const copyWatcher: CardDefinition = {
+const copyWatcher: ExpandedCardDefinition = {
     id: COPY_WATCHER_ID,
     rarity: "common",
     name: "Copy Watcher",

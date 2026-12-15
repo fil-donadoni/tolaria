@@ -1,5 +1,5 @@
 import { registerTokenDefinition } from "../../convex/cards";
-import type { CardDefinition } from "../../convex/cards/types";
+import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import {
     FILLER_CARD_DEFINITION,
     planSmokeTest,
@@ -73,7 +73,7 @@ const present = (v: unknown) =>
 
 /** Why a card owns code beyond its Effect Script — null when it is pure-DSL. */
 export function ownedCode(
-    card: CardDefinition,
+    card: ExpandedCardDefinition,
     smokeSkip: string | undefined
 ): string | null {
     const fields = card as unknown as Record<string, unknown>;
@@ -98,7 +98,9 @@ export interface SmokeCoverage {
     run: Set<string>;
 }
 
-export function smokeCoverage(cards: readonly CardDefinition[]): SmokeCoverage {
+export function smokeCoverage(
+    cards: readonly ExpandedCardDefinition[]
+): SmokeCoverage {
     // The planner seeds its scenarios with this filler, exactly as the sweep
     // registers it before planning (`effectScriptSmoke.test.ts`).
     registerTokenDefinition(FILLER_CARD_DEFINITION);
@@ -124,7 +126,7 @@ export function smokeCoverage(cards: readonly CardDefinition[]): SmokeCoverage {
  * absent, and the classifier clears any block naming one.
  */
 export function buildCardFacts(
-    cards: readonly CardDefinition[],
+    cards: readonly ExpandedCardDefinition[],
     coverage: SmokeCoverage
 ): CardFacts {
     const byId = new Map<string, CardFact>();

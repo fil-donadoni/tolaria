@@ -26,7 +26,7 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 
 const WATCHER_ID = "test-counter-added-watcher";
 const BYSTANDER_ID = "test-counter-added-bystander";
@@ -55,7 +55,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 // A vanilla bystander with no trigger of its own — used to prove `scope:
 // "self"` doesn't fire when a DIFFERENT permanent gets the counters.
@@ -68,7 +68,7 @@ registerTokenDefinition({
     subtypes: ["Test"],
     power: 1,
     toughness: 1,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 function pushItem(state: GameState) {
     return pushSpell(state, WATCHER_ID, "p1");

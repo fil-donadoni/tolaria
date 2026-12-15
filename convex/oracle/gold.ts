@@ -37,6 +37,7 @@ import { expandDefinition } from "../cards/registry";
 import type {
     CardBackFace,
     CardDefinition,
+    ExpandedCardDefinition,
     GameEventType,
     InsetSpell,
     SplitHalf,
@@ -970,7 +971,7 @@ export type TwinResult =
           /** `expandDefinition(raw)` — what `getDefinition` will return for
            *  this card once `raw` is registered, by the expansion memo's
            *  identity guarantee. */
-          readonly definition: CardDefinition;
+          readonly definition: ExpandedCardDefinition;
           readonly outcome: CompileOutcome;
       }
     | {
@@ -1009,7 +1010,7 @@ export type TwinResult =
  * distinction this branch turns on, and the reason it is `undefined` it tests
  * and never falsiness.
  */
-export function compiledTwin(definition: CardDefinition): TwinResult {
+export function compiledTwin(definition: ExpandedCardDefinition): TwinResult {
     if (definition.oracleText === undefined) {
         return {
             ok: false,
@@ -1199,7 +1200,7 @@ function eventsOf(event: GameEventType | GameEventType[]): GameEventType[] {
  *  with more than one ability of a kind, so it is exercised with hand-built
  *  `CardDefinition` fragments rather than through `compiledTwin`. */
 export function graftAbilityIds(
-    handWritten: CardDefinition,
+    handWritten: ExpandedCardDefinition,
     compiled: CardDefinition
 ): CardDefinition {
     const patched: CardDefinition = {
@@ -1264,86 +1265,47 @@ function graftIds(
  * a triggered card, and every twin otherwise identical to the hand-written
  * ability).
  *
- * PAIRED by trigger HEAD event (issue #3060 gap 3) rather than by the position
- * `expandCompiledTriggers`'s concatenation would produce — `triggeredAbilities`
- * first, then the rebuilt descriptors, direct entries and descriptors both
- * processed in that order so an earlier pairing's claim is visible to a later
+ * PAIRED by trigger HEAD event (issue #3060 gap 3) rather than by position,
+ * in descriptor order, so an earlier pairing's claim is visible to a later
  * one. See `graftIds`'s header for the same argument in the activated-ability
  * case: a single ability on each side (today's whole population) pairs
  * trivially; with more than one, a card whose own abilities fire on the SAME
  * event is left ungrafted rather than paired by a guess.
  */
 function graftTriggerIds(
-    handWritten: CardDefinition,
+    handWritten: ExpandedCardDefinition,
     compiled: CardDefinition
 ): Partial<CardDefinition> {
     const gold = handWritten.triggeredAbilities;
-    if (gold === undefined) return {};
-    const direct = compiled.triggeredAbilities ?? [];
-    const descriptors = compiled.triggerDescriptors ?? [];
-    if (gold.length !== direct.length + descriptors.length) return {};
+    const descriptors = compiled.triggerDescriptors;
+    if (gold === undefined || descriptors === undefined) return {};
+    if (gold.length !== descriptors.length) return {};
 
-    if (gold.length === 1) {
-        const withId = <T extends GraftableTrigger>(a: T): T =>
-            withGoldIds(a, gold[0]);
-        return {
-            ...(direct.length === 1
-                ? { triggeredAbilities: [withId(direct[0])] }
-                : {}),
-            ...(descriptors.length === 1
-                ? { triggerDescriptors: [withId(descriptors[0])] }
-                : {}),
-        };
-    }
+    if (gold.length === 1)
+        return { triggerDescriptors: [withGoldIds(descriptors[0], gold[0])] };
 
-    // One "unit" per position in the direct+descriptor concatenation, each
-    // carrying the event(s) it fires on: a direct ability states its own
-    // `event`; a descriptor's is read off its trigger HEAD.
-    const units: { expected: GameEventType[] }[] = [
-        ...direct.map((a) => ({ expected: eventsOf(a.event) })),
-        ...descriptors.map((d) => ({
-            expected:
-                d.head === undefined
-                    ? eventsOf(d.event)
-                    : [headPairingEvent(d.head)],
-        })),
-    ];
     const claimed = new Set<number>();
-    const goldAt = (unitIndex: number): TriggeredAbility | undefined => {
-        const expected = units[unitIndex].expected;
-        const candidates = gold
-            .map((g, j) => ({ j, events: eventsOf(g.event) }))
-            .filter(
-                ({ j, events }) =>
-                    !claimed.has(j) && expected.some((e) => events.includes(e))
-            );
-        // Ambiguous — no candidate, or this card's own abilities share an
-        // event the head alone cannot disambiguate — refuse; see the header.
-        if (candidates.length !== 1) return undefined;
-        claimed.add(candidates[0].j);
-        return gold[candidates[0].j];
-    };
     return {
-        ...(compiled.triggeredAbilities === undefined
-            ? {}
-            : {
-                  triggeredAbilities: direct.map((ability, i) => {
-                      const pair = goldAt(i);
-                      return pair === undefined
-                          ? ability
-                          : withGoldIds(ability, pair);
-                  }),
-              }),
-        ...(compiled.triggerDescriptors === undefined
-            ? {}
-            : {
-                  triggerDescriptors: descriptors.map((descriptor, i) => {
-                      const pair = goldAt(direct.length + i);
-                      return pair === undefined
-                          ? descriptor
-                          : withGoldIds(descriptor, pair);
-                  }),
-              }),
+        triggerDescriptors: descriptors.map((descriptor) => {
+            // The event(s) the descriptor fires on, read off its trigger HEAD.
+            const expected =
+                descriptor.head === undefined
+                    ? eventsOf(descriptor.event)
+                    : [headPairingEvent(descriptor.head)];
+            const candidates = gold
+                .map((g, j) => ({ j, events: eventsOf(g.event) }))
+                .filter(
+                    ({ j, events }) =>
+                        !claimed.has(j) &&
+                        expected.some((e) => events.includes(e))
+                );
+            // Ambiguous — no candidate, or this card's own abilities share an
+            // event the head alone cannot disambiguate — refuse; see the
+            // header.
+            if (candidates.length !== 1) return descriptor;
+            claimed.add(candidates[0].j);
+            return withGoldIds(descriptor, gold[candidates[0].j]);
+        }),
     };
 }
 
@@ -1390,7 +1352,7 @@ function withGoldIds<T extends GraftableTrigger>(
  * so a catalogue-wide report and a catalogue-wide gate can never disagree about
  * what "round-trips" means.
  */
-export function roundTripCard(definition: CardDefinition): RoundTrip {
+export function roundTripCard(definition: ExpandedCardDefinition): RoundTrip {
     const twin = compiledTwin(definition);
     if (!twin.ok) {
         return {
@@ -1457,7 +1419,9 @@ export function roundTripCard(definition: CardDefinition): RoundTrip {
     };
 }
 
-export function runGoldHarness(cards: readonly CardDefinition[]): GoldReport {
+export function runGoldHarness(
+    cards: readonly ExpandedCardDefinition[]
+): GoldReport {
     const buckets: Record<GoldBucket, GoldBucketStats> = {
         vanilla: { total: 0, accepted: 0, equal: 0, incomparable: 0 },
         "keyword-only": { total: 0, accepted: 0, equal: 0, incomparable: 0 },
@@ -1607,7 +1571,7 @@ function projectedAbility(
  * does not read (`compileCardLines`).
  */
 export function roundTripLines(
-    definition: CardDefinition
+    definition: ExpandedCardDefinition
 ): readonly LineVerdict[] | null {
     if (definition.oracleText === undefined) return null;
     const oracleCard = goldOracleCard(definition);
@@ -1645,7 +1609,7 @@ export function roundTripLines(
 
 function compareLine(
     line: string,
-    expanded: CardDefinition,
+    expanded: ExpandedCardDefinition,
     handKeywords: ReadonlySet<string>,
     handByLine: ReadonlyMap<
         string,

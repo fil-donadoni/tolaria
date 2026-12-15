@@ -49,7 +49,7 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { registerTokenDefinition } from "../../cards";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { dashTrigger } from "../../cards/abilities/dash";
 import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
 
@@ -57,7 +57,7 @@ import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
 // cost is a cheap {R} (1 mana value) — the contrast the "cast legal via dash
 // even when the printed cost is unaffordable" test relies on.
 const DASH_PROBE_ID = "test:dash-probe";
-const dashProbe: CardDefinition = {
+const dashProbe: ExpandedCardDefinition = {
     id: DASH_PROBE_ID,
     rarity: "common",
     name: "Dash Probe",

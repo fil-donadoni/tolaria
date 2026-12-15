@@ -8,7 +8,7 @@
 // cold decode of that id (issue #3249) looks the printed back face back up to
 // recover the closures a string cannot carry. A second copy of this function
 // would be a second id for one face.
-import type { CardBackFace, TokenSpec } from "./types";
+import type { ExpandedCardBackFace, TokenSpec } from "./types";
 
 /** Reshapes a `CardBackFace` into the `TokenSpec` shape `tokenDefinitionId`
  *  expects (same field vocabulary minus `backFace` — a back face is never
@@ -28,7 +28,7 @@ import type { CardBackFace, TokenSpec } from "./types";
  *  registration call ever reaching it (`transformPermanent` runs server-side
  *  only). Without this, `maybeSynthesizeToken`'s from-scratch decode has no
  *  way to know the face was "back". */
-export function backFaceAsTokenSpec(backFace: CardBackFace): TokenSpec {
+export function backFaceAsTokenSpec(backFace: ExpandedCardBackFace): TokenSpec {
     return {
         name: backFace.name,
         types: backFace.types,

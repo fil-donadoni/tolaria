@@ -18,7 +18,7 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 
 const TORPOR_ORB = "953610f6-ea96-4e71-969f-50ecac09c091";
 const HUSHBRINGER = "663b3e6f-1099-4de8-a0a7-6f1919c38010";
@@ -32,7 +32,7 @@ registerTokenDefinition({
     types: ["Creature"],
     power: 2,
     toughness: 2,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever a creature enters or dies, you gain 1 life." */
 const WATCHER = "test-11397c-watcher";
@@ -54,7 +54,7 @@ registerTokenDefinition({
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 function board(battlefield: string[], hand: string[] = []): GameState {
     return makeState({

@@ -54,8 +54,8 @@
 // play, so every ambiguity resolves to "no opinion".
 
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     EffectOp,
     TargetSelection,
 } from "../../cards/types";
@@ -207,7 +207,7 @@ function collectScriptSigns(
  *  (CR 303.4). An aura's payoff is continuous / triggered, never a resolution
  *  script, so the script walk above sees nothing — read the attachment
  *  mechanisms instead. */
-function auraAttachmentSign(def: CardDefinition): Beneficence {
+function auraAttachmentSign(def: ExpandedCardDefinition): Beneficence {
     let sign: Beneficence = "neutral";
 
     // CR 605.4 — "whenever enchanted land is tapped for mana, its controller
@@ -281,7 +281,7 @@ function scriptSlotSign(
 /** The sign of `def`'s effect on the controller of whatever fills announced
  *  target slot `slot`, under chosen mode `modeId` (CR 700.2c). */
 export function targetSlotBeneficence(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     modeId: string | undefined,
     slot: number
 ): Beneficence {
@@ -345,7 +345,7 @@ function recipientOf(
 function definitionOfInstance(
     state: GameState,
     instanceId: string
-): CardDefinition | undefined {
+): ExpandedCardDefinition | undefined {
     const pList = state.players;
     for (let i = 0; i < pList.length; i++) {
         const p = pList[i];

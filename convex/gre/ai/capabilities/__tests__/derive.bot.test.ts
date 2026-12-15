@@ -5,11 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
-import type { CardDefinition } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import { capabilitiesOf } from "../derive";
 
 /** The definition the engine plays, Trigger Descriptors expanded. */
-const card = (name: string): CardDefinition =>
+const card = (name: string): ExpandedCardDefinition =>
     getDefinition(getCardByName(name).id);
 
 describe("Capability derivator — land-enters (CR 603.6a)", () => {
@@ -46,7 +46,7 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
 
     it("a trigger on an artifact or a land entering does not require land-enters: a non-land fires it too", () => {
         const cobra = card("Lotus Cobra");
-        const mixed: CardDefinition = {
+        const mixed: ExpandedCardDefinition = {
             ...cobra,
             triggeredAbilities: (cobra.triggeredAbilities ?? []).map(
                 (ability) => ({
@@ -64,7 +64,7 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
 
     it("a landfall trigger with no Trigger Head is unread, with its reason, and never tagged", () => {
         const cobra = card("Lotus Cobra");
-        const headless: CardDefinition = {
+        const headless: ExpandedCardDefinition = {
             ...cobra,
             triggeredAbilities: (cobra.triggeredAbilities ?? []).map(
                 ({ head: _head, ...ability }) => ability

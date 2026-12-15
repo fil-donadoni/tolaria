@@ -10,7 +10,7 @@
 
 import { describe, it, expect } from "vitest";
 import { dslAbilityScriptValue } from "../../../../gre/ai/cardScriptValue";
-import type { CardDefinition } from "../../../types";
+import type { ExpandedCardDefinition } from "../../../types";
 import { getDefinition } from "../../../index";
 
 const sinSpirasPunishment = getDefinition(
@@ -25,7 +25,7 @@ describe("Sin, Spira's Punishment — bot visibility (PRD #1423, issue #1519)", 
     });
 
     it("without the aiEffects shadow script the SAME card valuates as nothing", () => {
-        const blind: CardDefinition = {
+        const blind: ExpandedCardDefinition = {
             ...sinSpirasPunishment,
             triggeredAbilities: sinSpirasPunishment.triggeredAbilities!.map(
                 (a) => {

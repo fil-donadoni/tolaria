@@ -16,7 +16,7 @@
 
 import { describe, it, expect } from "vitest";
 import { getAllCards } from "../../../cards/index";
-import type { CardDefinition, EffectOp } from "../../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../../cards/types";
 import {
     carriesSpellOrAbilityScript,
     dslAbilityScriptOpValue,
@@ -28,7 +28,7 @@ import { valueEffectScript } from "../opValuers";
 
 const CARDS = getAllCards();
 
-function cardNamed(name: string): CardDefinition {
+function cardNamed(name: string): ExpandedCardDefinition {
     const def = CARDS.find((c) => c.name === name);
     if (!def) throw new Error(`no catalogue card named ${name}`);
     return def;
@@ -75,8 +75,11 @@ const EXCLUDED: Record<string, string> = {
 };
 
 /** Every catalogue template carrying a real `effects[]`, as `card → body`. */
-function templatesWithScript(): { card: CardDefinition; body: EffectOp[] }[] {
-    const out: { card: CardDefinition; body: EffectOp[] }[] = [];
+function templatesWithScript(): {
+    card: ExpandedCardDefinition;
+    body: EffectOp[];
+}[] {
+    const out: { card: ExpandedCardDefinition; body: EffectOp[] }[] = [];
     for (const card of CARDS) {
         for (const template of card.delayedTriggers ?? []) {
             if (template.effects && template.effects.length > 0) {
@@ -107,7 +110,7 @@ describe("delayed-trigger TEMPLATE valuation (CR 603.7a, issue #3383)", () => {
         );
         // ADR 0048's inline path: the Op's valuer recurses straight into
         // `op.effects`, so an ability carrying it must reach the same number.
-        const inline: CardDefinition = {
+        const inline: ExpandedCardDefinition = {
             id: "test-inline-delayed",
             name: "Test Inline Delayed",
             rarity: "common",
@@ -128,7 +131,7 @@ describe("delayed-trigger TEMPLATE valuation (CR 603.7a, issue #3383)", () => {
                     ],
                 },
             ],
-        } as CardDefinition;
+        } as ExpandedCardDefinition;
         expect(viaTemplate).toEqual(dslAbilityScriptOpValue(inline, ctx));
     });
 
@@ -157,7 +160,7 @@ describe("delayed-trigger TEMPLATE valuation (CR 603.7a, issue #3383)", () => {
 
     it("a card with an `aiEffects` shadow keeps the shadow's number — the template is not summed on top", () => {
         const ctx = contextFreeGrounding();
-        const shadowed: CardDefinition = {
+        const shadowed: ExpandedCardDefinition = {
             id: "test-shadowed-delayed",
             name: "Test Shadowed Delayed",
             rarity: "common",
@@ -186,7 +189,7 @@ describe("delayed-trigger TEMPLATE valuation (CR 603.7a, issue #3383)", () => {
                     effects: NEXT_UPKEEP_DRAW,
                 },
             ],
-        } as CardDefinition;
+        } as ExpandedCardDefinition;
         expect(dslAbilityScriptOpValue(shadowed, ctx)).toEqual(
             valueEffectScript(NEXT_UPKEEP_DRAW, ctx)
         );
@@ -215,7 +218,7 @@ describe("delayed-trigger TEMPLATE valuation (CR 603.7a, issue #3383)", () => {
                 // bound would stay green on a card whose other abilities
                 // already cover the number (PR review finding 8).
                 const abilitiesOnly = dslAbilityScriptOpValue(
-                    { ...card, delayedTriggers: [] } as CardDefinition,
+                    { ...card, delayedTriggers: [] } as ExpandedCardDefinition,
                     ctx
                 );
                 expect(
@@ -224,7 +227,7 @@ describe("delayed-trigger TEMPLATE valuation (CR 603.7a, issue #3383)", () => {
                 ).toBeCloseTo(bodyValue.points);
             } else {
                 const abilitiesOnly = dslAbilityScriptOpValue(
-                    { ...card, delayedTriggers: [] } as CardDefinition,
+                    { ...card, delayedTriggers: [] } as ExpandedCardDefinition,
                     ctx
                 );
                 expect(
@@ -240,7 +243,7 @@ describe("where the template's value LANDS (issue #3383)", () => {
     /** A hand instance of `def`, as the wire projection leaves it: the fat
      *  `card` blob stripped to its registry id, which is what every value
      *  reader is required to re-derive the definition from. */
-    function handInstance(def: CardDefinition) {
+    function handInstance(def: ExpandedCardDefinition) {
         return {
             id: `instance-${def.id}`,
             card: { id: def.id },

@@ -13,12 +13,14 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { getAllCatalogueCards, getAllRawCards } from "../catalogue";
 import { expandCompiledTriggers } from "../compiledTriggers";
+import type { CardDefinition } from "../types";
 import { collectSetFiles } from "../../../scripts/lib/divergence-markers";
 import {
     auditKeywordEscapes,
     auditTriggerEscapes,
     classifyPerimeter,
     countRuntimeEscapes,
+    perimeterTriggers,
     scanKeywordEscapeSites,
     scanTriggerEscapeSites,
     type RuntimeTriggerEscapes,
@@ -26,7 +28,6 @@ import {
 import {
     TRIGGER_ESCAPE_COUNT,
     TRIGGER_ESCAPE_OPEN_ISSUES,
-    UNMIGRATED_TRIGGER_COUNT,
 } from "./triggerEscapes.census";
 
 const SETS_DIR = path.resolve(__dirname, "../sets");
@@ -61,16 +62,10 @@ function keywordSites() {
     );
 }
 
-/** Every perimeter trigger of the expanded catalogue — hand-written cards
- *  against the raw definition their file declares, compiled rows against
- *  nothing (their file is JSON). */
+/** Every perimeter trigger of the expanded catalogue. */
 function cataloguePerimeter() {
-    const raw = new Map(getAllRawCards().map((c) => [c.id, c] as const));
     return getAllCatalogueCards().flatMap((card) =>
-        classifyPerimeter(raw.get(card.id), card).map((t) => ({
-            ...t,
-            card: card.name,
-        }))
+        classifyPerimeter(card).map((t) => ({ ...t, card: card.name }))
     );
 }
 
@@ -204,33 +199,67 @@ describe("the trigger perimeter (ADR 0182 §7)", () => {
         ).toEqual([]);
     });
 
-    it("the triggers card files still author never exceed the census ceiling", () => {
-        const authored = cataloguePerimeter().filter(
-            (t) => t.class === "authored"
-        ).length;
+    // `defineCard`'s argument type refuses a trigger list; this is the same
+    // rule on the built values, so a cast cannot carry one past `tsc` — the
+    // expander would leave it alone, and a factory's `head` would hide it from
+    // the test above.
+    it("no card file's definition holds a trigger list of its own", () => {
+        const raw = getAllRawCards();
+        expect(raw.length).toBeGreaterThan(0);
         expect(
-            authored,
-            "card files author more raw `TriggeredAbility` values than " +
-                "`UNMIGRATED_TRIGGER_COUNT` in `triggerEscapes.census.ts` allows: a new " +
-                "trigger is a Trigger Descriptor (ADR 0182 §1), never a factory call or a " +
-                "hand-written `matches`."
-        ).toBeLessThanOrEqual(UNMIGRATED_TRIGGER_COUNT);
+            raw.flatMap((card) =>
+                perimeterTriggers(card).map(
+                    (t) => `${card.name}: ${t.slot} trigger "${t.id}"`
+                )
+            ),
+            "A card authors `triggerDescriptors` / `triggerGrantDescriptors` (ADR 0182 §8)."
+        ).toEqual([]);
     });
 
-    it("reds a trigger the expansion built with no head", () => {
-        const own = { id: "own", matches: () => true };
+    it("refuses to expand a definition holding both a trigger list and descriptors", () => {
+        const descriptor = {
+            id: "compiled",
+            oracleText: "When this enters, draw a card.",
+            head: { kind: "entered", scope: "self" },
+            effects: [{ op: "draw", player: "controller", count: 1 }],
+        };
         const built = { id: "built", matches: () => true };
+        const both = {
+            triggerDescriptors: [descriptor],
+            triggeredAbilities: [built],
+        };
+        for (const slot of [
+            both,
+            {
+                triggerGrantDescriptors: [descriptor],
+                triggeredGrantTemplates: [built],
+            },
+            { backFace: { name: "Back", types: ["Creature"], ...both } },
+            { classLevelBars: [{ level: 2, cost: {}, ...both }] },
+            { stationThresholds: [{ atLeast: 3, ...both }] },
+        ])
+            expect(() =>
+                expandCompiledTriggers({
+                    id: "x",
+                    name: "Both",
+                    ...slot,
+                } as unknown as CardDefinition)
+            ).toThrow(/Both.*both/);
+    });
+
+    it("reds a trigger with no head and no declared escape", () => {
+        const built = { id: "built", matches: () => true };
+        const escape = { id: "escape", headless: true, matches: () => true };
         const headed = { id: "headed", head: { kind: "cycled" } };
-        const raw = { triggeredAbilities: [own] };
         const expanded = {
-            triggeredAbilities: [own, built],
+            triggeredAbilities: [built, escape],
             backFace: { triggeredAbilities: [headed] },
         };
         expect(
-            classifyPerimeter(raw, expanded).map((t) => [t.slot, t.id, t.class])
+            classifyPerimeter(expanded).map((t) => [t.slot, t.id, t.class])
         ).toEqual([
-            ["own", "own", "authored"],
             ["own", "built", "unheaded"],
+            ["own", "escape", "headless"],
             ["back", "headed", "head"],
         ]);
     });

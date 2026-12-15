@@ -17,14 +17,14 @@
 // answers is worth pinning directly.
 
 import { describe, expect, it } from "vitest";
-import type { CardDefinition, PermanentView } from "../../types";
+import type { ExpandedCardDefinition, PermanentView } from "../../types";
 import {
     CLASS_SUBTYPE,
     classLevelActivationViolation,
     expandClassLevelBars,
 } from "../classLevels";
 
-const base: CardDefinition = {
+const base: ExpandedCardDefinition = {
     id: "00000000-0000-0000-0000-000000000000",
     rarity: "rare",
     name: "Test Class",

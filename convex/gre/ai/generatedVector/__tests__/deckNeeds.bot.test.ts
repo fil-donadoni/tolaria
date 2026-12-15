@@ -11,7 +11,11 @@ import {
     getDefinition,
     withTemporaryDefinition,
 } from "../../../../cards";
-import type { CardDefinition, EffectOp } from "../../../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    EffectOp,
+} from "../../../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -362,7 +366,7 @@ describe("deck-relative distance — the data shapes (issue #10856)", () => {
     }
 
     it("a cast condition: each missing artifact is one more step", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...bolt,
             id: "deck-needs-cast-condition",
             castCondition: {
@@ -389,7 +393,7 @@ describe("deck-relative distance — the data shapes (issue #10856)", () => {
     });
 
     it("a script's count of the controller's battlefield compared with a literal", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...bolt,
             id: "deck-needs-script-count",
             effects: [

@@ -26,7 +26,11 @@ import { finalizeTargetSelection, tryAutoCommitPendingCast } from "../../game";
 import { checkStateBasedActions } from "../sba";
 import { getCardByName, registerTokenDefinition } from "../../cards";
 import { cardsExiledTrigger } from "../../cards/abilities/triggers/cardsExiledTrigger";
-import type { CardDefinition, GameEvent } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    GameEvent,
+} from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -336,7 +340,7 @@ const EXILE_WATCHER_ID = "test-cards-exiled-battlefield-watcher";
 // Rest in Peace (RTR 18): "If a card or token would be put into a graveyard
 // from anywhere, exile it instead."
 const REST_IN_PEACE_ID = "37c2b1d1-faa0-40fd-82f4-216604ce7635";
-const exileWatcher: CardDefinition = {
+const exileWatcher: ExpandedCardDefinition = {
     id: EXILE_WATCHER_ID,
     name: "Test CARDS_EXILED Battlefield Watcher",
     rarity: "common",
@@ -550,7 +554,7 @@ function costCard(
 
 /** "Whenever one or more cards are put into exile from <zone>" — the commit
  *  drains its events into triggers, so a cast-commit test counts these. */
-function costZoneWatcher(zone: "hand" | "graveyard"): CardDefinition {
+function costZoneWatcher(zone: "hand" | "graveyard"): ExpandedCardDefinition {
     return {
         id: `test-cards-exiled-${zone}-watcher`,
         name: `Test CARDS_EXILED ${zone} Watcher`,

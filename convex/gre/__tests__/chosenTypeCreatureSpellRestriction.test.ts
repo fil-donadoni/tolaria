@@ -19,7 +19,7 @@ import {
 } from "../state";
 import { makePlayer } from "../../cards/__tests__/setup.helper";
 import { expandChangeling } from "../../cards/abilities/changeling";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 
 const RESTRICTION = "chosen-type-creature-spell" as const;
 
@@ -88,7 +88,7 @@ describe("restrictionAllowsSpell — chosen-type-creature-spell (CR 106.6 / 205.
             staticAbilities: ["changeling"],
             power: 1,
             toughness: 1,
-        } as CardDefinition);
+        } as ExpandedCardDefinition);
         const subject = spellRestrictionSubject(shapeshifter);
         for (const chosen of ["Elf", "Goblin", "Merfolk"]) {
             expect(

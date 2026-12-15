@@ -3,6 +3,7 @@ import type {
     BoardManaAmountSource,
     BoardManaColorSource,
     CardDefinition,
+    ExpandedCardDefinition,
     CardSupertype,
     Color,
     ManaCost,
@@ -778,7 +779,7 @@ export function abilitiesSuppressed(card: CardInstanceState): boolean {
  *  still has them (CR 305.6 intrinsic basic-land mana is the same case). */
 export function liveStaticDefinition(
     perm: CardInstanceState
-): CardDefinition | undefined {
+): ExpandedCardDefinition | undefined {
     return liveDefinitionOf(perm);
 }
 

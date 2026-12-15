@@ -72,8 +72,8 @@ import {
     tapPermanent,
 } from "./state";
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     Color,
     EffectOp,
 } from "../cards/types";
@@ -6514,7 +6514,7 @@ function freeSourceAddsMana(
 /** The most life one of `def`'s triggers can cost its own controller in a single
  *  resolution, read off its Effect Script: fixed damage dealt to, or life lost
  *  by, the controller. A `resolve()` trigger or a variable amount reads as 0. */
-function selfLossOfTriggers(def: CardDefinition): number {
+function selfLossOfTriggers(def: ExpandedCardDefinition): number {
     const lossOf = (ops: readonly EffectOp[]): number =>
         ops.reduce((worst, op) => {
             const own =

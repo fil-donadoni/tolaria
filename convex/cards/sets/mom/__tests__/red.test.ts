@@ -29,7 +29,7 @@ import { activateAbilityOnState } from "../../../../game";
 import { transformPermanent } from "../../../../gre/transform";
 import { getDefinition } from "../../../index";
 import { withTemporaryDefinition } from "../../../registry";
-import type { CardDefinition, EffectOp } from "../../../types";
+import type { ExpandedCardDefinition, EffectOp } from "../../../types";
 
 const ETALI = getDefinition("95c14c4d-6c16-4826-8d93-d89ad04aee09"); // Etali, Primal Conqueror
 const BEARS = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870"); // Grizzly Bears
@@ -226,7 +226,7 @@ describe("Etali, Primal Conqueror — each player exiles until a nonland card; c
 describe("a forEach body's picks binding is read as a set only AFTER the construct (issue #2608)", () => {
     /** Etali with the cast moved INSIDE the body: each player's own hit is
      *  offered during that player's iteration. */
-    function castInsideBody(): CardDefinition {
+    function castInsideBody(): ExpandedCardDefinition {
         const etb = ETALI.triggeredAbilities![0];
         const effects: EffectOp[] = [
             {

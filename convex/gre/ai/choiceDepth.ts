@@ -20,7 +20,7 @@
 // `branches ^ depth` clones — so a card that needs more is a decision to
 // make deliberately, not a constant to bump silently.
 
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../cards/types";
 import { childOpArrays } from "./effectOpChildren";
 
 /** Bound on nested/chained mover-owned resolution choices one probe may answer.
@@ -295,7 +295,7 @@ function closureChoiceDepth(fn: unknown): number {
  *  sequence and their chains would ADD. Nothing shipped is one — every modal
  *  card in the catalogue is choose-one — so the max stands, and this is the
  *  line to revisit on the first choose-two card. */
-export function definitionChoiceDepth(def: CardDefinition): number {
+export function definitionChoiceDepth(def: ExpandedCardDefinition): number {
     const sites: number[] = [];
     const script = (value: unknown): void => {
         if (Array.isArray(value))
@@ -342,7 +342,7 @@ export function definitionChoiceDepth(def: CardDefinition): number {
 /** The deepest such chain in the whole shipped catalogue, with the card that
  *  sets it. The measurement `MAX_CHOICE_DEPTH` is read from — pinned by
  *  `choiceDepth.bot.test.ts`, which fails when a new card exceeds the bound. */
-export function catalogueChoiceDepth(defs: readonly CardDefinition[]): {
+export function catalogueChoiceDepth(defs: readonly ExpandedCardDefinition[]): {
     depth: number;
     cards: string[];
 } {

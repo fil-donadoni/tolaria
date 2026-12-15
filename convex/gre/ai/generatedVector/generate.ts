@@ -33,10 +33,10 @@
 import { tryGetDefinition } from "../../../cards/registry";
 import { MECHANICS_REGISTRY } from "../../../cards/mechanicsRegistry";
 import {
+    type ExpandedCardDefinition,
     CARD_TYPES,
     PLAYER_COUNTER_KINDS,
     colors,
-    type CardDefinition,
     type PlayerCounterKind,
     type TargetSelection,
 } from "../../../cards/types";
@@ -252,7 +252,7 @@ function addCharacteristics(
     }
 }
 
-function definitionOf(card: { card: unknown }): CardDefinition | null {
+function definitionOf(card: { card: unknown }): ExpandedCardDefinition | null {
     const id = (card.card as { id?: string } | undefined)?.id;
     return id ? tryGetDefinition(id) : null;
 }

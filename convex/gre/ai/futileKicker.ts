@@ -31,7 +31,7 @@
  * prune.
  */
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     PermanentView,
     TargetRequirement,
     TriggeredAbility,
@@ -107,7 +107,7 @@ function isFutileKicker(
     state: GameState,
     player: PlayerState,
     card: CardInstanceState,
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     kickerId: string
 ): boolean {
     if (def.resolve || def.resolveSteps || def.effect) return false;
@@ -133,7 +133,7 @@ export function withoutFutileKickerVariants(
     state: GameState,
     player: PlayerState,
     card: CardInstanceState,
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     variants: (KickerPayments | undefined)[]
 ): (KickerPayments | undefined)[] {
     if ((def.kickers ?? []).length === 0) return variants;

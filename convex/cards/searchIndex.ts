@@ -35,7 +35,7 @@ import {
     type CardPrinting,
 } from "./catalogue";
 import { foldAccents } from "./textNormalize";
-import type { CardDefinition } from "./types";
+import type { ExpandedCardDefinition } from "./types";
 import { manaValue } from "../gre/constants";
 
 /** One searchable card in the deck builder's pool. */
@@ -72,7 +72,7 @@ export interface SearchIndexRow {
  *  Set, the catalogue's unless the caller holds a fresher one (the generator,
  *  which derives the rows it is about to write). */
 export function toSearchIndexRow(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     setCode: string = getDefinitionSetCode(def.id)
 ): SearchIndexRow {
     const nameLower = def.name.toLowerCase();

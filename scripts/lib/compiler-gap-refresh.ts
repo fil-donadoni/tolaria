@@ -3,7 +3,7 @@
 // Guard C's "refresh would change nothing" test so the two cannot disagree.
 
 import { readFileSync } from "node:fs";
-import type { CardDefinition } from "../../convex/cards/types";
+import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import { roundTripCard } from "../../convex/oracle/gold";
 import {
     planMarkerRefresh,
@@ -37,7 +37,7 @@ export function grammarIssueResolver(
 /** The refresh plan over `files` and the catalogue `cards`. */
 export function planCatalogueRefresh(
     files: readonly string[],
-    cards: readonly CardDefinition[],
+    cards: readonly ExpandedCardDefinition[],
     issueOf: (key: string) => number | undefined = grammarIssueResolver()
 ): MarkerRefreshPlan {
     const markers = scanFilesForCompilerGaps(files);

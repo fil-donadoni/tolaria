@@ -47,7 +47,7 @@ import {
 } from "../cards";
 import { backFaceAsTokenSpec } from "../cards/backFaceSpec";
 import { resolveTokenStaticEffects } from "../cards/tokenStaticEffects";
-import type { CardBackFace } from "../cards/types";
+import type { ExpandedCardBackFace } from "../cards/types";
 import {
     isModalDoubleFaced,
     isPermanentTypeLine,
@@ -67,7 +67,7 @@ import type { LayerStateView } from "./layers";
  *  definition as a side effect ({@link backFaceDefinitionIdOf}), which is its
  *  only caller — `registerBackFaceDefinition` keeps building the spec it also
  *  registers. */
-function nonmodalBackFaceDefinitionId(backFace: CardBackFace): string {
+function nonmodalBackFaceDefinitionId(backFace: ExpandedCardBackFace): string {
     return tokenDefinitionId(backFaceAsTokenSpec(backFace));
 }
 
@@ -97,7 +97,7 @@ export function backFaceDefinitionIdOf(frontId: string): string | undefined {
  *  `CardDefinition` for `backFace` and returns its id. Two permanents
  *  transforming from the SAME front definition with the SAME back-face spec
  *  share one entry (`tokenDefinitionId`'s content-hash convention). */
-function registerBackFaceDefinition(backFace: CardBackFace): string {
+function registerBackFaceDefinition(backFace: ExpandedCardBackFace): string {
     const spec = backFaceAsTokenSpec(backFace);
     const id = tokenDefinitionId(spec);
     // The SAME cost-and-colour choice `createTokenPermanents` and the cold
