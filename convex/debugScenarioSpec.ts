@@ -384,6 +384,37 @@ export const scenarioCardChoicesValidator = v.object({
     capturedBindings: v.optional(v.array(scenarioCapturedBindingValidator)),
 });
 
+/** CR 611.2a — the phase boundary a lowered entry ends at. The spec mirror of
+ *  the engine's stored `Duration`, with the one substitution the round trip
+ *  needs: `playerId` becomes a SEAT, because every rebuild reassigns player
+ *  ids the way it reassigns instance ids. An ABSENT `duration` on an entry is
+ *  CR 611.2a's "if no duration is stated, it lasts until the end of the game"
+ *  — the `indefinite` expiry, exactly as an omitted `spec.duration` already
+ *  means an indefinite ANIMATION in the engine's own animate primitive. */
+const scenarioContinuousEffectDurationValidator = v.object({
+    phase: v.union(
+        v.literal("end-of-turn"),
+        v.literal("end-of-combat"),
+        v.literal("upkeep"),
+        v.literal("untap")
+    ),
+    /** Matching boundaries still to skip ("until end of your NEXT turn"). */
+    skip: v.optional(v.number()),
+    /** Whose boundary counts. Absent = any active player's. */
+    player: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+});
+
+/** CR 105.1 / 105.2 — one `Color`, the condition colours a delayed trigger
+ *  carries. */
+const scenarioColorValidator = v.union(
+    v.literal("W"),
+    v.literal("U"),
+    v.literal("B"),
+    v.literal("R"),
+    v.literal("G"),
+    v.literal("C")
+);
+
 /**
  * Issue #12471 — the continuous-effect overlays a resolved effect left on a
  * permanent, which the layer system reads to compute what the permanent IS
@@ -416,6 +447,22 @@ export const scenarioCardChoicesValidator = v.object({
  *  - `textChanges` — CR 612.2: a resolved text change (`textChangeHolds`,
  *    Magical Hack's land word, Sleight of Mind's colour word), applied in
  *    CR 613.7 timestamp order.
+ *
+ * The colour and subtype SETS a resolved effect left are lowered the same
+ * way (rows in timestamp order, re-minted above the board's sources):
+ *
+ *  - `colorSets` — CR 105.3 / 613.1e: the layer-5 colour ledger
+ *    (`colorOverride` and, while a timed row is live,
+ *    `temporaryColorOverrides`): each row a colour SET, the last one the
+ *    colours the permanent shows. A row with a `duration` ends at its own
+ *    boundary (CR 611.2a); only the FIRST row may lack one (the indefinite
+ *    set underneath the timed ones).
+ *  - `subtypeSets` — CR 205.1a / 305.7: a subtype line a resolved effect SET,
+ *    at most one indefinite (`indefiniteSubtypeSet`, Figure of Destiny's
+ *    "becomes a Kithkin Spirit") and one timed (`temporarySubtypeChange`,
+ *    Orcish Farmer's "becomes a Swamp until its controller's next untap
+ *    step"), in timestamp order. `restoreSubtypes` is the line each record
+ *    restores, carried verbatim.
  */
 /** CR 205.4a — the `CardSupertype` union, member for member. */
 const scenarioSupertypeValidator = v.union(
@@ -465,6 +512,24 @@ export const scenarioCardOverlaysValidator = v.object({
                 kind: v.union(v.literal("land-type"), v.literal("color-word")),
                 from: v.string(),
                 to: v.string(),
+            })
+        )
+    ),
+    colorSets: v.optional(
+        v.array(
+            v.object({
+                colors: v.array(scenarioColorValidator),
+                duration: v.optional(scenarioContinuousEffectDurationValidator),
+            })
+        )
+    ),
+    subtypeSets: v.optional(
+        v.array(
+            v.object({
+                subtypes: v.array(v.string()),
+                restoreSubtypes: v.array(v.string()),
+                duration: v.optional(scenarioContinuousEffectDurationValidator),
+                family: v.optional(v.literal("creature")),
             })
         )
     ),
@@ -861,41 +926,23 @@ const scenarioContinuousEffectPayloadValidator = v.union(
         parameter: v.optional(scenarioKeywordParameterValidator),
     }),
     v.object({ kind: v.literal("keyword-remove"), keyword: v.string() }),
-    v.object({ kind: v.literal("ability-loss") })
+    v.object({ kind: v.literal("ability-loss") }),
+    // CR 205.4a / 105.3 (issue #12830) — layers 4 and 5's supertype and
+    // colour changes: the snapshot a lingering static leaves when its source
+    // departs (`gre/lingeringStatics.ts`, CR 611.3b + a stated duration).
+    v.object({
+        kind: v.literal("supertype-change"),
+        add: v.optional(v.array(scenarioSupertypeValidator)),
+        remove: v.optional(v.array(scenarioSupertypeValidator)),
+    }),
+    v.object({
+        kind: v.literal("color-change"),
+        add: v.optional(v.array(scenarioColorValidator)),
+        set: v.optional(v.array(scenarioColorValidator)),
+    })
 );
-
-/** CR 611.2a — the phase boundary a lowered entry ends at. The spec mirror of
- *  the engine's stored `Duration`, with the one substitution the round trip
- *  needs: `playerId` becomes a SEAT, because every rebuild reassigns player
- *  ids the way it reassigns instance ids. An ABSENT `duration` on an entry is
- *  CR 611.2a's "if no duration is stated, it lasts until the end of the game"
- *  — the `indefinite` expiry, exactly as an omitted `spec.duration` already
- *  means an indefinite ANIMATION in the engine's own animate primitive. */
-const scenarioContinuousEffectDurationValidator = v.object({
-    phase: v.union(
-        v.literal("end-of-turn"),
-        v.literal("end-of-combat"),
-        v.literal("upkeep"),
-        v.literal("untap")
-    ),
-    /** Matching boundaries still to skip ("until end of your NEXT turn"). */
-    skip: v.optional(v.number()),
-    /** Whose boundary counts. Absent = any active player's. */
-    player: v.optional(v.union(v.literal("me"), v.literal("opp"))),
-});
 
 const scenarioSeatValidator = v.union(v.literal("me"), v.literal("opp"));
-
-/** CR 105.1 / 105.2 — one `Color`, the condition colours a delayed trigger
- *  carries. */
-const scenarioColorValidator = v.union(
-    v.literal("W"),
-    v.literal("U"),
-    v.literal("B"),
-    v.literal("R"),
-    v.literal("G"),
-    v.literal("C")
-);
 
 /** CR 603.7c — ONE value a pending delayed trigger carries for its body
  *  (`DelayedTriggerInstance.payload`), in the kind the body reads it as when
@@ -2188,7 +2235,9 @@ export type ScenarioContinuousEffectPayload = Extract<
             | "pt-switch"
             | "keyword-grant"
             | "keyword-remove"
-            | "ability-loss";
+            | "ability-loss"
+            | "supertype-change"
+            | "color-change";
     }
 >;
 
@@ -2803,6 +2852,26 @@ export type ScenarioCardOverlays = {
     supertypeChanges?: ScenarioSupertypeChange[];
     typeLineSets?: CardType[][];
     textChanges?: TextChange[];
+    colorSets?: ScenarioColorSet[];
+    subtypeSets?: ScenarioSubtypeSet[];
+};
+
+/** Issue #12830 — one row of the CR 105.3 / 613.1e colour ledger, without its
+ *  timestamp. `duration` absent = indefinite (CR 611.2a). */
+export type ScenarioColorSet = {
+    colors: Color[];
+    duration?: ScenarioContinuousEffectDuration;
+};
+
+/** Issue #12830 — one CR 205.1a subtype SET, without its timestamp: timed
+ *  when it carries a `duration`, indefinite otherwise. */
+export type ScenarioSubtypeSet = {
+    subtypes: string[];
+    restoreSubtypes: string[];
+    duration?: ScenarioContinuousEffectDuration;
+    /** CR 205.1a (issue #3809) — replaces only the creature types. Timed
+     *  sets only, as the engine's record has it. */
+    family?: "creature";
 };
 
 /** Issue #12715 — one row of the CR 205.4a supertype ledger, without its
@@ -3930,7 +3999,90 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
         "textChanges",
         normalizeLedgerRows(raw.textChanges, normalizeTextChange)
     );
+    set(out, "colorSets", normalizeColorSets(raw.colorSets));
+    set(out, "subtypeSets", normalizeSubtypeSets(raw.subtypeSets));
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** A list of `Color`s, every member known; empty is a real value (CR 105.3 —
+ *  an effect can make a coloured object colourless). */
+function pickExactColors(raw: unknown): Color[] | undefined {
+    return Array.isArray(raw) &&
+        raw.every((c) => (ALL_COLORS as unknown[]).includes(c))
+        ? (raw as Color[]).slice()
+        : undefined;
+}
+
+/** CR 105.3 / 611.2a (issue #12830) — the colour ledger, kept WHOLE like every
+ *  ledger: only its first row may be indefinite, because an indefinite set
+ *  resolved after a timed one drops the timed rows (CR 613.7 — it is the
+ *  newest), so no live ledger has one above a timed row. */
+function normalizeColorSets(raw: unknown): ScenarioColorSet[] | undefined {
+    const rows = normalizeLedgerRows(
+        raw,
+        (row): ScenarioColorSet | undefined => {
+            if (!isRecord(row)) return undefined;
+            const colors = pickExactColors(row.colors);
+            if (!colors) return undefined;
+            const out: ScenarioColorSet = { colors };
+            if (row.duration !== undefined) {
+                const duration = normalizeContinuousEffectDuration(
+                    row.duration
+                );
+                if (!duration) return undefined;
+                out.duration = duration;
+            }
+            return out;
+        }
+    );
+    if (!rows) return undefined;
+    for (let i = 1; i < rows.length; i++) {
+        if (!rows[i].duration) return undefined;
+    }
+    return rows;
+}
+
+/** CR 205.1a / 611.2a (issue #12830) — the subtype sets, kept WHOLE: at most
+ *  one indefinite and one timed, the engine's two records. */
+function normalizeSubtypeSets(raw: unknown): ScenarioSubtypeSet[] | undefined {
+    const rows = normalizeLedgerRows(
+        raw,
+        (row): ScenarioSubtypeSet | undefined => {
+            if (!isRecord(row)) return undefined;
+            const subtypes = pickExactStrings(row.subtypes);
+            const restoreSubtypes = pickExactStrings(row.restoreSubtypes);
+            if (!subtypes || !restoreSubtypes) return undefined;
+            const out: ScenarioSubtypeSet = { subtypes, restoreSubtypes };
+            if (row.duration !== undefined) {
+                const duration = normalizeContinuousEffectDuration(
+                    row.duration
+                );
+                if (!duration) return undefined;
+                out.duration = duration;
+            }
+            if (row.family !== undefined) {
+                // The engine records a family on the timed set only.
+                if (row.family !== "creature" || !out.duration) {
+                    return undefined;
+                }
+                out.family = "creature";
+            }
+            return out;
+        }
+    );
+    if (!rows || rows.length > 2) return undefined;
+    if (rows.length === 2 && !rows[0].duration === !rows[1].duration) {
+        return undefined;
+    }
+    return rows;
+}
+
+/** A list of strings, every member a string; empty is a real value (a set
+ *  can leave no subtype). */
+function pickExactStrings(raw: unknown): string[] | undefined {
+    return Array.isArray(raw) && raw.every((x) => typeof x === "string")
+        ? (raw as string[]).slice()
+        : undefined;
 }
 
 /** Issue #12715 — a stored ledger, kept only WHOLE: its rows replay in order
@@ -4920,7 +5072,8 @@ function normalizeContinuousEffect(
  *  its SUBLAYER can: CR 613.4b is the P/T SET sublayer (7b), CR 613.4c the
  *  MODIFY one (7c) and CR 613.4d the SWITCH one (7d), and CR 613.1f is layer
  *  6's keyword in / keyword out / everything out. The lowering only ever
- *  writes the right pairing; this is the guard on the hand-authored half. */
+ *  writes the right pairing; this is the guard on the hand-authored half.
+ *  CR 613.1d / 613.1e put the supertype and colour changes in layers 4 and 5. */
 function payloadBelongsInSlot(
     slot: ContinuousEffectSlot,
     payload: ScenarioContinuousEffectPayload
@@ -4936,6 +5089,11 @@ function payloadBelongsInSlot(
             return slot.layer === 7 && slot.sublayer === "7c";
         case "pt-switch":
             return slot.layer === 7 && slot.sublayer === "7d";
+        // Issue #12830 — supertypes are layer 4's, colours layer 5's.
+        case "supertype-change":
+            return slot.layer === 4;
+        case "color-change":
+            return slot.layer === 5;
     }
 }
 
@@ -5014,6 +5172,49 @@ function normalizeContinuousEffectPayload(
         }
         case "ability-loss":
             return { kind: "ability-loss" };
+        case "supertype-change": {
+            // CR 205.4a — a non-empty add or remove of known supertypes.
+            const known = (list: unknown): CardSupertype[] | undefined =>
+                Array.isArray(list) &&
+                list.length > 0 &&
+                list.every((n) =>
+                    (CARD_SUPERTYPES as readonly unknown[]).includes(n)
+                )
+                    ? (list as CardSupertype[]).slice()
+                    : undefined;
+            const payload: ScenarioContinuousEffectPayload = {
+                kind: "supertype-change",
+            };
+            if (raw.add !== undefined) {
+                const add = known(raw.add);
+                if (!add) return undefined;
+                payload.add = add;
+            }
+            if (raw.remove !== undefined) {
+                const remove = known(raw.remove);
+                if (!remove) return undefined;
+                payload.remove = remove;
+            }
+            return payload.add || payload.remove ? payload : undefined;
+        }
+        case "color-change": {
+            // CR 105.3 — a SET replaces, an add unions; an empty set is
+            // "becomes colourless", an empty add is no change at all.
+            const payload: ScenarioContinuousEffectPayload = {
+                kind: "color-change",
+            };
+            if (raw.set !== undefined) {
+                const colorSet = pickExactColors(raw.set);
+                if (!colorSet) return undefined;
+                payload.set = colorSet;
+            }
+            if (raw.add !== undefined) {
+                const add = pickExactColors(raw.add);
+                if (!add || add.length === 0) return undefined;
+                payload.add = add;
+            }
+            return payload.set || payload.add ? payload : undefined;
+        }
         default:
             return undefined;
     }
