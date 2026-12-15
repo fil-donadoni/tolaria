@@ -93,9 +93,11 @@ export function lowerPlayerRestrictions(
             );
             continue;
         }
+        // An empty filter is the engine's "no filter" (every spell), so it
+        // lowers as an omitted one, the shape the spec's reader accepts.
         const lowered: ScenarioCastLock = { player };
-        if (lock.cardTypes) lowered.cardTypes = [...lock.cardTypes];
-        if (lock.excludeCardTypes) {
+        if (lock.cardTypes?.length) lowered.cardTypes = [...lock.cardTypes];
+        if (lock.excludeCardTypes?.length) {
             lowered.excludeCardTypes = [...lock.excludeCardTypes];
         }
         locks.push(lowered);

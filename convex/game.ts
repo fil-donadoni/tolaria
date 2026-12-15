@@ -16405,11 +16405,11 @@ export const debugSetupScenario = mutation({
         monarchReturnWatch: v.optional(
             v.array(scenarioMonarchReturnWatchValidator)
         ),
-        /** CR 702.131c — the seats that have the city's blessing. */
         /** CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a
          *  resolved effect left behind; the SAME validators
          *  `scenarioSpecValidator` spreads, so the two cannot drift. */
         ...scenarioPlayerRestrictionFields,
+        /** CR 702.131c — the seats that have the city's blessing. */
         cityBlessing: v.optional(
             v.object({
                 me: v.optional(v.boolean()),
