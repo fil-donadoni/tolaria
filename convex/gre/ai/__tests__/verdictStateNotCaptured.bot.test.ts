@@ -1,9 +1,9 @@
 // ADR 0189 — a Bot decision on a position carrying an `inexpressible` field
 // (`gre/loweringDispositions.ts`) is REFUSED as `state-not-captured`, naming the
 // field, instead of producing a Verdict on a rebuilt board without it. An
-// opponent who can't cast spells this turn is the case the candidate
-// comparison cannot see: every one of `me`'s moves stays legal, and only what
-// the opponent can answer with changes (CR 601.3).
+// extra combat phase this turn is the case the candidate comparison cannot
+// see: every one of `me`'s moves stays legal, and only how often the
+// creatures attack changes (CR 500.8).
 //
 // The live position is a blade-built board, the same one with and without the
 // field, so the field alone decides the refusal.
@@ -48,19 +48,17 @@ function lower(
     return lowerDecision(state, botId, describeMove(live[0], state), options);
 }
 
-describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 601.3)", () => {
-    it("refuses a position where the opponent can't cast spells this turn, naming the field", () => {
+describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 500.8)", () => {
+    it("refuses a position carrying an extra combat this turn, naming the field", () => {
         const { state, botId } = mainPhaseBoard();
-        state.cannotCastSpellsThisTurn = [{ playerId: state.players[1].id }];
+        state.extraCombatsThisTurn = 1;
 
         const outcome = lower(state, botId);
 
         expect(outcome.ok).toBe(false);
         if (outcome.ok) return;
         expect(outcome.kind).toBe("state-not-captured");
-        expect(outcome.error).toContain(
-            "cannotCastSpellsThisTurn (game state)"
-        );
+        expect(outcome.error).toContain("extraCombatsThisTurn (game state)");
     });
 
     it("lowers the same position without it", () => {
@@ -99,7 +97,7 @@ describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 60
     // dropped as a named note instead of refused, and only when asked.
     it("drops it as a named note under uncapturedAsNotes, and only then", () => {
         const { state, botId } = mainPhaseBoard();
-        state.cannotCastSpellsThisTurn = [{ playerId: state.players[1].id }];
+        state.extraCombatsThisTurn = 1;
 
         const outcome = lower(state, botId, { uncapturedAsNotes: true });
 
@@ -111,7 +109,7 @@ describe("state-not-captured — an inexpressible field refuses (ADR 0189, CR 60
                 note.startsWith(UNCAPTURED_NOTE_PREFIX)
             )
         ).toEqual([
-            `${UNCAPTURED_NOTE_PREFIX}cannotCastSpellsThisTurn (game state)`,
+            `${UNCAPTURED_NOTE_PREFIX}extraCombatsThisTurn (game state)`,
         ]);
     });
 });
