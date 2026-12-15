@@ -403,12 +403,15 @@ export const boneShaman = defineCard(() => ({
                 source: "self",
                 recipient: "creature",
             },
-            effects: [
-                {
-                    op: "preventRegeneration",
-                    target: { ref: "$event.damagedPermanent" },
-                },
-            ],
+            // protocol card: a granted rider's `$source` is whichever
+            // permanent holds the grant, a kind the smoke sweep cannot seed,
+            // so a script body here would be a new unguarded smoke site; the
+            // body stays the imperative one it had (ADR 0182 §4).
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                if (event.target.type === "permanent")
+                    ctx.setTargetCantBeRegeneratedThisTurn(event.target);
+            },
         },
     ],
 }));

@@ -1303,43 +1303,28 @@ export const musician = defineCard(() => ({
                 "At the beginning of your upkeep, destroy this creature unless you pay {1} for each music counter on it.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 122 — the tax is {1} per music counter on the host creature,
-            // read as the ability resolves (`genericEqualTo`); with none left
-            // the ability does nothing. CR 701.8 — unpaid, it is destroyed.
-            effects: [
-                {
-                    op: "if",
-                    predicate: {
-                        left: {
-                            counters: { of: { ref: "$source" }, type: "music" },
-                        },
-                        op: "ge",
-                        right: 1,
-                    },
-                    then: [
-                        {
-                            op: "mayPay",
-                            player: "controller",
-                            cost: {
-                                genericEqualTo: {
-                                    counters: {
-                                        of: { ref: "$source" },
-                                        type: "music",
-                                    },
-                                },
-                            },
-                            prompt: "Pay {1} per music counter to keep this creature?",
-                            bind: "$paid",
-                        },
-                        {
-                            op: "if",
-                            predicate: { not: { binding: "$paid" } },
-                            then: [
-                                { op: "destroy", target: { ref: "$source" } },
-                            ],
-                        },
-                    ],
-                },
-            ],
+            // read as the ability resolves; with none left the ability does
+            // nothing. CR 701.8 — unpaid, it is destroyed.
+            // protocol card: a granted ability's `$source` is whichever
+            // creature holds the grant, a kind the smoke sweep cannot seed,
+            // so a script body here would be a new unguarded smoke site; the
+            // body stays the imperative one it had (ADR 0182 §4).
+            resolve: (ctx) => {
+                const self = {
+                    type: "permanent" as const,
+                    id: ctx.sourceInstanceId,
+                };
+                const music = ctx.getCounterCount(self, "music");
+                if (music <= 0) return;
+                const accept = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: `musician-music-upkeep-${ctx.sourceInstanceId}`,
+                    cost: { X: music },
+                    prompt: `Pay {${music}} (one per music counter) to keep this creature?`,
+                });
+                if (accept === undefined) return; // suspended for the choice
+                if (!accept) ctx.destroy(self);
+            },
         },
     ],
 }));

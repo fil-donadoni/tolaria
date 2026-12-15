@@ -1003,15 +1003,17 @@ export const mountainTitan = defineCard(() => ({
                 filter: { colors: "B" },
             },
             // CR 122.1 — a +1/+1 counter on the creature carrying the rider.
-            effects: [
-                {
-                    op: "counters",
-                    action: "add",
-                    counter: "+1/+1",
-                    target: { ref: "$source" },
-                    count: 1,
-                },
-            ],
+            // protocol card: a granted rider's `$source` is whichever
+            // permanent holds the grant, a kind the smoke sweep cannot seed,
+            // so a script body here would be a new unguarded smoke site; the
+            // body stays the imperative one it had (ADR 0182 §4).
+            resolve: (ctx) => {
+                ctx.addCounter(
+                    { type: "permanent", id: ctx.sourceInstanceId },
+                    "+1/+1",
+                    1
+                );
+            },
         },
     ],
 }));
