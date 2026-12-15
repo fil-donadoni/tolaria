@@ -26,7 +26,7 @@ export interface SacrificeSelfWhenArgs {
 export function sacrificeSelfWhen(
     args: SacrificeSelfWhenArgs
 ): TriggeredAbility {
-    // `stateTrigger` records the CR 603.4 gate (`withTriggerGate`).
+    // `stateTrigger` records the trigger gate (`withTriggerGate`).
     return stateTrigger({
         id: args.id,
         oracleText: args.oracleText,
