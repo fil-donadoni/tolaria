@@ -250,6 +250,13 @@ describe("planGate — a whole-tree scanner is never admitted (issue #12630)", (
         expect(files(planGate(input([SCANNER])))).not.toContain(SCANNER);
     });
 
+    it("a lane sentinel does not re-admit it", () => {
+        const plan = planGate(
+            input(["scripts/lib/thing.ts"], { sentinels: [SCANNER] })
+        );
+        expect(files(plan)).not.toContain(SCANNER);
+    });
+
     it("a declared repair still runs it", () => {
         const plan = planGate(
             input(["scripts/lib/thing.ts"], { repairs: [SCANNER] })

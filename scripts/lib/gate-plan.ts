@@ -84,6 +84,7 @@ export const WHOLE_TREE_SCANNERS: readonly string[] = [
     "scripts/__tests__/cr-citation-ledger.test.ts",
     "scripts/__tests__/cr-citations.test.ts",
     "scripts/__tests__/cr-source.test.ts",
+    "scripts/__tests__/cr-keyword-citations.test.ts",
     "scripts/__tests__/issue-log-comments.test.ts",
     "scripts/__tests__/check-test-hygiene.test.ts",
     "scripts/__tests__/duplicate-test-blocks.test.ts",
@@ -360,7 +361,8 @@ export function planGate(input: GatePlanInput): GatePlan {
         (id) => projectOf(testFileOf(id)) === undefined
     );
     for (const id of input.repairs) always(testFileOf(id), "repair");
-    for (const file of input.sentinels) always(file, "sentinel");
+    for (const file of input.sentinels)
+        if (!WHOLE_TREE_SCANNERS.includes(file)) always(file, "sentinel");
 
     let bot: BotJob;
     if (!botOwed)
