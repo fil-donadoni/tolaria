@@ -466,6 +466,23 @@ const scenarioColorValidator = v.union(
  *    Orcish Farmer's "becomes a Swamp until its controller's next untap
  *    step"), in timestamp order. `restoreSubtypes` is the line each record
  *    restores, carried verbatim.
+ *
+ * The overlays that name ANOTHER object carry it as a zone reference
+ * (`scenarioZoneObjectRefValidator`), resolved to the rebuilt instance once
+ * the whole board is placed:
+ *
+ *  - `control` — CR 613.1b / 108.3: the layer-2 control ledger a resolving
+ *    ability left (`controlChanges`: Aladdin, Old Man of the Sea, Ray of
+ *    Command), its rows in timestamp order, each with the controller it
+ *    installs, its source, and its "for as long as" condition (CR 611.2b) or
+ *    duration (CR 611.2a). `owner` is the card's owner and `base` the
+ *    controller layer 2 starts from; the card itself is placed under the
+ *    seat that controls it now, the last row's controller.
+ *  - `sourceTappedPT` — CR 611.2b: P/T held "for as long as [the source]
+ *    remains tapped" (`sourceTappedPTMods`, Ashnod's Battle Gear).
+ *  - `enchantRestriction` — CR 303.4: an enchant clause granted with the Aura
+ *    subtype (`grantedEnchantRestriction`, Necromancy's "enchant creature put
+ *    onto the battlefield with Necromancy"); `host` is its instance form.
  */
 /** CR 205.4a — the `CardSupertype` union, member for member. */
 const scenarioSupertypeValidator = v.union(
@@ -474,6 +491,19 @@ const scenarioSupertypeValidator = v.union(
     v.literal("Ongoing"),
     v.literal("Snow"),
     v.literal("World")
+);
+
+/** CR 205.2a — the `CardType` union, member for member. */
+const scenarioCardTypeValidator = v.union(
+    v.literal("Creature"),
+    v.literal("Planeswalker"),
+    v.literal("Instant"),
+    v.literal("Sorcery"),
+    v.literal("Artifact"),
+    v.literal("Enchantment"),
+    v.literal("Land"),
+    v.literal("Battle"),
+    v.literal("Kindred")
 );
 
 export const scenarioCardOverlaysValidator = v.object({
@@ -535,6 +565,61 @@ export const scenarioCardOverlaysValidator = v.object({
                 family: v.optional(v.literal("creature")),
             })
         )
+    ),
+    control: v.optional(
+        v.object({
+            owner: v.union(v.literal("me"), v.literal("opp")),
+            base: v.union(v.literal("me"), v.literal("opp")),
+            changes: v.array(
+                v.object({
+                    controller: v.union(v.literal("me"), v.literal("opp")),
+                    previous: v.union(v.literal("me"), v.literal("opp")),
+                    source: scenarioZoneObjectRefValidator,
+                    condition: v.optional(
+                        v.union(
+                            v.object({
+                                kind: v.literal("controller-controls-source"),
+                                controller: v.union(
+                                    v.literal("me"),
+                                    v.literal("opp")
+                                ),
+                            }),
+                            v.object({
+                                kind: v.literal("source-tapped-and-power-ge"),
+                            }),
+                            v.object({ kind: v.literal("source-tapped") })
+                        )
+                    ),
+                    duration: v.optional(
+                        scenarioContinuousEffectDurationValidator
+                    ),
+                    tapOnLoss: v.optional(v.literal(true)),
+                })
+            ),
+        })
+    ),
+    sourceTappedPT: v.optional(
+        v.array(
+            v.object({
+                power: v.number(),
+                toughness: v.number(),
+                source: scenarioZoneObjectRefValidator,
+            })
+        )
+    ),
+    enchantRestriction: v.optional(
+        v.object({
+            types: v.optional(v.array(scenarioCardTypeValidator)),
+            players: v.optional(v.literal(true)),
+            host: v.optional(scenarioZoneObjectRefValidator),
+            typeOrSubtype: v.optional(
+                v.object({
+                    types: v.array(scenarioCardTypeValidator),
+                    subtypes: v.array(v.string()),
+                    supertypes: v.optional(v.array(scenarioSupertypeValidator)),
+                })
+            ),
+        })
     ),
 });
 
@@ -862,6 +947,21 @@ export const scenarioRestrictedManaValidator = v.object({
     persistsUntil: v.optional(
         v.union(v.literal("end-of-combat"), v.literal("end-of-turn"))
     ),
+});
+
+/** CR 113.1b / 611.2a — one activated ability granted to a PLAYER until a
+ *  duration (`PlayerState.grantedAbilities`, Channel's "pay 1 life: add {C}"
+ *  until end of turn), the grantee by seat and the template's card by name:
+ *  the engine stores a reference to an ability on a card DEFINITION
+ *  (`sourceCardId` + `abilityId`), looked up at activation time. Its
+ *  `grant-N` handle is minted afresh on the rebuild, in the declared order.
+ *  `grantedAtTurn` is the turn it was granted on. */
+export const scenarioGrantedAbilityValidator = v.object({
+    player: v.union(v.literal("me"), v.literal("opp")),
+    card: v.string(),
+    abilityId: v.string(),
+    duration: scenarioContinuousEffectDurationValidator,
+    grantedAtTurn: v.optional(v.number()),
 });
 
 /** CR 601.3b — one "you may cast <spells> as though they had flash" grant,
@@ -1989,6 +2089,10 @@ export const scenarioSpecValidator = v.object({
     castTimingFlashGrants: v.optional(
         v.array(scenarioCastTimingFlashGrantValidator)
     ),
+    // CR 113.1b — the activated abilities granted to a player until a
+    // duration (Channel), the shape `scenarioGrantedAbilityValidator`
+    // documents. Omitted means none.
+    grantedAbilities: v.optional(v.array(scenarioGrantedAbilityValidator)),
     // CR 610.3 / 603.7a (issue #12466) — the exile-and-return records in
     // force, in the engine's order, the shape `scenarioExileHeldValidator`
     // documents. Omitted means none.
@@ -2207,6 +2311,15 @@ export type ScenarioRestrictedMana = {
     /** CR 702.189a (issue #3235) — the engine's own union, not a restated
      *  string, so a second lifetime added there reds `tsc` here. */
     persistsUntil?: ManaPersistence;
+};
+
+/** CR 113.1b — see `scenarioGrantedAbilityValidator`. */
+export type ScenarioGrantedAbility = {
+    player: "me" | "opp";
+    card: string;
+    abilityId: string;
+    duration: ScenarioContinuousEffectDuration;
+    grantedAtTurn?: number;
 };
 
 /** CR 601.3b — the read-path twin of
@@ -2858,6 +2971,61 @@ export type ScenarioCardOverlays = {
     textChanges?: TextChange[];
     colorSets?: ScenarioColorSet[];
     subtypeSets?: ScenarioSubtypeSet[];
+    control?: ScenarioControlLedger;
+    sourceTappedPT?: ScenarioSourceTappedPT[];
+    enchantRestriction?: ScenarioEnchantRestriction;
+};
+
+/** CR 613.1b / 108.3 — the layer-2 control ledger a resolving ability left,
+ *  rows in timestamp order, without their timestamps. */
+export type ScenarioControlLedger = {
+    /** CR 108.3 — the card's owner. */
+    owner: "me" | "opp";
+    /** The controller layer 2 starts from, before any row applies. */
+    base: "me" | "opp";
+    changes: ScenarioControlChange[];
+};
+
+/** One row of {@link ScenarioControlLedger}. */
+export type ScenarioControlChange = {
+    /** The controller this change installs. */
+    controller: "me" | "opp";
+    /** The controller it was applied over (the engine's
+     *  `previousControllerId`), kept verbatim: a row spliced out below it
+     *  does not re-patch it. */
+    previous: "me" | "opp";
+    /** The object that imposed it (the engine's `auraId`). */
+    source: ScenarioZoneObjectRef;
+    /** CR 611.2b — the "for as long as" condition, the controller it names
+     *  by seat. */
+    condition?:
+        | { kind: "controller-controls-source"; controller: "me" | "opp" }
+        | { kind: "source-tapped-and-power-ge" }
+        | { kind: "source-tapped" };
+    /** CR 611.2a — "until end of turn". */
+    duration?: ScenarioContinuousEffectDuration;
+    /** CR 701.26a — tap it when this change ends. */
+    tapOnLoss?: true;
+};
+
+/** CR 611.2b — one P/T modification held while its source stays tapped. */
+export type ScenarioSourceTappedPT = {
+    power: number;
+    toughness: number;
+    source: ScenarioZoneObjectRef;
+};
+
+/** CR 303.4 — an enchant clause granted to the permanent, its instance form
+ *  (`hostId`) a zone reference. */
+export type ScenarioEnchantRestriction = {
+    types?: CardType[];
+    players?: true;
+    host?: ScenarioZoneObjectRef;
+    typeOrSubtype?: {
+        types: CardType[];
+        subtypes: string[];
+        supertypes?: CardSupertype[];
+    };
 };
 
 /** Issue #12830 — one row of the CR 105.3 / 613.1e colour ledger, without its
@@ -3218,6 +3386,9 @@ export type ScenarioSpec = {
     /** CR 601.3b — the cast-timing flash grants in force, grantee by seat.
      *  Omitted means none, and the builder seeds nothing. */
     castTimingFlashGrants?: ScenarioCastTimingFlashGrant[];
+    /** CR 113.1b — the activated abilities granted to a player until a
+     *  duration. See `scenarioGrantedAbilityValidator`. */
+    grantedAbilities?: ScenarioGrantedAbility[];
     /** CR 610.3 / 603.7a — the exile-and-return records in force. See
      *  `scenarioExileHeldValidator`. */
     exileHeld?: ScenarioExileHeld[];
@@ -4010,7 +4181,169 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
     );
     set(out, "colorSets", normalizeColorSets(raw.colorSets));
     set(out, "subtypeSets", normalizeSubtypeSets(raw.subtypeSets));
+    set(out, "control", normalizeControlLedger(raw.control));
+    set(
+        out,
+        "sourceTappedPT",
+        normalizeLedgerRows(raw.sourceTappedPT, normalizeSourceTappedPT)
+    );
+    set(
+        out,
+        "enchantRestriction",
+        normalizeEnchantRestriction(raw.enchantRestriction)
+    );
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 113.1b — one stored player-granted ability. */
+function normalizeGrantedAbility(
+    raw: unknown
+): ScenarioGrantedAbility | undefined {
+    if (!isRecord(raw)) return undefined;
+    const player = pickSeat(raw.player);
+    const duration = normalizeContinuousEffectDuration(raw.duration);
+    if (
+        !player ||
+        typeof raw.card !== "string" ||
+        typeof raw.abilityId !== "string" ||
+        !duration
+    ) {
+        return undefined;
+    }
+    const out: ScenarioGrantedAbility = {
+        player,
+        card: raw.card,
+        abilityId: raw.abilityId,
+        duration,
+    };
+    const turn = pickNumber(raw.grantedAtTurn);
+    if (turn !== undefined && Number.isInteger(turn)) {
+        out.grantedAtTurn = turn;
+    }
+    return out;
+}
+
+/** CR 613.1b / 108.3 — the control ledger, kept WHOLE like every ledger: a
+ *  non-empty list of rows, each naming its controller and its source. */
+function normalizeControlLedger(
+    raw: unknown
+): ScenarioControlLedger | undefined {
+    if (!isRecord(raw)) return undefined;
+    const owner = pickSeat(raw.owner);
+    const base = pickSeat(raw.base);
+    const changes = normalizeLedgerRows(raw.changes, normalizeControlChange);
+    if (!owner || !base || !changes) return undefined;
+    return { owner, base, changes };
+}
+
+/** One control row, dropped when its controller, source, condition or
+ *  duration is unreadable. */
+function normalizeControlChange(
+    raw: unknown
+): ScenarioControlChange | undefined {
+    if (!isRecord(raw)) return undefined;
+    const controller = pickSeat(raw.controller);
+    const previous = pickSeat(raw.previous);
+    const source = normalizeZoneRef(raw.source);
+    if (!controller || !previous || !source) return undefined;
+    const out: ScenarioControlChange = { controller, previous, source };
+    if (raw.condition !== undefined) {
+        const condition = raw.condition;
+        if (!isRecord(condition)) return undefined;
+        if (condition.kind === "controller-controls-source") {
+            const seat = pickSeat(condition.controller);
+            if (!seat) return undefined;
+            out.condition = { kind: condition.kind, controller: seat };
+        } else if (
+            condition.kind === "source-tapped-and-power-ge" ||
+            condition.kind === "source-tapped"
+        ) {
+            out.condition = { kind: condition.kind };
+        } else {
+            return undefined;
+        }
+    }
+    if (raw.duration !== undefined) {
+        const duration = normalizeContinuousEffectDuration(raw.duration);
+        if (!duration) return undefined;
+        out.duration = duration;
+    }
+    if (raw.tapOnLoss === true) out.tapOnLoss = true;
+    return out;
+}
+
+/** CR 611.2b — one source-tapped P/T row: two integers and a source. */
+function normalizeSourceTappedPT(
+    raw: unknown
+): ScenarioSourceTappedPT | undefined {
+    if (!isRecord(raw)) return undefined;
+    const power = pickNumber(raw.power);
+    const toughness = pickNumber(raw.toughness);
+    const source = normalizeZoneRef(raw.source);
+    if (
+        power === undefined ||
+        toughness === undefined ||
+        !Number.isInteger(power) ||
+        !Number.isInteger(toughness) ||
+        !source
+    ) {
+        return undefined;
+    }
+    return { power, toughness, source };
+}
+
+/** CR 303.4 / 702.5a — a granted enchant clause: known card types, a player
+ *  flag, a host reference and a type-or-subtype union, any of them, at least
+ *  one. */
+function normalizeEnchantRestriction(
+    raw: unknown
+): ScenarioEnchantRestriction | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioEnchantRestriction = {};
+    if (raw.types !== undefined) {
+        const types = pickExactCardTypes(raw.types);
+        if (!types) return undefined;
+        out.types = types;
+    }
+    if (raw.players === true) out.players = true;
+    if (raw.host !== undefined) {
+        const host = normalizeZoneRef(raw.host);
+        if (!host) return undefined;
+        out.host = host;
+    }
+    if (raw.typeOrSubtype !== undefined) {
+        const filter = raw.typeOrSubtype;
+        if (!isRecord(filter)) return undefined;
+        const types = pickExactCardTypes(filter.types);
+        const subtypes = pickExactStrings(filter.subtypes);
+        if (!types || !subtypes) return undefined;
+        out.typeOrSubtype = { types, subtypes };
+        if (filter.supertypes !== undefined) {
+            const supertypes = Array.isArray(filter.supertypes)
+                ? filter.supertypes
+                : undefined;
+            if (
+                !supertypes ||
+                !supertypes.every((s) =>
+                    (CARD_SUPERTYPES as readonly unknown[]).includes(s)
+                )
+            ) {
+                return undefined;
+            }
+            out.typeOrSubtype.supertypes = (
+                supertypes as CardSupertype[]
+            ).slice();
+        }
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** A list of `CardType`s, every member known; empty is a real value. */
+function pickExactCardTypes(raw: unknown): CardType[] | undefined {
+    return Array.isArray(raw) &&
+        raw.every((t) => (CARD_TYPES as readonly unknown[]).includes(t))
+        ? (raw as CardType[]).slice()
+        : undefined;
 }
 
 /** A list of `Color`s, every member known; empty is a real value (CR 105.3 —
@@ -5468,6 +5801,14 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             .map((entry) => normalizeCastTimingFlashGrant(entry))
             .filter((entry): entry is ScenarioCastTimingFlashGrant => !!entry);
         if (grants.length > 0) spec.castTimingFlashGrants = grants;
+    }
+    // CR 113.1b — the player-granted abilities. An entry with no valid seat,
+    // card, ability id or duration is dropped.
+    if (Array.isArray(raw.grantedAbilities)) {
+        const grants = raw.grantedAbilities
+            .map((entry) => normalizeGrantedAbility(entry))
+            .filter((entry): entry is ScenarioGrantedAbility => !!entry);
+        if (grants.length > 0) spec.grantedAbilities = grants;
     }
     // CR 610.3 (issue #12466) — the exile-and-return records, each kept or
     // dropped whole.

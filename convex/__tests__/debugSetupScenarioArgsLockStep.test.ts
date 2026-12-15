@@ -188,6 +188,14 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             manaPool: { me: { R: 1 } },
             restrictedMana: { me: [{ amount: 1, color: "R" }] },
             castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
+            grantedAbilities: [
+                {
+                    player: "me",
+                    card: "Channel",
+                    abilityId: "channel-mana",
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
             exileHeld: [
                 {
                     source: { zone: "battlefield", name: "Plains", seat: "me" },

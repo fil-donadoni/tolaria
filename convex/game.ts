@@ -25,6 +25,7 @@ import {
     scenarioAnimationValidator,
     scenarioContinuousEffectValidator,
     scenarioCastTimingFlashGrantValidator,
+    scenarioGrantedAbilityValidator,
     scenarioCopyExceptValidator,
     scenarioCastRouteValidator,
     scenarioCardHistoryValidator,
@@ -16385,6 +16386,9 @@ export const debugSetupScenario = mutation({
         castTimingFlashGrants: v.optional(
             v.array(scenarioCastTimingFlashGrantValidator)
         ),
+        /** CR 113.1b — the activated abilities granted to a player until a
+         *  duration (Channel); see `scenarioGrantedAbilityValidator`. */
+        grantedAbilities: v.optional(v.array(scenarioGrantedAbilityValidator)),
         /** CR 610.3 / 603.7a (issue #12466) — the exile-and-return records
          *  in force; see `scenarioExileHeldValidator`. */
         exileHeld: v.optional(v.array(scenarioExileHeldValidator)),
