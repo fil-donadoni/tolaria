@@ -1030,6 +1030,15 @@ function lowerCondition(
             return head.kind === "left-to-graveyard"
                 ? { kind: "departed-not-sacrificed" }
                 : '"if it wasn\'t sacrificed" needs a head that introduced the permanent put into a graveyard';
+        case "self-attacked-or-blocked-this-combat":
+            // CR 511.2 + CR 603.4 — "this combat" is the one whose end of
+            // combat step fires the head; behind any other head the source's
+            // markers would answer for a combat the line never names.
+            return head.kind === "phase" &&
+                head.phase === "END_OF_COMBAT" &&
+                head.phases === undefined
+                ? { kind: "self-attacked-or-blocked-this-combat" }
+                : '"if this creature attacked or blocked this combat" needs an end-of-combat head';
         case "no-mana-added-by-this-ability-this-turn":
             // CR 603.4 — read off the source's record of THIS ability's
             // resolutions that added mana, never a count of triggerings.
