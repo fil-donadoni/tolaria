@@ -541,14 +541,21 @@ function collectZoneTriggers(
     if (!cardId) return;
     const abilities = tryGetDefinition(cardId)?.triggeredAbilities;
     if (!abilities || abilities.length === 0) return;
+    // CR 113.8 — a card in a graveyard or exile has no controller, so its
+    // trigger (and the "you" its condition reads, CR 109.5) is its owner's,
+    // whoever controlled the permanent it was.
+    const source =
+        card.controllerId === card.ownerId
+            ? card
+            : { ...card, controllerId: card.ownerId };
     for (let i = 0; i < abilities.length; i++) {
         const ability = abilities[i];
         if (ability.zone !== zone) continue;
         for (let j = 0; j < events.length; j++) {
             const event = events[j];
             if (!triggerHandlesEventType(ability, event.type)) continue;
-            if (!ability.matches(event, card, state)) continue;
-            out.push(buildTriggerItem(state, card, ability.id, [event]));
+            if (!ability.matches(event, source, state)) continue;
+            out.push(buildTriggerItem(state, source, ability.id, [event]));
         }
     }
 }
