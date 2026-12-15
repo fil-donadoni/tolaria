@@ -49,6 +49,14 @@ beyond one hop are Scheduled Health's — the planner prints them as `left to
 Scheduled Health`, and the §4 reviewer is asked which of them the diff can
 break.
 
+**A whole-tree scanner is never planned** (issue #12630): the CR ledger, citation,
+issue-log-comments, test-hygiene and duplicate-test-block tests read the whole
+tree, not the diff, and police prose. `WHOLE_TREE_SCANNERS` in
+`scripts/lib/gate-plan.ts` keeps them out whatever the diff touches (a declared
+`Repairs:` still runs one); Scheduled Health runs them and files `health-red`.
+Nothing that blocks a merge or a release reads `HEALTH_SCRIPTS` (`release` is a
+fast-forward, `health.yml` is dispatch-only).
+
 **A test already red on the base is forgiven.** The gate downloads the
 `red-tests` artifact of the last Scheduled Health run; a test listed there
 does not count against a PR. Without this, one red test on the base would
