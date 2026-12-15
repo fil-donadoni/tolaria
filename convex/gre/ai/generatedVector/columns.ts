@@ -44,6 +44,11 @@ import {
     type ActivatedAbility,
 } from "../../../cards/types";
 import type { Phase } from "../../types";
+import {
+    ADMITTED_CAPABILITY_ROWS,
+    type AdmittedCapabilityRow,
+} from "../capabilities/admitted";
+import { CAPABILITY_RULES, capabilityRuleKey } from "../capabilities/derive";
 
 /** The seat the vector is read for, and everybody else. With more than two
  *  players every other seat adds into `opp`. */
@@ -112,6 +117,19 @@ export type NeedMeasure = (typeof NEED_MEASURES)[number];
 
 /** The one side the `need` family is read for. */
 export const NEED_SIDES = ["self"] as const;
+
+/** The zones a Capability is counted in (ADR 0192, Decision 5): every zone
+ *  but the stack, where a spell is passing through. The seat's own cards in
+ *  all of them; another seat's only where they are public — battlefield,
+ *  graveyard, exile — so its hand and library read zero. */
+export const CAPABILITY_ZONES = [
+    "hand",
+    "library",
+    "battlefield",
+    "graveyard",
+    "exile",
+] as const;
+export type CapabilityZone = (typeof CAPABILITY_ZONES)[number];
 
 /** What a POINTER can point at: a player, or an object in one of the counted
  *  zones. A pointer is a choice already written into the game that names
@@ -281,6 +299,10 @@ const FAMILY_ORDER = [
     "shieldCostActivation",
     "shieldStatus",
     "shieldHidden",
+    // ADR 0192 — derived Capabilities. Appended, and EMPTY while no row is
+    // admitted: every column above keeps its index and every vector its
+    // bytes.
+    "capability",
 ] as const;
 export type FamilyKey = (typeof FAMILY_ORDER)[number];
 
@@ -378,6 +400,32 @@ function pointerFamilies(
     };
 }
 
+/** The rows admitted into the vector: the committed list, unless a test has
+ *  swapped one in (`withAdmittedCapabilities`). */
+let admittedOverride: readonly AdmittedCapabilityRow[] | undefined;
+
+/** The `cap` family's first axis: one `<capability>.<relation>` item per
+ *  admitted row, in code-unit order. A row no derivation rule reads is
+ *  refused by name: it could only ever count zero. */
+function admittedCapabilityKeys(): string[] {
+    const rows = admittedOverride ?? ADMITTED_CAPABILITY_ROWS;
+    const ruled = new Set(
+        CAPABILITY_RULES.map((rule) =>
+            capabilityRuleKey(rule.capability, rule.relation)
+        )
+    );
+    const keys = rows.map((row) =>
+        capabilityRuleKey(row.capability, row.relation)
+    );
+    const unruled = keys.filter((key) => !ruled.has(key));
+    if (unruled.length > 0) {
+        throw new Error(
+            `generated vector: admitted Capability rows with no derivation rule: ${unruled.join(", ")}`
+        );
+    }
+    return sorted(keys);
+}
+
 function buildFamilies(): Record<FamilyKey, ColumnFamily> {
     const ops = implementedOpNames();
     const keywords = implementedKeywordIds();
@@ -455,6 +503,13 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         shieldCostActivation: shield.costActivation,
         shieldStatus: shield.status,
         shieldHidden: shield.hidden,
+        // A Capability a card provides or requires (ADR 0192): per admitted
+        // row and side, per zone, per seat — `cap.land-enters.requires.
+        // battlefield.self`. Unit counts: one per card tagged.
+        capability: {
+            tag: "cap",
+            axes: [admittedCapabilityKeys(), CAPABILITY_ZONES, SIDES],
+        },
     };
 }
 
@@ -478,6 +533,9 @@ export type ColumnLayout = {
     readonly keywordIndex: ReadonlyMap<string, number>;
     /** Position of each cost leg on `cost.activation`'s first axis. */
     readonly costLegIndex: ReadonlyMap<string, number>;
+    /** Position of each admitted `<capability>.<relation>` on the `cap`
+     *  family's first axis; empty while no row is admitted. */
+    readonly capabilityIndex: ReadonlyMap<string, number>;
 };
 
 function positions(axis: readonly string[]): Map<string, number> {
@@ -523,6 +581,7 @@ function buildLayout(): ColumnLayout {
         opIndex: positions(families.op.axes[0]),
         keywordIndex: positions(families.kw.axes[0]),
         costLegIndex: positions(families.costActivation.axes[0]),
+        capabilityIndex: positions(families.capability.axes[0]),
     };
 }
 
@@ -532,6 +591,27 @@ let cachedLayout: ColumnLayout | undefined;
 export function columnLayout(): ColumnLayout {
     cachedLayout ??= buildLayout();
     return cachedLayout;
+}
+
+/**
+ * Runs `fn` with `rows` admitted instead of the committed list, the column
+ * layout rebuilt for it, then puts both back. The seam a test admits a row
+ * through (ADR 0192: the committed list ships empty). Not for product code:
+ * a column index read inside `fn` is good only inside `fn`.
+ */
+export function withAdmittedCapabilities<T>(
+    rows: readonly AdmittedCapabilityRow[],
+    fn: () => T
+): T {
+    const before = admittedOverride;
+    admittedOverride = rows;
+    cachedLayout = undefined;
+    try {
+        return fn();
+    } finally {
+        admittedOverride = before;
+        cachedLayout = undefined;
+    }
 }
 
 /** Every column's name, in column order. */

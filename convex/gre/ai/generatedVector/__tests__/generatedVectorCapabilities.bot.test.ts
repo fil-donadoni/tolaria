@@ -1,0 +1,141 @@
+// The `cap` family of the Generated Vector (ADR 0192): derived Capabilities
+// counted per admitted row and side, per zone and per seat, on a position
+// written as a Scenario Spec. The committed admission list is empty, so every
+// test here admits the row it reads itself.
+
+import { describe, expect, it } from "vitest";
+import type { ScenarioSpec } from "../../../../debugScenarioSpec";
+import { buildPositionFromSpec } from "../../blade/build";
+import type { GameState } from "../../../state";
+import { generatedColumns, withAdmittedCapabilities } from "../columns";
+import { generatedVector } from "../generate";
+import { namedEntries, sortedNamedEntries } from "../vector";
+
+const LAND_ENTERS = [
+    { capability: "land-enters", relation: "provides" },
+    { capability: "land-enters", relation: "requires" },
+] as const;
+
+/** Each seat holds a landfall payoff and lands in every zone. */
+function position(): GameState {
+    const spec: ScenarioSpec = {
+        phase: "PRECOMBAT_MAIN",
+        turn: 3,
+        landCount: 0,
+        libraryCount: 0,
+        cards: [
+            { name: "Lotus Cobra", owner: "me", zone: "battlefield" },
+            { name: "Forest", owner: "me", zone: "battlefield" },
+            { name: "Rampant Growth", owner: "me", zone: "hand" },
+            { name: "Forest", owner: "me", zone: "library", count: 2 },
+            { name: "Tireless Tracker", owner: "me", zone: "graveyard" },
+            { name: "Knight of the Reliquary", owner: "me", zone: "exile" },
+            { name: "Lotus Cobra", owner: "opp", zone: "battlefield" },
+            { name: "Forest", owner: "opp", zone: "graveyard" },
+            { name: "Forest", owner: "opp", zone: "exile" },
+            { name: "Tireless Tracker", owner: "opp", zone: "hand" },
+            { name: "Forest", owner: "opp", zone: "library", count: 3 },
+        ],
+    };
+    return buildPositionFromSpec(spec, undefined, "capabilities: land-enters");
+}
+
+const capEntries = (state: GameState, seat: string): [string, number][] =>
+    namedEntries(generatedVector(state, seat)).filter(([name]) =>
+        name.startsWith("cap.")
+    );
+
+describe("generated vector — the cap family (ADR 0192)", () => {
+    it("counts provides and requires per zone for both seats; the other seat's hand and library read zero", () => {
+        const state = position();
+        const me = state.players[0].id;
+        const counted = withAdmittedCapabilities(LAND_ENTERS, () =>
+            capEntries(state, me)
+        );
+        expect(Object.fromEntries(counted)).toEqual({
+            "cap.land-enters.provides.hand.self": 1,
+            "cap.land-enters.provides.library.self": 2,
+            "cap.land-enters.provides.battlefield.self": 1,
+            "cap.land-enters.provides.exile.self": 1,
+            "cap.land-enters.provides.graveyard.opp": 1,
+            "cap.land-enters.provides.exile.opp": 1,
+            "cap.land-enters.requires.battlefield.self": 1,
+            "cap.land-enters.requires.graveyard.self": 1,
+            "cap.land-enters.requires.battlefield.opp": 1,
+        });
+    });
+
+    it("read for the other seat, its own hand and library count and the first seat's do not", () => {
+        const state = position();
+        const opp = state.players[1].id;
+        const counted = withAdmittedCapabilities(LAND_ENTERS, () =>
+            Object.fromEntries(capEntries(state, opp))
+        );
+        expect(counted["cap.land-enters.requires.hand.self"]).toBe(1);
+        expect(counted["cap.land-enters.provides.library.self"]).toBe(3);
+        expect(counted["cap.land-enters.provides.hand.opp"]).toBeUndefined();
+        expect(counted["cap.land-enters.provides.library.opp"]).toBeUndefined();
+    });
+
+    it("a card exiled face down counts only for a seat allowed to look at it (CR 406.3)", () => {
+        const state = position();
+        const me = state.players[0].id;
+        const exiled = state.players[1].exile[0];
+        state.players[1].exile[0] = {
+            ...exiled,
+            faceDownBy: "face-down-exile",
+        };
+        const hidden = withAdmittedCapabilities(LAND_ENTERS, () =>
+            Object.fromEntries(capEntries(state, me))
+        );
+        expect(hidden["cap.land-enters.provides.exile.opp"]).toBeUndefined();
+        state.players[1].exile[0] = {
+            ...exiled,
+            faceDownBy: "face-down-exile",
+            knownTo: [me],
+        };
+        const shown = withAdmittedCapabilities(LAND_ENTERS, () =>
+            Object.fromEntries(capEntries(state, me))
+        );
+        expect(shown["cap.land-enters.provides.exile.opp"]).toBe(1);
+    });
+
+    it("admits a row per side: an admitted provides side emits no requires column", () => {
+        const state = position();
+        const me = state.players[0].id;
+        const names = withAdmittedCapabilities([LAND_ENTERS[0]], () =>
+            capEntries(state, me).map(([name]) => name)
+        );
+        expect(names.length).toBeGreaterThan(0);
+        expect(names.filter((n) => n.includes(".requires."))).toEqual([]);
+    });
+
+    it("with no row admitted no cap column exists, and admitting one moves no other column", () => {
+        expect(generatedColumns().filter((n) => n.startsWith("cap."))).toEqual(
+            []
+        );
+        const state = position();
+        const me = state.players[0].id;
+        const before = generatedColumns().slice();
+        const plain = sortedNamedEntries(generatedVector(state, me));
+        const admitted = withAdmittedCapabilities(LAND_ENTERS, () => ({
+            columns: generatedColumns().slice(),
+            entries: sortedNamedEntries(generatedVector(state, me)),
+        }));
+        // The other families keep their indexes: the cap family is appended.
+        expect(admitted.columns.slice(0, before.length)).toEqual(before);
+        expect(
+            admitted.entries.filter(([name]) => !name.startsWith("cap."))
+        ).toEqual(plain);
+        expect(generatedColumns()).toEqual(before);
+    });
+
+    it("refuses to admit a row no derivation rule reads", () => {
+        expect(() =>
+            withAdmittedCapabilities(
+                [{ capability: "self-mills", relation: "provides" }],
+                () => generatedColumns()
+            )
+        ).toThrow(/self-mills\.provides/);
+    });
+});

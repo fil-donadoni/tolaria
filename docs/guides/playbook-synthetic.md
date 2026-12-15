@@ -309,7 +309,9 @@ bun run playbook:deck-fingerprint -- --deck <deck id>[,…] --out <rows.jsonl>
   `deck.op.dealDamage.spell`.
 - **What the columns hold.** The card columns are Ops by carrier, keywords,
   types, mana symbols, mana value and activation-cost legs, each summed over
-  the list. `deck.cards` is the list's size. The `deck.need.*` columns are the
+  the list, and `deck.cap.<capability>.<provides|requires>` for each derived
+  Capability row admitted into the vector (ADR 0192; none is admitted yet, so
+  no `deck.cap.*` column appears today). `deck.cards` is the list's size. The `deck.need.*` columns are the
   Deck Needs measures as the engine reads them today: the requirements the
   list states, how far each one is with every piece in hand, and the searches
   the list holds. No card is left unseen in the library, so the measures of
