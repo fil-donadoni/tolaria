@@ -3124,6 +3124,7 @@ export function buildStateFromScenario(
     // `spec.emblems`, `spec.monarch*` and `spec.cityBlessing`, never
     // inherited. The crowning card's print pin goes with the crown it themes.
     state.emblems = undefined;
+    state.nextEmblemSeq = undefined;
     state.monarchId = undefined;
     state.monarchSourceCardId = undefined;
     state.monarchCrownings = undefined;
