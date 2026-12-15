@@ -62,16 +62,16 @@ describe("mana-added condition (CR 603.4)", () => {
         const [descriptor] = abilitiesOf(CARPET);
         const ability = resolveCompiledTrigger(descriptor!);
         expect(ability.maxTriggersPerTurn).toBeUndefined();
-        const self = (added: string[]) =>
-            ({
-                id: "src",
-                controllerId: "p1",
-                ownerId: "p1",
-                types: ["Enchantment"],
-                subtypes: [],
-                isTapped: false,
-                manaAddedByAbilitiesThisTurn: added,
-            }) as PermanentView;
+        const self = (added: string[]): PermanentView => ({
+            id: "src",
+            controllerId: "p1",
+            ownerId: "p1",
+            card: {},
+            types: ["Enchantment"],
+            subtypes: [],
+            isTapped: false,
+            manaAddedByAbilitiesThisTurn: added,
+        });
         const event = {
             type: "PHASE_BEGIN",
             phase: "POSTCOMBAT_MAIN",

@@ -13,7 +13,7 @@
  * condition reads it off `self`.
  */
 import { findPermanent } from "./lookup";
-import type { CardManaCost, PermanentView } from "../cards/types";
+import type { ManaCost, PermanentView } from "../cards/types";
 import type { GameState, StackItem } from "./state/declarations";
 
 /** CR 603.4 — true when `abilityId` of `self` has added mana this turn. */
@@ -32,7 +32,7 @@ export function manaAddedByAbilityThisTurn(
 export function noteManaAddedByAbility(
     state: GameState,
     item: StackItem,
-    produced: CardManaCost
+    produced: ManaCost
 ): void {
     if (!addsAnyMana(produced)) return;
     const abilityId = item.triggeredAbilityId;
@@ -47,7 +47,7 @@ export function noteManaAddedByAbility(
 
 /** At least one mana among `produced`'s colour amounts (the `X` / `xFactor`
  *  bookkeeping keys are no mana, CR 107.3). */
-function addsAnyMana(produced: CardManaCost): boolean {
+function addsAnyMana(produced: ManaCost): boolean {
     const entries = Object.entries(produced);
     for (let i = 0; i < entries.length; i++) {
         const [color, amount] = entries[i];
