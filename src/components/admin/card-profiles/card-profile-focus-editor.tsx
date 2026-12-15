@@ -5,12 +5,14 @@ import {
     CAPABILITY_REGISTRY,
 } from "@convex/cards/capabilityRegistry";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
+import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
 import CardImage from "~/components/cards/card-image";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import CardProfileArchetypeLine from "./card-profile-archetype-line";
 import CardProfileCapabilityLine from "./card-profile-capability-line";
+import CardProfileSampleVerdict from "./card-profile-sample-verdict";
 import CardProfilesStatusBadge from "./card-profiles-status-badge";
 import {
     effectiveProfile,
@@ -28,6 +30,9 @@ interface CardProfileFocusEditorProps {
     /** The whole scope — where each line's related cards come from. */
     scopeCards: readonly ScopeCardProfile[];
     archetypeCatalogue: readonly ArchetypeCatalogueRow[];
+    /** The Capability Sample being judged, `null` outside the queue: its
+     *  derivator's answer heads the block. */
+    sample: CapabilitySampleFile | null;
     /** Saves THIS tab's layer only (ADR 0167): the page routes it to the
      *  layer's own mutation. */
     onSave: (save: LayerSave) => Promise<unknown>;
@@ -61,6 +66,7 @@ export default function CardProfileFocusEditor({
     card,
     scopeCards,
     archetypeCatalogue,
+    sample,
     onSave,
     onClear,
     onPrev,
@@ -179,6 +185,12 @@ export default function CardProfileFocusEditor({
                     />
                 </div>
                 <div className="flex min-w-0 flex-col gap-3">
+                    {sample !== null && (
+                        <CardProfileSampleVerdict
+                            sample={sample}
+                            cardId={card.cardId}
+                        />
+                    )}
                     {rationale && (
                         <blockquote
                             data-census-rationale

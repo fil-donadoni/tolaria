@@ -644,6 +644,21 @@ export function cardColours(cardId: string): Color[] {
     return def === null ? [] : getCardColorIdentity(def);
 }
 
+/** The catalogue cards among `cardIds`, in order, each once; an id with
+ *  no name in the catalogue is dropped. The by-id editor read's card list
+ *  (`listCardProfilesForEditorByIds`), where `listScopeCards` is a scope's. */
+export function listCardsByIds(cardIds: readonly string[]): ScopeCard[] {
+    const seen = new Set<string>();
+    const cards: ScopeCard[] = [];
+    for (const cardId of cardIds) {
+        if (seen.has(cardId)) continue;
+        seen.add(cardId);
+        const name = resolveCardName(cardId);
+        if (name !== null) cards.push({ cardId, name });
+    }
+    return cards;
+}
+
 /** Annotates `cards` (a scope's enumerated card list, `cardRatingsCore.ts`'s
  *  `listScopeCards` — REUSED: the Pick Rating and Card Profile editors must
  *  list exactly the same cards for a scope) with both sources. Pure core of
