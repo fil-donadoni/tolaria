@@ -122,6 +122,7 @@ const NEW_TURN_KEYS: readonly SpecKey[] = [
     "castTimingFlashGrants",
     "playerProtectionFromEverything",
     "playerRestrictions",
+    "manaModifiers",
     ...PER_TURN_SPEC_KEYS,
 ];
 

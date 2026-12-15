@@ -127,6 +127,9 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the untap restrictions left on the
      *  permanent (CR 502.3 / 611.2b), written by `specFromState`. */
     turnStructure?: ScenarioCard["turnStructure"];
+    /** Carried opaquely like `castRoute`: the mana a battery noted,
+     *  written by `specFromState`. */
+    notedMana?: ScenarioCard["notedMana"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -211,6 +214,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         overlays: card.overlays,
         combatRules: card.combatRules,
         turnStructure: card.turnStructure,
+        notedMana: card.notedMana,
     };
 }
 
@@ -304,6 +308,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.combatRules) card.combatRules = draft.combatRules;
     // Re-emitted exactly as it was inflated — see `CardDraft.turnStructure`.
     if (draft.turnStructure) card.turnStructure = draft.turnStructure;
+    // Re-emitted exactly as it was inflated — see `CardDraft.notedMana`.
+    if (draft.notedMana) card.notedMana = draft.notedMana;
 
     return card;
 }

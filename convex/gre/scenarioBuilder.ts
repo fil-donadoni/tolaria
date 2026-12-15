@@ -252,6 +252,13 @@ import {
     type PendingTurnStructure,
 } from "./scenarioTurnStructure";
 import {
+    lowerManaModifiers,
+    lowerNotedMana,
+    seedManaModifiers,
+    seedNotedMana,
+    type PendingNotedMana,
+} from "./scenarioManaModifiers";
+import {
     lowerClientAutomation,
     seedClientAutomation,
 } from "./scenarioClientAutomation";
@@ -1814,8 +1821,9 @@ function lowerDelayedObject(
     return "nowhere";
 }
 
-/** How the combat-rule lowering names a player, an object and a duration
- *  (`gre/scenarioCombatRules.ts`). */
+/** How the combat-rule and mana-modifier lowerings name a player, an object
+ *  and a duration (`gre/scenarioCombatRules.ts`,
+ *  `gre/scenarioManaModifiers.ts`). */
 function combatRuleNames(state: GameState, mySeatId: string): CombatRuleNames {
     return {
         seatOf: (playerId) =>
@@ -3639,6 +3647,9 @@ export function buildStateFromScenario(
     // CR 502.3 / 611.2b — the untap restrictions left on a permanent, for the
     // same reason (`seedCardTurnStructure`).
     const pendingTurnStructure: PendingTurnStructure[] = [];
+    // The mana a battery noted, for the same reason
+    // (`seedNotedMana`).
+    const pendingNotedMana: PendingNotedMana[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -3706,6 +3717,12 @@ export function buildStateFromScenario(
                     pendingTurnStructure.push({
                         card: token,
                         rules: entry.turnStructure,
+                    });
+                }
+                if (entry.notedMana) {
+                    pendingNotedMana.push({
+                        card: token,
+                        noted: entry.notedMana,
                     });
                 }
                 if (entry.attachedTo) {
@@ -3824,6 +3841,12 @@ export function buildStateFromScenario(
                     pendingTurnStructure.push({
                         card: instance as CardInstanceState,
                         rules: entry.turnStructure,
+                    });
+                }
+                if (entry.notedMana) {
+                    pendingNotedMana.push({
+                        card: instance as CardInstanceState,
+                        noted: entry.notedMana,
                     });
                 }
             }
@@ -4900,6 +4923,10 @@ export function buildStateFromScenario(
     // decision in the turn order, on the finished board for the same reason.
     seedCardTurnStructure(pendingTurnStructure, combatRuleIds);
     seedGameTurnStructure(state, spec.turnStructure, combatRuleIds);
+    // CR 601.2f / 609.4b / 614.1a — the cost and mana modifiers, and the mana
+    // a battery noted.
+    seedManaModifiers(state, spec.manaModifiers, combatRuleIds.playerId);
+    seedNotedMana(pendingNotedMana, combatRuleIds.instanceId);
     // CR 608.2h — the captured rows, on the finished board for the same
     // reason.
     seedCapturedBindings(state, pendingCapturedBindings, mySeatId);
@@ -7396,25 +7423,19 @@ function lowerCard(
         if (refs) entry.overlays = { ...(entry.overlays ?? {}), ...refs };
         // CR 508.1 / 509.1 — the rules about attacking and blocking left on
         // the permanent.
-        const combatRules = lowerCardCombatRules(
-            card,
-            combatRuleNames(state, mySeatId),
-            (field, why) => {
-                dropped.push(`${label}: ${field} ${why}; not lowered`);
-                notCaptured.push({ where: label, field });
-            }
-        );
+        const names = combatRuleNames(state, mySeatId);
+        const refuse = (field: string, why: string) => {
+            dropped.push(`${label}: ${field} ${why}; not lowered`);
+            notCaptured.push({ where: label, field });
+        };
+        const combatRules = lowerCardCombatRules(card, names, refuse);
         if (combatRules) entry.combatRules = combatRules;
         // CR 502.3 / 611.2b — the untap restrictions left on the permanent.
-        const turnStructure = lowerCardTurnStructure(
-            card,
-            combatRuleNames(state, mySeatId),
-            (field, why) => {
-                dropped.push(`${label}: ${field} ${why}; not lowered`);
-                notCaptured.push({ where: label, field });
-            }
-        );
+        const turnStructure = lowerCardTurnStructure(card, names, refuse);
         if (turnStructure) entry.turnStructure = turnStructure;
+        // The mana it noted.
+        const notedMana = lowerNotedMana(card, names.refOf, refuse);
+        if (notedMana) entry.notedMana = notedMana;
     } else {
         // CR 400.7 — every departure ends them (`CARD_FIELD_LIFECYCLE`), and
         // the rebuild re-writes them on the battlefield only: one on a card in
@@ -11247,24 +11268,14 @@ export function specFromState(
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerDamageShields(state, spec, opts.mySeatId, dropped, notCaptured);
-    lowerGameCombatRules(
-        state,
-        spec,
-        combatRuleNames(state, opts.mySeatId),
-        (field, why) => {
-            dropped.push(`${field}: ${why} — not lowered`);
-            notCaptured.push({ where: "game state", field });
-        }
-    );
-    lowerGameTurnStructure(
-        state,
-        spec,
-        combatRuleNames(state, opts.mySeatId),
-        (field, why) => {
-            dropped.push(`${field}: ${why} — not lowered`);
-            notCaptured.push({ where: "game state", field });
-        }
-    );
+    const ruleNames = combatRuleNames(state, opts.mySeatId);
+    const refuseGameField = (field: string, why: string) => {
+        dropped.push(`${field}: ${why} — not lowered`);
+        notCaptured.push({ where: "game state", field });
+    };
+    lowerGameCombatRules(state, spec, ruleNames, refuseGameField);
+    lowerGameTurnStructure(state, spec, ruleNames, refuseGameField);
+    lowerManaModifiers(state, spec, ruleNames.seatOf, refuseGameField);
     // After `lowerStack`: a Pass Until Action baseline indexes `spec.stack`.
     lowerClientAutomation(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerCastPermissions(

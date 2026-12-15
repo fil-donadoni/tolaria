@@ -265,7 +265,7 @@ export const CARD_FIELD_LIFECYCLE = {
     // Also ended by `moveCard` and `clearKnowledge`; library cards persist it
     // in their `compactLibrary` tuple.
     libraryPositionKnownTo:     { codec: "list",    reset: ZONE_STACK },
-    notedMana:                  { codec: "scalar",  reset: NONE },
+    notedMana:                  { codec: "scalar",  reset: ZONE },
     // The impulse permission window: the whole family expires TOGETHER at
     // cleanup, conditionally on the turn it names (`gre/phases.ts`).
     castableFromExileBy:        { codec: "scalar",  reset: ["custom:turn"] },

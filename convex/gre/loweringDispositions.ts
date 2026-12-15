@@ -92,8 +92,6 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
-/** Turn-scoped cost and mana modifiers. */
-const COST_AND_MANA_MODIFIERS = pending("issue #12483");
 /** Stack-object facts: copies, delayed triggers, cast riders. */
 const STACK_OBJECT_FACTS = pending("issue #12963");
 /** The open declaration, bands and an open damage assignment. */
@@ -147,6 +145,13 @@ const CAST_PERMISSIONS: LoweringDisposition = LOWERED;
  *  named after its field (`gre/scenarioTurnStructure.ts`). One naming a
  *  player or a source the spec cannot say refuses by name. */
 const TURN_STRUCTURE: LoweringDisposition = LOWERED;
+/** CR 601.2f / 609.4b / 614.1a / 106.6 (issue #12483) — the effects that
+ *  change what a spell costs or what mana pays for it, LOWERED: the game's
+ *  into `spec.manaModifiers`, the mana a battery noted into
+ *  `ScenarioCard.notedMana`, each key named after its field
+ *  (`gre/scenarioManaModifiers.ts`). One naming an object or player the spec
+ *  cannot say refuses by name. */
+const COST_AND_MANA_MODIFIERS: LoweringDisposition = LOWERED;
 
 /** `GameState`, every key. */
 export const GAME_STATE_DISPOSITIONS: Readonly<
