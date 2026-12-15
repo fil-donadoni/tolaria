@@ -22,6 +22,7 @@ import {
     makeState,
 } from "../../../__tests__/setup.helper";
 import { getDefinition } from "../../../index";
+import type { GameEvent } from "../../../types";
 
 const covetedJewel = getDefinition("f83ed433-fae3-4fa5-acad-bb8a5b535ce3");
 
@@ -137,17 +138,16 @@ describe("Coveted Jewel (C18) — unblocked-attack steal trigger (CR 509.1h / 60
             subtypes: jewel.subtypes,
             isTapped: jewel.isTapped,
         };
-        expect(
-            ability.matches(
-                {
-                    type: "ATTACKER_UNBLOCKED",
-                    attackerId: "own-attacker",
-                    attackerControllerId: "p1",
-                    attackerTypes: ["Creature"],
-                    attackerSubtypes: [],
-                },
-                selfView
-            )
-        ).toBe(false);
+        const unblocked = (controller: string): GameEvent => ({
+            type: "ATTACKER_UNBLOCKED",
+            attackerId: "own-attacker",
+            attackerControllerId: controller,
+            attackerTypes: ["Creature"],
+            attackerSubtypes: [],
+        });
+        expect(ability.matches(unblocked("p1"), selfView, state)).toBe(false);
+        // The same event from the opponent's side does fire it: the
+        // controller is what decides, not a missing state view.
+        expect(ability.matches(unblocked("p2"), selfView, state)).toBe(true);
     });
 });

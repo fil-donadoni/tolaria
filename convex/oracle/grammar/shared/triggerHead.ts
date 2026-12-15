@@ -491,7 +491,17 @@ export type TriggerHeadIR =
      * once per unblocked attacker when the block graph is final. A different
      * moment from "attacks" (declaration), so a distinct head, never a flag.
      */
-    | { readonly kind: "attacks-unblocked" }
+    | {
+          readonly kind: "attacks-unblocked";
+          /** CR 109.5 — "creatures AN OPPONENT CONTROLS": absent is the source
+           *  itself, the head as it shipped. */
+          readonly scope?: "opponents";
+          /** CR 508.3a — "attack YOU": a player, never a planeswalker. */
+          readonly attacking?: "player";
+          /** CR 603.2c — "ONE OR MORE creatures": one firing for the block
+           *  declaration. Lowers to the compiled head's `oncePerEventBatch`. */
+          readonly oneOrMore?: true;
+      }
     /**
      * CR 708.8 — "when this creature is turned face up": the source, a
      * face-down permanent, turned face up on the battlefield (the morph
@@ -840,6 +850,20 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
             scope: "yours",
             creaturesOnly: false,
             token: true,
+            oneOrMore: true,
+        },
+    ],
+    // CR 509.1h + CR 508.3f + CR 603.2c — an opponent's creatures attacking the
+    // controller, any number of them unblocked: the block declaration triggers
+    // the ability once, naming no creature. "attack" without "you" (a
+    // planeswalker's attacker too), the singular "a creature … attacks you and
+    // isn't blocked" and a narrowed subject are neighbours no card prints.
+    [
+        "whenever one or more creatures an opponent controls attack you and aren't blocked",
+        {
+            kind: "attacks-unblocked",
+            scope: "opponents",
+            attacking: "player",
             oneOrMore: true,
         },
     ],
@@ -1680,8 +1704,10 @@ export function headPronounReferent(
         case "enters-or-attacks":
         case "enters-or-upkeep":
         case "combat-damage-to-player":
-        case "attacks-unblocked":
             return "source";
+        // CR 509.1h — scoped, the head names an attacker, never the source.
+        case "attacks-unblocked":
+            return head.scope === undefined ? "source" : null;
         // CR 509.3 — the creature the head names: the source under `self`,
         // the host under `host`; else the one blocking or blocked creature a
         // per-creature firing names (`$event.combatant`). A per-pair firing
