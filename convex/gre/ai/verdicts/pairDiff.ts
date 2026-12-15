@@ -41,6 +41,8 @@ import {
     clearTurnScopedHistory,
     clearTurnScopedZoneChange,
     clearTurnScopedOverlays,
+    expireCastPermission,
+    spellOutExileKnobs,
     type PairPosition,
 } from "./pairDerivation";
 
@@ -235,6 +237,14 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
         }
     }
     if (newTurn) {
+        // CR 514.2 — the permissions the earlier half's turn closes are the
+        // step's doing, so they go from both, like the other per-turn keys.
+        // Each half's knobs are first read on its OWN turn: "this turn" and
+        // "last turn" name different turns in the two.
+        const [before, after] =
+            (anchor.spec.turn ?? 0) <= (half.spec.turn ?? 0)
+                ? [anchor.spec, half.spec]
+                : [half.spec, anchor.spec];
         const positionList = [a, b];
         for (let i = 0; i < positionList.length; i++) {
             const position = positionList[i];
@@ -249,6 +259,8 @@ function stepDefect(anchor: PairPosition, half: PairPosition): string | null {
                 clearTurnScopedHistory(card);
                 clearTurnScopedZoneChange(card);
                 clearTurnScopedOverlays(card);
+                spellOutExileKnobs(card, (i === 0 ? anchor : half).spec.turn);
+                expireCastPermission(card, before, after.activePlayer ?? "me");
             }
         }
     }

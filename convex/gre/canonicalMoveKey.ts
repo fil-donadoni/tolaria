@@ -149,6 +149,9 @@ function handleTokens(state: GameState): Map<string, string> {
         }
         // CR 702.139a — the companion slot holds a real instance.
         if (player.companion) take(player.companion.instance);
+        // CR 400.11a — and so does every card owned outside the game, which a
+        // cast or a land play may name while such a play is allowed.
+        (player.outsideGame ?? []).forEach(take);
         const grantList = player.grantedAbilities ?? [];
         for (let j = 0; j < grantList.length; j++) {
             const grant = grantList[j];

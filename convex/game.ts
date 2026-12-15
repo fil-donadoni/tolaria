@@ -30,6 +30,8 @@ import {
     scenarioMonarchReturnWatchValidator,
     scenarioPlayerRestrictionFields,
     scenarioClientAutomationFields,
+    scenarioCastPermissionFields,
+    scenarioCastPermissionValidator,
     scenarioCopyExceptValidator,
     scenarioCastRouteValidator,
     scenarioCardHistoryValidator,
@@ -16062,6 +16064,12 @@ export const debugSetupScenario = mutation({
                 // CR 614.12a / 608.2h — the choices kept on the card; see
                 // `scenarioCardChoicesValidator`.
                 cardChoices: v.optional(scenarioCardChoicesValidator),
+                // CR 601.3 — the permissions to cast or play it from where it
+                // is; see `scenarioCastPermissionValidator`.
+                castPermission: v.optional(scenarioCastPermissionValidator),
+                // CR 722.3a / 722.3b — prepared or not, where that is not
+                // what the card enters as; see `scenarioCardValidator`.
+                prepared: v.optional(v.boolean()),
                 // Issue #12471 — the continuous-effect overlays left on the
                 // permanent; see `scenarioCardOverlaysValidator`.
                 overlays: v.optional(scenarioCardOverlaysValidator),
@@ -16428,6 +16436,7 @@ export const debugSetupScenario = mutation({
          *  `scenarioSpecValidator` spreads, so the two cannot drift. */
         ...scenarioPlayerRestrictionFields,
         ...scenarioClientAutomationFields,
+        ...scenarioCastPermissionFields,
         /** CR 702.131c — the seats that have the city's blessing. */
         cityBlessing: v.optional(
             v.object({

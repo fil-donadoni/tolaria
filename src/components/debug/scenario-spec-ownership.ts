@@ -166,6 +166,12 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     playerPreferences: "preserved",
     seatSkipPrefs: "preserved",
     autoOrderSeats: "preserved",
+    // CR 601.3 / 400.11b — the player-wide permissions to cast or play from a
+    // graveyard or from outside the game this turn. A source cross-references
+    // the card list; captured (`specFromState`) or hand-written.
+    graveyardPlayPermissionThisTurn: "preserved",
+    graveyardPlayPermissionUsesThisTurn: "preserved",
+    outsideGamePlaysThisTurn: "preserved",
     // CR 610.3 (issue #12466) — the exile-and-return records, `preserved`
     // for the reason `combat` is: each CROSS-REFERENCES the card list (the
     // holding permanent, the exiled host, its Auras). Captured
