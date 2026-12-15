@@ -16,14 +16,14 @@
 // file, and are listed in `CAPABILITY_RULES` in registry order. Every
 // UNBOUNDED registry row has a rule on both sides; a bounded row
 // (`reanimatable-mv-2` and its kin) stays the draft Bot's (ADR 0192,
-// Decision 3) and derives nothing (`__tests__/ruleCoverage.test.ts`). A row
+// Decision 3) and derives nothing (`__tests__/ruleCoverage.bot.test.ts`). A row
 // with no rule cannot be admitted into the Generated Vector (`admitted.ts`).
 //
 // A MAGNITUDE rides beside a provided row that declares one
 // (`CapabilityRow.magnitude`): the provider's mana value, the tokens it
 // makes. The rule reads it; the row states the fact and the magnitude how
 // much, and no rule compares either with a number (`__tests__/
-// ruleSource.test.ts`).
+// ruleSource.bot.test.ts`).
 //
 // Computed once per definition OBJECT and kept, as the card's Op profile is
 // (`generatedVector/profile.ts`): a definition does not change between two
