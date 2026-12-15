@@ -1,6 +1,6 @@
 # Capability coverage on the ranked Target decks (ADR 0192, Decision 9)
 
-Measured at 934ec386b (2026-12-15).
+Measured at c632671de (2026-12-15).
 
 ## The question
 
