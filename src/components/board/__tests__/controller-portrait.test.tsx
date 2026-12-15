@@ -766,8 +766,11 @@ describe("Portrait phase sheet — same stop-toggle path", () => {
         renderController({}, toggle);
         // The chip is the toggle for the phase list (aria-label).
         fireEvent.click(screen.getByLabelText(/Toggle phase list/));
-        // The sheet is open (the phase-list dialog is now mounted).
-        expect(screen.getByRole("dialog")).toBeTruthy();
+        // The sheet is open. By name: the sheet's own dialog wraps the
+        // phase list's, and since issue #12664 no breakpoint hides it.
+        expect(
+            screen.getByRole("dialog", { name: "Phase sheet" })
+        ).toBeTruthy();
         // A YOU stop toggle routes through the identical path the desktop list
         // uses: toggle(phase, "self").
         fireEvent.click(
