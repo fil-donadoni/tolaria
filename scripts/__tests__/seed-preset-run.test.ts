@@ -237,7 +237,12 @@ describe("the hosting build does only what a deploy needs (issue #12432, ADR 019
                 : "";
             return { r, summary: text };
         } finally {
-            rmSync(dir, { recursive: true, force: true });
+            rmSync(dir, {
+                recursive: true,
+                force: true,
+                maxRetries: 10,
+                retryDelay: 100,
+            });
         }
     }
 
