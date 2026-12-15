@@ -72,8 +72,6 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
-/** Emblems and player designations. */
-const PLAYER_DESIGNATIONS = pending("issue #12477");
 /** Turn-scoped player restrictions. */
 const PLAYER_RESTRICTIONS = pending("issue #12478");
 /** Client automation and preferences. */
@@ -184,7 +182,11 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // object a spec reference; a trigger naming what the spec cannot place,
     // or whose `resolve()` body reads its payload in code, refuses by name.
     delayedTriggers: LOWERED,
-    emblems: PLAYER_DESIGNATIONS,
+    // CR 114.2 / 114.4 (issue #12477) — `spec.emblems`, each by registry key
+    // and owner seat, re-put into the command zone through the engine's write
+    // path (`seedPlayerDesignations`). A key the registry does not know
+    // refuses by name.
+    emblems: LOWERED,
     gameOver: OUT_OF_SCOPE_GAME_OVER,
     extraTurns: TURN_STRUCTURE,
     extraPhases: TURN_STRUCTURE,
@@ -364,11 +366,20 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // object a spec reference resolved to its rebuilt instance; a record
     // naming an object the spec cannot place refuses the position.
     exileHeld: LOWERED,
-    monarchId: PLAYER_DESIGNATIONS,
-    monarchSourceCardId: PLAYER_DESIGNATIONS,
-    monarchCrownings: PLAYER_DESIGNATIONS,
-    monarchReturnWatch: PLAYER_DESIGNATIONS,
-    cityBlessingIds: PLAYER_DESIGNATIONS,
+    // CR 725.1 / 725.3 / 610.3b (issue #12477) — `spec.monarch` and
+    // `spec.monarchCrownings`, the seat and the crown-change count an "until
+    // an opponent becomes the monarch" exile measures against.
+    monarchId: LOWERED,
+    monarchSourceCardId: inert(
+        "a cosmetic print pin: its one reader (`buildMonarchDrawStackItem`) stamps it as the draw tile's `sourcePrintId` art, which no rule reads"
+    ),
+    monarchCrownings: LOWERED,
+    // CR 725.3 / 610.3 — `spec.monarchReturnWatch`, the source a zone
+    // reference keyed to the same rebuilt object as its `exileHeld` record. A
+    // source the spec cannot place refuses by name.
+    monarchReturnWatch: LOWERED,
+    // CR 702.131c — `spec.cityBlessing`, per seat.
+    cityBlessingIds: LOWERED,
     // CR 702.179d (issue #12463) — lowered into `turnHistory` when it names
     // the current turn; an older stamp reads as none (its only reader compares
     // it with `turn`), so it is left out.

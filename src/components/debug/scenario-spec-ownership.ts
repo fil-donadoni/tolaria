@@ -133,6 +133,16 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // (seat, card, ability id, duration) no input kind in this form has;
     // captured or hand-written, and carried through untouched.
     grantedAbilities: "preserved",
+    // CR 114.2 / 725.1 / 702.131c — the emblems (seat, registry key), the
+    // monarch's seat and crown-change count, the Palace Jailer watches (which
+    // CROSS-REFERENCE the card list) and the city's blessing per seat. No
+    // input kind in this form has those shapes; captured (`specFromState`)
+    // or hand-written, and carried through untouched.
+    emblems: "preserved",
+    monarch: "preserved",
+    monarchCrownings: "preserved",
+    monarchReturnWatch: "preserved",
+    cityBlessing: "preserved",
     // CR 610.3 (issue #12466) — the exile-and-return records, `preserved`
     // for the reason `combat` is: each CROSS-REFERENCES the card list (the
     // holding permanent, the exiled host, its Auras). Captured

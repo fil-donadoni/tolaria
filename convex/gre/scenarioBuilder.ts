@@ -118,6 +118,7 @@ import { CREATURE_SUBTYPES } from "../oracle/grammar/shared/subtypes";
 import { basicLandsForColors, getColorsFromCost } from "../cards/colors";
 import { findTokenSpec, listTokenCatalogue } from "../cards/tokenCatalogue";
 import { currentAbilityId } from "../cards/retiredAbilityIds";
+import { isRegisteredEmblem, tryGetEmblemDefinition } from "../cards/emblems";
 import type {
     AnimateSpec,
     AnimateSpecWithPT,
@@ -174,6 +175,8 @@ import {
     type ScenarioControlLedger,
     type ScenarioEnchantRestriction,
     type ScenarioGrantedAbility,
+    type ScenarioEmblem,
+    type ScenarioMonarchReturnWatch,
     type ScenarioSourceTappedPT,
     type ScenarioSubtypeSet,
     type ScenarioCapturedBinding,
@@ -213,6 +216,7 @@ import {
     getOpponentId,
     isDepartedCombatantId,
     mintDepartedCombatantId,
+    putEmblemIntoCommandZone,
     pushContinuousEffect,
     resolveTopOfStack,
     stampGraveyardStaticSources,
@@ -3114,6 +3118,17 @@ export function buildStateFromScenario(
     // `spec.grantedAbilities`, never inherited.
     p1.grantedAbilities = undefined;
     p2.grantedAbilities = undefined;
+    // CR 114.4 / 725.1 / 702.131c — the emblems and the player designations
+    // last the rest of the game, so the LIVE game `debugSetupScenario` rebuilds
+    // onto would hand them to a board that never earned them: re-seeded from
+    // `spec.emblems`, `spec.monarch*` and `spec.cityBlessing`, never
+    // inherited. The crowning card's print pin goes with the crown it themes.
+    state.emblems = undefined;
+    state.monarchId = undefined;
+    state.monarchSourceCardId = undefined;
+    state.monarchCrownings = undefined;
+    state.monarchReturnWatch = undefined;
+    state.cityBlessingIds = undefined;
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
@@ -4438,6 +4453,10 @@ export function buildStateFromScenario(
     seedRestricted(p2, "opp", spec.restrictedMana?.opp);
     seedCastTimingFlashGrants(state, p1.id, p2.id, spec.castTimingFlashGrants);
     seedGrantedAbilities(state, p1, p2, spec.grantedAbilities);
+    // CR 613.7d — after the board's sources are stamped, so each emblem's
+    // fresh timestamp sorts above them, and before the lowered registry
+    // entries (`reportEmblemOrderLoss` declares that order).
+    seedPlayerDesignations(state, p1, p2, spec);
 
     // Seed what has already been CAST (issue #3449, PRD #3397). Three tallies
     // a rebuilt position otherwise opens at zero:
@@ -4632,6 +4651,7 @@ export function buildStateFromScenario(
     // exile-and-return records, on the finished board for the same reason.
     seedZoneChangeRefs(state, pendingZoneChangeRefs, mySeatId);
     seedExileHeld(state, spec.exileHeld, mySeatId);
+    seedMonarchReturnWatch(state, spec.monarchReturnWatch, mySeatId);
     // CR 603.7a (issue #12470) — the delayed triggers and turn-scoped trigger
     // state, on the finished board for the same reason.
     seedDelayedTriggers(state, spec.delayedTriggers, mySeatId);
@@ -9575,7 +9595,6 @@ const BESPOKE_REPORTED_GAME_KEYS: ReadonlySet<string> = new Set<
     "pendingReflexiveTriggers",
     "madnessCastWindow",
     "reboundCastWindow",
-    "emblems",
     "gameOver",
     "extraTurns",
     "scheduledExtraTurns",
@@ -10222,6 +10241,160 @@ function lowerGrantedAbilities(
     if (lowered.length > 0) spec.grantedAbilities = lowered;
 }
 
+/** CR 114.2 / 725.1 / 702.131c — lower the emblems and the player
+ *  designations: each emblem by registry key and owner seat
+ *  (`spec.emblems`), the monarch's seat and the crown-change count
+ *  (`spec.monarch`, `spec.monarchCrownings`), the "until an opponent becomes
+ *  the monarch" watches with their source as a zone reference
+ *  (`spec.monarchReturnWatch`), and the seats holding the city's blessing
+ *  (`spec.cityBlessing`). An emblem whose key the registry does not know, or a
+ *  watch whose source the spec cannot place, refuses by name. */
+function lowerPlayerDesignations(
+    state: GameState,
+    spec: ScenarioSpec,
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): void {
+    const seatOf = (playerId: string): "me" | "opp" =>
+        playerId === mySeatId ? "me" : "opp";
+    const emblems = state.emblems ?? [];
+    const loweredEmblems: ScenarioEmblem[] = [];
+    let unknownEmblems = 0;
+    for (let i = 0; i < emblems.length; i++) {
+        const emblem = emblems[i];
+        if (!isRegisteredEmblem(emblem.emblemId)) {
+            unknownEmblems++;
+            continue;
+        }
+        loweredEmblems.push({
+            owner: seatOf(emblem.ownerId),
+            emblem: emblem.emblemId,
+        });
+    }
+    if (unknownEmblems > 0) {
+        dropped.push(
+            `emblems: ${unknownEmblems} emblem(s) whose key the emblem registry does not know (CR 114.1) — not lowered`
+        );
+        notCaptured.push({ where: "game state", field: "emblems" });
+    } else if (loweredEmblems.length > 0) {
+        spec.emblems = loweredEmblems;
+        reportEmblemOrderLoss(state, dropped);
+    }
+
+    if (state.monarchId !== undefined) spec.monarch = seatOf(state.monarchId);
+    if (state.monarchCrownings) spec.monarchCrownings = state.monarchCrownings;
+
+    const watches = state.monarchReturnWatch ?? [];
+    const loweredWatches: ScenarioMonarchReturnWatch[] = [];
+    let unplaced = 0;
+    for (let i = 0; i < watches.length; i++) {
+        const watch = watches[i];
+        const source = lowerZoneObjectRef(state, watch.sourceId, seatOf);
+        if (source === undefined || source === "absent") {
+            unplaced++;
+            continue;
+        }
+        loweredWatches.push({ source, controller: seatOf(watch.controllerId) });
+    }
+    if (unplaced > 0) {
+        dropped.push(
+            `monarchReturnWatch: ${unplaced} watch(es) whose source is in no zone the scenario spec can place — not lowered`
+        );
+        notCaptured.push({ where: "game state", field: "monarchReturnWatch" });
+    } else if (loweredWatches.length > 0) {
+        spec.monarchReturnWatch = loweredWatches;
+    }
+
+    const blessed = state.cityBlessingIds ?? [];
+    if (blessed.length > 0) {
+        spec.cityBlessing = {};
+        for (let i = 0; i < blessed.length; i++) {
+            spec.cityBlessing[seatOf(blessed[i])] = true;
+        }
+    }
+}
+
+/** CR 613.7 — the ORDER loss re-minting an emblem's timestamp can cause. The
+ *  rebuild mints the emblems' stamps after the board's sources and before the
+ *  lowered registry entries (`seedContinuousEffects`), so an emblem the live
+ *  game stamped ABOVE a registry entry lands below it. Declared, not refused,
+ *  for the reason `reportAnimationOrderLoss` gives: preserving the order means
+ *  lowering the registry's whole ordering. Only an emblem with a static
+ *  ability outside sublayer 7c has an order to lose; its inversion against a
+ *  SOURCE's stamp is the out-of-scope class `rebuildInvertsOrder` names. */
+function reportEmblemOrderLoss(state: GameState, dropped: string[]): void {
+    const entries = state.continuousEffects ?? [];
+    const emblems = state.emblems ?? [];
+    let inverted = 0;
+    for (let i = 0; i < emblems.length; i++) {
+        const emblem = emblems[i];
+        const statics = tryGetEmblemDefinition(emblem.emblemId)?.staticEffects;
+        // CR 613.4c — a sublayer-7c modification commutes with every other
+        // one, so an emblem that only pumps (Sorin's) has no order to lose.
+        if (!statics || statics.every((e) => e.kind === "pt-buff")) continue;
+        const stamp = emblem.staticSeq ?? 0;
+        if (entries.some((entry) => entry.timestamp < stamp)) inverted++;
+    }
+    if (inverted > 0) {
+        dropped.push(
+            `emblems: ${inverted} emblem(s) with static abilities stamped after a lowered continuous effect — the rebuild re-mints the emblem's CR 613.7 timestamp BELOW it`
+        );
+    }
+}
+
+/** CR 114.2 / 725.1 / 702.131c — the inverse of {@link
+ *  lowerPlayerDesignations}' seat-keyed half: each emblem into its owner's
+ *  command zone through the engine's own write path, in the declared order
+ *  (a fresh `emblem-N` id and CR 613.7d timestamp each), the monarch's seat
+ *  and crown-change count, and the city's blessing. Written directly rather
+ *  than through `becomeMonarch`, which would count a crowning and sweep the
+ *  watches the spec places. */
+function seedPlayerDesignations(
+    state: GameState,
+    me: PlayerState,
+    opp: PlayerState,
+    spec: ScenarioSpec
+): void {
+    const seat = (s: "me" | "opp") => (s === "me" ? me.id : opp.id);
+    const emblems = spec.emblems ?? [];
+    for (let i = 0; i < emblems.length; i++) {
+        const entry = emblems[i];
+        if (!isRegisteredEmblem(entry.emblem)) {
+            throw new Error(
+                `Scenario emblems[${i}]: "${entry.emblem}" is not a key of the emblem registry (convex/cards/emblems.ts).`
+            );
+        }
+        putEmblemIntoCommandZone(state, entry.emblem, seat(entry.owner));
+    }
+    if (spec.monarch) state.monarchId = seat(spec.monarch);
+    if (spec.monarchCrownings) state.monarchCrownings = spec.monarchCrownings;
+    const blessed: string[] = [];
+    if (spec.cityBlessing?.me) blessed.push(me.id);
+    if (spec.cityBlessing?.opp) blessed.push(opp.id);
+    if (blessed.length > 0) state.cityBlessingIds = blessed;
+}
+
+/** CR 725.3 / 610.3 — the inverse of {@link lowerPlayerDesignations}' watch
+ *  half: each watch's source resolved on the finished board, so it keys the
+ *  same rebuilt object `seedExileHeld` keyed the record on. */
+function seedMonarchReturnWatch(
+    state: GameState,
+    watches: readonly ScenarioMonarchReturnWatch[] | undefined,
+    mySeatId: string
+): void {
+    if (!watches || watches.length === 0) return;
+    state.monarchReturnWatch = watches.map((watch, i) => ({
+        sourceId: resolveScenarioZoneRef(
+            state,
+            watch.source,
+            mySeatId,
+            `monarchReturnWatch[${i}].source`
+        ).id,
+        controllerId: seatPlayerId(state, watch.controller, mySeatId),
+    }));
+}
+
 /** CR 113.1b — the inverse of {@link lowerGrantedAbilities}: each grant onto
  *  its seat, in the declared order, with a freshly minted `grant-N` handle as
  *  the engine's own `grantAbility` mints one. */
@@ -10827,6 +11000,7 @@ export function specFromState(
     lowerContinuousEffects(state, spec, dropped, me, opp);
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
     lowerGrantedAbilities(spec, dropped, notCaptured, me, opp);
+    lowerPlayerDesignations(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerDamageShields(state, spec, opts.mySeatId, dropped, notCaptured);
@@ -10869,11 +11043,6 @@ export function specFromState(
     if (state.reboundCastWindow) {
         dropped.push(
             `reboundCastWindow: an open Rebound cast window — not lowered`
-        );
-    }
-    if (state.emblems && state.emblems.length > 0) {
-        dropped.push(
-            `emblems: ${state.emblems.length} — command-zone emblems aren't spec-expressible`
         );
     }
     if (state.gameOver) {
