@@ -667,7 +667,16 @@ export type TriggerCondition =
           readonly kind: "attacker-blocked-only-by";
           readonly filter: PermanentFilter;
           readonly othersAtLeast: number;
-      };
+      }
+    /**
+     * CR 603.4 + CR 701.21a — "if it wasn't sacrificed": the departure that
+     * fired the head was anything but a sacrifice (a destruction, a
+     * state-based action, an effect that puts the permanent there). Read off
+     * the PERMANENT_LEFT event (`cause`), which fixes it as the permanent
+     * leaves, so the resolution re-check reads the same answer. Any other
+     * firing event fails closed.
+     */
+    | { readonly kind: "departed-not-sacrificed" };
 
 /**
  * The predicate of a condition decided from the SOURCE permanent alone — a
@@ -1607,6 +1616,8 @@ function conditionHolds(
                   : undefined;
         return types?.includes(condition.type) === true;
     }
+    if (condition.kind === "departed-not-sacrificed")
+        return event?.type === "PERMANENT_LEFT" && !wasSacrificed(event);
     if (state === undefined) return false;
     if (condition.kind === "graveyard-card-types") {
         const graveyard = state.players.find(
