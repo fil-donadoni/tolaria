@@ -22,6 +22,7 @@ import { lowerDecision } from "../verdicts/lowering";
 import { describeMove } from "../../describeMove";
 import { buildStateFromScenario, specFromState } from "../../scenarioBuilder";
 import { passPriorityOnState } from "../../owedInputDeclines";
+import { lowerClientAutomation } from "../../scenarioClientAutomation";
 import type { GameState } from "../../state";
 import {
     normalizeScenarioSpec,
@@ -243,6 +244,30 @@ describe("client automation and preferences lower (issue #12480)", () => {
         expect(rebuilt.playerPreferences).toBeUndefined();
         expect(rebuilt.seatSkipPrefs).toBeUndefined();
         expect(rebuilt.autoOrderSeatIds).toBeUndefined();
+    });
+
+    it("an intent naming an unseated player refuses by name", () => {
+        const { state, botId } = board();
+        state.singleShotAutoPass = "no-such-player";
+        const { spec, notCaptured } = specFromState(state, {
+            mySeatId: botId,
+        });
+        expect(spec.singleShotAutoPass).toBeUndefined();
+        expect(notCaptured.map((n) => n.field)).toContain("singleShotAutoPass");
+    });
+
+    it("a baseline over a stack the spec did not carry refuses by name", () => {
+        const { state, botId, oppId } = board();
+        state.passUntilAction = [
+            { playerId: oppId, ignoredStackIds: [state.stack[0].id] },
+        ];
+        const spec: ScenarioSpec = { cards: [] };
+        const dropped: string[] = [];
+        const notCaptured: { where: string; field: string }[] = [];
+        lowerClientAutomation(state, spec, botId, dropped, notCaptured);
+        expect(spec.passUntilAction).toBeUndefined();
+        expect(notCaptured.map((n) => n.field)).toEqual(["passUntilAction"]);
+        expect(dropped).toHaveLength(1);
     });
 
     it("a baseline index past the declared stack throws", () => {
