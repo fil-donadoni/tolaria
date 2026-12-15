@@ -3139,9 +3139,9 @@ export function buildStateFromScenario(
     // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
     // effect left behind are re-seeded from the spec below
     // (`seedPlayerRestrictions`), never inherited from the loaded game. The
-    // Worms of the Earth lock cache is re-derived from the finished board.
+    // Worms of the Earth lock cache is re-derived from the finished board
+    // (`refreshLandPlayLock` below), which drops an inherited flag too.
     clearPlayerRestrictions(state, p1, p2);
-    state.landPlayLocked = undefined;
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
