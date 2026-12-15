@@ -355,8 +355,9 @@ export type OwedChoice = {
      *  heuristic can protect scarce lands and rank spells by castability
      *  (issue #242). Undefined for every other choice kind. */
     manaSituation?: ManaSituation;
-    /** `discard-hand` only (issue #9957): the cards a MANDATORY own-hand
-     *  discard sheds, already answered by `mandatoryOwnHandDiscardAnswer`
+    /** `discard-hand`, or a `choose-hand-card` feeding a `discard` (issue
+     *  #9957, #12884): the cards a MANDATORY own-hand discard sheds, already
+     *  answered by `mandatoryOwnHandDiscardAnswer`
      *  (`convex/gre/ai/choiceCandidates.ts`), the answer the search's playout
      *  submits for the same levy. Undefined for an as-enters discard, an
      *  optional one, or a discard out of another player's hand. */
@@ -1153,8 +1154,15 @@ export function chooseResolution(choice: OwedChoice): string[] {
             }
             // Safety net only (see above): the minimal legal answer.
             return candidates.slice(0, min).map((c) => c.id);
-        case "pick-source":
+        // Issue #12884 — a `choose-hand-card` whose pick a `discard` Op
+        // consumes is the compiled "Discard a card": the same mandatory
+        // own-hand levy as `discard-hand`, already answered by the search's
+        // shed order (`forcedDiscardIds`). Any other hand pick keeps the
+        // minimal-legal default below.
         case "choose-hand-card":
+            if (choice.forcedDiscardIds) return [...choice.forcedDiscardIds];
+            return candidates.slice(0, min).map((c) => c.id);
+        case "pick-source":
         case "partition":
         case "divide-piles":
             return candidates.slice(0, min).map((c) => c.id);
