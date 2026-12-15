@@ -308,12 +308,15 @@ import { openPeekTopCount } from "./libraryKnownRuns";
 import { beginLifeSeries } from "./gameRecord";
 import {
     CARD_STATE_ALLOWLIST,
+    COMBAT_STATE_ALLOWLIST,
     GAME_STATE_ALLOWLIST,
     GAME_STATE_DISPOSITIONS,
     PLAYER_STATE_ALLOWLIST,
     PLAYER_STATE_DISPOSITIONS,
     judgedAnywayKeys,
+    stackKeysCarriedBy,
     uncapturedKeys,
+    type StackEntryKind,
 } from "./loweringDispositions";
 
 /** CR 106.4 / 603.3 / 502.1 (issue #3451) — stamp one battlefield entry's
@@ -7721,30 +7724,6 @@ function sameDuration(
     );
 }
 
-/** `state.combat` sub-fields `lowerCombat` carries into `spec.combat`, PLUS
- *  the two it re-derives at seed time (`blockedAttackerIds`, rebuilt by
- *  `recordBlockedAttackers` from the assignments — CR 509.1h — and
- *  `attackedPlayerIds`, rebuilt by `stampAttackedPlayers`). Anything else
- *  present on a live combat is a fact the spec has no field for, named by
- *  `reportCombatResidue` instead of vanishing: the mirror of
- *  `CARD_STATE_ALLOWLIST` / `reportCardResidue` one level up. */
-const COMBAT_STATE_ALLOWLIST = new Set<string>([
-    "attackerIds",
-    "confirmed",
-    "blockerAssignments",
-    "blockersConfirmed",
-    "blockedAttackerIds",
-    "attackedPlayerIds",
-    // CR 508.1b — lowered entry by entry as `combat.attackTargets`; an entry
-    // the spec cannot name is reported by `lowerCombat` itself.
-    "attackTargets",
-    // CR 506.4 (issue #10120) — lowered slot by slot as `combat.departed`. An
-    // entry whose tombstone sits in no attacker slot and keys no assignment
-    // answers nothing (`getAttackTarget` checks the slot, `combatPartnerIds`
-    // the assignments), so one the slots do not account for is not a loss.
-    "departedCombatants",
-]);
-
 /**
  * The prefix every combat loss `lowerCombat` reports carries (issue #3458
  * review).
@@ -8262,118 +8241,25 @@ function visibleHand(player: PlayerState): CardInstanceState[] {
  */
 export const STACK_DROPPED_PREFIX = "stack:";
 
-/**
- * `StackItem` keys the declared stack CARRIES or the rebuild re-derives — the
- * allowlist half of the fail-closed rule (issue #3513).
- *
- * `StackItem` is `CardInstanceState` plus ~45 announcement fields, and a stack
- * the spec described APPROXIMATELY would be worse than no stack at all: a
- * kicked spell, a copy (CR 707.10), a chosen mode, a storm snapshot and a
- * mid-flight resolution all render identically under a name-and-seat
- * fingerprint. So the rule is the one `CARD_STATE_ALLOWLIST` and
- * `COMBAT_STATE_ALLOWLIST` already state: anything PRESENT and not named here
- * is reported per item AND per field, and the whole stack is then withheld.
- *
- * Three groups:
- *
- *  1. structural — what any instance in any zone carries, all of it rebuilt
- *     from the card definition (a spell) or cloned from the source (an
- *     ability);
- *  2. layer bookkeeping — the pre-layer bases, re-captured from the reloaded
- *     characteristics at the first `syncLayer6` / `syncLayers2to5` exactly as
- *     `CARD_STATE_ALLOWLIST` says of the same keys;
- *  3. announcement — the four facts the spec lowers (`castById` → `controller`,
- *     `targets`, `chosenX` → `x`, `abilityId`) plus `castOffSorceryTiming`,
- *     which is lowered for the reason its own spec field documents. A spell's
- *     `castFromZone`, its flag-shaped cast-mode markers
- *     (`SCENARIO_CAST_MODE_FLAGS`), its stack-departure records
- *     (`SCENARIO_SPELL_DEPARTURE_FLAGS`), its cost-payment record
- *     (`castExiledCardIds`, `additionalSacrificeSnapshot`) and its Kicker
- *     payment records (`kickerPayments`, `unkickedCostPayments`) are lowered
- *     too, spell-only (`STACK_SPELL_ALLOWLIST`). The chosen modes
- *     (`chosenModeIds`, `modeTargetCounts`) and the mana spent
- *     (`notedManaSpent`) are lowered for every kind that carries them.
- *
- * NOT here, deliberately, and each one a refusal: `triggeredAbilityId` /
- * `triggerSourceId` / `triggerEvent` (a trigger is a later slice — and since
- * `placeTriggersOnStack` always writes `triggerEvent`, this line refuses one
- * with no special case for it), `isCopy`, `chosenModeId`,
- * `targetAmounts`, `illegalTargetSlots`, `castCopySnapshot`, `delayedEffects`,
- * and every other announcement field. (`sourceLki` / `sourceLkiPower` are
- * neither here nor refused: a departed source lowers them on its entry, and a
- * source the spec cannot place refuses by that cause — `lowerStack`.)
- *
- * A fourth group, `resolutionStep` / `collectedChoices` (CR 608.2, issue
- * #5525), is allowlisted because `lowerStack` lowers the pair EXPLICITLY —
- * into the top entry's `resolution` checkpoint, answer by answer — and refuses
- * it by name wherever it cannot (a non-top object, answers with no checkpoint,
- * an answer the spec cannot place): never excused, always either carried or
- * reported.
- *
- * `abilityResolutionRecorded` (CR 608.2) belongs to the same group: a
- * trigger's per-turn resolution tally is incremented once, as it starts to
- * resolve, and the flag stops a resume from incrementing it again. The tally
- * itself rides on the source card's entry (`lowerAbilityResolutions`), so the
- * flag is not a fact of its own — it is TRUE exactly when the trigger is
- * partway through resolving. The rebuild re-derives it from the checkpoint,
- * and `lowerStack` refuses it by name on an item that lowers none.
- */
-const STACK_ITEM_ALLOWLIST = new Set<string>([
-    // 4 — the resolution checkpoint, lowered by `lowerStack` (top object only).
-    "resolutionStep",
-    "collectedChoices",
-    "abilityResolutionRecorded",
-    // 1 — structural.
-    "id",
-    "card",
-    "types",
-    "subtypes",
-    "power",
-    "toughness",
-    "staticAbilities",
-    "controllerId",
-    // CR 400.3 / 601.2 — the rebuild writes the CASTER into both, because the
-    // spec has one `controller` field. Safe only while the two cannot disagree
-    // in this engine: `removeFromZone` stamps `controllerId` with the caster,
-    // and the one path that casts another player's card (Word of Command,
-    // `gre/state.ts`) sets `actingPlayerId`, which is NOT allowlisted and is
-    // therefore refused as residue. A future cross-owner cast that does not set
-    // it would rebuild the spell into the wrong owner's graveyard with nothing
-    // reporting it — give the spec an `owner` field then, do not widen here.
-    "ownerId",
-    "zone",
-    "isTapped",
-    "isSummoningSick",
-    "isToken",
-    // 2 — layer bookkeeping, re-derived on load.
-    "baseStaticAbilities",
-    "baseControllerId",
-    "baseTypes",
-    "baseSubtypes",
-    "printedSubtypes",
-    "staticSeq",
-    // CR 701.27f (issue #3537) — the put-onto-the-stack transform stamp,
-    // re-stamped by `buildActivatedAbilityStackItem` from the REBUILT source.
-    "stackTransformStamp",
-    // 3 — the announcement, lowered.
-    "castById",
-    "targets",
-    "chosenX",
-    "abilityId",
-    "castOffSorceryTiming",
-    // CR 700.2a / 700.2b — the modes chosen as the object was put on the
-    // stack, and each mode instance's span of `targets`.
-    "chosenModeIds",
-    "modeTargetCounts",
-    // CR 601.2h / 602.2b — the mana spent to pay a spell's or an
-    // activated ability's cost.
-    "notedManaSpent",
-    // CR 702.40a — the cast-time copy of `GameState.spellsCastThisTurn` the
-    // preview shows next to Storm. Display only: no engine reader, and the live
-    // tally it copies is what the spec carries (`stormCount`), so a rebuilt
-    // spell without it is the same position.
-    "spellsCastBefore",
-]);
+/** The keys each kind of stack object carries, DERIVED from
+ *  `STACK_ITEM_DISPOSITIONS` (ADR 0189): anything present and not named there
+ *  for the item's kind is reported per item AND per field, and the whole stack
+ *  is then withheld. */
+const STACK_KEYS: Readonly<Record<StackEntryKind, ReadonlySet<string>>> = {
+    spell: stackKeysCarriedBy("spell"),
+    ability: stackKeysCarriedBy("ability"),
+    trigger: stackKeysCarriedBy("trigger"),
+    keywordTrigger: stackKeysCarriedBy("keywordTrigger"),
+};
+
+/** The announcement and structure every announced kind carries as its own:
+ *  never a clone key, so the drift comparison of an ability or a trigger with
+ *  its source skips them. */
+const STACK_ITEM_ALLOWLIST: ReadonlySet<string> = new Set(
+    [...STACK_KEYS.spell].filter(
+        (key) => STACK_KEYS.ability.has(key) && STACK_KEYS.trigger.has(key)
+    )
+);
 
 /**
  * The marker field each engine-owned keyword trigger carries (issue #9875) —
@@ -8390,34 +8276,6 @@ export const KEYWORD_TRIGGER_MARKER: Record<
     madness: "madnessTrigger", // CR 702.35a
     warp: "warpTrigger", // CR 702.185a
 };
-
-/**
- * Every key the three keyword-trigger builders write besides the marker
- * (`buildReboundReflexiveTrigger` and its two siblings, `gre/triggers.ts`),
- * plus the layer bookkeeping any stack object may be stamped with. An EXACT
- * list rather than `STACK_ITEM_ALLOWLIST`: that one excuses the announcement
- * (`targets`, `chosenX`, a resolution checkpoint) because the other kinds
- * lower it, and a `keywordTrigger` entry carries none of it — so on this kind
- * each of those is a fact the rebuild would drop, and is refused.
- */
-const STACK_KEYWORD_TRIGGER_KEYS = new Set<string>([
-    "id",
-    "card",
-    "controllerId",
-    "ownerId",
-    "zone",
-    "types",
-    "subtypes",
-    "staticAbilities",
-    "isTapped",
-    "castById",
-    "baseStaticAbilities",
-    "baseControllerId",
-    "baseTypes",
-    "baseSubtypes",
-    "printedSubtypes",
-    "staticSeq",
-]);
 
 /** Which keyword's engine-owned trigger `item` is, if any (issue #9875): an
  *  item with no ability id of either kind that carries exactly one known
@@ -8482,30 +8340,6 @@ function announcedRecord(
             : {}),
     };
 }
-
-/** CR 601.2a / 601.2b — the keys only a SPELL item may carry and the `spell`
- *  entry lowers: its Cast Provenance (`castFromZone`, hand omitted) and the
- *  flag-shaped cast-mode markers its cast commit stamped (issue #10405 —
- *  `impended`, `evoked`, …, derived from `CastModeMarkers` exhaustively). An
- *  ability or a trigger is not cast, so on either one they stay residue. */
-const STACK_SPELL_ALLOWLIST = new Set<string>([
-    "castFromZone",
-    ...SCENARIO_CAST_MODE_FLAGS,
-    // CR 702.34a / 702.133a / 614.1a — the stack-departure records
-    // (`SCENARIO_SPELL_DEPARTURE_FLAGS`), lowered by `departureFlagsOf`.
-    ...SCENARIO_SPELL_DEPARTURE_FLAGS,
-    // CR 702.34a — the flashback cost an effect gave the card, lowered
-    // verbatim.
-    "grantedFlashback",
-    // CR 607.2q / 118.8 — the cost-payment record, lowered by
-    // `lowerCastExiled` / `lowerCostSnapshot`.
-    "castExiledCardIds",
-    "additionalSacrificeSnapshot",
-    // CR 702.33 / 702.33d — the Kicker payment records, lowered verbatim.
-    // An ability or a trigger carries its SOURCE's instead, a clone key.
-    "kickerPayments",
-    "unkickedCostPayments",
-]);
 
 /**
  * CR 607.2q — the cards exiled to pay a spell's cost, named among the cards
@@ -8634,25 +8468,6 @@ function snapshotRidesTrigger(entry: ScenarioStackItem): boolean {
  * two and reports every key they differ on.
  */
 const STACK_ABILITY_CLONE_KEYS = CARD_STATE_ALLOWLIST;
-
-/**
- * CR 603.2 (issue #3516) — the three keys a TRIGGER item carries that no other
- * kind does, and that the `trigger` entry lowers: the ability's id, its source
- * permanent (CR 113.7a — a trigger's item id is fresh, so the source rides
- * separately, unlike an activated ability's), and the EVENT it fired on.
- *
- * `triggerEventBatch` (CR 603.3b, a `oncePerEventBatch` ability that fired on
- * several events at once) is deliberately NOT here: one entry carries one
- * event, so a batch is residue and refuses the stack, exactly as it did before
- * this slice. A source that left the battlefield AFTER its trigger went on the
- * stack is not residue here either way: its `sourceLki` is lowered beside the
- * departed card (`departedSourceImage`).
- */
-const STACK_TRIGGER_ALLOWLIST = new Set<string>([
-    "triggeredAbilityId",
-    "triggerSourceId",
-    "triggerEvent",
-]);
 
 /**
  * CR 613.1d / 613.1e — the layer 4/5 grant markers that DID stay on
@@ -9375,16 +9190,13 @@ function lowerStack(
 
         const carried = (k: string): boolean =>
             keyword
-                ? STACK_KEYWORD_TRIGGER_KEYS.has(k) ||
+                ? STACK_KEYS.keywordTrigger.has(k) ||
                   k === KEYWORD_TRIGGER_MARKER[keyword]
-                : STACK_ITEM_ALLOWLIST.has(k) ||
-                  (cloneSnapshot && k === "additionalSacrificeSnapshot") ||
-                  // CR 602.2b — the permanent an activation tapped, lowered
-                  // below as `costTapped`.
-                  (isAbility && k === "costTapped") ||
-                  (!isClone && STACK_SPELL_ALLOWLIST.has(k)) ||
+                : (!isClone && STACK_KEYS.spell.has(k)) ||
+                  (isAbility && STACK_KEYS.ability.has(k)) ||
+                  (isTrigger && STACK_KEYS.trigger.has(k)) ||
                   (isClone && STACK_ABILITY_CLONE_KEYS.has(k)) ||
-                  (isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) ||
+                  (cloneSnapshot && k === "additionalSacrificeSnapshot") ||
                   // CR 608.2h — the departed source's last known
                   // information: lowered as `sourceLki` below when the card
                   // can be named, else refused once, by the cause (the
@@ -9506,8 +9318,7 @@ function lowerStack(
                 ]
                     .filter(
                         (k) =>
-                            !STACK_ITEM_ALLOWLIST.has(k) &&
-                            !STACK_TRIGGER_ALLOWLIST.has(k) &&
+                            !STACK_KEYS.trigger.has(k) &&
                             JSON.stringify(
                                 (item as Record<string, unknown>)[k]
                             ) !== JSON.stringify(expected[k])
