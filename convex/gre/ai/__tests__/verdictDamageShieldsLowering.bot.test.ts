@@ -402,7 +402,7 @@ const CARD_SHIELDS: {
 ];
 
 describe("prevention, redirection, regeneration and replacement shields lower (issue #12476)", () => {
-    it("a regenerating creature lowers its shield, and Terror-free destruction on the rebuilt board regenerates it as on the live one (CR 701.19a)", () => {
+    it("a regenerating creature lowers its shield, and a destruction on the rebuilt board regenerates it as on the live one (CR 701.19a)", () => {
         const { state, botId } = board();
         named(state, GIANT).regenerationShields = 1;
         expect(uncaptured(state, botId)).not.toContain("regenerationShields");
@@ -421,7 +421,7 @@ describe("prevention, redirection, regeneration and replacement shields lower (i
         for (const s of [state, rebuilt]) {
             const giant = named(s, GIANT);
             expect(destroyWithReplacements(s, giant.id)).toBe(false);
-            expect(giant.tapped).toBe(true);
+            expect(giant.isTapped).toBe(true);
             expect(giant.regenerationShields ?? 0).toBe(0);
         }
     });

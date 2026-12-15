@@ -72,8 +72,6 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
-/** Prevention, redirection, regeneration and replacement shields. */
-const DAMAGE_SHIELDS = pending("issue #12476");
 /** Emblems and player designations. */
 const PLAYER_DESIGNATIONS = pending("issue #12477");
 /** Turn-scoped player restrictions. */
@@ -102,6 +100,14 @@ const LIBRARY: LoweringDisposition = {
     judgedAnyway:
         "every position has a library, and the Bot decides without seeing its order: the loss is a `dropped` note, never a refusal",
 };
+
+/** CR 615 / 614 / 701.19 (issue #12476) — the prevention, redirection,
+ *  regeneration and replacement shields a resolved effect left standing,
+ *  LOWERED: the game's lists into `spec.damageShields`, one key per engine
+ *  field (`lowerDamageShields`, re-seeded by `seedDamageShields`), the card's
+ *  into `ScenarioCard.overlays`. A list naming an object the spec cannot
+ *  place refuses by name. */
+const DAMAGE_SHIELDS: LoweringDisposition = LOWERED;
 
 /** `GameState`, every key. */
 export const GAME_STATE_DISPOSITIONS: Readonly<

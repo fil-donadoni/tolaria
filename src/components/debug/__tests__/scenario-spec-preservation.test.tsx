@@ -217,6 +217,10 @@ const STORED: Required<ScenarioSpec> = {
             duration: { phase: "end-of-turn" },
         },
     ],
+    damageShields: {
+        preventAllCombatDamageThisTurn: true,
+        damageCapShields: [{ player: "opp", maxDamage: 1 }],
+    },
     // CR 611.2a / 613.4c (issue #3488) — a curated row captured after a pump
     // resolved: the spell has left, so nothing on the board could re-derive
     // this. `preserved`, and its affected names resolve against the assembled
