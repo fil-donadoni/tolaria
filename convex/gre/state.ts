@@ -9447,6 +9447,11 @@ export function removePermanentTo(
                 // with, the PERMANENT_LEFT snapshot's twin, for a death
                 // trigger that puts "its counters" on another object.
                 ...(lkiCounters ? { countersBeforeLeave: lkiCounters } : {}),
+                // CR 603.10a + CR 111.1 — whether it died a token, read by a
+                // "dies, if it isn't a token" condition.
+                ...(creature.isToken === true
+                    ? { creatureIsToken: true as const }
+                    : {}),
             },
         ];
         // Running tally of creatures that have died this turn. Read by

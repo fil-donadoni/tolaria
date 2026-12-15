@@ -202,6 +202,11 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "departed-not-sacrificed" }
     /**
+     * CR 603.4 + CR 111.1 — "if it isn't a token": "it" is the creature a
+     * "dies" head introduced, so lowering refuses it behind any other head.
+     */
+    | { readonly kind: "departed-not-token" }
+    /**
      * CR 603.4 — "if this creature attacked or blocked this combat": the
      * source's own part in the combat just fought, so lowering refuses it
      * behind any head but the end of that combat.
@@ -325,6 +330,11 @@ const ATTACKER_BLOCKED_ONLY_BY =
  *  out: "it was sacrificed" and "it wasn't destroyed" are other questions. */
 const DEPARTED_NOT_SACRIFICED = /^it wasn't sacrificed$/;
 
+/** `"it isn't a token"` / `"it's not a token"` (CR 111.1) — the two
+ *  printed spellings, "it" only: "this creature isn't a token" and "it was
+ *  a token" are other questions. */
+const DEPARTED_NOT_TOKEN = /^it(?: isn't|'s not) a token$/;
+
 /** `"this creature attacked or blocked this combat"` (CR 603.4) — both
  *  halves, the source named by itself: "attacked this combat" alone and
  *  "this turn" are other questions. */
@@ -412,6 +422,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return cardsDrawnThisTurnRule.run(clause, ctx);
         if (DEPARTED_NOT_SACRIFICED.test(clause))
             return ok({ kind: "departed-not-sacrificed" as const });
+        if (DEPARTED_NOT_TOKEN.test(clause))
+            return ok({ kind: "departed-not-token" as const });
         const attackedOrBlocked = clause.match(SELF_ATTACKED_OR_BLOCKED);
         if (attackedOrBlocked !== null)
             return isSelfPhrase(attackedOrBlocked[1]!)

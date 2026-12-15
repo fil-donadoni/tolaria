@@ -16,11 +16,12 @@ import { defineCard, type EffectOp } from "../../types";
 // `createTokenCopy` of `{ ref: "$source" }` (CR 707.2), which recovers the
 // dead creature from the last-known copiable values (CR 608.2h / 111.12).
 //
-// The "if it isn't a token" clause is read at CHECK time off the dying
-// permanent (the head's narrowing predicate) — the token copy carries the same dies
-// trigger (CR 707.2), but its own death fails the clause, so the chain ends
-// after one copy (precedent: Vaultborn Tyrant, `big/green.cards.ts`).
-// hand-tail: it isn't a token (#7250)
+// The "if it isn't a token" clause is the `departed-not-token` condition
+// (CR 603.4), read off the death event's token snapshot — the token copy
+// carries the same dies trigger (CR 707.2), but its own death fails the
+// clause, so the chain ends after one copy (precedent: Vaultborn Tyrant,
+// `big/green.cards.ts`).
+// hand-tail: create a token that's a copy of it (#7250)
 export const sphinxOfFalseConclusions = defineCard(() => ({
     id: "08ffbd51-2bd3-4262-8809-09576ce2b6f5",
     name: "Sphinx of False Conclusions",
@@ -62,8 +63,8 @@ export const sphinxOfFalseConclusions = defineCard(() => ({
             oracleText:
                 "When this creature dies, if it isn't a token, create a token that's a copy of it.",
             head: { kind: "died", scope: "self" },
-            // compiler-gap: if it isn't a token (#12776)
-            narrow: (_event, self) => !self.isToken,
+            // CR 603.4 — the intervening "if", read off the death event.
+            condition: { kind: "departed-not-token" },
             effects: [
                 {
                     op: "createTokenCopy",
