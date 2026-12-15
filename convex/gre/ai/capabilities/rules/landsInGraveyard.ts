@@ -11,14 +11,14 @@
 // upkeep, a choice as it enters, a choice or a payment in its script.
 //
 // REQUIRES — a card that counts the land cards in a graveyard (an amount of
-// its script, or the amount or condition of a static effect, as data), returns
-// them by a
-// choice, a target or a sweep whose filter names lands (Life from the Loam,
-// Splendid Reclamation), pays with them, enters as a copy of one, plays lands
-// from its controller's graveyard (a permission, CR 305.1 + ADR 0093, or an
-// Op granting one), or triggers on a land going there (a `left-to-graveyard`
-// or `graveyard-entry` head over lands). A static effect whose amount or
-// condition is a closure is unread: nothing says what it counts.
+// its script, or the amount or condition of a static effect, as data),
+// returns them by a choice, a target or a sweep whose filter names lands
+// (Life from the Loam, Splendid Reclamation), pays with them, enters as a
+// copy of one, plays lands from its controller's graveyard (a permission,
+// CR 305.1 + ADR 0093, or an Op granting one), or triggers on a land going
+// there (a `left-to-graveyard` or `graveyard-entry` head over lands). A
+// static effect whose amount or condition is a closure is unread: nothing
+// says what it counts.
 
 import type { CompiledStaticEffect } from "../../../../cards/compiledStatics";
 import type { ExpandedCardDefinition } from "../../../../cards/types";
