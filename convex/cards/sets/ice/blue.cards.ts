@@ -8,12 +8,9 @@ import type {
     CardDefinition,
     Color,
     DelayedTriggerDef,
-    EffectOp,
-    ManaCost,
     PermanentView,
     SpellContext,
     StaticEffectStateView,
-    TriggeredAbility,
 } from "../../types";
 import {
     defineCard,
@@ -22,12 +19,8 @@ import {
     PERMANENT_TYPES,
 } from "../../types";
 import { cumulativeUpkeepTrigger } from "../../abilities/cumulativeUpkeep";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { colorSetChoiceModes } from "../../abilities/chooseColor";
 import { countSnowLands } from "../../snowReads";
 
@@ -41,47 +34,6 @@ const COLOR_WORD_OPTIONS: { id: string; label: string; color: Color }[] = [
     { id: "red", label: "Red", color: "R" },
     { id: "green", label: "Green", color: "G" },
 ];
-
-// "At the beginning of your upkeep, sacrifice this permanent unless you pay
-// <cost>" (CR 603.6a phase trigger + CR 117.3a may-pay with a hard action on
-// decline). Local twin of the LEA helper of the same name — kept per-set so
-// the set file stays self-contained.
-//
-// Migrated resolve()→effects[] (ADR 0045): a `mayPay` binds the accept/decline
-// outcome, `if` on the unpaid branch runs `onDeclineEffects` — both call
-// sites in this file (Binding Grasp, Icy Prison) pass the same "sacrifice
-// this permanent" Op list, so the helper takes a declarative Op list instead
-// of an imperative callback. `player: "controller"` is correct here because
-// `phaseTrigger`'s `effects[]` site with `scope: "your"` binds the same
-// player the factory's own `scopedPlayerId` would resolve to.
-function makeUpkeepPayOrElse(args: {
-    id: string;
-    oracleText: string;
-    cost: ManaCost;
-    prompt: string;
-    onDeclineEffects: EffectOp[];
-}): TriggeredAbility {
-    return phaseTrigger({
-        id: args.id,
-        oracleText: args.oracleText,
-        phase: "UPKEEP",
-        scope: "your",
-        effects: [
-            {
-                op: "mayPay",
-                player: "controller",
-                cost: args.cost,
-                prompt: args.prompt,
-                bind: "$paid",
-            },
-            {
-                op: "if",
-                predicate: { not: { binding: "$paid" } },
-                then: args.onDeclineEffects,
-            },
-        ],
-    });
-}
 
 // "Draw a card at the beginning of the next turn's upkeep" cantrip rider
 // (CR 502.2 / 603.7d) — the signature kicker on ~22 Ice Age commons. The
@@ -522,13 +474,12 @@ export const errantMinion = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "errant-minion-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, that player may pay any amount of mana. This Aura deals 2 damage to that player. Prevent X of that damage, where X is the amount of mana that player paid this way.",
-            phase: "UPKEEP",
-            scope: "host-controller",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             // CR 303.4 / 603.6a — "that player" is the enchanted creature's
             // CURRENT controller, read at RESOLVE time: `$host` is the implicit
             // attachment-host snapshot every ability-site script gets (issue
@@ -591,7 +542,7 @@ export const errantMinion = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        }),
+        },
     ],
 }));
 // Essence Flare — Aura: static +2/+0 (layer 7c) plus an upkeep trigger on the
@@ -611,19 +562,21 @@ export const essenceFlare = defineCard(() => ({
     staticEffects: [
         { kind: "pt-buff", applies: AURA_AFFECTS_HOST, power: 2, toughness: 0 },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "essence-flare-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, put a -0/-1 counter on that creature.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            // NOT DSL-migratable (ADR 0045): the counter target is the ENCHANTED
-            // creature (`getAttachedTo`), and no `EffectObjectSelector` names an
-            // Aura's attached object (only announced slots, `$source`, `$each`).
-            // The phaseTrigger `effects[]` site is also restricted to
-            // `scope: "your"`; this is `host-controller`. Stays resolve() until
-            // an attached-object selector exists.
+            // CR 603.2 + CR 303.4b — the upkeep of the HOST's controller.
+            head: {
+                kind: "phase",
+                phase: "UPKEEP",
+                scope: "host-controller",
+            },
+            // protocol card: the counter goes on the ENCHANTED creature
+            // (CR 303.4b), and a `$host` script is one the catalogue smoke
+            // sweep cannot yet run, so the body stays the declared `resolve`
+            // escape (ADR 0182 §4).
             // AI shadow (issue #4141, never executed): a -0/-1 counter on the
             // host every upkeep. `$source` stands in for the host — the valuer
             // reads only the counter's P/T sign and size, never the object.
@@ -641,7 +594,7 @@ export const essenceFlare = defineCard(() => ({
                 if (!hostId) return;
                 ctx.addCounter({ type: "permanent", id: hostId }, "-0/-1", 1);
             },
-        }),
+        },
     ],
 }));
 // Force Void — {2}{U} Instant. "Counter target spell unless its controller
@@ -782,11 +735,11 @@ export const icyPrison = defineCard(() => ({
     manaCost: { U: 2 },
     types: ["Enchantment"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "icy-prison-exile",
             oracleText: "When this enchantment enters, exile target creature.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 701.13 / ADR 0028 — exile the announced creature keyed to
             // `$source`; the paired leftTrigger returns it via
             // `returnExiledForSource`. `includeAttachments: true` (the primitive
@@ -801,23 +754,36 @@ export const icyPrison = defineCard(() => ({
                     includeAttachments: true,
                 },
             ],
-        }),
-        makeUpkeepPayOrElse({
+        },
+        {
             id: "icy-prison-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this enchantment unless any player pays {3}.",
-            cost: { X: 3 },
-            prompt: "Pay {3} to keep Icy Prison?",
-            onDeclineEffects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
-        leftTrigger({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { X: 3 },
+                    prompt: "Pay {3} to keep Icy Prison?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
+        {
             id: "icy-prison-return",
             oracleText:
                 "When this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
-            scope: "self",
+            // CR 603.6c + CR 603.10a — its own departure, to any zone.
+            head: { kind: "left", scope: "self" },
             // CR 603.7a / ADR 0028 — return the bundle keyed to `$source`.
             effects: [{ op: "returnExiledForSource" }],
-        }),
+        },
     ],
 }));
 // Illusionary Presence — cumulative upkeep {U} (CR 702.24, ADR 0042) plus an
@@ -841,13 +807,12 @@ export const illusionaryPresence = defineCard(() => ({
     power: 2,
     toughness: 2,
     cumulativeUpkeep: { U: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "illusionary-presence-landwalk",
             oracleText:
                 "At the beginning of your upkeep, choose a land type. This creature gains landwalk of the chosen type until end of turn.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // Migrated resolve()→effects[] (ADR 0045, issue #849): the "choose a
             // land type" pick is the `optionChoice` Op — five modes over the
             // basic types (CR 702.14), each granting the matching landwalk
@@ -921,7 +886,7 @@ export const illusionaryPresence = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Illusionary Terrain — {U}{U} Enchantment. Cumulative upkeep {2} (ADR 0042
@@ -989,33 +954,31 @@ export const illusionsOfGrandeur = defineCard(() => ({
     manaCost: { X: 3, U: 1 },
     types: ["Enchantment"],
     cumulativeUpkeep: { X: 2 },
-    triggeredAbilities: [
-        // Migrated resolve()→effects[] (ADR 0045): plain self-scoped ETB gain,
-        // no LKI needed (the enchantment is still on the battlefield when
-        // this fires — `ctx.controller` is always the source's controller
-        // for an ETB ability regardless of scope).
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "illusions-of-grandeur-etb",
             oracleText: "When this enchantment enters, you gain 20 life.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "gainLife", player: "controller", amount: 20 }],
-        }),
-        // NOT DSL-migratable (ADR 0045): this is precisely the Donate combo
-        // half — control of the enchantment can (and typically does) change
-        // BEFORE it leaves the battlefield, so the life loss must hit
-        // `leaving.controllerId` (CR 603.10 last-known-info AT THE MOMENT OF
-        // LEAVING), not necessarily whoever `ctx.controller` reads inside
-        // the script. `leftTrigger`'s `effects[]` site explicitly does not
-        // surface that LKI. Blocked on: the leaving permanent's
-        // last-known controller is unreachable from `effects[]`.
-        leftTrigger({
+        },
+        {
             id: "illusions-of-grandeur-ltb",
             oracleText:
                 "When this enchantment leaves the battlefield, you lose 20 life.",
-            scope: "self",
-            resolve: (ctx: SpellContext, _event, leaving) =>
-                ctx.loseLife(leaving.controllerId, 20),
-        }),
+            // CR 603.6c + CR 603.10a — its own departure, to any zone.
+            head: { kind: "left", scope: "self" },
+            // NOT DSL-migratable (ADR 0045): this is precisely the Donate combo
+            // half — control of the enchantment can (and typically does)
+            // change BEFORE it leaves the battlefield, so the life loss must
+            // hit the controller it LEFT under (CR 603.10a), the departure
+            // event's `controllerId`. No `$event` player row names it on
+            // PERMANENT_LEFT, so the body stays the declared `resolve` escape
+            // (ADR 0182 §4).
+            resolve: (ctx: SpellContext, event) => {
+                if (event.type !== "PERMANENT_LEFT") return;
+                ctx.loseLife(event.controllerId, 20);
+            },
+        },
     ],
 }));
 // Infuse — {2}{U} Instant. "Untap target artifact, creature, or land"
@@ -1444,21 +1407,16 @@ export const mysticRemora = defineCard(() => ({
     manaCost: { U: 1 },
     types: ["Enchantment"],
     cumulativeUpkeep: { X: 1 },
-    triggeredAbilities: [
-        // Migrated resolve()→effects[] (ADR 0045, #1264): mayPay {4} (the
-        // casting opponent, resolved via "opponent" — this engine is
-        // 2-player/solo only, so "opponent" of the source's controller is
-        // always exactly the spell's caster given `scope: "opponents"`
-        // already gates on that) then, unless paid, the controller may draw
-        // (CR 121.1) through the DSL `draw` Op — the unified suspend-capable
-        // draw seam (ADR 0061), so an interactive draw replacement (Zur's
-        // Weirding) now offers its pay-choice on this effect draw too.
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "mystic-remora-draw-tax",
             oracleText:
                 "Whenever an opponent casts a noncreature spell, you may draw a card unless that player pays {4}.",
-            scope: "opponents",
-            filter: { excludeTypes: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "opponent",
+                filter: { excludeTypes: "Creature" },
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -1492,7 +1450,7 @@ export const mysticRemora = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Phantasmal Mount — BIDIRECTIONAL instance leave-watch (CR 603.7a / 603.10,
@@ -1774,13 +1732,12 @@ export const shyft = defineCard(() => ({
     // five colors, then set it" template the `setColor` Op's own registry
     // note names Shyft under) — sets the layer-5 override (CR 305.7) with no
     // `duration`, so it rides the instance indefinitely (CR 611.2a).
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "shyft-upkeep-color",
             oracleText:
                 "At the beginning of your upkeep, you may have this creature become the color or colors of your choice. (This effect lasts indefinitely.)",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -1807,7 +1764,7 @@ export const shyft = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Sibilant Spirit — 5/6 flier whose attack hands the defending player an
@@ -1825,15 +1782,12 @@ export const sibilantSpirit = defineCard(() => ({
     power: 5,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sibilant-spirit-attack",
             oracleText:
                 "Whenever this creature attacks, defending player may draw a card.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks", scope: "self" },
             // Migrated resolve()→effects[] (ADR 0045, #1264): a cost-free
             // "you may" decision (defending player == "opponent" of the
             // attacker's controller — this engine is 2-player/solo only)
@@ -1940,29 +1894,34 @@ export const snowfall = defineCard(() => ({
     manaCost: { X: 2, U: 1 },
     types: ["Enchantment"],
     cumulativeUpkeep: { U: 1 },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "snowfall-island-mana",
             oracleText:
                 "Whenever an Island is tapped for mana, its controller may add an additional {U}. Spend this mana only to pay cumulative upkeep costs.",
-            scope: "any",
-            filter: { subtypes: "Island" },
-            forMana: true,
+            // CR 106.12a — every Island tapped for mana, whoever controls it.
+            head: {
+                kind: "tapped-for-mana",
+                scope: "any",
+                filter: { subtypes: "Island" },
+            },
             manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
             // NO manaBonusForPotential (CR 106.6, ADR 0022): the bonus {U} is
             // RESTRICTED to cumulative-upkeep costs, so it must stay invisible to
             // the spell-castability gate and the auto-tap solver — modelling it
             // would falsely inflate what the player can pay for a spell.
             //
-            // NOT DSL-migratable (ADR 0045): the mana lands in the TAPPED
-            // Island's controller's pool, not the source's controller —
-            // `tappedTrigger`'s `effects[]` site binds only the source's
-            // controller/`$source`; the tapped permanent's last-known-info
-            // (including `controllerId`) is a separate payload NOT reachable
-            // from a script (see the factory's own doc comment). Blocked on:
-            // the tapped permanent's controller is unreachable from
-            // `effects[]`.
-            resolve: (ctx, _event, tapped) => {
+            // NOT DSL-migratable (ADR 0045): the bonus is RESTRICTED mana
+            // (CR 106.6) for the TAPPED Island's controller, and the snow
+            // upgrade reads that Island's live supertypes; no Op adds
+            // restricted mana to a player the event names. The body stays the
+            // declared `resolve` escape (ADR 0182 §4).
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_TAPPED") return;
+                const tapped = {
+                    id: event.permanentId,
+                    controllerId: event.controllerId,
+                };
                 // CR 106.6 — the Island controller gets the bonus {U} in their
                 // CU-restricted pool (ADR 0022). CR 205.4a — if the tapped
                 // Island is SNOW, the bonus is {U}{U} instead (now that snow
@@ -1982,7 +1941,7 @@ export const snowfall = defineCard(() => ({
                     "cumulative-upkeep"
                 );
             },
-        }),
+        },
     ],
 }));
 // Soldevi Machinist — "{T}: Add {C}{C}. Spend this mana only to activate
@@ -2041,13 +2000,16 @@ export const soulBarrier = defineCard(() => ({
         "Whenever an opponent casts a creature spell, this enchantment deals 2 damage to that player unless they pay {2}.",
     manaCost: { X: 2, U: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "soul-barrier-tax",
             oracleText:
                 "Whenever an opponent casts a creature spell, this enchantment deals 2 damage to that player unless they pay {2}.",
-            scope: "opponents",
-            filter: { types: "Creature" },
+            head: {
+                kind: "spell-cast",
+                scope: "opponent",
+                filter: { types: "Creature" },
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -2068,7 +2030,7 @@ export const soulBarrier = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Updraft — {1}{U} Instant. "Target creature gains flying until end of turn"
@@ -2278,11 +2240,11 @@ export const wrathOfMaritLage = defineCard(() => ({
             maxUntap: 0,
         }),
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "wrath-marit-lage-tap-red",
             oracleText: "When this enchantment enters, tap all red creatures.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // Migrated resolve()→effects[] (ADR 0045): `EffectCardFilter`
             // gained a `color` member (issue #1287's `excludeColor` sibling),
             // and `toPermanentFilter` maps it straight onto
@@ -2307,7 +2269,7 @@ export const wrathOfMaritLage = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 // Zur's Weirding — {3}{U} Enchantment (issue #735). Two clauses over the shipped

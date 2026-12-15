@@ -7,8 +7,7 @@
 import type { ManaCost } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
+import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Vanilla legendary creatures (CR 205.4a — Legendary supertype; CR 704.5j legend
@@ -301,14 +300,28 @@ export const chromium = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["flying", "rampage 2"],
-    triggeredAbilities: [
-        rampageTrigger(2),
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             id: "chromium-upkeep",
-            cardName: "Chromium",
-            cost: { W: 1, U: 1, B: 1 },
-            costText: "{W}{U}{B}",
-        }),
+            oracleText:
+                "At the beginning of your upkeep, sacrifice Chromium unless you pay {W}{U}{B}.",
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { W: 1, U: 1, B: 1 },
+                    prompt: "Pay {W}{U}{B} or sacrifice Chromium?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
+        rampageTriggerDescriptor(2),
     ],
 }));
 
@@ -326,7 +339,7 @@ export const hundingGjornersen = defineCard(() => ({
     power: 5,
     toughness: 4,
     staticAbilities: ["rampage 1"],
-    triggeredAbilities: [rampageTrigger(1)],
+    triggerDescriptors: [rampageTriggerDescriptor(1)],
 }));
 
 // Marhault Elsdragon — {3}{R}{R}{G} 4/6, Rampage 1. Legendary.
@@ -343,7 +356,7 @@ export const marhaultElsdragon = defineCard(() => ({
     power: 4,
     toughness: 6,
     staticAbilities: ["rampage 1"],
-    triggeredAbilities: [rampageTrigger(1)],
+    triggerDescriptors: [rampageTriggerDescriptor(1)],
 }));
 
 // Bartel Runeaxe — Legendary 6/5 Giant Warrior, "Vigilance\nBartel Runeaxe can't
@@ -502,13 +515,27 @@ export const arcadesSabboth = defineCard(() => ({
             toughness: 2,
         },
     ],
-    triggeredAbilities: [
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             id: "arcades-sabboth-upkeep",
-            cardName: "Arcades Sabboth",
-            cost: { G: 1, W: 1, U: 1 },
-            costText: "{G}{W}{U}",
-        }),
+            oracleText:
+                "At the beginning of your upkeep, sacrifice Arcades Sabboth unless you pay {G}{W}{U}.",
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { G: 1, W: 1, U: 1 },
+                    prompt: "Pay {G}{W}{U} or sacrifice Arcades Sabboth?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
     activatedAbilities: [
         {
@@ -555,26 +582,45 @@ export const nicolBolas = defineCard(() => ({
     power: 7,
     toughness: 7,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             id: "nicol-bolas-upkeep",
-            cardName: "Nicol Bolas",
-            cost: { U: 1, B: 1, R: 1 },
-            costText: "{U}{B}{R}",
-        }),
-        damageDealtTrigger({
+            oracleText:
+                "At the beginning of your upkeep, sacrifice Nicol Bolas unless you pay {U}{B}{R}.",
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { U: 1, B: 1, R: 1 },
+                    prompt: "Pay {U}{B}{R} or sacrifice Nicol Bolas?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
+        {
             id: "nicol-bolas-damage-discard",
             oracleText:
                 "Whenever Nicol Bolas deals damage to an opponent, that player discards their hand.",
-            source: "self",
-            target: { kind: "player", player: { relation: "opponent" } },
+            // CR 120.3 — any damage this creature deals to an opponent,
+            // combat or not.
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "opponent",
+            },
             effects: [
                 {
                     op: "discard",
                     player: { ref: "$event.damagedPlayer" },
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -630,15 +676,14 @@ export const rasputinDreamweaver = defineCard(() => ({
             ],
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "rasputin-upkeep-regrow",
             oracleText:
                 "At the beginning of your upkeep, if Rasputin Dreamweaver started the turn untapped, put a dream counter on it.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 603.4 — only if it started the turn untapped.
-            interveningIf: (_event, self) => self.startedTurnUntapped === true,
+            condition: { kind: "self-started-turn-untapped" },
             // The counter goes on even at seven: the cap is the CR 704.5r
             // state-based action (`counterLimits` above), not this trigger.
             effects: [
@@ -650,7 +695,7 @@ export const rasputinDreamweaver = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -684,41 +729,38 @@ export const halfdane = defineCard(() => ({
     subtypes: ["Shapeshifter"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
-            ...phaseTrigger({
-                id: "halfdane-copy-pt",
-                oracleText:
-                    "At the beginning of your upkeep, change Halfdane's base power and toughness to the power and toughness of target creature other than Halfdane until your next upkeep.",
-                phase: "UPKEEP",
-                scope: "your",
-                // NOT DSL-migratable (ADR 0045): the `setBasePT` Op (CR 613.4b,
-                // issue #1318) now ships, BUT it takes LITERAL power/toughness
-                // only. Halfdane sets its base P/T to a SNAPSHOT of the target's
-                // effective P/T (`ctx.getPower(target)` / `getToughness`, CR
-                // 611.2) — a value-from-target read the `EffectValue` grammar
-                // (literal / bound-snapshot ref / count) can't express for an
-                // ANNOUNCED target (no bound snapshot exists for it). Blocked
-                // on: a target-P/T value construct, NOT the setBasePT Op. Same
-                // gap flagged for Wood Elemental / Sentinel.
-                resolve: (ctx) => {
-                    const self = ctx.sourceInstanceId;
-                    // CR 603.3d — the target was chosen when the trigger was put
-                    // on the stack (`targetRequirement` below); read it back
-                    // instead of raising a resolution-time choice.
-                    const target = ctx.targets[0];
-                    if (!target) return; // CR 608.2b — target left / no legal target
-                    // CR 611.2 — snapshot the target's effective P/T now and lock it.
-                    const power = ctx.getPower(target);
-                    const toughness = ctx.getToughness(target);
-                    ctx.setBasePT(
-                        { type: "permanent", id: self },
-                        power,
-                        toughness,
-                        { phase: "upkeep", player: "controller" }
-                    );
-                },
-            }),
+            id: "halfdane-copy-pt",
+            oracleText:
+                "At the beginning of your upkeep, change Halfdane's base power and toughness to the power and toughness of target creature other than Halfdane until your next upkeep.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // NOT DSL-migratable (ADR 0045): the `setBasePT` Op (CR 613.4b,
+            // issue #1318) now ships, BUT it takes LITERAL power/toughness
+            // only. Halfdane sets its base P/T to a SNAPSHOT of the target's
+            // effective P/T (`ctx.getPower(target)` / `getToughness`, CR
+            // 611.2) — a value-from-target read the `EffectValue` grammar
+            // (literal / bound-snapshot ref / count) can't express for an
+            // ANNOUNCED target (no bound snapshot exists for it). Blocked
+            // on: a target-P/T value construct, NOT the setBasePT Op. Same
+            // gap flagged for Wood Elemental / Sentinel.
+            resolve: (ctx) => {
+                const self = ctx.sourceInstanceId;
+                // CR 603.3d — the target was chosen when the trigger was put
+                // on the stack (`targetRequirement` below); read it back
+                // instead of raising a resolution-time choice.
+                const target = ctx.targets[0];
+                if (!target) return; // CR 608.2b — target left / no legal target
+                // CR 611.2 — snapshot the target's effective P/T now and lock it.
+                const power = ctx.getPower(target);
+                const toughness = ctx.getToughness(target);
+                ctx.setBasePT(
+                    { type: "permanent", id: self },
+                    power,
+                    toughness,
+                    { phase: "upkeep", player: "controller" }
+                );
+            },
             // CR 603.3d — "target creature other than Halfdane" chosen at stack
             // placement (issue #1193, `raiseTriggerTargetSelection`), subject to
             // hexproof / protection / ward. `excludeSource` self-excludes
