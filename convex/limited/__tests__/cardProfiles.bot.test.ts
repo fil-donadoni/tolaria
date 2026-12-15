@@ -12,6 +12,7 @@ import {
     getCardArchetypeFile,
     getSeedCardArchetypes,
     isCardProfileReviewed,
+    listCardsByIds,
     resolveEventCardProfile,
     validateCardArchetypeFile,
     validateCardCapabilityFile,
@@ -19,6 +20,7 @@ import {
     type CardCapabilities,
     type ProfileLayers,
 } from "../cardProfilesCore";
+import { getCardByName } from "../../cards";
 
 function caps(overrides: Partial<CardCapabilities> = {}): CardCapabilities {
     return { provides: [], requires: [], reviewed: false, ...overrides };
@@ -245,5 +247,18 @@ describe("seed validators (issue #8890): each layer's file checked against its o
         expect(
             validateCardArchetypeFile({ scope: "lea", archetypes: {} })
         ).toEqual({ valid: true, errors: [] });
+    });
+});
+
+describe("listCardsByIds: the Capability Sample queue's card list (ADR 0192)", () => {
+    it("keeps the asked order, each card once, and drops an id the catalogue lacks", () => {
+        const forest = getCardByName("Forest").id;
+        const recall = getCardByName("Ancestral Recall").id;
+        expect(
+            listCardsByIds([recall, "no-such-card", forest, recall])
+        ).toEqual([
+            { cardId: recall, name: "Ancestral Recall" },
+            { cardId: forest, name: "Forest" },
+        ]);
     });
 });

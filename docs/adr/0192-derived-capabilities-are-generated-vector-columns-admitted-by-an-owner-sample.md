@@ -94,6 +94,12 @@ cards require, derived from card structure, and priced inside the
    Capabilities layer and a regression fixture the derivator must keep
    reproducing.
 
+   Built: `bun run capability:sample` draws a sample and reads a judged one;
+   the Card Profiles tool's **Capability Sample** filter is the queue; and
+   `reviewedRows.bot.test.ts` keeps every reviewed row, with the
+   disagreements a passing sample leaves listed in
+   `reviewedDisagreements.ts`. No sample has been judged yet.
+
 7. **A trigger closure is reported as unread, never guessed.** The derivator
    reads a **Trigger Head** where one exists and names the shape it could not
    read otherwise. This work starts after PRD issue #9771 ([ADR 0182][adr-0182])

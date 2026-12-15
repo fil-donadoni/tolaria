@@ -18,6 +18,7 @@
         "catalogue:check": "bun scripts/catalogue-artifact.ts --check",
         "catalogue:ensure": "node scripts/ensure-full-catalogue.mjs",
         "capabilities:derive": "bun scripts/capabilities-derive.ts",
+        "capability:sample": "bun scripts/capability-sample.ts",
         "catalogue:pack": "bun scripts/catalogue-artifact.ts",
         "catalogue:shard-dictionary": "bun scripts/catalogue-shard-dictionary.ts",
         "perf:catalogue-cloud": "bun scripts/perf-catalogue-cloud.ts",
