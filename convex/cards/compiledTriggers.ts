@@ -1087,7 +1087,19 @@ export type TriggerHead =
     /** CR 509.1h / 508.3f — "whenever [this / enchanted / a creature you
      *  control] attacks and isn't blocked". `scope` absent is the source
      *  itself; it names the attacker relative to the source (CR 109.2). */
-    | { readonly kind: "attacks-unblocked"; readonly scope?: PermanentScope }
+    | {
+          readonly kind: "attacks-unblocked";
+          readonly scope?: PermanentScope;
+          /** CR 508.3a — "attack YOU and aren't blocked": the attacker
+           *  attacks a player, not a planeswalker or a battle (the `attacks`
+           *  head's own field). Under `opponents` that player is the
+           *  ability's controller (CR 506.2, two-player). */
+          readonly attacking?: "player";
+          /** CR 603.2c — "whenever ONE OR MORE creatures … aren't blocked":
+           *  one firing for the block declaration
+           *  (`attackerUnblockedTrigger`'s `oncePerEventBatch`). */
+          readonly oncePerEventBatch?: true;
+      }
     /**
      * CR 509.3c / 509.3d — "whenever <subject> becomes blocked [by a
      * creature]" (`blockTrigger`, the attacker's side).
@@ -2052,6 +2064,14 @@ function enteredZone(descriptor: TriggerDescriptor): "graveyard" {
 /** CR 113.6b — the zone an `attacks-unblocked` head functions from: a
  *  graveyard only (`attackerUnblockedTrigger`). */
 function unblockedZone(descriptor: TriggerDescriptor): "graveyard" {
+    // CR 603.2c — the graveyard scan fires per event and folds no batch.
+    if (
+        descriptor.head.kind === "attacks-unblocked" &&
+        descriptor.head.oncePerEventBatch === true
+    )
+        throw new Error(
+            `trigger ${descriptor.id}: an attacks-unblocked head functioning from a graveyard folds no batch (CR 603.2c)`
+        );
     if (descriptor.zone !== "graveyard")
         throw new Error(
             `trigger ${descriptor.id}: an attacks-unblocked head functions from a graveyard, never from ${descriptor.zone}`
@@ -2751,6 +2771,12 @@ function resolveTriggerHead(
                     ? { zone: unblockedZone(descriptor) }
                     : {}),
                 ...(head.scope !== undefined ? { scope: head.scope } : {}),
+                ...(head.attacking !== undefined
+                    ? { attacking: head.attacking }
+                    : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
             });
         case "becomes-blocked":
             return blockTrigger({

@@ -46,6 +46,7 @@ import type {
 } from "../../types";
 import { matchesPermanentFilter, type PermanentFilter } from "../../filters";
 import {
+    attacksAPlayer,
     findPermanentInView,
     matchesPermanentScope,
     type PermanentScope,
@@ -178,17 +179,6 @@ function attackerPassesFilter(
         selfInstanceId: self.id,
         selfControllerId: self.controllerId,
     });
-}
-
-/** CR 508.3a — the declared attacker attacks a player: the combat's
- *  `attackTargets` names no planeswalker or battle for it (no entry is the
- *  defending player). No state view at all → not known to attack anything. */
-function attacksAPlayer(
-    attackerId: string,
-    state: TriggerStateView | undefined
-): boolean {
-    if (state === undefined) return false;
-    return state.combat?.attackTargets?.[attackerId] === undefined;
 }
 
 /** Builds a `TriggeredAbility` listening for `ATTACKERS_DECLARED`

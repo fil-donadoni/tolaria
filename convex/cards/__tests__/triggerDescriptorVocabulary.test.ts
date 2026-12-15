@@ -1503,6 +1503,23 @@ describe("Trigger Descriptor vocabulary for batch 14 (issue #12709)", () => {
         expect(firings(def, inGraveyard, [unblocked("p2")])).toBe(0);
     });
 
+    it("attacks-unblocked from a graveyard folds no batch: 'one or more' there is refused, never fired per attacker (CR 603.2c)", () => {
+        expect(() =>
+            watcher(
+                {
+                    head: {
+                        kind: "attacks-unblocked",
+                        scope: "yours",
+                        oncePerEventBatch: true,
+                    },
+                    zone: "graveyard",
+                    effects: DRAW,
+                },
+                ["Sorcery"]
+            )
+        ).toThrow(/folds no batch/);
+    });
+
     it("a zone on a head whose factory functions from the battlefield only is refused, never dropped (CR 113.6b)", () => {
         expect(() =>
             watcher({

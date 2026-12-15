@@ -193,6 +193,8 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         {
             ...COMMON_EFFECTS_ONLY,
             scope: { head: "scope" },
+            attacking: { head: "attacking" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
             zone: { descriptor: "zone" },
         }
     ),
