@@ -2769,13 +2769,13 @@ export type ScenarioGrantedAbility = {
     grantedAtTurn?: number;
 };
 
-/** CR 114.2 — see `scenarioEmblemValidator`. */
 /** CR 732.1a — see `scenarioPassUntilActionValidator`. */
 export type ScenarioPassUntilAction = {
     player: "me" | "opp";
     ignoredStack: number[];
 };
 
+/** CR 114.2 — see `scenarioEmblemValidator`. */
 export type ScenarioEmblem = {
     owner: "me" | "opp";
     emblem: string;
