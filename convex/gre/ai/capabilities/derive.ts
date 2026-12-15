@@ -5,10 +5,12 @@
 //
 // ONE RULE PER ROW AND SIDE. A rule (`CapabilityRule`) reads one side of one
 // Capability Registry row (`convex/cards/capabilityRegistry.ts`, the name
-// authority) and answers two things: whether the card is tagged, and which of
-// its shapes the rule could NOT read. An unread shape is named with the site
-// it sits on and the reason, never guessed into a tag: a trigger whose filter
-// is a closure (no Trigger Head) is reported, not counted.
+// authority) and answers two things: whether the card is tagged — on the
+// requires side with what it asks, the zone it functions from and the zone it
+// reads its provider in — and which of its shapes the rule could NOT read. An
+// unread shape is named with the site it sits on and the reason, never guessed
+// into a tag: a trigger whose filter is a closure (no Trigger Head) is
+// reported, not counted.
 //
 // Rules live one row to a file beside this one (`landEnters.ts`) and are
 // listed in `CAPABILITY_RULES`; a row with no rule derives nothing and cannot
@@ -21,13 +23,18 @@
 
 import type { CardDefinition } from "../../../cards/types";
 import { LAND_ENTERS_RULES } from "./landEnters";
-import type { CapabilityRelation, CapabilityRule, UnreadShape } from "./types";
+import type {
+    CapabilityAsk,
+    CapabilityRelation,
+    CapabilityRule,
+    UnreadShape,
+} from "./types";
 
 export {
     CAPABILITY_RELATIONS,
+    type CapabilityAsk,
     type CapabilityRelation,
     type CapabilityRule,
-    type RuleReading,
     type UnreadShape,
 } from "./types";
 
@@ -42,6 +49,8 @@ export interface UnreadCapabilityShape extends UnreadShape {
 export interface DerivedCapabilities {
     readonly provides: readonly string[];
     readonly requires: readonly string[];
+    /** What the card asks of each Capability in `requires`, same order. */
+    readonly asks: readonly CapabilityAsk[];
     readonly unread: readonly UnreadCapabilityShape[];
 }
 
@@ -59,7 +68,36 @@ export function capabilityRuleKey(
     return `${capability}.${relation}`;
 }
 
-const cache = new WeakMap<CardDefinition, DerivedCapabilities>();
+let rulesOverride: readonly CapabilityRule[] | undefined;
+
+/** The rules the derivator runs: `CAPABILITY_RULES`, unless a test has
+ *  swapped others in (`withCapabilityRules`). */
+export function capabilityRules(): readonly CapabilityRule[] {
+    return rulesOverride ?? CAPABILITY_RULES;
+}
+
+let cache = new WeakMap<CardDefinition, DerivedCapabilities>();
+
+/**
+ * Runs `fn` with `rules` in place of the committed ones, then puts them back.
+ * The seam a test reads a rule of its own through. Not for product code, and
+ * always OUTSIDE `withAdmittedCapabilities`, which checks its rows against
+ * the rules in force when it is entered.
+ */
+export function withCapabilityRules<T>(
+    rules: readonly CapabilityRule[],
+    fn: () => T
+): T {
+    const before = rulesOverride;
+    rulesOverride = rules;
+    cache = new WeakMap();
+    try {
+        return fn();
+    } finally {
+        rulesOverride = before;
+        cache = new WeakMap();
+    }
+}
 
 /** The Capabilities `def` provides and requires, and what could not be read. */
 export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
@@ -67,16 +105,28 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
     if (!derived) {
         const provides: string[] = [];
         const requires: string[] = [];
+        const asks: CapabilityAsk[] = [];
+        const rules = capabilityRules();
         const unread: UnreadCapabilityShape[] = [];
-        for (let r = 0; r < CAPABILITY_RULES.length; r++) {
-            const rule = CAPABILITY_RULES[r];
-            const reading = rule.read(def);
-            if (reading.fires) {
-                const into = rule.relation === "provides" ? provides : requires;
-                if (!into.includes(rule.capability)) into.push(rule.capability);
+        for (let r = 0; r < rules.length; r++) {
+            const rule = rules[r];
+            let shapes: readonly UnreadShape[];
+            if (rule.relation === "provides") {
+                const reading = rule.read(def);
+                shapes = reading.unread;
+                if (reading.fires && !provides.includes(rule.capability)) {
+                    provides.push(rule.capability);
+                }
+            } else {
+                const reading = rule.read(def);
+                shapes = reading.unread;
+                if (reading.fires && !requires.includes(rule.capability)) {
+                    requires.push(rule.capability);
+                    asks.push(reading.asks);
+                }
             }
-            for (let u = 0; u < reading.unread.length; u++) {
-                const shape = reading.unread[u];
+            for (let u = 0; u < shapes.length; u++) {
+                const shape = shapes[u];
                 unread.push({
                     capability: rule.capability,
                     relation: rule.relation,
@@ -84,7 +134,7 @@ export function capabilitiesOf(def: CardDefinition): DerivedCapabilities {
                 });
             }
         }
-        derived = { provides, requires, unread };
+        derived = { provides, requires, asks, unread };
         cache.set(def, derived);
     }
     return derived;
