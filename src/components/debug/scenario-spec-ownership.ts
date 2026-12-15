@@ -192,6 +192,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // CR 508.1 / 509.1 — the standing rules about attacking and blocking,
     // naming attackers by zone reference and players by seat, the same way.
     combatRules: "preserved",
+    // CR 500.7 / 500.8 / 504.1 / 614.10 — the extra turns and phases and the
+    // skipped step or turns standing on the game, players by seat; captured
+    // or hand-written, and carried through untouched.
+    turnStructure: "preserved",
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind, `preserved` for the same reason `combat` is: a list of
     // records that CROSS-REFERENCES the card list by presented name, carrying

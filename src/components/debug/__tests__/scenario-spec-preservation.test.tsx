@@ -259,6 +259,10 @@ const STORED: Required<ScenarioSpec> = {
         allCreaturesCantBlockThisTurn: true,
         playerAttackRequirements: "opp",
     },
+    turnStructure: {
+        extraTurns: ["me"],
+        skipNextTurn: { opp: 1 },
+    },
     // CR 611.2a / 613.4c (issue #3488) — a curated row captured after a pump
     // resolved: the spell has left, so nothing on the board could re-derive
     // this. `preserved`, and its affected names resolve against the assembled

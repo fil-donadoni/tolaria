@@ -124,6 +124,9 @@ export type CardDraft = {
      *  blocking left on the permanent (CR 508.1 / 509.1), written by
      *  `specFromState`. */
     combatRules?: ScenarioCard["combatRules"];
+    /** Carried opaquely like `castRoute`: the untap restrictions left on the
+     *  permanent (CR 502.3 / 611.2b), written by `specFromState`. */
+    turnStructure?: ScenarioCard["turnStructure"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -207,6 +210,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         prepared: card.prepared,
         overlays: card.overlays,
         combatRules: card.combatRules,
+        turnStructure: card.turnStructure,
     };
 }
 
@@ -298,6 +302,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.overlays) card.overlays = draft.overlays;
     // Re-emitted exactly as it was inflated — see `CardDraft.combatRules`.
     if (draft.combatRules) card.combatRules = draft.combatRules;
+    // Re-emitted exactly as it was inflated — see `CardDraft.turnStructure`.
+    if (draft.turnStructure) card.turnStructure = draft.turnStructure;
 
     return card;
 }
