@@ -629,7 +629,7 @@ export type TriggerCondition =
      */
     | { readonly kind: "lands-played-this-turn"; readonly atLeast: number }
     /**
-     * CR 603.4 + CR 400.7 — "if a card left your graveyard this turn": a card
+     * CR 603.4 + CR 109.5 — "if a card left your graveyard this turn": a card
      * left the ability controller's graveyard this turn, to any zone, read off
      * that player's `leftGraveyardThisTurn` tally as the trigger would trigger
      * and again as it resolves. An absent view fails closed.
