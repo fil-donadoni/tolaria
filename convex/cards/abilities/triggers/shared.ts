@@ -338,6 +338,19 @@ export function findPermanentInView(
     return null;
 }
 
+/** CR 508.3a — the attacker attacks a player: the combat's `attackTargets`
+ *  names no planeswalker or battle for it (no entry is the defending player).
+ *  An entry outlives its planeswalker, so an attacker whose planeswalker left
+ *  combat is attacking no player (CR 506.4c). No state view at all → not known
+ *  to attack anything. */
+export function attacksAPlayer(
+    attackerId: string,
+    state: TriggerStateView | undefined
+): boolean {
+    if (state === undefined) return false;
+    return state.combat?.attackTargets?.[attackerId] === undefined;
+}
+
 /** Looks up a player in the narrow trigger state view. */
 export function findPlayerInView(
     state: TriggerStateView | undefined,

@@ -419,7 +419,14 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
         case "damage-taken":
             return { kind: "damage-taken", scope: head.scope };
         case "attacks-unblocked":
-            return { kind: "attacks-unblocked" };
+            return {
+                kind: "attacks-unblocked",
+                ...(head.scope !== undefined ? { scope: head.scope } : {}),
+                ...(head.attacking !== undefined
+                    ? { attacking: head.attacking }
+                    : {}),
+                ...batched(head),
+            };
         case "turned-face-up":
             return { kind: "turned-face-up" };
         case "became-monstrous":
@@ -589,6 +596,13 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         head.kind === "combat-damage-to-player"
             ? { ref: "$event.damagedPlayer" }
             : null;
+    // CR 102.2 + CR 509.1h — "creatures AN OPPONENT controls attack you and
+    // aren't blocked" names that opponent, the one attacking player: in this
+    // two-player engine (ADR 0010) the controller's one opponent.
+    const attackingOpponent =
+        head.kind === "attacks-unblocked" && head.scope === "opponents"
+            ? ("opponent" as const)
+            : null;
     // CR 603.2 — "whenever a player / an opponent casts a spell"
     // names the caster, by the head's own words; behind "you" (and "you cast
     // this spell") the caster is the controller and "that player" is never
@@ -618,7 +632,7 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         // own attack too: the defending player is still its opponent.
         // CR 509.3c — so is "becomes blocked": the source is the attacker.
         ...((head.kind === "attacks" && head.scope === "self") ||
-        head.kind === "attacks-unblocked" ||
+        (head.kind === "attacks-unblocked" && head.scope === undefined) ||
         (head.kind === "becomes-blocked" && head.scope === "self")
             ? { defendingPlayer: "opponent" as const }
             : {}),
@@ -657,6 +671,9 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
             ? { player: damagedOpponent, opponent: damagedOpponent }
             : {}),
         ...(damagedPlayer !== null ? { player: damagedPlayer } : {}),
+        ...(attackingOpponent !== null
+            ? { player: attackingOpponent, opponent: attackingOpponent }
+            : {}),
         ...(caster !== null ? { player: caster } : {}),
         ...(searcher !== null ? { player: searcher } : {}),
         ...(kicker !== null ? { player: kicker } : {}),

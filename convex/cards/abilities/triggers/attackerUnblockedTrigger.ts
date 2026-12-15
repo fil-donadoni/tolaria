@@ -5,8 +5,10 @@
 // (`gre/phases.ts`). The event names exactly one creature, so the subject is
 // the shared `PermanentScope` tested against it (CR 109.2): the source itself
 // ("whenever this creature attacks and isn't blocked", the default), its Aura
-// host ("whenever ENCHANTED creature attacks and isn't blocked", CR 303.4b) or
-// a creature its controller controls.
+// host ("whenever ENCHANTED creature attacks and isn't blocked", CR 303.4b), a
+// creature its controller controls or one an opponent controls. All of one
+// declaration's events reach the trigger scan in one batch, so "one or more …
+// aren't blocked" is `oncePerEventBatch` (CR 603.2c).
 
 import type {
     EffectOp,
@@ -17,6 +19,7 @@ import type {
     TriggerStateView,
 } from "../../types";
 import {
+    attacksAPlayer,
     matchesPermanentScope,
     type PermanentScope,
     withTriggerGate,
@@ -28,6 +31,15 @@ export interface AttackerUnblockedTriggerArgs {
     /** Source-relative scope (CR 109.2) of the unblocked attacker. Absent is
      *  the source itself. */
     scope?: PermanentScope;
+    /** CR 508.3a — "attacks A PLAYER / YOU and isn't blocked": the attacker
+     *  attacks a player, not a planeswalker or a battle. With an `opponents`
+     *  scope that player is the ability's controller (CR 506.2, two-player).
+     *  No state view to read fails closed. */
+    attacking?: "player";
+    /** CR 603.2c — "whenever ONE OR MORE creatures … aren't blocked": the
+     *  block declaration fires the ability once, not once per unblocked
+     *  attacker (`TriggeredAbility.oncePerEventBatch`). */
+    oncePerEventBatch?: true;
     /** CR 603.4 check-time predicate. */
     condition?: (
         event: GameEvent,
@@ -64,6 +76,7 @@ export function attackerUnblockedTrigger(
         ...(args.targetRequirement
             ? { targetRequirement: args.targetRequirement }
             : {}),
+        ...(args.oncePerEventBatch === true ? { oncePerEventBatch: true } : {}),
         matches: (event: GameEvent, self, state) => {
             if (event.type !== "ATTACKER_UNBLOCKED") return false;
             if (
@@ -75,6 +88,11 @@ export function attackerUnblockedTrigger(
                     },
                     self
                 )
+            )
+                return false;
+            if (
+                args.attacking === "player" &&
+                !attacksAPlayer(event.attackerId, state)
             )
                 return false;
             return args.condition ? args.condition(event, self, state) : true;

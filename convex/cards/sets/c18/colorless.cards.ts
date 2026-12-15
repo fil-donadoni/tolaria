@@ -112,17 +112,14 @@ export const retrofitterFoundry = defineCard(() => ({
 //     needed, the engine adds the chosen colour's map directly.
 //   • "Whenever one or more creatures an opponent controls attack you and
 //     aren't blocked, that player draws three cards and gains control of
-//     this artifact. Untap it." — an `ATTACKER_UNBLOCKED`-keyed trigger
-//     (CR 509.1h) filtered to attackers NOT controlled by this artifact's
-//     controller (in a 2-player game "attacks you" is automatic — there is
-//     only one opponent to attack); `oncePerEventBatch` collapses several
-//     simultaneous unblocked attackers into ONE trigger (CR 603.3b "whenever
-//     one or more ... attack"). The effect never reads the firing event
-//     (only the ability's own controller/opponent and `$source`), so it's a
-//     pure `effects` script: `draw` (the "opponent" ref resolves to the
-//     attacking player, since `matches` already filtered to a controller
-//     different from this ability's controller and there are only two
-//     players), `gainControl` (indefinite reassignment, CR 613.1b — no
+//     this artifact. Untap it." — an `attacks-unblocked` head (CR 509.1h)
+//     over an opponent's creatures attacking the controller: an attacker
+//     aimed at a planeswalker does not "attack you" (CR 508.3a), and several
+//     simultaneous unblocked attackers are ONE trigger (CR 603.2c). The
+//     effect never reads the firing event (only the ability's own
+//     controller/opponent and `$source`), so it's a pure `effects` script:
+//     `draw` (the "opponent" ref is the attacking player, by the head's
+//     scope), `gainControl` (indefinite reassignment, CR 613.1b — no
 //     duration, matching "gains control of this artifact" with no revert
 //     condition printed), then `tapUntap` (untap) of `$source`.
 // hand-tail: Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it. (#8505)
@@ -145,15 +142,12 @@ export const covetedJewel = defineCard(() => ({
             id: "coveted-jewel-steal",
             oracleText:
                 "Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it.",
-            event: "ATTACKER_UNBLOCKED",
-            // ADR 0182 §4 — headless: the `attacks-unblocked` head names the
-            // source itself only, so no head is an honest superset of an
-            // opponent's unblocked attackers.
-            // compiler-gap: Whenever one or more creatures an opponent controls attack you and aren't blocked (#12777)
-            matches: (event, self) =>
-                event.type === "ATTACKER_UNBLOCKED" &&
-                event.attackerControllerId !== self.controllerId,
-            oncePerEventBatch: true,
+            head: {
+                kind: "attacks-unblocked",
+                scope: "opponents",
+                attacking: "player",
+                oncePerEventBatch: true,
+            },
             effects: [
                 { op: "draw", player: "opponent", count: 3 },
                 {
