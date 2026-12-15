@@ -5,7 +5,7 @@
 // Discriminant changed — never an unrelated position linked in. This module is
 // that copy: anchor position + Discriminant + the concrete edit → the half's
 // position, prefilled so a tester only confirms or touches up. It is PURE and
-// imports only types, so the browser (the quiz's prefill) can call it without
+// imports only types and the spec's own vocabulary, so the browser (the quiz's prefill) can call it without
 // dragging the blade harness into the client bundle — the build and the trace
 // check live in the sibling `pairTrace.ts`. Neither is re-exported from
 // `index.ts`: importers name the module, so the Convex function bundle —
@@ -62,6 +62,10 @@ import type {
     ScenarioCard,
     ScenarioSpec,
     ScenarioStackItem,
+} from "../../../debugScenarioSpec";
+import {
+    EXILE_GRANT_KEYS,
+    GRAVEYARD_GRANT_KEYS,
 } from "../../../debugScenarioSpec";
 import type { Phase } from "../../types";
 import type { BladeSeat, BladeSetupStep } from "../blade/types";
@@ -143,6 +147,11 @@ export const PER_TURN_SPEC_KEYS = [
     "cannotCastSpellsThisTurn",
     "cannotActivateAbilitiesThisTurn",
     "spellCounterImmunityThisTurn",
+    // CR 601.3 / 400.11b / 514.2 — the player-wide permissions to cast or
+    // play from a graveyard or from outside the game "this turn".
+    "graveyardPlayPermissionThisTurn",
+    "graveyardPlayPermissionUsesThisTurn",
+    "outsideGamePlaysThisTurn",
 ] as const satisfies readonly (keyof ScenarioSpec)[];
 
 /** Issue #12465 — the keys of `ScenarioCard.history` that last a turn: the
@@ -196,6 +205,78 @@ export function clearTurnScopedOverlays(card: ScenarioCard): void {
     if (!overlays) return;
     delete overlays.saddled;
     if (Object.keys(overlays).length === 0) delete card.overlays;
+}
+
+/** Issue #12481 — write the exile knobs that count from the position's own
+ *  `turn` ("this turn", "last turn") as the turns they stand for, in
+ *  `castPermission`: read on another turn, a knob would name another one. A
+ *  block's own grant or designation wins over its knob, as in the builder. */
+export function spellOutExileKnobs(
+    card: ScenarioCard,
+    turn: number | undefined
+): void {
+    if (card.zone !== "exile" || turn === undefined) return;
+    const block = card.castPermission ?? {};
+    if (
+        card.castableFromExile &&
+        !card.adventured &&
+        block.castableFromExileBy === undefined
+    ) {
+        block.castableFromExileBy = card.owner;
+        block.castableFromExileUntilTurn = turn;
+        if (card.castableFromExileIncludesLand) {
+            block.castableFromExileIncludesLand = true;
+        }
+    }
+    if (card.plotted) block.plottedOnTurn ??= turn - 1;
+    if (card.warpExiled) block.warpExiledOnTurn ??= turn - 1;
+    delete card.castableFromExile;
+    delete card.castableFromExileIncludesLand;
+    delete card.plotted;
+    delete card.warpExiled;
+    if (Object.keys(block).length > 0) card.castPermission = block;
+}
+
+/** CR 514.2 / 500.4 (issue #12481) — the turn after `ended` begins, for `next`:
+ *  the permissions to cast or play `card` whose window that closes go, as the
+ *  engine's cleanup and upkeep sweeps end them (`revokeExilePlayGrant`,
+ *  `gre/phases.ts`). `ended` is the position BEFORE the turn advanced: its
+ *  turn numbers are the ones the bounds count. A designation (plotted,
+ *  foretold, warped) is no grant and stays. */
+export function expireCastPermission(
+    card: ScenarioCard,
+    ended: Pick<ScenarioSpec, "turn" | "turnsTaken">,
+    next: BladeSeat
+): void {
+    // A position naming no turn keeps the one-flag knob, a "this turn" grant.
+    delete card.castableFromExile;
+    delete card.castableFromExileIncludesLand;
+    const block = card.castPermission;
+    if (!block) return;
+    /** `bound` is at or before `count`; a count the spec omits closes none. */
+    const reached = (bound: number | undefined, count: number | undefined) =>
+        bound !== undefined && count !== undefined && count >= bound;
+    const grantee = block.castableFromExileBy;
+    const turnsTaken = grantee && ended.turnsTaken?.[grantee];
+    if (
+        reached(block.castableFromExileUntilTurn, ended.turn) ||
+        reached(block.castableFromExileUntilOwnTurn, turnsTaken) ||
+        (grantee === next &&
+            turnsTaken !== undefined &&
+            reached(block.castableFromExileUntilOwnUpkeep, turnsTaken + 1))
+    ) {
+        for (let i = 0; i < EXILE_GRANT_KEYS.length; i++) {
+            delete block[EXILE_GRANT_KEYS[i]];
+        }
+    }
+    if (reached(block.castableFromGraveyardUntilTurn, ended.turn)) {
+        for (let i = 0; i < GRAVEYARD_GRANT_KEYS.length; i++) {
+            delete block[GRAVEYARD_GRANT_KEYS[i]];
+        }
+    }
+    // CR 514.2 — an effect gives flashback "until end of turn".
+    delete block.grantedFlashback;
+    if (Object.keys(block).length === 0) delete card.castPermission;
 }
 
 /** CR 509.1b — the combat pile a divider put a creature in lasts the combat
@@ -304,6 +385,7 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
  *  imply (header). */
 function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
     const ended = activeOf(spec);
+    const endedTurn = { turn: spec.turn, turnsTaken: spec.turnsTaken };
     const qualified = spec.qualifyingActionThisTurn?.[ended];
     if (spec.turn !== undefined) spec.turn += 1;
     if (spec.turnsTaken?.[next] !== undefined) {
@@ -361,6 +443,8 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         clearTurnScopedHistory(card);
         clearTurnScopedZoneChange(card);
         clearTurnScopedOverlays(card);
+        spellOutExileKnobs(card, endedTurn.turn);
+        expireCastPermission(card, endedTurn, next);
         clearCombatScopedChoices(card);
     }
 }

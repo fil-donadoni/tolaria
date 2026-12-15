@@ -31,7 +31,7 @@ import {
 import { makeForetold } from "../foretell";
 import { finalizeCleanup } from "../phases";
 import { getLegalActions } from "../rules";
-import { specFromState } from "../scenarioBuilder";
+import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
 import { compactState, expandState } from "../serialize";
 import {
     getCostModifiers,
@@ -450,11 +450,27 @@ describe("the scenario spec stages a designation's permission", () => {
     it.each([
         ["plottedOnTurn", "plotted"],
         ["warpExiledOnTurn", "warpExiled"],
-    ] as const)("%s lowers to %s and rebuilds open", (field, specKey) => {
+    ] as const)("%s of last turn lowers to %s, rebuilt open", (field, key) => {
         const state = board(HYDRA, MOUNTAIN, 0);
-        subject(state)[field] = 3;
+        subject(state)[field] = 4;
         const { spec } = specFromState(state, { mySeatId: "p1" });
         const exiled = spec.cards.find((c) => c.zone === "exile");
-        expect(exiled?.[specKey]).toBe(true);
+        expect(exiled?.[key]).toBe(true);
+        expect(exiled?.castPermission).toBeUndefined();
+        const rebuilt = buildStateFromScenario(makeState(), spec, "p1");
+        expect(rebuilt.players[0].exile[0][field]).toBe(4);
     });
+
+    it.each(["plottedOnTurn", "warpExiledOnTurn"] as const)(
+        "%s of any other turn lowers as that turn",
+        (field) => {
+            const state = board(HYDRA, MOUNTAIN, 0);
+            subject(state)[field] = 3;
+            const { spec } = specFromState(state, { mySeatId: "p1" });
+            const exiled = spec.cards.find((c) => c.zone === "exile");
+            expect(exiled?.castPermission).toEqual({ [field]: 3 });
+            const rebuilt = buildStateFromScenario(makeState(), spec, "p1");
+            expect(rebuilt.players[0].exile[0][field]).toBe(3);
+        }
+    );
 });

@@ -14,7 +14,6 @@
  * input is never mutated (the function clones internally).
  */
 
-import { applyEntersPrepared, hasPrepareSpell } from "./prepare";
 import {
     isFaceDownSentinelId,
     getCardByName as getCatalogueCardByName,
@@ -242,6 +241,15 @@ import {
     lowerClientAutomation,
     seedClientAutomation,
 } from "./scenarioClientAutomation";
+import {
+    applyCardCastPermission,
+    clearCastPermissions,
+    lowerCardCastPermission,
+    lowerCastPermissions,
+    lowerPrepared,
+    seedCastPermissions,
+    seedPrepared,
+} from "./scenarioCastPermissions";
 import type {
     ContinuousEffect,
     ContinuousEffectExpiry,
@@ -3175,6 +3183,7 @@ export function buildStateFromScenario(
     // Worms of the Earth lock cache is re-derived from the finished board
     // (`refreshLandPlayLock` below), which drops an inherited flag too.
     clearPlayerRestrictions(state, p1, p2);
+    clearCastPermissions(state);
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
@@ -3496,6 +3505,12 @@ export function buildStateFromScenario(
     // Non-token placement below is a raw `battlefield.push` that emits nothing,
     // so the span only ever has token entries to swallow.
     const basePendingEvents = state.pendingEvents;
+    /** The turn the spec stages, for the exile knobs that count from it: the
+     *  base state still holds its own turn while the cards are placed. */
+    const stagedTurn = spec.turn ?? state.turn;
+    /** CR 722.3a — the permanents whose entry says whether they are prepared,
+     *  staged with the rest once every id is final. */
+    const declaredPrepared = new Map<string, boolean>();
     /** Issue #12465 — placed cards whose history names other objects. */
     const pendingHistoryRefs: PendingHistoryRefs[] = [];
     /** Issue #12466 — placed cards whose exile link names their source. */
@@ -3530,6 +3545,9 @@ export function buildStateFromScenario(
             const tokenList = placeScenarioTokens(state, entry, player);
             for (let k = 0; k < tokenList.length; k++) {
                 const token = tokenList[k];
+                if (entry.prepared !== undefined) {
+                    declaredPrepared.set(token.id, entry.prepared);
+                }
                 if (entry.history) {
                     pendingHistoryRefs.push({
                         card: token,
@@ -3734,7 +3752,7 @@ export function buildStateFromScenario(
                 if (entry.castableFromExile) {
                     const exiled = instance as CardInstanceState;
                     exiled.castableFromExileBy = player.id;
-                    exiled.castableFromExileUntilTurn = state.turn;
+                    exiled.castableFromExileUntilTurn = stagedTurn;
                     if (entry.castableFromExileIncludesLand) {
                         exiled.castableFromExileIncludesLand = true;
                     }
@@ -3757,13 +3775,13 @@ export function buildStateFromScenario(
                 // the turn in which it became plotted" has arrived.
                 if (entry.plotted) {
                     (instance as CardInstanceState).plottedOnTurn =
-                        state.turn - 1;
+                        stagedTurn - 1;
                 }
                 // CR 702.185a — warped out on an earlier turn: "after the
                 // current turn has ended" has arrived.
                 if (entry.warpExiled) {
                     (instance as CardInstanceState).warpExiledOnTurn =
-                        state.turn - 1;
+                        stagedTurn - 1;
                 }
                 // CR 702.88a / 702.35a (issue #9875) — exiled by its own
                 // Rebound / Madness ability, the reflexive cast-trigger still
@@ -3775,6 +3793,9 @@ export function buildStateFromScenario(
                     (instance as CardInstanceState).madnessExiled = true;
                 }
             } else {
+                if (entry.prepared !== undefined) {
+                    declaredPrepared.set(instance.id, entry.prepared);
+                }
                 // CR 702.185a / 400.7 (issue #9875) — cast for its warp cost,
                 // the end-step exile still owed: the marker `applyWarpExile`
                 // re-checks to tell this object from one that left and came
@@ -3959,6 +3980,13 @@ export function buildStateFromScenario(
                 }
                 player.battlefield.push(instance);
             }
+            // CR 601.3 — its permissions, once it is in its zone: the block
+            // wins over the exile knobs stamped above.
+            applyCardCastPermission(
+                instance as CardInstanceState,
+                entry,
+                (s) => (s === "me" ? p1.id : p2.id)
+            );
         }
     }
 
@@ -4014,8 +4042,8 @@ export function buildStateFromScenario(
 
     // CR 722.3a / 722.3c — a placed preparation card that "enters prepared"
     // is staged prepared, with its exiled copy, exactly as declared entry
-    // counters are staged by default above. Run once every id is final: the
-    // copy links to its permanent's instance id. A face-down permanent has no
+    // counters are staged by default above, unless its entry says otherwise.
+    // Run once every id is final: the copy links to its permanent's id. A face-down permanent has no
     // prepare spell (CR 708.2) and is skipped by `applyEntersPrepared` itself.
     const plList = state.players;
     for (let j = 0; j < plList.length; j++) {
@@ -4023,7 +4051,7 @@ export function buildStateFromScenario(
         const permanentList = pl.battlefield.slice();
         for (let k = 0; k < permanentList.length; k++) {
             const permanent = permanentList[k];
-            applyEntersPrepared(state, permanent);
+            seedPrepared(state, permanent, declaredPrepared.get(permanent.id));
         }
     }
 
@@ -4705,6 +4733,14 @@ export function buildStateFromScenario(
     // exile-and-return records, on the finished board for the same reason.
     seedZoneChangeRefs(state, pendingZoneChangeRefs, mySeatId);
     seedExileHeld(state, spec.exileHeld, mySeatId);
+    // CR 601.3 / 400.11b — the player-wide cast and play permissions, whose
+    // sources are objects of the finished board.
+    seedCastPermissions(
+        state,
+        spec,
+        (seat) => (seat === "me" ? p1.id : p2.id),
+        (ref, what) => resolveScenarioZoneRef(state, ref, mySeatId, what).id
+    );
     seedMonarchReturnWatch(state, spec.monarchReturnWatch, mySeatId);
     // CR 603.7a (issue #12470) — the delayed triggers and turn-scoped trigger
     // state, on the finished board for the same reason.
@@ -5649,6 +5685,7 @@ function seedDeclaredStack(
                     !snapshotRidesTrigger(entry)) ||
                 entry.kickerPayments !== undefined ||
                 entry.unkickedCostPayments !== undefined ||
+                entry.grantedFlashback !== undefined ||
                 SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined) ||
                 SCENARIO_SPELL_DEPARTURE_FLAGS.some(
                     (f) => entry[f] !== undefined
@@ -5983,6 +6020,10 @@ function seedDeclaredStack(
             // CR 702.34a / 702.133a / 614.1a — the stack-departure records, so
             // the spell leaves the stack for the zone the live one would.
             ...departureFlagsOf(entry),
+            // CR 702.34a — the flashback cost an effect gave the card.
+            ...(entry.grantedFlashback
+                ? { grantedFlashback: structuredClone(entry.grantedFlashback) }
+                : {}),
             // CR 607.2q / 118.8 — the cost-payment record, stamped with the
             // REBUILT instances, so the resolution counts the same exiled
             // cards and reads the same last-known victim as the live game.
@@ -7250,7 +7291,20 @@ function lowerCard(
         notCaptured.push({ where: label, field: "animation" });
     }
 
+    // CR 601.3 — the permissions to cast or play it from where it is.
+    lowerCardCastPermission(
+        state,
+        player,
+        owner,
+        card,
+        entry,
+        label,
+        dropped,
+        notCaptured
+    );
+
     if (zone === "battlefield") {
+        lowerPrepared(card, entry, label, dropped, notCaptured);
         if (card.isTapped) entry.tapped = true;
         if (card.damageMarked) entry.damageMarked = card.damageMarked;
         if (card.warped) entry.warped = true;
@@ -7411,30 +7465,8 @@ function lowerCard(
             dropped
         );
     } else if (zone === "exile") {
-        if (card.plottedOnTurn !== undefined) entry.plotted = true;
-        if (card.warpExiledOnTurn !== undefined) entry.warpExiled = true;
         if (card.reboundExiled) entry.reboundExiled = true;
         if (card.madnessExiled) entry.madnessExiled = true;
-        if (card.castableFromExileBy) {
-            if (
-                card.castableFromExileBy === player.id &&
-                card.castFromExileNotAsAdventure
-            ) {
-                // CR 715.3d — an Adventured Card's permission, never the
-                // one-turn `castableFromExile` grant: that rebuild would
-                // re-offer the Adventure and lapse at cleanup.
-                entry.adventured = true;
-            } else if (card.castableFromExileBy === player.id) {
-                entry.castableFromExile = true;
-                if (card.castableFromExileIncludesLand) {
-                    entry.castableFromExileIncludesLand = true;
-                }
-            } else {
-                dropped.push(
-                    `${label}: castable from exile by a DIFFERENT player than the pile's owner${card.castFromExileNotAsAdventure ? " (an Adventured Card's permission)" : ""} — the scenario spec always grants the permission to the pile's own owner; not lowered`
-                );
-            }
-        }
         // issue #3812 — a knower-less face-down exile (CR 406.3) stays face
         // down too; the spec re-lowers it with the owner as knower, which
         // still hides it from the opponent.
@@ -8427,6 +8459,9 @@ const STACK_SPELL_ALLOWLIST = new Set<string>([
     // CR 702.34a / 702.133a / 614.1a — the stack-departure records
     // (`SCENARIO_SPELL_DEPARTURE_FLAGS`), lowered by `departureFlagsOf`.
     ...SCENARIO_SPELL_DEPARTURE_FLAGS,
+    // CR 702.34a — the flashback cost an effect gave the card, lowered
+    // verbatim.
+    "grantedFlashback",
     // CR 607.2q / 118.8 — the cost-payment record, lowered by
     // `lowerCastExiled` / `lowerCostSnapshot`.
     "castExiledCardIds",
@@ -9811,6 +9846,11 @@ function lowerStack(
             // CR 702.34a / 702.133a — where the spell goes as it leaves the
             // stack (a flashback spell is exiled, CR 702.34a).
             ...(!isClone && !keyword ? departureFlagsOf(item) : {}),
+            // CR 702.34a — the flashback cost an effect gave the card, which
+            // the cast leaves on the spell.
+            ...(!isClone && !keyword && item.grantedFlashback
+                ? { grantedFlashback: structuredClone(item.grantedFlashback) }
+                : {}),
             ...(castExiled !== undefined && castExiled.length > 0
                 ? { castExiled }
                 : {}),
@@ -10865,26 +10905,6 @@ export function specFromState(
     const cards: ScenarioCard[] = [];
     const handles = faceDownHandles(me, opp);
 
-    // CR 722.3b — the builder stages every "enters prepared" card prepared,
-    // so a spec cannot say one has already been unprepared.
-    const pList = [me, opp];
-    for (let i = 0; i < pList.length; i++) {
-        const p = pList[i];
-        const cardList = p.battlefield;
-        for (let j = 0; j < cardList.length; j++) {
-            const card = cardList[j];
-            if (
-                card.prepared !== true &&
-                hasPrepareSpell(card) &&
-                tryGetDefinition((card.card as { id?: string }).id ?? "")
-                    ?.entersPrepared === true
-            )
-                dropped.push(
-                    `an unprepared preparation card (${p === me ? "me" : "opp"}) — the builder stages it prepared, with its exiled copy (CR 722.3a/b); the unprepared state is not lowered`
-                );
-        }
-    }
-
     const zoneList = ["battlefield", "graveyard", "exile"] as const;
     for (let i = 0; i < zoneList.length; i++) {
         const zone = zoneList[i];
@@ -11286,6 +11306,14 @@ export function specFromState(
     );
     // After `lowerStack`: a Pass Until Action baseline indexes `spec.stack`.
     lowerClientAutomation(state, spec, opts.mySeatId, dropped, notCaptured);
+    lowerCastPermissions(
+        state,
+        spec,
+        opts.mySeatId,
+        (id) => lowerZoneObjectRef(state, id, seatName),
+        dropped,
+        notCaptured
+    );
     if (state.pendingCast) {
         dropped.push(
             `pendingCast: a spell payment is mid-flight — not lowered`

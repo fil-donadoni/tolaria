@@ -7,7 +7,8 @@
 // `state`, no mutation. Used only off the authoritative path.
 
 import { findCardInAnyZone } from "./lookup";
-import type { GameState } from "./state";
+import { outsideGamePool } from "./outsideGame";
+import type { CardInstanceState, GameState } from "./state";
 import type { Move } from "./moves";
 import type { TargetSelection } from "../cards/types";
 import { tryGetDefinition } from "../cards";
@@ -30,10 +31,28 @@ function cardName(obj: Named): string {
     return (id ? tryGetDefinition(id)?.name : undefined) ?? obj.id;
 }
 
+/** The card instance `id` wherever a Move can name it: in any zone, or among
+ *  the cards a player may play from outside the game (CR 400.11b), which is
+ *  not a zone. */
+function findNamedCard(
+    state: GameState,
+    id: string
+): CardInstanceState | undefined {
+    const inZone = findCardInAnyZone(state, id);
+    if (inZone) return inZone;
+    for (let i = 0; i < state.players.length; i++) {
+        const outside = outsideGamePool(state.players[i]).find(
+            (c) => c.id === id
+        );
+        if (outside) return outside;
+    }
+    return undefined;
+}
+
 /** The name of the card instance `id` wherever it sits in `state`, else the
  *  id itself. */
 export function instanceName(state: GameState, id: string): string {
-    const c = findCardInAnyZone(state, id);
+    const c = findNamedCard(state, id);
     return c ? cardName(c) : id;
 }
 
@@ -43,7 +62,7 @@ function playLandMoveName(
     state: GameState,
     move: Extract<Move, { kind: "play-land" }>
 ): string {
-    const card = findCardInAnyZone(state, move.cardInstanceId);
+    const card = findNamedCard(state, move.cardInstanceId);
     if (!card) return move.cardInstanceId;
     const faceDef = playLandFaceDefinition(card, move.face ?? "front");
     return faceDef?.name ?? cardName(card);

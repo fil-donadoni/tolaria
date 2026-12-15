@@ -264,8 +264,8 @@ export function droppedMessageClass(message: string): string {
     // sentence OPENING on a comma-separated list of card labels (the
     // face-down-host refusal names every Equipment it lost). Masked whole, for
     // the reason above: one cause is one row, whichever cards and however
-    // many. A label starts upper case, so an English opening ("an unprepared
-    // preparation card (me)") is never caught; a name's own comma is.
+    // many. A label starts upper case, so an English opening ("hidden
+    // identity: a face-down permanent (me)") is never caught; a name's own comma is.
     const label = String.raw`[A-Z][^()]*? \((?:me|opp)(?:, (?:battlefield|hand|graveyard|exile))?\)`;
     const cardList = new RegExp(`^${label}(?:, ${label})* `);
     if (card.test(out)) {

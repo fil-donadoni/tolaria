@@ -9,6 +9,7 @@ import type {
     CopyExcept,
     DelayedTriggerTiming,
     EffectOp,
+    GraveyardPlayPermission,
     ManaPersistence,
     TextChange,
 } from "./cards/types";
@@ -747,6 +748,64 @@ export const scenarioCardOverlaysValidator = v.object({
 });
 
 /**
+ * CR 601.3 — the permissions to cast or play a card from a zone other than
+ * the hand, kept on that card (`ScenarioCard.castPermission`). Each key is the
+ * `CardInstanceState` field of the same name, carried verbatim, except the two
+ * grantees, named by seat since a rebuild reassigns the player ids.
+ *
+ *  - `castableFromExile*` / `castFromExile*` — the one grant an effect left on
+ *    a card in exile: who holds it, its window (turn numbers count
+ *    `spec.turn`, the `…OwnTurn` / `…OwnUpkeep` ones the grantee's
+ *    `spec.turnsTaken`), whether it lets a land be PLAYED (CR 305.1), and its
+ *    cost terms: waived or replaced (CR 118.9), raised (CR 601.2f), payable
+ *    with any colour or type (CR 609.4b), standing only under a board
+ *    condition (CR 611.2b). `castFromExileNotAsAdventure` is CR 715.3d's "not
+ *    as an Adventure this way".
+ *  - `plottedOnTurn` / `foretold` + `foretoldOnTurn` + `grantedForetellCost` /
+ *    `warpExiledOnTurn` — CR 702.170d / 702.143a, 702.143d / 702.185a, the
+ *    card's own designations, each castable from the turn after that one.
+ *  - `castableFromGraveyard*` / `castFromGraveyard*` — the same grant on a
+ *    card in a graveyard, with CR 614.1a's "exile it instead" rider.
+ *  - `grantedFlashback` — CR 702.34a, a flashback cost an effect gave it.
+ *
+ * The one-flag knobs (`castableFromExile`, `adventured`, `plotted`,
+ * `warpExiled`) stay the shape for what they stage exactly; this block is
+ * written for everything else, and wins over a knob set beside it. Costs and
+ * the condition are the engine's own data, so they are opaque here, as a
+ * delayed trigger's `effects` are.
+ */
+export const scenarioCastPermissionValidator = v.object({
+    castableFromExileBy: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+    castableFromExileUntilTurn: v.optional(v.number()),
+    castableFromExileUntilOwnTurn: v.optional(v.number()),
+    castableFromExileUntilOwnUpkeep: v.optional(v.number()),
+    castableFromExileFromTurn: v.optional(v.number()),
+    castableFromExileFromOwnTurn: v.optional(v.number()),
+    castableFromExileIncludesLand: v.optional(v.boolean()),
+    castFromExileNotAsAdventure: v.optional(v.boolean()),
+    castFromExileWithoutPayingManaCost: v.optional(v.boolean()),
+    castFromExileManaSubstitution: v.optional(
+        v.union(v.literal("any-color"), v.literal("any-type"))
+    ),
+    castFromExileCostIncrease: v.optional(v.any()),
+    castFromExileAlternativeCost: v.optional(v.any()),
+    castableFromExileCondition: v.optional(v.any()),
+    plottedOnTurn: v.optional(v.number()),
+    foretold: v.optional(v.boolean()),
+    foretoldOnTurn: v.optional(v.number()),
+    grantedForetellCost: v.optional(v.any()),
+    warpExiledOnTurn: v.optional(v.number()),
+    castableFromGraveyardBy: v.optional(
+        v.union(v.literal("me"), v.literal("opp"))
+    ),
+    castableFromGraveyardUntilTurn: v.optional(v.number()),
+    castableFromGraveyardIncludesLand: v.optional(v.boolean()),
+    castFromGraveyardWithoutPayingManaCost: v.optional(v.boolean()),
+    castFromGraveyardExilesOnResolve: v.optional(v.boolean()),
+    grantedFlashback: v.optional(v.any()),
+});
+
+/**
  * CR 610.3 / 603.7a (issue #12466) — ONE exile-and-return holding record
  * (`GameState.exileHeld`): a permanent exiled "until" its source leaves the
  * battlefield (or, for a coffin, becomes untapped), returned when the
@@ -955,6 +1014,15 @@ export const scenarioCardValidator = v.object({
     // CR 614.12a / 608.2h — the choices kept on the card; see
     // `scenarioCardChoicesValidator`.
     cardChoices: v.optional(scenarioCardChoicesValidator),
+    // CR 601.3 — the permissions to cast or play it from where it is; see
+    // `scenarioCastPermissionValidator`.
+    castPermission: v.optional(scenarioCastPermissionValidator),
+    // CR 722.3a / 722.3b — BATTLEFIELD: whether the permanent is prepared,
+    // stated only where it is not what the card enters as: `true` on one an
+    // effect made prepared, `false` on one that "enters prepared" and has
+    // become unprepared since. Omitted stages what the card says. Its exiled
+    // copy (CR 722.3c) follows from it and is never an entry of its own.
+    prepared: v.optional(v.boolean()),
     // Issue #12471 — the continuous-effect overlays left on the permanent;
     // see `scenarioCardOverlaysValidator`.
     overlays: v.optional(scenarioCardOverlaysValidator),
@@ -1260,6 +1328,50 @@ export const scenarioClientAutomationFields = {
     // CR 603.3b / 404.3 — the seats whose trigger and graveyard orderings
     // the engine answers itself.
     autoOrderSeats: v.optional(v.array(seatValidator)),
+};
+
+/** CR 601.3 — ONE player-wide permission to play lands and/or cast spells
+ *  from a graveyard this turn (`GameState.graveyardPlayPermissionThisTurn`,
+ *  ADR 0093), the player named by seat. `source` is the object that granted
+ *  it, omitted when it is in no zone the spec can name: only its identity as
+ *  the key of a once-per-turn use is read, so the rebuild mints one. */
+export const scenarioGraveyardPlayPermissionValidator = v.object({
+    player: seatValidator,
+    source: v.optional(scenarioZoneObjectRefValidator),
+    actions: v.array(v.union(v.literal("play-land"), v.literal("cast"))),
+    cardTypes: v.optional(v.array(scenarioCardTypeValidator)),
+    maxManaValue: v.optional(v.number()),
+    oncePerTurn: v.optional(v.boolean()),
+    yourTurnOnly: v.optional(v.boolean()),
+});
+
+/** ONE once-per-turn graveyard permission already used this turn
+ *  (`GameState.graveyardPlayPermissionUsesThisTurn`), keyed by the source it
+ *  was used under: `source` names it in its zone, or `permission` is the index
+ *  in `graveyardPlayPermissionThisTurn` of the entry whose source the spec
+ *  cannot name. Exactly one of the two. */
+export const scenarioGraveyardPermissionUseValidator = v.object({
+    player: seatValidator,
+    source: v.optional(scenarioZoneObjectRefValidator),
+    permission: v.optional(v.number()),
+});
+
+/** The player-wide permissions to cast or play from a zone other than the
+ *  hand, spread into BOTH `scenarioSpecValidator` and `debugSetupScenario`'s
+ *  `args` so the two cannot drift. All three end at cleanup (CR 514.2);
+ *  omitted means none, and the builder clears the engine field first. */
+export const scenarioCastPermissionFields = {
+    graveyardPlayPermissionThisTurn: v.optional(
+        v.array(scenarioGraveyardPlayPermissionValidator)
+    ),
+    graveyardPlayPermissionUsesThisTurn: v.optional(
+        v.array(scenarioGraveyardPermissionUseValidator)
+    ),
+    // CR 400.11b — how many cards a seat may still play from outside the game
+    // this turn; `outsideGame` and `companion` are the cards.
+    outsideGamePlaysThisTurn: v.optional(
+        v.object({ me: v.optional(v.number()), opp: v.optional(v.number()) })
+    ),
 };
 
 /** CR 702 — the STRUCTURED parameter of a parameterised keyword grant, the
@@ -2037,6 +2149,13 @@ export const scenarioStackItemValidator = v.object({
     exileAnyTimeLeavesStack: v.optional(v.boolean()),
     exileOnResolve: v.optional(v.boolean()),
     castSpellInGraveyard: v.optional(v.boolean()),
+    foretold: v.optional(v.boolean()),
+    /** `kind: "spell"` only — CR 702.34a, the flashback cost an effect gave
+     *  the card while it was in the graveyard it was cast from
+     *  (`CardInstanceState.grantedFlashback`): the cast leaves it on the
+     *  spell, and it rides the card into the next zone. Opaque, the engine's
+     *  own cost shape. */
+    grantedFlashback: v.optional(v.any()),
     /** `kind: "spell"` only — CR 702.33, how many times each Kicker cost was
      *  paid, keyed by `KickerCost.id` (`StackItem.kickerPayments`), and its
      *  sibling record for the paid additional costs that do not make the
@@ -2638,6 +2757,7 @@ export const scenarioSpecValidator = v.object({
     ),
     ...scenarioPlayerRestrictionFields,
     ...scenarioClientAutomationFields,
+    ...scenarioCastPermissionFields,
     // CR 702.131c — the seats that have the city's blessing. Omitted means
     // neither.
     cityBlessing: v.optional(
@@ -2837,6 +2957,12 @@ export type ScenarioCard = {
     /** CR 614.12a / 608.2h — the choices kept on the card. See
      *  `scenarioCardChoicesValidator`. */
     cardChoices?: ScenarioCardChoices;
+    /** CR 601.3 — the permissions to cast or play it from where it is. See
+     *  `scenarioCastPermissionValidator`. */
+    castPermission?: ScenarioCastPermission;
+    /** CR 722.3a / 722.3b — battlefield: prepared or not, where that is not
+     *  what the card enters as. See the validator's own note. */
+    prepared?: boolean;
     /** Issue #12471 — the continuous-effect overlays left on the permanent.
      *  See `scenarioCardOverlaysValidator`. */
     overlays?: ScenarioCardOverlays;
@@ -3129,6 +3255,7 @@ export type ScenarioStackItem = {
     castExiled?: ScenarioExiledCardRef[];
     additionalSacrificeSnapshot?: ScenarioCostSnapshot;
     costTapped?: ScenarioCostTapped;
+    grantedFlashback?: CardInstanceState["grantedFlashback"];
     kickerPayments?: Record<string, number>;
     unkickedCostPayments?: Record<string, number>;
     notedManaSpent?: Record<string, number>;
@@ -3573,6 +3700,143 @@ export type ScenarioCardChoicesValidatorLock = [
     >,
 ];
 
+/** The seat-named keys of `ScenarioCard.castPermission`. */
+export const SCENARIO_CAST_PERMISSION_SEAT_KEYS = [
+    "castableFromExileBy",
+    "castableFromGraveyardBy",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+/** Its verbatim keys, by the shape the tolerant load reads each as. */
+export const SCENARIO_CAST_PERMISSION_VALUE_KEYS = {
+    castableFromExileUntilTurn: "number",
+    castableFromExileUntilOwnTurn: "number",
+    castableFromExileUntilOwnUpkeep: "number",
+    castableFromExileFromTurn: "number",
+    castableFromExileFromOwnTurn: "number",
+    castableFromExileIncludesLand: "flag",
+    castFromExileNotAsAdventure: "flag",
+    castFromExileWithoutPayingManaCost: "flag",
+    castFromExileManaSubstitution: "breadth",
+    castFromExileCostIncrease: "record",
+    castFromExileAlternativeCost: "record",
+    castableFromExileCondition: "record",
+    plottedOnTurn: "number",
+    foretold: "flag",
+    foretoldOnTurn: "number",
+    grantedForetellCost: "record",
+    warpExiledOnTurn: "number",
+    castableFromGraveyardUntilTurn: "number",
+    castableFromGraveyardIncludesLand: "flag",
+    castFromGraveyardWithoutPayingManaCost: "flag",
+    castFromGraveyardExilesOnResolve: "flag",
+    grantedFlashback: "record",
+} as const satisfies Partial<
+    Record<keyof CardInstanceState, "number" | "flag" | "breadth" | "record">
+>;
+
+/** A verbatim key of `ScenarioCard.castPermission`. */
+export type ScenarioCastPermissionValueKey =
+    keyof typeof SCENARIO_CAST_PERMISSION_VALUE_KEYS;
+
+/** The permissions kept on one card. See `scenarioCastPermissionValidator`. */
+export type ScenarioCastPermission = Pick<
+    CardInstanceState,
+    ScenarioCastPermissionValueKey
+> &
+    Partial<
+        Record<
+            (typeof SCENARIO_CAST_PERMISSION_SEAT_KEYS)[number],
+            "me" | "opp"
+        >
+    >;
+
+/** Every field of the ONE grant a card in exile holds, its grantee first: what
+ *  `revokeExilePlayGrant` (`phases.ts`) ends together. */
+export const EXILE_GRANT_KEYS = [
+    "castableFromExileBy",
+    "castableFromExileUntilTurn",
+    "castableFromExileUntilOwnTurn",
+    "castableFromExileUntilOwnUpkeep",
+    "castableFromExileFromTurn",
+    "castableFromExileFromOwnTurn",
+    "castableFromExileIncludesLand",
+    "castFromExileNotAsAdventure",
+    "castFromExileWithoutPayingManaCost",
+    "castFromExileManaSubstitution",
+    "castFromExileCostIncrease",
+    "castFromExileAlternativeCost",
+    "castableFromExileCondition",
+] as const satisfies readonly (keyof ScenarioCastPermission)[];
+
+/** Every field of the grant a card in a graveyard holds, its grantee first. */
+export const GRAVEYARD_GRANT_KEYS = [
+    "castableFromGraveyardBy",
+    "castableFromGraveyardUntilTurn",
+    "castableFromGraveyardIncludesLand",
+    "castFromGraveyardWithoutPayingManaCost",
+    "castFromGraveyardExilesOnResolve",
+] as const satisfies readonly (keyof ScenarioCastPermission)[];
+
+/** The block's keys, one permission per row. */
+const SCENARIO_CAST_PERMISSION_GROUPS: readonly (readonly (keyof ScenarioCastPermission)[])[] =
+    [
+        EXILE_GRANT_KEYS,
+        GRAVEYARD_GRANT_KEYS,
+        ["foretold", "foretoldOnTurn", "grantedForetellCost"],
+        ["plottedOnTurn"],
+        ["warpExiledOnTurn"],
+        ["grantedFlashback"],
+    ];
+
+/** What the validator accepts on the write path. */
+type ScenarioCastPermissionValidated = Infer<
+    typeof scenarioCastPermissionValidator
+>;
+
+/** Compile-time lock between the validator and its type, both directions
+ *  (the cast-route lock's reason). */
+export type ScenarioCastPermissionValidatorLock = [
+    AssertTrue<
+        ScenarioCastPermissionValidated extends ScenarioCastPermission
+            ? true
+            : false
+    >,
+    AssertTrue<
+        ScenarioCastPermission extends ScenarioCastPermissionValidated
+            ? true
+            : false
+    >,
+    AssertTrue<
+        [
+            | Exclude<
+                  keyof ScenarioCastPermissionValidated,
+                  keyof ScenarioCastPermission
+              >
+            | Exclude<
+                  keyof ScenarioCastPermission,
+                  keyof ScenarioCastPermissionValidated
+              >,
+        ] extends [never]
+            ? true
+            : false
+    >,
+];
+
+/** CR 601.3 — one player-wide graveyard permission. See
+ *  `scenarioGraveyardPlayPermissionValidator`. */
+export type ScenarioGraveyardPlayPermission = Pick<
+    GraveyardPlayPermission,
+    "actions" | "cardTypes" | "maxManaValue" | "oncePerTurn" | "yourTurnOnly"
+> & { player: "me" | "opp"; source?: ScenarioZoneObjectRef };
+
+/** One graveyard permission used this turn. See
+ *  `scenarioGraveyardPermissionUseValidator`. */
+export type ScenarioGraveyardPermissionUse = {
+    player: "me" | "opp";
+    source?: ScenarioZoneObjectRef;
+    permission?: number;
+};
+
 /** Issue #12471 — the overlays left on one permanent. See
  *  `scenarioCardOverlaysValidator`. */
 export type ScenarioCardOverlays = {
@@ -3765,11 +4029,15 @@ export const SCENARIO_CAST_MODE_FLAGS: readonly ScenarioCastModeFlag[] = (
  *    before (it was cast, resolved and is now cast again from there). The
  *    flag rides the card off the graveyard and is cleared or re-stamped as it
  *    next leaves the stack; the evaluator's curve term reads it.
+ *  - `foretold` — CR 702.143c: the spell was a foretold card before it was
+ *    cast, whatever it was cast for. Stamped at cast commit and cleared as the
+ *    spell leaves the stack.
  */
 export const SCENARIO_SPELL_DEPARTURE_FLAGS = [
     "exileAnyTimeLeavesStack",
     "exileOnResolve",
     "castSpellInGraveyard",
+    "foretold",
 ] as const;
 
 /** A stack-departure record a `spell` stack entry can declare. */
@@ -4067,6 +4335,14 @@ export type ScenarioSpec = {
     seatSkipPrefs?: { me?: PhaseSkipPrefs; opp?: PhaseSkipPrefs };
     /** CR 603.3b / 404.3 — the seats whose orderings the engine answers. */
     autoOrderSeats?: ("me" | "opp")[];
+    /** CR 601.3 / 514.2 — the player-wide graveyard permissions of this turn.
+     *  See `scenarioGraveyardPlayPermissionValidator`. */
+    graveyardPlayPermissionThisTurn?: ScenarioGraveyardPlayPermission[];
+    /** CR 601.3 / 514.2 — the once-per-turn ones already used. See
+     *  `scenarioGraveyardPermissionUseValidator`. */
+    graveyardPlayPermissionUsesThisTurn?: ScenarioGraveyardPermissionUse[];
+    /** CR 400.11b / 514.2 — each seat's plays from outside the game left. */
+    outsideGamePlaysThisTurn?: { me?: number; opp?: number };
     /** CR 610.3 / 603.7a — the exile-and-return records in force. See
      *  `scenarioExileHeldValidator`. */
     exileHeld?: ScenarioExileHeld[];
@@ -4932,6 +5208,54 @@ function normalizeCardChoices(raw: unknown): ScenarioCardChoices | undefined {
         if (bindings.length > 0) out.capturedBindings = bindings;
     }
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** A stored flag: `true`, absent (`false` says nothing), or `null` when it is
+ *  there and reads as neither. */
+function readStoredFlag(value: unknown): true | undefined | null {
+    if (value === true) return true;
+    return value === undefined || value === false ? undefined : null;
+}
+
+/** One stored key of the permission block as its own shape
+ *  (`SCENARIO_CAST_PERMISSION_VALUE_KEYS`), `null` when it is there and does
+ *  not read. */
+function readStoredPermissionKey(key: string, value: unknown): unknown {
+    if (value === undefined) return undefined;
+    switch (
+        (SCENARIO_CAST_PERMISSION_VALUE_KEYS as Record<string, string>)[key]
+    ) {
+        case "number":
+            return pickNumber(value) ?? null;
+        case "flag":
+            return readStoredFlag(value);
+        case "breadth":
+            return value === "any-color" || value === "any-type" ? value : null;
+        case "record":
+            return isRecord(value) ? value : null;
+        default:
+            return pickSeat(value) ?? null;
+    }
+}
+
+/** CR 601.3 — the stored permission block, read one permission at a time: a
+ *  permission with a key that does not read goes WHOLE, since what that key
+ *  narrowed (a window, a condition, a cost, the grantee) would otherwise load
+ *  as a wider permission than the spec states. A block with nothing left is
+ *  an absence. */
+function normalizeCastPermission(
+    raw: unknown
+): ScenarioCastPermission | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: Record<string, unknown> = {};
+    SCENARIO_CAST_PERMISSION_GROUPS.forEach((group) => {
+        const read = group.map((key) => readStoredPermissionKey(key, raw[key]));
+        if (read.includes(null)) return;
+        group.forEach((key, i) => set(out, key, read[i]));
+    });
+    return Object.keys(out).length > 0
+        ? (out as ScenarioCastPermission)
+        : undefined;
 }
 
 /** Issue #12471 — the stored overlays block: each field kept only when it
@@ -6030,6 +6354,8 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "history", normalizeCardHistory(raw.history));
     set(card, "zoneChange", normalizeZoneChange(raw.zoneChange));
     set(card, "cardChoices", normalizeCardChoices(raw.cardChoices));
+    set(card, "castPermission", normalizeCastPermission(raw.castPermission));
+    set(card, "prepared", pickBoolean(raw.prepared));
     set(card, "overlays", normalizeCardOverlays(raw.overlays));
     set(card, "combatRules", normalizeCardCombatRules(raw.combatRules));
     set(card, "copyOf", pickString(raw.copyOf));
@@ -6124,6 +6450,86 @@ function pickPassUntilActions(
         return [{ player, ignoredStack }];
     });
     return intents.length > 0 ? intents : undefined;
+}
+
+/** CR 601.3 — one stored player-wide graveyard permission, dropped WHOLE when
+ *  it names no seat or action, or when a restriction on it does not read:
+ *  without that restriction it would license more than the spec states. */
+function normalizeGraveyardPermission(
+    raw: unknown
+): ScenarioGraveyardPlayPermission | undefined {
+    if (!isRecord(raw)) return undefined;
+    const player = pickSeat(raw.player);
+    const actions = pickStringArray(raw.actions)?.filter(
+        (action): action is "play-land" | "cast" =>
+            action === "play-land" || action === "cast"
+    );
+    if (!player || !actions?.length) return undefined;
+    const cardTypes = pickStringArray(raw.cardTypes) as CardType[] | undefined;
+    const maxManaValue = pickNumber(raw.maxManaValue);
+    const oncePerTurn = readStoredFlag(raw.oncePerTurn);
+    const yourTurnOnly = readStoredFlag(raw.yourTurnOnly);
+    if (
+        (raw.cardTypes !== undefined && !cardTypes) ||
+        (raw.maxManaValue !== undefined && maxManaValue === undefined) ||
+        oncePerTurn === null ||
+        yourTurnOnly === null
+    ) {
+        return undefined;
+    }
+    const out: ScenarioGraveyardPlayPermission = { player, actions };
+    set(out, "source", normalizeZoneRef(raw.source));
+    set(out, "cardTypes", cardTypes);
+    set(out, "maxManaValue", maxManaValue);
+    set(out, "oncePerTurn", oncePerTurn);
+    set(out, "yourTurnOnly", yourTurnOnly);
+    return out;
+}
+
+/** The player-wide permission fields (`scenarioCastPermissionFields`), read
+ *  tolerantly. A use names a permission by index, so dropping a malformed
+ *  permission renumbers the uses of the ones after it, and drops its own. */
+function normalizeCastPermissionFields(
+    raw: Record<string, unknown>,
+    spec: ScenarioSpec
+): void {
+    const permissions: ScenarioGraveyardPlayPermission[] = [];
+    const indexOf = new Map<number, number>();
+    if (Array.isArray(raw.graveyardPlayPermissionThisTurn)) {
+        raw.graveyardPlayPermissionThisTurn.forEach((entry, index) => {
+            const permission = normalizeGraveyardPermission(entry);
+            if (!permission) return;
+            indexOf.set(index, permissions.length);
+            permissions.push(permission);
+        });
+    }
+    if (permissions.length > 0) {
+        spec.graveyardPlayPermissionThisTurn = permissions;
+    }
+    if (Array.isArray(raw.graveyardPlayPermissionUsesThisTurn)) {
+        const uses = raw.graveyardPlayPermissionUsesThisTurn.flatMap(
+            (entry): ScenarioGraveyardPermissionUse[] => {
+                if (!isRecord(entry)) return [];
+                const player = pickSeat(entry.player);
+                if (!player) return [];
+                const source = normalizeZoneRef(entry.source);
+                if (source) return [{ player, source }];
+                const permission = indexOf.get(
+                    pickNumber(entry.permission) ?? -1
+                );
+                return permission === undefined ? [] : [{ player, permission }];
+            }
+        );
+        if (uses.length > 0) spec.graveyardPlayPermissionUsesThisTurn = uses;
+    }
+    if (isRecord(raw.outsideGamePlaysThisTurn)) {
+        const plays: { me?: number; opp?: number } = {};
+        set(plays, "me", pickNumber(raw.outsideGamePlaysThisTurn.me));
+        set(plays, "opp", pickNumber(raw.outsideGamePlaysThisTurn.opp));
+        if (Object.keys(plays).length > 0) {
+            spec.outsideGamePlaysThisTurn = plays;
+        }
+    }
 }
 
 /** The client automation fields (`scenarioClientAutomationFields`), read
@@ -6513,6 +6919,10 @@ function normalizeStackItem(
     set(item, "castFromZone", castFromZone);
     for (const flag of castModeFlags) item[flag] = true;
     for (const flag of departureFlags) item[flag] = true;
+    if (kind === "spell" && isRecord(raw.grantedFlashback)) {
+        item.grantedFlashback =
+            raw.grantedFlashback as ScenarioStackItem["grantedFlashback"];
+    }
     if (castExiled !== undefined && castExiled.length > 0) {
         item.castExiled = castExiled;
     }
@@ -7162,6 +7572,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         }
     }
     normalizeClientAutomation(raw, spec);
+    normalizeCastPermissionFields(raw, spec);
     // CR 113.1b — the player-granted abilities. An entry with no valid seat,
     // card, ability id or duration is dropped.
     if (Array.isArray(raw.grantedAbilities)) {
