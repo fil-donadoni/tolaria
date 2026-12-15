@@ -254,6 +254,9 @@ function bearVariant(
 const BLUE_BEAR = bearVariant("test-12736-blue-bear", {
     manaCost: { U: 1, X: 1 },
 });
+const BLACK_BEAR = bearVariant("test-12736-black-bear", {
+    manaCost: { B: 1, X: 1 },
+});
 const BIG_BEAR = bearVariant("test-12736-big-bear", { toughness: 4 });
 
 describe("block heads — the object filter (CR 509.3b, CR 509.3d)", () => {
@@ -269,6 +272,10 @@ describe("block heads — the object filter (CR 509.3b, CR 509.3d)", () => {
         const head = cardHead(amphibiousKavu(), "amphibious-kavu-combat-pump");
         // a1 is blocked by the colourless Wall and the blue Bear: one firing.
         expect(firings(head, "a1", undefined, BLUE_BEAR)).toEqual([
+            "pair:b2>a1",
+        ]);
+        // "and/or": a black blocker is one too.
+        expect(firings(head, "a1", undefined, BLACK_BEAR)).toEqual([
             "pair:b2>a1",
         ]);
         // A colourless blocker is no blue or black creature.
