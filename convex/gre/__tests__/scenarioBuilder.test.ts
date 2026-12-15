@@ -1606,6 +1606,40 @@ describe("specFromState (issue #2148)", () => {
         expect(spec.combat?.attackers).toEqual([grizzlyBears().name]);
     });
 
+    it("round-trips an attack on the second of two same-named planeswalkers (CR 508.1b)", () => {
+        const state = buildStateFromScenario(makeState(), {
+            cards: [
+                { name: grizzlyBears().name, owner: "me" },
+                { name: "Wrenn and Six", owner: "opp", count: 2 },
+            ],
+            phase: "DECLARE_BLOCKERS",
+        });
+        const attacker = state.players[0].battlefield[0];
+        const [, second] = state.players[1].battlefield;
+        attacker.isAttacking = true;
+        state.combat = {
+            attackerIds: [attacker.id],
+            attackTargets: { [attacker.id]: second.id },
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: false,
+        };
+
+        const { spec, dropped } = specFromState(state, {
+            mySeatId: state.players[0].id,
+        });
+
+        expect(dropped.filter((d) => d.startsWith("combat:"))).toEqual([]);
+        expect(spec.combat?.attackTargets).toEqual([
+            { attacker: 0, target: "Wrenn and Six", nth: 1 },
+        ]);
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        const rebuiltAttacker = rebuilt.players[0].battlefield[0];
+        expect(rebuilt.combat?.attackTargets).toEqual({
+            [rebuiltAttacker.id]: rebuilt.players[1].battlefield[1].id,
+        });
+    });
+
     it("throws on an attack target that is not a planeswalker or battle (CR 508.1b)", () => {
         expect(() =>
             buildStateFromScenario(makeState(), {

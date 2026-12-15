@@ -2787,8 +2787,6 @@ export type ScenarioContinuousEffect = ContinuousEffectSlot & {
     characteristicDefining?: boolean;
 };
 
-/** CR 506.4 (issue #10120) — one attacker slot whose creature left the
- *  battlefield. See `scenarioSpecValidator`'s `combat.departed`. */
 /** One permanent a combat list names — see
  *  {@link scenarioCombatantRefValidator}. */
 export type ScenarioCombatantRef = string | { name: string; nth: number };
@@ -2805,6 +2803,8 @@ export function combatantRefName(ref: ScenarioCombatantRef): string {
     return typeof ref === "string" ? ref : ref.name;
 }
 
+/** CR 506.4 (issue #10120) — one attacker slot whose creature left the
+ *  battlefield. See `scenarioSpecValidator`'s `combat.departed`. */
 export type ScenarioDepartedAttacker = {
     slot: number;
     now?: ScenarioZoneObjectRef;

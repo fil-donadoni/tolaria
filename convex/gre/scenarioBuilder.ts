@@ -7636,9 +7636,9 @@ const SETTLED_DAMAGE_STEP_KEYS = new Set<string>([
     "damageAssignmentConfirmedBy",
 ]);
 
-/** Generic "combat state the spec has no field for" detector — `attackTargets`
- *  (CR 508.1b), `exertedIds` (CR 508.1g), a parked attack tax, the damage-
- *  assignment step's four fields, attacking bands (CR 702.22c). */
+/** Generic "combat state the spec has no field for" detector — `exertedIds`
+ *  (CR 508.1g), a parked attack tax, an OPEN damage assignment's four fields,
+ *  attacking bands (CR 702.22c). */
 function reportCombatResidue(
     combat: NonNullable<GameState["combat"]>,
     dropped: string[]

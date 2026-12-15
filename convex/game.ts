@@ -43,6 +43,7 @@ import {
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
     scenarioTurnHistoryValidator,
+    scenarioCombatantRefValidator,
 } from "./debugScenarioSpec";
 import {
     type CardInstanceState,
@@ -16334,27 +16335,37 @@ export const debugSetupScenario = mutation({
          *  unconfirmed object `phase: "DECLARE_ATTACKERS"` seeds on its own. */
         combat: v.optional(
             v.object({
-                attackers: v.optional(v.array(v.string())),
+                attackers: v.optional(v.array(scenarioCombatantRefValidator)),
                 confirmed: v.optional(v.boolean()),
                 blockers: v.optional(
                     v.array(
                         v.object({
-                            blocker: v.string(),
+                            blocker: scenarioCombatantRefValidator,
                             blocking: v.array(v.number()),
                         })
                     )
                 ),
                 blockersConfirmed: v.optional(v.boolean()),
+                // CR 508.1b — see `scenarioSpecValidator`'s `attackTargets`.
+                attackTargets: v.optional(
+                    v.array(
+                        v.object({
+                            attacker: v.number(),
+                            target: v.string(),
+                            nth: v.optional(v.number()),
+                        })
+                    )
+                ),
                 attackedThisTurn: v.optional(
                     v.object({
-                        me: v.optional(v.array(v.string())),
-                        opp: v.optional(v.array(v.string())),
+                        me: v.optional(v.array(scenarioCombatantRefValidator)),
+                        opp: v.optional(v.array(scenarioCombatantRefValidator)),
                     })
                 ),
                 blockedThisTurn: v.optional(
                     v.object({
-                        me: v.optional(v.array(v.string())),
-                        opp: v.optional(v.array(v.string())),
+                        me: v.optional(v.array(scenarioCombatantRefValidator)),
+                        opp: v.optional(v.array(scenarioCombatantRefValidator)),
                     })
                 ),
             })
