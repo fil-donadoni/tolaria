@@ -1,5 +1,5 @@
 {
-  "cardsRead": 12565,
+  "cardsRead": 12566,
   "rules": [
     {"rule":"reanimatable.provides","fires":7195,"unread":0},
     {"rule":"reanimatable.requires","fires":65,"unread":0},
@@ -27,7 +27,7 @@
     {"rule":"go-wide.requires","fires":296,"unread":0},
     {"rule":"sacrifice-fodder.provides","fires":870,"unread":32},
     {"rule":"sacrifice-fodder.requires","fires":362,"unread":0},
-    {"rule":"land-enters.provides","fires":867,"unread":0},
+    {"rule":"land-enters.provides","fires":868,"unread":0},
     {"rule":"land-enters.requires","fires":95,"unread":0},
     {"rule":"lands-in-graveyard.provides","fires":223,"unread":0},
     {"rule":"lands-in-graveyard.requires","fires":26,"unread":0}
@@ -11567,6 +11567,7 @@
     {"id":"00cd61eb-a526-46db-8675-334663e0d63a","name":"Ur-Golem's Eye","provides":["cheat-target","value-on-cast","cheap-artifact","big-artifact"],"requires":[]},
     {"id":"4ab83a39-d90d-403e-b74d-fe99c8b2aacd","name":"Urban Daggertooth","provides":["reanimatable","cheat-target","value-on-cast"],"requires":[]},
     {"id":"9fcd6fac-2cde-4a89-b484-b910be2dcecf","name":"Urban Evolution","provides":["value-on-cast","cheap-spell"],"requires":[]},
+    {"id":"2581f320-8238-413d-ab04-d5535da55630","name":"Urban Retreat","provides":["land-enters"],"requires":[]},
     {"id":"45d7ab0e-db37-4051-86dd-3ab09c047a2b","name":"Urban Utopia","provides":["cheat-target","value-on-etb","value-on-cast"],"requires":[]},
     {"id":"acf932ac-5ea5-491b-b555-5e9ea971d93d","name":"Urbis Protector","provides":["reanimatable","cheat-target","value-on-etb","value-on-cast","go-wide","sacrifice-fodder"],"requires":[]},
     {"id":"97d1327e-bf87-423f-8a04-8124e45b9ae0","name":"Urborg Drake","provides":["reanimatable","cheat-target","value-on-cast"],"requires":[]},
