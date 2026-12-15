@@ -10468,6 +10468,16 @@
         "rarity": "rare"
     },
     {
+        "name": "Blood Cultist",
+        "scryfallId": "fb468da0-b72b-4b46-994a-20677206ffb7",
+        "oracleId": "031ddf1e-afcf-4b09-8859-4df0f0ab5dcf",
+        "firstSet": "ala",
+        "firstPrintId": "fb468da0-b72b-4b46-994a-20677206ffb7",
+        "firstPrintSet": "ala",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Blood Divination",
         "scryfallId": "6fe72bd9-825e-4451-9314-826882f75c85",
         "oracleId": "c1cf9d74-e700-456a-9e5a-1c4df22db268",
@@ -62403,6 +62413,16 @@
         "source": "compiled"
     },
     {
+        "name": "Markov Enforcer",
+        "scryfallId": "597bc4ae-335d-4d1d-8a57-530291abc540",
+        "oracleId": "e262ea6f-c8c7-45c7-a9a6-29dcbe6300a4",
+        "firstSet": "voc",
+        "firstPrintId": "597bc4ae-335d-4d1d-8a57-530291abc540",
+        "firstPrintSet": "voc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Markov Patrician",
         "scryfallId": "29c3d3f7-5e28-4fec-8422-87856fcd1e8e",
         "oracleId": "d56602f3-64df-4c68-a4a3-95c37c021e72",
@@ -76451,6 +76471,16 @@
         "source": "compiled"
     },
     {
+        "name": "Predator Ooze",
+        "scryfallId": "73c71457-f7c9-4ab4-b89d-e235e3f15e16",
+        "oracleId": "a51ec70d-1356-4403-a858-b99445bac54a",
+        "firstSet": "dka",
+        "firstPrintId": "73c71457-f7c9-4ab4-b89d-e235e3f15e16",
+        "firstPrintSet": "dka",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Predator, Flagship",
         "scryfallId": "28927927-3974-48c3-81c2-518089a10003",
         "oracleId": "647c1339-9508-4bb9-8e77-ebc3dfdf4069",
@@ -89238,6 +89268,16 @@
         "firstPrintId": "913b3a2a-e3fd-4095-ab2a-5e356ea179df",
         "firstPrintSet": "rna",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sengir Bats",
+        "scryfallId": "2ddb981a-d9e3-4efe-a383-5c98ee3b0b84",
+        "oracleId": "ade8f21a-a7bb-4bd9-a7f2-9fa3060ff1e8",
+        "firstSet": "hml",
+        "firstPrintId": "2ddb981a-d9e3-4efe-a383-5c98ee3b0b84",
+        "firstPrintSet": "hml",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -112865,6 +112905,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vampiric Dragon",
+        "scryfallId": "4f21d595-c248-4aae-9fd7-4e5787ab8781",
+        "oracleId": "e8941499-2b31-417b-b2d2-10a144826703",
+        "firstSet": "ody",
+        "firstPrintId": "4f21d595-c248-4aae-9fd7-4e5787ab8781",
+        "firstPrintSet": "ody",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Vampiric Feast",
         "scryfallId": "19500ffb-bfad-46d6-8a6e-d134405959c0",
         "oracleId": "1980ca2e-a415-4de1-ac30-7055507e82a2",
@@ -112882,6 +112932,16 @@
         "firstPrintId": "a9be1058-0668-4938-8801-e9a98464651c",
         "firstPrintSet": "plc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Vampiric Sliver",
+        "scryfallId": "28c56db1-bb2d-4383-90aa-72d00fe476b2",
+        "oracleId": "448037c0-20b5-4ca4-9d8f-2702b4697127",
+        "firstSet": "tsp",
+        "firstPrintId": "28c56db1-bb2d-4383-90aa-72d00fe476b2",
+        "firstPrintSet": "tsp",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
