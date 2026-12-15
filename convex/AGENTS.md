@@ -282,6 +282,19 @@ reset-ladder line; never hand-write either) plus its value in
 `__tests__/fixtures/everyOptionalCardField.fixture.ts`; `check:ts` names what you
 forgot. Derivation: the module's doc comment.
 
+## Lowering requirement (ADR 0189)
+
+A Verdict is judged on a board rebuilt from a Scenario Spec: a field the spec
+does not carry is a refused one. Every `GameState`, `PlayerState`,
+`CardInstanceState`, `StackItem` and `CombatState` key owes a row in
+`gre/loweringDispositions.ts` (`check:ts`), and the PR adding the key lowers
+it: the spec field (`debugScenarioSpec.ts`: type, validator, normalizer), its
+seed and lowering (`gre/scenarioBuilder.ts`), a value in
+`__tests__/fixtures/loweringSpecimens.fixture.ts` for `loweringRoundTrip.test.ts`.
+`inert` = changes neither the legal moves nor any outcome, reason given. A new
+row pending on an issue reds `check:lowering-ratchet`. PR line:
+`Lowering: <field> — <spec field | why inert>`.
+
 ## Convex I/O analysis (ADR 0188)
 
 A diff touching a table, field, index or Convex read/write path owes the

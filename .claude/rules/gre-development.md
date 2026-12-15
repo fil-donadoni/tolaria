@@ -97,6 +97,11 @@ optional `CardInstanceState` field owes ONE row in `CARD_FIELD_LIFECYCLE`
 and no hand-written compact/expand or reset-ladder branch except a `custom`
 row's declared pair; `check:ts` reds without the row.
 
+**Every new state field or stack-object key is LOWERED in the same PR** (ADR
+0189): its row in `gre/loweringDispositions.ts` is `lowered` or `inert` with a
+reason. A new row parked behind an issue reds `check:lowering-ratchet`; a
+`lowered` one that does not come back reds `loweringRoundTrip.test.ts`.
+
 ## Naming — the mechanic, never the card (issue #1917)
 
 Engine identifiers name the MECHANIC: `playerAttackRequirements`, never

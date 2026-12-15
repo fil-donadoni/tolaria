@@ -4,6 +4,14 @@
 > sha. The by-hand run issue #12363 owes (PRD issue #11509, user stories 5, 6,
 > 17 and 18); the ranking issue #11513 cuts the family children from.
 
+## Re-running it
+
+The sweep is a measurement, never a gate: no check, job or PR waits on it. It
+is re-run by hand with the config below each time a family child of PRD issue
+#11509 closes, and the new refusal table is committed here as a dated section
+with its delta against this one. What keeps the map complete between two runs is
+the ratchet, the total tables and the round-trip test (ADR 0189, Amendment I).
+
 ## The question
 
 Which Refusal causes cost the most Verdicts on modern games, counted once over
