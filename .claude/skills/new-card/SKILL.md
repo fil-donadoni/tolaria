@@ -340,6 +340,8 @@ discipline, unchanged:
   `TargetRequirement.type` is proven through `projectPublicState` /
   `buildTriggerStateView`, never a hand-built view.
 - **Bot reachability walk**, as in §3.
+- **Lowering** (ADR 0189): a new state field or stack-object key is lowered in
+  this PR (`convex/CLAUDE.md` § Lowering requirement).
 
 ### 6c. Artefacts and gates
 

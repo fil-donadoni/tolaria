@@ -94,7 +94,8 @@ and why — and is a file at a literal path: `bun run pr:body-check --body-file
 check on `gh pr create` and denies an inline, stdin or unchecked body (issue
 #10394). It owes: the `review:` line on a code PR, `Docs: <files>` / `Docs:
 none (<why>)`, a `Convex I/O:` line when the diff reaches Convex data (ADR
-0188), `draft:audit:` lines on a drafter diff, and — when the PR repairs a
+0188), a `Lowering:` line when it adds a state field or a stack-object key
+(ADR 0189), `draft:audit:` lines on a drafter diff, and — when the PR repairs a
 test already red on the base — `Repairs: <test file> [> suite > test]`.
 
 ### 6. `land:ready <PR#>` — the hand-off

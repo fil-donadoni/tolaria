@@ -89,7 +89,8 @@ runs `batch:gate --job=types`); a short PR; the wait for `gate` on its head
 `proof-receipt` lines, the `## Preset scenario` block, `check:lane`'s plan
 as the arbiter of the debt, the `ui-owed` label (deleted with the scoper and
 the receipt parser, issue #12435: the walk is nightly). `pr:body-check` asks for the
-`review:` line, the `Docs:` line, the `Convex I/O:` line and the
+`review:` line, the `Docs:` line, the `Convex I/O:` line, the `Lowering:` line
+(a diff that adds a state field or a stack-object key, ADR 0189) and the
 `draft:audit:` lines, and nothing else.
 
 **Derived state.** The lockfile header and `data/catalogue/*` never ride a PR

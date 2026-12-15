@@ -375,7 +375,9 @@ describe("admitGuards — seconds, the diff's own paths, the product", () => {
     });
 
     it("admits every row of the table for a diff touching what it reads", () => {
-        const { admitted, refused } = admitGuards(["convex/gre/state.ts"]);
+        const { admitted, refused } = admitGuards([
+            "convex/gre/loweringDispositions.ts",
+        ]);
         expect(refused).toEqual([]);
         expect(admitted.map((g) => g.id)).toEqual(GUARD_TABLE.map((g) => g.id));
     });

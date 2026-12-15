@@ -71,3 +71,41 @@ That left two gaps.
 - Out of scope: logging refusals in prod (the quiz runs in the browser; a
   Convex write would owe ADR 0188's analysis), and library contents and order,
   which stay inexpressible by design.
+
+## Amendment I — a new field owes its lowering in the same PR (2026-12-15, issue #12485)
+
+The decision forced a disposition, not a lowering: `inexpressible` plus an
+issue number compiled, so a mechanic could land with its field parked and the
+Refusals would rise again with nobody owing the fix.
+
+1. **The pending rows only shrink.** `check:lowering-ratchet` loads the
+   disposition module at the merge base and in the working tree and refuses a
+   diff that adds a row pending on an issue, a `lowered` or `inert` row turned
+   pending included. Re-pointing a row at another issue passes. `outOfScope`
+   stays available and is a review judgment.
+2. **The ratchet sits in the Batch Gate**, though ADR 0191 sends ratchets to
+   Scheduled Health. This one reads a diff, not a state: on the base tip there
+   is nothing to compare, so after the merge it could never be red. It costs
+   about 0.1 s and runs only when the module changed (`GUARD_TABLE`).
+3. **Two more total tables**: `STACK_ITEM_DISPOSITIONS` and
+   `COMBAT_STATE_DISPOSITIONS`, read by the residue reporters in place of the
+   hand-written stack and combat allowlists. A stack row says which entry kinds
+   carry the key (a spell, an ability, a trigger, a keyword trigger). A stack
+   object is also a card: a card key the stack treats in its own way has its own
+   row; on every other, an ability or trigger follows its source's row and a
+   spell refuses. Their pending rows at birth are the baseline (issue #12963,
+   issue #12964).
+4. **A `lowered` row is proven, not claimed.** `loweringRoundTrip.test.ts`
+   generates one case per `lowered` row of the five tables from a fixture that
+   carries every one with a value: lower, store, rebuild, compare across
+   re-minted ids. A row no specimen carries is red too. Its first run found two
+   rows that were not true, both fixed with it: `abilityLossHolds` (a permanent
+   a resolved effect stripped came back with its abilities, unreported) and
+   `chosenPlayerId`.
+5. **The PR says it**: `pr:body-check` asks for a `Lowering:` line on a diff
+   that adds a key to a table the base already has.
+
+The round trip has two blind spots. A specimen is staged through the builder, so
+a value the builder stages wrongly on both sides is not seen. And timestamps are
+compared by presence, since a rebuild re-mints them, so a wrong CR 613.7 order is
+not seen either. The family tests, which stamp live engine state, cover both.

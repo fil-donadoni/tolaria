@@ -1022,6 +1022,7 @@ describe("check-lane — the plan object drives both lists (issue #2740)", () =>
             "search-cost",
             "bot-pins",
             "check:baseline-shrink",
+            "check:lowering-ratchet",
             "check:derived-in-diff",
             "check:duplicate-test-blocks",
         ]);
@@ -1255,6 +1256,7 @@ describe("check-lane — the plan object drives both lists (issue #2740)", () =>
             "blade-index",
             "blade-noise-notes",
             "check:baseline-shrink",
+            "check:lowering-ratchet",
             "check:derived-in-diff",
             "check:duplicate-test-blocks",
         ]);
@@ -1298,6 +1300,7 @@ describe("check-lane — the plan object drives both lists (issue #2740)", () =>
             "blade-index",
             "blade-noise-notes",
             "check:baseline-shrink",
+            "check:lowering-ratchet",
             "check:derived-in-diff",
             "check:duplicate-test-blocks",
         ]);
@@ -1324,6 +1327,7 @@ describe("check-lane — the plan object drives both lists (issue #2740)", () =>
             "search-cost",
             "bot-pins",
             "check:baseline-shrink",
+            "check:lowering-ratchet",
             "check:derived-in-diff",
             "check:issue-log-comments",
             "check:duplicate-test-blocks",

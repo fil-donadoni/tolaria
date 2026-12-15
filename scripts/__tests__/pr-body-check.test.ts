@@ -12,6 +12,7 @@ function input(over: Partial<BodyCheckInput>): BodyCheckInput {
         prBody: "Docs: none (no doc names it)\n",
         prChecks: {},
         convexDiff: { paths: [], added: new Map() },
+        addedStateKeys: [],
         ...over,
     };
 }
@@ -74,6 +75,28 @@ const NAMES_THE_LINE = [
         /^convex-io — .*`Convex I\/O: none \(<why>\)`.*docs\/agents\/convex-io\.md/
     ),
 ];
+
+describe("pr:body-check — the Lowering line (ADR 0189, issue #12485)", () => {
+    const addedStateKeys = ["CARD_STATE_DISPOSITIONS.shieldedBy"];
+
+    it("refuses a diff that adds a state field and does not say how it lowers", () => {
+        const { refusals } = bodyCheck(input({ addedStateKeys }));
+        expect(refusals).toEqual([
+            expect.stringMatching(
+                /^lowering — .*CARD_STATE_DISPOSITIONS\.shieldedBy.*`Lowering: /
+            ),
+        ]);
+    });
+
+    it("accepts the line, and asks nothing of a diff that adds no field", () => {
+        const prBody =
+            "Docs: none (x)\nLowering: shieldedBy — card.zoneChange.shieldedBy\n";
+        expect(bodyCheck(input({ prBody, addedStateKeys })).refusals).toEqual(
+            []
+        );
+        expect(bodyCheck(input({})).refusals).toEqual([]);
+    });
+});
 
 describe("pr:body-check — the Convex I/O line (ADR 0188, issue #11454)", () => {
     const SCHEMA = { "convex/schema.ts": ["    nickname: v.string(),"] };

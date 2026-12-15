@@ -1,7 +1,8 @@
-// Every field of the three state types the Lowering reads declares its
-// **Lowering Disposition** (ADR 0189, glossary) — one row per key, in a table
-// typed as a TOTAL record over the type's keys, so `tsc` reds on a field
-// nobody decided about.
+// Every field of the five state shapes the Lowering reads — the game, the
+// player, the card, the stack object and the combat — declares its **Lowering
+// Disposition** (ADR 0189, glossary): one row per key, in a table typed as a
+// TOTAL record over the shape's keys, so `tsc` reds on a field nobody decided
+// about.
 //
 //  - **lowered**: the Scenario Spec carries it and the rebuild restores it —
 //    directly (`specFromState` writes it into a spec field) or as rebuild
@@ -24,12 +25,28 @@
 // `lowered` is that issue's work — a spec field, the lowering, the builder
 // seed, and the round-trip proof.
 //
+// The pending rows ONLY SHRINK (issue #12485): `check:lowering-ratchet` refuses
+// a diff that parks a field behind an issue, so a new field lands `lowered`,
+// `inert`, or permanently out of scope. Every `lowered` row owes a specimen in
+// the generated round-trip (`loweringRoundTrip.test.ts`). The ratchet loads
+// this module from a temporary directory: its imports stay type-only.
+//
 // The residue allowlists `specFromState` and the lowering sweep read are
 // DERIVED from these tables (`capturedKeys`), never hand-written; the keys a
 // projected client state adds on top of the engine types stay a separate,
 // named tail per type (`*_WIRE_ONLY_KEYS`).
 
-import type { CardInstanceState, GameState, PlayerState } from "./state";
+import type {
+    ScenarioCastModeFlag,
+    ScenarioSpellDepartureFlag,
+    ScenarioStackItem,
+} from "../debugScenarioSpec";
+import type {
+    CardInstanceState,
+    GameState,
+    PlayerState,
+    StackItem,
+} from "./state";
 
 /** What the Lowering does with one state field (ADR 0189). */
 export type LoweringDisposition =
@@ -50,12 +67,15 @@ export type LoweringDisposition =
           readonly judgedAnyway?: string;
       };
 
+/** A field the spec does not carry, whatever the reason. */
+type NotLowered = Exclude<LoweringDisposition, { readonly kind: "lowered" }>;
+
 const LOWERED: LoweringDisposition = { kind: "lowered" };
 /** An inexpressible field tracked by the issue that will lower it. */
-function pending(trackedBy: `issue #${number}`): LoweringDisposition {
+function pending(trackedBy: `issue #${number}`): NotLowered {
     return { kind: "inexpressible", trackedBy };
 }
-function inert(reason: string): LoweringDisposition {
+function inert(reason: string): NotLowered {
     return { kind: "inert", reason };
 }
 
@@ -74,6 +94,10 @@ const MID_FLIGHT_WINDOWS = pending("issue #12472");
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
 /** Turn-scoped cost and mana modifiers. */
 const COST_AND_MANA_MODIFIERS = pending("issue #12483");
+/** Stack-object facts: copies, delayed triggers, cast riders. */
+const STACK_OBJECT_FACTS = pending("issue #12963");
+/** The open declaration, bands and an open damage assignment. */
+const OPEN_COMBAT_FACTS = pending("issue #12964");
 
 const OUT_OF_SCOPE_GAME_OVER: LoweringDisposition = {
     kind: "inexpressible",
@@ -164,11 +188,11 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // blanket entry here would swallow them silently.
     abilityResolutionCounts: LOWERED,
     // CR 508.1 / 509.1 (issue #3458) — lowered into `combat`, whose own
-    // sub-fields have their own allowlist (`COMBAT_STATE_ALLOWLIST`).
+    // sub-fields have their own table (`COMBAT_STATE_DISPOSITIONS`).
     combat: LOWERED,
     // CR 405.1 / 601.2 (issue #3513) — lowered into `spec.stack`, with a
     // per-item, per-field residue report for what it cannot carry
-    // (`lowerStack`). Allowlisted for the shape that round-trips, like
+    // (`lowerStack`, over `STACK_ITEM_DISPOSITIONS`). Allowlisted for the shape that round-trips, like
     // `combat` and `continuousEffects` above.
     stack: LOWERED,
     // Not lowered. Each of these is named by its OWN `dropped` line in
@@ -708,9 +732,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // Same class, PRD #2064 S3: `baseStaticAbilities` is the pre-layer-6
     // keyword multiset and `abilityLossHolds` the resolving-ability ledger.
     // The base is re-captured from the reloaded `staticAbilities` at the first
-    // `syncLayer6`, so it is rebuild behaviour, never spec-keyed data. A hold
-    // whose source has left is caught by `reportCardResidue` below, on the same
-    // rule as a duration-scoped grant.
+    // `syncLayer6`, so it is rebuild behaviour, never spec-keyed data. The
+    // ledger is `ScenarioCard.overlays.abilityLosses`, refused by name in
+    // `lowerOverlayRefs` when its source or its order cannot be said.
     baseStaticAbilities: LOWERED,
     abilityLossHolds: LOWERED,
     // Same class again, PRD #2064 S4, for layers 2-5: `baseControllerId`,
@@ -940,6 +964,262 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     bestowed: CAST_ROUTE,
 };
 
+/** The combat object (`GameState.combat`), every key. Read by
+ *  `reportCombatResidue`; a pending key present refuses `combat-not-captured`. */
+export const COMBAT_STATE_DISPOSITIONS: Readonly<
+    Record<keyof NonNullable<GameState["combat"]>, LoweringDisposition>
+> = {
+    attackerIds: LOWERED,
+    confirmed: LOWERED,
+    blockerAssignments: LOWERED,
+    blockersConfirmed: LOWERED,
+    // CR 509.1h — rebuild behaviour: `recordBlockedAttackers` re-derives it
+    // from the assignments; a record they do not account for refuses by name.
+    blockedAttackerIds: LOWERED,
+    // CR 508.1b — rebuild behaviour (`stampAttackedPlayers`), checked against
+    // the live record by `lowerCombat`.
+    attackedPlayerIds: LOWERED,
+    // CR 508.1b — lowered entry by entry as `combat.attackTargets`; an entry
+    // the spec cannot name is reported by `lowerCombat` itself.
+    attackTargets: LOWERED,
+    // CR 506.4 (issue #10120) — lowered slot by slot as `combat.departed`. An
+    // entry whose tombstone sits in no attacker slot and keys no assignment
+    // answers nothing (`getAttackTarget` checks the slot, `combatPartnerIds`
+    // the assignments), so one the slots do not account for is not a loss.
+    departedCombatants: LOWERED,
+    exertedIds: OPEN_COMBAT_FACTS,
+    enlists: OPEN_COMBAT_FACTS,
+    pendingBlockerId: OPEN_COMBAT_FACTS,
+    pendingAttackSacrifice: OPEN_COMBAT_FACTS,
+    pendingAttackManaTax: OPEN_COMBAT_FACTS,
+    bands: OPEN_COMBAT_FACTS,
+    // CR 510.1 — pending while the assignment window is OPEN; once the damage
+    // is dealt no reader asks (`SETTLED_DAMAGE_STEP_KEYS`).
+    damageAssignments: OPEN_COMBAT_FACTS,
+    damageConfirmed: OPEN_COMBAT_FACTS,
+    damageAssignerIds: OPEN_COMBAT_FACTS,
+    damageAssignmentConfirmedBy: OPEN_COMBAT_FACTS,
+};
+
+/** The kinds of object `spec.stack` declares. */
+export type StackEntryKind = ScenarioStackItem["kind"];
+
+/** Which kinds of stack object carry a lowered key: `true` always, or the
+ *  condition `lowerStack` checks itself before it accepts the key. A kind not
+ *  named refuses on the key. */
+export type StackCarriers = Readonly<
+    Partial<Record<StackEntryKind, true | string>>
+>;
+
+export type StackItemDisposition =
+    | { readonly kind: "lowered"; readonly on: StackCarriers }
+    | NotLowered;
+
+function loweredOn(on: StackCarriers): StackItemDisposition {
+    return { kind: "lowered", on };
+}
+/** What any declared object carries. */
+const ON_EVERY_OBJECT = loweredOn({
+    spell: true,
+    ability: true,
+    trigger: true,
+    keywordTrigger: true,
+});
+/** The announcement: a keyword trigger makes none. */
+const ON_ANNOUNCED = loweredOn({ spell: true, ability: true, trigger: true });
+const ON_SPELL = loweredOn({ spell: true });
+const ON_TRIGGER = loweredOn({ trigger: true });
+/** The marker naming an engine-owned keyword trigger's subject; the rebuild
+ *  accepts only the one its keyword writes (`KEYWORD_TRIGGER_MARKER`). */
+const ON_KEYWORD_TRIGGER = loweredOn({
+    keywordTrigger: "the marker of the trigger's own keyword",
+});
+
+/** The `CardInstanceState` keys a stack object carries as its OWN facts. Any
+ *  other card key is, on an ability or a trigger, a clone of its source, judged
+ *  by `CARD_STATE_DISPOSITIONS`; on a spell it has no entry, and refuses. */
+export type StackOwnCardKey =
+    | "id"
+    | "card"
+    | "types"
+    | "subtypes"
+    | "power"
+    | "toughness"
+    | "staticAbilities"
+    | "controllerId"
+    | "ownerId"
+    | "zone"
+    | "isTapped"
+    | "isSummoningSick"
+    | "isToken"
+    | "baseStaticAbilities"
+    | "baseControllerId"
+    | "baseTypes"
+    | "baseSubtypes"
+    | "staticSeq"
+    | "castOffSorceryTiming"
+    | "kickerPayments"
+    | "unkickedCostPayments"
+    | "grantedFlashback"
+    | Extract<
+          ScenarioCastModeFlag | ScenarioSpellDepartureFlag,
+          keyof CardInstanceState
+      >;
+
+/**
+ * The stack object (`StackItem`): every key it adds to `CardInstanceState`,
+ * and the card keys it carries as its own. Read by `lowerStack`'s residue scan;
+ * a key present on a kind that does not carry it refuses `stack-not-lowerable`,
+ * naming the item and the key: a stack described approximately would be worse
+ * than no stack at all, since a kicked spell, a copy and a storm trigger all
+ * render identically under a name-and-seat fingerprint.
+ */
+export const STACK_ITEM_DISPOSITIONS: Readonly<
+    Record<
+        Exclude<keyof StackItem, keyof CardInstanceState> | StackOwnCardKey,
+        StackItemDisposition
+    >
+> = {
+    // Structural: rebuilt from the card definition (a spell) or cloned from
+    // the source (an ability, a trigger).
+    id: ON_EVERY_OBJECT,
+    card: ON_EVERY_OBJECT,
+    types: ON_EVERY_OBJECT,
+    subtypes: ON_EVERY_OBJECT,
+    staticAbilities: ON_EVERY_OBJECT,
+    controllerId: ON_EVERY_OBJECT,
+    // CR 400.3 / 601.2 — the rebuild writes the CASTER into both, because the
+    // spec has one `controller` field. Safe only while the two cannot disagree
+    // in this engine: `removeFromZone` stamps `controllerId` with the caster,
+    // and the one path that casts another player's card (Word of Command,
+    // `gre/state.ts`) sets `actingPlayerId`, which is NOT lowered and is
+    // therefore refused. A future cross-owner cast that does not set it would
+    // rebuild the spell into the wrong owner's graveyard with nothing
+    // reporting it — give the spec an `owner` field then, do not widen here.
+    ownerId: ON_EVERY_OBJECT,
+    zone: ON_EVERY_OBJECT,
+    isTapped: ON_EVERY_OBJECT,
+    power: ON_ANNOUNCED,
+    toughness: ON_ANNOUNCED,
+    isSummoningSick: ON_ANNOUNCED,
+    isToken: ON_ANNOUNCED,
+    // Layer bookkeeping, re-captured on load exactly as the same card keys.
+    baseStaticAbilities: ON_EVERY_OBJECT,
+    baseControllerId: ON_EVERY_OBJECT,
+    baseTypes: ON_EVERY_OBJECT,
+    baseSubtypes: ON_EVERY_OBJECT,
+    staticSeq: ON_EVERY_OBJECT,
+    // CR 701.27f (issue #3537) — the put-onto-the-stack transform stamp,
+    // re-stamped by `buildActivatedAbilityStackItem` from the REBUILT source.
+    stackTransformStamp: ON_ANNOUNCED,
+    // The announcement (CR 601.2 / 602.2b).
+    castById: ON_EVERY_OBJECT,
+    targets: ON_ANNOUNCED,
+    chosenX: ON_ANNOUNCED,
+    abilityId: ON_ANNOUNCED,
+    castOffSorceryTiming: ON_ANNOUNCED,
+    // CR 700.2a / 700.2b — the modes chosen as the object was put on the
+    // stack, and each mode instance's span of `targets`.
+    chosenModeIds: ON_ANNOUNCED,
+    modeTargetCounts: ON_ANNOUNCED,
+    // CR 601.2h / 602.2b — the mana spent to pay the cost.
+    notedManaSpent: ON_ANNOUNCED,
+    // CR 702.40a — display only.
+    spellsCastBefore: inert(
+        "the cast-time copy of `GameState.spellsCastThisTurn` the preview shows next to Storm: no engine reader, and the live tally it copies is lowered (`stormCount`)"
+    ),
+    // CR 608.2 (issue #5525) — the resolution checkpoint of the TOP object,
+    // lowered answer by answer as `resolution` and refused by name anywhere
+    // else. `abilityResolutionRecorded` is not a fact of its own: the rebuild
+    // re-derives it from the checkpoint, and `lowerStack` refuses one that
+    // does not match.
+    resolutionStep: ON_ANNOUNCED,
+    collectedChoices: ON_ANNOUNCED,
+    abilityResolutionRecorded: ON_ANNOUNCED,
+    // CR 601.2a / 601.2b — a spell's Cast Provenance and the flag-shaped cast
+    // modes its commit stamped. An ability or a trigger is not cast.
+    castFromZone: ON_SPELL,
+    evoked: ON_SPELL,
+    dashed: ON_SPELL,
+    warped: ON_SPELL,
+    impended: ON_SPELL,
+    overloaded: ON_SPELL,
+    // CR 702.34a / 702.133a / 614.1a — the stack-departure records.
+    exileAnyTimeLeavesStack: ON_SPELL,
+    exileOnResolve: ON_SPELL,
+    castSpellInGraveyard: ON_SPELL,
+    // CR 702.33 / 702.33d — the Kicker payment records. An ability or a
+    // trigger carries its SOURCE's instead, a clone key.
+    kickerPayments: ON_SPELL,
+    unkickedCostPayments: ON_SPELL,
+    // CR 702.34a — the flashback cost an effect gave the card, lowered
+    // verbatim.
+    grantedFlashback: ON_SPELL,
+    // CR 702.143c — the spell was a foretold card before it was cast.
+    foretold: ON_SPELL,
+    // CR 607.2q / 118.8 — the cost-payment record.
+    castExiledCardIds: ON_SPELL,
+    additionalSacrificeSnapshot: loweredOn({
+        spell: true,
+        ability: true,
+        trigger:
+            "spread from a permanent, not from the spell of a cast trigger (`snapshotRidesTrigger`)",
+    }),
+    // CR 602.2b — the permanent an activation tapped.
+    costTapped: loweredOn({ ability: true }),
+    // CR 603.2 (issue #3516) — the ability's id, its source (CR 113.7a) and
+    // the event it fired on.
+    triggeredAbilityId: ON_TRIGGER,
+    triggerSourceId: ON_TRIGGER,
+    triggerEvent: ON_TRIGGER,
+    // CR 608.2h — a departed source's last known information.
+    sourceLki: loweredOn({
+        ability: "its source left the battlefield",
+        trigger: "its source left the battlefield",
+    }),
+    sourceLkiPower: loweredOn({
+        ability: "its source left the battlefield",
+        trigger: "its source left the battlefield",
+    }),
+    // CR 702.88a / 702.35a / 702.185a (issue #9875).
+    reboundTrigger: ON_KEYWORD_TRIGGER,
+    madnessTrigger: ON_KEYWORD_TRIGGER,
+    warpTrigger: ON_KEYWORD_TRIGGER,
+
+    isCopy: STACK_OBJECT_FACTS,
+    castCopySnapshot: STACK_OBJECT_FACTS,
+    castCopiesRemaining: STACK_OBJECT_FACTS,
+    castCopyCountReadOnResolution: STACK_OBJECT_FACTS,
+    delayedTriggerId: STACK_OBJECT_FACTS,
+    delayedPayload: STACK_OBJECT_FACTS,
+    delayedEffects: STACK_OBJECT_FACTS,
+    delayedOracleText: STACK_OBJECT_FACTS,
+    delayedOrigin: STACK_OBJECT_FACTS,
+    reflexiveTrigger: STACK_OBJECT_FACTS,
+    inlineTargetRequirement: STACK_OBJECT_FACTS,
+    emblemSourceId: STACK_OBJECT_FACTS,
+    designationId: STACK_OBJECT_FACTS,
+    grantedSourceCardId: STACK_OBJECT_FACTS,
+    grantedAbilityOrigin: STACK_OBJECT_FACTS,
+    // CR 603.3b — one entry carries one event, so a batch refuses.
+    triggerEventBatch: STACK_OBJECT_FACTS,
+    monarchCrowningsAtTrigger: STACK_OBJECT_FACTS,
+    targetAmounts: STACK_OBJECT_FACTS,
+    illegalTargetSlots: STACK_OBJECT_FACTS,
+    splicedCardIds: STACK_OBJECT_FACTS,
+    buybackPaid: STACK_OBJECT_FACTS,
+    restrictedXManaOwed: STACK_OBJECT_FACTS,
+    dynamicCantBeCountered: STACK_OBJECT_FACTS,
+    dynamicHasteFromMana: STACK_OBJECT_FACTS,
+    hasteWhileControlledBy: STACK_OBJECT_FACTS,
+    reboundFromHand: STACK_OBJECT_FACTS,
+    actingPlayerId: STACK_OBJECT_FACTS,
+    massRiderTargets: STACK_OBJECT_FACTS,
+    exileOnResolveCounters: STACK_OBJECT_FACTS,
+    shuffleIntoLibraryOnResolve: STACK_OBJECT_FACTS,
+    leftStackDuringResolution: STACK_OBJECT_FACTS,
+};
+
 /** The wire-projection-only addition a PROJECTED client state
  *  (`FullGameState`) carries when the caller bridges one in instead of a raw
  *  engine `GameState` — never real engine state, so never "dropped". */
@@ -983,6 +1263,9 @@ export const CARD_STATE_WIRE_ONLY_KEYS: readonly string[] = [
     "castKind",
     "flashbackExileMaxX",
 ];
+
+/** Keys a projected stack object carries that are not `StackItem` fields. */
+export const STACK_ITEM_WIRE_ONLY_KEYS: readonly string[] = ["printedSubtypes"];
 
 /** The keys a table's position is captured on: lowered + inert, plus the
  *  type's wire-only tail. Everything else present is not captured. */
@@ -1030,6 +1313,25 @@ export const GAME_STATE_ALLOWLIST: ReadonlySet<string> = capturedKeys(
     GAME_STATE_DISPOSITIONS,
     GAME_STATE_WIRE_ONLY_KEYS
 );
+
+export const COMBAT_STATE_ALLOWLIST: ReadonlySet<string> = capturedKeys(
+    COMBAT_STATE_DISPOSITIONS,
+    []
+);
+
+/** The keys an object of `kind` is captured on: the rows it always carries,
+ *  the inert ones and the wire-only tail. A key carried under a condition is
+ *  NOT here: `lowerStack` admits it where it checks the condition. */
+export function stackKeysCarriedBy(kind: StackEntryKind): ReadonlySet<string> {
+    const out = new Set<string>(STACK_ITEM_WIRE_ONLY_KEYS);
+    const rows = Object.entries(STACK_ITEM_DISPOSITIONS);
+    for (let i = 0; i < rows.length; i++) {
+        const [key, row] = rows[i];
+        if (row.kind === "inert") out.add(key);
+        else if (row.kind === "lowered" && row.on[kind] === true) out.add(key);
+    }
+    return out;
+}
 
 /** Whether a field's value says anything: `undefined`, `null`, `false`, `0`,
  *  an empty array and an empty object are what an absent field says, so a

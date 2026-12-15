@@ -160,6 +160,8 @@ the issue's worktree (fresh, or the dead pass's branch on `--resume`).
   gate will run for the diff (one import hop): run the ones you did not.
 - A test that pins a constant or asserts identity → `bun run
 check:test-hygiene` (`scripts/lib/identity-test-allowlist.json`).
+- A new state field or stack-object key is lowered in this PR (ADR 0189,
+  `convex/CLAUDE.md` § Lowering requirement).
 - CR lines: `bun run cr <id>`, then `bun run cr:ledger confirm
 <file>:<line>`.
 - Touching the Bot (`convex/gre/{search,evaluate,moves,applyMove,ai}`,
@@ -212,7 +214,8 @@ The Mergify queue lands the PR in a batch (a PR it refuses, `.github/` or
 <path>` (`deny-guard` § 9 re-checks and denies an unchecked body, issue
   #10394). It asks for: the `review:` line (code PRs); `Docs: <files>` /
   `Docs: none (<why>)`; `Convex I/O: …` / `none (<why>)` on a Convex-data
-  diff (ADR 0188); `draft:audit:` lines (issue #8895). Nothing else: no
+  diff (ADR 0188); `Lowering: …` on a new state field (ADR 0189);
+  `draft:audit:` lines (issue #8895). Nothing else: no
   proof receipt, no `check:ui` line, no `## Preset scenario`.
 - Hand off: `bun run land:ready <PR#>` — it puts the derived state back,
   runs `tsc` locally (`batch:gate --job=types`), labels the PR
