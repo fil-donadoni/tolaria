@@ -5,7 +5,8 @@
 //
 //   1. fast-forward the release branch to the base tip: a plain refspec
 //      `<sha>:refs/heads/<release>`, so git itself refuses a non-fast-forward
-//      and nothing here passes `--force`;
+//      and nothing here passes `--force`; `--no-verify`, so the pre-push
+//      hook's suite does not run either (`releasePushArgs`);
 //   2. wait for Vercel's `Vercel` commit status on that sha
 //      (scripts/lib/vercel-deploy.ts), redeploying through the Deploy Hook
 //      when the last build failed;
@@ -120,6 +121,19 @@ export async function checkAppAnswers(
     } catch (cause) {
         return `the request to production failed: ${cause instanceof Error ? cause.message : String(cause)}`;
     }
+}
+
+/**
+ * The fast-forward push. Plain refspec: git refuses a non-fast-forward on its
+ * own, and nothing here ever forces the push (deny-guard §2).
+ *
+ * `--no-verify`: `.husky/pre-push` runs `check:all` + the full suite on a
+ * push to the default branch (issue #2203), and the release runs no suite
+ * (ADR 0191 §4) — the commit is already on the base, judged by Scheduled
+ * Health. Same exemption as `pushDerivedCommit` (issue #7150).
+ */
+export function releasePushArgs(sha: string, branch: string): string[] {
+    return ["push", "--no-verify", "origin", `${sha}:refs/heads/${branch}`];
 }
 
 /** The title of the one issue a release sha owns. */
@@ -274,9 +288,7 @@ async function main(): Promise<void> {
     }
 
     if (!args.deployOnly && sha !== releaseTip) {
-        // Plain refspec: git refuses a non-fast-forward on its own, and
-        // nothing here ever passes `--force` (deny-guard §2).
-        git(["push", "origin", `${sha}:refs/heads/${RELEASE_BRANCH}`], cwd);
+        git(releasePushArgs(sha, RELEASE_BRANCH), cwd);
         console.log(
             `release: ${RELEASE_BRANCH} → ${sha.slice(0, 8)} (fast-forward)`
         );
