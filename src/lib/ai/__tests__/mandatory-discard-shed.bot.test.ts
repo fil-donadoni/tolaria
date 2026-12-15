@@ -51,7 +51,9 @@ describe("mandatory own-hand discard: the client sheds what the search sheds (CR
             const state = buildBladeState(scenario!);
             const bot = seatPlayerId(state, "me");
             const head = state.pendingChoices?.[0];
-            expect(head?.kind).toBe("discard-hand");
+            // The compiled "Discard a card" (issue #12884): a hand pick a
+            // `discard` Op consumes, the same levy as `discard-hand`.
+            expect(head?.kind).toBe("choose-hand-card");
 
             const searched = forcedChoiceAnswer(state, head!);
             expect(searched?.kind).toBe("resolution-choice");
