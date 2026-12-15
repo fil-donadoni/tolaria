@@ -665,13 +665,27 @@ export const forethoughtAmulet = defineCard(() => ({
         "At the beginning of your upkeep, sacrifice this artifact unless you pay {3}.\nIf an instant or sorcery source would deal 3 or more damage to you, it deals 2 damage to you instead.",
     manaCost: { X: 5 },
     types: ["Artifact"],
-    triggeredAbilities: [
-        payOrSacrificeUpkeepTrigger({
+    triggerDescriptors: [
+        {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             id: "forethought-amulet-upkeep",
-            cardName: "this artifact",
-            cost: { X: 3 },
-            costText: "{3}",
-        }),
+            oracleText:
+                "At the beginning of your upkeep, sacrifice this artifact unless you pay {3}.",
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { X: 3 },
+                    prompt: "Pay {3} or sacrifice this artifact?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "sacrifice", target: { ref: "$source" } }],
+                },
+            ],
+        },
     ],
     replacementEffects: [
         {

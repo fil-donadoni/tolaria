@@ -43,15 +43,12 @@ export const goblinCadets = defineCard(() => ({
     subtypes: ["Goblin"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "goblin-cadets-donate",
             oracleText:
                 "Whenever this creature blocks or becomes blocked, target opponent gains control of it.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) =>
-                event.type === "BLOCKERS_CONFIRMED" &&
-                (event.attackerId === self.id || event.blockerId === self.id),
+            head: { kind: "blocks-or-becomes-blocked", perPair: true },
             targetRequirement: {
                 type: "player",
                 count: 1,

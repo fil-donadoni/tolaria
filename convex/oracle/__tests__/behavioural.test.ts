@@ -269,6 +269,56 @@ describe("ability id graft — paired by structural key, not position (issue #30
         ]);
     });
 
+    it("grafts a modal trigger's mode ids by position, and only when the mode counts match (CR 700.2b)", () => {
+        const mode = (id: string) => ({
+            id,
+            label: id,
+            oracleText: id,
+            effects: [],
+        });
+        const handWritten: CardDefinition = {
+            ...djinn,
+            triggeredAbilities: [
+                {
+                    ...triggeredTemplate,
+                    id: "gold-etb",
+                    event: "PERMANENT_ENTERED",
+                    modes: [mode("untap-yours"), mode("tap-theirs")],
+                },
+            ],
+        };
+        const compiledWith = (
+            modes: ReturnType<typeof mode>[]
+        ): CardDefinition => ({
+            ...djinn,
+            triggeredAbilities: undefined,
+            triggerDescriptors: [
+                {
+                    id: "compiled-etb",
+                    oracleText: "",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [],
+                    modes,
+                },
+            ],
+        });
+        const grafted = graftAbilityIds(
+            handWritten,
+            compiledWith([mode("compiled-mode-1"), mode("compiled-mode-2")])
+        );
+        expect(grafted.triggerDescriptors?.[0].modes?.map((m) => m.id)).toEqual(
+            ["untap-yours", "tap-theirs"]
+        );
+        // A different number of modes is a behavioural difference: no graft.
+        const refused = graftAbilityIds(
+            handWritten,
+            compiledWith([mode("compiled-mode-1")])
+        );
+        expect(refused.triggerDescriptors?.[0].modes?.map((m) => m.id)).toEqual(
+            ["compiled-mode-1"]
+        );
+    });
+
     it("refuses to graft when two of the card's OWN triggers share an event", () => {
         const handWritten: CardDefinition = {
             ...djinn,

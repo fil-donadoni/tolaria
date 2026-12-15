@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
+import { expandCompiledTriggers } from "../../cards/compiledTriggers";
 import { runGates } from "../gates";
 import { sortKeys } from "../gates";
 import { compiledTwin, roundTripCard } from "../gold";
@@ -36,23 +37,24 @@ describe("modal triggered ability (CR 700.2b / 603.3c) — goldens", () => {
     // `roundTripCard` calls a card with a closure in its body "incomparable"
     // and compares nothing nested under it, so the modes are compared here
     // directly: the compiled trigger, expanded, against the hand-written one.
-    it.each([theMightstoneAndWeakstone(), deceiverExarch()])(
-        "$name: the compiled modes equal the hand-written modes",
-        (card) => {
-            const twin = compiledTwin(card);
-            if (!twin.ok) throw new Error(twin.detail);
-            // A mode id is a dispatch key the author picks; the compiler mints
-            // an ordinal one, so identity is compared on everything else.
-            const withoutIds = (t: { modes?: readonly { id: string }[] }) =>
-                t.modes?.map((mode) => ({ ...mode, id: "" }));
-            const written = card.triggeredAbilities!.map(withoutIds);
-            const compiled =
-                twin.definition.triggeredAbilities!.map(withoutIds);
-            expect(written[0]).toBeDefined();
-            expect(sortKeys(compiled)).toEqual(sortKeys(written));
-            expect(roundTripCard(card).verdict.ok).toBe(true);
-        }
-    );
+    // A descriptor card is compared as the seam expands it (ADR 0182 §2).
+    it.each(
+        [theMightstoneAndWeakstone(), deceiverExarch()].map((card) =>
+            expandCompiledTriggers(card)
+        )
+    )("$name: the compiled modes equal the hand-written modes", (card) => {
+        const twin = compiledTwin(card);
+        if (!twin.ok) throw new Error(twin.detail);
+        // A mode id is a dispatch key the author picks; the compiler mints
+        // an ordinal one, so identity is compared on everything else.
+        const withoutIds = (t: { modes?: readonly { id: string }[] }) =>
+            t.modes?.map((mode) => ({ ...mode, id: "" }));
+        const written = card.triggeredAbilities!.map(withoutIds);
+        const compiled = twin.definition.triggeredAbilities!.map(withoutIds);
+        expect(written[0]).toBeDefined();
+        expect(sortKeys(compiled)).toEqual(sortKeys(written));
+        expect(roundTripCard(card).verdict.ok).toBe(true);
+    });
 
     it("lowers to TriggeredAbility.modes with no ability-level body", () => {
         const outcome = compileCard(

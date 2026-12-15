@@ -57,7 +57,7 @@ function resolveLivingWeapon(state: GameState, skull: CardInstanceState): void {
         ...skull,
         zone: "stack",
         castById: skull.controllerId,
-        triggeredAbilityId: "batterskull-living-weapon",
+        triggeredAbilityId: "living-weapon",
         triggerSourceId: skull.id,
         triggerEvent: {
             type: "PERMANENT_ENTERED",

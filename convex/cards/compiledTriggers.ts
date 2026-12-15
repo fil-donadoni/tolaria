@@ -2537,8 +2537,8 @@ function resolveTriggerHead(
             const addsMana =
                 common.effects !== undefined &&
                 common.effects.length > 0 &&
-                common.effects.every((op) => op.op === "addMana");
-            const bonus = fixedExtraMana(
+                common.effects.every(addsManaOnly);
+            const fixed = fixedExtraMana(
                 common.effects,
                 head.scope === "yours"
             );
@@ -2567,13 +2567,31 @@ function resolveTriggerHead(
                 ...(filter !== undefined ? { filter } : {}),
                 forMana: true,
                 ...(addsMana ? { manaAbility: true } : {}),
-                ...(bonus !== undefined && appliesTo !== undefined
-                    ? {
-                          manaBonusForPotential: {
-                              appliesTo,
-                              amount: { kind: "fixed" as const, mana: bonus },
-                          },
-                      }
+                ...(appliesTo !== undefined
+                    ? fixed !== undefined
+                        ? {
+                              manaBonusForPotential: {
+                                  appliesTo,
+                                  amount: {
+                                      kind: "fixed" as const,
+                                      mana: fixed,
+                                  },
+                              },
+                          }
+                        : anyColorExtraMana(
+                                common.effects,
+                                head.scope === "yours"
+                            )
+                          ? {
+                                manaBonusForPotential: {
+                                    appliesTo,
+                                    amount: {
+                                        kind: "anyColor" as const,
+                                        count: 1,
+                                    },
+                                },
+                            }
+                          : {}
                     : {}),
             });
         }
@@ -3285,6 +3303,51 @@ export function expandCompiledTriggers(raw: CardDefinition): CardDefinition {
         delete expanded.triggerGrantDescriptors;
     }
     return expanded;
+}
+
+/**
+ * CR 605.1b — an op that could only add mana: an `addMana`, or a choice whose
+ * every mode adds mana and does nothing else ("adds an additional one mana of
+ * any color" is one `optionChoice` over the colours).
+ */
+function addsManaOnly(op: EffectOp): boolean {
+    if (op.op === "addMana") return true;
+    return (
+        op.op === "optionChoice" &&
+        op.modes.length > 0 &&
+        op.modes.every(
+            (mode) =>
+                mode.effects.length > 0 && mode.effects.every(addsManaOnly)
+        )
+    );
+}
+
+/** The five colours (CR 105.1) a choice must offer to be "any color". */
+const ANY_COLOR: readonly Color[] = ["W", "U", "B", "R", "G"];
+
+/**
+ * CR 605.4 — "one mana of any color" to the tapper: ONE `optionChoice` whose
+ * modes each add exactly one mana of one colour to the tapped permanent's
+ * controller, the five colours among them. The predictive models read it as
+ * `anyColor`; fewer colours are no bonus they could state.
+ */
+function anyColorExtraMana(
+    effects: EffectOp[] | undefined,
+    tapperIsController: boolean
+): boolean {
+    if (effects === undefined || effects.length !== 1) return false;
+    const choice = effects[0];
+    if (choice.op !== "optionChoice") return false;
+    const colors = new Set<Color>();
+    for (let i = 0; i < choice.modes.length; i++) {
+        const mode = choice.modes[i];
+        if (mode.effects.length !== 1) return false;
+        const one = fixedExtraMana(mode.effects, tapperIsController);
+        const entries = one === undefined ? [] : Object.entries(one);
+        if (entries.length !== 1 || entries[0][1] !== 1) return false;
+        colors.add(entries[0][0] as Color);
+    }
+    return ANY_COLOR.every((color) => colors.has(color));
 }
 
 /** CR 605.4 — the constant mana a script of lone `addMana` Ops adds, or

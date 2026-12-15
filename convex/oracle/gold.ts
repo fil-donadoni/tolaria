@@ -40,6 +40,7 @@ import type {
     GameEventType,
     InsetSpell,
     SplitHalf,
+    TriggeredAbility,
 } from "../cards/types";
 import type { TriggerHead } from "../cards/compiledTriggers";
 import {
@@ -1269,9 +1270,8 @@ function graftTriggerIds(
     if (gold.length !== direct.length + descriptors.length) return {};
 
     if (gold.length === 1) {
-        const goldId = gold[0].id;
-        const withId = <T extends { id: string }>(a: T): T =>
-            typeof goldId === "string" ? { ...a, id: goldId } : a;
+        const withId = <T extends GraftableTrigger>(a: T): T =>
+            withGoldIds(a, gold[0]);
         return {
             ...(direct.length === 1
                 ? { triggeredAbilities: [withId(direct[0])] }
@@ -1295,7 +1295,7 @@ function graftTriggerIds(
         })),
     ];
     const claimed = new Set<number>();
-    const idAt = (unitIndex: number): string | undefined => {
+    const goldAt = (unitIndex: number): TriggeredAbility | undefined => {
         const expected = units[unitIndex].expected;
         const candidates = gold
             .map((g, j) => ({ j, events: eventsOf(g.event) }))
@@ -1307,28 +1307,65 @@ function graftTriggerIds(
         // event the head alone cannot disambiguate — refuse; see the header.
         if (candidates.length !== 1) return undefined;
         claimed.add(candidates[0].j);
-        const id = gold[candidates[0].j].id;
-        return typeof id === "string" ? id : undefined;
+        return gold[candidates[0].j];
     };
     return {
         ...(compiled.triggeredAbilities === undefined
             ? {}
             : {
                   triggeredAbilities: direct.map((ability, i) => {
-                      const id = idAt(i);
-                      return id === undefined ? ability : { ...ability, id };
+                      const pair = goldAt(i);
+                      return pair === undefined
+                          ? ability
+                          : withGoldIds(ability, pair);
                   }),
               }),
         ...(compiled.triggerDescriptors === undefined
             ? {}
             : {
                   triggerDescriptors: descriptors.map((descriptor, i) => {
-                      const id = idAt(direct.length + i);
-                      return id === undefined
+                      const pair = goldAt(direct.length + i);
+                      return pair === undefined
                           ? descriptor
-                          : { ...descriptor, id };
+                          : withGoldIds(descriptor, pair);
                   }),
               }),
+    };
+}
+
+/** A compiled trigger the graft can stamp: its id, and its modes' ids. */
+type GraftableTrigger = {
+    readonly id: string;
+    readonly modes?: readonly { readonly id: string }[];
+};
+
+/**
+ * The paired hand-written trigger's id onto the compiled one, and — for a
+ * MODAL trigger (CR 700.2b) — each mode's id, paired by POSITION. A mode id
+ * is the `chosenModeId` the engine dispatches on, minted ordinally by the
+ * compiler and picked by the author, so it is grafted rather than folded.
+ * The compiler reads the bullets in printed order, so position is the pairing;
+ * a different number of modes is a behavioural difference and is not grafted.
+ */
+function withGoldIds<T extends GraftableTrigger>(
+    compiled: T,
+    gold: TriggeredAbility
+): T {
+    const id = typeof gold.id === "string" ? gold.id : compiled.id;
+    const goldModes = gold.modes;
+    const modes =
+        compiled.modes !== undefined &&
+        goldModes !== undefined &&
+        goldModes.length === compiled.modes.length
+            ? compiled.modes.map((mode, i) => ({
+                  ...mode,
+                  id: goldModes[i].id,
+              }))
+            : compiled.modes;
+    return {
+        ...compiled,
+        id,
+        ...(modes !== undefined ? { modes } : {}),
     };
 }
 

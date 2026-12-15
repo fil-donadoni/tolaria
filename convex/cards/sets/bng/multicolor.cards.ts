@@ -4,7 +4,6 @@
 // name/cost/types are from Scryfall (id = BNG paper printing, ADR 0041).
 
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import type {
     PermanentView,
     StaticEffectContext,
@@ -47,13 +46,16 @@ export const xenagosGodOfRevels = defineCard(() => ({
             types: ["Creature"],
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "xenagos-god-of-revels-combat-pump",
             oracleText:
                 "At the beginning of combat on your turn, another target creature you control gains haste and gets +X/+X until end of turn, where X is that creature's power.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             targetRequirement: {
                 type: "Creature",
                 count: 1,
@@ -81,6 +83,6 @@ export const xenagosGodOfRevels = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));

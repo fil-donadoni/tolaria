@@ -4,13 +4,14 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { equipAbility, livingWeapon } from "../../abilities/equipment";
+import { equipAbility } from "../../abilities/equipment";
 
 // Batterskull (issue #1340, parent PRD #620) — the Living Weapon tracer.
 // Every clause is declarative on top of the Equipment spine (#776/ADR 0065):
 //
-//  - Living weapon (CR 702.92a) is the shared `livingWeapon()` self-ETB
-//    trigger: `createToken` (the 0/0 black Phyrexian Germ, `sharedTokens.ts`)
+//  - Living weapon (CR 702.92a) is the bare keyword: the keyword expander
+//    (`expandEquipmentAttachTokens`) builds the shared self-ETB trigger at the
+//    `getDefinition` seam: `createToken` (the 0/0 black Phyrexian Germ, `sharedTokens.ts`)
 //    with a `bind`, then the generic `attach` Op reading that binding back.
 //    The Germ's art resolves per-printing from the token-print lockfile.
 //  - +4/+4 and the two keyword grants are flat layer-7c / layer-6 statics
@@ -32,6 +33,7 @@ export const batterskull = defineCard(() => ({
     manaCost: { generic: 5 },
     types: ["Artifact"],
     subtypes: ["Equipment"],
+    staticAbilities: ["living weapon"],
     staticEffects: [
         {
             kind: "pt-buff",
@@ -50,7 +52,6 @@ export const batterskull = defineCard(() => ({
             keyword: "lifelink",
         },
     ],
-    triggeredAbilities: [livingWeapon({ id: "batterskull-living-weapon" })],
     activatedAbilities: [
         {
             id: "batterskull-return",
