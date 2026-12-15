@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 34;
+export const TRIGGER_ESCAPE_COUNT = 33;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -83,9 +83,6 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "Until end of turn, whenever a creature you control attacks and isn't
     // blocked": Gaze of Pain.
     12803,
-    // "if you haven't added mana with this ability this turn": Carpet of
-    // Flowers.
-    12755,
     // "a spell or ability an opponent controls destroys": Karmic Justice.
     12815,
 ];
