@@ -1,8 +1,8 @@
 // Unit tests for the smoke generator's `moveZone` of `$source` (issue #11707):
 // an ability that moves its own card — a self-bounce, a self-to-library, a
 // self-reanimation from the graveyard. The generator seeds the source where it
-// is at resolution (the battlefield, or its owner's graveyard when the ability
-// functions from there, CR 113.6b), resolves the move through the real stack,
+// is at resolution (the battlefield, or its owner's graveyard or hand when the
+// ability functions from there, CR 113.6b), resolves the move through the real stack,
 // and asserts the card in its destination. Every shape it cannot predict keeps
 // the Op's skip. The catalogue sweep that runs these plans over real cards is
 // `convex/cards/__tests__/effectScriptSmoke.test.ts`.
@@ -12,6 +12,7 @@ import type { EffectOp } from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
 import {
     abilityHost,
+    activatedAbilitySourceZone,
     CASTER_ID,
     FILLER_CARD_DEFINITION,
     planSmokeTest,
@@ -32,6 +33,7 @@ const CREATURE = {
     toughness: 2,
 };
 const ARTIFACT = { types: ["Artifact" as const] };
+const LAND = { types: ["Land" as const] };
 
 /** The source on the battlefield as the ability resolves (an activated
  *  ability, which announces its X). */
@@ -41,7 +43,12 @@ const ON_BATTLEFIELD = (kind: Parameters<typeof abilityHost>[0]): SmokeHost =>
 /** The source's card in its owner's graveyard as the ability resolves — one
  *  activated from there (CR 113.6b). */
 const IN_GRAVEYARD = (kind: Parameters<typeof abilityHost>[0]): SmokeHost =>
-    abilityHost(kind, false, true, undefined, undefined, true);
+    abilityHost(kind, false, true, undefined, undefined, "graveyard");
+
+/** The source's card in its owner's hand as the ability resolves — one
+ *  activated from there without discarding it (CR 113.6b). */
+const IN_HAND = (kind: Parameters<typeof abilityHost>[0]): SmokeHost =>
+    abilityHost(kind, false, true, undefined, undefined, "hand");
 
 function move(fields: Record<string, unknown>): EffectOp {
     return {
@@ -149,6 +156,18 @@ describe("moveZone of the ability's own source (CR 400.7, CR 113.6b)", () => {
             [move({ from: "graveyard", to: "hand" })],
             "hand",
         ],
+        [
+            "a land card in hand puts itself onto the battlefield",
+            IN_HAND(LAND),
+            [move({ from: "hand", to: "battlefield" })],
+            "battlefield",
+        ],
+        [
+            "a creature card in hand puts itself onto the battlefield tapped",
+            IN_HAND(CREATURE),
+            [move({ from: "hand", to: "battlefield", tapped: true })],
+            "battlefield",
+        ],
     ])("%s — runs and asserts the move", (_label, host, effects, zone) => {
         const plan = runPlan(effects, host);
         const id = plan.scenario.sourcePermanentId!;
@@ -238,9 +257,39 @@ describe("moveZone of the ability's own source (CR 400.7, CR 113.6b)", () => {
             [move({ to: "battlefield" })],
         ],
         [
-            "the source moves itself from hand (ninjutsu)",
-            abilityHost(CREATURE, false, true),
+            "a hand source enters attacking (ninjutsu)",
+            IN_HAND(CREATURE),
+            [
+                move({
+                    from: "hand",
+                    to: "battlefield",
+                    tapped: true,
+                    attacking: true,
+                }),
+            ],
+        ],
+        [
+            "a hand source whose script does not declare the hand",
+            IN_HAND(LAND),
+            [move({ to: "battlefield" })],
+        ],
+        [
+            "a hand source is declared to come from a graveyard",
+            IN_HAND(LAND),
+            [move({ from: "graveyard", to: "battlefield" })],
+        ],
+        [
+            "a graveyard source is declared to come from a hand",
+            IN_GRAVEYARD(CREATURE),
             [move({ from: "hand", to: "battlefield" })],
+        ],
+        [
+            "another Op reads the hand the source sits in",
+            IN_HAND(LAND),
+            [
+                { op: "draw", player: "controller", count: 1 },
+                move({ from: "hand", to: "battlefield" }),
+            ] as EffectOp[],
         ],
     ])("%s — keeps the moveZone skip", (_label, host, effects) => {
         const plan = planSmokeTest(effects, host);
@@ -262,10 +311,34 @@ describe("moveZone of the ability's own source (CR 400.7, CR 113.6b)", () => {
             true,
             undefined,
             undefined,
-            true
+            "graveyard"
         );
+        expect(host.site === "ability" && host.source.resolvesFrom).toBe(
+            undefined
+        );
+    });
+
+    it("reads the zone an activated ability's card resolves from off its flags", () => {
+        expect(activatedAbilitySourceZone({})).toBe(undefined);
         expect(
-            host.site === "ability" && host.source.resolvesFromGraveyard
+            activatedAbilitySourceZone({ activateFromGraveyard: true })
+        ).toBe("graveyard");
+        expect(activatedAbilitySourceZone({ activateFromHand: true })).toBe(
+            "hand"
+        );
+        // Both zones: nothing says which one the card is in.
+        expect(
+            activatedAbilitySourceZone({
+                activateFromGraveyard: true,
+                activateFromHand: true,
+            })
+        ).toBe(undefined);
+        // CR 702.29a — Cycling discards its own card as a cost.
+        expect(
+            activatedAbilitySourceZone({
+                activateFromHand: true,
+                cost: { discardThis: true },
+            })
         ).toBe(undefined);
     });
 });
