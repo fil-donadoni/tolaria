@@ -55874,6 +55874,7 @@
         {"id":"105.2","line":"// CR 105.2 — white via the synthesized definition's colour","sites":1,"status":"confirmed","ruleHash":"9850b1c075ddb126"},
         {"id":"715.3b","line":"// CR 715.3b — \"while on the stack as an Adventure, the spell has only its","sites":1,"status":"baseline"},
         {"id":"702.139","line":"// Static graveyard-permanent-cast permission affordance (CR 702.139, issue","sites":1,"status":"baseline"},
+        {"id":"506.4","line":"it(\"leaves out a blocker that is no longer a creature (CR 506.4)\", () => {","sites":1,"status":"confirmed","ruleHash":"6e79253c114b6ae5"},
         {"id":"508.4","line":"describe(\"CR 508.4 — a token entering attacking chooses what it attacks (issue #1865)\", () => {","sites":1,"status":"confirmed","ruleHash":"3d37f977e25ace52"},
         {"id":"601.2","line":"describe(\"casting flow — cancelCast rollback (CR 601.2)\", () => {","sites":1,"status":"baseline"},
         {"id":"702.185a","line":"describe(\"Warp — the Bot can cast FOR the warp cost (CR 702.185a)\", () => {","sites":1,"status":"baseline"},
