@@ -469,6 +469,9 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.nthSpellThisTurn !== undefined
                     ? { nthSpellThisTurn: head.nthSpellThisTurn }
                     : {}),
+                ...(head.castFromZone !== undefined
+                    ? { castFromZone: head.castFromZone }
+                    : {}),
             };
     }
 }
