@@ -15029,6 +15029,12 @@ export interface TriggerStateView {
         /** attackerId → the planeswalker or battle it attacks. No entry means
          *  the defending player. */
         readonly attackTargets?: Readonly<Record<string, string>>;
+        /** The attacking bands (CR 702.22c): a creature blocking one member
+         *  blocks every member (CR 702.22h), which `blockerAssignments` does
+         *  not spell out. */
+        readonly bands?: ReadonlyArray<{
+            readonly memberIds: ReadonlyArray<string>;
+        }>;
     };
     /** Controllers with an active Gaze of Pain rider this turn (ICE). Exposed
      *  so Gaze of Pain's graveyard-zone trigger can gate on "until end of turn"
