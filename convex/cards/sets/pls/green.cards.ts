@@ -174,24 +174,13 @@ export const amphibiousKavu = defineCard(() => ({
                 "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures, this creature gets +3/+3 until end of turn.",
             // CR 509.3b / 509.3d + CR 603.2c — every pair the source is in,
             // on either side, collapsed to one firing per declaration.
+            // The creature on the OTHER side of the pair is blue and/or
+            // black, read off the pair event's colour snapshot.
             head: {
                 kind: "blocks-or-becomes-blocked",
                 perPair: true,
+                objectFilter: { colors: ["U", "B"] },
                 oncePerEventBatch: true,
-            },
-            // The creature on the OTHER side of the pair is blue and/or black,
-            // read off the event's colour snapshot.
-            // compiler-gap: blocks or becomes blocked by one or more blue and/or black creatures (#12736)
-            narrow: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                const otherColors =
-                    event.attackerId === self.id
-                        ? event.blockerColors
-                        : event.attackerColors;
-                return (
-                    otherColors?.includes("U") === true ||
-                    otherColors?.includes("B") === true
-                );
             },
             effects: [
                 {

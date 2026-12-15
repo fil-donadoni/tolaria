@@ -38,9 +38,10 @@
 // reads that snapshot and nothing live.
 //
 // The object of a pair reading — "blocks a WHITE creature", "becomes blocked
-// by a GREEN creature" (CR 509.3b / 509.3d) — is `objectFilter`, tested
-// against the creature on the OTHER side of the pair, as the pair event
-// snapshotted it (its type line and its colours).
+// by a WALL", "blocks or becomes blocked by a creature with TOUGHNESS 3 OR
+// LESS" (CR 509.3b / 509.3d) — is `objectFilter`, tested against the
+// creature on the OTHER side of the pair, as the pair event snapshotted it
+// (its type line, its colours and its toughness).
 //
 // The pair reading of "blocks or becomes blocked by a creature" fires ONCE per
 // pair even when both creatures of the pair fit the subject: an ability
@@ -181,12 +182,16 @@ function subjectCombatants(
     return [];
 }
 
+/** The pair's object as the event snapshotted it: the type line, plus the
+ *  colours and toughness only the pair event carries. */
+interface PairObject extends BlockCombatant {
+    readonly colors?: ReadonlyArray<Color>;
+    readonly toughness?: number;
+}
+
 /** CR 509.3b / 509.3d — the creature on the other side of a pair from the
  *  subject `instanceId`, as the pair event snapshotted it. */
-function pairObject(
-    event: GameEvent,
-    subjectId: string
-): (BlockCombatant & { readonly colors?: ReadonlyArray<Color> }) | null {
+function pairObject(event: GameEvent, subjectId: string): PairObject | null {
     if (event.type !== "BLOCKERS_CONFIRMED") return null;
     return subjectId === event.attackerId
         ? {
@@ -195,6 +200,7 @@ function pairObject(
               types: event.blockerTypes,
               subtypes: event.blockerSubtypes,
               colors: event.blockerColors,
+              toughness: event.blockerToughness,
           }
         : {
               instanceId: event.attackerId,
@@ -202,6 +208,7 @@ function pairObject(
               types: event.attackerTypes,
               subtypes: event.attackerSubtypes,
               colors: event.attackerColors,
+              toughness: event.attackerToughness,
           };
 }
 
@@ -225,6 +232,10 @@ function objectPasses(
             controllerId: object.controllerId,
             ...(object.colors !== undefined
                 ? { colors: [...object.colors] }
+                : {}),
+            // CR 208.1 — absent, a toughness bound fails closed.
+            ...(object.toughness !== undefined
+                ? { toughness: object.toughness }
                 : {}),
         },
         args.objectFilter,
