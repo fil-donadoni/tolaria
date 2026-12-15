@@ -1084,9 +1084,9 @@ export function canPayFilteredGiveUpCost(
 
 /** CR 118.3 — whether `payerId` controls enough permanents for every give-up
  *  leg of `cost` (`permanentGiveUpCostLegs`: sacrifice, return to hand,
- *  exile), counted and not merely existence-checked (issue #2398). The one
- *  board read behind every menu that lists an activated ability, whatever zone
- *  `source` is in.
+ *  exile), counted and not merely existence-checked (issue #2398). Shared by
+ *  the battlefield, graveyard and hand menus of stack abilities and by the
+ *  battlefield mana menu.
  *
  *  Issue #2367 — `source`'s id and host are always passed:
  *  `selfInstanceId` is honoured ONLY by an `excludeSource` filter (Skirk

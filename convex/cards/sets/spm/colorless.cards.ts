@@ -54,7 +54,7 @@ export const multiversalPassage = defineCard(() => ({
 // Urban Retreat — Land. "This land enters tapped. {T}: Add {G}, {W}, or {U}.
 // {2}, Return a tapped creature you control to its owner's hand: Put this card
 // from your hand onto the battlefield. Activate only as a sorcery." Pure DSL:
-// the hand activation rides `activateFromHand` (CR 113.6b, the seam Cycling and
+// the hand activation rides `activateFromHand` (CR 113.6m, the seam Cycling and
 // Talon use) with a `moveZone` Effect Script; the bounce leg is
 // `cost.returnToHandFilter` (CR 602.1a) with a tapped-creature filter
 // (CR 110.5); "only as a sorcery" is `sorcerySpeedOnly` (CR 602.5d).
