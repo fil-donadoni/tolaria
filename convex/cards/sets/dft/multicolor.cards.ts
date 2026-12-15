@@ -83,7 +83,7 @@ export const brightglassGearhulk = defineCard(() => ({
 // per exile occurrence, so the trigger fires once however many cards moved;
 // `scope: "any"` + `fromZones: [graveyard, battlefield]` is "graveyards and/or
 // the battlefield" (any owner); "during your turn" is the head's own field.
-// hand-tail: Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, you draw a card and lose 1 life. (#8623)
+// hand-tail: Ketramose can't attack or block unless there are seven or more cards in exile. (#8623)
 export const ketramoseTheNewDawn = defineCard(() => ({
     id: "cffae8d0-7b4e-42ed-8124-24a86b38f490",
     name: "Ketramose, the New Dawn",

@@ -131,7 +131,7 @@ describe("cards-exiled head, during your turn (CR 603.2, CR 406.2)", () => {
         // another field.
         "Whenever one or more cards are put into exile during an opponent's turn, you gain 1 life.",
         "Whenever one or more cards are put into exile during each player's turn, you gain 1 life.",
-        // CR 109.5 — an owner narrowing is another scope.
+        // An owner narrowing is another scope.
         "Whenever one or more cards an opponent owns are put into exile during your turn, you gain 1 life.",
         // CR 603.2c — "a card" counts each card, not each occurrence.
         "Whenever a card is put into exile during your turn, you gain 1 life.",
@@ -139,7 +139,7 @@ describe("cards-exiled head, during your turn (CR 603.2, CR 406.2)", () => {
         "Whenever one or more other cards are put into exile during your turn, you gain 1 life.",
         // A card characteristic the event is not read for.
         "Whenever one or more creature cards are put into exile during your turn, you gain 1 life.",
-        // "it" names no one object behind a set of cards (CR 608.2h).
+        // "it" names no one object behind a set of cards.
         "Whenever one or more cards are put into exile during your turn, it gets +1/+1 until end of turn.",
     ])("refuses %s", (text) => {
         expect(compile(text).state).toBe("unparsed");
