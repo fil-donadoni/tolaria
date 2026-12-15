@@ -616,6 +616,8 @@ describe("a step Discriminant ends the combat rules its boundary ends (issue #12
                         {},
                         { duration: { phase: "end-of-turn" } },
                         { duration: { phase: "end-of-turn", skip: 1 } },
+                        { duration: { phase: "end-of-combat" } },
+                        { duration: { phase: "end-of-turn", player: "me" } },
                     ],
                 },
             },
@@ -651,18 +653,26 @@ describe("a step Discriminant ends the combat rules its boundary ends (issue #12
         const bears = cardRules(spec, BEARS)!;
         expect(bears.mustBlockAttackersThisCombat).toBeUndefined();
         expect(bears.cantBlockThisTurn).toBe(true);
-        expect(bears.grantedAttackRequirements).toHaveLength(3);
+        // CR 511.2 — the requirement granted until end of combat ends too.
+        expect(bears.grantedAttackRequirements).toEqual([
+            {},
+            { duration: { phase: "end-of-turn" } },
+            { duration: { phase: "end-of-turn", skip: 1 } },
+            { duration: { phase: "end-of-turn", player: "me" } },
+        ]);
     });
 
     it("the next turn ends every this-turn rule and the new holder's own protection (CR 514.2)", () => {
         const spec = step("POSTCOMBAT_MAIN", "me");
         expect(spec.combatRules).toBeUndefined();
         expect(cardRules(spec, GIANT)).toBeUndefined();
-        // An indefinite grant stays, and one that skips this boundary.
+        // An indefinite grant stays, one that skips this boundary counts it
+        // down, and one waiting for the other player's turn is untouched.
         expect(cardRules(spec, BEARS)).toEqual({
             grantedAttackRequirements: [
                 {},
-                { duration: { phase: "end-of-turn", skip: 1 } },
+                { duration: { phase: "end-of-turn" } },
+                { duration: { phase: "end-of-turn", player: "me" } },
             ],
         });
     });
