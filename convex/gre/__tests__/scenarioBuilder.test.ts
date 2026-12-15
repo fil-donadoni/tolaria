@@ -1772,21 +1772,69 @@ describe("specFromState (issue #2148)", () => {
         ).toThrow(/attacker #1/);
     });
 
-    it("reports combat state the spec has no field for, rather than losing it", () => {
+    it("reports a combat key no disposition row lowers, rather than losing it", () => {
         const declared = declaredCombatState();
-        // CR 508.1g — an exerted attacker. Not spec-expressible, so it is
-        // NAMED: the generic residue scan over the combat object, mirroring
-        // the one over a card instance.
-        declared.combat!.exertedIds = [declared.players[0].battlefield[0].id];
+        // The generic residue scan over the combat object: a key the
+        // disposition table does not call lowered is NAMED, never dropped
+        // silently.
+        (declared.combat as Record<string, unknown>).unloweredFact = true;
 
         const { dropped } = specFromState(declared, {
             mySeatId: declared.players[0].id,
         });
 
+        expect(dropped).toContain(
+            "combat: live-only state not captured (unloweredFact)"
+        );
+    });
+
+    it("reports an OPEN declaration's exert choice on a creature that is not attacking (CR 508.1g)", () => {
+        const declared = declaredCombatState();
+        declared.combat!.confirmed = false;
+        // The blocker's id: no attacker slot names it, so no `exerted` index
+        // can say it, and the confirmation would pay a cost the spec lost.
+        declared.combat!.exertedIds = [declared.players[1].battlefield[0].id];
+
+        const { spec, dropped } = specFromState(declared, {
+            mySeatId: declared.players[0].id,
+        });
+
+        expect(spec.combat?.exerted).toBeUndefined();
+        expect(dropped.some((d) => d.includes("an exert choice"))).toBe(true);
+    });
+
+    it("lowers a CONFIRMED declaration's paid exert record without the creature that left (CR 508.1g)", () => {
+        const declared = declaredCombatState();
+        const attacker = declared.players[0].battlefield[0];
+        declared.combat!.exertedIds = [attacker.id, "gone-creature"];
+
+        const { spec, dropped } = specFromState(declared, {
+            mySeatId: declared.players[0].id,
+        });
+
+        expect(spec.combat?.exerted).toEqual([0]);
+        expect(dropped.filter((d) => d.startsWith("combat:"))).toEqual([]);
+    });
+
+    it("reports a parked mana attack tax the board does not charge (CR 508.1h)", () => {
+        const declared = declaredCombatState();
+        declared.combat!.confirmed = false;
+        // No taxing permanent is on the board, so the rebuild's own charge
+        // would park nothing: the cost cannot be re-derived.
+        declared.combat!.pendingAttackManaTax = {
+            playerId: declared.players[0].id,
+            cost: { generic: 2 },
+            reason: "Creatures can't attack you unless their controller pays {2}",
+            tappedLandIds: [],
+        };
+
+        const { spec, dropped } = specFromState(declared, {
+            mySeatId: declared.players[0].id,
+        });
+
+        expect(spec.combat?.attackTax).toBeUndefined();
         expect(
-            dropped.some((d) =>
-                d.startsWith("combat: live-only state not captured (exertedIds")
-            )
+            dropped.some((d) => d.includes("the parked mana attack tax"))
         ).toBe(true);
     });
 
