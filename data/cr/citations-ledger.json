@@ -24162,6 +24162,7 @@
         {"id":"611.2a","line":"// The lock itself (CR 119.7 / 611.2a) is a player-scoped game-state entry, so","sites":1,"status":"confirmed","ruleHash":"6aa732bca1e81d1c"},
         {"id":"109.3","line":"// Permanent-controller filter (CR 109.3 / 102.1, #904).","sites":1,"status":"baseline"},
         {"id":"202.3","line":"/** Exact mana-value match (CR 202.3, issue #1083) — a card matches only if","sites":1,"status":"baseline"},
+        {"id":"613.7","line":"// row is on it before the next is minted (CR 613.7).","sites":1,"status":"confirmed","ruleHash":"ffe811ddca6ca8ff"},
         {"id":"205.1a","line":"* colours (CR 105.3, layer 5), its subtypes (CR 205.1a / 305.7, layer 4), its","sites":1,"status":"confirmed","ruleHash":"90edcc6245b7300a"},
         {"id":"708.6","line":"// CR 708.2a / 708.6 — with `faceDown`, BATTLEFIELD, `count` 1: the","sites":1,"status":"confirmed","ruleHash":"13c01ce409dad79f"},
         {"id":"608.2b","line":"// 608.2b), rather than silently falling back to owner control.","sites":1,"status":"baseline"},
