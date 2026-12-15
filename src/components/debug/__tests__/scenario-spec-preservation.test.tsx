@@ -197,6 +197,14 @@ const STORED: Required<ScenarioSpec> = {
         },
     ],
     cityBlessing: { opp: true },
+    // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
+    // effect left behind, all `preserved`.
+    cannotCastSpellsThisTurn: [{ player: "opp", cardTypes: ["Creature"] }],
+    cannotActivateAbilitiesThisTurn: { opp: true },
+    spellCounterImmunityThisTurn: { me: true },
+    playerProtectionFromEverything: { me: true },
+    playerRestrictions: [{ player: "opp", kind: "cantGainLife" }],
+    maxHandSizeOverride: { me: "unlimited" },
     // CR 610.3 (issue #12466) — an exile-and-return record, `preserved`: its
     // objects cross-reference the card list.
     exileHeld: [

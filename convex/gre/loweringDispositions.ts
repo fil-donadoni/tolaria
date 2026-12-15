@@ -72,8 +72,6 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
-/** Turn-scoped player restrictions. */
-const PLAYER_RESTRICTIONS = pending("issue #12478");
 /** Client automation and preferences. */
 const CLIENT_AUTOMATION = pending("issue #12480");
 /** Cast-from-zone permissions. */
@@ -324,13 +322,19 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     pendingExtraCleanupStep: MID_FLIGHT_WINDOWS,
     drawLookReplacements: DAMAGE_SHIELDS,
     landManaRidersThisTurn: COST_AND_MANA_MODIFIERS,
-    landPlayLocked: PLAYER_RESTRICTIONS,
+    // CR 101.2 — the cache of a battlefield-derived land lock (Worms of the
+    // Earth): rebuild behaviour, `buildStateFromScenario` re-derives it from
+    // the placed permanents (`refreshLandPlayLock`).
+    landPlayLocked: LOWERED,
     preventAllCombatDamageThisTurn: DAMAGE_SHIELDS,
     damageUnpreventableThisTurn: DAMAGE_SHIELDS,
     sourcePreventionShields: DAMAGE_SHIELDS,
     recipientPreventionShields: DAMAGE_SHIELDS,
-    cannotCastSpellsThisTurn: PLAYER_RESTRICTIONS,
-    cannotActivateAbilitiesThisTurn: PLAYER_RESTRICTIONS,
+    // CR 601.3 / 602.5 / 514.2 — the spec's `cannotCastSpellsThisTurn` /
+    // `cannotActivateAbilitiesThisTurn`, the player by seat
+    // (`gre/scenarioPlayerRestrictions.ts`).
+    cannotCastSpellsThisTurn: LOWERED,
+    cannotActivateAbilitiesThisTurn: LOWERED,
     // CR 305.2 / 305.1 — lowered into the spec's per-seat
     // `extraLandDropsThisTurn` / `cannotPlayLandsThisTurn` and rebuilt from
     // them, so a decision after Explore resolved is judged, not refused.
@@ -345,9 +349,11 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     turnScopedTriggerGrants: LOWERED,
     damageCapShields: DAMAGE_SHIELDS,
     playerAttackRequirements: COMBAT_RULES,
-    playerProtectionFromEverything: PLAYER_RESTRICTIONS,
-    spellCounterImmunityThisTurn: PLAYER_RESTRICTIONS,
-    playerRestrictions: PLAYER_RESTRICTIONS,
+    // CR 702.16b / 611.2c / 611.2a — the spec's fields of the same names,
+    // the player by seat (`gre/scenarioPlayerRestrictions.ts`).
+    playerProtectionFromEverything: LOWERED,
+    spellCounterImmunityThisTurn: LOWERED,
+    playerRestrictions: LOWERED,
     spellCostReductionsThisTurn: COST_AND_MANA_MODIFIERS,
     spellCostReductionsUntilNextTurn: COST_AND_MANA_MODIFIERS,
     spellManaSubstitutionGrants: COST_AND_MANA_MODIFIERS,
@@ -488,7 +494,8 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     // has no name the spec places back by refuses by name.
     grantedAbilities: LOWERED,
     skipNextTurn: TURN_STRUCTURE,
-    maxHandSizeOverride: PLAYER_RESTRICTIONS,
+    // CR 402.2 — the spec's per-seat `maxHandSizeOverride`.
+    maxHandSizeOverride: LOWERED,
 };
 
 /** `CardInstanceState`, every key. A key below that is `inexpressible` can

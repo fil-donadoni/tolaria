@@ -137,6 +137,10 @@ export const PER_TURN_SPEC_KEYS = [
     "turnHistory",
     // CR 514.2 — a turn-scoped trigger grant ends with the turn's cleanup.
     "turnScopedTriggerGrants",
+    // CR 601.3 / 602.5 / 611.2c / 514.2 — the "this turn" player locks.
+    "cannotCastSpellsThisTurn",
+    "cannotActivateAbilitiesThisTurn",
+    "spellCounterImmunityThisTurn",
 ] as const satisfies readonly (keyof ScenarioSpec)[];
 
 /** Issue #12465 — the keys of `ScenarioCard.history` that last a turn: the
@@ -248,6 +252,22 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
     );
     if (grants && grants.length > 0) spec.castTimingFlashGrants = grants;
     else delete spec.castTimingFlashGrants;
+    // CR 611.2a — protection from everything lasts as long as stated, "until
+    // your next turn": the new turn's holder loses it, the other seat keeps
+    // it (the engine's start-of-turn sweep).
+    const protection = { ...spec.playerProtectionFromEverything };
+    delete protection[next];
+    if (protection.me || protection.opp) {
+        spec.playerProtectionFromEverything = protection;
+    } else delete spec.playerProtectionFromEverything;
+    // CR 514.2 / 611.2a — a "this turn" player restriction ends at cleanup,
+    // one with no stated duration lasts the rest of the game.
+    const restrictions = spec.playerRestrictions?.filter(
+        (entry) => entry.duration !== "turn"
+    );
+    if (restrictions && restrictions.length > 0) {
+        spec.playerRestrictions = restrictions;
+    } else delete spec.playerRestrictions;
     const cardList = spec.cards;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];

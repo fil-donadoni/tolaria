@@ -1762,13 +1762,14 @@ describe("specFromState (issue #2148)", () => {
         );
         expect(gameStateResidue).toBeDefined();
         expect(playerResidue).toBeDefined();
-        for (const field of [
-            "landPlayLocked",
-            "cannotCastSpellsThisTurn",
-            "skipDrawStepThisTurn",
-        ]) {
-            expect(gameStateResidue).toContain(field);
+        expect(gameStateResidue).toContain("skipDrawStepThisTurn");
+        // …and the player restrictions are no longer among them: issue #12478
+        // gave the spec `cannotCastSpellsThisTurn` and re-derives the land
+        // lock cache from the board (CR 601.3 / 101.2).
+        for (const field of ["landPlayLocked", "cannotCastSpellsThisTurn"]) {
+            expect(gameStateResidue).not.toContain(field);
         }
+        expect(spec.cannotCastSpellsThisTurn).toEqual([{ player: "me" }]);
         // …and the Fog is no longer among them: issue #12476 gave the spec
         // `damageShields`, so it is carried rather than reported (CR 615).
         expect(gameStateResidue).not.toContain(
@@ -1777,9 +1778,10 @@ describe("specFromState (issue #2148)", () => {
         expect(spec.damageShields).toEqual({
             preventAllCombatDamageThisTurn: true,
         });
-        for (const field of ["maxHandSizeOverride", "skipNextTurn"]) {
-            expect(playerResidue).toContain(field);
-        }
+        expect(playerResidue).toContain("skipNextTurn");
+        // CR 402.2 — the hand size override is the spec's own per-seat field.
+        expect(playerResidue).not.toContain("maxHandSizeOverride");
+        expect(spec.maxHandSizeOverride).toEqual({ me: "unlimited" });
         // …and `spellsCastThisTurn` is no longer among them: issue #3449 gave
         // the spec a field for it, so it is carried rather than reported.
         expect(playerResidue).not.toContain("spellsCastThisTurn");

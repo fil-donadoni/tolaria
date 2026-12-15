@@ -143,6 +143,16 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     monarchCrownings: "preserved",
     monarchReturnWatch: "preserved",
     cityBlessing: "preserved",
+    // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
+    // effect left behind: the cast locks carry type filters and the
+    // restrictions a kind and duration, shapes no input kind here has.
+    // Captured (`specFromState`) or hand-written, carried through untouched.
+    cannotCastSpellsThisTurn: "preserved",
+    cannotActivateAbilitiesThisTurn: "preserved",
+    spellCounterImmunityThisTurn: "preserved",
+    playerProtectionFromEverything: "preserved",
+    playerRestrictions: "preserved",
+    maxHandSizeOverride: "preserved",
     // CR 610.3 (issue #12466) — the exile-and-return records, `preserved`
     // for the reason `combat` is: each CROSS-REFERENCES the card list (the
     // holding permanent, the exiled host, its Auras). Captured

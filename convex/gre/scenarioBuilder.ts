@@ -218,9 +218,15 @@ import {
     mintDepartedCombatantId,
     putEmblemIntoCommandZone,
     pushContinuousEffect,
+    refreshLandPlayLock,
     resolveTopOfStack,
     stampGraveyardStaticSources,
 } from "./state";
+import {
+    clearPlayerRestrictions,
+    lowerPlayerRestrictions,
+    seedPlayerRestrictions,
+} from "./scenarioPlayerRestrictions";
 import type {
     ContinuousEffect,
     ContinuousEffectExpiry,
@@ -3130,6 +3136,12 @@ export function buildStateFromScenario(
     state.monarchCrownings = undefined;
     state.monarchReturnWatch = undefined;
     state.cityBlessingIds = undefined;
+    // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
+    // effect left behind are re-seeded from the spec below
+    // (`seedPlayerRestrictions`), never inherited from the loaded game. The
+    // Worms of the Earth lock cache is re-derived from the finished board
+    // (`refreshLandPlayLock` below), which drops an inherited flag too.
+    clearPlayerRestrictions(state, p1, p2);
     // CR 305.2 (issue #3446) — the land drop is a per-turn tally of the same
     // family, and it is cleared here for the same reason: a scenario places a
     // position rather than replaying the turn that reached it, so the board a
@@ -4458,6 +4470,7 @@ export function buildStateFromScenario(
     // fresh timestamp sorts above them, and before the lowered registry
     // entries (`reportEmblemOrderLoss` declares that order).
     seedPlayerDesignations(state, p1, p2, spec);
+    seedPlayerRestrictions(state, p1, p2, spec);
 
     // Seed what has already been CAST (issue #3449, PRD #3397). Three tallies
     // a rebuilt position otherwise opens at zero:
@@ -4681,6 +4694,11 @@ export function buildStateFromScenario(
     // once every supertype on the board is derived. Unstamped, a second world
     // permanent arriving later would TIE it and both would die.
     stampWorldPermanents(state);
+    // CR 101.2 — `landPlayLocked` is rebuild behaviour: the cache of a
+    // battlefield-derived "no player can play lands" lock (Worms of the
+    // Earth), re-derived once every permanent and its abilities are final,
+    // the way `checkStateBasedActions` refreshes it at every stable point.
+    refreshLandPlayLock(state);
 
     seedDeclaredCombat(state, spec, mySeatId, handles);
 
@@ -11002,6 +11020,7 @@ export function specFromState(
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
     lowerGrantedAbilities(spec, dropped, notCaptured, me, opp);
     lowerPlayerDesignations(state, spec, opts.mySeatId, dropped, notCaptured);
+    lowerPlayerRestrictions(state, spec, dropped, me, opp);
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerDamageShields(state, spec, opts.mySeatId, dropped, notCaptured);
