@@ -400,7 +400,9 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
         // controller would pay, and the latent reading cannot see the Swamps:
         // an undecided gate (issue #4902), not the nothing a Dreadnought gets.
         expect(
-            etbSelfSacrificeWeight(getCardByName("Mold Demon"))
+            etbSelfSacrificeWeight(
+                getDefinition(getCardByName("Mold Demon").id)
+            )
         ).toBeGreaterThan(0);
         // An evoke sacrifice is decided by how the card is cast — undecided in
         // hand, so it takes the gate's weight.

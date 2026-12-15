@@ -1119,13 +1119,6 @@
     },
     {
         "class": "ability",
-        "cardId": "53ec4a19-0f2f-4713-a869-58832484648d",
-        "name": "Giant Shark",
-        "abilityId": "giant-shark-no-islands",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "cafc2350-5d64-4379-9198-79a114654d45",
         "name": "Glasses of Urza",
         "abilityId": "glasses-look",
