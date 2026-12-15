@@ -74,8 +74,6 @@ const MID_FLIGHT_WINDOWS = pending("issue #12472");
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
 /** Cast-from-zone permissions. */
 const CAST_PERMISSIONS = pending("issue #12481");
-/** Combat requirements and restrictions. */
-const COMBAT_RULES = pending("issue #12482");
 /** Turn-scoped cost and mana modifiers. */
 const COST_AND_MANA_MODIFIERS = pending("issue #12483");
 /** Turn-structure changes. */
@@ -102,6 +100,14 @@ const LIBRARY: LoweringDisposition = {
  *  into `ScenarioCard.overlays`. A list naming an object the spec cannot
  *  place refuses by name. */
 const DAMAGE_SHIELDS: LoweringDisposition = LOWERED;
+
+/** CR 508.1c / 508.1d / 509.1a / 509.1b / 509.1c (issue #12482) — the turn-
+ *  and combat-scoped rules about who must or cannot attack or block, LOWERED:
+ *  the game's into `spec.combatRules`, the card's into
+ *  `ScenarioCard.combatRules`, each key named after its field
+ *  (`gre/scenarioCombatRules.ts`). One naming an object or player the spec
+ *  cannot say refuses by name. */
+const COMBAT_RULES: LoweringDisposition = LOWERED;
 
 /** `GameState`, every key. */
 export const GAME_STATE_DISPOSITIONS: Readonly<

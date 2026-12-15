@@ -111,6 +111,10 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the continuous-effect overlays left
      *  on the permanent (issue #12471), written by `specFromState`. */
     overlays?: ScenarioCard["overlays"];
+    /** Carried opaquely like `castRoute`: the rules about attacking and
+     *  blocking left on the permanent (CR 508.1 / 509.1), written by
+     *  `specFromState`. */
+    combatRules?: ScenarioCard["combatRules"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -189,6 +193,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         zoneChange: card.zoneChange,
         cardChoices: card.cardChoices,
         overlays: card.overlays,
+        combatRules: card.combatRules,
     };
 }
 
@@ -273,6 +278,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.cardChoices) card.cardChoices = draft.cardChoices;
     // Re-emitted exactly as it was inflated — see `CardDraft.overlays`.
     if (draft.overlays) card.overlays = draft.overlays;
+    // Re-emitted exactly as it was inflated — see `CardDraft.combatRules`.
+    if (draft.combatRules) card.combatRules = draft.combatRules;
 
     return card;
 }

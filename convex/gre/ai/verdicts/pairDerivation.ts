@@ -206,6 +206,56 @@ export function clearCombatScopedChoices(card: ScenarioCard): void {
     if (Object.keys(choices).length === 0) delete card.cardChoices;
 }
 
+/** CR 511.3 / 702.39a — the combat rules that last the combat end with it: who
+ *  declares its blocks, its pile restrictions, and "blocks this creature this
+ *  combat". */
+export function clearCombatScopedRules(spec: ScenarioSpec): void {
+    const rules = spec.combatRules;
+    if (rules) {
+        delete rules.blocksPredeterminedThisCombat;
+        delete rules.blocksDeclaredByAttacker;
+        delete rules.combatBlockRestrictions;
+        if (Object.keys(rules).length === 0) delete spec.combatRules;
+    }
+    for (let i = 0; i < spec.cards.length; i++) {
+        const card = spec.cards[i];
+        if (!card.combatRules) continue;
+        delete card.combatRules.mustBlockAttackersThisCombat;
+        if (Object.keys(card.combatRules).length === 0) delete card.combatRules;
+    }
+}
+
+/** CR 514.2 — a new turn ends every "this turn" combat rule, and the attack
+ *  requirements granted until the end of the turn that ended. An indefinite
+ *  grant (CR 611.2a), and one still skipping a boundary, stays. An "until your
+ *  next turn" attack protection ends as its player's turn begins. */
+export function clearTurnScopedRules(
+    spec: ScenarioSpec,
+    ended: BladeSeat,
+    next: BladeSeat
+): void {
+    const protectedSeat = spec.combatRules?.playerAttackRequirements;
+    delete spec.combatRules;
+    if (protectedSeat && protectedSeat !== next) {
+        spec.combatRules = { playerAttackRequirements: protectedSeat };
+    }
+    for (let i = 0; i < spec.cards.length; i++) {
+        const card = spec.cards[i];
+        const grants = card.combatRules?.grantedAttackRequirements?.filter(
+            ({ duration }) =>
+                !duration ||
+                (duration.phase !== "end-of-turn" &&
+                    duration.phase !== "end-of-combat") ||
+                (duration.skip ?? 0) > 0 ||
+                (duration.player !== undefined && duration.player !== ended)
+        );
+        delete card.combatRules;
+        if (grants && grants.length > 0) {
+            card.combatRules = { grantedAttackRequirements: grants };
+        }
+    }
+}
+
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base
  *  state the verdict builder starts from gives the turn to `me`). */
 const activeOf = (spec: ScenarioSpec): BladeSeat => spec.activePlayer ?? "me";
@@ -268,6 +318,7 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
     if (restrictions && restrictions.length > 0) {
         spec.playerRestrictions = restrictions;
     } else delete spec.playerRestrictions;
+    clearTurnScopedRules(spec, ended, next);
     const cardList = spec.cards;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
@@ -306,6 +357,7 @@ function applyStep(
         for (let i = 0; i < spec.cards.length; i++) {
             clearCombatScopedChoices(spec.cards[i]);
         }
+        clearCombatScopedRules(spec);
     }
 }
 

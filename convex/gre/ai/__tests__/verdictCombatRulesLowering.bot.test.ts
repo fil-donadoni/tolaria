@@ -106,8 +106,18 @@ function describedMoves(state: GameState, playerId: string): string[] {
         .sort();
 }
 
-/** The lowering the verdict pipeline runs, refusing loudly. */
+/** The lowering the verdict pipeline runs, refusing loudly. A rule that leaves
+ *  one legal declaration ("creatures can't attack") poses no decision, which
+ *  the pipeline refuses on its own ground: the spec is read off the same
+ *  `specFromState`, with nothing uncaptured. */
 function lowered(state: GameState, botId: string): ScenarioSpec {
+    if (candidateMoves(state, botId).length === 1) {
+        const { spec, notCaptured } = specFromState(structuredClone(state), {
+            mySeatId: botId,
+        });
+        expect(notCaptured).toEqual([]);
+        return spec;
+    }
     const outcome = lowerDecision(
         structuredClone(state),
         botId,
@@ -357,6 +367,50 @@ describe("combat requirements and restrictions on a creature lower (issue #12482
             { seq: 1, defenderId: "no-such-player" },
         ];
         expect(uncaptured(state, botId)).toContain("grantedAttackRequirements");
+    });
+
+    it("a token's combat rules come back on the token (CR 111.1)", () => {
+        const live = board({
+            cards: [
+                { name: "Goblin", owner: "me", token: true },
+                { name: GIANT, owner: "me" },
+                { name: LIONS, owner: "opp" },
+            ],
+            phase: "DECLARE_BLOCKERS",
+            activePlayer: "opp",
+            priority: "opp",
+            combat: {
+                attackers: [LIONS],
+                confirmed: true,
+                blockersConfirmed: false,
+            },
+        });
+        const token = (s: GameState) =>
+            s.players[0].battlefield.find((c) => c.isToken)!;
+        token(live.state).cantBlockThisTurn = true;
+        const { rebuilt } = roundTrip(live);
+        expect(token(rebuilt).cantBlockThisTurn).toBe(true);
+    });
+
+    it("a stored grant or filter list with an unreadable row is dropped whole, never widened", () => {
+        const spec = normalizeScenarioSpec({
+            cards: [
+                {
+                    name: BEARS,
+                    owner: "me",
+                    combatRules: {
+                        grantedAttackRequirements: [
+                            { duration: { phase: "no-such-step" } },
+                        ],
+                        cantBeBlockedExceptByThisTurn: [
+                            { subtypes: "Giant" },
+                            "flying",
+                        ],
+                    },
+                },
+            ],
+        });
+        expect(spec.cards[0].combatRules).toBeUndefined();
     });
 
     it("an evasion filter naming an instance id refuses by name", () => {

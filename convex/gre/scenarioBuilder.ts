@@ -231,6 +231,14 @@ import {
     seedPlayerRestrictions,
 } from "./scenarioPlayerRestrictions";
 import {
+    lowerCardCombatRules,
+    lowerGameCombatRules,
+    seedCardCombatRules,
+    seedGameCombatRules,
+    type CombatRuleNames,
+    type PendingCombatRules,
+} from "./scenarioCombatRules";
+import {
     lowerClientAutomation,
     seedClientAutomation,
 } from "./scenarioClientAutomation";
@@ -1689,6 +1697,24 @@ function lowerDelayedObject(
         if (bundles[i].cards.some((c) => c.id === id)) return "unplaceable";
     }
     return "nowhere";
+}
+
+/** How the combat-rule lowering names a player, an object and a duration
+ *  (`gre/scenarioCombatRules.ts`). */
+function combatRuleNames(state: GameState, mySeatId: string): CombatRuleNames {
+    return {
+        seatOf: (playerId) =>
+            playerId === mySeatId
+                ? "me"
+                : state.players.some((p) => p.id === playerId)
+                  ? "opp"
+                  : undefined,
+        refOf: (id) =>
+            lowerDelayedObject(state, id, (playerId) =>
+                playerId === mySeatId ? "me" : "opp"
+            ),
+        durationOf: (duration) => durationToSpec(duration, mySeatId),
+    };
 }
 
 /** Whether `t`'s body reads its payload through `runDelayedTriggerBody`,
@@ -3482,6 +3508,9 @@ export function buildStateFromScenario(
     // Issue #12835 — the overlays naming another object, resolved once the
     // whole board is placed (`seedOverlayRefs`).
     const pendingOverlayRefs: PendingOverlayLedgers[] = [];
+    // CR 508.1 / 509.1 — the rules about attacking and blocking left on a
+    // permanent, for the same reason (`seedCardCombatRules`).
+    const pendingCombatRules: PendingCombatRules[] = [];
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -3529,6 +3558,12 @@ export function buildStateFromScenario(
                     pendingOverlayRefs.push({
                         card: token,
                         overlays: entry.overlays,
+                    });
+                }
+                if (entry.combatRules) {
+                    pendingCombatRules.push({
+                        card: token,
+                        rules: entry.combatRules,
                     });
                 }
                 if (entry.attachedTo) {
@@ -3631,6 +3666,12 @@ export function buildStateFromScenario(
                     pendingOverlayRefs.push({
                         card: instance as CardInstanceState,
                         overlays: entry.overlays,
+                    });
+                }
+                if (entry.combatRules) {
+                    pendingCombatRules.push({
+                        card: instance as CardInstanceState,
+                        rules: entry.combatRules,
                     });
                 }
             }
@@ -4673,6 +4714,18 @@ export function buildStateFromScenario(
     // CR 615 / 614 (issue #12476) — the standing shields, on the finished
     // board for the same reason.
     seedDamageShields(state, spec.damageShields, mySeatId);
+    // CR 508.1 / 509.1 — the rules about attacking and blocking, on the
+    // finished board for the same reason, and BEFORE the declared combat: its
+    // block validation reads a creature's requirements (CR 509.1c).
+    const combatRuleIds = {
+        playerId: (seat: "me" | "opp") => seatPlayerId(state, seat, mySeatId),
+        instanceId: (ref: ScenarioZoneObjectRef, what: string) =>
+            resolveScenarioZoneRef(state, ref, mySeatId, what).id,
+        durationOf: (duration: ScenarioContinuousEffectDuration) =>
+            durationFromSpec(state, duration, mySeatId),
+    };
+    seedCardCombatRules(state, pendingCombatRules, combatRuleIds);
+    seedGameCombatRules(state, spec.combatRules, combatRuleIds);
     // CR 608.2h — the captured rows, on the finished board for the same
     // reason.
     seedCapturedBindings(state, pendingCapturedBindings, mySeatId);
@@ -7162,6 +7215,17 @@ function lowerCard(
             notCaptured
         );
         if (refs) entry.overlays = { ...(entry.overlays ?? {}), ...refs };
+        // CR 508.1 / 509.1 — the rules about attacking and blocking left on
+        // the permanent.
+        const combatRules = lowerCardCombatRules(
+            card,
+            combatRuleNames(state, mySeatId),
+            (field, why) => {
+                dropped.push(`${label}: ${field} ${why}; not lowered`);
+                notCaptured.push({ where: label, field });
+            }
+        );
+        if (combatRules) entry.combatRules = combatRules;
     } else {
         // CR 400.7 — every departure ends them (`CARD_FIELD_LIFECYCLE`), and
         // the rebuild re-writes them on the battlefield only: one on a card in
@@ -11211,6 +11275,15 @@ export function specFromState(
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerDamageShields(state, spec, opts.mySeatId, dropped, notCaptured);
+    lowerGameCombatRules(
+        state,
+        spec,
+        combatRuleNames(state, opts.mySeatId),
+        (field, why) => {
+            dropped.push(`${field}: ${why} — not lowered`);
+            notCaptured.push({ where: "game state", field });
+        }
+    );
     // After `lowerStack`: a Pass Until Action baseline indexes `spec.stack`.
     lowerClientAutomation(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {
