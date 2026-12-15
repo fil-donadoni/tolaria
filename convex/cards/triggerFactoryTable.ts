@@ -290,6 +290,8 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             oracleText: ORACLE,
             scope: { head: "scope" },
             fromZones: { head: "fromZones" },
+            duringYourTurn: { head: "duringYourTurn" },
+            maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
             condition: CONDITION,
             interveningIf: CONDITION,
             resolve: RESOLVE,
