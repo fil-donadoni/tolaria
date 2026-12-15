@@ -879,7 +879,8 @@ function withSacrificeRank(
     }));
 }
 
-/** Issue #9957 — the cards a MANDATORY own-hand `discard-hand` sheds, read
+/** Issue #9957 — the cards a MANDATORY own-hand discard levy sheds (a
+ *  `discard-hand`, or a `choose-hand-card` feeding a `discard`), read
  *  from `mandatoryOwnHandDiscardAnswer`, the answer the search's playout
  *  submits for the same levy (`forcedChoiceAnswer`), so the live client and
  *  the search shed the same card for the same hand. Undefined when that
@@ -1042,9 +1043,12 @@ function buildOwedChoice(
                 ? buildManaSituation(state, botId)
                 : undefined,
         // Issue #9957 — a mandatory own-hand discard is answered by the
-        // search's own shed order, not by the heuristic below it.
+        // search's own shed order, not by the heuristic below it. A
+        // `choose-hand-card` whose pick a `discard` Op consumes is the same
+        // levy (the compiled "Discard a card", issue #12884): the authority
+        // decides, and answers nothing for any other hand pick.
         forcedDiscardIds:
-            head.kind === "discard-hand"
+            head.kind === "discard-hand" || head.kind === "choose-hand-card"
                 ? forcedDiscardIdsFor(state, head)
                 : undefined,
         // ADR 0100 D3 (#2389) — the as-enters leg, verbatim. Every as-enters

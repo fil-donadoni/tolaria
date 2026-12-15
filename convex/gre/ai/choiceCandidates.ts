@@ -1797,7 +1797,7 @@ export function forcedChoiceAnswer(
     };
 }
 
-/** Issue #9957 — the ONE answer to a MANDATORY `discard-hand` levy out of the
+/** Issue #9957 — the ONE answer to a MANDATORY discard levy out of the
  *  chooser's OWN hand (CR 701.9b: the discarding player chooses; the cleanup
  *  discard, CR 514.1; an enter trigger's "discard a card"). It is
  *  `forcedChoiceAnswer`'s, read by every surface that answers the levy: the
@@ -1807,6 +1807,11 @@ export function forcedChoiceAnswer(
  *  board, so with five lands in play it binned a Lightning Bolt to keep a
  *  sixth Mountain while the search's playout shed the Mountain.
  *
+ *  The levy is a `discard-hand` choice, or a `choose-hand-card` whose pick a
+ *  `discard` Op consumes (`choicePicksADiscard`): the shape the Oracle
+ *  compiler lowers the controller's own "Discard a card" to, so the two
+ *  Pending Choice kinds are one levy to every surface (issue #12884).
+ *
  *  `null` for every other choice: an as-enters discard is an optional cost
  *  with its own answer (`asEntersDiscardAnswer`), a discard out of another
  *  player's hand is not this chooser's keep, and an optional one is no levy. */
@@ -1814,7 +1819,16 @@ export function mandatoryOwnHandDiscardAnswer(
     state: GameState,
     choice: PendingChoice
 ): Move | null {
-    if (choice.kind !== "discard-hand" || choice.asEntersKind) return null;
+    if (choice.asEntersKind) return null;
+    if (
+        choice.kind !== "discard-hand" &&
+        !(
+            choice.kind === "choose-hand-card" &&
+            choicePicksADiscard(state, choice)
+        )
+    ) {
+        return null;
+    }
     if ((choice.zoneOwnerId ?? choice.playerId) !== choice.playerId) {
         return null;
     }
