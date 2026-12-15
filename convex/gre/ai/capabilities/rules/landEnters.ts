@@ -17,9 +17,8 @@
 // cards a `choice` picked under a land filter (a fetch land, Rampant
 // Growth, Knight of the Reliquary).
 
-import type { CardDefinition, EffectOp } from "../../../cards/types";
-import type { PermanentFilter } from "../../../cards/filters";
-import { LAND_TYPES } from "../../constants";
+import type { CardDefinition, EffectOp } from "../../../../cards/types";
+import { filtersLands } from "./reads";
 import { scriptedSitesOf, triggersOn } from "./sites";
 import type {
     CapabilityAsk,
@@ -27,7 +26,7 @@ import type {
     ProvidesReading,
     RequiresReading,
     UnreadShape,
-} from "./types";
+} from "../types";
 
 const CAPABILITY = "land-enters";
 
@@ -36,43 +35,6 @@ const CONTROLLER_SCOPES: ReadonlySet<string> = new Set([
     "yours",
     "another-yours",
 ]);
-
-function asList<T>(value: T | readonly T[] | undefined): readonly T[] {
-    if (value === undefined) return [];
-    return Array.isArray(value) ? (value as readonly T[]) : [value as T];
-}
-
-/** Every land type of `subtypes`, and at least one (CR 205.3i). */
-function onlyLandTypes(subtypes: readonly unknown[]): boolean {
-    return (
-        subtypes.length > 0 &&
-        subtypes.every((s) => typeof s === "string" && LAND_TYPES.has(s))
-    );
-}
-
-/** Whether a type list names lands only: a filter's listed types are ORed,
- *  so "artifact or land" lets a non-land through. */
-function onlyLand(types: readonly unknown[]): boolean {
-    return types.length > 0 && types.every((t) => t === "Land");
-}
-
-/** A permanent filter that only lands pass. */
-function filtersLands(filter: PermanentFilter | undefined): boolean {
-    if (!filter) return false;
-    const types = asList(filter.types);
-    if (types.length > 0) return onlyLand(types);
-    return onlyLandTypes(asList(filter.subtypes));
-}
-
-/** A card filter (an Effect Script `choice`'s) that only land cards pass. */
-function filtersLandCards(
-    filter: { type?: unknown; subtype?: unknown } | undefined
-): boolean {
-    if (!filter) return false;
-    const types = asList(filter.type as string | string[] | undefined);
-    if (types.length > 0) return onlyLand(types);
-    return onlyLandTypes(asList(filter.subtype as unknown));
-}
 
 /** A landfall trigger functions on the battlefield and watches a land arrive
  *  there. */
@@ -108,7 +70,7 @@ function putsLandOntoBattlefield(ops: readonly EffectOp[]): boolean {
     const landPicks = new Set<string>();
     for (let i = 0; i < ops.length; i++) {
         const op = ops[i];
-        if (op.op === "choice" && op.bind && filtersLandCards(op.filter)) {
+        if (op.op === "choice" && op.bind && filtersLands(op.filter)) {
             landPicks.add(op.bind);
         }
     }
