@@ -341,6 +341,19 @@ const targeted = (
     sourceInstanceId: "stack-obj",
 });
 
+/** CR 115.1 — a player named as a target, by `sourceControllerId`'s spell. */
+const playerTargeted = (
+    playerId: string,
+    sourceControllerId = "p2"
+): GameEvent => ({
+    type: "BECAME_TARGET",
+    sourceKind: "spell",
+    target: { type: "player", id: playerId },
+    targetControllerId: playerId,
+    sourceControllerId,
+    sourceInstanceId: "stack-obj",
+});
+
 const entered = (id: string): GameEvent => ({
     type: "PERMANENT_ENTERED",
     instanceId: id,
@@ -747,6 +760,34 @@ const CASES: readonly Case[] = [
             [[targeted("opp-bear", "spell", "p2")], 0],
             [[targeted("my-bear", "spell", "p1", "p1")], 0],
         ],
+    },
+    {
+        name: "became-target: you or a permanent you control, by an opponent (CR 115.1, CR 109.5, CR 603.2c)",
+        head: { kind: "became-target", scope: "you-or-yours", by: "opponent" },
+        answers: [
+            [[playerTargeted("p1")], 1],
+            [[targeted(SOURCE, "spell")], 1],
+            [[targeted("my-land", "activated-ability")], 1],
+            [[playerTargeted("p2")], 0],
+            [[targeted("opp-bear", "spell", "p2")], 0],
+            [[playerTargeted("p1", "p1")], 0],
+            [[targeted("my-bear", "spell", "p1", "p1")], 0],
+            // One spell naming the player and two of their permanents.
+            [
+                [
+                    playerTargeted("p1"),
+                    targeted("my-bear", "spell"),
+                    targeted("my-land", "spell"),
+                    targeted("opp-bear", "spell", "p2"),
+                ],
+                3,
+            ],
+        ],
+    },
+    {
+        name: "became-target: no other scope takes a player target (CR 115.1)",
+        head: { kind: "became-target", scope: "another-yours" },
+        answers: [[[playerTargeted("p1")], 0]],
     },
     {
         name: "became-target: without the batch flag each target fires (CR 603.2)",

@@ -4,7 +4,7 @@
 // (CR 603.2b, issue #1265) for its "becomes the target" draw.
 
 import { describe, it, expect } from "vitest";
-import type { EffectOp, GameEvent } from "../../../types";
+import type { EffectOp, GameEvent, TargetSelection } from "../../../types";
 import { registerTokenDefinition } from "../../../index";
 import {
     buildDrawEvent,
@@ -234,6 +234,51 @@ describe("Leovold, Emissary of Trest (CR 614 / 603.2b, ADR 0061 — issue #1265)
             resolveTopOfStack(state);
             applyMayPaySubmit(state, { playerId: "p2", accept: false });
             expect(state.players[1].hand).toHaveLength(0);
+        });
+
+        /** Leovold's triggers put on the stack by one opposing spell. */
+        function firingsOf(targets: TargetSelection[]): number {
+            const state = stateTargetedByOpponent();
+            emitBecameTargetEvents(
+                state,
+                targets,
+                "p1",
+                "opponent-spell-1",
+                "spell"
+            );
+            processPendingActionTriggers(state);
+            return state.stack.filter(
+                (item) => item.triggeredAbilityId === "leovold-target-draw"
+            ).length;
+        }
+
+        // CR 603.2c + the 2018-12-07 ruling: "If you and a permanent you
+        // control each become the target of the same spell or ability an
+        // opponent controls, Leovold's ability will trigger twice."
+        it("one spell targeting you and a permanent you control triggers twice", () => {
+            expect(
+                firingsOf([
+                    { type: "player", id: "p2" },
+                    { type: "permanent", id: "leo" },
+                ])
+            ).toBe(2);
+        });
+
+        // CR 115.3 — a spell printing "target" twice may name one object for
+        // both; that object becomes the target of the spell once (CR 603.2c).
+        it("one spell targeting the same object twice triggers once", () => {
+            expect(
+                firingsOf([
+                    { type: "permanent", id: "leo" },
+                    { type: "permanent", id: "leo" },
+                ])
+            ).toBe(1);
+            expect(
+                firingsOf([
+                    { type: "player", id: "p2" },
+                    { type: "player", id: "p2" },
+                ])
+            ).toBe(1);
         });
 
         it("your OWN spell targeting your permanent does not trigger it", () => {

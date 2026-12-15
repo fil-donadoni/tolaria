@@ -34,7 +34,7 @@ controller — so only the path differs):
 **Evidence.** `convex/cards/emblems.ts:255-267` (the divergence paragraph inside
 the `DACK_FAYDEN_EMBLEM_ID` doc comment) and `:284-309` (the
 `event: "BECAME_TARGET"` triggered ability). The reason the obvious collapse is
-unavailable: `oncePerEventBatch` (Leovold's shape) cannot be used because
+unavailable: `oncePerEventBatch` cannot be used because
 `buildTriggerItem` carries a SINGULAR `triggerEvent`, so a collapsed trigger
 would see only the FIRST event of the batch and steal exactly one permanent —
 wrong in the other direction. The multi-target shape is asserted as-shipped in

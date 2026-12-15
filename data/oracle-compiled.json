@@ -21596,10 +21596,9 @@
         {"key":"39445bfa5aea","text":"Whenever you lose life, you gain 2 life for each 1 life you lost.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you lose life"}},
         {"key":"4c930598e534","text":"Whenever you manifest dread, put a card you put into your graveyard this way into your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you manifest dread"}},
         {"key":"28e9567e49a8","text":"Whenever you open an Attraction, put a +1/+1 counter on {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you open an Attraction"}},
-        {"key":"763b027e9b9a","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls"}},
-        {"key":"e75ffa683135","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays 4 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls"}},
-        {"key":"58489deb39ce","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls"}},
-        {"key":"eb665d5afcb2","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card. You may draw an additional card if {self} is enchanted.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls"}},
+        {"key":"fe9e47f01a35","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"that spell or ability"}},
+        {"key":"52cf4ec4ef6b","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays 4 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"that spell or ability unless that player pays 4 life"}},
+        {"key":"ee3ea9b4e10c","text":"Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card. You may draw an additional card if {self} is enchanted.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Draw an additional card if {self} is enchanted"}},
         {"key":"8db5b302fe47","text":"Whenever you or another permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you or another permanent you control becomes the target of a spell or ability an opponent controls"}},
         {"key":"05f9a3f4b1b8","text":"Whenever you pay an additional cost while casting a spell, you may return this card from your graveyard to your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you pay an additional cost while casting a spell"}},
         {"key":"550f10829cc5","text":"Whenever you pay life, put that many blood counters on this enchantment.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you pay life"}},
@@ -55975,7 +55974,7 @@
 
         {"oracleId":"692fdca7-0eff-4d2d-b744-213b6f6e18fb","name":"Nacatl War-Pride","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b80279c0ef22","be3667fe4131"]},
 
-        {"oracleId":"6933a7bf-10ed-46c8-a49c-ce200bce3eea","name":"Rayne, Academy Chancellor","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["eb665d5afcb2"]},
+        {"oracleId":"6933a7bf-10ed-46c8-a49c-ce200bce3eea","name":"Rayne, Academy Chancellor","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["ee3ea9b4e10c"]},
 
         {"oracleId":"693c071a-d6b5-4a96-8fe3-8c61fa9406bc","name":"Zygon Infiltrator","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2d911b119f2e"]},
 
@@ -61853,7 +61852,7 @@
 
         {"oracleId":"7e4cbfd1-2393-4643-bc05-022d06b30210","name":"Kheru Lich Lord","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b410e405d56e"]},
 
-        {"oracleId":"7e4d1ce3-92f0-4acc-962b-8073d41d3673","name":"Unsettled Mariner","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["763b027e9b9a"]},
+        {"oracleId":"7e4d1ce3-92f0-4acc-962b-8073d41d3673","name":"Unsettled Mariner","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["fe9e47f01a35"]},
 
         {"oracleId":"7e4e1d13-db1a-48e5-9b5f-f3e71d10c23e","name":"Feast of the Victorious Dead","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["6d77be9d4f7d"]},
 
@@ -81521,7 +81520,7 @@
 
         {"oracleId":"c5fdcbc9-e7da-4a88-95cf-c526f10ad96e","name":"Sea Snidd","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["optionChoice","setSubtype"],"definition":{"name":"Sea Snidd","types":["Creature"],"subtypes":["Beast"],"manaCost":{"X":4,"U":1},"power":3,"toughness":3,"oracleText":"{T}: Target land becomes the basic land type of your choice until end of turn.","activatedAbilities":[{"id":"sea-snidd-ability","oracleText":"{T}: Target land becomes the basic land type of your choice until end of turn.","cost":{"tap":true},"useStack":true,"effects":[{"op":"optionChoice","prompt":"Choose a basic land type (Sea Snidd).","modes":[{"id":"Plains","label":"Plains","effects":[{"op":"setSubtype","target":{"target":0},"subtypes":["Plains"],"duration":{"phase":"end-of-turn"}}]},{"id":"Island","label":"Island","effects":[{"op":"setSubtype","target":{"target":0},"subtypes":["Island"],"duration":{"phase":"end-of-turn"}}]},{"id":"Swamp","label":"Swamp","effects":[{"op":"setSubtype","target":{"target":0},"subtypes":["Swamp"],"duration":{"phase":"end-of-turn"}}]},{"id":"Mountain","label":"Mountain","effects":[{"op":"setSubtype","target":{"target":0},"subtypes":["Mountain"],"duration":{"phase":"end-of-turn"}}]},{"id":"Forest","label":"Forest","effects":[{"op":"setSubtype","target":{"target":0},"subtypes":["Forest"],"duration":{"phase":"end-of-turn"}}]}]}],"targetRequirement":{"type":"Land","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"c6040e8d-dac3-4bed-8d1d-d7d44aa10c86","name":"Parnesse, the Subtle Brush","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["a680cf264822","e75ffa683135"]},
+        {"oracleId":"c6040e8d-dac3-4bed-8d1d-d7d44aa10c86","name":"Parnesse, the Subtle Brush","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["52cf4ec4ef6b","a680cf264822"]},
 
         {"oracleId":"c604fda4-164c-4966-94f8-1e3a96d5ef9d","name":"Angel of Renewal","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["gainLife"],"definition":{"name":"Angel of Renewal","types":["Creature"],"subtypes":["Angel","Ally"],"manaCost":{"X":5,"W":1},"power":4,"toughness":4,"oracleText":"Flying\nWhen this creature enters, you gain 1 life for each creature you control.","staticAbilities":["flying"],"triggerDescriptors":[{"id":"angel-of-renewal-trigger","oracleText":"When this creature enters, you gain 1 life for each creature you control.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"gainLife","player":"controller","amount":{"count":{"zone":"battlefield","controller":"controller","filter":{"type":["Creature"]}}}}]}]},"botReach":"played"},
 
@@ -86061,7 +86060,7 @@
 
         {"oracleId":"d5d869bc-8996-4d19-9e32-d1cfb968875c","name":"Revenge of the Drowned","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["ec560bdd4b34"]},
 
-        {"oracleId":"d5d91377-fd66-4dbe-a092-07f2ea379ca7","name":"Leovold, Emissary of Trest","state":"unparsed","poolIn":["legacy","vintage","commander"],"bannedIn":["commander"],"gaps":["58489deb39ce","ef10094d8b48"]},
+        {"oracleId":"d5d91377-fd66-4dbe-a092-07f2ea379ca7","name":"Leovold, Emissary of Trest","state":"unparsed","poolIn":["legacy","vintage","commander"],"bannedIn":["commander"],"gaps":["ef10094d8b48"]},
 
         {"oracleId":"d5dc00cb-1510-4ce9-8dd9-0722f65d34b4","name":"Grell Philosopher","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d571f837396b"]},
 
