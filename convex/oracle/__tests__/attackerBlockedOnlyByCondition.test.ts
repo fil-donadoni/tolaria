@@ -56,6 +56,8 @@ describe("attacker-blocked-only-by condition (CR 603.4)", () => {
         // A count nobody prints.
         "if at least two other Wall creatures are blocking that creature and no non-Wall creatures are blocking that creature",
         // Not a creature type.
+        "if at least one other artifact creature is blocking that creature and no non-artifact creatures are blocking that creature",
+        "if at least one other white creature is blocking that creature and no non-white creatures are blocking that creature",
         "if at least one other attacking creature is blocking that creature and no non-attacking creatures are blocking that creature",
         "if at least one other legendary Wall creature is blocking that creature and no non-legendary Wall creatures are blocking that creature",
     ])("refuses the neighbour %j", (span) => {
