@@ -142,11 +142,24 @@ export function typeOnlySpecifiers(source: string): string[] {
     return [...typeOnly].filter((s) => !runtime.has(s));
 }
 
-function specifiersOf(source: string): {
+/** One left-to-right pass: a string or template literal is kept whole (a `//`
+ *  inside `"https://x"` is not a comment), a `/* … *\/` or `// …` comment is
+ *  blanked. Prose naming `import { a } from "./b"` is not an import. */
+const COMMENT_OR_LITERAL =
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+
+function stripComments(source: string): string {
+    return source.replace(COMMENT_OR_LITERAL, (m, literal?: string) =>
+        literal === undefined ? m.replace(/[^\n]/g, " ") : literal
+    );
+}
+
+function specifiersOf(rawSource: string): {
     runtime: Set<string>;
     static: Set<string>;
     typeOnly: Set<string>;
 } {
+    const source = stripComments(rawSource);
     const runtime = new Set<string>();
     const statics = new Set<string>();
     const typeOnly = new Set<string>();

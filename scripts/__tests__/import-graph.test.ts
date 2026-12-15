@@ -74,6 +74,17 @@ describe("importSpecifiers", () => {
         expect(importSpecifiers(source)).toEqual(["./a"]);
         expect(typeOnlySpecifiers(source)).toEqual(["./b"]);
     });
+
+    it("an import named inside a comment is prose, not an edge", () => {
+        const source = [
+            `// below, so \`import { getPlayer } from "./state"\` keeps compiling`,
+            `/* export * from "./block"; */`,
+            `import type { Zone } from "./types";`,
+            `import { real } from "./real"; // see https://example.com/x`,
+        ].join("\n");
+        expect(importSpecifiers(source)).toEqual(["./real"]);
+        expect(typeOnlySpecifiers(source)).toEqual(["./types"]);
+    });
 });
 
 describe("createImportGraph — closureOf", () => {
