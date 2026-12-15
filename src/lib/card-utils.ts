@@ -1088,7 +1088,7 @@ export function canPayFilteredGiveUpCost(
  *  board read behind every menu that lists an activated ability, whatever zone
  *  `source` is in.
  *
- *  CR 109.2 (issue #2367) — `source`'s id and host are always passed:
+ *  Issue #2367 — `source`'s id and host are always passed:
  *  `selfInstanceId` is honoured ONLY by an `excludeSource` filter (Skirk
  *  Prospector IS a Goblin and may eat itself), and that filter, like
  *  `hostOfSource`, fails closed without them. */
