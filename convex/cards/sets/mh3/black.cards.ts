@@ -5,9 +5,6 @@
 
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 import { adaptAbility } from "../../abilities/adapt";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { counterAddedTrigger } from "../../abilities/triggers/counterAddedTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Nethergoyf — {B} Creature — Lhurgoyf, printed */1+*.
 // "Nethergoyf's power is equal to the number of card types among cards in your
@@ -111,19 +108,16 @@ export const emperorOfBones = defineCard(() => ({
     subtypes: ["Skeleton", "Noble"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        // CR 603.6a — "at the beginning of combat on your turn". "up to one"
-        // = an OPTIONAL target (`count: { min: 0, max: 1 }`, CR 601.2c);
-        // "a graveyard" = either player's (`controller: "any"`), the exact
-        // Soul-Guide Lantern (`thb/colorless.cards.ts`) shape plus the new
-        // `linkToSource` flag so the exiled card stays findable by the
-        // reanimation trigger below.
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "emperor-of-bones-exile",
             oracleText:
                 "At the beginning of combat on your turn, exile up to one target card from a graveyard.",
-            phase: "BEGINNING_OF_COMBAT",
-            scope: "your",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "your",
+            },
             targetRequirement: {
                 type: "card",
                 count: { min: 0, max: 1 },
@@ -138,25 +132,16 @@ export const emperorOfBones = defineCard(() => ({
                     linkToSource: true,
                 },
             ],
-        }),
-        // CR 122.1 counter-placement meta-trigger. `counterType: "+1/+1"`
-        // narrows to the Adapt-fired case (`scope: "self"`, the same shape
-        // the factory's own test suite exercises). The reanimation body: the
-        // SIXTH `moveZone` shape locates a linked creature card (CR 608.2b
-        // no-op if none), puts it onto the battlefield under the ability's
-        // OWN controller (the linked card may be owned by either player,
-        // "under your control" per the Oracle), stamps a finality counter,
-        // grants haste (no duration — indefinite, matching the printed "It
-        // gains haste" with no "until end of turn", the Sneak Attack idiom
-        // per `mir/black.cards.ts`'s Shallow Grave), and schedules the delayed
-        // sacrifice at the next end step (same idiom, `sacrifice` swapped
-        // for Shallow Grave's `exile`).
-        counterAddedTrigger({
+        },
+        {
             id: "emperor-of-bones-reanimate",
             oracleText:
                 "Whenever one or more +1/+1 counters are put on this creature, put a creature card exiled with this creature onto the battlefield under your control with a finality counter on it. It gains haste. Sacrifice it at the beginning of the next end step.",
-            scope: "self",
-            counterType: "+1/+1",
+            head: {
+                kind: "counter-added",
+                scope: "self",
+                counterType: "+1/+1",
+            },
             effects: [
                 {
                     op: "moveZone",
@@ -189,7 +174,7 @@ export const emperorOfBones = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         adaptAbility({
@@ -237,12 +222,12 @@ export const crabomination = defineCard(() => ({
     subtypes: ["Crab", "Demon"],
     power: 5,
     toughness: 5,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "crabomination-etb-exile-and-cast",
             oracleText:
                 "When this creature enters, target opponent exiles the top card of their library, a card at random from their graveyard, and a card at random from their hand. You may cast a spell from among cards exiled this way without paying its mana cost.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             targetRequirement: {
                 type: "player",
                 count: 1,
@@ -307,6 +292,6 @@ export const crabomination = defineCard(() => ({
                     free: true,
                 },
             ],
-        }),
+        },
     ],
 }));

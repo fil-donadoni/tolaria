@@ -14,8 +14,6 @@ import {
     type TargetRequirement,
 } from "../../types";
 import { ELDRAZI_SPAWN_TOKEN } from "../../sharedTokens";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Shifting Woodland — Land.
 // "This land enters tapped unless you control a Forest.
@@ -211,15 +209,15 @@ export const devourerOfDestiny = defineCard(() => ({
             },
         ],
     },
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "devourer-of-destiny-cast-exile",
             oracleText:
                 "When you cast this spell, exile target permanent that's one or more colors.",
-            scope: "self",
+            head: { kind: "spell-cast", scope: "self" },
             targetRequirement: DEVOURER_COLORED_PERMANENT,
             effects: [{ op: "exile", target: { target: 0 } }],
-        }),
+        },
     ],
 }));
 
@@ -344,12 +342,15 @@ export const uginsLabyrinth = defineCard(() => ({
         "Imprint — When this land enters, you may exile a colorless card with mana value 7 or greater from your hand.\n{T}: Add {C}. If a card is exiled with this land, add {C}{C} instead.\n{T}: Return the exiled card to its owner's hand.",
     manaCost: {},
     types: ["Land"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "uginss-labyrinth-imprint",
             oracleText:
                 "Imprint — When this land enters, you may exile a colorless card with mana value 7 or greater from your hand.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
+            // protocol card: the candidate filter (colorless, mana value 7 or
+            // greater) has no `EffectCardFilter` field, and the imprint marks
+            // the land with the counter its mana ability reads.
             resolve: (ctx: SpellContext) => {
                 const candidates = ctx
                     .getHandCards(ctx.controller)
@@ -397,7 +398,7 @@ export const uginsLabyrinth = defineCard(() => ({
                     linkToSource: true,
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {

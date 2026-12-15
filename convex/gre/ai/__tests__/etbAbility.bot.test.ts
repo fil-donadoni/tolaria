@@ -371,7 +371,7 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
     });
 
     it("a 'whenever another creature you control enters' ability stays realized", () => {
-        const guide = getCardByName("Guide of Souls");
+        const guide = getDefinition(getCardByName("Guide of Souls").id);
         expect(guide.triggeredAbilities?.[0].etbAbility).toBe(false);
         expect(dslRealizedAbilityScriptValue(guide)).toBeGreaterThan(0);
     });
@@ -387,7 +387,9 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
     });
 
     it("a creature whose own ETB sacrifices it keeps no latent body; one that can pay to keep it does", () => {
-        const phlage = getCardByName("Phlage, Titan of Fire's Fury");
+        const phlage = getDefinition(
+            getCardByName("Phlage, Titan of Fire's Fury").id
+        );
         expect(etbSelfSacrificeWeight(phlage)).toBe(1);
         expect(cardValueById(phlage.id)).toBeCloseTo(
             dslAbilityScriptValue(phlage)
@@ -474,7 +476,9 @@ describe("a self ETB whose delayed trigger waits on another object is spent (iss
 });
 
 describe("the cast route a zone implies (issue #4897, regression of #4758)", () => {
-    const phlage = getCardByName("Phlage, Titan of Fire's Fury");
+    const phlage = getDefinition(
+        getCardByName("Phlage, Titan of Fire's Fury").id
+    );
     const uro = getDefinition(getCardByName("Uro, Titan of Nature's Wrath").id);
 
     it("an escaped cast keeps the body its hand cast sacrifices (CR 702.138b)", () => {

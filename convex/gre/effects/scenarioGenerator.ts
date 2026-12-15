@@ -2264,6 +2264,15 @@ const EVENT_AMOUNT_BUILDERS: Partial<
             spellManaValue: amount,
         }),
     },
+    // CR 119.3 — "whenever you gain life, … that much": the life the event
+    // gained, gained by the source's controller.
+    LIFE_GAINED: {
+        amount: (amount) => ({
+            type: "LIFE_GAINED",
+            playerId: CASTER_ID,
+            amount,
+        }),
+    },
 };
 
 /** The event amount the scenario seeds for `ref`, when it is a NUMBER

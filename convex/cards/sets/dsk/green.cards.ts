@@ -4,7 +4,6 @@
 // name/cost/types/P-T are from Scryfall (id = DSK paper printing).
 
 import { defineCard } from "../../types";
-import { enduringReturnTrigger } from "../../abilities/enduringReturn";
 
 // Enduring Vitality — {1}{G}{G} Enchantment Creature — Elk Glimmer, 3/3
 // (the DSK "Enduring" cycle; the shared dies-trigger and its
@@ -81,12 +80,25 @@ export const enduringVitality = defineCard(() => ({
             manaChoices: [{ W: 1 }, { U: 1 }, { B: 1 }, { R: 1 }, { G: 1 }],
         },
     ],
-    triggeredAbilities: [
-        // The cycle's shared dies-trigger (CR 700.4 / 603.4 intervening-if,
-        // CR 205.1a / 613.1d type-line SET) — `abilities/enduringReturn.ts`.
-        enduringReturnTrigger({
+    triggerDescriptors: [
+        {
             id: "enduring-vitality-return",
-            cardName: "Enduring Vitality",
-        }),
+            oracleText:
+                "When Enduring Vitality dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
+            head: { kind: "died", scope: "self" },
+            // CR 603.4 + CR 603.10a — "if it was a creature" reads the death's
+            // last-known types; the body is the cycle's `moveZone` with its
+            // enchantment type line (`abilities/enduringReturn.ts`).
+            condition: { kind: "departed-had-type", type: "Creature" },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$source" },
+                    from: "graveyard",
+                    to: "battlefield",
+                    entersAs: { types: ["Enchantment"], subtypes: [] },
+                },
+            ],
+        },
     ],
 }));
