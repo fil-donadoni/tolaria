@@ -46,7 +46,8 @@ function readsSpellsOnly(filter: unknown): boolean {
     );
 }
 
-/** Its controller's casting, by a head of scope `you` or `any`. */
+/** Its controller's casting, by a head of scope `you`: a trigger on ANY
+ *  player's spell (Chalice of the Void) asks nothing of its own deck. */
 function onOwnCast(ability: TriggeredAbility): { filter: unknown } | null {
     const head = ability.head;
     if (!head || head.kind !== "spell-cast") return null;

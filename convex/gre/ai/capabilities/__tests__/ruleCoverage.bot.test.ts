@@ -1,7 +1,7 @@
 // Every UNBOUNDED Capability Registry row has a derivation rule on both
-// sides, and a provided row carries a magnitude exactly when the registry
-// declares one (ADR 0192, Decision 3). A BOUNDED row (`reanimatable-mv-2`
-// and its kin) has none, by the written reason below.
+// sides (ADR 0192, Decision 3); a BOUNDED row (`reanimatable-mv-2` and its
+// kin) has none, by the written reason below. Whether a tagged provider
+// carries its row's magnitude is `rules.bot.test.ts`'s.
 
 import { describe, expect, it } from "vitest";
 import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";

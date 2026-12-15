@@ -42,6 +42,23 @@ function codeOnly(source: string): string {
             i++;
             while (i < source.length && source[i] !== c) {
                 if (source[i] === "\\") i++;
+                // A template literal's `${…}` is code: kept for the guard.
+                else if (
+                    c === "`" &&
+                    source[i] === "$" &&
+                    source[i + 1] === "{"
+                ) {
+                    out += "$";
+                    i++;
+                    let depth = 0;
+                    do {
+                        if (source[i] === "{") depth++;
+                        if (source[i] === "}") depth--;
+                        out += source[i];
+                        i++;
+                    } while (i < source.length && depth > 0);
+                    continue;
+                }
                 i++;
             }
             out += c;
@@ -66,6 +83,14 @@ function ruleSourceViolations(source: string): string[] {
     );
     for (const read of reads ?? [])
         out.push(`reads ${read.replace(/\s/g, "")}`);
+    const destructured = code.match(
+        /\{[^{}]*\b(id|name|oracleText|fullText)\b[^{}]*\}\s*=[^=>]/g
+    );
+    for (const read of destructured ?? []) {
+        out.push(
+            `destructures ${read.match(/\b(id|name|oracleText|fullText)\b/)?.[0]}`
+        );
+    }
     const lookups = code.match(
         /\b(getCardByName|tryGetCardByName|getDefinition|tryGetDefinition)\b/g
     );
@@ -90,14 +115,19 @@ describe("the Capability rules' source guard (ADR 0192, ADR 0102)", () => {
                 const pick = getCardByName("Griselbrand");
                 const key = "ae1ef31c-8ca5-444c-8f39-e1d1827318f5";
                 const ok = list.length > 0 && list[1] !== undefined;
+                const site = \`\${def.name}[\${i + 2}]\`;
+                const { name } = def;
             `)
         ).toEqual([
             "a card id literal",
             "reads .name",
             "reads .oracleText",
             "reads .id",
+            "reads .name",
+            "destructures name",
             "looks a card up: getCardByName",
             "a numeric threshold: 6",
+            "a numeric threshold: 2",
         ]);
     });
 

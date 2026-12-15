@@ -3,7 +3,7 @@
 // where, whether it takes that card away again, what it counts, the tokens it
 // makes and the permanents its controller sacrifices to it. Every reader
 // reads structured definition fields only — never a card's name, id or
-// Oracle text (`__tests__/ruleSource.test.ts`).
+// Oracle text (`__tests__/ruleSource.bot.test.ts`).
 
 import type {
     CardDefinition,
