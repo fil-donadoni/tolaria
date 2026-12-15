@@ -734,7 +734,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     capturedBindings: LOWERED,
     // CR 704.5k (issue #12830) — rebuild behaviour: a stable board holds at
     // most one world permanent, and `buildStateFromScenario` stamps it afresh
-    // (`stampWorldPermanents`, the world rule's own stamp).
+    // (`stampWorldPermanents`, the world rule's own stamp). Off the
+    // battlefield it never survives: `removePermanentTo` deletes it on every
+    // departure.
     worldSeq: LOWERED,
     // CR 613.7d (issue #12471) — rebuild behaviour, the graveyard twin of
     // `staticSeq`: `buildStateFromScenario` calls `stampGraveyardStaticSources`
