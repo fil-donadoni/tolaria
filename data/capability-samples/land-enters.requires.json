@@ -1,0 +1,42 @@
+{
+    "capability": "land-enters",
+    "relation": "requires",
+    "seed": 7,
+    "fires": 98,
+    "precision": [
+        {"cardId":"81263d5d-e402-4813-9458-161112da27ab","name":"Attercop"},
+        {"cardId":"a5b5b7d2-acb8-4aca-b9e7-67e59aeb384b","name":"Belligerent Whiptail"},
+        {"cardId":"52eef0d6-24b7-40b7-8403-e8e863d0cd55","name":"Bristly Bill, Spine Sower"},
+        {"cardId":"6b04160c-89a7-4dcd-b05d-5dc846824d64","name":"Canopy Baloth"},
+        {"cardId":"26b3938e-ebd7-4668-be3a-422c02ff5b08","name":"Canyon Jerboa"},
+        {"cardId":"d54cc838-d79d-433a-99fb-d6e4d1c1431d","name":"Dragonback Assault"},
+        {"cardId":"339736a8-a00f-4e21-8d92-38486f73dba9","name":"Dreadwurm"},
+        {"cardId":"011bd7d8-6d60-482a-91b7-d3f0aad13b71","name":"Eusocial Engineering"},
+        {"cardId":"a575a9af-e1de-4a1d-91d8-440585377e4f","name":"Fastbond"},
+        {"cardId":"d4d1e1e1-fa24-4e78-a77c-4d41a58b8aa0","name":"Geyserfield Stalker"},
+        {"cardId":"d1f5cab3-3fc0-448d-8252-cd55abf5b596","name":"Grappling Kraken"},
+        {"cardId":"3394a7a2-8f1a-4f07-843a-77db62de49bd","name":"Hagra Crocodile"},
+        {"cardId":"6422e062-0ce1-4239-8c2d-06449627a55a","name":"Hedron Scrabbler"},
+        {"cardId":"2f632537-63bf-4490-86e6-e6067b9c1a3b","name":"Kazandu Mammoth"},
+        {"cardId":"920703fd-2a2f-454b-8829-af8f2afda4f4","name":"Koth of the Homestead"},
+        {"cardId":"1b406cc5-75c9-430a-83a2-de0f2a8aeae6","name":"Mole Man, Moloid Master"},
+        {"cardId":"c4a3c02b-b576-4099-9016-15449f93bb09","name":"Murasa Ranger"},
+        {"cardId":"58f311e7-7ebf-4428-b5a3-154255eb3ba1","name":"Omnath, Locus of Rage"},
+        {"cardId":"e750d55d-d5e8-4abe-99cf-f6b8ba86cf16","name":"Primeval Bounty"},
+        {"cardId":"830d5532-3b24-470e-912f-f0f5df1cb530","name":"Remnant Elemental"},
+        {"cardId":"eaee6fcb-23de-4347-84b6-1e9849a537fc","name":"Sarinth Greatwurm"},
+        {"cardId":"a4a98047-8e6d-416c-b11d-cc4c2a56b624","name":"Shoal Serpent"},
+        {"cardId":"db9103c9-084f-4ad2-8b7b-ca52be97619d","name":"Skyclave Geopede"},
+        {"cardId":"8860c3d5-8b93-4c52-b374-8814fb8546bd","name":"Snapping Creeper"},
+        {"cardId":"66fa6995-4857-466d-8068-508f2904805b","name":"Starship Enterprise"},
+        {"cardId":"f4e1b9f9-e58c-4474-9a31-8e5d9f96492e","name":"Stone-Seeder Hierophant"},
+        {"cardId":"d15242ea-4460-4804-ba0e-09cb7f24bc50","name":"Syndicate Liquidators"},
+        {"cardId":"5e0f725c-8d1f-47ff-ad81-a5007199a5e2","name":"Territorial Scythecat"},
+        {"cardId":"37bce60d-2cb0-4772-9f5c-122a7ed426a0","name":"Valakut, the Molten Pinnacle"},
+        {"cardId":"aaba62c1-760b-491b-8047-869bb1d3f67e","name":"Weather Maker"}
+    ],
+    "recall": [
+        {"cardId":"f594b7aa-d44e-47c4-989b-565f881e25f1","name":"Ankh of Mishra","nominatedBy":["model"]},
+        {"cardId":"0476cc6b-ecc6-44d6-9f44-a90d4ee85daa","name":"Tectonic Instability","nominatedBy":["model"]}
+    ]
+}
