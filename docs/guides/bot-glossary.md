@@ -559,7 +559,10 @@ cards to `data/capability-samples/`, the Card Profiles tool's **Capability
 Sample** filter walks them, and `capability:sample -- read` prints pass or
 miss. Every judged card is a reviewed Card Capabilities row the derivator must
 keep agreeing with (`reviewedRows.bot.test.ts`; the disagreements a passing
-sample leaves are listed in `reviewedDisagreements.ts`). Code:
+sample leaves are listed in `reviewedDisagreements.ts`). `bun run
+capability:coverage` lists, on the ranked Target decks, every requirement no
+card of the deck provides, each with its cause (a missing row, an unread shape,
+an unmigrated trigger, or genuinely uncovered). Code:
 `convex/gre/ai/capabilities/`.
 
 <a id="danger-clock"></a>**Danger clock** — each player's estimated turns to
