@@ -9,10 +9,7 @@ Partly built: the derivator (`convex/gre/ai/capabilities/`) reads one row,
 `land-enters`, on both sides; the Generated Vector carries the `cap` family
 and the deck fingerprint sums it, but no row is admitted, so no column
 exists yet. `bun run capabilities:derive` writes the generated file on
-demand; making it base-owned derived state is issue #12851. The Capability
-Sample tooling exists — `bun run capability:sample` draws and reads, the Card
-Profiles tool's sample queue judges, a reviewed row is a regression fixture —
-and no sample has been judged.
+demand; making it base-owned derived state is issue #12851.
 
 ## Context
 
@@ -94,6 +91,12 @@ cards require, derived from card structure, and priced inside the
    queue; each judged card becomes a `reviewed: true` row of the Card
    Capabilities layer and a regression fixture the derivator must keep
    reproducing.
+
+   Built: `bun run capability:sample` draws a sample and reads a judged one;
+   the Card Profiles tool's **Capability Sample** filter is the queue; and
+   `reviewedRows.bot.test.ts` keeps every reviewed row, with the
+   disagreements a passing sample leaves listed in
+   `reviewedDisagreements.ts`. No sample has been judged yet.
 
 7. **A trigger closure is reported as unread, never guessed.** The derivator
    reads a **Trigger Head** where one exists and names the shape it could not
