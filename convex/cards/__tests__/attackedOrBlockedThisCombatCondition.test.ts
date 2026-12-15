@@ -8,10 +8,14 @@
 // trigger scan and the real stack resolution.
 
 import { describe, expect, it } from "vitest";
-import { resolveTopOfStack, type GameState } from "../../gre/state";
+import {
+    resolveTopOfStack,
+    type CardInstanceState,
+    type GameState,
+} from "../../gre/state";
 import { collectTriggers } from "../../gre/triggers";
 import { getCardByName } from "../index";
-import type { CardInstanceState, GameEvent } from "../types";
+import type { GameEvent } from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 
 const END_OF_COMBAT: GameEvent = {
