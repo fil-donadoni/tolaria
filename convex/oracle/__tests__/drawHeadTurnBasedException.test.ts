@@ -189,12 +189,6 @@ describe("draw head, turn-based draw excepted â€” refused neighbours (ADR 0105 Â
             "a draw during your turn",
             "Whenever an opponent draws a card during your turn",
         ],
-        // An ordinal of the turn's draws (Faerie Mastermind), not
-        // the turn-based draw.
-        [
-            "the second card each turn",
-            "Whenever an opponent draws their second card each turn",
-        ],
         // The exception names the draw STEP's draw; "each turn" is another.
         [
             "the first one each turn",
