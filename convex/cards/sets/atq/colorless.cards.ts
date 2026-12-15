@@ -1535,10 +1535,7 @@ export const theRack = defineCard(() => ({
 
 // Urza's Miter — {3} Artifact. "Whenever an artifact you control is put into a
 // graveyard from the battlefield, if it wasn't sacrificed, you may pay {3}. If
-// you do, draw a card." (CR 603.10 LTB trigger; the `cause` field on
-// `PERMANENT_LEFT` distinguishes sacrifice from every other departure — the
-// trigger fires only when `event.cause !== "sacrifice"`. CR 117.3a optional
-// payment via `requestMayPay`.)
+// you do, draw a card." (CR 603.4 intervening "if" over the departure's cause.)
 export const urzasMiter = defineCard(() => ({
     id: "438f0c61-a61d-4a9e-b21f-4e86420c7913",
     rarity: "rare",
@@ -1557,14 +1554,7 @@ export const urzasMiter = defineCard(() => ({
                 scope: "yours",
                 filter: { types: "Artifact" },
             },
-            // CR 603.4 / 701.21a — only a departure that was not a sacrifice
-            // (`PERMANENT_LEFT.cause`). The `left` head has no "not
-            // sacrificed" field, so it is a declared narrowing predicate
-            // (ADR 0182 §4); the cause is fixed by the event, so the
-            // resolution re-check a condition would add reads the same value.
-            // compiler-gap: if it wasn't sacrificed (#12737)
-            narrow: (event) =>
-                event.type === "PERMANENT_LEFT" && event.cause !== "sacrifice",
+            condition: { kind: "departed-not-sacrificed" },
             // The mayPay + if + draw shape (mirrors Force Spike,
             // `leg/blue.cards.ts`).
             effects: [

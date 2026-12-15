@@ -1016,6 +1016,13 @@ function lowerCondition(
                       othersAtLeast: condition.othersAtLeast,
                   }
                 : '"blocking that creature" in the condition needs a head whose source blocks one creature';
+        case "departed-not-sacrificed":
+            // CR 701.21a — a sacrifice is a move to the graveyard, so "it" is
+            // the permanent a put-into-a-graveyard head introduced; that
+            // departure's event carries the cause the condition reads.
+            return head.kind === "left-to-graveyard"
+                ? { kind: "departed-not-sacrificed" }
+                : '"if it wasn\'t sacrificed" needs a head that introduced the permanent put into a graveyard';
         case "no-mana-added-by-this-ability-this-turn":
             // CR 603.4 — read off the source's record of THIS ability's
             // resolutions that added mana, never a count of triggerings.

@@ -899,7 +899,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Urza's Filter",
     "Urza's Guilt",
     "Urza's Mine",
-    "Urza's Miter",
     "Urza's Power Plant",
     "Urza's Rage",
     "Urza's Tower",

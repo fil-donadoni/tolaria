@@ -22,8 +22,6 @@ export const TRIGGER_ESCAPE_COUNT = 20;
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
-    // "if it wasn't sacrificed": Urza's Miter.
-    12737,
     // "if this creature attacked or blocked this combat": Clockwork Avian,
     // Clockwork Beast.
     12738,
