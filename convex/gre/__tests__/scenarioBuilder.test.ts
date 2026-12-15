@@ -1318,31 +1318,28 @@ describe("specFromState (issue #2148)", () => {
         expect(dropped.some((d) => d.includes("mana pool"))).toBe(false);
     });
 
-    // CR 500.8 (issue #2886) — an owed extra combat is turn-structure state a
-    // spec has no field for (ADR 0111: a preset scenario captures the
-    // PRE-ATTACK setup). It must be REPORTED, not silently lost, and it must
-    // not surface as unnamed residue either — both new keys are in
-    // `GAME_STATE_ALLOWLIST`, so `reportGameStateResidue` stays quiet about
-    // them and this bespoke message is the only mention.
-    // Each field on its OWN case, never both at once: they share one `dropped`
-    // message, so a state carrying both is satisfied by either clause and the
-    // assertion could not tell which one fired (this was checked — with both
-    // set, deleting the `extraPhases` clause left the test green).
-    it("reports an OWED extra combat phase as dropped rather than silently losing it", () => {
+    // CR 500.8 (issues #2886, #12484) — an owed extra combat is turn-structure
+    // state. It used to be REPORTED, never carried (ADR 0111: a preset scenario
+    // captured the PRE-ATTACK setup); `spec.turnStructure` carries it now, so
+    // nothing is dropped and nothing is refused.
+    // Each field on its OWN case, never both at once.
+    it("carries an OWED extra combat phase in the spec rather than dropping it", () => {
         const base = makeState();
         const state = buildStateFromScenario(base, {
             cards: [{ name: grizzlyBears().name, owner: "me" }],
         });
         state.extraPhases = [{ kind: "combat" }];
 
-        const { dropped } = specFromState(state, {
+        const { spec, dropped, notCaptured } = specFromState(state, {
             mySeatId: state.players[0].id,
         });
 
-        expect(dropped.some((d) => d.includes("extra phases"))).toBe(true);
-        // Neither key may ALSO surface as unnamed residue: both are in
-        // `GAME_STATE_ALLOWLIST`, so this bespoke message is the only mention.
+        expect(spec.turnStructure).toEqual({
+            extraPhases: [{ kind: "combat" }],
+        });
+        expect(dropped.some((d) => d.includes("extra phases"))).toBe(false);
         expect(dropped.some((d) => d.includes("extraPhases"))).toBe(false);
+        expect(notCaptured).toEqual([]);
     });
 
     it("does NOT name extra phases when only a Pass-Turn intent is standing", () => {
@@ -1362,21 +1359,23 @@ describe("specFromState (issue #2148)", () => {
         expect(dropped.some((d) => d.includes("extra phases"))).toBe(false);
     });
 
-    it("reports a turn ALREADY in an extra combat as dropped", () => {
+    it("carries a turn ALREADY in an extra combat in the spec rather than dropping it", () => {
         const base = makeState();
         const state = buildStateFromScenario(base, {
             cards: [{ name: grizzlyBears().name, owner: "me" }],
         });
         state.extraCombatsThisTurn = 1;
 
-        const { dropped } = specFromState(state, {
+        const { spec, dropped, notCaptured } = specFromState(state, {
             mySeatId: state.players[0].id,
         });
 
-        expect(dropped.some((d) => d.includes("extra phases"))).toBe(true);
+        expect(spec.turnStructure).toEqual({ extraCombatsThisTurn: 1 });
+        expect(dropped.some((d) => d.includes("extra phases"))).toBe(false);
         expect(dropped.some((d) => d.includes("extraCombatsThisTurn"))).toBe(
             false
         );
+        expect(notCaptured).toEqual([]);
     });
 
     // CR 508.1 / 509.1 / 506.4 (issue #3458, PRD #3397) — a DECLARED combat.
@@ -1908,6 +1907,7 @@ describe("specFromState (issue #2148)", () => {
         state.landPlayLocked = true;
         state.cannotCastSpellsThisTurn = [{ playerId: me.id }];
         state.skipDrawStepThisTurn = [me.id];
+        state.pendingExtraCleanupStep = true;
         state.preventAllCombatDamageThisTurn = true;
 
         const { spec, dropped } = specFromState(state, { mySeatId: me.id });
@@ -1923,8 +1923,18 @@ describe("specFromState (issue #2148)", () => {
             d.startsWith("me: live-only player state not captured")
         );
         expect(gameStateResidue).toBeDefined();
-        expect(playerResidue).toBeDefined();
-        expect(gameStateResidue).toContain("skipDrawStepThisTurn");
+        expect(gameStateResidue).toContain("pendingExtraCleanupStep");
+        // …and the skipped draw step and skipped turns are no longer among
+        // them: issue #12484 gave the spec `turnStructure` (CR 504.1 /
+        // 614.10), so they are carried rather than reported.
+        expect(gameStateResidue).not.toContain("skipDrawStepThisTurn");
+        expect(spec.turnStructure).toEqual({
+            skipDrawStepThisTurn: ["me"],
+            skipNextTurn: { me: 1 },
+        });
+        // Every player field is carried now (the library is reported on its
+        // own line), so no player residue line stands.
+        expect(playerResidue).toBeUndefined();
         // …and the player restrictions are no longer among them: issue #12478
         // gave the spec `cannotCastSpellsThisTurn` and re-derives the land
         // lock cache from the board (CR 601.3 / 101.2).
@@ -1940,16 +1950,12 @@ describe("specFromState (issue #2148)", () => {
         expect(spec.damageShields).toEqual({
             preventAllCombatDamageThisTurn: true,
         });
-        expect(playerResidue).toContain("skipNextTurn");
         // CR 402.2 — the hand size override is the spec's own per-seat field.
-        expect(playerResidue).not.toContain("maxHandSizeOverride");
         expect(spec.maxHandSizeOverride).toEqual({ me: "unlimited" });
-        // …and `spellsCastThisTurn` is no longer among them: issue #3449 gave
-        // the spec a field for it, so it is carried rather than reported.
-        expect(playerResidue).not.toContain("spellsCastThisTurn");
+        // …and `spellsCastThisTurn`: issue #3449 gave the spec a field for it,
+        // so it is carried rather than reported.
         expect(spec.spellsCastThisTurn).toEqual({ me: 3, opp: 0 });
         // `energyCounters` likewise: the spec's `energy` pair (CR 107.14).
-        expect(playerResidue).not.toContain("energyCounters");
         expect(spec.energy).toEqual({ me: 5 });
     });
 

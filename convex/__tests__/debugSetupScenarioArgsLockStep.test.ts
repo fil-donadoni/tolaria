@@ -288,6 +288,16 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     },
                 ],
             },
+            turnStructure: {
+                extraTurns: ["opp"],
+                scheduledExtraTurns: [
+                    { player: "me", afterNextTurnOf: "opp", armed: true },
+                ],
+                extraPhases: [{ kind: "combat" }],
+                extraCombatsThisTurn: 1,
+                skipDrawStepThisTurn: ["me"],
+                skipNextTurn: { opp: 1 },
+            },
             combatRules: {
                 cantAttackThisTurn: true,
                 allCreaturesMustAttack: "opp",
