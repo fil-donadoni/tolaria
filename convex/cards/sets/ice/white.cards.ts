@@ -455,39 +455,6 @@ const CALL_TO_ARMS_COLORS: ("W" | "U" | "B" | "R" | "G")[] = [
 
 type CallToArmsColor = (typeof CALL_TO_ARMS_COLORS)[number];
 
-/** CR 603.8 — the sacrifice trigger's resolution re-check: the same strict
- *  plurality the firing test reads, with each nontoken permanent every other
- *  player controls counted by the colours of its printed mana cost (CR
- *  105.2) — the reading `colorsOfView` gives the firing test, so the two
- *  halves cannot disagree and re-fire the trigger without end. */
-function chosenColorStillStrictPlurality(
-    ctx: SpellContext,
-    color: CallToArmsColor
-): boolean {
-    const tally: Record<CallToArmsColor, number> = {
-        W: 0,
-        U: 0,
-        B: 0,
-        R: 0,
-        G: 0,
-    };
-    const others = ctx.allPlayerIds.filter((id) => id !== ctx.controller);
-    for (let i = 0; i < others.length; i++) {
-        const ids = ctx.getBattlefieldIds(others[i], { isToken: false });
-        for (let j = 0; j < ids.length; j++) {
-            const cost = ctx.getManaCost({ type: "permanent", id: ids[j] });
-            if (!cost) continue;
-            for (let k = 0; k < CALL_TO_ARMS_COLORS.length; k++) {
-                const c = CALL_TO_ARMS_COLORS[k];
-                if ((cost[c] ?? 0) > 0) tally[c]++;
-            }
-        }
-    }
-    const mine = tally[color];
-    if (mine === 0) return false;
-    return CALL_TO_ARMS_COLORS.every((c) => c === color || tally[c] < mine);
-}
-
 /** Battlefield-permanent shape both `StaticEffectStateView` (layer reads) and
  *  `TriggerStateView` (state-trigger reads) satisfy — the only fields the
  *  plurality count needs. */
@@ -583,20 +550,9 @@ export const callToArms = defineCard(() => ({
                     (c) => colorsOfView(c)
                 );
             },
-            // protocol card: the CR 603.8 state is re-read as the ability
-            // resolves (a headless descriptor carries no closure condition to
-            // re-check), off the stored colour and the live battlefield. The
-            // firing test reads each permanent's colour off its mana cost
-            // (the trigger view has no layered colour), and so does this
-            // re-check, so a fired trigger that still holds always sacrifices.
-            resolve: (ctx) => {
-                const color = ctx.getChosenModeId() as
-                    | CallToArmsColor
-                    | undefined;
-                if (!color) return;
-                if (chosenColorStillStrictPlurality(ctx, color)) return;
-                ctx.sacrifice(ctx.sourceInstanceId);
-            },
+            // CR 701.21a — sacrifice the source. A state trigger has no
+            // intervening "if" (CR 603.8): once it fired, it sacrifices.
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ],
 }));

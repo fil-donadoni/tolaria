@@ -35,6 +35,7 @@ import {
     getEffectiveToughness,
 } from "../../../../gre/layers";
 import { projectPublicState } from "../../../../gameProjections";
+import { collectTriggers } from "../../../../gre/triggers";
 import {
     getLegalTargets,
     NO_TARGETING_SOURCE,
@@ -3164,29 +3165,28 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         ).toBeUndefined();
     });
 
-    it("resolves on the colours its firing test read: a fired trigger still holding sacrifices (CR 603.8)", () => {
-        // Mana cost: one black, one blue → tied, so the state holds and the
-        // trigger fires. A layer-5 override makes the blue one black: a
-        // live-colour re-check would read black as the plurality and keep
-        // Call to Arms, so the trigger would fire again at every state check.
+    it("does not trigger while the chosen colour stays the strict plurality (CR 603.8, checked at firing)", () => {
         const black1 = makeInstance(knightOfStromgald.id, {
             id: "b1",
             controllerId: "p2",
         });
-        const recoloured = makeInstance(
-            "f2d93d05-98bc-4504-9045-dedb925895ae",
-            { id: "u1", controllerId: "p2", colorOverride: ["B"] }
-        );
-        const { state, inst } = withCall("B", [black1, recoloured]);
-        resolveTrigger(state, inst, "call-to-arms-sacrifice", {
-            type: "STATE_CHECK",
-        } as StackItem["triggerEvent"]);
-        expect(
-            state.players[0].battlefield.find((c) => c.id === "call")
-        ).toBeUndefined();
+        const held = withCall("B", [black1]);
+        const firesOn = (state: GameState) =>
+            collectTriggers(state, [{ type: "STATE_CHECK" } as never]).some(
+                (t) => t.triggeredAbilityId === "call-to-arms-sacrifice"
+            );
+        expect(firesOn(held.state)).toBe(false);
+        // Tied (one black, one blue): the state holds, the trigger fires.
+        const blue1 = makeInstance("f2d93d05-98bc-4504-9045-dedb925895ae", {
+            id: "u1",
+            controllerId: "p2",
+        });
+        expect(firesOn(withCall("B", [black1, blue1]).state)).toBe(true);
     });
 
-    it("survives the state-trigger while the chosen colour stays the strict plurality (intervening-if)", () => {
+    it("a fired trigger sacrifices: a state trigger has no resolution re-check (CR 603.8)", () => {
+        // The trigger fired on a tie; by resolution black is the strict
+        // plurality again. With no intervening "if", it still sacrifices.
         const black1 = makeInstance(knightOfStromgald.id, {
             id: "b1",
             controllerId: "p2",
@@ -3197,6 +3197,6 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         } as StackItem["triggerEvent"]);
         expect(
             state.players[0].battlefield.find((c) => c.id === "call")
-        ).toBeDefined();
+        ).toBeUndefined();
     });
 });
