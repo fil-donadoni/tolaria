@@ -449,6 +449,11 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/gre/ai/__tests__/pointsSubtractionRounded.bot.test.ts",
         admits: /^(convex|src)\/.*\.(test|helper)\.tsx?$/,
     },
+    // BOT: convex/gre/ai/capabilities/rules/ — every rule file reads structure only
+    {
+        test: "convex/gre/ai/capabilities/__tests__/ruleSource.bot.test.ts",
+        admits: /^convex\/gre\/ai\/capabilities\/rules\//,
+    },
     // BOT: the blade/robustness shard spec files beside the test
     {
         test: "convex/gre/ai/blade/__tests__/bladeShard.bot.test.ts",
