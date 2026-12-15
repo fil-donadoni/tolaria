@@ -1495,14 +1495,16 @@ export const krovikanVampire = defineCard(() => ({
             id: "krovikan-vampire-mark",
             oracleText:
                 "Whenever a creature dealt damage by this creature this turn dies, reanimate it under your control at the beginning of the end step.",
-            head: { kind: "died", scope: "any-other" },
-            // CR 603.2 — "a creature dealt damage by this creature this turn"
-            // is part of the trigger event, read off the death's damage
-            // history (`CREATURE_DIED.damagedBySources`) as the event occurs.
-            // compiler-gap: a creature dealt damage by this creature this turn dies (#12721)
-            narrow: (event, self) =>
-                event.type === "CREATURE_DIED" &&
-                event.damagedBySources.includes(self.id),
+            // CR 603.2 + CR 120.1 — "a creature dealt damage by this creature
+            // this turn" is part of the trigger event, read off the death's
+            // damage record (`CREATURE_DIED.damagedBySources`) as it occurs.
+            // Another creature only: the printed ability is an end-step
+            // trigger, which this creature no longer has once it has died.
+            head: {
+                kind: "died",
+                scope: "any-other",
+                damagedBySourceThisTurn: true,
+            },
             // CR 603.7c / 400.7e: a delayed trigger created off a death
             // trigger; the dying card is captured from the firing event
             // (`$event.card`) and returned from its graveyard at the next end

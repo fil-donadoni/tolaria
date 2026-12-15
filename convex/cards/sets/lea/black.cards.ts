@@ -1162,9 +1162,9 @@ export const scavengingGhoul = defineCard(() => ({
     ],
 }));
 
-// Sengir Vampire — flying, 4/4. "Whenever another creature dies, if Sengir
-// Vampire dealt damage to it this turn, put a +1/+1 counter on Sengir
-// Vampire." (CR 603.2 death trigger, CR 122.1 +1/+1 counter, layer 7d).
+// Sengir Vampire — flying, 4/4. "Whenever a creature dealt damage by this
+// creature this turn dies, put a +1/+1 counter on this creature." (CR 603.2
+// death trigger, CR 122.1 +1/+1 counter, layer 7d).
 export const sengirVampire = defineCard(() => ({
     id: "510840f4-7c0e-4b47-8ebf-23c20cac4bd9",
     rarity: "uncommon",
@@ -1181,15 +1181,12 @@ export const sengirVampire = defineCard(() => ({
         {
             id: "sengir-vampire-counter",
             oracleText:
-                "Whenever another creature dies, if Sengir Vampire dealt damage to it this turn, put a +1/+1 counter on Sengir Vampire.",
-            head: { kind: "died", scope: "any-other" },
-            // CR 603.2 — "a creature dealt damage by this creature this turn"
-            // is part of the trigger event, read off the death's damage
-            // history (`CREATURE_DIED.damagedBySources`) as the event occurs.
-            // compiler-gap: a creature dealt damage by this creature this turn dies (#12721)
-            narrow: (event, self) =>
-                event.type === "CREATURE_DIED" &&
-                event.damagedBySources.includes(self.id),
+                "Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.",
+            // CR 603.2 + CR 120.1 — "a creature dealt damage by this creature
+            // this turn" is part of the trigger event, read off the death's
+            // damage record (`CREATURE_DIED.damagedBySources`) as it occurs.
+            // "A creature" is any creature, this one included (CR 603.10a).
+            head: { kind: "died", scope: "any", damagedBySourceThisTurn: true },
             effects: [
                 {
                     op: "counters",

@@ -75,6 +75,12 @@ export interface DiedTriggerArgs {
      *  `TriggeredAbility`, where `gre/triggers.ts` enforces it, mirroring
      *  `EnteredTriggerArgs.oncePerEventBatch`. */
     oncePerEventBatch?: boolean;
+    /** CR 603.2 + CR 120.1 — "whenever a creature dealt damage by THIS
+     *  creature this turn dies": only a death whose damage record this turn
+     *  (`CreatureDiedEvent.damagedBySources`, CR 603.10a — read as the
+     *  creature dies) names the source fires the ability. Part of the
+     *  trigger event, tested in `matches` once, never re-checked. */
+    damagedBySourceThisTurn?: boolean;
     /** CR 603.3d — the targets the trigger announces as it goes on the stack
      *  ("When this creature dies, distribute three -1/-1 counters among one,
      *  two, or three target creatures"). Forwarded verbatim onto the built
@@ -83,8 +89,7 @@ export interface DiedTriggerArgs {
     targetRequirement?: TargetRequirement;
     /** CR 603.4 check-time predicate. Evaluated once when the event fires;
      *  if false the trigger never goes on the stack. Use for arbitrary
-     *  domain logic that can't be expressed by `scope` + `filter` (e.g.
-     *  Sengir Vampire's `damagedBySources` check). */
+     *  domain logic that can't be expressed by `scope` + `filter`. */
     condition?: (
         event: CreatureDiedEvent,
         self: PermanentView,
@@ -149,6 +154,11 @@ export function diedTrigger(args: DiedTriggerArgs): TriggeredAbility {
                 controllerId: event.creatureControllerId,
             };
             if (!matchesPermanentScope(args.scope, identity, self))
+                return false;
+            if (
+                args.damagedBySourceThisTurn === true &&
+                !event.damagedBySources.includes(self.id)
+            )
                 return false;
             const ownDeath =
                 args.orSelf === true && event.creatureInstanceId === self.id;

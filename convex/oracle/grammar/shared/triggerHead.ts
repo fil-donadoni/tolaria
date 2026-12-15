@@ -149,6 +149,11 @@ export type TriggerHeadIR =
           /** CR 603.2c — "ONE OR MORE creatures … die": one firing per event
            *  batch. Lowers to the compiled head's `oncePerEventBatch`. */
           readonly oneOrMore?: true;
+          /** CR 603.2 + CR 120.1 — "a creature dealt damage by THIS creature
+           *  this turn dies": the source is one of the dying creature's
+           *  damage sources this turn. Lowers to the compiled head's
+           *  `damagedBySourceThisTurn`. */
+          readonly damagedBySourceThisTurn?: true;
       }
     /**
      * CR 603.6c + CR 700.4 — "whenever this creature or another creature you
@@ -857,6 +862,13 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a creature an opponent controls dies",
         { kind: "dies", scope: "opponents" },
+    ],
+    // CR 603.2 + CR 120.1 — the death's damage record this turn names the
+    // source. "A creature" is any creature, the source included: a death
+    // trigger looks back (CR 603.10a).
+    [
+        "whenever a creature dealt damage by this creature this turn dies",
+        { kind: "dies", scope: "any", damagedBySourceThisTurn: true },
     ],
     // CR 303.4b / 603.10a — the Aura's host dying. A leaves-the-battlefield
     // trigger looks back in time, so the Aura (put into the graveyard by the

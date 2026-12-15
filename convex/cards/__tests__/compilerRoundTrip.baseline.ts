@@ -758,7 +758,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Seeker",
     "Seer's Vision",
     "Seizures",
-    "Sengir Vampire",
     "Seraph",
     "Serendib Djinn",
     "Sevinne's Reclamation",

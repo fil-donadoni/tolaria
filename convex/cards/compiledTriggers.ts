@@ -732,6 +732,11 @@ export type TriggerHead =
           /** CR 603.2c — "whenever one or more creatures die": one firing per
            *  event batch (`diedTrigger`'s `oncePerEventBatch`). */
           readonly oncePerEventBatch?: true;
+          /** CR 603.2 + CR 120.1 — "a creature dealt damage by THIS creature
+           *  this turn dies": the source is one of the dying creature's
+           *  damage sources this turn, read off the death's own record
+           *  (`diedTrigger`'s `damagedBySourceThisTurn`). */
+          readonly damagedBySourceThisTurn?: true;
       }
     /**
      * CR 603.6c + CR 603.10a — "when this permanent leaves the battlefield",
@@ -2290,6 +2295,9 @@ function resolveTriggerHead(
                 ...(head.orSelf === true ? { orSelf: true } : {}),
                 ...(head.oncePerEventBatch === true
                     ? { oncePerEventBatch: true }
+                    : {}),
+                ...(head.damagedBySourceThisTurn === true
+                    ? { damagedBySourceThisTurn: true }
                     : {}),
             });
         }
