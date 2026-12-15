@@ -185,6 +185,17 @@ export type TriggerConditionIR =
      */
     | CardsDrawnThisTurnIR
     /**
+     * CR 603.4 + CR 509.3b — "if at least one other Wall creature is blocking
+     * that creature and no non-Wall creatures are blocking that creature":
+     * "that creature" is the attacker a "this creature blocks a creature" head
+     * introduced, so lowering refuses it behind any other head.
+     */
+    | {
+          readonly kind: "attacker-blocked-only-by";
+          readonly filter: PermanentFilter;
+          readonly othersAtLeast: number;
+      }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -291,6 +302,13 @@ const ENTERED_OR_CAST_FROM_GRAVEYARD =
  *  untyped tally and this condition do not hold. */
 const CARD_LEFT_YOUR_GRAVEYARD = /^a card left your graveyard this turn$/;
 
+/** `"at least one other Wall creature is blocking that creature and no
+ *  non-Wall creatures are blocking that creature"` (CR 603.4) — one creature
+ *  type, named by both halves: the second is the complement of the first, so
+ *  one filter says the whole clause. */
+const ATTACKER_BLOCKED_ONLY_BY =
+    /^at least one other (\S+) creature is blocking that creature and no non-\1 creatures are blocking that creature$/;
+
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
  *
@@ -371,6 +389,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({ kind: "card-left-your-graveyard-this-turn" as const });
         if (CARDS_DRAWN_THIS_TURN.test(clause))
             return cardsDrawnThisTurnRule.run(clause, ctx);
+        const onlyBy = clause.match(ATTACKER_BLOCKED_ONLY_BY);
+        if (onlyBy !== null) return readAttackerBlockedOnlyBy(onlyBy[1]!, ctx);
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
         if (lifeChanged !== undefined) return ok(lifeChanged);
         const domain = clause.match(BASIC_LAND_TYPES);
@@ -581,6 +601,34 @@ function readBasicLandTypes(
         kind: "basic-land-types" as const,
         player: "that-player" as const,
         atLeast,
+    });
+}
+
+/**
+ * CR 205.3m — "non-Wall" negates a creature type, so the adjective both halves
+ * share must read as exactly one subtype; any other word before "creature"
+ * ("attacking", "legendary") is a phrase we have misread.
+ */
+function readAttackerBlockedOnlyBy(
+    word: string,
+    ctx: RuleContext
+): RuleResult<TriggerConditionIR> {
+    const span = `${word} creature`;
+    const descriptor = descriptorRule.run(span, ctx);
+    if (!descriptor.ok) return descriptor;
+    const filter = controlledFilter(descriptor.value, span);
+    if (!filter.ok) return filter;
+    const { types, subtypes, ...rest } = filter.value;
+    if (
+        types === undefined ||
+        subtypes?.length !== 1 ||
+        Object.keys(rest).length > 0
+    )
+        return fail(`"${word}" is not a creature type`, span);
+    return ok({
+        kind: "attacker-blocked-only-by" as const,
+        filter: filter.value,
+        othersAtLeast: 1,
     });
 }
 

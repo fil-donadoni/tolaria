@@ -652,7 +652,22 @@ export type TriggerCondition =
      * resolution that added nothing (an X of 0, a declined "may") leaves it
      * true, so the ability triggers again later in the turn.
      */
-    | { readonly kind: "no-mana-added-by-this-ability-this-turn" };
+    | { readonly kind: "no-mana-added-by-this-ability-this-turn" }
+    /**
+     * CR 603.4 + CR 509.3b — "if at least one other Wall creature is blocking
+     * that creature and no non-Wall creatures are blocking that creature":
+     * every creature blocking the attacker the firing pair names matches
+     * `filter`, and at least `othersAtLeast` of them are not the source. Read
+     * off the live block graph as the block is declared and again as the
+     * ability resolves, so a blocker removed from combat in between
+     * (CR 506.4) no longer counts. Any event but a block pair, and an absent
+     * view, fail closed.
+     */
+    | {
+          readonly kind: "attacker-blocked-only-by";
+          readonly filter: PermanentFilter;
+          readonly othersAtLeast: number;
+      };
 
 /**
  * The predicate of a condition decided from the SOURCE permanent alone — a
@@ -1461,6 +1476,49 @@ function lifeChangedThisTurn(
 }
 
 /**
+ * CR 603.4 — whether every creature blocking the firing pair's attacker
+ * matches `condition.filter`, with at least `othersAtLeast` of them other than
+ * the source.
+ */
+function attackerBlockedOnlyBy(
+    condition: Extract<TriggerCondition, { kind: "attacker-blocked-only-by" }>,
+    event: GameEvent,
+    self: PermanentView,
+    state: TriggerStateView
+): boolean {
+    const combat = state.combat;
+    if (event?.type !== "BLOCKERS_CONFIRMED" || combat === undefined)
+        return false;
+    const { attackerId } = event;
+    // CR 506.4 — nothing blocks an attacker that was removed from combat.
+    if (!combat.attackerIds.includes(attackerId)) return false;
+    // CR 702.22h — a creature blocking one member of a band blocks them all.
+    const blocked = combat.bands?.find((b) => b.memberIds.includes(attackerId))
+        ?.memberIds ?? [attackerId];
+    // CR 506.4 — a blocker that left the battlefield is on no row below.
+    const isBlocking = (permanent: PermanentView): boolean =>
+        permanent.types.includes("Creature") &&
+        (combat.blockerAssignments[permanent.id] ?? []).some((id) =>
+            blocked.includes(id)
+        );
+    let others = 0;
+    const onlyMatching = state.players.every((p) => {
+        const battlefield = p.battlefield.filter(isBlocking);
+        others += battlefield.filter((c) => c.id !== self.id).length;
+        return (
+            countControlledMatching(
+                { ...p, battlefield },
+                condition.filter,
+                self,
+                Infinity,
+                state
+            ) === battlefield.length
+        );
+    });
+    return onlyMatching && others >= condition.othersAtLeast;
+}
+
+/**
  * CR 603.4 — the condition as a live predicate.
  *
  * Counts the ABILITY CONTROLLER's battlefield, never the whole board: "if you
@@ -1611,6 +1669,8 @@ function conditionHolds(
         );
     if (condition.kind === "holds-exile-bundle")
         return holdsExileBundle(event, self, state);
+    if (condition.kind === "attacker-blocked-only-by")
+        return attackerBlockedOnlyBy(condition, event, self, state);
     if (condition.kind === "basic-land-types") {
         // CR 603.4 — fail CLOSED on a field the event does not carry, like
         // the absent state view above. A hand-built stack item may carry no

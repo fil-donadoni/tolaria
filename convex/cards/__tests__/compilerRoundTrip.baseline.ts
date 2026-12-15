@@ -924,7 +924,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Voice of All",
     "Volcanic Eruption",
     "Walking Wall",
-    "Wall of Caltrops",
     "Wall of Tombstones",
     "Wall of Vapor",
     "Wall of Wonder",
