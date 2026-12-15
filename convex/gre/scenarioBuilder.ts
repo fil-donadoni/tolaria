@@ -887,7 +887,7 @@ function lowerOverlays(
     if (typeLineHolds.length > 0) {
         out.typeLineSets = bySeq(typeLineHolds).map((h) => h.types.slice());
     }
-    // CR 612.2 / 612.6: a text change, in timestamp order. Layer 3 has no
+    // CR 612.2 / 613.7: a text change, in timestamp order. Layer 3 has no
     // other producer (`textChangesOf`, `gre/textChanges.ts`), so it has no
     // order to lose.
     const textChangeHolds = card.textChangeHolds ?? [];

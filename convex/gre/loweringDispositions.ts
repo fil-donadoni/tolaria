@@ -702,7 +702,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     damagedPermanentsThisGame: LOWERED,
     grantedEnchantRestriction: CHARACTERISTIC_OVERLAYS,
     controlChanges: CHARACTERISTIC_OVERLAYS,
-    // CR 208.2 / 611.1 (issues #3459, #12715) — `ScenarioCard.animated`, the
+    // CR 611.1 (issues #3459, #12715) — `ScenarioCard.animated`, the
     // animate CALL re-executed on the rebuild (`lowerAnimation`). Its two
     // shapes the spec cannot carry refuse by name: a record that cannot say
     // what P/T it set, and a record off the battlefield, which CR 400.7 ended

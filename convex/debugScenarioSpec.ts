@@ -415,7 +415,7 @@ export const scenarioCardChoicesValidator = v.object({
  *    (`typeLineHolds`, the DSK "Enduring" cycle's "it's an enchantment").
  *  - `textChanges` — CR 612.2: a resolved text change (`textChangeHolds`,
  *    Magical Hack's land word, Sleight of Mind's colour word), applied in
- *    CR 612.6 timestamp order.
+ *    CR 613.7 timestamp order.
  */
 export const scenarioCardOverlaysValidator = v.object({
     subtypeAdds: v.optional(v.array(v.string())),
