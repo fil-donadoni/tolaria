@@ -111,6 +111,8 @@ const swamp = getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 const mountain = getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const forest = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+// Garruk Wildspeaker (LRW) — a planeswalker, the permanent that is no creature.
+const GARRUK_WILDSPEAKER_ID = "ca6f13a2-9243-4ce9-9f71-bed74355b781";
 const scatheZombies = getDefinition("e9be6dcf-5e25-4b8c-9cd0-badf3771f81e");
 const airElemental = getDefinition("69c3b2a3-0daa-4d42-832d-fcdfda6555ea");
 const dwarvenWarriors = getDefinition("2d4d87a3-5f8b-4152-9a8b-538ab49d62e8");
@@ -1493,12 +1495,30 @@ describe("Simoon (CR 115 target-opponent player selector + 120.1 damage sweep, i
 });
 
 describe("Voracious Cobra (CR 702.7 first strike + 510.4/603.2 combat-damage-to-a-creature destroys it, issue #1078)", () => {
-    it("triggers only on its own combat damage dealt to a permanent", () => {
+    it("triggers only on its own combat damage dealt to a creature", () => {
         const cobra = makeInstance(voraciousCobra.id, {
             id: "cobra",
             controllerId: "p1",
         });
+        const victim = makeInstance(grizzlyBears.id, {
+            id: "victim",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const walker = makeInstance(GARRUK_WILDSPEAKER_ID, {
+            id: "walker",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [cobra] }),
+                makePlayer("p2", { battlefield: [victim, walker] }),
+            ],
+        });
         const trigger = voraciousCobra.triggeredAbilities![0];
+        const fires = (event: typeof base) =>
+            trigger.matches(event, cobra, state as never);
         const base = {
             type: "DAMAGE_DEALT" as const,
             sourceInstanceId: "cobra",
@@ -1507,18 +1527,22 @@ describe("Voracious Cobra (CR 702.7 first strike + 510.4/603.2 combat-damage-to-
             amount: 2,
             isCombat: true,
         };
-        expect(trigger.matches(base, cobra)).toBe(true);
-        expect(trigger.matches({ ...base, isCombat: false }, cobra)).toBe(
-            false
-        );
+        expect(fires(base)).toBe(true);
+        expect(fires({ ...base, isCombat: false })).toBe(false);
+        expect(fires({ ...base, sourceInstanceId: "other" })).toBe(false);
         expect(
-            trigger.matches({ ...base, sourceInstanceId: "other" }, cobra)
+            fires({
+                ...base,
+                target: { type: "player" as const, id: "p2" },
+            } as never)
         ).toBe(false);
+        // CR 205.2 — "to a creature": combat damage to a planeswalker is
+        // damage to a permanent, not to a creature.
         expect(
-            trigger.matches(
-                { ...base, target: { type: "player" as const, id: "p2" } },
-                cobra
-            )
+            fires({
+                ...base,
+                target: { type: "permanent" as const, id: "walker" },
+            })
         ).toBe(false);
     });
 
@@ -1835,14 +1859,16 @@ describe("Aura Shards (CR 603.6a creature-you-control ETB + resolve() may-destro
             ],
         });
         pushShardsTrigger(state, "shards");
-        // "Up to one" — a real choice is always owed even with a single legal
-        // target (the caster may still decline), so the machinery raises.
+        // Two legal targets (the artifact and Aura Shards itself): a real
+        // choice is owed.
         expect(
             driveTriggerTarget(state, [
                 { type: "permanent", id: "opp-artifact" },
             ])
         ).toBe(true);
-        resolveTopOfStack(state);
+        // CR 608.2d — the "you may" is answered as the ability resolves.
+        expect(resolveTopOfStack(state)).toBeNull();
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
         expect(
             state.players[1].battlefield.some((c) => c.id === "opp-artifact")
         ).toBe(false);
@@ -1851,7 +1877,7 @@ describe("Aura Shards (CR 603.6a creature-you-control ETB + resolve() may-destro
         ).toBe(true);
     });
 
-    it("declining the 'may' (empty target set) destroys nothing", () => {
+    it("declining the 'may' destroys nothing", () => {
         const shards = makeInstance(auraShards.id, {
             id: "shards",
             controllerId: "p1",
@@ -1872,8 +1898,13 @@ describe("Aura Shards (CR 603.6a creature-you-control ETB + resolve() may-destro
             ],
         });
         pushShardsTrigger(state, "shards");
-        expect(driveTriggerTarget(state, [])).toBe(true);
-        resolveTopOfStack(state);
+        expect(
+            driveTriggerTarget(state, [
+                { type: "permanent", id: "opp-artifact" },
+            ])
+        ).toBe(true);
+        expect(resolveTopOfStack(state)).toBeNull();
+        applyMayPaySubmit(state, { playerId: "p1", accept: false });
         expect(
             state.players[1].battlefield.some((c) => c.id === "opp-artifact")
         ).toBe(true);
@@ -1882,7 +1913,7 @@ describe("Aura Shards (CR 603.6a creature-you-control ETB + resolve() may-destro
     it("Aura Shards is itself a legal target (no `excludeSource`) — it can destroy itself", () => {
         // Aura Shards is an Enchantment, so with no other artifact/enchantment
         // in play it is its own sole legal target (CR 603.3d — the text has no
-        // "another" clause). A real choice is still owed ("up to one").
+        // "another" clause), announced with no choice to make.
         const shards = makeInstance(auraShards.id, {
             id: "shards",
             controllerId: "p1",
@@ -1897,8 +1928,12 @@ describe("Aura Shards (CR 603.6a creature-you-control ETB + resolve() may-destro
         pushShardsTrigger(state, "shards");
         expect(
             driveTriggerTarget(state, [{ type: "permanent", id: "shards" }])
-        ).toBe(true);
-        resolveTopOfStack(state);
+        ).toBe(false);
+        expect(state.stack[0].targets).toEqual([
+            { type: "permanent", id: "shards" },
+        ]);
+        expect(resolveTopOfStack(state)).toBeNull();
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
         expect(
             state.players[0].battlefield.some((c) => c.id === "shards")
         ).toBe(false);

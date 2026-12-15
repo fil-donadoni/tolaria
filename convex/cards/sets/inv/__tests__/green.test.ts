@@ -242,6 +242,9 @@ describe("Kavu Lair (CR 603.6a ETB, power 4+ creature, controller draws)", () =>
                 instanceId: "big",
                 controllerId: "p2",
                 types: ["Creature"],
+                // CR 613.4 — the effective power `emitPermanentEntered`
+                // snapshots on the event.
+                power: 4,
             },
         ];
         processPendingActionTriggers(state);
@@ -277,6 +280,7 @@ describe("Kavu Lair (CR 603.6a ETB, power 4+ creature, controller draws)", () =>
                 instanceId: "small",
                 controllerId: "p2",
                 types: ["Creature"],
+                power: 2,
             },
         ];
         processPendingActionTriggers(state);

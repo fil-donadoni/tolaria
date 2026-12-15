@@ -14,6 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { colorChoiceModes } from "../../cards/abilities/chooseColor";
 import { quirionSentinel } from "../../cards/sets/inv/green.cards";
+import { expandDefinition } from "../../cards/registry";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { roundTripCard } from "../gold";
@@ -211,7 +212,11 @@ describe("add one mana of any color (CR 106.1a)", () => {
     });
 
     it("the hand-written Quirion Sentinel compiles back from its own text", () => {
-        expect(roundTripCard(quirionSentinel()).verdict.ok).toBe(true);
+        // The factory returns the authored descriptor; the catalogue reads
+        // the expanded ability, which is what round-trips.
+        expect(
+            roundTripCard(expandDefinition(quirionSentinel())).verdict.ok
+        ).toBe(true);
     });
 
     it.each([
