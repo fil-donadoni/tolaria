@@ -151,7 +151,8 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
 
     it("Sanguine Bond — 'that much' is the life gained", () => {
         const outcome = compileCard(SANGUINE_BOND);
-        // The `$event.amount` smoke skip is cleared by its GOLDEN_FIXTURES row.
+        // Ready with no golden fixture: the canned smoke scenario stages a
+        // LIFE_GAINED event with its amount, so `$event.amount` is no skip.
         expect(outcome.state).toBe("ready");
         expect(
             sortKeys(outcome.state === "unparsed" ? null : outcome.definition)
