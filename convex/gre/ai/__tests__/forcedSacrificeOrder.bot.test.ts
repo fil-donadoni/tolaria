@@ -39,18 +39,30 @@ function onBattlefield(cardId: string, id: string): GameState {
 
 describe("battlefield sacrifice worth (CR 603.6a, CR 701.21a)", () => {
     it("a land's worth on the battlefield takes nothing from its spent ETB Ability", () => {
+        // `getCardByName` hands back the card as its catalogue declares it —
+        // a Trigger Descriptor (ADR 0182) until the registry seam expands it
+        // — so the ETB Ability is read where every engine and Bot read sees
+        // it: the expanded definition.
         const maze = getCardByName("Hedge Maze");
-        expect(maze.triggeredAbilities?.length ?? 0).toBeGreaterThan(0);
+        const expanded = tryGetDefinition(maze.id);
+        expect(expanded?.triggeredAbilities?.length ?? 0).toBeGreaterThan(0);
         const withEtb = onBattlefield(maze.id, "maze");
         const withEtbWorth = battlefieldPermanentWorth(
             withEtb,
             withEtb.players[0].battlefield[0]
         );
+        // Strip the ETB Ability in BOTH declared forms, or the seam rebuilds
+        // it from the descriptor and the comparison compares a card with
+        // itself.
         const stripped = {
             ...maze,
             triggeredAbilities: [],
+            triggerDescriptors: [],
         } as CardDefinition;
         withTemporaryDefinition(stripped, () => {
+            expect(
+                tryGetDefinition(maze.id)?.triggeredAbilities?.length ?? 0
+            ).toBe(0);
             const bare = onBattlefield(maze.id, "maze");
             expect(withEtbWorth).toBe(
                 battlefieldPermanentWorth(bare, bare.players[0].battlefield[0])
