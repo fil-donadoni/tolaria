@@ -44,6 +44,11 @@ export interface AttackerUnblockedTriggerArgs {
     targetRequirement?: TargetRequirement;
     /** Effect Script (ADR 0045). */
     effects: EffectOp[];
+    /** CR 113.6b — the zone the ability functions from, when not the
+     *  battlefield: a resolved card watching from its graveyard, the
+     *  engine's stand-in for an "until end of turn, whenever …" trigger
+     *  its spell created (CR 603.7a). */
+    zone?: "graveyard";
 }
 
 /** Builds a `TriggeredAbility` listening for `ATTACKER_UNBLOCKED`
@@ -55,6 +60,7 @@ export function attackerUnblockedTrigger(
         id: args.id,
         oracleText: args.oracleText,
         event: "ATTACKER_UNBLOCKED",
+        ...(args.zone !== undefined ? { zone: args.zone } : {}),
         ...(args.targetRequirement
             ? { targetRequirement: args.targetRequirement }
             : {}),

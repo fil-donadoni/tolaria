@@ -1222,3 +1222,40 @@ describe("Trigger Descriptor vocabulary for batch 12 (issue #12707)", () => {
         expect(ability.manaAbility).toBeUndefined();
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 14 (issue #12709)", () => {
+    const unblocked = (controllerId: string): GameEvent => ({
+        type: "ATTACKER_UNBLOCKED",
+        attackerId: "atk",
+        attackerControllerId: controllerId,
+        attackerTypes: ["Creature"],
+        attackerSubtypes: [],
+    });
+
+    it("attacks-unblocked from a graveyard: the card watches its controller's unblocked attackers from there (CR 113.6b)", () => {
+        const def = watcher(
+            {
+                head: { kind: "attacks-unblocked", scope: "yours" },
+                zone: "graveyard",
+                effects: DRAW,
+            },
+            ["Sorcery"]
+        );
+        const inGraveyard = () =>
+            board({
+                graveyard: [card(WATCHER_ID, SOURCE, { zone: "graveyard" })],
+            });
+        expect(firings(def, inGraveyard, [unblocked("p1")])).toBe(1);
+        expect(firings(def, inGraveyard, [unblocked("p2")])).toBe(0);
+    });
+
+    it("a zone on a head whose factory functions from the battlefield only is refused, never dropped (CR 113.6b)", () => {
+        expect(() =>
+            watcher({
+                head: { kind: "tapped", scope: "self" },
+                zone: "graveyard",
+                effects: DRAW,
+            })
+        ).toThrow(/functions from the battlefield only/);
+    });
+});

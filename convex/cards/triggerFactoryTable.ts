@@ -199,7 +199,11 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     "triggers/attackerUnblockedTrigger.ts": row<AttackerUnblockedTriggerArgs>(
         "attackerUnblockedTrigger",
         ["attacks-unblocked"],
-        { ...COMMON_EFFECTS_ONLY, scope: { head: "scope" } }
+        {
+            ...COMMON_EFFECTS_ONLY,
+            scope: { head: "scope" },
+            zone: { descriptor: "zone" },
+        }
     ),
     "triggers/attacksOrBlocksTrigger.ts": row<AttacksOrBlocksTriggerArgs>(
         "attacksOrBlocksTrigger",

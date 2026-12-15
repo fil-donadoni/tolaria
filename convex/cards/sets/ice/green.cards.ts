@@ -16,12 +16,7 @@ import {
 import { countSnowLands } from "../../snowReads";
 import {} from "../../abilities";
 
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
-
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 
 // "Draw a card at the beginning of the next turn's upkeep" cantrip rider
 // (CR 502.2 / 603.7d) — the signature kicker on ~22 Ice Age commons. Every
@@ -54,16 +49,12 @@ export const aurochs = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["trample"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "aurochs-attack-pump",
             oracleText:
                 "Whenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Aurochs.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
-            // NOT DSL-migratable (ADR 0045, issue #840): buff amount scales by a runtime count (other attacking Aurochs, excluding self, any controller). Blocked on: a count-valued pump amount / a forEach select expressing "attacking, excluding self", not pump.
+            head: { kind: "attacks", scope: "self" }, // NOT DSL-migratable (ADR 0045, issue #840): buff amount scales by a runtime count (other attacking Aurochs, excluding self, any controller). Blocked on: a count-valued pump amount / a forEach select expressing "attacking, excluding self", not pump.
             resolve: (ctx) => {
                 let others = 0;
                 for (const pid of ctx.allPlayerIds) {
@@ -173,33 +164,15 @@ export const chubToad = defineCard(() => ({
     subtypes: ["Frog"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "chub-toad-combat-pump",
             oracleText:
                 "Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self, state) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                const isBlocker = event.blockerId === self.id;
-                const isBlockedAttacker = event.attackerId === self.id;
-                if (!isBlocker && !isBlockedAttacker) return false;
-                // The engine emits one BLOCKERS_CONFIRMED per attacker-blocker
-                // pair. As the attacker, dedupe to the first blocker so a
-                // multi-blocked Toad pumps once (mirrors Johtull Wurm).
-                if (isBlockedAttacker && !isBlocker) {
-                    const assignments = state?.combat?.blockerAssignments;
-                    if (!assignments) return true;
-                    for (const [blockerId, attackerIds] of Object.entries(
-                        assignments
-                    )) {
-                        if (attackerIds.includes(self.id)) {
-                            return event.blockerId === blockerId;
-                        }
-                    }
-                }
-                return true;
-            },
+            // CR 509.3a / 509.3c — once when it blocks, however many
+            // attackers it blocks, and once when it becomes blocked, however
+            // many creatures block it.
+            head: { kind: "blocks-or-becomes-blocked" },
             // Migrated resolve()→effects[] (ADR 0045, issue #840): +2/+2 EOT
             // on this creature (CR 611.2a) via the pump Op.
             effects: [
@@ -678,14 +651,16 @@ export const freyalisesCharm = defineCard(() => ({
         "Whenever an opponent casts a black spell, you may pay {G}{G}. If you do, you draw a card.\n{G}{G}: Return this enchantment to its owner's hand.",
     manaCost: { G: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "freyalises-charm-black-draw",
             oracleText:
                 "Whenever an opponent casts a black spell, you may pay {G}{G}. If you do, you draw a card.",
-            scope: "opponents",
-            filter: { colors: "B" },
-            // Migrated resolve()→effects[] (ADR 0045, issue #1264): mayPay +
+            head: {
+                kind: "spell-cast",
+                scope: "opponent",
+                filter: { colors: "B" },
+            }, // Migrated resolve()→effects[] (ADR 0045, issue #1264): mayPay +
             // if(bound $paid) + draw, the Force Spike shape (leg/blue.cards.ts).
             effects: [
                 {
@@ -701,7 +676,7 @@ export const freyalisesCharm = defineCard(() => ({
                     then: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -739,14 +714,14 @@ export const freyalisesWinds = defineCard(() => ({
         "Whenever a permanent becomes tapped, put a wind counter on it.\nIf a permanent with a wind counter on it would untap during its controller's untap step, remove all wind counters from it instead.",
     manaCost: { X: 2, G: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "freyalises-winds-tapped",
             oracleText:
                 "Whenever a permanent becomes tapped, put a wind counter on it.",
+            head: { kind: "tapped", scope: "any" },
             // CR 701.26a — any permanent becoming tapped, regardless of
             // controller (including a tap for mana — no `forMana` gate).
-            scope: "any",
             // NOT DSL-migratable (ADR 0045): `tappedTrigger` now HAS an
             // `effects[]` site, but it binds only `$source`/ctx.controller
             // (the AURA's own source/controller) — the counter target here is
@@ -754,12 +729,17 @@ export const freyalisesWinds = defineCard(() => ({
             // the effects[] binding environment does not surface. Blocked on:
             // an `EffectObjectSelector` reaching the triggering event's
             // tapped-permanent id. Stays resolve().
-            resolve: (ctx, _event, tapped) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_TAPPED") return;
                 // CR 122.1 — add a wind counter to the tapped permanent. The
                 // untap-step seam later keys off this counter.
-                ctx.addCounter({ type: "permanent", id: tapped.id }, "wind", 1);
+                ctx.addCounter(
+                    { type: "permanent", id: event.permanentId },
+                    "wind",
+                    1
+                );
             },
-        }),
+        },
     ],
 }));
 // Gorilla Pack — {2}{G} 3/3 Ape. "This creature can't attack unless defending
@@ -792,27 +772,26 @@ export const gorillaPack = defineCard(() => ({
                 "Gorilla Pack can't attack unless defending player controls a Forest.",
         },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         // CR 603.8 — state-triggered sacrifice; `stateTrigger` wires the
         // STATE_CHECK narrowing and resolve-time re-check (intervening-if) so it
         // fizzles if a Forest reappears before resolution.
-        stateTrigger({
+        {
             id: "gorilla-pack-no-forest-sacrifice",
             oracleText: "When you control no Forests, sacrifice Gorilla Pack.",
-            condition: (self, state) => {
-                const controller = state.players.find(
-                    (p) => p.id === self.controllerId
-                );
-                if (!controller) return false;
-                return !controller.battlefield.some((c) =>
-                    c.subtypes.includes("Forest")
-                );
+            head: { kind: "state" },
+            // CR 603.8 — "when you control no Forests": the condition IS the
+            // trigger, read at every state check and again as it resolves.
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Forest"] },
+                atMost: 0,
             },
             // Migrated resolve()→effects[] (ADR 0045): stateTrigger's
             // effects[] site binds `$source`; sacrifice the triggering
             // permanent itself (CR 701.21a).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
-        }),
+        },
     ],
 }));
 // Hot Springs — Aura on a land you control granting it an activated prevention
@@ -877,33 +856,16 @@ export const johtullWurm = defineCard(() => ({
     subtypes: ["Wurm"],
     power: 6,
     toughness: 6,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "johtull-wurm-block-shrink",
             oracleText:
                 "Whenever this creature becomes blocked, it gets -2/-1 until end of turn for each creature blocking it beyond the first.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self, state) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                // Fire only when self is the blocked ATTACKER (CR 509.1h).
-                if (event.attackerId !== self.id) return false;
-                // The engine emits one BLOCKERS_CONFIRMED per attacker-blocker
-                // pair; dedupe to the first blocker so a multi-blocked attacker
-                // fires once (mirrors `rampageTrigger.firstBlockerOf`).
-                const assignments = state?.combat?.blockerAssignments;
-                if (!assignments) return true;
-                for (const [blockerId, attackerIds] of Object.entries(
-                    assignments
-                )) {
-                    if (attackerIds.includes(self.id)) {
-                        return event.blockerId === blockerId;
-                    }
-                }
-                return true;
-            },
+            // CR 509.3c — once when it becomes blocked, however many
+            // creatures block it.
+            head: { kind: "becomes-blocked" },
             // NOT DSL-migratable (ADR 0045, issue #840): buff amount scales by a runtime count (blockers beyond the first). Blocked on: a count-valued pump amount, not pump.
-            resolve: (ctx: SpellContext, event) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return;
+            resolve: (ctx: SpellContext) => {
                 const attackerId = ctx.sourceInstanceId;
                 // CR 509.1h — count live blockers at resolution.
                 const live = new Set<string>();
@@ -1188,15 +1150,18 @@ export const thoughtleech = defineCard(() => ({
         "Whenever an Island an opponent controls becomes tapped, you may gain 1 life.",
     manaCost: { G: 2 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "thoughtleech-island-lifegain",
             oracleText:
                 "Whenever an Island an opponent controls becomes tapped, you may gain 1 life.",
-            scope: "opponents",
-            filter: { types: "Land", subtypes: "Island" },
+            head: {
+                kind: "tapped",
+                scope: "opponents",
+                filter: { types: "Land", subtypes: "Island" },
+            },
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
-        }),
+        },
     ],
 }));
 // Tinder Wall — 0/3 Wall with Defender, a sacrifice-for-{R}{R} mana ability, and
@@ -1438,18 +1403,14 @@ export const wiitigo = defineCard(() => ({
     power: 0,
     toughness: 0,
     entersWith: { counters: [{ type: "+1/+1", count: 6 }] },
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "wiitigo-block-marker",
             oracleText:
                 "Mark this creature when it blocks or becomes blocked (tracks the +1/+1 upkeep growth).",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return (
-                    event.blockerId === self.id || event.attackerId === self.id
-                );
-            },
+            // CR 509.3a-d — each blocker/attacker pair this creature is on
+            // either side of.
+            head: { kind: "blocks-or-becomes-blocked", perPair: true },
             // NOT DSL-migratable (ADR 0045): the marker add is gated on a
             // counter-COUNT predicate (add only if the marker count is 0) — the
             // `if` predicate grammar reads only a bound `$paid` outcome, not a
@@ -1468,12 +1429,11 @@ export const wiitigo = defineCard(() => ({
                 }
             },
         },
-        phaseTrigger({
+        {
             id: "wiitigo-upkeep-growth",
             oracleText:
                 "At the beginning of your upkeep, put a +1/+1 counter on this creature if it has blocked or been blocked since your last upkeep. Otherwise, remove a +1/+1 counter from it.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): the +1/+1 add-or-remove branch is
             // gated on a counter-COUNT predicate (whether the blocked-marker
             // tally is > 0), and the marker-clear removes a runtime count — the
@@ -1497,7 +1457,7 @@ export const wiitigo = defineCard(() => ({
                     ctx.removeCounter(self, "+1/+1", 1);
                 }
             },
-        }),
+        },
     ],
 }));
 // Woolly Mammoths — "This creature has trample as long as you control a snow
@@ -1552,17 +1512,12 @@ export const woollySpider = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["reach"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "woolly-spider-block-flier",
             oracleText:
                 "Whenever this creature blocks a creature with flying, this creature gets +0/+2 until end of turn.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                return event.blockerId === self.id;
-            },
-            // NOT DSL-migratable (ADR 0045, issue #840): the pump is gated on the blocked attacker having flying (hasStaticAbility on event.attackerId). Blocked on: an if-condition construct reading the triggering event's attacker keywords, not pump.
+            head: { kind: "blocks", perPair: true }, // NOT DSL-migratable (ADR 0045, issue #840): the pump is gated on the blocked attacker having flying (hasStaticAbility on event.attackerId). Blocked on: an if-condition construct reading the triggering event's attacker keywords, not pump.
             resolve: (ctx: SpellContext, event) => {
                 if (event.type !== "BLOCKERS_CONFIRMED") return;
                 // "a creature with flying" — the blocked attacker must have
@@ -1598,17 +1553,24 @@ export const maddeningWind = defineCard(() => ({
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
     cumulativeUpkeep: { G: 1 },
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "maddening-wind-upkeep-damage",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, this Aura deals 2 damage to that player.",
-            phase: "UPKEEP",
-            scope: "host-controller",
-            resolve: (ctx, _event, hostController) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
+            resolve: (ctx) => {
+                // "That player" is the enchanted creature's controller as the
+                // ability resolves (CR 303.4b): read off the live host.
+                const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
+                if (!hostId) return;
+                const hostController = ctx.getController({
+                    type: "permanent",
+                    id: hostId,
+                });
                 ctx.dealDamage({ type: "player", id: hostController }, 2);
             },
-        }),
+        },
     ],
 }));
 // Ritual of Subdual — {4}{G}{G} Enchantment with cumulative upkeep {2}

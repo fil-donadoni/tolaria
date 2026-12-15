@@ -1209,10 +1209,11 @@ export interface TriggerDescriptor {
      * CR 113.6b — the zone the ability functions from, when not the
      * battlefield. "At the beginning of your upkeep, if this card is in your
      * graveyard, …" (Gigapede, Genesis): the printed intervening-if IS the
-     * zone, so it is carried here rather than as a `condition`. Phase heads,
-     * non-self `entered` heads — the factories that take a zone
-     * (`phaseTrigger`, `enteredTrigger`) — and non-self `spell-cast` heads
-     * (a graveyard only).
+     * zone, so it is carried here rather than as a `condition`. Only the
+     * heads whose factory takes a zone (`zonedHead`): phase, non-self
+     * `entered`, `card-milled`, non-self `spell-cast` and
+     * `attacks-unblocked` (a graveyard only for the last three); any other
+     * head refuses it rather than drop it.
      */
     readonly zone?: "graveyard" | "exile";
     /** CR 603.3d — announced as the trigger goes on the stack. */
@@ -1797,6 +1798,16 @@ function enteredZone(descriptor: TriggerDescriptor): "graveyard" {
     if (descriptor.zone !== "graveyard")
         throw new Error(
             `trigger ${descriptor.id}: an entered head functions from a graveyard, never from ${descriptor.zone}`
+        );
+    return descriptor.zone;
+}
+
+/** CR 113.6b — the zone an `attacks-unblocked` head functions from: a
+ *  graveyard only (`attackerUnblockedTrigger`). */
+function unblockedZone(descriptor: TriggerDescriptor): "graveyard" {
+    if (descriptor.zone !== "graveyard")
+        throw new Error(
+            `trigger ${descriptor.id}: an attacks-unblocked head functions from a graveyard, never from ${descriptor.zone}`
         );
     return descriptor.zone;
 }
@@ -2467,6 +2478,9 @@ function resolveTriggerHead(
         case "attacks-unblocked":
             return attackerUnblockedTrigger({
                 ...common,
+                ...(descriptor.zone !== undefined
+                    ? { zone: unblockedZone(descriptor) }
+                    : {}),
                 ...(head.scope !== undefined ? { scope: head.scope } : {}),
             });
         case "becomes-blocked":
@@ -2880,6 +2894,24 @@ function refuseUnplacedFields(descriptor: TriggerDescriptor): void {
         throw new Error(
             `compiled trigger ${descriptor.id}: a ${kind} head's factory re-checks no condition as it resolves (CR 603.4)`
         );
+    // CR 113.6b — a zone the head's factory does not take would be dropped,
+    // and the ability would watch from the battlefield instead.
+    if (descriptor.zone !== undefined && !zonedHead(kind))
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a ${kind} head's factory functions from the battlefield only (CR 113.6b)`
+        );
+}
+
+/** CR 113.6b — the heads whose factory takes the zone the ability functions
+ *  from. */
+function zonedHead(kind: TriggerHead["kind"]): boolean {
+    return (
+        kind === "phase" ||
+        kind === "entered" ||
+        kind === "card-milled" ||
+        kind === "spell-cast" ||
+        kind === "attacks-unblocked"
+    );
 }
 
 /**
