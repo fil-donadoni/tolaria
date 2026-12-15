@@ -182,6 +182,9 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     : {}),
                 ...sourceExempt(head),
                 ...batched(head),
+                ...(head.damagedBySourceThisTurn === true
+                    ? { damagedBySourceThisTurn: true as const }
+                    : {}),
             };
         case "leaves":
             // CR 603.6c — the subject's narrowing ("a creature you control")

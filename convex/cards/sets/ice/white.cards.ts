@@ -1711,14 +1711,11 @@ export const seraph = defineCard(() => ({
             id: "seraph-mark",
             oracleText:
                 "Whenever a creature dealt damage by this creature this turn dies, reanimate it under your control at the beginning of the next end step.",
-            head: { kind: "died", scope: "any-other" },
-            // CR 603.2 — "a creature dealt damage by this creature this turn"
-            // is part of the trigger event, read off the death's damage
-            // history (`CREATURE_DIED.damagedBySources`) as the event occurs.
-            // compiler-gap: a creature dealt damage by this creature this turn dies (#12721)
-            narrow: (event, self) =>
-                event.type === "CREATURE_DIED" &&
-                event.damagedBySources.includes(self.id),
+            // CR 603.2 + CR 120.1 — "a creature dealt damage by this creature
+            // this turn" is part of the trigger event, read off the death's
+            // damage record (`CREATURE_DIED.damagedBySources`) as it occurs.
+            // "A creature" is any creature, this one included (CR 603.10a).
+            head: { kind: "died", scope: "any", damagedBySourceThisTurn: true },
             // CR 603.7c / 400.7e: a delayed trigger created off a death
             // trigger; the dying card is captured from the firing event
             // (`$event.card`) and returned from its graveyard at the next end

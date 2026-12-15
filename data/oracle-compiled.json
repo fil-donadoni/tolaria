@@ -1042,7 +1042,6 @@
         {"key":"33515367e387","text":"All Mountains are Plains.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"static","path":["static clause"],"span":"All Mountains are Plains"}},
         {"key":"5e02ce12083f","text":"All Sliver creatures get +1/+1 for each other Sliver on the battlefield.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"All Sliver creatures get +1/+1 for each other Sliver on the battlefield"}},
         {"key":"9dc92ec4ad91","text":"All Sliver creatures have \"This creature gets +1/+1 as long as you control a Swamp.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"All Sliver creatures have \"This creature gets +1/+1 as long as you control a Swamp.\""}},
-        {"key":"eb86d96665a2","text":"All Sliver creatures have \"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"All Sliver creatures have \"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.\""}},
         {"key":"764d9208add3","text":"All Sliver creatures have \"{2}: This creature gets +0/+1 until end of turn.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"All Sliver creatures have \"{2}: This creature gets +0/+1 until end of turn.\""}},
         {"key":"9b48bf8d4477","text":"All Sliver creatures have \"{2}: This creature gets +1/+0 until end of turn.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"All Sliver creatures have \"{2}: This creature gets +1/+0 until end of turn.\""}},
         {"key":"d8f2da60dcd7","text":"All Sliver creatures have \"{2}: This creature gets +1/+1 until end of turn.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"All Sliver creatures have \"{2}: This creature gets +1/+1 until end of turn.\""}},
@@ -9826,7 +9825,7 @@
         {"key":"007b7d2bfb5e","text":"Lieutenant — At the beginning of combat on your turn, if you control your commander, prevent all combat damage that would be dealt to creatures you control this turn. Other creatures you control gain vigilance until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"you control your commander"}},
         {"key":"1ece89d02ba3","text":"Lieutenant — At the beginning of combat on your turn, if you control your commander, put a +1/+1 counter on each creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"you control your commander"}},
         {"key":"eb5405a159b8","text":"Lieutenant — At the beginning of combat on your turn, if you control your commander, target nonlegendary creature you control gains myriad until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"you control your commander"}},
-        {"key":"d8c0f7c997c2","text":"Life Drain — Whenever a creature dealt damage by this creature this turn dies, create a tapped 2/2 black Zombie creature token and exile that card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
+        {"key":"8f0d24058c8e","text":"Life Drain — Whenever a creature dealt damage by this creature this turn dies, create a tapped 2/2 black Zombie creature token and exile that card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create a tapped 2/2 black Zombie creature token and exile that card"}},
         {"key":"11a3e923f371","text":"Lifelink, hexproof from instants","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"hexproof from instants"}},
         {"key":"04008221f1ea","text":"Lifelink, protection from mana value 3 or greater","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"protection from mana value 3 or greater"}},
         {"key":"617d49afadb6","text":"Lifelink, toxic 1","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"toxic 1"}},
@@ -17869,12 +17868,10 @@
         {"key":"b002c6421148","text":"Whenever a creature dealt damage by enchanted creature this turn dies, put a +1/+1 counter on that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by enchanted creature this turn dies"}},
         {"key":"4eb3bafc4a82","text":"Whenever a creature dealt damage by equipped creature this turn dies, return that card to the battlefield under your control. Attach this Equipment to that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by equipped creature this turn dies"}},
         {"key":"032e14a47a73","text":"Whenever a creature dealt damage by equipped creature this turn dies, you may exile that card. If you do, create a 2/2 black Zombie creature token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by equipped creature this turn dies"}},
-        {"key":"2c64f8fccaac","text":"Whenever a creature dealt damage by this creature this turn dies, create a Blood token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
-        {"key":"826899308c17","text":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","reason":"no slot consumed the line","cards":7,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
-        {"key":"cb34d9f1205d","text":"Whenever a creature dealt damage by this creature this turn dies, put that card onto the battlefield under your control at the beginning of the next end step. Sacrifice the creature when you lose control of this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
-        {"key":"6ba26b4a0d03","text":"Whenever a creature dealt damage by this creature this turn dies, return it to the battlefield under your control. That creature is a black Zombie in addition to its other colors and types.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
-        {"key":"cb334182f5fc","text":"Whenever a creature dealt damage by this creature this turn dies, return that card to the battlefield under your control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
-        {"key":"7e47e1dccd23","text":"Whenever a creature dealt damage by this creature this turn dies, you gain life equal to that creature's toughness.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by this creature this turn dies"}},
+        {"key":"a0ea4605ec02","text":"Whenever a creature dealt damage by this creature this turn dies, put that card onto the battlefield under your control at the beginning of the next end step. Sacrifice the creature when you lose control of this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","zone reference"],"span":"the battlefield under your control at the beginning of the next end step"}},
+        {"key":"d39549678241","text":"Whenever a creature dealt damage by this creature this turn dies, return it to the battlefield under your control. That creature is a black Zombie in addition to its other colors and types.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"That creature is a black Zombie in addition to its other colors and types"}},
+        {"key":"abb1e6926982","text":"Whenever a creature dealt damage by this creature this turn dies, return that card to the battlefield under your control.","reason":"only one permanent card from a graveyard is put under your control in grammar v0","cards":1},
+        {"key":"3ab93f43cfd1","text":"Whenever a creature dealt damage by this creature this turn dies, you gain life equal to that creature's toughness.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"You gain life equal to that creature's toughness"}},
         {"key":"8df1db14191d","text":"Whenever a creature dealt damage by {self} this turn dies, create a Clue token and a Food token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by {self} this turn dies"}},
         {"key":"17ae31ff7731","text":"Whenever a creature dealt damage by {self} this turn dies, put a +1/+1 counter on {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by {self} this turn dies"}},
         {"key":"a56c7ae9404e","text":"Whenever a creature dealt damage by {self} this turn dies, put a +2/+2 counter on {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever a creature dealt damage by {self} this turn dies"}},
@@ -28004,7 +28001,7 @@
 
         {"oracleId":"031cfc7d-8bda-454b-b88a-15d3f5fe47e2","name":"Hired Claw","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["8a2934638a61","d7d44fe7b170"]},
 
-        {"oracleId":"031ddf1e-afcf-4b09-8859-4df0f0ab5dcf","name":"Blood Cultist","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["826899308c17"]},
+        {"oracleId":"031ddf1e-afcf-4b09-8859-4df0f0ab5dcf","name":"Blood Cultist","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["counters","dealDamage"],"definition":{"name":"Blood Cultist","types":["Creature"],"subtypes":["Human","Wizard"],"manaCost":{"X":1,"B":1,"R":1},"power":1,"toughness":1,"oracleText":"{T}: This creature deals 1 damage to target creature.\nWhenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","activatedAbilities":[{"id":"blood-cultist-ability","oracleText":"{T}: This creature deals 1 damage to target creature.","cost":{"tap":true},"useStack":true,"effects":[{"op":"dealDamage","amount":1,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}],"triggerDescriptors":[{"id":"blood-cultist-trigger","oracleText":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"031f629f-7a9a-4143-9f5d-434ed1c23b7f","name":"Karok Wrangler","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2e00227f566e"]},
 
@@ -29870,7 +29867,7 @@
 
         {"oracleId":"0a0743b0-07c2-4e11-8b30-6b1b8156bdd0","name":"Geralf, Visionary Stitcher","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c5897844131c"]},
 
-        {"oracleId":"0a07a676-890f-49a2-9a2d-17d7b1dc6868","name":"Wight","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d8c0f7c997c2"]},
+        {"oracleId":"0a07a676-890f-49a2-9a2d-17d7b1dc6868","name":"Wight","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["8f0d24058c8e"]},
 
         {"oracleId":"0a094c5f-cefb-4ba1-90c8-dd78ae8efe95","name":"Kaya, Spirits' Justice","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3c52497ce25a","a8ad013bf285","dd23b4066c69"]},
 
@@ -38818,7 +38815,7 @@
 
         {"oracleId":"2b204c47-1d9e-413d-b963-683918b45d2f","name":"Current Curriculum","state":"unparsed","gaps":["36a8a4858b3e","eade4f1e6e67"]},
 
-        {"oracleId":"2b211adb-de44-4468-b65d-907a09aa7e9d","name":"Abattoir Ghoul","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["7e47e1dccd23"]},
+        {"oracleId":"2b211adb-de44-4468-b65d-907a09aa7e9d","name":"Abattoir Ghoul","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3ab93f43cfd1"]},
 
         {"oracleId":"2b22cf44-7b03-4919-9812-6796bf193484","name":"Abuelo's Awakening","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d5b47935b22e"]},
 
@@ -45860,7 +45857,7 @@
 
         {"oracleId":"447f1cce-bbc5-473b-a838-34070f8fd2dc","name":"Uktabi Faerie","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["destroy"],"definition":{"name":"Uktabi Faerie","types":["Creature"],"subtypes":["Faerie"],"manaCost":{"X":1,"G":1},"power":1,"toughness":1,"oracleText":"Flying\n{3}{G}, Sacrifice this creature: Destroy target artifact.","staticAbilities":["flying"],"activatedAbilities":[{"id":"uktabi-faerie-ability","oracleText":"{3}{G}, Sacrifice this creature: Destroy target artifact.","cost":{"mana":{"X":3,"G":1},"sacrifice":true},"useStack":true,"effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":"Artifact","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"448037c0-20b5-4ca4-9d8f-2702b4697127","name":"Vampiric Sliver","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["eb86d96665a2"]},
+        {"oracleId":"448037c0-20b5-4ca4-9d8f-2702b4697127","name":"Vampiric Sliver","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":["counters"],"definition":{"name":"Vampiric Sliver","types":["Creature"],"subtypes":["Sliver"],"manaCost":{"X":3,"B":1},"power":3,"toughness":3,"oracleText":"All Sliver creatures have \"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.\"","compiledStaticEffects":[{"kind":"triggered-grant","filter":{"types":["Creature"],"subtypes":["Sliver"]},"abilityId":"vampiric-sliver-granted"}],"triggerGrantDescriptors":[{"id":"vampiric-sliver-granted","oracleText":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"44837c9b-971a-44b6-8e55-301cebc3a361","name":"Queen's Diamond","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["a5f8babd966f"]},
 
@@ -57940,7 +57937,7 @@
 
         {"oracleId":"705cc928-d6d4-4294-979b-a385d1b07dc6","name":"Delightful Discovery","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["19925a0ad518"]},
 
-        {"oracleId":"705d89f6-13a8-4f40-a01a-3d5d0ce4f34e","name":"Vein Drinker","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["77ffb4658b20","826899308c17"]},
+        {"oracleId":"705d89f6-13a8-4f40-a01a-3d5d0ce4f34e","name":"Vein Drinker","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["77ffb4658b20"]},
 
         {"oracleId":"7060f2c8-fca0-4b7a-bddf-37682f434596","name":"Whirler Rogue","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["createToken","restrictCombat"],"definition":{"name":"Whirler Rogue","types":["Creature"],"subtypes":["Human","Rogue","Artificer"],"manaCost":{"X":2,"U":2},"power":2,"toughness":2,"oracleText":"When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn.","activatedAbilities":[{"id":"whirler-rogue-ability","oracleText":"Tap two untapped artifacts you control: Target creature can't be blocked this turn.","cost":{"tapOtherFilter":{"filter":{"types":["Artifact"],"controllerRelation":"you"},"count":2}},"useStack":true,"effects":[{"op":"restrictCombat","restriction":"cant-be-blocked","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}],"triggerDescriptors":[{"id":"whirler-rogue-trigger","oracleText":"When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"createToken","token":{"name":"Thopter","types":["Artifact","Creature"],"subtypes":["Thopter"],"power":1,"toughness":1,"colors":[],"staticAbilities":["flying"]},"controller":"controller","count":2}]}]},"botReach":"played"},
 
@@ -59178,7 +59175,7 @@
 
         {"oracleId":"74910702-e385-48f7-a6b3-064ebed08be7","name":"Talon Sliver","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Talon Sliver","types":["Creature"],"subtypes":["Sliver"],"manaCost":{"X":1,"W":1},"power":1,"toughness":1,"oracleText":"All Sliver creatures have first strike.","compiledStaticEffects":[{"kind":"keyword-grant","filter":{"types":["Creature"],"subtypes":["Sliver"]},"keyword":"first strike"}]},"botReach":"played"},
 
-        {"oracleId":"749141aa-f6c4-4ad8-b146-406e68ae9b0b","name":"Sengir Vampire","state":"unparsed","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["826899308c17"]},
+        {"oracleId":"749141aa-f6c4-4ad8-b146-406e68ae9b0b","name":"Sengir Vampire","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["counters"],"definition":{"name":"Sengir Vampire","types":["Creature"],"subtypes":["Vampire"],"manaCost":{"X":3,"B":2},"power":4,"toughness":4,"oracleText":"Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","staticAbilities":["flying"],"triggerDescriptors":[{"id":"sengir-vampire-trigger","oracleText":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"7491e0bf-8335-44e4-8e05-b9a737a0f2e7","name":"Hellhole Rats","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3516aae6a998"]},
 
@@ -61082,7 +61079,7 @@
 
         {"oracleId":"7b77fb85-a6d8-4f3e-8493-99ec5b5a6d67","name":"Enshrined Memories","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["57884656d3d1"]},
 
-        {"oracleId":"7b7b3a34-13ff-45d4-ad0d-ac4bad9d0581","name":"Soul Collector","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["cb334182f5fc"]},
+        {"oracleId":"7b7b3a34-13ff-45d4-ad0d-ac4bad9d0581","name":"Soul Collector","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["abb1e6926982"]},
 
         {"oracleId":"7b7e622c-815a-44a0-88ff-62bbe8dd5582","name":"Renegade Krasis","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["286463547c52"]},
 
@@ -62542,7 +62539,7 @@
 
         {"oracleId":"810f2b50-59c7-490a-8e6a-00f982cd16a0","name":"Rise of Extus","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["d2cc5d468030"]},
 
-        {"oracleId":"8110f092-41b0-4e53-a7d7-f7e3cbc4a52a","name":"Dread Slaver","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6ba26b4a0d03"]},
+        {"oracleId":"8110f092-41b0-4e53-a7d7-f7e3cbc4a52a","name":"Dread Slaver","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["d39549678241"]},
 
         {"oracleId":"8110f15d-82db-4299-a959-09c22475daec","name":"Kayla's Music Box","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["497308b0602e","83ad98ba2edb"]},
 
@@ -71666,7 +71663,7 @@
 
         {"oracleId":"a1bee68d-135b-4e30-8830-48a3315d13a9","name":"Rix Maadi, Dungeon Palace","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","mana-ability"],"opsUsed":["choice","discard","forEach"],"definition":{"name":"Rix Maadi, Dungeon Palace","types":["Land"],"oracleText":"{T}: Add {C}.\n{1}{B}{R}, {T}: Each player discards a card. Activate only as a sorcery.","activatedAbilities":[{"id":"rix-maadi-dungeon-palace-mana","oracleText":"{T}: Add {C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":1}},{"id":"rix-maadi-dungeon-palace-ability-2","oracleText":"{1}{B}{R}, {T}: Each player discards a card. Activate only as a sorcery.","cost":{"mana":{"X":1,"B":1,"R":1},"tap":true},"useStack":true,"effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"discard-hand","player":{"ref":"$each"},"zone":"hand","count":1,"prompt":"Discard a card.","bind":"$discard1"},{"op":"discard","player":{"ref":"$each"},"cards":{"ref":"$discard1"}}]}],"sorcerySpeedOnly":true}]},"botReach":"played"},
 
-        {"oracleId":"a1c50bd1-120d-44ac-af20-13a90fc991e6","name":"Seraph","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["cb34d9f1205d"]},
+        {"oracleId":"a1c50bd1-120d-44ac-af20-13a90fc991e6","name":"Seraph","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["a0ea4605ec02"]},
 
         {"oracleId":"a1c6bd47-19ef-44f9-921a-e4ffa80b25e1","name":"Cinderslash Ravager","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7f8d9b296c42"]},
 
@@ -72568,7 +72565,7 @@
 
         {"oracleId":"a51c0803-cef7-4b8b-aaed-38ded8fae3bd","name":"Kaya, Ghost Haunter","state":"unparsed","gaps":["1949b811754e","2e076f3fd3be","c620da7c45a6"]},
 
-        {"oracleId":"a51ec70d-1356-4403-a858-b99445bac54a","name":"Predator Ooze","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["826899308c17"]},
+        {"oracleId":"a51ec70d-1356-4403-a858-b99445bac54a","name":"Predator Ooze","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["counters"],"definition":{"name":"Predator Ooze","types":["Creature"],"subtypes":["Ooze"],"manaCost":{"G":3},"power":1,"toughness":1,"oracleText":"Indestructible (Damage and effects that say \"destroy\" don't destroy this creature.)\nWhenever this creature attacks, put a +1/+1 counter on it.\nWhenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","staticAbilities":["indestructible"],"triggerDescriptors":[{"id":"predator-ooze-trigger","oracleText":"Whenever this creature attacks, put a +1/+1 counter on it.","head":{"kind":"attacks"},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]},{"id":"predator-ooze-trigger-2","oracleText":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"a52037df-0be1-4c99-b9eb-b033157af203","name":"Magmaquake","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["e88dea7833e7"]},
 
@@ -72760,7 +72757,7 @@
 
         {"oracleId":"a5da5ad6-4ed2-4041-a983-76a8c87fa109","name":"Ivy Lane Denizen","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["63928e384ef3"]},
 
-        {"oracleId":"a5dabc98-0db9-4b4f-b2d2-f74dbd022d22","name":"Repentant Vampire","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["826899308c17","a0cc11d6be45"]},
+        {"oracleId":"a5dabc98-0db9-4b4f-b2d2-f74dbd022d22","name":"Repentant Vampire","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["a0cc11d6be45"]},
 
         {"oracleId":"a5dfa7ad-9637-4da8-9ed2-0ac863617d9a","name":"The Spot, Living Portal","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5b90d4ca65df","97a9533a71cd"]},
 
@@ -74936,7 +74933,7 @@
 
         {"oracleId":"ade898df-14a5-460b-94f6-1f3f74d3ff95","name":"Odric, Master Tactician","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b88dde75a806"]},
 
-        {"oracleId":"ade8f21a-a7bb-4bd9-a7f2-9fa3060ff1e8","name":"Sengir Bats","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["826899308c17"]},
+        {"oracleId":"ade8f21a-a7bb-4bd9-a7f2-9fa3060ff1e8","name":"Sengir Bats","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["counters"],"definition":{"name":"Sengir Bats","types":["Creature"],"subtypes":["Bat"],"manaCost":{"X":1,"B":2},"power":1,"toughness":2,"oracleText":"Flying\nWhenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","staticAbilities":["flying"],"triggerDescriptors":[{"id":"sengir-bats-trigger","oracleText":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"ade8fc6f-efaa-4a24-96d8-99ef5026cd74","name":"Nashi, Searcher in the Dark","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["446a04cc4365"]},
 
@@ -89564,7 +89561,7 @@
 
         {"oracleId":"e262b226-9463-40a9-95b2-fe2c3eafc043","name":"Kenku Artificer","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"gaps":["a31b2b998397"]},
 
-        {"oracleId":"e262ea6f-c8c7-45c7-a9a6-29dcbe6300a4","name":"Markov Enforcer","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2c64f8fccaac"]},
+        {"oracleId":"e262ea6f-c8c7-45c7-a9a6-29dcbe6300a4","name":"Markov Enforcer","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["createToken","draw","fight"],"definition":{"name":"Markov Enforcer","types":["Creature"],"subtypes":["Vampire","Soldier"],"manaCost":{"X":4,"R":2},"power":6,"toughness":6,"oracleText":"Whenever this creature or another Vampire you control enters, this creature fights up to one target creature an opponent controls.\nWhenever a creature dealt damage by this creature this turn dies, create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")","triggerDescriptors":[{"id":"markov-enforcer-trigger","oracleText":"Whenever this creature or another Vampire you control enters, this creature fights up to one target creature an opponent controls.","head":{"kind":"entered","scope":"yours","filter":{"subtypes":["Vampire"]}},"targetRequirement":{"type":"Creature","count":{"min":0,"max":1},"controller":"opponent"},"effects":[{"op":"fight","creature":{"ref":"$source"},"other":{"target":0}}]},{"id":"markov-enforcer-trigger-2","oracleText":"Whenever a creature dealt damage by this creature this turn dies, create a Blood token.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"createToken","token":{"name":"Blood","types":["Artifact"],"subtypes":["Blood"],"imagePrintId":"a6f374bc-cd29-469f-808a-6a6c004ee8aa","activatedAbilities":[{"id":"sacrifice-discard-draw","oracleText":"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.","cost":{"mana":{"generic":1},"tap":true,"discardFilter":{"filter":{},"count":1},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"controller":"controller"}]}]},"botReach":"played"},
 
         {"oracleId":"e264ffe3-0252-49d6-b990-dbb3654325a5","name":"Regal Force","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["4b9ac05ce8ba"]},
 
@@ -91294,7 +91291,7 @@
 
         {"oracleId":"e88f6b45-0cde-4fd4-80f0-f252f6fd59fa","name":"Infernal Spawn of Evil","state":"unparsed","gaps":["80e7ff2c9e4b"]},
 
-        {"oracleId":"e8941499-2b31-417b-b2d2-10a144826703","name":"Vampiric Dragon","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["826899308c17"]},
+        {"oracleId":"e8941499-2b31-417b-b2d2-10a144826703","name":"Vampiric Dragon","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated","keyword-line","triggered"],"opsUsed":["counters","dealDamage"],"definition":{"name":"Vampiric Dragon","types":["Creature"],"subtypes":["Vampire","Dragon"],"manaCost":{"X":6,"B":1,"R":1},"power":5,"toughness":5,"oracleText":"Flying\nWhenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.\n{1}{R}: This creature deals 1 damage to target creature.","staticAbilities":["flying"],"activatedAbilities":[{"id":"vampiric-dragon-ability","oracleText":"{1}{R}: This creature deals 1 damage to target creature.","cost":{"mana":{"X":1,"R":1}},"useStack":true,"effects":[{"op":"dealDamage","amount":1,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}],"triggerDescriptors":[{"id":"vampiric-dragon-trigger","oracleText":"Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.","head":{"kind":"died","scope":"any","damagedBySourceThisTurn":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"e894ccf5-fc71-48bd-bca5-cfeb05315f42","name":"Skywinder Drake","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Skywinder Drake","types":["Creature"],"subtypes":["Drake"],"manaCost":{"X":2,"U":1},"power":3,"toughness":1,"oracleText":"Flying\nThis creature can block only creatures with flying.","staticAbilities":["flying"],"compiledStaticEffects":[{"kind":"block-restriction","id":"skywinder-drake-blocks-only-flying","oracleText":"This creature can block only creatures with flying.","onlyAgainst":{"keyword":"flying"}}]},"botReach":"played"},
 
