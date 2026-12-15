@@ -18,6 +18,7 @@ import {
     NO_TARGETING_SOURCE,
 } from "../../../../gre/rules";
 import { finalizeTargetSelection } from "../../../../game";
+import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
 import { PERMANENT_TYPES } from "../../../types";
 import { projectPublicState } from "../../../../gameProjections";
 import { getDefinition } from "../../../index";
@@ -32,8 +33,9 @@ const onulet = getDefinition("d77fe8e2-8438-473e-ace5-01baddd2c4ed");
 //
 // CR 603.3d (issue #1193): "target permanent that opponent controls" is a REAL
 // target chosen when the trigger is put on the stack (a `targetRequirement`
-// driven by `raiseTriggerTargetSelection` + `finalizeTargetSelection`), not a
-// resolution-time choice.
+// driven by `raiseTriggerTargetSelection` + `finalizeTargetSelection`). The
+// "you may" is the resolution's own choice (CR 603.5): the target is announced
+// either way.
 describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d, issue #1054 / #1193)", () => {
     it("is a {2}{W} Enchantment whose trigger carries the CR 603.3d target requirement", () => {
         expect(karmicJustice.manaCost).toEqual({ X: 2, W: 1 });
@@ -43,11 +45,9 @@ describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d,
             (t) => t.id === "karmic-justice-destroy"
         )!;
         expect(ability).toBeDefined();
-        expect(ability.resolve).toBeTypeOf("function");
-        expect(ability.effects).toBeUndefined();
         expect(ability.targetRequirement).toEqual({
             type: [...PERMANENT_TYPES],
-            count: { min: 0, max: 1 },
+            count: 1,
             controller: "opponent",
         });
     });
@@ -72,10 +72,17 @@ describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d,
             ownerId: "p2",
             types: ["Artifact"],
         });
+        // A second one, so the announcement is a real choice.
+        const p2Other = makeInstance(onulet.id, {
+            id: "p2other",
+            controllerId: "p2",
+            ownerId: "p2",
+            types: ["Artifact"],
+        });
         const state = makeState({
             players: [
                 makePlayer("p1", { battlefield: [kj, victim] }),
-                makePlayer("p2", { battlefield: [p2Permanent] }),
+                makePlayer("p2", { battlefield: [p2Permanent, p2Other] }),
             ],
         });
         return { state };
@@ -83,22 +90,29 @@ describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d,
 
     /** Drives the CR 603.3d target choice through the real machinery:
      *  `raiseTriggerTargetSelection` raises the `kind:"trigger"` PendingTarget
-     *  (count 0..1), then `finalizeTargetSelection` writes the chosen target
-     *  (or the empty "decline" set) onto the on-stack trigger. */
+     *  then `finalizeTargetSelection` writes the chosen target onto the
+     *  on-stack trigger. */
     function chooseTarget(
         state: ReturnType<typeof setup>["state"],
-        targetId: string | null
+        targetId: string
     ) {
         const raised = raiseTriggerTargetSelection(state);
         expect(raised).toBe(true);
-        state.pendingTarget!.selected = targetId
-            ? [{ type: "permanent", id: targetId }]
-            : [];
+        state.pendingTarget!.selected = [{ type: "permanent", id: targetId }];
         finalizeTargetSelection(
             state,
             state.pendingTarget!,
             state.pendingTarget!.playerId
         );
+    }
+
+    /** Resolves the trigger and answers its "you may" (CR 603.5). */
+    function resolveAnswering(
+        state: ReturnType<typeof setup>["state"],
+        accept: boolean
+    ) {
+        resolveTopOfStack(state);
+        applyMayPaySubmit(state, { playerId: "p1", accept });
     }
 
     it("fires when an opponent's spell/ability destroys a noncreature permanent you control, and destroying the chosen target resolves", () => {
@@ -112,7 +126,7 @@ describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d,
         expect(trig).toBeDefined();
         // CR 603.3d — pick the opponent's permanent as the trigger's target.
         chooseTarget(state, "p2perm");
-        expect(resolveTopOfStack(state)).not.toBeNull();
+        resolveAnswering(state, true);
         expect(
             state.players[1].battlefield.some((c) => c.id === "p2perm")
         ).toBe(false);
@@ -121,12 +135,13 @@ describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d,
         );
     });
 
-    it("declining the may (empty target set) leaves the opponent's permanent untouched", () => {
+    it("declining the may at resolution leaves the announced target untouched (CR 603.5)", () => {
         const { state } = setup();
         destroyWithReplacements(state, "victim", { causerControllerId: "p2" });
         processPendingActionTriggers(state);
-        chooseTarget(state, null);
-        expect(resolveTopOfStack(state)).not.toBeNull();
+        chooseTarget(state, "p2perm");
+        resolveAnswering(state, false);
+        expect(state.stack).toEqual([]);
         expect(
             state.players[1].battlefield.some((c) => c.id === "p2perm")
         ).toBe(true);
@@ -204,20 +219,24 @@ describe("Karmic Justice (destroyed-by-opponent LTB trigger, CR 603.10 / 603.3d,
         expect(trig).toBeUndefined();
     });
 
-    it("resolves as a no-op (empty target, no PendingTarget) when the opponent controls no permanents", () => {
+    it("sees its own destruction by an opponent: a noncreature permanent you control (CR 603.10a)", () => {
+        const { state } = setup();
+        destroyWithReplacements(state, "kj", { causerControllerId: "p2" });
+        processPendingActionTriggers(state);
+        expect(
+            state.stack.filter(
+                (s) => s.triggeredAbilityId === "karmic-justice-destroy"
+            )
+        ).toHaveLength(1);
+    });
+
+    it("is removed from the stack when the opponent controls no permanents (CR 603.3d)", () => {
         const { state } = setup();
         state.players[1].battlefield = [];
         destroyWithReplacements(state, "victim", { causerControllerId: "p2" });
         processPendingActionTriggers(state);
-        const trig = state.stack.find(
-            (s) => s.triggeredAbilityId === "karmic-justice-destroy"
-        )!;
-        expect(trig).toBeDefined();
-        // CR 603.3d "up to one" with nothing legal: the engine locks an empty
-        // target set, no PendingTarget is raised, the trigger is a no-op.
         expect(raiseTriggerTargetSelection(state)).toBe(false);
-        expect(trig.targets).toEqual([]);
-        expect(resolveTopOfStack(state)).not.toBeNull();
+        expect(state.stack).toEqual([]);
         expect(state.pendingTarget).toBeUndefined();
     });
 

@@ -192,8 +192,20 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return {
                 kind: "left",
                 scope: head.scope,
-                ...(head.filter !== undefined
-                    ? { filter: subjectFilter(head.filter) }
+                ...(head.filter !== undefined || head.excludeTypes !== undefined
+                    ? {
+                          filter: {
+                              ...subjectFilter(head.filter ?? {}),
+                              ...(head.excludeTypes !== undefined
+                                  ? { excludeTypes: [...head.excludeTypes] }
+                                  : {}),
+                          },
+                      }
+                    : {}),
+                // CR 701.8a — the departure was a destruction, by an
+                // opponent's spell or ability.
+                ...(head.destroyedBy !== undefined
+                    ? { destroyedBy: head.destroyedBy }
                     : {}),
             };
         case "enters-or-leaves":

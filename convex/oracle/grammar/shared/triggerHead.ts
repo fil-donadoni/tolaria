@@ -195,6 +195,12 @@ export type TriggerHeadIR =
           /** CR 603.10a — the shared trigger subject's narrowing, read off
            *  the departing permanent's last-known types. */
           readonly filter?: SubjectFilterIR;
+          /** CR 205.2a — "a noncreature permanent": the card types the
+           *  departing permanent did not have. */
+          readonly excludeTypes?: readonly CardType[];
+          /** CR 701.8a — "a spell or ability an opponent controls destroys":
+           *  the departure was a destruction an opponent caused. */
+          readonly destroyedBy?: "opponent";
       }
     /**
      * CR 603.2 + CR 603.6a + CR 603.6c — "when this <permanent> enters or
@@ -870,6 +876,20 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a creature you control leaves the battlefield",
         { kind: "leaves", scope: "yours", filter: { types: ["Creature"] } },
+    ],
+    // CR 701.8a + CR 603.2 — Karmic Justice's one printed phrase: a
+    // noncreature permanent of yours destroyed by an opponent's spell or
+    // ability (a state-based action is no such cause, CR 704.5g). "a creature
+    // you control", "another noncreature permanent" and a spell or ability of
+    // any other controller are neighbours that earn their own row and fixture.
+    [
+        "whenever a spell or ability an opponent controls destroys a noncreature permanent you control",
+        {
+            kind: "leaves",
+            scope: "yours",
+            excludeTypes: ["Creature"],
+            destroyedBy: "opponent",
+        },
     ],
     ["whenever a creature dies", { kind: "dies", scope: "any" }],
     ["whenever another creature dies", { kind: "dies", scope: "any-other" }],
@@ -1746,11 +1766,16 @@ export function headPronounReferent(
 
 /**
  * CR 102.2 — true when the head's own words name ONE player who is an opponent
- * of the ability's controller, so "that player controls" in the body is that
- * opponent's side of the battlefield.
+ * of the ability's controller, so "that player controls" / "that opponent
+ * controls" in the body is that opponent's side of the battlefield: the
+ * opponent whose step it is, or the one whose spell or ability destroyed the
+ * permanent.
  */
 export function headNamesOpponent(head: TriggerHeadIR): boolean {
-    return head.kind === "phase" && head.scope === "opponents";
+    return (
+        (head.kind === "phase" && head.scope === "opponents") ||
+        (head.kind === "leaves" && head.destroyedBy === "opponent")
+    );
 }
 
 /** CR 700.14 — "whenever you expend N": the numeral is the threshold. Only

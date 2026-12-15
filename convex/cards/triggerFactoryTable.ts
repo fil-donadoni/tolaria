@@ -559,6 +559,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             toZone: { head: "toZone" },
             filter: { head: "filter" },
+            destroyedBy: { head: "destroyedBy" },
             targetRequirement: TARGET,
             condition: {
                 head: "sacrificed's sacrifice gate, left-to-graveyard's ownedBy / causedBy, ANDed with the descriptor's condition",

@@ -793,6 +793,11 @@ export type TriggerHead =
           readonly scope: LeftScope;
           readonly filter?: PermanentFilter;
           readonly toZone?: readonly LeftZone[];
+          /** CR 701.8a — "whenever a spell or ability an opponent controls
+           *  destroys …": the departure was a destruction, and an opponent of
+           *  the ability's controller controls the spell or ability that
+           *  caused it. */
+          readonly destroyedBy?: "opponent";
       }
     /**
      * CR 603.2 / 603.6a / 603.6c — "when this permanent enters or leaves the
@@ -2414,6 +2419,9 @@ function resolveTriggerHead(
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
                 ...(head.toZone !== undefined ? { toZone: head.toZone } : {}),
+                ...(head.destroyedBy !== undefined
+                    ? { destroyedBy: head.destroyedBy }
+                    : {}),
             });
         case "enters-or-leaves":
             return entersOrLeavesTrigger(common);
