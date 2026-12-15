@@ -84,7 +84,14 @@ describe("blinkReturnedBindings — the blink shape in a script (CR 603.7a)", ()
     });
 
     it("names the exile Flickerwisp's delayed trigger returns", () => {
-        expect([...blinkReturnedBindings(etb)]).toEqual(["$c"]);
+        // The binding the script's `exile` declares, read off the script: the
+        // name is the card author's (issue #12882 — `$c` became `$exiled`
+        // when the delayed trigger started capturing under its own name).
+        const exileBinds = etb.flatMap((op) =>
+            op.op === "exile" && op.bind ? [op.bind] : []
+        );
+        expect(exileBinds).toHaveLength(1);
+        expect([...blinkReturnedBindings(etb)]).toEqual(exileBinds);
     });
 
     it("reads nothing in an exile no delayed trigger returns", () => {
