@@ -146,6 +146,15 @@ export const GUARD_TABLE: readonly GuardRow[] = [
         command: () => "bun run check:convex-bundle",
         why: "a Convex bundle past the enforced ceiling does not deploy — a Blocking Break (ADR 0191 §1)",
     },
+    {
+        id: "check:lowering-ratchet",
+        costS: 0.1,
+        measured: "2026-12-15, MacBook (issue #12485)",
+        protects: "product",
+        reads: /^convex\/gre\/loweringDispositions\.ts$/,
+        command: () => "bun run check:lowering-ratchet",
+        why: "only the diff can see a state field parked as pending, and a health run has no diff: past the merge nobody owes its lowering (ADR 0189)",
+    },
 ];
 
 /** A guard admitted for this diff, with its command. */
