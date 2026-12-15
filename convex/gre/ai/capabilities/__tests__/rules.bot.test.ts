@@ -473,7 +473,7 @@ describe("what a rule cannot read is named, never guessed", () => {
                         },
                     },
                 ],
-            });
+            }) as ExpandedCardDefinition;
         const requires = (types?: readonly ("Land" | "Creature")[]) =>
             capabilitiesOf(gated(types)).requires.includes(
                 "lands-in-graveyard"
