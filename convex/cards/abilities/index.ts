@@ -284,16 +284,12 @@ export function makeDualLand(args: {
             : [COLOR_TO_LAND_SUBTYPE[c1], COLOR_TO_LAND_SUBTYPE[c2]],
         entersTapped: args.surveilLand ? true : undefined,
         // CR 701.25 — the ETB surveil 1 trigger, shared shape across the cycle.
-        triggeredAbilities: args.surveilLand
+        triggerDescriptors: args.surveilLand
             ? [
                   {
                       id: `${slug}-surveil`,
                       oracleText: "When this land enters, surveil 1.",
-                      event: "PERMANENT_ENTERED",
-                      etbAbility: true, // issue #4758
-                      matches: (event, self) =>
-                          event.type === "PERMANENT_ENTERED" &&
-                          event.instanceId === self.id,
+                      head: { kind: "entered", scope: "self" },
                       effects: [
                           {
                               op: "scryReorder",

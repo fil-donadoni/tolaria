@@ -7,7 +7,8 @@
 // 2011-07-15, scryfallId 98e7bf8f-dba7-4005-8cee-634c9153931d; its most
 // recent printing is Arena Cube "afc", which is where a bare Scryfall lookup
 // with no set filter lands).
-import { defineCard, type TriggeredAbility } from "../../types";
+import { defineCard } from "../../types";
+import type { TriggerDescriptor } from "../../compiledTriggers";
 
 // Phantasmal Image — {1}{U} 0/0 Creature — Illusion (M12). "You may have
 // this creature enter as a copy of any creature on the battlefield, except
@@ -37,7 +38,7 @@ import { defineCard, type TriggeredAbility } from "../../types";
 // Clone's 0/0 fallback. The self-sac trigger is NOT present in that case: it
 // is part of the copy effect's "except" clause, not printed on the base
 // card outside the copy choice.
-const phantasmalImageSacrifice: TriggeredAbility = {
+const phantasmalImageSacrifice: TriggerDescriptor = {
     id: "phantasmal-image-sacrifice",
     oracleText:
         "When this creature becomes the target of a spell or ability, sacrifice it.",
@@ -47,11 +48,7 @@ const phantasmalImageSacrifice: TriggeredAbility = {
     // AND a targeted triggered ability alike). Unlike Ward there is no "an
     // opponent controls" restriction — the Oracle text says "a spell or
     // ability", full stop.
-    event: "BECAME_TARGET",
-    matches: (event, self) =>
-        event.type === "BECAME_TARGET" &&
-        event.target.type === "permanent" &&
-        event.target.id === self.id,
+    head: { kind: "became-target" },
     // No targetRequirement: unlike Ward, this trigger's own effect doesn't
     // target the causing spell/ability — it just sacrifices its own source.
     effects: [{ op: "sacrifice", target: { ref: "$source" } }],
@@ -103,7 +100,7 @@ export const phantasmalImage = defineCard(() => ({
     // — the `StaticTriggeredGrant`/`grantedTriggeredAbilities` convention —
     // so the un-copied base card doesn't fire it), referenced by
     // `additionalTriggeredAbilityIds: [phantasmalImageSacrifice.id]` below.
-    triggeredGrantTemplates: [phantasmalImageSacrifice],
+    triggerGrantDescriptors: [phantasmalImageSacrifice],
     // CR 614.1c / 614.12a / 707.5 (ADR 0100 D3, issue #2451) — the copy choice
     // is a REPLACEMENT effect declared as data, so it is raised on every entry
     // path rather than only while a permanent spell resolves. This card is the

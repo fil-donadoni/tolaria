@@ -6,7 +6,6 @@ import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import type { SpellContext } from "../../types";
 import { constructArtifactsYouControlToken } from "../../sharedTokens";
 import { equipAbility } from "../../abilities/equipment";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 import { MODULAR_TRIGGER_ID } from "../../abilities/modular";
 
 // Yavimaya, Cradle of Growth — "Each land is a Forest in addition to its
@@ -292,22 +291,25 @@ export const kaldraCompleat = defineCard(() => ({
             abilityId: "kaldra-compleat-granted-exile",
         },
     ],
-    triggeredGrantTemplates: [
-        damageDealtTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "kaldra-compleat-granted-exile",
             oracleText:
                 "Whenever this creature deals combat damage to a creature, exile that creature.",
             // `self` here is the permanent CARRYING the granted ability (the
             // equipped creature) — the damage source the Oracle text means.
-            source: "self",
             // CR 510 — combat damage only, and only damage dealt to a
             // creature (a planeswalker/battle/player hit does not qualify).
-            isCombat: true,
-            target: { kind: "permanent", filter: { types: "Creature" } },
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "creature",
+                combat: true,
+            },
             effects: [
                 { op: "exile", target: { ref: "$event.damagedPermanent" } },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         equipAbility({

@@ -47,6 +47,7 @@ import type {
     EffectOp,
     GameEvent,
     GameEventType,
+    ModeSelection,
     PermanentLeftEvent,
     PermanentView,
     SourceTapCondition,
@@ -1232,10 +1233,16 @@ export interface TriggerDescriptor {
     /**
      * CR 700.2b / 603.3c — a MODAL trigger: the controller announces the mode
      * as the ability goes on the stack, and the mode supplies the target and
-     * the body. Entered, attacks, tapped and damage-dealt heads — the
-     * factories that take modes (`resolveCompiledTrigger` refuses the rest).
+     * the body. Entered, attacks, enters-or-attacks, tapped and damage-dealt
+     * heads — the factories that take modes (`resolveCompiledTrigger` refuses
+     * the rest).
      */
     readonly modes?: readonly AbilityMode[];
+    /**
+     * CR 700.2 — how many of `modes` are announced: "choose three" is
+     * `{ min: 3, max: 3 }`. Absent is exactly one. Beside `modes` only.
+     */
+    readonly modeSelection?: ModeSelection;
     /**
      * CR 702.175a — this trigger is the TRIGGER half of an additional-cost
      * keyword (Offspring), linked to the `kickers[]` entry it names. Stamped
@@ -2013,6 +2020,10 @@ function expandDescriptor(
         ...(descriptor.retainedThroughCopy === true
             ? { retainedThroughCopy: true }
             : {}),
+        // CR 700.2 — how many of the factory's modes are announced.
+        ...(descriptor.modeSelection !== undefined
+            ? { modeSelection: descriptor.modeSelection }
+            : {}),
     };
     const twin = descriptor.additionalCostTwin;
     if (twin === undefined) return ability;
@@ -2097,17 +2108,26 @@ function resolveTriggerHead(
         throw new Error(
             `compiled trigger ${descriptor.id}: resolvesIfTargetsIllegal needs an entered head`
         );
-    // CR 700.2b — the factories that take modes: entered, attacks, tapped,
-    // damage-dealt.
+    // CR 700.2b — the factories that take modes: entered, attacks,
+    // enters-or-attacks, tapped, damage-dealt.
     if (
         descriptor.modes !== undefined &&
         head.kind !== "entered" &&
         head.kind !== "attacks" &&
+        head.kind !== "enters-or-attacks" &&
         head.kind !== "tapped" &&
         head.kind !== "damage-dealt"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: modes need an entered, attacks, tapped or damage-dealt head`
+            `compiled trigger ${descriptor.id}: modes need an entered, attacks, enters-or-attacks, tapped or damage-dealt head`
+        );
+    // CR 700.2 — a mode count counts the modes beside it.
+    if (
+        descriptor.modeSelection !== undefined &&
+        descriptor.modes === undefined
+    )
+        throw new Error(
+            `compiled trigger ${descriptor.id}: modeSelection needs modes to count`
         );
     if (
         descriptor.additionalTargetRequirements !== undefined &&
@@ -2434,7 +2454,7 @@ function resolveTriggerHead(
         case "union":
             return expandUnionHead(descriptor, head, body);
         case "enters-or-attacks":
-            return entersOrAttacksTrigger(common);
+            return entersOrAttacksTrigger({ ...common, ...modal });
         case "enters-or-upkeep":
             return entersOrUpkeepTrigger(common);
         case "combat-damage-to-player":

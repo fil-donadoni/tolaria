@@ -241,6 +241,12 @@ export function backFaceTwinDefinition(
         ...(back.triggeredAbilities
             ? { triggeredAbilities: back.triggeredAbilities }
             : {}),
+        // ADR 0182 §2 — the face's Trigger Descriptors ride the twin as data;
+        // `expandDefinition` rebuilds them like any card's, so a face authored
+        // as descriptors is not a twin with no triggers.
+        ...(back.triggerDescriptors
+            ? { triggerDescriptors: back.triggerDescriptors.slice() }
+            : {}),
         ...(back.entersTappedUnlessPay
             ? { entersTappedUnlessPay: back.entersTappedUnlessPay }
             : {}),
