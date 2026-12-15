@@ -3,7 +3,7 @@
 // factory. This guard reds a card file that imports one.
 //
 // The factories are derived, not listed: every exported function under
-// `convex/cards/` (card files and tests aside) whose declared return type names
+// `convex/cards/` (tests aside) whose declared return type names
 // `TriggeredAbility`. `TRIGGER_FACTORY_TABLE` is the control — a factory it
 // names that the derivation misses reds here, so a blind derivation cannot
 // pass by finding nothing.
@@ -105,10 +105,11 @@ function factoryImportViolations(
     });
 }
 
-/** Every trigger factory under `convex/cards/`. */
+/** Every trigger factory under `convex/cards/`, a helper a card file exports
+ *  included. */
 function triggerFactories(): Set<string> {
     return new Set(
-        sourceFiles(CARDS_DIR, (path) => path === SETS_DIR).flatMap((path) =>
+        sourceFiles(CARDS_DIR, () => false).flatMap((path) =>
             triggerFactoriesIn(readFileSync(path, "utf8"))
         )
     );

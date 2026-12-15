@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { getAllCatalogueCards, getAllRawCards } from "../catalogue";
 import { expandCompiledTriggers } from "../compiledTriggers";
+import type { CardDefinition } from "../types";
 import { collectSetFiles } from "../../../scripts/lib/divergence-markers";
 import {
     auditKeywordEscapes,
@@ -213,6 +214,37 @@ describe("the trigger perimeter (ADR 0182 §7)", () => {
             ),
             "A card authors `triggerDescriptors` / `triggerGrantDescriptors` (ADR 0182 §8)."
         ).toEqual([]);
+    });
+
+    it("refuses to expand a definition holding both a trigger list and descriptors", () => {
+        const descriptor = {
+            id: "compiled",
+            oracleText: "When this enters, draw a card.",
+            head: { kind: "entered", scope: "self" },
+            effects: [{ op: "draw", player: "controller", count: 1 }],
+        };
+        const built = { id: "built", matches: () => true };
+        const both = {
+            triggerDescriptors: [descriptor],
+            triggeredAbilities: [built],
+        };
+        for (const slot of [
+            both,
+            {
+                triggerGrantDescriptors: [descriptor],
+                triggeredGrantTemplates: [built],
+            },
+            { backFace: { name: "Back", types: ["Creature"], ...both } },
+            { classLevelBars: [{ level: 2, cost: {}, ...both }] },
+            { stationThresholds: [{ atLeast: 3, ...both }] },
+        ])
+            expect(() =>
+                expandCompiledTriggers({
+                    id: "x",
+                    name: "Both",
+                    ...slot,
+                } as unknown as CardDefinition)
+            ).toThrow(/Both.*both/);
     });
 
     it("reds a trigger with no head and no declared escape", () => {

@@ -61,6 +61,8 @@ import type {
     CardDefinition,
     ExpandedCardBackFace,
     ExpandedCardDefinition,
+    ExpandedClassLevelBar,
+    ExpandedStationThreshold,
 } from "./types";
 import {
     countDomain,
@@ -2014,7 +2016,7 @@ function unblockedZone(descriptor: TriggerDescriptor): "graveyard" {
 
 /**
  * ADR 0182 §7 — the trigger a keyword builds (an expander under
- * `cards/abilities/`, or a keyword factory a card file calls) goes through
+ * `cards/abilities/`) goes through
  * the SAME head dispatch a card's own descriptor does, so the expanded
  * ability keeps its head like every other.
  */
@@ -3416,6 +3418,22 @@ function readEffectivePower(
     return readEffectivePT(self, state).power;
 }
 
+/** ADR 0182 §8 — one slot's descriptors, rebuilt. The slot holds descriptors or
+ *  the abilities they expand to, never both: `built` is what it already carries,
+ *  and a definition that carries some (an expanded one spread under new
+ *  descriptors) is refused rather than losing them. */
+function rebuildTriggers(
+    card: string,
+    descriptors: readonly AuthoredTriggerDescriptor[],
+    built: readonly TriggeredAbility[] | undefined
+): TriggeredAbility[] {
+    if (descriptors.length > 0 && built !== undefined && built.length > 0)
+        throw new Error(
+            `${card}: a slot holds both Trigger Descriptors and the triggered abilities they expand to`
+        );
+    return descriptors.map(resolveCompiledTrigger);
+}
+
 /** CR 716.2a — a Class section's descriptors, rebuilt in place on their bar so
  *  `expandClassLevelBars`, which runs after this seam, gates them exactly as it
  *  gates a hand-written section. */
@@ -3429,7 +3447,11 @@ function expandBarTriggers(base: CardDefinition): CardDefinition {
             if (descriptors === undefined) return bar;
             return {
                 ...rest,
-                triggeredAbilities: descriptors.map(resolveCompiledTrigger),
+                triggeredAbilities: rebuildTriggers(
+                    base.name,
+                    descriptors,
+                    (bar as ExpandedClassLevelBar).triggeredAbilities
+                ),
             };
         }),
     };
@@ -3448,7 +3470,11 @@ function expandStationTriggers(base: CardDefinition): CardDefinition {
             if (descriptors === undefined) return threshold;
             return {
                 ...rest,
-                triggeredAbilities: descriptors.map(resolveCompiledTrigger),
+                triggeredAbilities: rebuildTriggers(
+                    base.name,
+                    descriptors,
+                    (threshold as ExpandedStationThreshold).triggeredAbilities
+                ),
             };
         }),
     };
@@ -3470,7 +3496,11 @@ export function expandBackFaceTriggers(
         ...base,
         backFace: {
             ...face,
-            triggeredAbilities: descriptors.map(resolveCompiledTrigger),
+            triggeredAbilities: rebuildTriggers(
+                base.name,
+                descriptors,
+                (backFace as ExpandedCardBackFace).triggeredAbilities
+            ),
         },
     };
 }
@@ -3500,18 +3530,27 @@ export function expandCompiledTriggers(
     // registered already expanded (a token, a token copy), returned as is.
     if (descriptors.length === 0 && grantDescriptors.length === 0)
         return base as ExpandedCardDefinition;
+    const expanded = rest as ExpandedCardDefinition;
     return {
-        ...(rest as ExpandedCardDefinition),
+        ...expanded,
         ...(descriptors.length > 0
-            ? { triggeredAbilities: descriptors.map(resolveCompiledTrigger) }
+            ? {
+                  triggeredAbilities: rebuildTriggers(
+                      base.name,
+                      descriptors,
+                      expanded.triggeredAbilities
+                  ),
+              }
             : {}),
         // CR 614.1c — a kicked entry rider's granted trigger (Necravolver): the
         // SAME factory dispatch a printed trigger uses, kept off the source's
         // own `triggeredAbilities[]`.
         ...(grantDescriptors.length > 0
             ? {
-                  triggeredGrantTemplates: grantDescriptors.map(
-                      resolveCompiledTrigger
+                  triggeredGrantTemplates: rebuildTriggers(
+                      base.name,
+                      grantDescriptors,
+                      expanded.triggeredGrantTemplates
                   ),
               }
             : {}),
