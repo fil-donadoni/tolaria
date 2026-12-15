@@ -28,8 +28,9 @@
 //      All Hallow's Eve path of `collectTriggers`' zone scan.
 //
 // The third ability is Vanishing's "when the last time counter is removed"
-// shape (CR 702.63a) keyed off `COUNTER_REMOVED` reaching zero, so it fires
-// however the last counter leaves — the upkeep removal or any other effect.
+// shape (CR 702.63a): the `counter-removed` head, keyed off `COUNTER_REMOVED`
+// reaching zero, so it fires however the last counter leaves — the upkeep
+// removal or any other effect.
 // Its body is the shipped `castDuringResolution` Op naming the card itself
 // (`{ thisCard: true }`), free, land-inclusive ("play it"), with the haste
 // rider; a decline or an impossible cast leaves the card where it is, which is
@@ -42,15 +43,11 @@
 
 import type {
     ExpandedCardDefinition,
-    GameEvent,
     PermanentView,
     TriggerStateView,
     TriggeredAbility,
 } from "../types";
-import {
-    expandKeywordTrigger,
-    keywordHeadlessTrigger,
-} from "../compiledTriggers";
+import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** CR 702.62a — the counter suspend counts down. */
 export const SUSPEND_TIME_COUNTER = "time";
@@ -128,19 +125,18 @@ function suspendUpkeepTrigger(): TriggeredAbility {
  *  this way, it gains haste until you lose control of the spell or the
  *  permanent it becomes." */
 function suspendCastTrigger(): TriggeredAbility {
-    // compiler-gap: when the last time counter is removed from this card (#12291)
-    return keywordHeadlessTrigger({
+    return expandKeywordTrigger({
         id: SUSPEND_CAST_TRIGGER_ID,
         oracleText:
             "When the last time counter is removed from this card, if it's exiled, you may play it without paying its mana cost if able. If you don't, it remains exiled. If you cast a creature spell this way, it gains haste until you lose control of the spell or the permanent it becomes.",
-        event: "COUNTER_REMOVED",
+        // "the LAST time counter" — only the removal that empties it.
+        head: {
+            kind: "counter-removed",
+            scope: "self",
+            counterType: SUSPEND_TIME_COUNTER,
+            last: true,
+        },
         zone: "exile",
-        matches: (event: GameEvent, self: PermanentView) =>
-            event.type === "COUNTER_REMOVED" &&
-            event.instanceId === self.id &&
-            event.counterType === SUSPEND_TIME_COUNTER &&
-            // "the LAST time counter" — only the removal that empties it.
-            event.remaining === 0,
         // CR 603.4 — "if it's exiled", re-checked on resolution.
         interveningIf: (_event, self, state) =>
             exiledCard(state, self.id) !== undefined,

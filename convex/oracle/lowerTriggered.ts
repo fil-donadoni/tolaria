@@ -324,6 +324,13 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "power-reached", atLeast: head.atLeast };
         case "class-level-gained":
             return { kind: "class-level-gained", level: head.level };
+        case "counter-removed":
+            return {
+                kind: "counter-removed",
+                scope: "self",
+                counterType: head.counterType,
+                last: true,
+            };
         case "graveyard-entry":
             return {
                 kind: "graveyard-entry",
@@ -1337,6 +1344,11 @@ export function lowerTriggeredAbility(input: {
                 : {}),
             ...(oncePerTurnAction !== undefined ? { oncePerTurnAction } : {}),
             ...(fromGraveyard ? { zone: "graveyard" as const } : {}),
+            // CR 113.6b — "while it's exiled" is the zone it functions from.
+            ...(input.head.kind === "counter-removed" &&
+            input.head.fromExile === true
+                ? { zone: "exile" as const }
+                : {}),
             ...(resolvesIfTargetsIllegal
                 ? { resolvesIfTargetsIllegal: true as const }
                 : {}),

@@ -432,6 +432,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     // CR 122.6 — a counter is put on a permanent that stays on the
     // battlefield.
     "counter-added": () => true,
+    // CR 122.1 — the last counter leaves the source where it stands; nothing
+    // in the removal moves it.
+    "counter-removed": () => true,
     // CR 603.8 — the source is on the battlefield in the state that triggers.
     state: () => true,
 };
