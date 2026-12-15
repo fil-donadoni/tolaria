@@ -47,7 +47,7 @@ function submitDiscard(
     cardInstanceId: string
 ): void {
     const pending = state.pendingChoices![0];
-    expect(pending.kind).toBe("discard-hand");
+    expect(pending.kind).toBe("choose-hand-card");
     applyPendingChoiceSubmit(state, {
         playerId: pending.playerId,
         stackItemId: pending.stackItemId,

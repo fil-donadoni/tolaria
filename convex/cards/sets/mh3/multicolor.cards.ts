@@ -9,8 +9,6 @@ import {
     type PermanentView,
     type StaticEffectContext,
 } from "../../types";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Psychic Frog — {U}{B} Creature — Frog 1/2.
 // "Whenever this creature deals combat damage to a player or planeswalker,
@@ -42,23 +40,25 @@ export const psychicFrog = defineCard(() => ({
     subtypes: ["Frog"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        // Migrated resolve()→effects[] (ADR 0045, closes #1280): the
-        // combat-damage draw rides `damageDealtTrigger`'s `effects` site.
-        // The recipient class is the whole printed clause (issue #1855): a
+    triggerDescriptors: [
+        // The combat-damage draw is a `damage-dealt` head over an Effect
+        // Script. The recipient class is the whole printed clause: a
         // planeswalker is a permanent (CR 110.1) and combat damage to one
-        // removes loyalty (CR 120.3c), so it reaches the trigger as a
-        // `permanent` target and needs the disjunctive discriminator — a
-        // plain `kind: "player"` silently dropped "or planeswalker".
-        damageDealtTrigger({
+        // removes loyalty (CR 120.3c), so the head names
+        // `player-or-planeswalker` — a plain `player` recipient would drop
+        // "or planeswalker".
+        {
             id: "psychic-frog-combat-draw",
             oracleText:
                 "Whenever this creature deals combat damage to a player or planeswalker, draw a card.",
-            source: "self",
-            isCombat: true,
-            target: { kind: "player-or-planeswalker" },
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "player-or-planeswalker",
+                combat: true,
+            },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -151,36 +151,33 @@ export const phlageTitanOfFiresFury = defineCard(() => ({
     supertypes: ["Legendary"],
     power: 6,
     toughness: 6,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "phlage-sacrifice-unless-escaped",
             oracleText: "When Phlage enters, sacrifice it unless it escaped.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: phlageSacrificeUnlessEscaped,
-        }),
-        enteredTrigger({
+        },
+        {
             id: "phlage-enters-value",
             oracleText:
                 "Whenever Phlage enters, it deals 3 damage to any target and you gain 3 life.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
             // the stack (subject to hexproof/protection/ward), not at
             // resolution. count 1 = a single required target.
             targetRequirement: { type: "any", count: 1 },
             effects: phlageValueEffects,
-        }),
+        },
         {
             id: "phlage-attacks-value",
             oracleText:
                 "Whenever Phlage attacks, it deals 3 damage to any target and you gain 3 life.",
-            event: "ATTACKERS_DECLARED",
+            head: { kind: "attacks" },
             // CR 603.3d / 115.4 — "any target" chosen when the trigger goes on
             // the stack (subject to hexproof/protection/ward), not at
             // resolution. count 1 = a single required target.
             targetRequirement: { type: "any", count: 1 },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             effects: phlageValueEffects,
         },
     ],

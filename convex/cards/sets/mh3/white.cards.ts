@@ -5,9 +5,6 @@
 
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import type { EffectPredicate, SpellContext } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
 import { WHITE_CAT_WARRIOR_TOKEN } from "../../sharedTokens";
 
 // Guide of Souls — {W} Creature — Human Cleric, 1/2 (MH3, issue #1194).
@@ -38,13 +35,16 @@ export const guideOfSouls = defineCard(() => ({
     subtypes: ["Human", "Cleric"],
     power: 1,
     toughness: 2,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "guide-of-souls-etb",
             oracleText:
                 "Whenever another creature you control enters, you gain 1 life and get {E} (an energy counter).",
-            scope: "another-yours",
-            filter: { types: "Creature" },
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: "Creature" },
+            },
             effects: [
                 { op: "gainLife", player: "controller", amount: 1 },
                 {
@@ -54,12 +54,15 @@ export const guideOfSouls = defineCard(() => ({
                     amount: 1,
                 },
             ],
-        }),
+        },
         {
             id: "guide-of-souls-attack",
             oracleText:
                 "Whenever you attack, you may pay {E}{E}{E}. When you do, put two +1/+1 counters and a flying counter on target attacking creature. It becomes an Angel in addition to its other types.",
-            event: "ATTACKERS_DECLARED",
+            // CR 508.3d + CR 603.2c — "whenever you attack": ONE firing for
+            // the declaration of the controller's attackers, never one per
+            // attacking creature.
+            head: { kind: "attacks", scope: "yours", oncePerEventBatch: true },
             // CR 603.3d (issue #1193) — the target is chosen when this
             // triggered ability is put on the stack, regardless of the later
             // may-pay decision (CR 601.2c / 118.4).
@@ -68,9 +71,6 @@ export const guideOfSouls = defineCard(() => ({
                 count: 1,
                 combatRoleFilter: "attacking",
             },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackingPlayerId === self.controllerId,
             effects: [
                 {
                     op: "mayPay",
@@ -166,12 +166,12 @@ export const phelia = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flash"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phelia-attack",
             oracleText:
                 "Whenever Phelia attacks, exile up to one other target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If it entered under your control, put a +1/+1 counter on Phelia.",
-            event: "ATTACKERS_DECLARED",
+            head: { kind: "attacks" },
             // CR 603.3d — "up to one OTHER target nonland permanent": a real
             // target chosen when the trigger is put on the stack (not a
             // resolution-time choice), so it is subject to hexproof /
@@ -186,9 +186,6 @@ export const phelia = defineCard(() => ({
                 excludeTypes: "Land",
                 excludeSource: true,
             },
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (!target) return; // "up to one": none chosen / CR 608.2b none legal
@@ -314,18 +311,21 @@ export const ocelotPride = defineCard(() => ({
     // Mechanics Registry rows. Ascend's permanent form is a continuous check
     // in the SBA sweep (`gre/cityBlessing.ts`).
     staticAbilities: ["first strike", "lifelink", "ascend"],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "ocelot-pride-end-step",
             oracleText:
                 "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it.",
-            phase: "END_STEP",
-            scope: "your",
-            // CR 603.4 intervening-if — mirrored into `matches` by
-            // the factory (trigger time) and re-evaluated by the engine right
-            // before resolution. A zero/absent tally is false.
-            interveningIf: (_event, self, state) =>
-                (state?.lifeGainedThisTurn?.[self.controllerId] ?? 0) > 0,
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
+            // CR 603.4 intervening-if — "if you gained life this turn", checked
+            // as the end step begins and again before resolution. A zero or
+            // absent tally is false.
+            condition: {
+                kind: "life-changed-this-turn",
+                player: "you",
+                directions: ["gained"],
+                combine: "any",
+            },
             effects: [
                 // CR 111 / 707.1 — the unconditional half; the intervening-if
                 // above is the only gate.
@@ -370,7 +370,7 @@ export const ocelotPride = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -438,12 +438,12 @@ export const ajaniNacatlPariah = defineCard(() => ({
     toughness: 2,
     oracleText:
         "When Ajani enters, create a 2/1 white Cat Warrior creature token.\nWhenever one or more other Cats you control die, you may exile Ajani, then return him to the battlefield transformed under his owner's control.",
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "ajani-nacatl-pariah-etb-token",
             oracleText:
                 "When Ajani enters, create a 2/1 white Cat Warrior creature token.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "createToken",
@@ -452,14 +452,17 @@ export const ajaniNacatlPariah = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
-        diedTrigger({
+        },
+        {
             id: "ajani-nacatl-pariah-cats-die-transform",
             oracleText:
                 "Whenever one or more other Cats you control die, you may exile Ajani, then return him to the battlefield transformed under his owner's control.",
-            scope: "another-yours",
-            filter: { subtypes: "Cat" },
-            oncePerEventBatch: true,
+            head: {
+                kind: "died",
+                scope: "another-yours",
+                filter: { subtypes: "Cat" },
+                oncePerEventBatch: true,
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -478,7 +481,7 @@ export const ajaniNacatlPariah = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     backFace: {
         name: "Ajani, Nacatl Avenger",

@@ -57,7 +57,11 @@ import type {
     TriggerStateView,
 } from "./types";
 import type { CardDefinition } from "./types";
-import { countDomain, UNDECIDABLE_TRIGGER_GATE } from "./types";
+import {
+    countDomain,
+    countGraveyardCardTypes,
+    UNDECIDABLE_TRIGGER_GATE,
+} from "./types";
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
 import { hasMaxSpeed } from "../gre/speed";
@@ -141,6 +145,8 @@ import { tappedTrigger } from "./abilities/triggers/tappedTrigger";
 import { abilityActivatedTrigger } from "./abilities/triggers/abilityActivatedTrigger";
 import {
     drawTrigger,
+    nthDrawThisTurn,
+    type DrawTriggerArgs,
     type DrawTriggerScope,
 } from "./abilities/triggers/drawTrigger";
 import {
@@ -475,6 +481,23 @@ export type TriggerCondition =
      * and again as it resolves. An absent view fails closed.
      */
     | { readonly kind: "graveyard-count"; readonly atLeast: number }
+    /**
+     * CR 603.4 + CR 207.2c — "if there are four or more card types among
+     * cards in your graveyard" (Delirium): at least `atLeast` distinct card
+     * types among the cards in the ability controller's graveyard, counted
+     * by `countGraveyardCardTypes`, the count every Delirium reader shares.
+     * Checked as the trigger would trigger and again as it resolves. A view
+     * with no graveyard for the controller fails closed.
+     */
+    | { readonly kind: "graveyard-card-types"; readonly atLeast: number }
+    /**
+     * CR 603.4 + CR 603.10a — "if it was a creature": the departed object
+     * had this card type as it left, read off the last-known type line the
+     * firing `CREATURE_DIED` / `PERMANENT_LEFT` snapshotted. The same event
+     * is read both times, so the answer cannot change. Any other event fails
+     * closed.
+     */
+    | { readonly kind: "departed-had-type"; readonly type: CardType }
     /**
      * CR 404.2 + CR 603.4 — "if this card is in your graveyard with a
      * creature card directly above it": the card on top of the source in its
@@ -1011,6 +1034,11 @@ export type TriggerHead =
           /** CR 707.10 — "whenever you cast or copy": a copy of a spell
            *  fires it too (`spellCastTrigger`'s `alsoOnCopy`). */
           readonly alsoOnCopy?: true;
+          /** CR 603.2 — "whenever you cast … during your turn": only a spell
+           *  cast while the ability's controller is the active player fires
+           *  it. Part of the trigger event, tested once as the spell is cast,
+           *  never re-checked; an absent view fails closed. */
+          readonly duringYourTurn?: true;
       }
     /** CR 121.1 / 120.3 — "whenever [you / a player / an opponent] draws a
      *  card": one firing per card drawn (`drawTrigger`). */
@@ -1021,6 +1049,10 @@ export type TriggerHead =
            *  draw steps": the draw step's turn-based draw does not fire it
            *  (`drawTrigger`'s `exceptTurnBasedDraw`). */
           readonly exceptTurnBasedDraw?: true;
+          /** CR 121.2 — "when you draw your THIRD card in a turn": only the
+           *  drawing player's Nth draw this turn fires it (`nthDrawThisTurn`,
+           *  read off `CardDrawnEvent.drawIndexThisTurn`). */
+          readonly nthDrawThisTurn?: number;
       }
     /** CR 701.9 — "whenever [you / a player / an opponent] discards a card"
      *  (`discardTrigger`); `oncePerEventBatch` is CR 603.2c's "one or more
@@ -1394,7 +1426,25 @@ function conditionHolds(
         );
     if (condition.kind === "was-cast")
         return event?.type === "PERMANENT_ENTERED" && event.wasCast === true;
+    if (condition.kind === "departed-had-type") {
+        const types =
+            event?.type === "CREATURE_DIED"
+                ? event.creatureTypes
+                : event?.type === "PERMANENT_LEFT"
+                  ? event.types
+                  : undefined;
+        return types?.includes(condition.type) === true;
+    }
     if (state === undefined) return false;
+    if (condition.kind === "graveyard-card-types") {
+        const graveyard = state.players.find(
+            (p) => p.id === self.controllerId
+        )?.graveyard;
+        return (
+            graveyard !== undefined &&
+            countGraveyardCardTypes(graveyard) >= condition.atLeast
+        );
+    }
     if (condition.kind === "self-in-graveyard")
         return cardIsInOwnerGraveyard(state, self);
     if (condition.kind === "self-on-battlefield")
@@ -2559,7 +2609,10 @@ function resolveTriggerHead(
                 ...spellOrdinalGate(
                     head.nthSpellThisTurn,
                     head.filter,
-                    (gating as { condition?: SpellCastCondition }).condition
+                    duringYourTurnGate(
+                        head.duringYourTurn,
+                        (gating as { condition?: SpellCastCondition }).condition
+                    )
                 ),
             });
             return descriptor.zone === undefined
@@ -2573,6 +2626,10 @@ function resolveTriggerHead(
                 ...(head.exceptTurnBasedDraw === true
                     ? { exceptTurnBasedDraw: true }
                     : {}),
+                ...drawOrdinalGate(
+                    head.nthDrawThisTurn,
+                    (gating as { condition?: DrawCondition }).condition
+                ),
             });
         case "card-discarded":
             return discardTrigger({
@@ -2977,6 +3034,43 @@ function attackerHasCounter(
 
 type SpellCastCondition = NonNullable<SpellCastTriggerArgs["condition"]>;
 
+/** CR 603.2 — "during your turn", on top of any printed condition: the
+ *  spell is cast while the ability's controller is the active player. Part of
+ *  the trigger event, so it decides whether the ability triggers and is never
+ *  re-checked; an absent view fails closed. */
+function duringYourTurnGate(
+    duringYourTurn: true | undefined,
+    printed: SpellCastCondition | undefined
+): SpellCastCondition | undefined {
+    if (duringYourTurn !== true) return printed;
+    const yourTurn: SpellCastCondition = (_event, self, state) =>
+        state !== undefined && state.activePlayerId === self.controllerId;
+    return printed === undefined
+        ? yourTurn
+        : (event, self, state) =>
+              yourTurn(event, self, state) && printed(event, self, state);
+}
+
+type DrawCondition = NonNullable<DrawTriggerArgs["condition"]>;
+
+/** CR 121.2 — the head's Nth-draw gate, on top of any printed condition: it
+ *  decides whether the ability triggers and is never re-checked. */
+function drawOrdinalGate(
+    n: number | undefined,
+    printed: DrawCondition | undefined
+): { condition?: DrawCondition } {
+    if (n === undefined)
+        return printed === undefined ? {} : { condition: printed };
+    const nth = nthDrawThisTurn(n);
+    return {
+        condition:
+            printed === undefined
+                ? nth
+                : (event, self, state) =>
+                      nth(event, self, state) && printed(event, self, state),
+    };
+}
+
 /** CR 601.2i — the head's Nth-spell gate, on top of any printed condition:
  *  it decides whether the ability triggers and is never re-checked. */
 function spellOrdinalGate(
@@ -2984,7 +3078,8 @@ function spellOrdinalGate(
     filter: SpellFilter | undefined,
     printed: SpellCastCondition | undefined
 ): { condition?: SpellCastCondition } {
-    if (n === undefined) return {};
+    if (n === undefined)
+        return printed === undefined ? {} : { condition: printed };
     // CR 205.2b — "their first noncreature spell" counts only spells without
     // that type; an unfiltered head counts every spell the caster cast.
     const excluded = filter?.excludeTypes;

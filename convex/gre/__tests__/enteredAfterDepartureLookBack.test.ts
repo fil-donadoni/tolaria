@@ -21,6 +21,7 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { getCardByName } from "../../cards";
+import { expandCompiledTriggers } from "../../cards/compiledTriggers";
 import { processPendingActionTriggers, resolveTopOfStack } from "../state";
 import type { GameState } from "../state";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
@@ -34,7 +35,7 @@ const AJANI_CATS_DIE = "ajani-nacatl-pariah-cats-die-transform";
 
 /** Birthing Ritual's end-step script, read off the shipped card. */
 function birthingRitualScript(): EffectOp[] {
-    const ritual = getCardByName("Birthing Ritual");
+    const ritual = expandCompiledTriggers(getCardByName("Birthing Ritual"));
     const effects = ritual.triggeredAbilities?.[0]?.effects;
     if (!effects) throw new Error("Birthing Ritual has no end-step script");
     return effects;

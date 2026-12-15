@@ -1008,3 +1008,138 @@ describe("Trigger Descriptor vocabulary for batch 04 (issue #12699)", () => {
         expect(firings(plain, copied, [upkeep])).toBe(0);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 02 (issue #12697)", () => {
+    const died = (types: CardType[]): GameEvent => ({
+        type: "CREATURE_DIED",
+        creatureInstanceId: SOURCE,
+        creatureControllerId: "p1",
+        creatureOwnerId: "p1",
+        creatureTypes: types,
+        damagedBySources: [],
+        creaturePower: 2,
+        creatureToughness: 2,
+    });
+
+    // CR 603.4 + CR 603.10a — "if it was a creature" reads the type line the
+    // departed object left with, at trigger time and again on resolution.
+    it("departed-had-type: reads the departure's last-known types (CR 603.10a)", () => {
+        const def = watcher({
+            head: { kind: "died", scope: "self" },
+            condition: { kind: "departed-had-type", type: "Creature" },
+            effects: DRAW,
+        });
+        const dead = () =>
+            board({
+                graveyard: [card(WATCHER_ID, SOURCE, { zone: "graveyard" })],
+            });
+        expect(firings(def, dead, [died(["Creature"])])).toBe(1);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(
+                ability.interveningIf!(
+                    died(["Enchantment", "Creature"]),
+                    self,
+                    dead()
+                )
+            ).toBe(true);
+            expect(
+                ability.interveningIf!(died(["Enchantment"]), self, dead())
+            ).toBe(false);
+        });
+    });
+
+    // CR 603.4 + CR 207.2c — Delirium: four or more card types among cards in
+    // the controller's graveyard, checked as it triggers and as it resolves.
+    it("graveyard-card-types: counts distinct card types in your graveyard (CR 207.2c)", () => {
+        const def = watcher({
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            condition: { kind: "graveyard-card-types", atLeast: 2 },
+            effects: DRAW,
+        });
+        const upkeep: GameEvent = {
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+        };
+        const withGraveyard = (ids: string[]) => () =>
+            board({
+                battlefield: [card(WATCHER_ID, SOURCE)],
+                graveyard: ids.map((cardId, i) =>
+                    card(cardId, `g${i}`, { zone: "graveyard" })
+                ),
+            });
+        // A creature and a land: two types.
+        expect(
+            firings(def, withGraveyard([BEARS_ID, FOREST_ID]), [upkeep])
+        ).toBe(1);
+        // Two creatures: one type, however many cards.
+        expect(
+            firings(def, withGraveyard([BEARS_ID, BEARS_ID]), [upkeep])
+        ).toBe(0);
+        const ability = def.triggeredAbilities![0];
+        withTemporaryDefinition(def, () => {
+            const self = card(WATCHER_ID, SOURCE);
+            expect(
+                ability.interveningIf!(
+                    upkeep,
+                    self,
+                    withGraveyard([BEARS_ID, BOLT_ID])()
+                )
+            ).toBe(true);
+            expect(
+                ability.interveningIf!(upkeep, self, withGraveyard([BOLT_ID])())
+            ).toBe(false);
+        });
+    });
+
+    // CR 121.2 — "when you draw your third card in a turn": only the drawing
+    // player's third draw fires it.
+    it("card-drawn nthDrawThisTurn: only the Nth draw this turn fires it (CR 121.2)", () => {
+        const def = watcher({
+            head: { kind: "card-drawn", scope: "your", nthDrawThisTurn: 3 },
+            effects: DRAW,
+        });
+        const draw = (drawIndexThisTurn: number): GameEvent => ({
+            type: "CARD_DRAWN",
+            playerId: "p1",
+            count: 1,
+            drawIndexThisTurn,
+            isTurnBasedDrawStepDraw: false,
+        });
+        const here = () => onBattlefield({});
+        expect(firings(def, here, [draw(2)])).toBe(1);
+        expect(firings(def, here, [draw(1)])).toBe(0);
+        expect(firings(def, here, [draw(3)])).toBe(0);
+    });
+
+    // CR 603.2 — "whenever you cast … during your turn": the caster's spell
+    // fires it only while the controller is the active player.
+    it("spell-cast duringYourTurn: only a spell cast on your turn fires it (CR 603.2)", () => {
+        const def = watcher({
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { types: ["Instant", "Sorcery"] },
+                duringYourTurn: true,
+            },
+            effects: DRAW,
+        });
+        const cast: GameEvent = {
+            type: "SPELL_CAST",
+            casterId: "p1",
+            spellInstanceId: "bolt",
+            spellCardId: BOLT_ID,
+            spellTypes: ["Instant"],
+            spellSubtypes: [],
+            spellColors: ["R"],
+        };
+        const turnOf = (activePlayerId: string) => () => ({
+            ...onBattlefield({}),
+            activePlayerId,
+        });
+        expect(firings(def, turnOf("p1"), [cast])).toBe(1);
+        expect(firings(def, turnOf("p2"), [cast])).toBe(0);
+    });
+});

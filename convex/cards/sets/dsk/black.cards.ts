@@ -3,43 +3,26 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004); canonical
 // name/cost/types/P-T are from Scryfall (id = DSK paper printing).
 
-import { defineCard, type GameEvent } from "../../types";
-import { enduringReturnTrigger } from "../../abilities/enduringReturn";
+import { defineCard } from "../../types";
 
 // Enduring Tenacity — {2}{B}{B} Enchantment Creature — Snake Glimmer, 4/3
 // (issue #2085, the DSK "Enduring" cycle; the shared dies-trigger and its
 // CR 205.1a / 613.1d derivation live in `abilities/enduringReturn.ts`).
 //
-// "Whenever you gain life, target opponent loses that much life."
+// "Whenever you gain life, target opponent loses that much life." — a
+// `life-gained` head scoped to the ability's controller (CR 109.5): an
+// opponent's lifegain is not "you gain life". The event carries the
+// POST-replacement amount actually gained, so a doubled or prevented gain
+// drains for what really happened (CR 119.3); "that much" is the censused
+// `$event.amount` number field. "Target opponent" is announced as the trigger
+// goes on the stack (CR 603.3d); with no legal opponent the ability is removed
+// from the stack and does nothing (CR 608.2b).
 //
-// The catalogue's FIRST `LIFE_GAINED` trigger, so it is authored inline rather
-// than through a factory (closure on card #1; the second lifegain-watcher is
-// what earns a `lifeGainedTrigger` alongside the shipped `lifeLostTrigger`).
-// The event is emitted by the single `gainLifeEmitting` choke point
-// (`gre/state.ts`) with the POST-replacement amount actually gained, so a
-// doubled or prevented gain drains for what really happened (CR 119.3).
-//
-// "you" is the ability's controller (CR 109.5): `event.playerId ===
-// self.controllerId`. Symmetric lifegain by the opponent is not "you gain
-// life" and must not fire — the gate is an equality, not a presence check.
-//
-// CR 603.3d — "target opponent" is announced as the trigger goes on the stack,
-// not at resolution, so it is a `targetRequirement` on the ability rather than
-// a choice inside the body. With no legal opponent (hexproof from black, an
-// opponent already gone) the ability is put on the stack and then "simply
-// removed from the stack" — the printed wording, and not the same thing as
-// never triggering: anything watching triggers FIRE still sees it.
-//
-// resolve() justification (ADR 0045 DSL-first): the drained amount is
-// `event.amount`, a runtime NUMBER off the firing event. The `EffectValue`
-// grammar has literal / ref / count members only, and `$event.<field>` refs
-// are censused as `object` / `player` families exclusively
-// (`EVENT_FIELD_REGISTRY`, ADR 0049) — there is no number family, so no
-// Effect Script can name "that much". This is the SAME documented,
-// precedent-covered gap that keeps El-Hajjâj (`sets/arn/black.cards.ts`) and Horned
-// Cheetah (`sets/inv/multicolor.cards.ts`) imperative — not an invented shortcut,
-// and not a missing Op (the effect itself is the shipped `loseLife`
-// primitive). Migratable the day an event-amount `EffectValue` member lands.
+// "When Enduring Tenacity dies, if it was a creature, …" — the cycle's
+// dies-trigger as a descriptor: a `died` self head with the CR 603.4
+// intervening-if read off the death's last-known types (`departed-had-type`,
+// CR 603.10a), and the `moveZone` body of `abilities/enduringReturn.ts`, which
+// carries the CR 205.1a / 613.1d derivation of the enchantment type line.
 //
 // Guard C (issue #2701) — the Oracle compiler reads the lifegain line; the
 // shared dies-trigger is the half its grammar still refuses, named here for
@@ -58,40 +41,41 @@ export const enduringTenacity = defineCard(() => ({
     toughness: 3,
     oracleText:
         "Whenever you gain life, target opponent loses that much life.\nWhen Enduring Tenacity dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "enduring-tenacity-drain",
             oracleText:
                 "Whenever you gain life, target opponent loses that much life.",
-            event: "LIFE_GAINED",
-            matches: (event: GameEvent, self) =>
-                event.type === "LIFE_GAINED" &&
-                event.playerId === self.controllerId,
+            head: { kind: "life-gained", scope: "your" },
             targetRequirement: {
                 type: "player",
                 count: 1,
                 controller: "opponent",
             },
-            resolve: (ctx, event) => {
-                if (event.type !== "LIFE_GAINED") return;
-                const [target] = ctx.targets;
-                // CR 608.2b — the announced player is gone / no longer legal.
-                if (!target || target.type !== "player") return;
-                ctx.loseLife(target.id, event.amount);
-            },
-            // aiEffects (PRD #1423, issue #1431/#2364) — a bare `resolve()`
-            // body, so the bot's value model has nothing to walk without a
-            // shadow script. `amount: 1` is the smallest real drain: the
-            // magnitude is whatever was gained, and undervaluing the trigger
-            // is the safe direction for a term the search only uses to rank.
-            aiEffects: [{ op: "loseLife", player: { target: 0 }, amount: 1 }],
+            effects: [
+                {
+                    op: "loseLife",
+                    player: { target: 0 },
+                    amount: { ref: "$event.amount" },
+                },
+            ],
         },
-        // The cycle's shared dies-trigger (CR 700.4 / 603.4 intervening-if,
-        // CR 205.1a / 613.1d type-line SET) — `abilities/enduringReturn.ts`.
-        enduringReturnTrigger({
+        {
             id: "enduring-tenacity-return",
-            cardName: "Enduring Tenacity",
-        }),
+            oracleText:
+                "When Enduring Tenacity dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)",
+            head: { kind: "died", scope: "self" },
+            condition: { kind: "departed-had-type", type: "Creature" },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$source" },
+                    from: "graveyard",
+                    to: "battlefield",
+                    entersAs: { types: ["Enchantment"], subtypes: [] },
+                },
+            ],
+        },
     ],
 }));
 
