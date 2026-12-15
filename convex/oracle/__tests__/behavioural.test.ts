@@ -28,6 +28,14 @@ import {
 } from "../behavioural";
 import { compiledTwin, graftAbilityIds } from "../gold";
 
+/** The mode ids of a card's first Trigger Descriptor. A headless descriptor
+ *  (ADR 0182 §4) carries no `modes`: modes are bound to a head. */
+function firstDescriptorModeIds(def: CardDefinition): string[] | undefined {
+    const descriptor = def.triggerDescriptors?.[0];
+    if (descriptor?.head === undefined) return undefined;
+    return descriptor.modes?.map((m) => m.id);
+}
+
 describe("behavioural swap — every failure is loud (issue #2703)", () => {
     it("refuses an env var that names no card", () => {
         // A driver typo must not read as "nothing to swap, all green".
@@ -306,17 +314,16 @@ describe("ability id graft — paired by structural key, not position (issue #30
             handWritten,
             compiledWith([mode("compiled-mode-1"), mode("compiled-mode-2")])
         );
-        expect(grafted.triggerDescriptors?.[0].modes?.map((m) => m.id)).toEqual(
-            ["untap-yours", "tap-theirs"]
-        );
+        expect(firstDescriptorModeIds(grafted)).toEqual([
+            "untap-yours",
+            "tap-theirs",
+        ]);
         // A different number of modes is a behavioural difference: no graft.
         const refused = graftAbilityIds(
             handWritten,
             compiledWith([mode("compiled-mode-1")])
         );
-        expect(refused.triggerDescriptors?.[0].modes?.map((m) => m.id)).toEqual(
-            ["compiled-mode-1"]
-        );
+        expect(firstDescriptorModeIds(refused)).toEqual(["compiled-mode-1"]);
     });
 
     it("refuses to graft when two of the card's OWN triggers share an event", () => {
