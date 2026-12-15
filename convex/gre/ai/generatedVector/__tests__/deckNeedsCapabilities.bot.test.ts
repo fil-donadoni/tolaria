@@ -90,26 +90,75 @@ function play<K extends Move["kind"]>(
 }
 
 describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
-    const LIST = deck({ "Lotus Cobra": 1, Forest: 4 });
+    const LIST = deck({ "Lotus Cobra": 1, Exploration: 1, Forest: 4 });
 
-    it("is unmet at a distance until the land drop that supplies it", () => {
+    it("is unmet at a distance until the source of extra lands is in play", () => {
         withAdmittedCapabilities(LAND_ENTERS, () => {
-            // Every Forest still in the library: draw one, play it.
+            // Still in the library: draw it, cast it.
             const undrawn = position([["Lotus Cobra", "battlefield"]]);
             expect(measure(undrawn, LIST, "requirements")).toBe(1);
             expect(measure(undrawn, LIST, "met")).toBe(0);
             expect(measure(undrawn, LIST, "distanceMin")).toBe(2);
 
+            const drawn = position([
+                ["Lotus Cobra", "battlefield"],
+                ["Exploration", "hand"],
+            ]);
+            expect(measure(drawn, LIST, "met")).toBe(0);
+            expect(measure(drawn, LIST, "distance1")).toBe(1);
+
+            const played = position([
+                ["Lotus Cobra", "battlefield"],
+                ["Exploration", "battlefield"],
+            ]);
+            expect(measure(played, LIST, "met")).toBe(1);
+        });
+    });
+
+    it("the turn's own land drop supplies nothing: a Forest in play meets no Need", () => {
+        withAdmittedCapabilities(LAND_ENTERS, () => {
             const state = position([
                 ["Lotus Cobra", "battlefield"],
-                ["Forest", "hand"],
+                ["Forest", "battlefield"],
             ]);
-            expect(measure(state, LIST, "met")).toBe(0);
-            expect(measure(state, LIST, "distance1")).toBe(1);
+            const list = deck({ "Lotus Cobra": 1, Forest: 4 });
+            expect(measure(state, list, "met")).toBe(0);
+            expect(measure(state, list, "unreachable")).toBe(1);
+        });
+    });
 
-            play(state, "play-land");
-            expect(measure(state, LIST, "met")).toBe(1);
-            expect(measure(state, LIST, "distance1")).toBe(0);
+    it("a sorcery supplies from hand, where it works, and nothing once it is spent", () => {
+        withAdmittedCapabilities(LAND_ENTERS, () => {
+            const list = deck({ "Lotus Cobra": 1, "Rampant Growth": 1 });
+            const held = position([
+                ["Lotus Cobra", "battlefield"],
+                ["Rampant Growth", "hand"],
+            ]);
+            expect(measure(held, list, "met")).toBe(1);
+            const spent = position([
+                ["Lotus Cobra", "battlefield"],
+                ["Rampant Growth", "graveyard"],
+            ]);
+            expect(measure(spent, list, "met")).toBe(0);
+            expect(measure(spent, list, "unreachable")).toBe(1);
+            const undrawn = position([["Lotus Cobra", "battlefield"]]);
+            expect(measure(undrawn, list, "distance1")).toBe(1);
+        });
+    });
+
+    it("the nearest provider counts, whichever zone each works from", () => {
+        withAdmittedCapabilities(LAND_ENTERS, () => {
+            // Exploration in hand is a cast away; Rampant Growth beside it
+            // is ready. Listed in both orders.
+            const state = position([
+                ["Lotus Cobra", "battlefield"],
+                ["Exploration", "hand"],
+                ["Rampant Growth", "hand"],
+            ]);
+            const names = ["Lotus Cobra", "Exploration", "Rampant Growth"];
+            const list = names.map(id);
+            expect(measure(state, list, "met")).toBe(1);
+            expect(measure(state, [...list].reverse(), "met")).toBe(1);
         });
     });
 
@@ -117,24 +166,12 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
         withAdmittedCapabilities(LAND_ENTERS, () => {
             const state = position([
                 ["Lotus Cobra", "battlefield"],
-                ["Forest", "battlefield"],
-                ["Mountain", "battlefield"],
+                ["Exploration", "battlefield"],
+                ["Knight of the Reliquary", "battlefield"],
             ]);
-            const list = [...LIST, id("Mountain")];
+            const list = [...LIST, id("Knight of the Reliquary")];
             expect(measure(state, list, "requirements")).toBe(1);
             expect(measure(state, list, "met")).toBe(1);
-        });
-    });
-
-    it("a provider in a zone the requirer does not read supplies nothing", () => {
-        withAdmittedCapabilities(LAND_ENTERS, () => {
-            const state = position([
-                ["Lotus Cobra", "battlefield"],
-                ["Forest", "graveyard"],
-            ]);
-            const list = deck({ "Lotus Cobra": 1, Forest: 1 });
-            expect(measure(state, list, "met")).toBe(0);
-            expect(measure(state, list, "unreachable")).toBe(1);
         });
     });
 
@@ -149,7 +186,7 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
     it("contributes only while both sides of the row are admitted", () => {
         const state = position([
             ["Lotus Cobra", "battlefield"],
-            ["Forest", "battlefield"],
+            ["Exploration", "battlefield"],
         ]);
         // The same list OBJECT throughout: what was derived under one
         // admission list is never read back under another.

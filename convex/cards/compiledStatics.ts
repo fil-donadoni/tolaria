@@ -999,6 +999,27 @@ function layerFourReads(scope: CompiledStaticScope): ContinuousRead[] {
 export function resolveCompiledStatic(
     descriptor: CompiledStaticEffect
 ): StaticEffect {
+    const effect = rebuildStatic(descriptor);
+    REBUILT_FROM.set(effect, descriptor);
+    return effect;
+}
+
+/** The descriptor each rebuilt effect came from. Beside the effect, never ON
+ *  it: the gold harness compares an expanded definition with a hand-written
+ *  one, field by field. */
+const REBUILT_FROM = new WeakMap<StaticEffect, CompiledStaticEffect>();
+
+/** The data a static effect was rebuilt from — what it counts, what it is
+ *  conditional on — or undefined for a hand-written effect, whose amount is
+ *  its own code. For a reader that asks what a card reads without running it
+ *  (the Capability rules, ADR 0192). */
+export function compiledStaticOf(
+    effect: StaticEffect
+): CompiledStaticEffect | undefined {
+    return REBUILT_FROM.get(effect);
+}
+
+function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
     switch (descriptor.kind) {
         case "pt-buff": {
             const condition = descriptor.condition;

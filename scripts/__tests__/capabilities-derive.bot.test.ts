@@ -54,7 +54,12 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
         };
         const file = withCapabilityRules(LAND_ENTERS_RULES, () =>
             deriveCapabilitiesFile(
-                [card("Forest"), cobra, headless, card("Ancestral Recall")],
+                [
+                    card("Exploration"),
+                    cobra,
+                    headless,
+                    card("Ancestral Recall"),
+                ],
                 []
             )
         );
@@ -65,7 +70,7 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
         ]);
         expect(file.cards.map((c) => [c.name, c.provides, c.requires])).toEqual(
             [
-                ["Forest", ["land-enters"], []],
+                ["Exploration", ["land-enters"], []],
                 ["Lotus Cobra", [], ["land-enters"]],
             ]
         );
@@ -81,16 +86,16 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
     });
 
     it("names each opaque body once per card, and lists where the Card Capabilities layer disagrees", () => {
-        const forest = card("Forest");
+        const exploration = card("Exploration");
         const probe = card("Gitaxian Probe");
         const file = withCapabilityRules(LAND_ENTERS_RULES, () =>
             deriveCapabilitiesFile(
-                [forest, probe],
+                [exploration, probe],
                 [
-                    // The layer says the land provides nothing: the rule says
+                    // The layer says the card provides nothing: the rule says
                     // it does.
                     {
-                        cardId: forest.id,
+                        cardId: exploration.id,
                         provides: [],
                         requires: [],
                         reviewed: false,
@@ -116,8 +121,8 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
         expect(file.layer).toEqual([
             {
                 rule: "land-enters.provides",
-                id: forest.id,
-                name: "Forest",
+                id: exploration.id,
+                name: "Exploration",
                 derived: true,
                 layer: false,
             },

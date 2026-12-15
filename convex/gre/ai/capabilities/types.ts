@@ -30,8 +30,17 @@ export type SupplyZone = "battlefield" | "hand" | "graveyard" | "library";
  *  that puts a provider in `suppliedIn`. */
 export interface CapabilityAsk {
     readonly from: RequirerHome;
-    readonly suppliedIn: SupplyZone;
+    /** The zone the provider has to be in — or, for a row whose provider DOES
+     *  something (an extra land drop, a ramp spell) rather than being read
+     *  where it lies, wherever that provider works from
+     *  (`ProvidesReading.worksFrom`). */
+    readonly suppliedIn: SupplyZone | typeof WHERE_IT_WORKS;
 }
+
+/** `CapabilityAsk.suppliedIn` for a row supplied by what its provider does:
+ *  a permanent supplies from the battlefield, an instant or sorcery from
+ *  hand, for it never reaches the battlefield (CR 304.4, 307.4). */
+export const WHERE_IT_WORKS = "where-it-works";
 
 /** What a PROVIDES rule reads off one definition. `magnitude` is how much
  *  of the row a tagged card offers — its mana value, the tokens it makes —
@@ -39,6 +48,9 @@ export interface CapabilityAsk {
 export interface ProvidesReading {
     readonly fires: boolean;
     readonly magnitude?: number;
+    /** Where the card has to be to supply the row. Set by the rows asked for
+     *  `WHERE_IT_WORKS`, and by no other. */
+    readonly worksFrom?: SupplyZone;
     readonly unread: readonly UnreadShape[];
 }
 

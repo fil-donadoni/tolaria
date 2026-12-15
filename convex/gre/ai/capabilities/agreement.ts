@@ -6,15 +6,20 @@
 // `KNOWN_REVIEWED_DISAGREEMENTS`.
 //
 // Only rows with a rule are compared: a Capability the derivator has no rule
-// for derives nothing and asserts nothing. A row is read as the owner's
-// answer for EVERY ruled Capability, on both sides — a reviewed row that
-// leaves a Capability out says the card does not carry it.
+// for derives nothing and asserts nothing. And a judged card answers one
+// question, the rule of the sample that drew it: what else its row carries,
+// or leaves out, the owner was never asked.
 //
 // The row shape is the layer's own fields, typed here so the play Bot never
 // imports from `convex/limited/` (ADR 0192, Consequences).
 
 import type { CardDefinition } from "../../../cards/types";
 import { CAPABILITY_RULES, capabilityRuleKey } from "./derive";
+import {
+    capabilitySampleId,
+    sampleCardIds,
+    type CapabilitySampleFile,
+} from "./sample";
 import type { CapabilityRule } from "./types";
 
 /** One Card Capabilities row, as the layer stores it. */
@@ -79,17 +84,29 @@ export function layerDisagreements(
     return out;
 }
 
-/** Every disagreement between the REVIEWED rows of `rows` and `rules`, in
- *  row order then rule order — what the owner answered, against what the
- *  rules read. */
+/** Every disagreement between what the owner answered and what the rules
+ *  read, in row order then rule order. The owner answers one question per
+ *  drawn card — the rule of the sample that drew it — so a reviewed row is
+ *  compared on the rules whose `samples` drew its card, and on no other. */
 export function reviewedRowDisagreements(
     rows: readonly CapabilityLayerRow[],
     definitionOf: (cardId: string) => CardDefinition | null,
+    samples: readonly CapabilitySampleFile[],
     rules: readonly CapabilityRule[] = CAPABILITY_RULES
 ): ReviewedDisagreement[] {
+    const asked = new Set<string>();
+    for (let s = 0; s < samples.length; s++) {
+        const cardIds = sampleCardIds(samples[s]);
+        const rule = capabilitySampleId(samples[s]);
+        for (let c = 0; c < cardIds.length; c++) {
+            asked.add(`${cardIds[c]} ${rule}`);
+        }
+    }
     return layerDisagreements(
         rows.filter((row) => row.reviewed),
         definitionOf,
         rules
-    ).map(({ layer, ...rest }) => ({ ...rest, reviewed: layer }));
+    )
+        .filter(({ cardId, rule }) => asked.has(`${cardId} ${rule}`))
+        .map(({ layer, ...rest }) => ({ ...rest, reviewed: layer }));
 }

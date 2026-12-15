@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
 import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
+import { expandCompiledStatics } from "../../../../cards/compiledStatics";
 import type { CardDefinition } from "../../../../cards/types";
 import { CAPABILITY_RULES, capabilitiesOf, capabilityRuleKey } from "../derive";
 
@@ -127,20 +128,135 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Wasteland"],
     },
     "land-enters.provides": {
-        tags: ["Forest", "Rampant Growth", "Knight of the Reliquary"],
-        not: ["Ancestral Recall"],
+        tags: [
+            "Polluted Delta",
+            "Rampant Growth",
+            "Knight of the Reliquary",
+            "Primeval Titan",
+            // A choice by categories, each a land type.
+            "Gaea's Balance",
+            // One more land drop (CR 305.2): a static, then a spell.
+            "Exploration",
+            "Explore",
+            // Every land card of the graveyard.
+            "Splendid Reclamation",
+            "Aftermath Analyst",
+            // A target land card in a graveyard.
+            "Restore",
+            // From the top of the library, with no choice to bind.
+            "Planar Genesis",
+            "U.S.S. Voyager, Lone Wanderer",
+            "Skyward Eye Prophets",
+            // A land that puts itself onto the battlefield, from hand or
+            // from the graveyard.
+            "Urban Retreat",
+            "Drownyard Temple",
+            // A token whose own ability fetches.
+            "Sami's Curiosity",
+        ],
+        not: [
+            // The turn's own land drop, whatever zone it is played from.
+            "Forest",
+            "Taiga",
+            "Crucible of Worlds",
+            "Courser of Kruphix",
+            // The land goes to another player.
+            "Boseiju, Who Endures",
+            "Path to Exile",
+            // A look and a reveal that find creatures only.
+            "Aang, at the Crossroads",
+            "Raph & Mikey, Troublemakers",
+            // "A Rebel permanent card", "a permanent card": no land named.
+            "Ramosian Sergeant",
+            "Sun Titan",
+            "Ancestral Recall",
+        ],
     },
     "land-enters.requires": {
-        tags: ["Lotus Cobra", "Tireless Tracker"],
-        not: ["Knight of the Reliquary"],
+        tags: [
+            "Lotus Cobra",
+            "Tireless Tracker",
+            // One head of two.
+            "Necklace of Girion",
+            // Any player's land, its controller's payoff.
+            "Sarinth Greatwurm",
+            // A spell that asks whether one entered this turn.
+            "Searing Blaze",
+        ],
+        not: [
+            "Knight of the Reliquary",
+            // They act on whoever played the land.
+            "Ankh of Mishra",
+            "Tectonic Instability",
+            // A union over Dwarves; a spell conditional on its kicker.
+            "Giott, King of the Dwarves",
+            "Bog Down",
+        ],
     },
     "lands-in-graveyard.provides": {
-        tags: ["Wasteland", "Polluted Delta", "Fireblast"],
-        not: ["Forest"],
+        tags: [
+            "Wasteland",
+            "Polluted Delta",
+            "Fireblast",
+            // The land discards itself (CR 702.29a cycling, channel).
+            "Boseiju, Who Endures",
+            "Tolaria West",
+            // A kicker (CR 702.33a), a flashback cost (CR 702.34a), a
+            // cumulative upkeep (CR 702.24a).
+            "Bog Down",
+            "Lava Dart",
+            "Polar Kraken",
+            // Sacrificed at resolution: an Op, then an optional payment.
+            "Scapeshift",
+            "Bog Elemental",
+            // Discarded as a cost, or as it enters.
+            "Trade Routes",
+            "Magmatic Insight",
+            "Mox Diamond",
+            "Raven's Crime",
+            // Sacrificed as it enters.
+            "Heart of Yavimaya",
+            // A land is one of the named choices.
+            "Akki Scrapchomper",
+            "Dredge",
+        ],
+        not: [
+            "Forest",
+            // Sacrificed only as the penalty for not paying.
+            "Rupture Spire",
+            "Crosis's Catacombs",
+            // Another player's land.
+            "Chain of Vapor",
+            // Any card, no land named.
+            "Faithless Looting",
+            // A creature only; any permanent.
+            "Natural Order",
+            "Barrin, Master Wizard",
+        ],
     },
     "lands-in-graveyard.requires": {
-        tags: ["Crucible of Worlds", "Ramunap Excavator"],
-        not: ["Tireless Tracker"],
+        tags: [
+            "Crucible of Worlds",
+            "Ramunap Excavator",
+            "Splendid Reclamation",
+            "Aftermath Analyst",
+            "Yawgmoth's Will",
+            // Paid with land cards of the graveyard.
+            "Hostile Desert",
+            "Harvest Wurm",
+            // Enters as a copy of one.
+            "Echoing Deeps",
+            // A land is one of the named targets.
+            "Pulse of Murasa",
+        ],
+        not: [
+            "Tireless Tracker",
+            "Raise Dead",
+            "Sun Titan",
+            // Paid with any cards of the graveyard.
+            "Grim Lavamancer",
+            "Kroxa and Kunoros",
+        ],
     },
 };
 
@@ -202,7 +318,7 @@ describe("what a tagged card carries", () => {
         expect(of("Lingering Souls", "go-wide")).toBe(2);
         expect(of("Tireless Tracker", "sacrifice-fodder")).toBe(1);
         // A row that declares no magnitude carries none.
-        expect(of("Forest", "land-enters")).toBeNull();
+        expect(of("Exploration", "land-enters")).toBeNull();
     });
 
     it("a requirer says where it works from and where it reads its provider", () => {
@@ -233,7 +349,105 @@ describe("what a tagged card carries", () => {
     });
 });
 
+describe("a graveyard play grant", () => {
+    it("requires lands-in-graveyard only while it lets lands be played", () => {
+        const will = card("Yawgmoth's Will");
+        const castOnly: CardDefinition = {
+            ...will,
+            effects: (will.effects ?? []).map((op) =>
+                op.op === "grantGraveyardPlay"
+                    ? { ...op, actions: ["cast" as const] }
+                    : op
+            ),
+        };
+        expect(capabilitiesOf(will).requires).toContain("lands-in-graveyard");
+        expect(capabilitiesOf(castOnly).requires).not.toContain(
+            "lands-in-graveyard"
+        );
+    });
+});
+
+describe("where a provided Capability works from", () => {
+    const home = (name: string, capability: string) => {
+        const derived = capabilitiesOf(card(name));
+        return derived.homes[derived.provides.indexOf(capability)];
+    };
+
+    it("land-enters: in play for a static, an ability or a repeating trigger; in hand for a spell or a trigger on its own arrival", () => {
+        expect(home("Exploration", "land-enters")).toBe("battlefield");
+        expect(home("Knight of the Reliquary", "land-enters")).toBe(
+            "battlefield"
+        );
+        expect(home("Polluted Delta", "land-enters")).toBe("battlefield");
+        // It enters OR attacks: in play it still supplies.
+        expect(home("Primeval Titan", "land-enters")).toBe("battlefield");
+        expect(home("Rampant Growth", "land-enters")).toBe("hand");
+        expect(home("Explore", "land-enters")).toBe("hand");
+        expect(home("Arboreal Grazer", "land-enters")).toBe("hand");
+        expect(home("Urban Retreat", "land-enters")).toBe("hand");
+        expect(home("Drownyard Temple", "land-enters")).toBe("graveyard");
+    });
+
+    it("a row read by zone alone carries none", () => {
+        expect(home("Griselbrand", "reanimatable")).toBeNull();
+    });
+});
+
 describe("what a rule cannot read is named, never guessed", () => {
+    const graveyardLandsUnread = (def: CardDefinition) =>
+        capabilitiesOf(def).unread.filter(
+            (u) => u.capability === "lands-in-graveyard"
+        );
+
+    it("a static effect whose amount or condition is a closure is unread (CR 611.3a)", () => {
+        const threshold: CardDefinition = {
+            ...card("Griselbrand"),
+            staticEffects: [
+                {
+                    kind: "pt-buff",
+                    applies: () => true,
+                    condition: () => true,
+                    power: 2,
+                    toughness: 2,
+                },
+            ],
+        };
+        expect(graveyardLandsUnread(threshold)).toEqual([
+            {
+                capability: "lands-in-graveyard",
+                relation: "requires",
+                site: "staticEffects[0]",
+                reason: "a static effect whose amount or condition is a closure: what it counts is not data",
+            },
+        ]);
+        expect(capabilitiesOf(threshold).requires).not.toContain(
+            "lands-in-graveyard"
+        );
+    });
+
+    it("a static effect rebuilt from a compiled descriptor is read off the descriptor", () => {
+        const counting = (types: readonly ("Land" | "Creature")[]) =>
+            expandCompiledStatics({
+                ...card("Griselbrand"),
+                staticEffects: undefined,
+                compiledStaticEffects: [
+                    {
+                        kind: "pt-cda",
+                        appliesTo: "self",
+                        count: { kind: "graveyard-cards", types },
+                    },
+                ],
+            });
+        expect(capabilitiesOf(counting(["Land"])).requires).toContain(
+            "lands-in-graveyard"
+        );
+        expect(capabilitiesOf(counting(["Creature"])).requires).not.toContain(
+            "lands-in-graveyard"
+        );
+        // Read, and it counts no land: nothing is unread either way.
+        expect(graveyardLandsUnread(counting(["Creature"]))).toEqual([]);
+    });
+
     it("a death trigger with no Trigger Head is unread and tags nothing", () => {
         const wurm = card("Worldspine Wurm");
         const headless: CardDefinition = {
