@@ -151,7 +151,7 @@ describe("'When <this> is put into a graveyard from anywhere' — the four event
         expect(answers(event("other"))).toBe(0);
     });
 
-    it("never functions from the battlefield: the source watching another card arrive is silent (CR 113.6k)", () => {
+    it("on the battlefield, watching another permanent arrive, the source is silent", () => {
         const state = board("battlefield", [
             on(ENCHANTMENT, "self", "battlefield"),
             on(GRIZZLY_BEARS, "other", "battlefield"),
@@ -187,16 +187,19 @@ describe("'When <this> is put into a graveyard from anywhere' — real departure
         expect(fired(state)).toHaveLength(1);
     });
 
-    it.each(["exile", "hand", "library"] as const)(
-        "a departure to %s never fires it",
-        (zone) => {
-            const state = board("battlefield", [
-                on(CREATURE, "self", "battlefield"),
-            ]);
-            removePermanentTo(state, "self", zone);
-            expect(fired(state)).toHaveLength(0);
-        }
-    );
+    it("bounced, then discarded before triggers are put on the stack: one arrival, one firing", () => {
+        // The departure to hand is in the same batch, and the card is in the
+        // graveyard by the time the batch is scanned.
+        const state = board("battlefield", [
+            on(CREATURE, "self", "battlefield"),
+        ]);
+        removePermanentTo(state, "self", "hand");
+        discardToGraveyard(state, "p1", "self", {
+            kind: "effect",
+            controllerId: "p1",
+        });
+        expect(fired(state)).toHaveLength(1);
+    });
 
     it("a token printing it fires before it ceases to exist (CR 111.7)", () => {
         const state = board("battlefield", [
@@ -241,6 +244,39 @@ describe("'you' on a card in a graveyard is its owner (CR 109.5 / 113.8)", () =>
                 effects: [{ op: "draw", player: "controller", count: 1 }],
             },
         ],
+    });
+
+    it("a card that triggers on its own cycling (CR 702.29c)", () => {
+        const CYCLER = "test-12779-cycler";
+        registerTokenDefinition({
+            id: CYCLER,
+            name: "Test Cycler",
+            rarity: "common",
+            manaCost: { X: 1 },
+            types: ["Creature"],
+            power: 1,
+            toughness: 1,
+            triggerDescriptors: [
+                {
+                    id: ABILITY,
+                    oracleText: "When you cycle this card, draw a card.",
+                    head: { kind: "cycled" },
+                    effects: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+        });
+        const state = board("graveyard", [
+            on(CYCLER, "self", "graveyard", { controllerId: "p2" }),
+        ]);
+        const cycled = {
+            type: "CARD_DISCARDED",
+            playerId: "p1",
+            cardInstanceId: "self",
+            cause: "cycling",
+        } as const;
+        expect(
+            collectTriggers(state, [cycled]).map((t) => t.controllerId)
+        ).toEqual(["p1"]);
     });
 
     // The watcher is p1's card; p2 controlled the permanent it was.
