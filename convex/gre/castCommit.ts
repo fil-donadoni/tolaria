@@ -72,16 +72,17 @@ import {
     commitLandsForCost,
     costCardSnapshot,
     emitSpellCastEvent,
+    exileHandOrGraveyardCard,
     getCastManaSubstitutions,
     getPlayer,
     grantKnowledgeToAll,
     manaRiderStackStamps,
-    moveCard,
     processPendingActionTriggers,
     restrictedXManaOwedStamp,
     removeFromZone,
     removePermanentTo,
     payLifeCost,
+    withCardsExiledBatch,
 } from "./state";
 import type {
     CardInstanceState,
@@ -423,10 +424,14 @@ export function commitCast(
             exileSource.some((c) => c.id === id)
         );
         if (!stillThere) return null;
-        for (let j = 0; j < exilePickIds.length; j++) {
-            const id = exilePickIds[j];
-            moveCard(caster, id, exileSourceZone, "exile", state);
-        }
+        // CR 406.2 / 603.2c — exiling cards to pay the cost is ONE exile
+        // occurrence: one CARDS_EXILED naming every pick.
+        withCardsExiledBatch(state, () => {
+            for (let j = 0; j < exilePickIds.length; j++) {
+                const id = exilePickIds[j];
+                exileHandOrGraveyardCard(state, caster, id, exileSourceZone);
+            }
+        });
         castExiledCardIds.push(...exilePickIds);
     }
     // CR 702.51a (issue #1338) — pay Convoke: TAP each chosen creature as the

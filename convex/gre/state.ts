@@ -14405,24 +14405,19 @@ function applyAsEntersAnswer(
                 asEntersGraveyardExileCandidates(state, entry, choice.filter)
             );
             const player = getPlayer(state, entry.controllerId);
-            const exiled: Parameters<typeof emitCardsExiled>[1][number][] = [];
-            for (let i = 0; i < selected.length; i++) {
-                const id = selected[i];
-                if (!legal.has(id)) continue;
-                if (!exileCardFromGraveyard(state, player, id)) continue;
-                const moved = player.exile.find((c) => c.id === id);
-                if (!moved) continue;
-                moved.exiledBySourceId = card.id;
-                exiled.push({
-                    cardInstanceId: moved.id,
-                    cardId: (moved.card as { id?: string }).id,
-                    fromZone: "graveyard",
-                    ownerId: player.id,
-                });
-            }
             // CR 603.2c — one instruction is ONE event with several
-            // occurrences: a single CARDS_EXILED (the `moveCardsById` rule).
-            emitCardsExiled(state, exiled);
+            // occurrences: the batch folds each card's report into a single
+            // CARDS_EXILED (the `moveCardsById` rule).
+            withCardsExiledBatch(state, () => {
+                for (let i = 0; i < selected.length; i++) {
+                    const id = selected[i];
+                    if (!legal.has(id)) continue;
+                    if (!exileCardFromGraveyard(state, player, id)) continue;
+                    const moved = player.exile.find((c) => c.id === id);
+                    if (!moved) continue;
+                    moved.exiledBySourceId = card.id;
+                }
+            });
             // CR 611.3a — the graveyard's top card may have changed.
             refreshFullText(state);
             return {};
@@ -25741,14 +25736,37 @@ export function noteGraveyardArrival(card: CardInstanceState): void {
  *  point the card may have left the graveyard (another effect exiled or
  *  reanimated it while mana was being tapped), and that must drop the payment
  *  quietly rather than throw — the same vanished-source policy every other
- *  deferred cost leg follows. */
+ *  deferred cost leg follows. Reports the exile like {@link exileHandOrGraveyardCard}. */
 export function exileCardFromGraveyard(
     state: GameState,
     player: PlayerState,
     cardInstanceId: string
 ): boolean {
-    if (!player.graveyard.some((c) => c.id === cardInstanceId)) return false;
-    moveCard(player, cardInstanceId, "graveyard", "exile", state);
+    return exileHandOrGraveyardCard(state, player, cardInstanceId, "graveyard");
+}
+
+/** CR 406.2 — moves one card from `player`'s hand or graveyard to exile and
+ *  reports it as a `CARDS_EXILED` entry: to exile is to put into exile from
+ *  whatever zone, a cost's exile included. Returns false (moving nothing) when
+ *  the card is no longer in `from`. A caller exiling several cards as ONE
+ *  payment or instruction wraps its loop in `withCardsExiledBatch`, so the
+ *  entries fold into one event (CR 603.2c). */
+export function exileHandOrGraveyardCard(
+    state: GameState,
+    player: PlayerState,
+    cardInstanceId: string,
+    from: "hand" | "graveyard"
+): boolean {
+    if (!player[from].some((c) => c.id === cardInstanceId)) return false;
+    const moved = moveCard(player, cardInstanceId, from, "exile", state);
+    emitCardsExiled(state, [
+        {
+            cardInstanceId: moved.id,
+            cardId: (moved.card as { id?: string }).id,
+            fromZone: from,
+            ownerId: moved.ownerId,
+        },
+    ]);
     return true;
 }
 
@@ -25765,10 +25783,13 @@ export function payGraveyardCostCards(
     destination: "library-bottom" | undefined
 ): void {
     if (destination === undefined) {
-        for (let i = 0; i < cardInstanceIds.length; i++) {
-            const id = cardInstanceIds[i];
-            exileCardFromGraveyard(state, owner, id);
-        }
+        // CR 603.2c — the whole leg is one payment: one CARDS_EXILED.
+        withCardsExiledBatch(state, () => {
+            for (let i = 0; i < cardInstanceIds.length; i++) {
+                const id = cardInstanceIds[i];
+                exileCardFromGraveyard(state, owner, id);
+            }
+        });
         // CR 611.3a — the graveyard's top card may have changed.
         refreshFullText(state);
         return;
@@ -25817,9 +25838,7 @@ export function payExileThisCost(
         return paid;
     }
     if (from === "hand") {
-        if (!player.hand.some((c) => c.id === cardInstanceId)) return false;
-        moveCard(player, cardInstanceId, "hand", "exile");
-        return true;
+        return exileHandOrGraveyardCard(state, player, cardInstanceId, "hand");
     }
     return removePermanentTo(state, cardInstanceId, "exile") !== null;
 }
@@ -30468,19 +30487,23 @@ export function payMayPayCost(
             // boundary and the pay path disagreed on ordering).
             throw new Error("Cannot pay the hand cost from your hand");
         }
-        for (let i = 0; i < toGiveUp.length; i++) {
-            const c = toGiveUp[i];
-            if (norm.hand.action === "exile") {
-                // CR 701.13 — the pitch-style hand leg (Forsaken City ships
-                // one as a may-pay cost; the alternative-cost path owns Force
-                // of Will &c.).
-                moveCard(player, c.id, "hand", "exile");
-            } else {
-                // CR 118.12 — the "unless"/"if you do" payment is a COST the
-                // payer chose, not an effect making them discard (issue #3814).
-                discardToGraveyard(state, playerId, c.id, { kind: "cost" });
+        const handAction = norm.hand.action;
+        // CR 603.2c — the hand leg is one payment: one CARDS_EXILED.
+        withCardsExiledBatch(state, () => {
+            for (let i = 0; i < toGiveUp.length; i++) {
+                const c = toGiveUp[i];
+                if (handAction === "exile") {
+                    // CR 701.13 — the pitch-style hand leg (Forsaken City
+                    // ships one as a may-pay cost; the alternative-cost path
+                    // owns Force of Will &c.).
+                    exileHandOrGraveyardCard(state, player, c.id, "hand");
+                } else {
+                    // CR 118.12 — the "unless"/"if you do" payment is a COST
+                    // the payer chose, not an effect making them discard.
+                    discardToGraveyard(state, playerId, c.id, { kind: "cost" });
+                }
             }
-        }
+        });
     }
     if (norm.energy !== undefined && norm.energy > 0) {
         // CR 122.1 (issue #1194) — "pay {E}": spend energy counters through
@@ -30498,16 +30521,27 @@ export function payMayPayCost(
         const destination =
             norm.graveyard.action === "return" ? "hand" : "exile";
         const idList = graveyardIds ?? [];
+        // CR 406.2 / 603.2c — the general mover reports no exile; the leg
+        // reports its cards itself, as ONE CARDS_EXILED for the payment.
+        const exiled: ExileEntry[] = [];
         for (let i = 0; i < idList.length; i++) {
             const id = idList[i];
-            moveCardWithGraveyardReplacement(
+            const moved = moveCardWithGraveyardReplacement(
                 state,
                 player,
                 id,
                 "graveyard",
                 destination
             );
+            if (moved.zone !== "exile") continue;
+            exiled.push({
+                cardInstanceId: moved.id,
+                cardId: (moved.card as { id?: string }).id,
+                fromZone: "graveyard",
+                ownerId: moved.ownerId,
+            });
         }
+        emitCardsExiled(state, exiled);
     }
     if (beheld && beheld.revealedIds.length > 0) {
         // CR 701.4a / 701.20a — the hand half of behold is a REVEAL: every
