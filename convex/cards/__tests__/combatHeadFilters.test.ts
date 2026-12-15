@@ -43,8 +43,9 @@ function source(attachedTo?: string): PermanentView {
         types: ["Creature"],
         subtypes: [],
         isTapped: false,
+        card: {},
         ...(attachedTo !== undefined ? { attachedTo } : {}),
-    } as PermanentView;
+    };
 }
 
 function unblocked(attackerId: string, controller: string): GameEvent {
