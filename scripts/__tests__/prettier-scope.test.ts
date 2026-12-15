@@ -7,7 +7,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { HEALTH_GUARD_STEPS } from "../lib/health-step";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 
@@ -59,16 +58,14 @@ describe("Prettier's scope", () => {
 });
 
 describe("no gate verifies formatting", () => {
+    // Scheduled Health is covered here too: its guard steps are package scripts
+    // (`health-guards.test.ts`).
     it("no package script runs a formatting check", () => {
         const offenders = Object.entries(pkg.scripts)
             .filter(([, cmd]) => VERIFIES_FORMAT.test(cmd))
             .map(([name]) => name);
         expect(offenders).toEqual([]);
         expect(pkg.scripts["format:check"]).toBeUndefined();
-    });
-
-    it("Scheduled Health runs no formatting check", () => {
-        expect(HEALTH_GUARD_STEPS).not.toContain("format:check");
     });
 
     it("no husky hook, workflow or action runs a formatting check", () => {
