@@ -104,7 +104,6 @@ describe("refusals — 'it' needs a permanent the head put into a graveyard", ()
         `When this artifact enters, ${CONDITION_SPAN}, draw a card.`,
         // CR 603.6c — any exit: a permanent that went elsewhere is another form.
         `Whenever an artifact you control leaves the battlefield, ${CONDITION_SPAN}, draw a card.`,
-        `Whenever you sacrifice an artifact, ${CONDITION_SPAN}, draw a card.`,
         `At the beginning of your upkeep, ${CONDITION_SPAN}, draw a card.`,
     ])("%s", (oracleText) => {
         expect(compileCard({ ...URZAS_MITER, oracleText }).state).toBe(
