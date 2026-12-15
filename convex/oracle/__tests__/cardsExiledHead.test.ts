@@ -145,7 +145,7 @@ describe("cards-exiled head, during your turn (CR 603.2, CR 406.2)", () => {
         expect(compile(text).state).toBe("unparsed");
     });
 
-    it("the compiled ability fires on the controller's turn alone, capped once each turn", () => {
+    it("the compiled ability fires on the controller's turn alone and carries its per-turn cap", () => {
         const ability = resolveCompiledTrigger(
             familiar().triggerDescriptors![0]!
         );
