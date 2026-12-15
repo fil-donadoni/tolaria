@@ -283,7 +283,7 @@ registerEmblemDefinition({
  *     trigger that gains control of every targeted permanent. `BECAME_TARGET`
  *     fires once PER target, so the shipped mapping is N triggers, one per
  *     targeted permanent, each gaining control of its own. Collapsing them with
- *     `oncePerEventBatch` (Leovold's shape) is NOT available: `buildTriggerItem`
+ *     `oncePerEventBatch` is NOT available: `buildTriggerItem`
  *     carries a SINGULAR `triggerEvent`, so a collapsed trigger sees only the
  *     FIRST event of the batch and would steal exactly one permanent — wrong in
  *     the other direction. DIVERGENCE (deliberate, documented): a spell

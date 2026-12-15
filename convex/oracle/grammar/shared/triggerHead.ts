@@ -578,7 +578,7 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "becomes-target";
-          readonly scope?: "host" | "yours";
+          readonly scope?: "host" | "yours" | "you-or-yours";
           readonly by?: "you" | "opponent";
           readonly firstTimeEachTurn?: true;
       }
@@ -972,6 +972,13 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a creature you control becomes the target of a spell or ability an opponent controls",
         { kind: "becomes-target", scope: "yours", by: "opponent" },
+    ],
+    // CR 115.1 + CR 109.5 — the source's controller, a player target, or any
+    // permanent they control becoming that target: one firing per target the
+    // spell or ability names (CR 603.2c).
+    [
+        "whenever you or a permanent you control becomes the target of a spell or ability an opponent controls",
+        { kind: "becomes-target", scope: "you-or-yours", by: "opponent" },
     ],
     // CR 120.3 / 303.4b — the Aura host dealing or being dealt damage. Only the
     // forms the corpus prints: "…deals damage to an opponent" on an Aura is a
@@ -1789,13 +1796,14 @@ export function headPronounReferent(
             return head.scope === "self" ? "source" : null;
         // CR 603.2 — the targeted permanent: the source itself, or the
         // Aura's host (CR 303.4b).
-        // `yours` names a creature the event picks, which "it" never does.
+        // `yours` names a creature the event picks, which "it" never does;
+        // `you-or-yours` may name a player, no object at all.
         case "becomes-target":
             return head.scope === "host"
                 ? "host"
-                : head.scope === "yours"
-                  ? null
-                  : "source";
+                : head.scope === undefined
+                  ? "source"
+                  : null;
         // CR 303.4b — "its controller" names the host's, not the Aura's.
         case "tapped-for-mana":
             return null;

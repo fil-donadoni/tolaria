@@ -13,13 +13,11 @@ import { defineCard } from "../../types";
 //     draw-step draw) is unaffected. `applies` = opponent scope AND
 //     drawIndexThisTurn >= 1.
 //   • "Whenever you or a permanent you control becomes the target of a spell or
-//     ability an opponent controls, you may draw a card." — a BECAME_TARGET
-//     triggered ability (CR 603.2b, issue #1265). `matches` = the targeted
-//     object's controller is Leovold's controller ("you or a permanent you
-//     control") AND the targeting source is an OPPONENT
-//     (`sourceControllerId !== self.controllerId`). `oncePerEventBatch` folds a
-//     single spell/ability that targets several of your objects down to ONE
-//     trigger (the Leovold Gatherer ruling). The optional "may draw" is a
+//     ability an opponent controls, you may draw a card." — the
+//     `became-target` head, scope `you-or-yours` (CR 115.1: you are a legal
+//     target too). One spell or ability naming several of them triggers once
+//     for EACH (CR 603.2c; the 2018-12-07 ruling: "Leovold's ability will
+//     trigger twice"), so no `oncePerEventBatch`. The optional "may draw" is a
 //     cost-free `mayPay` gate over the DSL `draw` Op (the Verduran Enchantress
 //     shape) — the controller's own draw is not caught by the prevent clause
 //     (that applies only to opponents).
@@ -51,21 +49,11 @@ export const leovoldEmissaryOfTrest = defineCard(() => ({
             id: "leovold-target-draw",
             oracleText:
                 "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card.",
-            event: "BECAME_TARGET",
-            // CR 603.2b — "you or a permanent you control" is
-            // targetControllerId === controller; "an opponent controls" is the
-            // source being controlled by someone else. ADR 0182 §4 —
-            // headless: the `became-target` head watches permanents only, so
-            // no head is an honest superset of "you" being targeted.
-            // compiler-gap: Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls (#12778)
-            matches: (event, self) =>
-                event.type === "BECAME_TARGET" &&
-                event.targetControllerId === self.controllerId &&
-                event.sourceControllerId !== self.controllerId,
-            // CR 603.2b ruling — one spell/ability targeting several of your
-            // objects triggers Leovold only ONCE (BECAME_TARGET emits per
-            // target; collapse the same-batch matches to a single trigger).
-            oncePerEventBatch: true,
+            head: {
+                kind: "became-target",
+                scope: "you-or-yours",
+                by: "opponent",
+            },
             effects: [
                 {
                     op: "mayPay",

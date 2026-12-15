@@ -17,6 +17,9 @@
 // targeting object to a spell (a cast one, or one taking a new target): "a
 // spell", never "a spell or ability". `scope: "another-yours"` is "another
 // permanent you control": any type, not the source itself.
+// `scope: "you-or-yours"` is "you or a permanent you control": a target is an
+// object or a player (CR 115.1), so this one scope also takes the source's
+// controller as a player target; every other scope watches permanents only.
 
 import type {
     BecameTargetEvent,
@@ -36,8 +39,10 @@ export interface BecameTargetTriggerArgs {
      *  permanent the source is attached to (`host`, CR 303.4b), or any
      *  creature the source's controller controls (`yours`), or any OTHER
      *  permanent of any type the source's controller controls
-     *  (`another-yours`, never the source itself). */
-    scope?: "host" | "yours" | "another-yours";
+     *  (`another-yours`, never the source itself), or the source's
+     *  controller as a player target beside every permanent of any type they
+     *  control, the source included (`you-or-yours`, CR 115.1). */
+    scope?: "host" | "yours" | "another-yours" | "you-or-yours";
     /** CR 109.4 — whose spell or ability did the targeting: the source's
      *  controller (`you`), an opponent of theirs (`opponent`), or anyone's
      *  (absent). */
@@ -72,7 +77,7 @@ export interface BecameTargetTriggerArgs {
 }
 
 /** Builds a `TriggeredAbility` listening for `BECAME_TARGET` (CR 603.2) on
- *  the source itself, or on its attachment host (`scope: "host"`). */
+ *  whatever `scope` watches, the source itself when absent. */
 export function becameTargetTrigger(
     args: BecameTargetTriggerArgs
 ): TriggeredAbility {
@@ -85,9 +90,7 @@ export function becameTargetTrigger(
             : {}),
         matches: (event: GameEvent, self, state) => {
             if (event.type !== "BECAME_TARGET") return false;
-            if (event.target.type !== "permanent") return false;
-            if (!targetedPermanentInScope(event, self, state, args.scope))
-                return false;
+            if (!targetInScope(event, self, state, args.scope)) return false;
             if (
                 args.sourceKind === "spell" &&
                 event.sourceKind !== "spell" &&
@@ -120,16 +123,26 @@ export function becameTargetTrigger(
     return withTriggerGate(ability, args);
 }
 
-/** The targeted permanent is the one `scope` watches: the source itself, its
- *  attachment host, or a creature its controller controls. The last reads the
+/** The target is one `scope` watches: the source itself, its attachment host,
+ *  a creature its controller controls, another permanent they control, or
+ *  that controller and every permanent they control. `yours` reads the
  *  creature type off the live view and fails CLOSED on a permanent the view
  *  does not carry. */
-function targetedPermanentInScope(
+function targetInScope(
     event: BecameTargetEvent,
     self: PermanentView,
     state: TriggerStateView | undefined,
     scope: BecameTargetTriggerArgs["scope"]
 ): boolean {
+    // CR 115.1 + CR 109.5 — "you or a permanent you control": a player target
+    // is its own `targetControllerId`, so the one comparison reads both.
+    if (scope === "you-or-yours")
+        return (
+            (event.target.type === "player" ||
+                event.target.type === "permanent") &&
+            event.targetControllerId === self.controllerId
+        );
+    if (event.target.type !== "permanent") return false;
     if (scope === "yours") {
         if (event.targetControllerId !== self.controllerId) return false;
         const permanent = findPermanentInView(state, event.target.id);
