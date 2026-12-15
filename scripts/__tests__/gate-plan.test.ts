@@ -55,6 +55,11 @@ const GRAPH: Record<string, string[]> = {
     "scripts/__tests__/thing.test.ts": ["scripts/lib/thing.ts"],
     "scripts/__tests__/engineProbe.test.ts": ["convex/gre/state.ts"],
     "scripts/__tests__/hook.test.ts": ["name:deny-guard.sh"],
+    // whole-tree scanners: reached from almost any diff by their file-name literals
+    "scripts/__tests__/cr-citation-ledger.test.ts": [
+        "scripts/lib/thing.ts",
+        "convex/gre/__tests__/combat.test.ts",
+    ],
     // app
     "src/components/Board.tsx": [],
     "src/components/__tests__/Board.test.tsx": ["src/components/Board.tsx"],
@@ -76,6 +81,7 @@ const TESTS = new Map<string, GateProject>([
     ["scripts/__tests__/thing.test.ts", "node-tooling"],
     ["scripts/__tests__/engineProbe.test.ts", "node-engine"],
     ["scripts/__tests__/hook.test.ts", "node-tooling"],
+    ["scripts/__tests__/cr-citation-ledger.test.ts", "node-tooling"],
     ["src/components/__tests__/Board.test.tsx", "dom"],
     ["convex/gre/__tests__/gone.test.ts", "node-engine"],
     ["src/lib/__tests__/sentinel.test.ts", "node-engine"],
@@ -221,6 +227,41 @@ describe("planGate — owed tests and jobs", () => {
                 why: "sentinel",
             },
         ]);
+    });
+});
+
+describe("planGate — a whole-tree scanner is never admitted (issue #12630)", () => {
+    const SCANNER = "scripts/__tests__/cr-citation-ledger.test.ts";
+
+    it("a diff touching scripts/ and a bot test adds a CR line: the ledger scan is Scheduled Health's, named", () => {
+        const plan = planGate(
+            input([
+                "scripts/lib/thing.ts",
+                "convex/gre/__tests__/combat.test.ts",
+            ])
+        );
+        expect(files(plan)).not.toContain(SCANNER);
+        expect(files(plan)).toContain("scripts/__tests__/thing.test.ts");
+        const left = plan.skipped.find((s) => s.file === SCANNER);
+        expect(left?.reason).toMatch(/whole tree/);
+    });
+
+    it("stays out even when the diff edits the scanner itself", () => {
+        expect(files(planGate(input([SCANNER])))).not.toContain(SCANNER);
+    });
+
+    it("a lane sentinel does not re-admit it", () => {
+        const plan = planGate(
+            input(["scripts/lib/thing.ts"], { sentinels: [SCANNER] })
+        );
+        expect(files(plan)).not.toContain(SCANNER);
+    });
+
+    it("a declared repair still runs it", () => {
+        const plan = planGate(
+            input(["scripts/lib/thing.ts"], { repairs: [SCANNER] })
+        );
+        expect(files(plan)).toContain(SCANNER);
     });
 });
 
