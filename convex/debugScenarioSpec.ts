@@ -2353,6 +2353,35 @@ export const scenarioStackItemValidator = v.object({
     exileOnResolve: v.optional(v.boolean()),
     castSpellInGraveyard: v.optional(v.boolean()),
     foretold: v.optional(v.boolean()),
+    /** `kind: "spell"` only — the bare-boolean cast riders
+     *  (`SCENARIO_SPELL_RIDER_FLAGS`) the cast commit stamps and the
+     *  resolution or a counter reads: CR 702.27a buyback, CR 702.88a rebound,
+     *  CR 106.6 the two mana riders. Only `true` is ever lowered. */
+    buybackPaid: v.optional(v.boolean()),
+    reboundFromHand: v.optional(v.boolean()),
+    dynamicCantBeCountered: v.optional(v.boolean()),
+    dynamicHasteFromMana: v.optional(v.boolean()),
+    /** `kind: "spell"` only — CR 702.62a, the seat that cast this creature
+     *  spell with suspend: it gains haste while that seat controls it
+     *  (`StackItem.hasteWhileControlledBy`). */
+    hasteWhileControlledBy: v.optional(seatValidator),
+    /** `kind: "spell"` only — CR 608.2 / ADR 0037, the seat that answers the
+     *  spell's resolution choices when it is not the caster (a controlled
+     *  cast, `StackItem.actingPlayerId`). */
+    actingPlayer: v.optional(seatValidator),
+    /** `kind: "spell"` only — CR 601.2h / 107.3, the points of a restricted X
+     *  left for mana to pay at commit (`StackItem.restrictedXManaOwed`). */
+    restrictedXManaOwed: v.optional(v.number()),
+    /** `kind: "spell"` only — CR 702.47c, the printed card ids whose rules
+     *  text a splice added to the spell, in the order it runs
+     *  (`StackItem.splicedCardIds`). The revealed card is not read again
+     *  (CR 702.47a), so the ids are the whole fact. */
+    splicedCardIds: v.optional(v.array(v.string())),
+    /** `kind: "spell"` only — CR 601.2d, the division announced among the
+     *  targets, one amount per entry of `targets`, index-aligned
+     *  (`StackItem.targetAmounts`, keyed there by target). `0` is a target
+     *  the record gives nothing, which the resolution reads as `0`. */
+    targetAmounts: v.optional(v.array(v.number())),
     /** `kind: "spell"` only — CR 702.34a, the flashback cost an effect gave
      *  the card while it was in the graveyard it was cast from
      *  (`CardInstanceState.grantedFlashback`): the cast leaves it on the
@@ -3480,9 +3509,14 @@ export type ScenarioStackItem = {
     modeTargetCounts?: number[];
     sourceNth?: number;
     resolution?: ScenarioResolutionCheckpoint;
+    hasteWhileControlledBy?: "me" | "opp";
+    actingPlayer?: "me" | "opp";
+    restrictedXManaOwed?: number;
+    splicedCardIds?: string[];
+    targetAmounts?: number[];
 } & { [K in ScenarioCastModeFlag]?: boolean } & {
     [K in ScenarioSpellDepartureFlag]?: boolean;
-};
+} & { [K in ScenarioSpellRiderFlag]?: boolean };
 
 /** CR 607.2q — one card exiled to pay a spell's cost. See
  *  `scenarioExiledCardRefValidator`. */
@@ -4266,6 +4300,32 @@ export const SCENARIO_SPELL_DEPARTURE_FLAGS = [
 /** A stack-departure record a `spell` stack entry can declare. */
 export type ScenarioSpellDepartureFlag =
     (typeof SCENARIO_SPELL_DEPARTURE_FLAGS)[number];
+
+/**
+ * The bare-boolean cast riders a SPELL item carries beside its cast mode and
+ * its departure records: each stamped at cast commit, read at resolution or by
+ * a counter, and gone with the item. A `spell` entry declares each under the
+ * same name; only `true` is ever lowered.
+ *
+ *  - `buybackPaid` — CR 702.27a: the spell goes to its owner's hand instead
+ *    of the graveyard as it resolves.
+ *  - `reboundFromHand` — CR 702.88a: the spell was cast from hand, so it is
+ *    exiled as it resolves and rebounds at its caster's next upkeep.
+ *  - `dynamicCantBeCountered` — CR 106.6: mana with a "can't be countered"
+ *    rider was spent on it.
+ *  - `dynamicHasteFromMana` — CR 106.6: mana with a haste rider was spent on
+ *    this creature spell; the permanent it becomes gains haste.
+ */
+export const SCENARIO_SPELL_RIDER_FLAGS = [
+    "buybackPaid",
+    "reboundFromHand",
+    "dynamicCantBeCountered",
+    "dynamicHasteFromMana",
+] as const;
+
+/** A bare-boolean cast rider a `spell` stack entry can declare. */
+export type ScenarioSpellRiderFlag =
+    (typeof SCENARIO_SPELL_RIDER_FLAGS)[number];
 
 /** One seat's slice of `ScenarioSpec.turnHistory` (issue #12463). See
  *  `scenarioSeatTurnHistoryValidator`. */
@@ -7333,6 +7393,47 @@ function normalizeStackItem(
     // CR 702.33 — the Kicker payment records, cast-only as well.
     const kickerPayments = pickCountRecord(raw.kickerPayments);
     const unkickedCostPayments = pickCountRecord(raw.unkickedCostPayments);
+    // CR 702.27a / 702.88a / 106.6 / 702.62a / 702.47c / 601.2d — the cast
+    // riders, cast-only too. A malformed list drops the row: a spell rebuilt
+    // without its splice or its division resolves a different effect.
+    const riderFlags = SCENARIO_SPELL_RIDER_FLAGS.filter(
+        (flag) => raw[flag] === true
+    );
+    const hasteWhileControlledBy = pickSeat(raw.hasteWhileControlledBy);
+    const actingPlayer = pickSeat(raw.actingPlayer);
+    const restrictedXManaOwed = pickNumber(raw.restrictedXManaOwed);
+    let splicedCardIds: string[] | undefined;
+    if (raw.splicedCardIds !== undefined) {
+        if (
+            !Array.isArray(raw.splicedCardIds) ||
+            !raw.splicedCardIds.every((id) => typeof id === "string")
+        ) {
+            return undefined;
+        }
+        splicedCardIds = [...(raw.splicedCardIds as string[])];
+    }
+    let targetAmounts: number[] | undefined;
+    if (raw.targetAmounts !== undefined) {
+        if (
+            !Array.isArray(raw.targetAmounts) ||
+            !raw.targetAmounts.every((n) => pickNumber(n) !== undefined) ||
+            raw.targetAmounts.length !== (targets?.length ?? 0)
+        ) {
+            return undefined;
+        }
+        targetAmounts = [...(raw.targetAmounts as number[])];
+    }
+    if (
+        kind !== "spell" &&
+        (riderFlags.length > 0 ||
+            hasteWhileControlledBy !== undefined ||
+            actingPlayer !== undefined ||
+            restrictedXManaOwed !== undefined ||
+            splicedCardIds !== undefined ||
+            targetAmounts !== undefined)
+    ) {
+        return undefined;
+    }
     if (
         kind !== "spell" &&
         (castFromZone !== undefined ||
@@ -7381,6 +7482,12 @@ function normalizeStackItem(
     set(item, "castFromZone", castFromZone);
     for (const flag of castModeFlags) item[flag] = true;
     for (const flag of departureFlags) item[flag] = true;
+    for (const flag of riderFlags) item[flag] = true;
+    set(item, "hasteWhileControlledBy", hasteWhileControlledBy);
+    set(item, "actingPlayer", actingPlayer);
+    set(item, "restrictedXManaOwed", restrictedXManaOwed);
+    set(item, "splicedCardIds", splicedCardIds);
+    set(item, "targetAmounts", targetAmounts);
     if (kind === "spell" && isRecord(raw.grantedFlashback)) {
         item.grantedFlashback =
             raw.grantedFlashback as ScenarioStackItem["grantedFlashback"];

@@ -190,6 +190,8 @@ import {
     type ScenarioCapturedBinding,
     type ScenarioCapturedValue,
     SCENARIO_SPELL_DEPARTURE_FLAGS,
+    SCENARIO_SPELL_RIDER_FLAGS,
+    type ScenarioSpellRiderFlag,
     castRouteValueCarried,
     type ScenarioCardHistory,
     copyCastRouteValue,
@@ -230,6 +232,7 @@ import {
     refreshLandPlayLock,
     resolveTopOfStack,
     stampGraveyardStaticSources,
+    targetKey,
 } from "./state";
 import {
     clearPlayerRestrictions,
@@ -327,6 +330,7 @@ import {
     GAME_STATE_DISPOSITIONS,
     PLAYER_STATE_ALLOWLIST,
     PLAYER_STATE_DISPOSITIONS,
+    carriesValue,
     judgedAnywayKeys,
     stackKeysCarriedBy,
     uncapturedKeys,
@@ -5854,10 +5858,11 @@ function seedDeclaredStack(
                 SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined) ||
                 SCENARIO_SPELL_DEPARTURE_FLAGS.some(
                     (f) => entry[f] !== undefined
-                ))
+                ) ||
+                hasCastRider(entry))
         ) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cost-payment record or a Kicker payment record) — only a spell is cast, only an ability carries the cost snapshot its activation paid, and only a trigger sourced from a card in a zone carries the one its source spread.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag, a stack-departure record, a cast rider, a cost-payment record or a Kicker payment record) — only a spell is cast, only an ability carries the cost snapshot its activation paid, and only a trigger sourced from a card in a zone carries the one its source spread.`
             );
         }
         // CR 700.2a / 601.2h — an engine-owned keyword trigger has no modes and
@@ -6221,6 +6226,7 @@ function seedDeclaredStack(
             ...(entry.unkickedCostPayments
                 ? { unkickedCostPayments: { ...entry.unkickedCostPayments } }
                 : {}),
+            ...rebuildCastRiders(entry, index, targets, seatPlayer),
             ...announced,
         };
         // CR 113.6c (issue #3278) — a card that declares off-battlefield
@@ -8452,6 +8458,120 @@ function departureFlagsOf(
     return flags;
 }
 
+/** CR 702.27a / 702.88a / 106.6 — the bare-boolean cast riders set on
+ *  `from`, a stack item or a `spell` entry alike, as `{ flag: true }` pairs:
+ *  the shape both the lowering and the rebuild write. */
+function riderFlagsOf(
+    from: Partial<Record<ScenarioSpellRiderFlag, unknown>>
+): Partial<Record<ScenarioSpellRiderFlag, true>> {
+    const flags: Partial<Record<ScenarioSpellRiderFlag, true>> = {};
+    for (let i = 0; i < SCENARIO_SPELL_RIDER_FLAGS.length; i++) {
+        const flag = SCENARIO_SPELL_RIDER_FLAGS[i];
+        if (from[flag] === true) flags[flag] = true;
+    }
+    return flags;
+}
+
+/** Whether a stack entry declares any cast rider — a fact only a spell
+ *  carries (CR 601.2: only a spell is cast). */
+function hasCastRider(entry: ScenarioStackItem): boolean {
+    return (
+        SCENARIO_SPELL_RIDER_FLAGS.some((f) => entry[f] !== undefined) ||
+        entry.hasteWhileControlledBy !== undefined ||
+        entry.actingPlayer !== undefined ||
+        entry.restrictedXManaOwed !== undefined ||
+        entry.splicedCardIds !== undefined ||
+        entry.targetAmounts !== undefined
+    );
+}
+
+/** CR 702.27a / 702.88a / 106.6 / 702.62a / 601.2h / 702.47c / 601.2d — a
+ *  `spell` entry's cast riders, stamped as the cast commit stamps them: the
+ *  boolean riders, the seats as the rebuilt player ids, the spliced ids and
+ *  the restricted X verbatim, the division keyed by the REBUILT targets (a
+ *  `0` amount is a target the record gives nothing, and writes no key). */
+function rebuildCastRiders(
+    entry: ScenarioStackItem,
+    index: number,
+    targets: readonly TargetSelection[] | undefined,
+    seatPlayer: (seat: "me" | "opp") => PlayerState
+): Partial<StackItem> {
+    const out: Partial<StackItem> = { ...riderFlagsOf(entry) };
+    if (entry.hasteWhileControlledBy !== undefined) {
+        out.hasteWhileControlledBy = seatPlayer(
+            entry.hasteWhileControlledBy
+        ).id;
+    }
+    if (entry.actingPlayer !== undefined) {
+        out.actingPlayerId = seatPlayer(entry.actingPlayer).id;
+    }
+    if (entry.restrictedXManaOwed !== undefined) {
+        out.restrictedXManaOwed = entry.restrictedXManaOwed;
+    }
+    if (entry.splicedCardIds !== undefined && entry.splicedCardIds.length > 0) {
+        out.splicedCardIds = [...entry.splicedCardIds];
+    }
+    if (entry.targetAmounts !== undefined) {
+        const slots = targets ?? [];
+        if (slots.length !== entry.targetAmounts.length) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} declares ${entry.targetAmounts.length} divided amount(s) for ${slots.length} target(s) — the division is one amount per announced target (CR 601.2d).`
+            );
+        }
+        const amounts: Record<string, number> = {};
+        for (let i = 0; i < slots.length; i++) {
+            if (entry.targetAmounts[i] !== 0) {
+                amounts[targetKey(slots[i])] = entry.targetAmounts[i];
+            }
+        }
+        if (Object.keys(amounts).length > 0) out.targetAmounts = amounts;
+    }
+    return out;
+}
+
+/** The lowering's half of {@link rebuildCastRiders}, over a SPELL item. A
+ *  division keyed by an object that is none of the item's targets has no
+ *  slot to be declared in, and is refused through `refuse` rather than
+ *  dropped. */
+function lowerCastRiders(
+    item: StackItem,
+    seatOf: (playerId: string) => "me" | "opp",
+    refuse: (field: string, reason: string) => void
+): Partial<ScenarioStackItem> {
+    const out: Partial<ScenarioStackItem> = { ...riderFlagsOf(item) };
+    if (item.hasteWhileControlledBy !== undefined) {
+        out.hasteWhileControlledBy = seatOf(item.hasteWhileControlledBy);
+    }
+    if (item.actingPlayerId !== undefined) {
+        out.actingPlayer = seatOf(item.actingPlayerId);
+    }
+    if (item.restrictedXManaOwed !== undefined) {
+        out.restrictedXManaOwed = item.restrictedXManaOwed;
+    }
+    if (item.splicedCardIds !== undefined && item.splicedCardIds.length > 0) {
+        out.splicedCardIds = [...item.splicedCardIds];
+    }
+    const division = item.targetAmounts;
+    if (division !== undefined) {
+        const keys = (item.targets ?? []).map(targetKey);
+        const stray = Object.keys(division).filter(
+            (key) => !keys.includes(key) && carriesValue(division[key])
+        );
+        if (stray.length > 0) {
+            refuse(
+                "targetAmounts",
+                "its announced division gives an amount to an object that is not one of its targets — the spec declares one amount per target (CR 601.2d)"
+            );
+        } else {
+            const amounts = keys.map((key) => division[key] ?? 0);
+            if (amounts.some((amount) => amount !== 0)) {
+                out.targetAmounts = amounts;
+            }
+        }
+    }
+    return out;
+}
+
 /** CR 700.2a / 601.2h — the announcement facts every declared kind but a
  *  keyword trigger may carry: the chosen modes with their target spans, and
  *  the mana spent to pay the cost. Copied, so the rebuilt item never shares an
@@ -9755,6 +9875,16 @@ function lowerStack(
             );
         }
 
+        // CR 702.27a / 702.88a / 106.6 / 702.62a / 601.2d — a spell's cast
+        // riders. An ability or a trigger does not carry them: the residue
+        // scan above refused any it held.
+        const castRiders =
+            !isClone && !keyword
+                ? lowerCastRiders(item, seatOf, (field, reason) =>
+                      refuse(index, label, field, reason)
+                  )
+                : {};
+
         const controller = seatOf(item.castById);
         entries.push({
             kind: isAbility
@@ -9843,6 +9973,7 @@ function lowerStack(
             ...(!isClone && !keyword && item.unkickedCostPayments
                 ? { unkickedCostPayments: { ...item.unkickedCostPayments } }
                 : {}),
+            ...castRiders,
             // CR 601.2h / 700.2a — the mana spent and the chosen modes, read at
             // resolution.
             ...(!keyword && item.notedManaSpent
