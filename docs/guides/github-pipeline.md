@@ -506,7 +506,7 @@ list [`gate`](#gate) forgives.
 The blade tier is split by name, not by vitest's `--shard` (issue #12635):
 `--shard` splits by file, blind to cost, and put the four heavy blade files on
 two of four runners. Every blade spec file runs in exactly one `blade` job
-(`scripts/lib/health-blade-split.ts`, `health-blade-split.test.ts`), and the
+(`scripts/lib/health-blade-split.ts`, `health-blade-split.bot.test.ts`), and the
 structure guard's rule `health-blade-split` keeps the job matrix equal to
 `HEALTH_BLADE_JOBS`. The measured times of the old split and the projection of
 the new one: `docs/research/pipeline-reset-assumptions.md` § 4, Scheduled
