@@ -386,6 +386,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         filter: { head: "filter" },
         orSelf: { head: "orSelf" },
         oncePerEventBatch: { head: "oncePerEventBatch" },
+        damagedBySourceThisTurn: { head: "damagedBySourceThisTurn" },
         targetRequirement: TARGET,
         condition: CONDITION,
         interveningIf: CONDITION,
