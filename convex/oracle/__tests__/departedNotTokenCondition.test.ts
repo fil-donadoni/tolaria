@@ -109,4 +109,22 @@ describe("refusals — 'it' needs a head that introduced one creature that died"
             "unparsed"
         );
     });
+
+    it("When enchanted creature dies — the host's death fires on the departure event, which carries no token status", () => {
+        const aura = (line: string) =>
+            compileCard({
+                ...card(`Enchant creature\n${line}`),
+                typeLine: "Enchantment — Aura",
+                power: undefined,
+                toughness: undefined,
+            }).state;
+        expect(aura("When enchanted creature dies, draw a card.")).toBe(
+            "ready"
+        );
+        expect(
+            aura(
+                `When enchanted creature dies, ${CONDITION_SPAN}, draw a card.`
+            )
+        ).toBe("unparsed");
+    });
 });
