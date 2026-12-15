@@ -152,8 +152,6 @@ export function phaseTrigger(args: PhaseTriggerArgs): TriggeredAbility {
             id: args.id,
             oracleText: args.oracleText,
             event: "PHASE_BEGIN",
-            phaseScope: args.scope,
-            phaseStep: args.phase,
             ...(args.sourceTapCondition
                 ? { sourceTapCondition: args.sourceTapCondition }
                 : {}),

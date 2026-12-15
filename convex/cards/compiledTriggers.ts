@@ -1466,8 +1466,7 @@ export type HeadedTriggerDescriptor = Omit<TriggerDescriptor, "effects"> &
  * same marker as a narrowing predicate. Takes only the fields every head
  * shares — the ones bound to a head kind (`modes`, …) have nothing here to be
  * bound to. What a head would derive, headless the author states:
- * `etbAbility` (CR 603.6a), the zone the ability functions from (CR 113.6b,
- * `zone`), and the one firing per event batch of a "one or more" trigger
+ * the zone the ability functions from (CR 113.6b, `zone`), and the one firing per event batch of a "one or more" trigger
  * (CR 603.2c, `oncePerEventBatch`).
  */
 export type HeadlessTriggerDescriptor = Pick<
@@ -1482,7 +1481,6 @@ export type HeadlessTriggerDescriptor = Pick<
         readonly head?: undefined;
         readonly event: GameEventType | GameEventType[];
         readonly matches: TriggerEventPredicate;
-        readonly etbAbility?: boolean;
         readonly zone?: TriggerDescriptor["zone"];
         readonly oncePerEventBatch?: true;
     };
@@ -2176,9 +2174,6 @@ function expandHeadless(
         ...(check !== undefined ? { gate: UNDECIDABLE_TRIGGER_GATE } : {}),
         ...(descriptor.targetRequirement !== undefined
             ? { targetRequirement: descriptor.targetRequirement }
-            : {}),
-        ...(descriptor.etbAbility !== undefined
-            ? { etbAbility: descriptor.etbAbility }
             : {}),
         ...(descriptor.zone !== undefined ? { zone: descriptor.zone } : {}),
         ...(descriptor.oncePerEventBatch === true

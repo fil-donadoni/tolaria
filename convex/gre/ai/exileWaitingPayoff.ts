@@ -23,7 +23,7 @@
 //     caster's graveyard holds more than the opponent's, a gift otherwise.
 //
 // Fail closed in every clause, so an unread shape keeps today's price:
-// only an upkeep trigger of the owner's own (`phaseScope: "your"`; a card in
+// only an upkeep trigger of the owner's own (a `"your"`-scope phase head; a card in
 // exile has no controller, so its owner controls the trigger, CR 113.8), paced by
 // a literal counter removal off its own source, whose payoff is the arm of a
 // top-level `if` read on that counter running out; in the payoff, only a
@@ -34,6 +34,7 @@ import type { ExpandedCardDefinition, EffectOp } from "../../cards/types";
 import { tryGetDefinition } from "../../cards";
 import { isFaceDownExile } from "../faceDown";
 import type { CardInstanceState, GameState } from "../state";
+import { phaseHeadOf } from "./triggerHead";
 
 type TriggerOf = NonNullable<
     ExpandedCardDefinition["triggeredAbilities"]
@@ -197,8 +198,9 @@ export function exileWaitingReturns(state: GameState): ExileWaitingReturn[] {
             for (let t = 0; t < triggers.length; t++) {
                 const ability = triggers[t];
                 if (ability.event !== "PHASE_BEGIN") continue;
-                if (ability.phaseScope !== "your") continue;
-                if (ability.phaseStep !== "UPKEEP") continue;
+                const phaseHead = phaseHeadOf(ability);
+                if (phaseHead?.scope !== "your") continue;
+                if (phaseHead.step !== "UPKEEP") continue;
                 const script = ability.effects;
                 if (!script) continue;
                 const pace = pacingRemoval(script);

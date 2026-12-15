@@ -25,6 +25,7 @@ import {
     matchSelfOrAnotherHead,
 } from "../grammar/shared/triggerHead";
 import { oracleCard } from "./oracle.fixture";
+import { isEtbAbility } from "../../gre/ai/triggerHead";
 
 /** Compile a card and return its definition, failing the test if refused. */
 function compiled(card: ReturnType<typeof oracleCard>) {
@@ -531,7 +532,7 @@ describe("enters-and-sacrificed trigger head — the rebuilt ability (CR 603.6a,
 
     it("is ONE ability over both events, not an ETB-only one", () => {
         expect(ability.event).toEqual(["PERMANENT_ENTERED", "PERMANENT_LEFT"]);
-        expect(ability.etbAbility).toBe(false);
+        expect(isEtbAbility(ability)).toBe(false);
     });
 
     it("fires on the source's own entry and its own sacrifice", () => {

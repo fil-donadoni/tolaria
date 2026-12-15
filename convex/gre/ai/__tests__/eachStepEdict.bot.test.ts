@@ -40,6 +40,7 @@ import { contextFreeGrounding } from "../grounding";
 import { isEachStepEngineScript, isEachStepScopedScript } from "../opValuers";
 import { destructiveFlow } from "../../../cards/sets/pls/multicolor.cards";
 import { getDefinition } from "../../../cards/index";
+import { phaseHeadOf } from "../triggerHead";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
@@ -154,7 +155,7 @@ function scopedEngines(): { name: string; def: ExpandedCardDefinition }[] {
     for (const def of catalogueDefinitions()) {
         for (const t of def.triggeredAbilities ?? []) {
             const script = t.effects ?? t.aiEffects;
-            if (t.phaseScope !== "each" || !script) continue;
+            if (phaseHeadOf(t)?.scope !== "each" || !script) continue;
             if (!isEachStepScopedScript(script)) continue;
             out.push({
                 name: def.name,

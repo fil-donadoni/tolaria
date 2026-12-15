@@ -31,6 +31,7 @@ import type {
     TriggerStateView,
 } from "../../../cards/types";
 import { getDefinition } from "../../../cards/index";
+import { phaseHeadOf } from "../triggerHead";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
@@ -240,7 +241,7 @@ describe("sourceTapCondition restates the interveningIf closure (issue #5578)", 
         expect(declaring.length).toBeGreaterThan(0);
         // What the declaration is projected onto.
         for (const ability of declaring) {
-            expect(ability.phaseStep, ability.id).toBeDefined();
+            expect(phaseHeadOf(ability)?.step, ability.id).toBeDefined();
         }
         const event: PhaseBeginEvent = {
             type: "PHASE_BEGIN",

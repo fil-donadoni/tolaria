@@ -271,16 +271,6 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
         id: args.id,
         oracleText: args.oracleText,
         event: "PERMANENT_ENTERED",
-        // Issue #4758 — CR 603.6a "When [this object] enters": a `self`-scoped
-        // ability on the entering event alone is an ETB Ability, spent on
-        // entering. Every other scope fires on another permanent and stays
-        // realized — and so does a self ETB that SCHEDULES a delayed trigger
-        // (CR 603.7a, Dash's return) on its own source or on no object, whose
-        // consequence is still pending after it resolves and shows nowhere in
-        // the state the evaluation reads.
-        etbAbility:
-            args.scope === "self" &&
-            !schedulesSourcePendingDelayedTrigger(args),
         matches: (event, self, state) => {
             if (event.type !== "PERMANENT_ENTERED") return false;
             const identity = {

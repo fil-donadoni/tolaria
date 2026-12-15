@@ -66,7 +66,7 @@ import {
 import { activationCostPrice } from "./activationCostPrice";
 import type { CardInstanceState } from "../state";
 import type { OpValue, ValueTag } from "./featureBasis";
-import { firesOnOwnDeparture, isEtbAbility } from "./triggerHead";
+import { firesOnOwnDeparture, isEtbAbility, phaseHeadOf } from "./triggerHead";
 
 /** A real `effects[]` script wins outright; otherwise fall back to the
  *  `aiEffects` valuation-only shadow script (issue #1431) — both are walked
@@ -655,7 +655,7 @@ function optionalToController(ability: ActivatedAbility): boolean {
 }
 
 /** Which of a card's abilities a reading covers (issue #4758). An **ETB
- *  Ability** (`TriggeredAbility.etbAbility`, CR 603.6a) is spent the moment
+ *  Ability** (`isEtbAbility`, CR 603.6a) is spent the moment
  *  its permanent enters: it belongs to the latent face (hand, library,
  *  graveyard, playable exile) and never to the realized one — on the
  *  battlefield, what it did is already in the state it left behind.
@@ -684,17 +684,16 @@ function abilityScriptOpValue(
         gate?: TriggeredAbility["gate"];
         event?: TriggeredAbility["event"];
         zone?: TriggeredAbility["zone"];
-        phaseScope?: TriggeredAbility["phaseScope"];
-        phaseStep?: TriggeredAbility["phaseStep"];
         interveningIf?: TriggeredAbility["interveningIf"];
         sourceTapCondition?: TriggeredAbility["sourceTapCondition"];
         activateFromGraveyard?: boolean;
         activateFromHand?: boolean;
-        etbAbility?: boolean;
         /** ADR 0182 — the Trigger Head an expanded triggered ability keeps
-         *  (`isEtbAbility`, `firesOnOwnDeparture`); absent on an activated
-         *  ability and on a trigger no descriptor built. */
+         *  (`isEtbAbility`, `phaseHeadOf`, `firesOnOwnDeparture`), and the
+         *  arguments a hand-built factory call was given; absent on an
+         *  activated ability. */
         head?: TriggeredAbility["head"];
+        factoryHead?: TriggeredAbility["factoryHead"];
         targetRequirement?: TargetRequirement;
         cost?: Partial<ActivatedAbility["cost"]>;
         /** CR 605.1a / 605.1b — a mana ability, on either shape: an activated
@@ -804,7 +803,7 @@ function abilityScriptOpValue(
         // read per side when its amounts ground (issue #5574's
         // `isEachStepEngineScript`).
         const eachStepEngine =
-            ability.phaseScope === "each" &&
+            phaseHeadOf(ability)?.scope === "each" &&
             script !== undefined &&
             (isEachStepEngineScript(script) || isEachStepScopedScript(script));
         // Issue #5574 — its CR 603.4 intervening-if is decided per side; a
@@ -1122,7 +1121,7 @@ export function endStepSelfSacrificeWeight(
     for (let i = 0; i < abilityList.length; i++) {
         const ability = abilityList[i];
         if (ability.event !== "PHASE_BEGIN") continue;
-        if (ability.phaseStep !== "END_STEP") continue;
+        if (phaseHeadOf(ability)?.step !== "END_STEP") continue;
         if ((ability.zone ?? "battlefield") !== "battlefield") continue;
         if (ability.gate !== undefined || ability.interveningIf !== undefined)
             continue;
@@ -1584,7 +1583,7 @@ function reachesForeignPermanent(
  *  player's step. An intervening-if declared as data on it
  *  (`sourceTapCondition`) is read off the declaration, against the tapped
  *  state the source will have at the beginning of that player's next
- *  `phaseStep` (`tappedOnNextStepOf`): a Howling Mine tapped on its
+ *  phase step (`phaseHeadOf`, `tappedOnNextStepOf`): a Howling Mine tapped on its
  *  controller's turn misses the opponent's next draw step. Every other gate
  *  reads the source UNTAPPED, as issue #5164 did: the engine is a recurrence,
  *  and its controller's untap step untaps it (CR 502.3).
@@ -1598,7 +1597,9 @@ function stepGateOf(ability: {
     gate?: TriggeredAbility["gate"];
     interveningIf?: TriggeredAbility["interveningIf"];
     sourceTapCondition?: TriggeredAbility["sourceTapCondition"];
-    phaseStep?: TriggeredAbility["phaseStep"];
+    head?: TriggeredAbility["head"];
+    factoryHead?: TriggeredAbility["factoryHead"];
+    event?: TriggeredAbility["event"];
     targetRequirement?: TargetRequirement;
 }): StepGate | typeof UNDECIDABLE_STEP_GATE | undefined {
     const condition = stepConditionGateOf(ability);
@@ -1616,7 +1617,9 @@ function stepConditionGateOf(ability: {
     gate?: TriggeredAbility["gate"];
     interveningIf?: TriggeredAbility["interveningIf"];
     sourceTapCondition?: TriggeredAbility["sourceTapCondition"];
-    phaseStep?: TriggeredAbility["phaseStep"];
+    head?: TriggeredAbility["head"];
+    factoryHead?: TriggeredAbility["factoryHead"];
+    event?: TriggeredAbility["event"];
 }): StepGate | typeof UNDECIDABLE_STEP_GATE | undefined {
     const onSelf =
         ability.gate && "onSelf" in ability.gate
@@ -1628,7 +1631,11 @@ function stepConditionGateOf(ability: {
     });
     const tap = ability.sourceTapCondition;
     if (tap !== undefined) {
-        const step = ability.phaseStep;
+        const step = phaseHeadOf({
+            head: ability.head,
+            factoryHead: ability.factoryHead,
+            event: ability.event,
+        })?.step;
         if (step === undefined) return UNDECIDABLE_STEP_GATE;
         return (activePlayerId, self, state) =>
             (onSelf === undefined || onSelf(untapped(self))) &&
@@ -1657,7 +1664,7 @@ function stepConditionGateOf(ability: {
 const UNDECIDABLE_STEP_GATE = Symbol("undecidable-step-gate");
 
 /** Issue #5164 (ADR 0151) — true when the card carries a standing ENGINE on
- *  every player's step: a `phaseScope: "each"` trigger whose script
+ *  every player's step: a `phaseHeadOf` scope-`"each"` trigger whose script
  *  `eachStepDifferentialValue` reads per side. Memoised per definition — the
  *  board face asks it for every non-creature permanent at every leaf, and
  *  only such a card is worth a board lens there. */
@@ -1665,7 +1672,7 @@ export function carriesEachStepEngine(def: ExpandedCardDefinition): boolean {
     let known = EACH_STEP_ENGINE_MEMO.get(def);
     if (known === undefined) {
         known = (def.triggeredAbilities ?? []).some((t) => {
-            if (t.phaseScope !== "each") return false;
+            if (phaseHeadOf(t)?.scope !== "each") return false;
             const script = effectiveScript(t);
             return script !== undefined && isEachStepEngineScript(script);
         });
@@ -1872,14 +1879,14 @@ function computeCompleteScript(def: ExpandedCardDefinition): boolean {
                   }
                 | undefined,
             activateFromHand: a.activateFromHand,
-            etbAbility: undefined,
+            spentOnEntry: undefined,
             mana: isManaAbilityDefinition(a),
         })),
         ...(def.triggeredAbilities ?? []).map((t) => ({
             site: t as ScriptSite,
             cost: undefined,
             activateFromHand: undefined,
-            etbAbility: isEtbAbility(t),
+            spentOnEntry: isEtbAbility(t),
             mana: t.manaAbility === true,
         })),
     ];
@@ -1893,7 +1900,7 @@ function computeCompleteScript(def: ExpandedCardDefinition): boolean {
         // mana rock as its drawback alone (review: Mana Crypt at −112).
         if (
             ability.mana ||
-            ability.etbAbility === true ||
+            ability.spentOnEntry === true ||
             ability.cost?.sacrifice === true ||
             ability.cost?.exileThis === true ||
             ability.cost?.discardThis === true ||

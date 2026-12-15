@@ -25,6 +25,7 @@ import type {
     PermanentView,
     TokenSpec,
 } from "../../cards/types";
+import { isEtbAbility } from "../ai/triggerHead";
 
 const BEAR: TokenSpec = {
     name: "Test Bear",
@@ -270,7 +271,7 @@ describe("Orcish Bowmasters authors a union head with no escape, behaviour uncha
             .triggeredAbilities![0]!;
         expect(ability.event).toEqual(["PERMANENT_ENTERED", "CARD_DRAWN"]);
         expect(ability.targetRequirement).toEqual({ type: "any", count: 1 });
-        expect(ability.etbAbility).toBe(false);
+        expect(isEtbAbility(ability)).toBe(false);
         expect(ability.effects?.[0]).toEqual({
             op: "dealDamage",
             amount: 1,

@@ -753,7 +753,7 @@ function isStepPlayerRef(ref: EffectPlayerRef): boolean {
 }
 
 /** The Differential Reading of a standing ENGINE (ADR 0151): a
- *  `phaseScope: "each"` trigger fires on every player's step (CR 603.2b,
+ *  an `"each"`-scope phase head trigger fires on every player's step (CR 603.2b,
  *  500.1) and acts on whichever player's step it is, so on a real board its
  *  script is valued once per player with that player as the scoped one, and
  *  the sides summed — what the engine gives its controller minus what it

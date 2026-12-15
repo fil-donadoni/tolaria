@@ -41,29 +41,15 @@ const MERGED_KEYS: ReadonlySet<string> = new Set([
     "event",
     "matches",
     "interveningIf",
-    "etbAbility",
     "gate",
     "factoryHead",
     "perAttacker",
     "functionsFromOwnDiscard",
 ]);
-/**
- * Restatements a lone phase trigger stamps for the Bot's per-step readers
- * (`phaseTrigger`; the engine never consults them, `matches` is the
- * authority). A union also fires on an event that is not the step, so it is
- * not a phase trigger and the readers must not price it as one: the union
- * drops them, as the `enters-or-upkeep` factory never stamps them.
- */
-const DROPPED_KEYS: ReadonlySet<string> = new Set(["phaseScope", "phaseStep"]);
-
 function refuseUnknownKeys(part: TriggeredAbility): void {
     const keys = Object.keys(part);
     for (let i = 0; i < keys.length; i++)
-        if (
-            !SHARED_KEYS.has(keys[i]) &&
-            !MERGED_KEYS.has(keys[i]) &&
-            !DROPPED_KEYS.has(keys[i])
-        )
+        if (!SHARED_KEYS.has(keys[i]) && !MERGED_KEYS.has(keys[i]))
             throw new Error(
                 `trigger ${part.id}: a union half carries ${keys[i]}, which a union cannot hold for one half only`
             );
@@ -158,9 +144,6 @@ export function unionTrigger(args: UnionTriggerArgs): TriggeredAbility {
         id: first.id,
         oracleText: first.oracleText,
         event: [...byEvent.keys()],
-        // Not an ETB Ability (GLOSSARY.md): the other half fires again with
-        // the source long past its entry, so the line is not spent on it.
-        etbAbility: false,
         ...(first.effects !== undefined ? { effects: first.effects } : {}),
         ...(first.targetRequirement !== undefined
             ? { targetRequirement: first.targetRequirement }
