@@ -105,6 +105,7 @@ Refusals would rise again with nobody owing the fix.
 5. **The PR says it**: `pr:body-check` asks for a `Lowering:` line on a diff
    that adds a key to a table the base already has.
 
-A specimen is staged through the builder, so a value the builder stages wrongly
-on both sides is not seen; the family tests, which stamp live engine state, are
-what covers that.
+The round trip has two blind spots. A specimen is staged through the builder, so
+a value the builder stages wrongly on both sides is not seen. And timestamps are
+compared by presence, since a rebuild re-mints them, so a wrong CR 613.7 order is
+not seen either. The family tests, which stamp live engine state, cover both.

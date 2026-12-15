@@ -384,6 +384,9 @@ export const scenarioCapturedBindingValidator = v.object({
  *    entered, read by its mode-specific statics.
  *  - `pileLabel` — CR 509.1b: the pile a divider put this creature in, which
  *    the attacker's block restriction reads; it ends with the combat.
+ *  - `chosenPlayer` — CR 614.1c: the seat chosen as it entered
+ *    (`chosenPlayerId`, The Rack), which a later control change leaves alone.
+ *    Omitted on a card that chooses an opponent, it is its controller's.
  *  - `capturedBindings` — CR 608.2h / 607.2a: the rows its abilities
  *    captured for a later one (Skyclave Apparition's exiled card), each a
  *    `scenarioCapturedBindingValidator`.
@@ -395,6 +398,7 @@ export const scenarioCardChoicesValidator = v.object({
     chosenSubtypes: v.optional(v.array(v.string())),
     chosenModeId: v.optional(v.string()),
     pileLabel: v.optional(v.string()),
+    chosenPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
     capturedBindings: v.optional(v.array(scenarioCapturedBindingValidator)),
 });
 
@@ -3754,6 +3758,7 @@ export type ScenarioCardChoices = Pick<
     CardInstanceState,
     (typeof SCENARIO_CARD_CHOICE_VALUE_KEYS)[number]
 > & {
+    chosenPlayer?: "me" | "opp";
     capturedBindings?: ScenarioCapturedBinding[];
 };
 
@@ -5294,6 +5299,7 @@ function normalizeCardChoices(raw: unknown): ScenarioCardChoices | undefined {
     set(out, "chosenSubtypes", pickStringArray(raw.chosenSubtypes));
     set(out, "chosenModeId", pickString(raw.chosenModeId));
     set(out, "pileLabel", pickString(raw.pileLabel));
+    set(out, "chosenPlayer", pickSeat(raw.chosenPlayer));
     if (Array.isArray(raw.capturedBindings)) {
         const bindings = raw.capturedBindings.flatMap((entry) => {
             const binding = normalizeCapturedBinding(entry);

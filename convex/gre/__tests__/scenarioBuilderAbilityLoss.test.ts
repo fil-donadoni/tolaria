@@ -9,9 +9,12 @@ import { normalizeScenarioSpec } from "../../debugScenarioSpec";
 import { ensureLayer6Base, syncLayer6 } from "../layer6";
 import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
 import {
+    addCounterToCard,
     allocStaticTimestamp,
     applyAbilityLossHold,
     pushContinuousEffect,
+    putEmblemIntoCommandZone,
+    stampGraveyardStaticSources,
     type CardInstanceState,
     type GameState,
 } from "../state";
@@ -118,6 +121,52 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
         expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
     });
 
+    // Each stamped on the LIVE state after the loss, so the live permanent keeps
+    // what it grants; the rebuild stamps all three first.
+    it("a keyword counter put on after it refuses by name (CR 613.7)", () => {
+        const { state, angel } = board();
+        strip(state, angel, "indefinite");
+        addCounterToCard(state, angel, "flying", 1);
+        syncLayer6(state);
+        expect(angel.staticAbilities).toEqual(["flying"]);
+        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+    });
+
+    it("a keyword counter it already had stays lost (CR 613.7)", () => {
+        const { state, angel } = board();
+        addCounterToCard(state, angel, "reach", 1);
+        strip(state, angel, "indefinite");
+        const { refused, rebuiltAngel } = lowerAndRebuild(state);
+        expect(refused).not.toContain("abilityLossHolds");
+        expect(rebuiltAngel.staticAbilities).toEqual([]);
+    });
+
+    it("an ability that began functioning from a graveyard after it refuses by name (CR 113.6b)", () => {
+        const { state, angel } = board();
+        strip(state, angel, "indefinite");
+        const anger = buildStateFromScenario(
+            makeState({ nextInstanceId: 50 }),
+            {
+                cards: [{ name: "Anger", owner: "me", zone: "graveyard" }],
+            }
+        ).players[0].graveyard[0];
+        delete anger.zoneStaticSeq;
+        state.players[0].graveyard.push(anger);
+        stampGraveyardStaticSources(state);
+        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+    });
+
+    it("an emblem created after it refuses by name (CR 613.7d)", () => {
+        const { state, angel } = board();
+        strip(state, angel, "indefinite");
+        putEmblemIntoCommandZone(
+            state,
+            "nissa-who-shakes-the-world-emblem",
+            state.players[0].id
+        );
+        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+    });
+
     it("a source the spec cannot place refuses by name", () => {
         const { state, angel } = board();
         strip(state, angel, "gone-1");
@@ -138,11 +187,33 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
     });
 });
 
-it("an as-enters chosen opponent is chosen on a staged board (CR 614.1c)", () => {
-    const state = buildStateFromScenario(makeState(), {
-        cards: [{ name: "The Rack", owner: "opp" }],
+describe("an as-enters chosen opponent (CR 614.1c)", () => {
+    const rack = () =>
+        buildStateFromScenario(makeState(), {
+            cards: [{ name: "The Rack", owner: "opp" }],
+        });
+
+    it("is chosen on a staged board", () => {
+        const state = rack();
+        expect(state.players[1].battlefield[0].chosenPlayerId).toBe(
+            state.players[0].id
+        );
     });
-    expect(state.players[1].battlefield[0].chosenPlayerId).toBe(
-        state.players[0].id
-    );
+
+    it("keeps its choice when the permanent has changed controllers", () => {
+        const state = rack();
+        const [me, opp] = state.players;
+        // Mine now, and it still hits me.
+        const stolen = opp.battlefield.pop()!;
+        stolen.controllerId = me.id;
+        me.battlefield.push(stolen);
+        const rebuilt = lowerAndRebuild(state).rebuilt.players[0];
+        expect(rebuilt.battlefield[0].chosenPlayerId).toBe(rebuilt.id);
+    });
+
+    it("refuses by name when it names no player of the game", () => {
+        const state = rack();
+        state.players[1].battlefield[0].chosenPlayerId = "nobody";
+        expect(lowerAndRebuild(state).refused).toContain("chosenPlayerId");
+    });
 });

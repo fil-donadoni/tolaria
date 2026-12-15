@@ -112,9 +112,10 @@ function placedCard(
 import {
     ensureLayer6Base,
     INDEFINITE_SOURCE_ID,
-    LAYER_6_STATIC_EFFECT_KINDS,
+    layer6StaticBeganAfter,
     syncLayer6,
 } from "./layer6";
+import type { LayerStateView } from "./layers";
 import { COLOR_OVERRIDE_SOURCE_ID } from "../cards/effectiveColors";
 import { stampWorldPermanents } from "./sba";
 import { ensureLayers2to5Base, syncLayers2to5 } from "./layers2to5";
@@ -663,10 +664,14 @@ function seedExileHeld(
  *  ({@link seedCapturedBindings}). */
 function applyCardChoiceValues(
     card: CardInstanceState,
-    entry: ScenarioCard
+    entry: ScenarioCard,
+    playerOf: (seat: "me" | "opp") => string
 ): void {
     const choices = entry.cardChoices;
     if (!choices) return;
+    if (choices.chosenPlayer) {
+        card.chosenPlayerId = playerOf(choices.chosenPlayer);
+    }
     for (let i = 0; i < SCENARIO_CARD_CHOICE_VALUE_KEYS.length; i++) {
         const key = SCENARIO_CARD_CHOICE_VALUE_KEYS[i];
         const value = choices[key];
@@ -745,6 +750,17 @@ function lowerCardChoices(
         const value = card[key];
         if (value === undefined || !castRouteValueCarried(value)) continue;
         out[key] = structuredClone(value);
+    }
+    const chosen = card.chosenPlayerId;
+    if (chosen !== undefined) {
+        if (state.players.some((p) => p.id === chosen)) {
+            out.chosenPlayer = seatOf(chosen);
+        } else {
+            dropped.push(
+                `${label}: chosenPlayerId names no player of the game (CR 614.1c) — not lowered`
+            );
+            notCaptured.push({ where: label, field: "chosenPlayerId" });
+        }
     }
     const captured = Object.entries(card.capturedBindings ?? {});
     if (captured.length > 0) {
@@ -875,8 +891,9 @@ function carriesOverlayRefs(
  *  - `enchantRestriction` — CR 303.4: the granted clause, its host named by
  *    id.
  *  - `abilityLosses` — CR 613.1f: the holds, each stamped NOW (CR 613.7):
- *    above every static ability of the placed board, below every registry
- *    entry seeded after it. `abilityLossesOutOfOrder` refuses the rest. */
+ *    above every static ability and keyword counter of the placed board, below
+ *    every registry entry seeded after it. `abilityLossesOutOfOrder` refuses
+ *    the rest. */
 function seedOverlayRefs(
     state: GameState,
     pending: PendingOverlayLedgers[],
@@ -1295,9 +1312,10 @@ const OVERLAY_REF_KEYS = [
 
 /** CR 613.7 — whether a rebuild would put one of `card`'s ability losses on
  *  the wrong side of another layer-6 effect. `seedOverlayRefs` stamps a loss
- *  above every static ability on the board and above the re-executed animation,
- *  and below every lowered registry entry: a live order that disagrees would
- *  strip what the live card kept, or hand back what it lost. */
+ *  above every static ability of the board, its emblems and its graveyards,
+ *  above the card's keyword counters and its re-executed animation, and below
+ *  every other registry entry: a live order that disagrees would strip what the
+ *  live card kept, or hand back what it lost. */
 function abilityLossesOutOfOrder(
     state: GameState,
     card: CardInstanceState,
@@ -1306,25 +1324,18 @@ function abilityLossesOutOfOrder(
     if (card.animation) return true;
     const first = Math.min(...holds.map((h) => h.seq));
     const last = Math.max(...holds.map((h) => h.seq));
-    const registryBelow = (state.continuousEffects ?? []).some(
+    const misplaced = (state.continuousEffects ?? []).some(
         (entry) =>
             entry.layer === 6 &&
-            entry.timestamp < last &&
             entry.affected.kind === "instances" &&
-            entry.affected.instanceIds.includes(card.id)
+            entry.affected.instanceIds.includes(card.id) &&
+            (entry.expiry.kind === "counter"
+                ? entry.timestamp > first
+                : entry.timestamp < last)
     );
-    if (registryBelow) return true;
-    return state.players.some((player) =>
-        player.battlefield.some((source) => {
-            if ((source.staticSeq ?? 0) < first) return false;
-            const id = (source.card as { id?: string }).id;
-            const statics = id
-                ? tryGetDefinition(id)?.staticEffects
-                : undefined;
-            return (statics ?? []).some(
-                (effect) => LAYER_6_STATIC_EFFECT_KINDS[effect.kind] === true
-            );
-        })
+    return (
+        misplaced ||
+        layer6StaticBeganAfter(state as unknown as LayerStateView, first)
     );
 }
 
@@ -2917,7 +2928,8 @@ function copiedDefinitionId(copyOf: string): string {
 function placeScenarioTokens(
     state: GameState,
     entry: ScenarioSpec["cards"][number],
-    player: PlayerState
+    player: PlayerState,
+    mySeatId: string
 ): CardInstanceState[] {
     // CR 707.2 / 111.1 — a token entry with `copyOf` is a token CREATED AS a
     // copy (Reflection of Kiki-Jiki, Kiki-Jiki): it is created through the
@@ -3004,7 +3016,9 @@ function placeScenarioTokens(
         applyZoneChangeValues(token, entry);
         // CR 614.12a — a token copy of a naming permanent chose as it
         // entered too.
-        applyCardChoiceValues(token, entry);
+        applyCardChoiceValues(token, entry, (seat) =>
+            seatPlayerId(state, seat, mySeatId)
+        );
         // Issue #12471 — and its own designations (a monstrous token copy).
         applyOverlayDesignations(token, entry);
         // An explicit `counters` REPLACES whatever the spec's `entersWith`
@@ -3641,7 +3655,12 @@ export function buildStateFromScenario(
         // token primitive (which synthesizes + registers its CardDefinition,
         // resolves art and applies `entersWith` counters).
         if (entry.token) {
-            const tokenList = placeScenarioTokens(state, entry, player);
+            const tokenList = placeScenarioTokens(
+                state,
+                entry,
+                player,
+                mySeatId
+            );
             for (let k = 0; k < tokenList.length; k++) {
                 const token = tokenList[k];
                 if (entry.prepared !== undefined) {
@@ -3766,7 +3785,11 @@ export function buildStateFromScenario(
             }
             // CR 614.12a / 608.2h — the choices kept on it now, its captured
             // rows once the whole board is placed.
-            applyCardChoiceValues(instance as CardInstanceState, entry);
+            applyCardChoiceValues(
+                instance as CardInstanceState,
+                entry,
+                (seat) => seatPlayerId(state, seat, mySeatId)
+            );
             if (entry.cardChoices?.capturedBindings) {
                 pendingCapturedBindings.push({
                     card: instance as CardInstanceState,
@@ -4335,7 +4358,8 @@ export function buildStateFromScenario(
     // The placement loop bypasses ETB triggers, so "as ~ enters, choose an
     // opponent" (Cursed Rack, The Rack — #292) never resolved. Auto-pick
     // the controller's opponent so the scenario exercises the stored choice
-    // (2-player: a single opponent, so no ambiguity).
+    // (2-player: a single opponent, so no ambiguity), unless the entry names
+    // the chosen player: one that changed controllers keeps its choice.
     const playerList3 = state.players;
     for (let j = 0; j < playerList3.length; j++) {
         const player = playerList3[j];
