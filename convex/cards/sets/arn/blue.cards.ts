@@ -26,39 +26,39 @@ export const serendibDjinn = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, sacrifice a land. If you sacrifice an Island this way, Serendib Djinn deals 3 damage to you.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // protocol card: "if you sacrifice an Island this way, deal 3"
-            // needs an `if` predicate on the sacrificed permanent's subtype
-            // (no subtype/binding predicate form); the sacrifice of a chosen
-            // land is expressible, the conditional-damage clause is not, so
-            // the body stays an imperative `resolve` (ADR 0182 §4). "Your"
-            // upkeep: the upkeep player is the controller.
-            resolve: (ctx) => {
-                const lands = ctx.getBattlefieldIds(ctx.controller, {
-                    types: "Land",
-                });
-                if (lands.length === 0) return;
-                const picks = ctx.requestChoice({
-                    playerId: ctx.controller,
-                    choiceId: `serendib-djinn-${ctx.sourceInstanceId}`,
+            // "Your" upkeep: the upkeep player is the controller. The land is
+            // asked what it was as it left (CR 608.2h).
+            effects: [
+                {
+                    op: "choice",
                     kind: "sacrifice-permanents",
+                    player: "controller",
                     zone: "battlefield",
-                    zoneOwnerId: ctx.controller,
-                    filter: { types: "Land" },
+                    filter: { type: "Land" },
                     count: 1,
                     prompt: "Serendib Djinn: choose a land to sacrifice.",
-                });
-                if (picks === undefined) return; // suspended
-                const sacrificedId = picks[0];
-                if (!sacrificedId) return;
-                const wasIsland = ctx.hasSubtype(
-                    { type: "permanent", id: sacrificedId },
-                    "Island"
-                );
-                ctx.sacrifice(sacrificedId);
-                if (wasIsland) {
-                    ctx.dealDamage({ type: "player", id: ctx.controller }, 3);
-                }
-            },
+                    bind: "$land",
+                },
+                {
+                    op: "sacrifice",
+                    permanents: { ref: "$land" },
+                    bind: "$sacrificed",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        boundMatchesFilter: { ref: "$sacrificed" },
+                        filter: { subtype: "Island" },
+                    },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 3,
+                            to: { player: "controller" },
+                        },
+                    ],
+                },
+            ],
         },
         {
             id: "serendib-djinn-no-lands",

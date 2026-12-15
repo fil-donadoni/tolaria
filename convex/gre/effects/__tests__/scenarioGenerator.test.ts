@@ -2717,6 +2717,70 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
         expect(failedAssertions(plan)).toHaveLength(1);
     });
 
+    // "Sacrifice a land. If you sacrifice an Island this way, …": the pick a
+    // `sacrifice` binds, then an `if` on what it was as it left (CR 608.2h).
+    const sacrificeThenAsk = (filter: unknown): EffectOp[] => [
+        {
+            op: "choice",
+            kind: "sacrifice-permanents",
+            player: "controller",
+            zone: "battlefield",
+            filter: { type: "Land" },
+            count: 1,
+            prompt: "Sacrifice a land.",
+            bind: "$land",
+        } as EffectOp,
+        {
+            op: "sacrifice",
+            permanents: { ref: "$land" },
+            bind: "$sacrificed",
+        } as EffectOp,
+        {
+            op: "if",
+            predicate: {
+                boundMatchesFilter: { ref: "$sacrificed" },
+                filter,
+            },
+            then: [
+                { op: "dealDamage", amount: 3, to: { player: "controller" } },
+            ],
+        } as EffectOp,
+    ];
+
+    it("an `if` on the sacrificed pick's subtype runs in both worlds: a land of that subtype, and another", () => {
+        const script = sacrificeThenAsk({ subtype: "Island" });
+        const { plans, skipped } = planSmokeBranches(script);
+        expect(skipped).toEqual([]);
+        const lives = plans.map((plan, i) => {
+            if (plan.kind !== "run") throw new Error(plan.reason);
+            pushSpell(plan, script, `gen-sacrifice-ask-${i}`);
+            resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+            expect(failedAssertions(plan)).toEqual([]);
+            return plan.scenario.state.players[0].life;
+        });
+        expect(lives.sort()).toEqual([17, 20]);
+    });
+
+    it("an amount read off the sacrificed permanent keeps the script skipped", () => {
+        const plan = planSmokeTest([
+            ...sacrificeThenAsk({}).slice(0, 2),
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: { ref: "$sacrificed.power" },
+            } as EffectOp,
+        ]);
+        expect(plan.kind).toBe("skip");
+    });
+
+    it.each([
+        ["no subtype named", { manaValueAtMost: 2 }],
+        ["a subtype and more", { subtype: "Island", manaValueAtMost: 2 }],
+    ])("a filter the run cannot decide keeps the `if` skipped: %s", (_, f) => {
+        const { plans } = planSmokeBranches(sacrificeThenAsk(f));
+        expect(plans.map((plan) => plan.kind)).toEqual(["skip"]);
+    });
+
     const CHOICE_SKIP = ["choice", "suspends-for-input"];
     const FOR_EACH_SKIP = ["forEach", "source-or-each-subject"];
     it.each<[string, EffectOp[], string[][]]>([

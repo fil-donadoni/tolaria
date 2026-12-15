@@ -98,6 +98,49 @@ describe("Serendib Djinn (upkeep: sac a land, Island → 3 damage)", () => {
         answerChoice(state, ["mtn"]);
         expect(state.players[0].life).toBe(20);
     });
+    it("asks what the land WAS as it left, not what it is printed as (CR 608.2h)", () => {
+        const djinn = makeInstance(serendibDjinn.id, { id: "djinn" });
+        // A Mountain card that is an Island on the battlefield (CR 305.7).
+        const turned = makeInstance(mountain.id, {
+            id: "turned",
+            subtypes: ["Island"],
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [djinn, turned] }),
+                makePlayer("p2"),
+            ],
+        });
+        resolveTrigger(
+            state,
+            djinn,
+            "serendib-djinn-upkeep",
+            upkeepEvent("p1")
+        );
+        answerChoice(state, ["turned"]);
+        expect(state.players[0].graveyard.map((c) => c.id)).toContain("turned");
+        expect(state.players[0].life).toBe(17);
+    });
+    it("does nothing when its controller has no land to sacrifice (CR 101.3)", () => {
+        const djinn = makeInstance(serendibDjinn.id, { id: "djinn" });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [djinn] }),
+                makePlayer("p2", {
+                    battlefield: [makeInstance(island.id, { id: "theirs" })],
+                }),
+            ],
+        });
+        resolveTrigger(
+            state,
+            djinn,
+            "serendib-djinn-upkeep",
+            upkeepEvent("p1")
+        );
+        expect(state.pendingChoices ?? []).toEqual([]);
+        expect(state.players[0].life).toBe(20);
+        expect(state.players[1].battlefield).toHaveLength(1);
+    });
 });
 
 describe("Dandân (can't attack unless defender has Island; no Islands → sac)", () => {

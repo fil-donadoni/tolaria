@@ -2,13 +2,13 @@
 // `import * as con from "./sets/con/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
+import { defineCard } from "../../types";
 
 // Knight of the Reliquary — {1}{G}{W} Creature — Human Knight, 2/2. "This
 // creature gets +1/+1 for each land card in your graveyard.\n{T}, Sacrifice a
 // Forest or Plains: Search your library for a land card, put it onto the
 // battlefield, then shuffle." (CR 613.4c +N/+N on itself, a layer-7c `pt-buff`
-// whose `computeFor` counts the controller's graveyard land cards at every
+// whose `count` is the controller's graveyard land cards, read at every stat
 // read — not a characteristic-defining ability, the card keeps its printed
 // 2/2 base; CR 602.1 activated ability with a Forest-or-Plains sacrifice cost,
 // `sacrificeFilter.subtypes`; CR 701.23 search with `min: 0` = "fail to find"
@@ -25,17 +25,13 @@ export const knightOfTheReliquary = defineCard(() => ({
     subtypes: ["Human", "Knight"],
     power: 2,
     toughness: 2,
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-buff",
-            applies: EFFECT_AFFECTS_SELF,
-            computeFor: (source, state) => {
-                const lands = (
-                    state.players.find((p) => p.id === source.controllerId)
-                        ?.graveyard ?? []
-                ).filter((card) => card.types.includes("Land")).length;
-                return { power: lands, toughness: lands };
-            },
+            appliesTo: "self",
+            power: 1,
+            toughness: 1,
+            count: { kind: "controller-graveyard-cards", types: ["Land"] },
         },
     ],
     activatedAbilities: [

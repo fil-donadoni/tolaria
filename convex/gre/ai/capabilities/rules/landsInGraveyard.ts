@@ -11,13 +11,14 @@
 // upkeep, a choice as it enters, a choice or a payment in its script.
 //
 // REQUIRES — a card that counts the land cards in a graveyard (an amount of
-// its script, or of a static effect whose count is data), returns them by a
-// choice, a target or a sweep whose filter names lands (Life from the Loam,
-// Splendid Reclamation), pays with them, enters as a copy of one, plays lands
-// from its controller's graveyard (a permission, CR 305.1 + ADR 0093, or an
-// Op granting one), or triggers on a land going there (a `left-to-graveyard`
-// or `graveyard-entry` head over lands). A static effect whose amount or
-// condition is a closure is unread: nothing says what it counts.
+// its script, or the amount or condition of a static effect, as data),
+// returns them by a choice, a target or a sweep whose filter names lands
+// (Life from the Loam, Splendid Reclamation), pays with them, enters as a
+// copy of one, plays lands from its controller's graveyard (a permission,
+// CR 305.1 + ADR 0093, or an Op granting one), or triggers on a land going
+// there (a `left-to-graveyard` or `graveyard-entry` head over lands). A
+// static effect whose amount or condition is a closure is unread: nothing
+// says what it counts.
 
 import type { CompiledStaticEffect } from "../../../../cards/compiledStatics";
 import type { ExpandedCardDefinition } from "../../../../cards/types";
@@ -78,13 +79,19 @@ function headAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
     return watches ? ON_BATTLEFIELD : null;
 }
 
-/** Whether a static effect's amount counts land cards in a graveyard. */
+/** The kinds of static amount or condition that count graveyard cards. */
+const GRAVEYARD_COUNTS: ReadonlySet<unknown> = new Set([
+    "graveyard-cards",
+    "controller-graveyard-cards",
+    "graveyard-count",
+]);
+
+/** Whether a static effect's amount, or the condition it exists under, counts
+ *  land cards in a graveyard. */
 function staticCountsLands(descriptor: CompiledStaticEffect): boolean {
-    const count = fields(fields(descriptor).count);
-    return (
-        (count.kind === "graveyard-cards" ||
-            count.kind === "controller-graveyard-cards") &&
-        filtersLands(count)
+    const { count, condition } = fields(descriptor);
+    return [fields(count), fields(condition)].some(
+        (read) => GRAVEYARD_COUNTS.has(read.kind) && filtersLands(read)
     );
 }
 

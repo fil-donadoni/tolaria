@@ -195,6 +195,52 @@ describe("Threshold self pump in the layer system", () => {
     });
 });
 
+describe("the graveyard-count condition filtered by card type (CR 611.3a, CR 404.1)", () => {
+    const base = compiled(NIMBLE_MONGOOSE);
+    const gated = {
+        ...base,
+        id: "compiled-land-threshold-12947",
+        rarity: "common" as const,
+        compiledStaticEffects: [
+            {
+                kind: "pt-buff" as const,
+                appliesTo: "self" as const,
+                power: 2,
+                toughness: 2,
+                condition: {
+                    kind: "graveyard-count" as const,
+                    atLeast: 3,
+                    types: ["Land" as const],
+                },
+            },
+        ],
+    };
+
+    function powerWith(lands: number, creatures: number): number {
+        const self = makeInstance(gated.id, { id: "self" });
+        const graveyard = Array.from({ length: lands + creatures }, (_, i) =>
+            makeInstance(gated.id, {
+                id: `gy-${i}`,
+                types: i < lands ? ["Land"] : ["Creature"],
+            })
+        );
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [self], graveyard }),
+                makePlayer("p2"),
+            ],
+        });
+        return getEffectivePower(state, self);
+    }
+
+    it("counts the cards of the named type and no other", () => {
+        withTemporaryDefinition(gated, () => {
+            expect(powerWith(3, 0)).toBe(3);
+            expect(powerWith(2, 5)).toBe(1);
+        });
+    });
+});
+
 describe("Graveyard-zone phase trigger (CR 113.6b)", () => {
     it("conditionRule reads the intervening-if as a zone, for card and creature", () => {
         for (const noun of ["card", "creature"]) {
