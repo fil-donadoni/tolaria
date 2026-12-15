@@ -77,6 +77,29 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         expect(counted["cap.land-enters.provides.library.opp"]).toBeUndefined();
     });
 
+    it("a card exiled face down counts only for a seat allowed to look at it (CR 406.3)", () => {
+        const state = position();
+        const me = state.players[0].id;
+        const exiled = state.players[1].exile[0];
+        state.players[1].exile[0] = {
+            ...exiled,
+            faceDownBy: "face-down-exile",
+        };
+        const hidden = withAdmittedCapabilities(LAND_ENTERS, () =>
+            Object.fromEntries(capEntries(state, me))
+        );
+        expect(hidden["cap.land-enters.provides.exile.opp"]).toBeUndefined();
+        state.players[1].exile[0] = {
+            ...exiled,
+            faceDownBy: "face-down-exile",
+            knownTo: [me],
+        };
+        const shown = withAdmittedCapabilities(LAND_ENTERS, () =>
+            Object.fromEntries(capEntries(state, me))
+        );
+        expect(shown["cap.land-enters.provides.exile.opp"]).toBe(1);
+    });
+
     it("admits a row per side: an admitted provides side emits no requires column", () => {
         const state = position();
         const me = state.players[0].id;
