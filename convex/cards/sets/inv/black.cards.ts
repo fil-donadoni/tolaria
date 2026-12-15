@@ -70,8 +70,6 @@ import {
     tallyMostCommonColors,
 } from "../../types";
 
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-
 // "Most common color among all permanents" (Goham Djinn, Tsabo's Assassin,
 // CR 613 census) — the `StaticEffectStateView` variant used by a `pt-cda`
 // static effect is `mostCommonColors` (promoted to `cards/types.ts`, next to
@@ -264,11 +262,9 @@ export const cremate = defineCard(() => ({
 // Crypt Angel — {4}{B} 3/3. "Flying, protection from white. When this
 // creature enters, return target blue or red creature card from your
 // graveyard to your hand." (CR 702.9 flying, CR 702.16 protection, CR
-// 603.6a ETB.) `TriggeredAbility` has no `targetRequirement` (ADR 0002), so
-// the "target" clause rides the choice-as-target substitute (Titania
-// precedent): `choice(choose-graveyard-card)` + `moveZone` — no snapshot of
-// the picked card is needed afterward, so this stays fully DSL (unlike
-// Phyrexian Delver below, which needs the picked card's mana value).
+// 603.6a ETB.) CR 603.3d — "target blue or red creature card from your
+// graveyard" is announced as the trigger goes on the stack (a graveyard
+// `targetRequirement`), then `moveZone` returns it.
 export const cryptAngel = defineCard(() => ({
     id: "522ddc6f-ec13-4a70-8f4c-b3c846b102fd", // INV 97
     rarity: "rare",
@@ -281,32 +277,21 @@ export const cryptAngel = defineCard(() => ({
     power: 3,
     toughness: 3,
     staticAbilities: ["flying", "protection from white"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "crypt-angel-etb",
             oracleText:
                 "When this creature enters, return target blue or red creature card from your graveyard to your hand.",
-            scope: "self",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "choose-graveyard-card",
-                    player: "controller",
-                    zone: "graveyard",
-                    filter: { type: "Creature", color: ["U", "R"] },
-                    count: 1,
-                    prompt: "Return a blue or red creature card from your graveyard to your hand.",
-                    bind: "$picked",
-                },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$picked" },
-                    player: "controller",
-                    from: "graveyard",
-                    to: "hand",
-                },
-            ],
-        }),
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: ["Creature"],
+                zone: "graveyard",
+                controller: "you",
+                colorFilterAny: ["U", "R"],
+                count: 1,
+            },
+            effects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
+        },
     ],
 }));
 
@@ -712,16 +697,15 @@ export const phyrexianReaper = defineCard(() => ({
     subtypes: ["Phyrexian", "Zombie"],
     power: 3,
     toughness: 3,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phyrexian-reaper-blocked",
             oracleText:
                 "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (event.attackerId !== self.id) return false;
-                return event.blockerColors?.includes("G") ?? false;
+            head: {
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { colors: ["G"] },
             },
             effects: [
                 {
@@ -750,16 +734,15 @@ export const phyrexianSlayer = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "phyrexian-slayer-blocked",
             oracleText:
                 "Whenever this creature becomes blocked by a white creature, destroy that creature. It can't be regenerated.",
-            event: "BLOCKERS_CONFIRMED",
-            matches: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                if (event.attackerId !== self.id) return false;
-                return event.blockerColors?.includes("W") ?? false;
+            head: {
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { colors: ["W"] },
             },
             effects: [
                 {
@@ -824,14 +807,22 @@ export const spreadingPlague = defineCard(() => ({
         "Whenever a creature enters, destroy all other creatures that share a color with it. They can't be regenerated.",
     manaCost: { X: 4, B: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "spreading-plague-enters",
             oracleText:
                 "Whenever a creature enters, destroy all other creatures that share a color with it. They can't be regenerated.",
-            scope: "any",
-            filter: { types: "Creature" },
-            resolve: (ctx, _event, entered) => {
+            head: {
+                kind: "entered",
+                scope: "any",
+                filter: { types: "Creature" },
+            },
+            // protocol card: "share a color with it" needs the entering
+            // creature's live colours against every other creature's, which no
+            // Effect Script filter can say (see the paragraph above).
+            resolve: (ctx, event) => {
+                if (event.type !== "PERMANENT_ENTERED") return;
+                const entered = { id: event.instanceId };
                 const enteredColors = ctx.getColors({
                     type: "permanent",
                     id: entered.id,
@@ -854,7 +845,7 @@ export const spreadingPlague = defineCard(() => ({
                     );
                 }
             },
-        }),
+        },
     ],
 }));
 
@@ -873,13 +864,13 @@ export const taintedWell = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Land", count: 1 },
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "tainted-well-etb",
             oracleText: "When this Aura enters, draw a card.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        }),
+        },
     ],
     staticEffects: [
         { kind: "ability-loss", applies: AURA_AFFECTS_HOST },

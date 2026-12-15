@@ -22,10 +22,6 @@ import {
 import { defineSplitCard } from "../../splitCard";
 import { protectionColorModes } from "../../abilities";
 import { colorChoiceModes } from "../../abilities/chooseColor";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { cardIsInOwnerGraveyard } from "../../graveyardOrder";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Domain cluster (parent PRD #1063, issue #1066)
@@ -613,13 +609,9 @@ export const recoil = defineCard(() => ({
 // opponent, you may draw a card." (CR 702.14b fear via `keyword-grant`
 // scoped to the Aura's host (`AURA_AFFECTS_HOST`, precedent Sleeper's
 // Robe-shaped grants throughout the catalogue); CR 510.4/603.2 combat-damage
-// trigger.) The damage trigger is a RAW `triggeredAbilities[]` entry (not
-// the `damageDealtTrigger` factory, which only offers `source: "self" /
-// "yours" / "opponents" / "any"` — none of which express "the damage SOURCE
-// is this Aura's HOST", since the Aura itself never deals damage) — a direct
-// DSL `matches` closure keyed on `self.attachedTo`, mirroring how Riptide
-// Crab (this same file) bypassed the resolve()-only `diedTrigger` factory
-// for an analogous reason. The optional draw is a cost-free `mayPay` (issue
+// trigger.) The damage trigger is a `damage-dealt` head whose source is the
+// Aura's HOST (`source: "host"`, CR 303.4b — the Aura itself never deals
+// damage), combat damage to an opponent only. The optional draw is a cost-free `mayPay` (issue
 // #680) + `if` on its own outcome — no new Op.
 export const sleepersRobe = defineCard(() => ({
     id: "3411f0fd-8b85-4d0d-a202-701a24ffac9f",
@@ -634,19 +626,17 @@ export const sleepersRobe = defineCard(() => ({
     staticEffects: [
         { kind: "keyword-grant", applies: AURA_AFFECTS_HOST, keyword: "fear" },
     ],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sleepers-robe-combat-damage-draw",
             oracleText:
                 "Whenever enchanted creature deals combat damage to an opponent, you may draw a card.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                self.attachedTo !== undefined &&
-                event.sourceInstanceId === self.attachedTo &&
-                event.isCombat &&
-                event.target.type === "player" &&
-                event.target.id !== self.controllerId,
+            head: {
+                kind: "damage-dealt",
+                source: "host",
+                recipient: "opponent",
+                combat: true,
+            },
             effects: [
                 {
                     op: "mayPay",
@@ -1073,21 +1063,16 @@ export const blazingSpecter = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["flying", "haste"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "blazing-specter-damage-discard",
             oracleText:
                 "Whenever this creature deals combat damage to a player, that player discards a card.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "choice",
-                    kind: "choose-hand-card",
+                    kind: "discard-hand",
                     player: { ref: "$event.damagedPlayer" },
                     zone: "hand",
                     count: 1,
@@ -1151,20 +1136,16 @@ export const smolderingTar = defineCard(() => ({
         "At the beginning of your upkeep, target player loses 1 life.\nSacrifice this enchantment: It deals 4 damage to target creature. Activate only as a sorcery.",
     manaCost: { X: 2, B: 1, R: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "smoldering-tar-upkeep",
             oracleText:
                 "At the beginning of your upkeep, target player loses 1 life.",
-            event: "PHASE_BEGIN",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // CR 603.3d — "target player" chosen when the trigger is put on
             // the stack (issue #1193, `raiseTriggerTargetSelection`), not a
             // resolution-time pick. `{ target: 0 }` is the announced player.
             targetRequirement: { type: "player", count: 1 },
-            matches: (event, self) =>
-                event.type === "PHASE_BEGIN" &&
-                event.phase === "UPKEEP" &&
-                event.activePlayerId === self.controllerId,
             effects: [{ op: "loseLife", player: { target: 0 }, amount: 1 }],
         },
     ],
@@ -1230,13 +1211,13 @@ export const smolderingTar = defineCard(() => ({
 // Pyre Zombie — {1}{B}{R} Creature — Zombie, 2/1 (INV 261). Both halves are
 // Effect Scripts (ADR 0045) over already-exercised Ops.
 //
-//   * Upkeep recursion — a `zone: "graveyard"` `phaseTrigger`, `scope: "your"`.
+//   * Upkeep recursion — a `zone: "graveyard"` phase head, `scope: "your"`.
 //     The ability functions from the graveyard because its effect moves the
 //     card out of that zone (CR 113.6m, the Reassembling Skeleton example), and
 //     `collectTriggers` scans graveyard cards that opt in via `zone`. The
 //     "if this card is in your graveyard" clause is an intervening-if
-//     (CR 603.4), so it is DECLARED as `interveningIf` rather than left to the
-//     zone scan: the scan gates only the moment the ability fires, while
+//     (CR 603.4), so it is DECLARED as the `self-in-graveyard` condition
+//     rather than left to the zone scan: the scan gates only the moment the ability fires, while
 //     CR 603.4 also requires the condition re-checked as the ability RESOLVES.
 //     Only a declared predicate reaches that second check, so without it an
 //     opponent exiling the card off the graveyard in response would still get
@@ -1261,19 +1242,17 @@ export const pyreZombie = defineCard(() => ({
     subtypes: ["Zombie"],
     power: 2,
     toughness: 1,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "pyre-zombie-upkeep-return",
             oracleText:
                 "At the beginning of your upkeep, if this card is in your graveyard, you may pay {1}{B}{B}. If you do, return it to your hand.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             zone: "graveyard",
             // CR 603.4 intervening-if — checked when the ability would fire AND
             // again as it resolves, so a response that moves the card off the
             // graveyard fizzles the trigger instead of billing for nothing.
-            interveningIf: (_event, self, state) =>
-                cardIsInOwnerGraveyard(state, self),
+            condition: { kind: "self-in-graveyard" },
             effects: [
                 {
                     op: "mayPay",
@@ -1294,7 +1273,7 @@ export const pyreZombie = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
@@ -1501,8 +1480,9 @@ export const huntingKavu = defineCard(() => ({
 // Voracious Cobra — {2}{R}{G} Creature — Snake, 2/2. "First strike.
 // Whenever this creature deals combat damage to a creature, destroy that
 // creature." (CR 702.7 first strike + CR 510.4/603.2 combat-damage trigger
-// — the Blazing Specter `DAMAGE_DEALT` shape, this file's WU tranche,
-// scoped to a PERMANENT target instead of a player via the newly-censused
+// — a `damage-dealt` head whose recipient is a CREATURE (CR 205.2): combat
+// damage to a planeswalker or a battle does not fire it. The damaged
+// permanent is read via the newly-censused
 // `EVENT_FIELD_REGISTRY.DAMAGE_DEALT.damagedPermanent` row (issue #1078,
 // mirroring the existing `damagedPlayer` row 1:1 — `resolveObjectRef`'s
 // generic `$event.<field>` branch, ADR 0049, already resolves any
@@ -1520,17 +1500,17 @@ export const voraciousCobra = defineCard(() => ({
     power: 2,
     toughness: 2,
     staticAbilities: ["first strike"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "voracious-cobra-damage-destroy",
             oracleText:
                 "Whenever this creature deals combat damage to a creature, destroy that creature.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "permanent",
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "creature",
+                combat: true,
+            },
             effects: [
                 {
                     op: "destroy",
@@ -1753,16 +1733,12 @@ export const aetherRift = defineCard(() => ({
         "At the beginning of your upkeep, discard a card at random. If you discard a creature card this way, return it from your graveyard to the battlefield unless any player pays 5 life.",
     manaCost: { X: 1, R: 1, G: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "aether-rift-upkeep-discard",
             oracleText:
                 "At the beginning of your upkeep, discard a card at random. If you discard a creature card this way, return it from your graveyard to the battlefield unless any player pays 5 life.",
-            event: "PHASE_BEGIN",
-            matches: (event, self) =>
-                event.type === "PHASE_BEGIN" &&
-                event.phase === "UPKEEP" &&
-                event.activePlayerId === self.controllerId,
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "discardAtRandom",
@@ -1860,17 +1836,10 @@ export const aetherRift = defineCard(() => ({
 // Wings of Hope `pt-buff` + `keyword-grant` shape, this file's WU tranche,
 // scoped to the aura host via `AURA_AFFECTS_HOST`.)
 //
-// resolve() justification (ADR 0045 DSL-first, precedent-twin): the
-// lifegain-on-damage clause is the EXACT Spirit Link shape (`leg/white.cards.ts`)
-// — a `damageDealtTrigger` factory call, `source: "any"` narrowed by a
-// `condition` checking `event.sourceInstanceId === self.attachedTo` (CR
-// 303.4b, the damage source must be the aura's host), `resolve: (ctx,
-// event) => ctx.gainLife(ctx.controller, event.amount)`. NOT DSL-migratable
-// (documented catalogue-wide, e.g. `arn/black.cards.ts` El-Hajjâj, `tmp/red.cards.ts`):
-// the gained amount is `event.amount`, a runtime value with no
-// `EffectValue` grammar member (literal / ref / count / X / domain only)
-// and no trigger-event `amount` row in `EVENT_FIELD_REGISTRY` — a real,
-// already-flagged composition gap, not an invented shortcut.
+// The lifegain-on-damage clause is a `damage-dealt` head with
+// `source: "host"` (CR 303.4b, the damage source is the Aura's host), any
+// recipient, combat or not; "that much life" is the firing event's
+// `$event.amount`.
 export const armadilloCloak = defineCard(() => ({
     id: "9d816f98-6cb6-432c-b0a4-a0eed21658ac",
     rarity: "common",
@@ -1889,18 +1858,20 @@ export const armadilloCloak = defineCard(() => ({
             keyword: "trample",
         },
     ],
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "armadillo-cloak-lifegain",
             oracleText:
                 "Whenever enchanted creature deals damage, you gain that much life.",
-            source: "any",
-            condition: (event, self) =>
-                event.sourceInstanceId === self.attachedTo,
-            resolve: (ctx, event) => {
-                ctx.gainLife(ctx.controller, event.amount);
-            },
-        }),
+            head: { kind: "damage-dealt", source: "host", recipient: "any" },
+            effects: [
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: { ref: "$event.amount" },
+                },
+            ],
+        },
     ],
 }));
 
@@ -1930,20 +1901,36 @@ export const auraShards = defineCard(() => ({
         "Whenever a creature you control enters, you may destroy target artifact or enchantment.",
     manaCost: { X: 1, G: 1, W: 1 },
     types: ["Enchantment"],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "aura-shards-destroy",
             oracleText:
                 "Whenever a creature you control enters, you may destroy target artifact or enchantment.",
-            scope: "yours",
-            filter: { types: "Creature" },
-            // CR 603.3d — announcement-time target; `count 0..1` = the "may".
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: "Creature" },
+            },
+            // CR 603.3d — the target is announced as the trigger goes on the
+            // stack; the "may" is decided as it resolves (CR 608.2d).
             targetRequirement: {
                 type: ["Artifact", "Enchantment"],
-                count: { min: 0, max: 1 },
+                count: 1,
             },
-            effects: [{ op: "destroy", target: { target: 0 } }],
-        }),
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Destroy the target artifact or enchantment?",
+                    bind: "$destroy",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$destroy" },
+                    then: [{ op: "destroy", target: { target: 0 } }],
+                },
+            ],
+        },
     ],
 }));
 
@@ -2050,13 +2037,9 @@ export const duelingGrounds = defineCard(() => ({
 // deals damage, you gain that much life." (CR 120.3/603.2 damage-dealt
 // trigger.)
 //
-// resolve() justification (ADR 0045 DSL-first, precedent-twin): identical
-// to Armadillo Cloak's lifegain clause (this file, GW tranche) minus the
-// Aura indirection — the EXACT El-Hajjâj shape (`arn/black.cards.ts`):
-// `damageDealtTrigger({ source: "self", resolve: (ctx, event) =>
-// ctx.gainLife(ctx.controller, event.amount) })`. Same documented gap
-// (`event.amount` has no `EffectValue` grammar member / `$event` field row)
-// — not an invented shortcut.
+// Armadillo Cloak's lifegain clause (this file, GW tranche) minus the Aura
+// indirection: a `damage-dealt` head on the source itself, any recipient,
+// gaining `$event.amount`.
 export const hornedCheetah = defineCard(() => ({
     id: "a28ad983-ce91-40b6-a1ce-fe36ec7fbce8",
     rarity: "uncommon",
@@ -2067,16 +2050,20 @@ export const hornedCheetah = defineCard(() => ({
     subtypes: ["Cat"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "horned-cheetah-lifegain",
             oracleText:
                 "Whenever this creature deals damage, you gain that much life.",
-            source: "self",
-            resolve: (ctx, event) => {
-                ctx.gainLife(ctx.controller, event.amount);
-            },
-        }),
+            head: { kind: "damage-dealt", source: "self", recipient: "any" },
+            effects: [
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: { ref: "$event.amount" },
+                },
+            ],
+        },
     ],
 }));
 
@@ -2187,17 +2174,12 @@ export const dromar = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "dromar-damage-bounce",
             oracleText:
                 "Whenever Dromar deals combat damage to a player, you may pay {2}{U}. If you do, choose a color, then return all creatures of that color to their owners' hands.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2286,17 +2268,12 @@ export const rith = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "rith-damage-saprolings",
             oracleText:
                 "Whenever Rith deals combat damage to a player, you may pay {2}{G}. If you do, choose a color, then create a 1/1 green Saproling creature token for each permanent of that color.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2374,17 +2351,12 @@ export const treva = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "treva-damage-lifegain",
             oracleText:
                 "Whenever Treva deals combat damage to a player, you may pay {2}{W}. If you do, choose a color, then you gain 1 life for each permanent of that color.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2466,17 +2438,12 @@ export const crosis = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "crosis-damage-discard",
             oracleText:
                 "Whenever Crosis deals combat damage to a player, you may pay {2}{B}. If you do, choose a color, then that player reveals their hand and discards all cards of that color.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",
@@ -2561,17 +2528,12 @@ export const darigaaz = defineCard(() => ({
     power: 6,
     toughness: 6,
     staticAbilities: ["flying"],
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "darigaaz-damage-burn",
             oracleText:
                 "Whenever Darigaaz deals combat damage to a player, you may pay {2}{R}. If you do, choose a color, then that player reveals their hand and Darigaaz deals damage to the player equal to the number of cards of that color revealed this way.",
-            event: "DAMAGE_DEALT",
-            matches: (event, self) =>
-                event.type === "DAMAGE_DEALT" &&
-                event.sourceInstanceId === self.id &&
-                event.isCombat === true &&
-                event.target.type === "player",
+            head: { kind: "combat-damage-to-player" },
             effects: [
                 {
                     op: "mayPay",

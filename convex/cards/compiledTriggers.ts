@@ -979,11 +979,13 @@ export type TriggerHead =
      * every permanent matching `filter` ("whenever a Mountain is tapped for
      * mana"). `yours` is "whenever you tap a <filter> for mana": a permanent
      * you control matching `filter`. The host scope fixes its object, so it
-     * takes no filter.
+     * takes no filter. `self` is the source's own tap for mana, the rider a
+     * pain creature's "{T}: Add {B}. This creature deals 1 damage to you." is
+     * written as; a body that adds no mana uses the stack.
      */
     | {
           readonly kind: "tapped-for-mana";
-          readonly scope: "host" | "any" | "yours";
+          readonly scope: "host" | "any" | "yours" | "self";
           readonly filter?: PermanentFilter;
       }
     /** CR 603.2 — "whenever this creature becomes the target of a spell or
