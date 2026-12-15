@@ -22,8 +22,8 @@ export const LOCKFILE_PATH = "data/oracle-compiled.json";
  * The paths whose bytes summarise the WHOLE tree and so move on every PR
  * that changes any row (ADR 0157 § The problem): the lockfile (header
  * `compilerHash` / `registryHash` / `poolHash` / `botHash`) and the four
- * catalogue files. The base writes them after each merge; a PR will stop
- * carrying them (issue #6248).
+ * catalogue files. The base writes them after each merge; a PR never
+ * carries the header hashes or the catalogue files, only the lockfile's rows.
  *
  * Then the Bot's refit artefacts (issue #7653, {@link REFIT_ARTIFACT_PATHS}):
  * the fitted eval weights and the search / census pins `bot:refit` records.

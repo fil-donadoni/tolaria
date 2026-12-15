@@ -11,10 +11,9 @@ import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger"
 // creature. If that's another creature, it gains the following abilities
 // until end of turn.)\nFlying\nWhenever this creature attacks, return target
 // nonland permanent card with mana value X or less from your graveyard to
-// the battlefield, where X is this creature's power." Backup (CR 702.165)
-// shipped in #1315; the remaining blocker — the attack trigger's "mana value
-// X or less, where X is this creature's power" restriction — is issue #1378:
-// a target-requirement mana-value ceiling capped by the announcing SOURCE'S
+// the battlefield, where X is this creature's power." The attack trigger's
+// "mana value X or less, where X is this creature's power" restriction is a
+// target-requirement mana-value ceiling capped by the announcing SOURCE'S
 // CURRENT effective power (CR 613 layer 7c), not a literal or the ability's
 // own `{X}`.
 //
@@ -23,40 +22,30 @@ import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger"
 //     — the SAME factory Consuming Aetherborn (mom/black.cards.ts) and
 //     Death-Greeter's Champion (moc/red.cards.ts) already prove, granting the card's
 //     own printed abilities to a non-self target: here BOTH the keyword and
-//     (issue #1665) the attack trigger printed below the Backup line.
+//     the attack trigger printed below the Backup line.
 //   - The attack trigger: a `zone: "graveyard"` `targetRequirement` (CR
 //     400.7, the Regrowth/thb-colorless-relic precedent) restricted to
 //     nonland permanent cards via `type: PERMANENT_TYPES` + `excludeTypes:
-//     "Land"` — the Phelia idiom (`excludeTypes` is now checked for a CARD
-//     candidate too, not just `permanent` — see the `excludeTypesDescriptor`
-//     fix in `gre/targetFilters.ts`, issue #1378 review follow-up: a POSITIVE
-//     type list alone would wrongly admit a dual-typed land, e.g. a land
-//     Creature, since the graveyard branch's OWN structural `type` field is a
-//     plain OR-membership test with no negation). With a NEW `mvFilter.max:
-//     "sourcePower"` dynamic cap (issue #1378) — the source's live effective
+//     "Land"` — the Phelia idiom (`excludeTypesDescriptor` in
+//     `gre/targetFilters.ts` checks a CARD candidate as well as a
+//     `permanent`: a POSITIVE type list alone would wrongly admit a
+//     dual-typed land, e.g. a land Creature, since the graveyard branch's OWN
+//     structural `type` field is a plain OR-membership test with no
+//     negation). The `mvFilter.max: "sourcePower"` cap is dynamic (issue
+//     #1378) — the source's live effective
 //     power, resolved at the SAME point `mvFilter`'s existing `"X"` sentinel
 //     already is (`getLegalTargets` / `raiseTriggerTargetSelection`), locking
 //     the value as the trigger is put on the stack (CR 603.3d) with no
 //     resolution-time re-check, mirroring Ward / Backup's own
 //     `targetIsAnother` convention. The reanimation itself is the existing
-//     `moveZone` Op's target-shape (CR 400.7, issue #839) — the same
+//     `moveZone` Op's target-shape (CR 400.7) — the same
 //     `{ op: "moveZone", target: { target: 0 }, to: "battlefield" }` Raise
 //     Dead / Resurrection already use.
-//
-// Also closes a pre-existing frontend gap while wiring this card's
-// clickability (`.claude/rules/gre-development.md` § Frontend wiring
-// analysis): `src/lib/graveyard-targets.ts`'s `matchesGraveyardTarget` never
-// checked `PendingTarget.mvFilter` at all, so EVERY existing mvFilter-
-// restricted graveyard target (Sevinne's Reclamation `c19/white.cards.ts`,
-// sos/multicolor.cards.ts, ulg/black.cards.ts) silently offered every graveyard card as
-// clickable regardless of mana value, relying solely on the server's
-// `selectTarget` rejection after the fact. Fixed catalogue-wide (not just
-// for this card) in the same change.
 //
 // CR 702.165c (issue #1665) — Backup 1's grant covers EVERY non-backup ability
 // printed below the Backup line, so a backed-up OTHER creature gains BOTH
 // "Flying" AND a copy of the attack trigger. The `grantAbility` Op's third
-// payload (`grantedTriggeredId`, issue #1665) names a template on this card's
+// payload (`grantedTriggeredId`) names a template on this card's
 // `triggeredGrantTemplates[]` — the SAME `attackTrigger` object this card also
 // prints on itself, so the granted copy is provably identical to the printed
 // one and can never drift. `effectiveTriggeredAbilities` (`gre/copy.ts`) unions

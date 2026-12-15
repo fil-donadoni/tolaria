@@ -3,15 +3,15 @@ import ControllerPhaseList from "./controller-phase-list";
 import { Sheet, SheetContent } from "~/components/ui/sheet";
 
 /** Portrait bottom sheet (#335) holding the full phase list: the shared
- *  sheet's bottom mode (`ui/sheet.tsx`, issue #11633) around the SAME
+ *  sheet's bottom mode (`ui/sheet.tsx`) around the SAME
  *  {@link ControllerPhaseList} the desktop panel uses, so the YOU/OPP stop
  *  toggles route through the identical `useSkipPhasePreferences` path — only
  *  the shell (bottom sheet vs. right-edge panel) and the touch sizing differ.
  *  The `[data-phase-sheet]` flag scopes the larger hit targets via a sibling
  *  stylesheet rule without forking the list component.
  *
- *  Dismissal is the sheet's own: the grip drag (issue #1761, now the one
- *  swipe gesture every bottom sheet shares), the backdrop, Escape, and the
+ *  Dismissal is the sheet's own: the grip drag (the one swipe
+ *  gesture every bottom sheet shares), the backdrop, Escape, and the
  *  list's X.
  *
  *  No breakpoint hides it (issue #12664): only the portrait bottom bar opens
