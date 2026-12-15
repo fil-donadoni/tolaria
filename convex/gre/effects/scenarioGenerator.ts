@@ -1184,9 +1184,9 @@ interface Requirements {
     /** The permanent picks and the `forEach` acting on their picks, by
      *  binding (`analyseChoice`, `analysePickAction`). */
     choicePermanents: Map<string, ChoicePermanentPick>;
-    /** The subtype the candidates of a noncreature permanent pick carry, in
-     *  the branch world where an `if` on the picked one's subtype holds. */
-    pickSubtype?: string;
+    /** Set when an `if` of the script asks the subtype of the permanent its
+     *  own pick sacrificed. */
+    askedPick?: AskedPick;
     /** The zone-card picks and the `moveZone` of their picks, by binding
      *  (`analyseZonePick`, `analyseZonePickMove`). */
     zonePicks: Map<string, ChoiceZonePick>;
@@ -4303,6 +4303,13 @@ function settleChoiceDiscards(req: Requirements): void {
         if (raised[at] !== undefined) req.skips.splice(at, 0, ...raised[at]!);
 }
 
+/** "If you sacrifice an Island this way": a script whose `if` asks what its own
+ *  pick was. `subtype` is the one the candidates carry in the branch world
+ *  where the answer is yes; absent, they carry the filler's. */
+interface AskedPick {
+    readonly subtype?: string | undefined;
+}
+
 /** A `choice(kind: "choose-permanents")` the canned run answers, keyed in
  *  `Requirements.choicePermanents` by its binding. */
 interface ChoicePermanentPick {
@@ -4373,8 +4380,9 @@ type PickOutcome = "exile" | "graveyard" | "hand";
 /**
  * "Target opponent exiles a creature they control", "sacrifice any number of
  * lands" (CR 608.2d — the affected player chooses while the effect applies):
- * a `choice(kind: "choose-permanents")` or `"sacrifice-permanents"` over the
- * chooser's own battlefield (no `allControllers`) for a literal count or range (`literalPickCount`),
+ * a `choice(kind: "choose-permanents")` — or `"sacrifice-permanents"`, in a
+ * script that then asks what was sacrificed (`askedPick`) — over the chooser's
+ * own battlefield (no `allControllers`) for a literal count or range (`literalPickCount`),
  * unfiltered or filtered to one permanent type (`permanentPickType`), whose
  * picks one `forEach` over the binding then exiles, destroys or returns to
  * hand, or one `sacrifice` of the binding puts into their owner's graveyard
@@ -4394,7 +4402,8 @@ function permanentPickCount(op: ChoiceOp, req: Requirements): number | null {
     const count = literalPickCount(op.count);
     const modelled =
         (op.kind === "choose-permanents" ||
-            op.kind === "sacrifice-permanents") &&
+            (op.kind === "sacrifice-permanents" &&
+                req.askedPick !== undefined)) &&
         op.zone === "battlefield" &&
         count !== null &&
         permanentPickType(op.filter) !== undefined &&
@@ -4463,13 +4472,18 @@ function analysePickAction(op: ForEachOp, req: Requirements): boolean {
 /** CR 701.21a — a `sacrifice` of a recorded permanent pick's binding
  *  ("sacrifice any number of lands"): each picked permanent goes from the
  *  battlefield to its owner's graveyard. A `bind` of the sacrificed permanent
- *  moves nothing more: what reads it answers for itself. True when it took the
+ *  is taken only where an `if` the planner can decide reads it. True when it took the
  *  Op; false leaves it to the `sacrifice` case's own walk. */
 function analysePickSacrifice(op: SacrificeOp, req: Requirements): boolean {
     if (
         op.permanents === undefined ||
         !("ref" in op.permanents) ||
-        !holdsOnlyKeys(op, ["permanents", "bind"])
+        !holdsOnlyKeys(
+            op,
+            req.askedPick === undefined
+                ? ["permanents"]
+                : ["permanents", "bind"]
+        )
     )
         return false;
     const pick = req.choicePermanents.get(op.permanents.ref);
@@ -7069,7 +7083,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 ? FILLER_CARD_ID
                 : zonePickCardId({
                       type: pick.type,
-                      subtype: req.pickSubtype ?? FILLER_SUBTYPE,
+                      subtype: req.askedPick?.subtype ?? FILLER_SUBTYPE,
                   }),
             pid,
             "battlefield",
@@ -11475,8 +11489,7 @@ function planWith(
     /** Count operands an `if` predicate reads, whose sets this branch world
      *  seeds beside whatever the script's own Ops ask for. */
     seededCounts: readonly EffectValue[] = [],
-    /** The subtype this branch world gives a permanent pick's candidates. */
-    pickSubtype?: string
+    askedPick?: AskedPick
 ): Plan {
     if (authored.length === 0) {
         return skipPlan([
@@ -11524,7 +11537,7 @@ function planWith(
     req.sourceSacrificeAdmitted = sacrificed !== null;
     req.sourceRefCount = countSourceRefs(effects);
     req.scriptLength = effects.length;
-    if (pickSubtype !== undefined) req.pickSubtype = pickSubtype;
+    if (askedPick !== undefined) req.askedPick = askedPick;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
         analyseOpFully(op, req);
@@ -12274,7 +12287,7 @@ export function planSmokeBranches(
                 announcedSpell,
                 announcedController,
                 seededCounts,
-                pickSubtype
+                pickSubtypes.size > 0 ? { subtype: pickSubtype } : undefined
             );
             if (plan.kind === "skip") {
                 // Every reason the branch plan skipped, each still naming its

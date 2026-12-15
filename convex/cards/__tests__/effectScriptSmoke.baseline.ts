@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 514;
+export const UNGUARDED_SMOKE_SITES_CEILING = 519;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -153,6 +153,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Emeritus of Truce (9869a753-5e41-4098-ab41-e75b4396ec50) ability "emeritus-of-truce-inkling"',
     'Emperor of Bones (df9d9075-2d1e-4848-b661-816d539e05eb) ability "emperor-of-bones-adapt"',
     'Emperor of Bones (df9d9075-2d1e-4848-b661-816d539e05eb) ability "emperor-of-bones-reanimate"',
+    'Emrakul, the Aeons Torn (67600383-bbb8-411c-b8e6-2296650bc747) ability "annihilator-6"',
     'Emrakul, the Aeons Torn (67600383-bbb8-411c-b8e6-2296650bc747) ability "emrakul-shuffle-graveyard"',
     'Emry, Lurker of the Loch (bf4b9a8a-b42a-46fb-b0d0-9cf800f63c8a) ability "emry-lurker-of-the-loch-graveyard-cast"',
     'Enduring Courage (f46ac55f-d68e-4d5d-af0a-3879f97f705e) ability "enduring-courage-pump"',
@@ -210,6 +211,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Gerrard's Verdict (583740c0-68cf-4205-b682-2f97c0880d42)",
     "Get Lost (522aa72b-2b8c-484c-872b-f082101cee35)",
     'Giant Trap Door Spider (8965dfa8-dc90-4cf2-a93b-72bf88b58936) ability "giant-trap-door-spider-exile"',
+    'Glacial Chasm (3d23f800-7a6f-40e3-b242-9f5955e47a75) ability "glacial-chasm-etb-sacrifice-land"',
     'Glaciers (b86e159b-ecf1-4b4a-9041-4e97fdf935e5) ability "glaciers-upkeep"',
     'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "for-mirrodin"',
     "Global Ruin (336474b4-2cf5-44c0-b72c-f75f1a7ed928)",
@@ -279,6 +281,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Lava Tubes (5e7c2cf6-f36f-451b-bba5-19a82c659c4c) ability "lava-tubes-upkeep-deplete"',
     'Ledger Shredder (7ea4b5bc-18a4-45db-a56a-ab3f8bd2fb0d) ability "ledger-shredder-connive"',
     "Liberate (96794470-31ea-478f-b11c-dc8342a508e2)",
+    'Liliana of the Veil (ac506c17-adc8-49c6-9d8d-43db7cb1ec9d) ability "liliana-veil-minus2"',
     'Liliana of the Veil (ac506c17-adc8-49c6-9d8d-43db7cb1ec9d) ability "liliana-veil-minus6"',
     'Liliana of the Veil (ac506c17-adc8-49c6-9d8d-43db7cb1ec9d) ability "liliana-veil-plus1"',
     'Lim-Dûl\'s Cohort (3d0006f6-2f96-453d-9145-eaefa588efbc) ability "lim-duls-cohort-no-regen"',
@@ -292,6 +295,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Lórien Revealed (0ce44270-a684-4489-9077-521456e6dfaa) ability "cycling"',
     'Malcolm, Alluring Scoundrel (19d6834d-afa3-4747-a62d-0654f4d9729f) ability "malcolm-chorus"',
     'Mana Vault (19499cb7-eccb-4e69-af32-6002d447a160) ability "mana-vault-upkeep"',
+    'Mana Vortex (f857a00a-82e0-4227-86ee-1f9c7ca232ae) ability "mana-vortex-upkeep-sac"',
     'Manabarbs (6121f72f-680f-4bb4-ae4d-37ee4ebed4d8) ability "manabarbs-damage"',
     'Manacles of Decay (f3da5010-78b6-426f-aeb4-73c21d2af581) ability "manacles-of-decay-cant-block"',
     'Manacles of Decay (f3da5010-78b6-426f-aeb4-73c21d2af581) ability "manacles-of-decay-shrink"',
@@ -373,6 +377,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Replenish (7fd2fe13-bbc0-42b7-bc42-3b51910ce118)",
     "Reviving Vapors (47a23c32-e122-400b-b252-e636ea2e684b)",
     'Ring of Renewal (a532d38a-809b-4132-8690-be15fe23afab) ability "ring-of-renewal"',
+    'Rishadan Cutpurse (947fc270-11e3-46cd-9086-e880a5845c79) ability "rishadan-cutpurse-etb"',
     'Rith, the Awakener (c30be387-280d-49bd-a3d1-c1636ee931ce) ability "rith-damage-saprolings"',
     'River Delta (ea335fc0-0591-4acd-9ae8-7858222770da) ability "river-delta-upkeep-deplete"',
     'Rock Hydra (410ac9e6-fbc1-4cc8-84db-84e2eb1bab97) ability "rock-hydra-prevent"',

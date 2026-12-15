@@ -713,6 +713,14 @@ describe('sacrifice any number of lands, then search for "up to that many" (CR 7
             "a ceiling read off a pick nothing sacrifices",
             sacrificeThenSearch.filter((op) => op.op !== "sacrifice"),
         ],
+        [
+            "a sacrifice that also binds",
+            sacrificeThenSearch.map((op) =>
+                op.op === "sacrifice"
+                    ? ({ ...op, bind: "$sac" } as EffectOp)
+                    : op
+            ),
+        ],
     ])("%s keeps both choices' skips", (_name, effects) => {
         const plan = planSmokeTest(effects);
         expect(plan.kind).toBe("skip");
