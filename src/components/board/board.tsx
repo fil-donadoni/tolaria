@@ -1006,6 +1006,9 @@ export default function Board({
                                                             state.lifeSeries
                                                         }
                                                         finalTurn={engineTurn}
+                                                        onSwitchGame={
+                                                            onSwitchGame
+                                                        }
                                                     />
                                                 )}
                                                 <PauseMenuDialog

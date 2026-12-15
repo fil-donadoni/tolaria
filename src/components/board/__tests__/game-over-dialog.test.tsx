@@ -8,6 +8,7 @@ import type { PublicMatch } from "@convex/matches";
 import type { GameOver, Player } from "~/types/game";
 
 vi.mock("../sideboarding-dialog", () => ({ default: () => null }));
+vi.mock("../verdict-proposal-offer", () => ({ default: () => null }));
 // Leaving is in-app router navigation (issue #10229): observed at the router.
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
@@ -174,5 +175,45 @@ describe("GameOverDialog — the moment (issue #2729)", () => {
         expect(document.body.textContent).not.toContain("? life");
         expect(document.body.textContent).toContain("Me life");
         expect(document.body.textContent).toContain("Rival life");
+    });
+});
+
+// Issue #12193: the seat that readied first never sees `setReady` return the
+// new game id; it must follow the Match's current Game instead.
+describe("GameOverDialog — follows the Match's current Game", () => {
+    const followMatch = (over: Partial<PublicMatch>) =>
+        ({
+            ...makeMatch("playing"),
+            currentGameId: "g2",
+            ...over,
+        }) as unknown as PublicMatch;
+
+    function renderFollow(match: PublicMatch, onSwitchGame = vi.fn()) {
+        render(
+            <GameOverDialog
+                gameOver={GAME_OVER}
+                allPlayers={PLAYERS}
+                match={match}
+                viewerId="me"
+                gameId="g1"
+                onSwitchGame={onSwitchGame}
+            />
+        );
+        return onSwitchGame;
+    }
+
+    it("switches to the new Game and renders no game-over screen", () => {
+        const onSwitchGame = renderFollow(followMatch({}));
+        expect(onSwitchGame).toHaveBeenCalledWith("g2", "me");
+        expect(document.body.textContent ?? "").not.toMatch(/Game Over/);
+    });
+
+    it("does not switch while the Match is sideboarding or finished", () => {
+        const a = renderFollow(followMatch({ status: "sideboarding" }));
+        cleanup();
+        const b = renderFollow(followMatch({ status: "finished" }));
+        expect(a).not.toHaveBeenCalled();
+        expect(b).not.toHaveBeenCalled();
+        expect(document.body.textContent ?? "").toMatch(/Match Over/);
     });
 });

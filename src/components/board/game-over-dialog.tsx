@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import type { Id } from "@convex/_generated/dataModel";
 import type { PublicMatch } from "@convex/matches";
 import GameDialog from "~/components/ui/game-dialog";
 import TitleTreatment from "~/components/ui/title-treatment";
@@ -57,6 +58,9 @@ type GameOverDialogProps = {
     lifeSeries?: number[];
     /** The engine's global turn number the game ended on. */
     finalTurn?: number;
+    /** The route's single switch authority (issue #9518). Lets a seat that
+     *  did not ready last follow the Match to its next Game (issue #12193). */
+    onSwitchGame?: (gameId: Id<"games">, playerId: string) => void;
 };
 
 export default function GameOverDialog({
@@ -67,7 +71,21 @@ export default function GameOverDialog({
     gameId,
     lifeSeries,
     finalTurn = 1,
+    onSwitchGame,
 }: GameOverDialogProps) {
+    // The Match has moved on to a newer Game than the one this board shows
+    // (issue #12193): only the last-ready seat's `setReady` returns the new id,
+    // so every other seat follows the Match's `currentGameId` here.
+    const nextGameId =
+        match?.status === "playing" &&
+        match.currentGameId !== undefined &&
+        match.currentGameId !== gameId
+            ? match.currentGameId
+            : undefined;
+    useEffect(() => {
+        if (nextGameId) onSwitchGame?.(nextGameId, viewerId);
+    }, [nextGameId, onSwitchGame, viewerId]);
+
     // Once the player clicks Continue on an undecided Bo3, the interstitial hands
     // off to the Sideboarding step (#395), which owns the swap editor, the
     // play/draw choice, and the Ready gate that builds the next Game.
@@ -158,6 +176,9 @@ export default function GameOverDialog({
 
     // Bo3 interstitial → Sideboarding step. The dialog owns submitSideboard +
     // setReady; the next Game builds once readiness is satisfied (#395).
+    // No game-over flash while the route switches to the new Game.
+    if (nextGameId) return null;
+
     if (interstitial && sideboarding && match) {
         return <SideboardingDialog match={match} viewerId={viewerId} />;
     }
