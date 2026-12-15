@@ -496,7 +496,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Justice",
     "Kappa Cannoneer",
     "Karma",
-    "Karmic Justice",
     "Karplusan Yeti",
     "Kavu Lair",
     "Kavu Runner",

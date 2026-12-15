@@ -1364,13 +1364,6 @@
     },
     {
         "class": "ability",
-        "cardId": "c2ffb8e7-7ae3-4846-b3da-ca6b4598eb7c",
-        "name": "Karmic Justice",
-        "abilityId": "karmic-justice-destroy",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "7dd9b214-d9fe-4c2e-b45b-7145ad98c408",
         "name": "Karplusan Yeti",
         "abilityId": "karplusan-yeti-fight",

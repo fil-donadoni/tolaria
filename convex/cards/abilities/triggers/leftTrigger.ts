@@ -231,8 +231,8 @@ export function causedByOpponent(
     );
 }
 
-/** CR 701.8a — true when this departure was a destruction, as opposed to a
- *  sacrifice or any other exit (CR 701.8b). */
+/** CR 701.8a — true when the permanent was destroyed, not sacrificed, bounced
+ *  or moved any other way. */
 function wasDestroyed(event: PermanentLeftEvent): boolean {
     return event.cause === "destroy";
 }
