@@ -32,11 +32,12 @@ import {
     sengirVampire,
 } from "../../cards/sets/lea/index.cards";
 import { goblinSharpshooter } from "../../cards/sets/ons/red.cards";
+import { untapRestriction } from "../../cards/abilities/static/untapRestriction";
 import { matchesPermanentFilter } from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { tryGetDefinition } from "../../cards";
-import type { CardType } from "../../cards/types";
-import { getDefinition } from "../../cards/index";
+import type { CardDefinition, CardType } from "../../cards/types";
+import { getDefinition, registerTokenDefinition } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
@@ -631,26 +632,55 @@ describe("untapRestriction dispatcher (CR 502.3, ADR 0005)", () => {
         });
     });
 
-    // Issue #2713 — the SELF-scoped lock. Goblin Sharpshooter's "This creature
-    // doesn't untap during your untap step" is a restriction on the SOURCE
-    // permanent alone (CR 502.3), synthesized at collection time into its own
-    // instance-id filter — the twin of `appliesToHost`. The board carries a
-    // second Sharpshooter-shaped candidate (another tapped Goblin creature) so
-    // the test discriminates a self-scoped lock from a characteristic filter,
-    // which is exactly the bug a `subtypes: "Goblin"` spelling would ship.
+    // Issue #2713 — the SELF-scoped lock: a restriction on the SOURCE permanent
+    // alone (CR 502.3), synthesized at collection time into its own instance-id
+    // filter — the twin of `appliesToHost`. A printed "This creature doesn't
+    // untap during your untap step" is the `does-not-untap` keyword instead
+    // (issue #12816), so the axis is driven by a test-only Bear. The board
+    // carries another tapped Bear, so the test discriminates a self-scoped lock
+    // from a characteristic filter.
     describe("appliesToSelf — a self-scoped lock (CR 502.3, issue #2713)", () => {
-        it("locks ONLY the source: the Sharpshooter stays tapped, another tapped creature untaps", () => {
-            const sharpshooter = makeInstance(goblinSharpshooter().id, {
-                id: "sharp",
-                isTapped: true,
-            });
-            const bear = makeInstance(grizzlyBears().id, {
-                id: "bear",
-                isTapped: true,
-            });
+        const SELF_LOCKED: CardDefinition = {
+            id: "test-12816-self-locked-bear",
+            name: "Test Self-Locked Bear",
+            rarity: "common",
+            manaCost: { G: 1 },
+            types: ["Creature"],
+            subtypes: ["Bear"],
+            power: 2,
+            toughness: 2,
+            staticEffects: [
+                untapRestriction({
+                    id: "self-locked-bear-no-untap",
+                    oracleText:
+                        "This creature doesn't untap during your untap step.",
+                    filter: {},
+                    appliesToSelf: true,
+                    maxUntap: 0,
+                }),
+            ],
+        };
+        registerTokenDefinition(SELF_LOCKED);
+
+        it("TWO sources lock only themselves — a third tapped Bear still untaps", () => {
             const state = makeState({
                 players: [
-                    makePlayer("p1", { battlefield: [sharpshooter, bear] }),
+                    makePlayer("p1", {
+                        battlefield: [
+                            makeInstance(SELF_LOCKED.id, {
+                                id: "locked-1",
+                                isTapped: true,
+                            }),
+                            makeInstance(SELF_LOCKED.id, {
+                                id: "locked-2",
+                                isTapped: true,
+                            }),
+                            makeInstance(grizzlyBears().id, {
+                                id: "bear",
+                                isTapped: true,
+                            }),
+                        ],
+                    }),
                     makePlayer("p2"),
                 ],
             });
@@ -658,52 +688,41 @@ describe("untapRestriction dispatcher (CR 502.3, ADR 0005)", () => {
 
             expect(state.pendingChoices ?? []).toEqual([]);
             const bf = state.players[0].battlefield;
-            expect(bf.find((c) => c.id === "sharp")?.isTapped).toBe(true);
+            expect(bf.find((c) => c.id === "locked-1")?.isTapped).toBe(true);
+            expect(bf.find((c) => c.id === "locked-2")?.isTapped).toBe(true);
             expect(bf.find((c) => c.id === "bear")?.isTapped).toBe(false);
-
-            // Wire format (mandatory for a `staticEffects[]` outcome visible on
-            // the board): the tapped/untapped split must survive the
-            // projection, or the client renders a Sharpshooter that looks ready
-            // to ping when the server knows it is not.
-            const projected = projectPublicState(state, 1, "p1");
-            const projectedBf = projected.players[0].battlefield;
-            expect(projectedBf.find((c) => c.id === "sharp")?.isTapped).toBe(
-                true
-            );
-            expect(projectedBf.find((c) => c.id === "bear")?.isTapped).toBe(
-                false
-            );
         });
+    });
 
-        it("TWO Sharpshooters lock only themselves — a third tapped Goblin creature still untaps", () => {
-            // The discriminating board: with two sources in play, a
-            // board-wide filter (or one keyed on the Sharpshooter's own
-            // characteristics) would keep `bear` tapped too. Only a lock that
-            // names its own instance id lets it untap.
-            const first = makeInstance(goblinSharpshooter().id, {
-                id: "sharp-1",
-                isTapped: true,
-            });
-            const second = makeInstance(goblinSharpshooter().id, {
-                id: "sharp-2",
-                isTapped: true,
-            });
-            const bear = makeInstance(grizzlyBears().id, {
-                id: "bear",
-                isTapped: true,
-            });
+    describe("Goblin Sharpshooter — doesn't untap during its controller's untap step (CR 502.3, issue #12816)", () => {
+        it("stays tapped while another tapped creature untaps, on the wire too", () => {
             const state = makeState({
                 players: [
-                    makePlayer("p1", { battlefield: [first, second, bear] }),
+                    makePlayer("p1", {
+                        battlefield: [
+                            makeInstance(goblinSharpshooter().id, {
+                                id: "sharp",
+                                isTapped: true,
+                            }),
+                            makeInstance(grizzlyBears().id, {
+                                id: "bear",
+                                isTapped: true,
+                            }),
+                        ],
+                    }),
                     makePlayer("p2"),
                 ],
             });
             untapStep(state);
 
-            const bf = state.players[0].battlefield;
-            expect(bf.find((c) => c.id === "sharp-1")?.isTapped).toBe(true);
-            expect(bf.find((c) => c.id === "sharp-2")?.isTapped).toBe(true);
-            expect(bf.find((c) => c.id === "bear")?.isTapped).toBe(false);
+            expect(state.pendingChoices ?? []).toEqual([]);
+            for (const bf of [
+                state.players[0].battlefield,
+                projectPublicState(state, 1, "p1").players[0].battlefield,
+            ]) {
+                expect(bf.find((c) => c.id === "sharp")?.isTapped).toBe(true);
+                expect(bf.find((c) => c.id === "bear")?.isTapped).toBe(false);
+            }
         });
     });
 });

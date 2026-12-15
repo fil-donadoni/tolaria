@@ -467,6 +467,14 @@ export const EVENT_FIELD_REGISTRY: Record<
     // CR 400.7e + CR 603.6 — "that card": the card a general zone move put
     // into a graveyard (Planar Void's "exile that card").
     CARD_PUT_INTO_GRAVEYARD: {
+        // CR 400.3 — a card goes only to its OWNER's graveyard. Same row
+        // `CARD_MILLED.ownerId` carries, so one body reads either event of a
+        // "put into your graveyard from your library" trigger.
+        ownerId: {
+            family: "player",
+            resolve: (e) =>
+                e.type === "CARD_PUT_INTO_GRAVEYARD" ? e.ownerId : undefined,
+        },
         card: {
             family: "graveyard-card",
             resolve: (e) =>

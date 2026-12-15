@@ -5,9 +5,6 @@
 
 import { defineCard } from "../../types";
 
-import { diedTrigger } from "../../abilities/triggers/diedTrigger";
-import { untapRestriction } from "../../abilities/static/untapRestriction";
-
 // Lava Dart — {R} Instant. "Lava Dart deals 1 damage to any target.
 // Flashback—Sacrifice a Mountain." (CR 702.34, issue #1005, part of the
 // Premodern mono-red Burn deck sideboard, PRD #979). The main cast is a plain
@@ -40,12 +37,9 @@ export const lavaDart = defineCard(() => ({
 // into the deck's sweeper:
 //
 //   1. "This creature doesn't untap during your untap step." (CR 502.3 — the
-//      active player determines which of their permanents untap.) An
-//      `untapRestriction` static scoped to the SOURCE via `appliesToSelf`
-//      (issue #2713): the engine synthesizes this permanent's own instance-id
-//      filter at collection time, the exact twin of the `appliesToHost`
-//      branch Merseine uses. A characteristic filter would have been wrong —
-//      it would lock every OTHER Goblin on the board too.
+//      active player determines which of their permanents untap.) The
+//      `does-not-untap` keyword, the per-permanent marker every card printing
+//      this line carries and the one the Oracle compiler emits for it.
 //   2. "Whenever a creature dies, untap this creature." (CR 603.2 / CR 700.4
 //      — "dies" is put into a graveyard from the battlefield, for ANY creature, either player's, including the
 //      Sharpshooter's own, which simply finds nothing to untap.) The plain
@@ -72,27 +66,19 @@ export const goblinSharpshooter = defineCard(() => ({
     subtypes: ["Goblin"],
     power: 1,
     toughness: 1,
-    staticEffects: [
-        untapRestriction({
-            id: "goblin-sharpshooter-no-untap",
-            oracleText: "This creature doesn't untap during your untap step.",
-            filter: {},
-            appliesToSelf: true,
-            maxUntap: 0,
-        }),
-    ],
-    triggeredAbilities: [
-        diedTrigger({
+    staticAbilities: ["does-not-untap"],
+    triggerDescriptors: [
+        {
             id: "goblin-sharpshooter-untap-on-death",
             oracleText: "Whenever a creature dies, untap this creature.",
             // CR 700.4 — "dies" is put into a graveyard from the battlefield;
             // `CREATURE_DIED` is emitted only for a permanent that was a
             // creature, so "a creature" needs no filter of its own.
-            scope: "any",
+            head: { kind: "died", scope: "any" },
             effects: [
                 { op: "tapUntap", action: "untap", target: { ref: "$source" } },
             ],
-        }),
+        },
     ],
     activatedAbilities: [
         {
