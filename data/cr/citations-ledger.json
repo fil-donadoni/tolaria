@@ -20204,6 +20204,7 @@
         {"id":"102.2","line":"* two-player engine (CR 102.2), so it lowers as that player with no loop.","sites":1,"status":"confirmed","ruleHash":"852afec2046f9914"},
         {"id":"701.23h","line":"// A COMPUTED ceiling (CR 701.23h — \"up to one basic land card per","sites":1,"status":"confirmed","ruleHash":"9f7d570c5307ab5d"},
         {"id":"508.1","line":"describe(\"Vicious Kavu (CR 508.1 attacks trigger + 613.4c pump, issue #1077)\", () => {","sites":1,"status":"baseline"},
+        {"id":"603.10a","line":"it(\"fires on the source's own death when it dealt itself damage (CR 603.10a)\", () => {","sites":1,"status":"confirmed","ruleHash":"22f608ec66429cde"},
         {"id":"105.2c","line":"// CR 105.2c — no colours, so no card is \"of\" them. The reveal still","sites":1,"status":"confirmed","ruleHash":"a0edfafd2d30c774"},
         {"id":"601.2f","line":"* CR 601.2f + CR 305.6 — the spell's own reduction, counted by the basic land","sites":1,"status":"confirmed","ruleHash":"0e5bab9baa20723d"},
         {"id":"117.4","line":"// trigger waits for both players to pass (CR 117.4), and the engine never","sites":1,"status":"confirmed","ruleHash":"40bd73044a0bec89"},

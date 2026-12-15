@@ -107,6 +107,15 @@ describe("died head — dealt damage by this creature this turn (CR 603.2 + CR 7
         ).toBe(2);
     });
 
+    it("fires on the source's own death when it dealt itself damage (CR 603.10a)", () => {
+        expect(firings(DAMAGED_BY_SOURCE, [died([SOURCE], SOURCE)])).toBe(1);
+        expect(
+            firings({ ...DAMAGED_BY_SOURCE, scope: "any-other" }, [
+                died([SOURCE], SOURCE),
+            ])
+        ).toBe(0);
+    });
+
     it("without the field, the same head fires on every death", () => {
         expect(firings({ kind: "died", scope: "any" }, [died([])])).toBe(1);
     });
