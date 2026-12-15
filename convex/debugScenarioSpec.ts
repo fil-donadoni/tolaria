@@ -436,6 +436,10 @@ const scenarioColorValidator = v.union(
  *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
  *    turn.
  *  - `classLevel` — CR 716.2b: the level a permanent reached.
+ *  - `regenerationShields` — CR 701.19a: regeneration shields standing on
+ *    it this turn; `cantBeRegeneratedThisTurn` — CR 701.19c;
+ *    `damageLockThisTurn` — CR 615.12 / 614.9: damage dealt to it can't be
+ *    prevented or dealt instead to another object this turn (issue #12476).
  *
  * Issue #12715 — three more LEDGERS, each lowered as its rows in CR 613.7
  * timestamp order and re-minted, in that order, above the board's sources,
@@ -511,6 +515,9 @@ export const scenarioCardOverlaysValidator = v.object({
     monstrous: v.optional(v.literal(true)),
     saddled: v.optional(v.literal(true)),
     classLevel: v.optional(v.number()),
+    regenerationShields: v.optional(v.number()),
+    cantBeRegeneratedThisTurn: v.optional(v.literal(true)),
+    damageLockThisTurn: v.optional(v.literal(true)),
     // The `CardSupertype` union, member for member, for the same reason.
     supertypeChanges: v.optional(
         v.array(
@@ -1114,6 +1121,226 @@ export const scenarioDamageTriggeredLifegainValidator = v.object({
     controller: scenarioSeatValidator,
     duration: scenarioContinuousEffectDurationValidator,
 });
+
+/** CR 615 / 614.9 — whom a shield protects or a redirect lands on: a seat, or
+ *  a permanent by zone reference (the engine's `{ type, id }`). */
+const scenarioShieldRecipientValidator = v.union(
+    v.object({ type: v.literal("player"), seat: scenarioSeatValidator }),
+    v.object({
+        type: v.literal("permanent"),
+        ref: scenarioZoneObjectRefValidator,
+    })
+);
+
+/** CR 202.2 / 205.2 — a source filter the shield rechecks when the damage
+ *  would be dealt (CR 609.7b): an OR-set of colours, and a card type. */
+const scenarioShieldSourceMatchValidator = v.object({
+    colors: v.optional(v.array(scenarioColorValidator)),
+    cardType: v.optional(scenarioCardTypeValidator),
+});
+
+/**
+ * Issue #12476 — the standing shields a resolved effect left on the GAME,
+ * one key per engine list of the same name, each entry its engine shape with
+ * every object a zone reference (resolved on the finished board) and every
+ * player a seat. They leave every move legal and change what the move DOES
+ * (an attack into a Fog), so a position rebuilt without them is a different
+ * position.
+ *
+ *  - `preventionEffects` — CR 615.1a: the next damage `source` would
+ *    deal to `player` is prevented (Circle of Protection); `match` is
+ *    CR 609.7b's rechecked qualifier, `then` CR 615.5's additional effect,
+ *    its dealer the last known information of the resolved spell
+ *    (CR 608.2h), its controller and owner by seat.
+ *  - `targetPreventionShields` — CR 615.1: "prevent the next N damage" to a
+ *    permanent or player, `remaining` left of `amount`; `tallyId` keys
+ *    `preventionTallies`, the damage it has prevented so far.
+ *  - `playerDamagePrevention` — CR 615.1: a player's shield against one
+ *    source or a keyword class of sources, prevented whole or by half.
+ *  - `preventAllCombatDamageThisTurn` — CR 615 (Fog);
+ *    `damageUnpreventableThisTurn` — CR 615.12 (Stomp).
+ *  - `sourcePreventionShields` — CR 615 / 510.1c: damage a source would deal,
+ *    by reference or by filter; `recipient` narrows it to one player
+ *    (CR 615.1a); `preventionWatchId` names the delayed trigger listening.
+ *  - `recipientPreventionShields` — CR 615.1a: damage dealt to the
+ *    permanents a seat controls, a filter re-read live.
+ *  - `damageRedirections` — CR 614.9: the five redirection kinds.
+ *  - `combatDamageRedirectToPermanent` — CR 614.9: unblocked attackers'
+ *    damage to `player` dealt to `to` instead.
+ *  - `damageCapShields` / `combatDamageImmunity` — CR 615: a combat-damage
+ *    cap on a player, and "prevent all combat damage to and by" a permanent.
+ *  - `destroyReplacementShields` — CR 614.1a: the next destruction of a
+ *    permanent is replaced (Pyramids).
+ *  - `graveyardBoundRedirectThisTurn` — CR 614.1a: an owner's graveyard-bound
+ *    cards are exiled instead (Yawgmoth's Will).
+ *  - `drawLookReplacements` — CR 614.1a: a player's next draw becomes a look
+ *    at `x` cards (Aladdin's Lamp), in order.
+ */
+export const scenarioDamageShieldsValidator = v.object({
+    preventionEffects: v.optional(
+        v.array(
+            v.object({
+                source: scenarioZoneObjectRefValidator,
+                player: scenarioSeatValidator,
+                duration: scenarioContinuousEffectDurationValidator,
+                match: v.optional(scenarioShieldSourceMatchValidator),
+                then: v.optional(
+                    v.object({
+                        dealer: v.object({
+                            controller: scenarioSeatValidator,
+                            owner: scenarioSeatValidator,
+                            cardId: v.optional(v.string()),
+                            types: v.array(scenarioCardTypeValidator),
+                            subtypes: v.array(v.string()),
+                            staticAbilities: v.array(v.string()),
+                        }),
+                    })
+                ),
+            })
+        )
+    ),
+    targetPreventionShields: v.optional(
+        v.array(
+            v.object({
+                target: scenarioShieldRecipientValidator,
+                remaining: v.number(),
+                amount: v.optional(v.number()),
+                duration: scenarioContinuousEffectDurationValidator,
+                tallyId: v.optional(v.string()),
+            })
+        )
+    ),
+    playerDamagePrevention: v.optional(
+        v.array(
+            v.object({
+                player: scenarioSeatValidator,
+                source: v.optional(scenarioZoneObjectRefValidator),
+                sourceStaticAbility: v.optional(v.string()),
+                mode: v.union(v.literal("all"), v.literal("half-down")),
+                remaining: v.number(),
+                duration: scenarioContinuousEffectDurationValidator,
+            })
+        )
+    ),
+    preventionTallies: v.optional(v.record(v.string(), v.number())),
+    preventAllCombatDamageThisTurn: v.optional(v.literal(true)),
+    damageUnpreventableThisTurn: v.optional(v.literal(true)),
+    sourcePreventionShields: v.optional(
+        v.array(
+            v.object({
+                sources: v.optional(v.array(scenarioZoneObjectRefValidator)),
+                match: v.optional(scenarioShieldSourceMatchValidator),
+                combatOnly: v.optional(v.boolean()),
+                recipient: v.optional(scenarioSeatValidator),
+                assignsNone: v.optional(v.boolean()),
+                preventionWatchId: v.optional(v.string()),
+            })
+        )
+    ),
+    recipientPreventionShields: v.optional(
+        v.array(
+            v.object({
+                match: v.object({
+                    controller: v.optional(scenarioSeatValidator),
+                    cardType: v.optional(scenarioCardTypeValidator),
+                    sourceColors: v.optional(v.array(scenarioColorValidator)),
+                }),
+                combatOnly: v.optional(v.boolean()),
+            })
+        )
+    ),
+    damageRedirections: v.optional(
+        v.array(
+            v.union(
+                v.object({
+                    kind: v.literal("prevent-from-source-gain-life"),
+                    source: scenarioZoneObjectRefValidator,
+                    player: scenarioSeatValidator,
+                    duration: scenarioContinuousEffectDurationValidator,
+                    origin: v.optional(v.string()),
+                }),
+                v.object({
+                    kind: v.literal("to-self-redirect-to-owner"),
+                    target: scenarioZoneObjectRefValidator,
+                    remaining: v.number(),
+                    duration: scenarioContinuousEffectDurationValidator,
+                }),
+                v.object({
+                    kind: v.literal("from-source-to-permanent-redirect"),
+                    source: v.optional(scenarioZoneObjectRefValidator),
+                    target: scenarioZoneObjectRefValidator,
+                    redirectTo: scenarioShieldRecipientValidator,
+                    remaining: v.number(),
+                    duration: scenarioContinuousEffectDurationValidator,
+                }),
+                v.object({
+                    kind: v.literal("next-n-to-recipient-redirect"),
+                    from: scenarioShieldRecipientValidator,
+                    redirectTo: scenarioShieldRecipientValidator,
+                    remaining: v.number(),
+                    duration: scenarioContinuousEffectDurationValidator,
+                }),
+                v.object({
+                    kind: v.literal("reflect-to-source-controller"),
+                    source: scenarioZoneObjectRefValidator,
+                    player: scenarioSeatValidator,
+                    remaining: v.number(),
+                    duration: scenarioContinuousEffectDurationValidator,
+                })
+            )
+        )
+    ),
+    combatDamageRedirectToPermanent: v.optional(
+        v.array(
+            v.object({
+                player: scenarioSeatValidator,
+                to: scenarioZoneObjectRefValidator,
+            })
+        )
+    ),
+    damageCapShields: v.optional(
+        v.array(
+            v.object({ player: scenarioSeatValidator, maxDamage: v.number() })
+        )
+    ),
+    combatDamageImmunity: v.optional(
+        v.array(
+            v.object({
+                permanent: scenarioZoneObjectRefValidator,
+                duration: scenarioContinuousEffectDurationValidator,
+            })
+        )
+    ),
+    destroyReplacementShields: v.optional(
+        v.array(
+            v.object({
+                permanent: scenarioZoneObjectRefValidator,
+                remaining: v.number(),
+                duration: scenarioContinuousEffectDurationValidator,
+            })
+        )
+    ),
+    graveyardBoundRedirectThisTurn: v.optional(
+        v.array(
+            v.object({
+                owner: scenarioSeatValidator,
+                tagCounters: v.optional(v.record(v.string(), v.number())),
+            })
+        )
+    ),
+    drawLookReplacements: v.optional(
+        v.array(v.object({ player: scenarioSeatValidator, x: v.number() }))
+    ),
+});
+
+/** Issue #12476 — see {@link scenarioDamageShieldsValidator}. */
+export type ScenarioDamageShields = Infer<
+    typeof scenarioDamageShieldsValidator
+>;
+/** CR 615 / 614.9 — see `scenarioShieldRecipientValidator`. */
+export type ScenarioShieldRecipient = Infer<
+    typeof scenarioShieldRecipientValidator
+>;
 
 /** CR 611.2a / 613 (issue #3488, PRD #3397) — ONE Continuous Effects Registry
  *  entry left behind by a spell or ability that has already RESOLVED.
@@ -2109,6 +2336,10 @@ export const scenarioSpecValidator = v.object({
     damageTriggeredLifegain: v.optional(
         v.array(scenarioDamageTriggeredLifegainValidator)
     ),
+    // CR 615 / 614 (issue #12476) — the prevention, redirection and
+    // replacement shields standing on the game, the shape
+    // `scenarioDamageShieldsValidator` documents. Omitted means none.
+    damageShields: v.optional(scenarioDamageShieldsValidator),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -2966,6 +3197,9 @@ export type ScenarioCardOverlays = {
     monstrous?: true;
     saddled?: true;
     classLevel?: number;
+    regenerationShields?: number;
+    cantBeRegeneratedThisTurn?: true;
+    damageLockThisTurn?: true;
     supertypeChanges?: ScenarioSupertypeChange[];
     typeLineSets?: CardType[][];
     textChanges?: TextChange[];
@@ -3401,6 +3635,9 @@ export type ScenarioSpec = {
     /** CR 603.7 / 514.2 — the turn-scoped lifegain watches in force. See
      *  `scenarioDamageTriggeredLifegainValidator`. */
     damageTriggeredLifegain?: ScenarioDamageTriggeredLifegain[];
+    /** CR 615 / 614 — the shields standing on the game. See
+     *  `scenarioDamageShieldsValidator`. */
+    damageShields?: ScenarioDamageShields;
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -4160,6 +4397,15 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
     set(out, "subtypeAdds", pickStringArray(raw.subtypeAdds));
     if (raw.monstrous === true) out.monstrous = true;
     if (raw.saddled === true) out.saddled = true;
+    // CR 701.19a / 701.19c / 615.12 (issue #12476) — the card's shields.
+    const shields = pickNumber(raw.regenerationShields);
+    if (shields !== undefined && Number.isInteger(shields) && shields > 0) {
+        out.regenerationShields = shields;
+    }
+    if (raw.cantBeRegeneratedThisTurn === true) {
+        out.cantBeRegeneratedThisTurn = true;
+    }
+    if (raw.damageLockThisTurn === true) out.damageLockThisTurn = true;
     const level = pickNumber(raw.classLevel);
     if (level !== undefined && Number.isInteger(level) && level > 0) {
         out.classLevel = level;
@@ -4336,6 +4582,380 @@ function normalizeEnchantRestriction(
         }
     }
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Issue #12476 — the stored `damageShields` block: each list kept entry by
+ *  entry, an entry with an unreadable reference, seat, amount or duration
+ *  dropped WHOLE (a shield missing its scope would protect the wrong thing).
+ *  A block with nothing left is an absence. */
+function normalizeDamageShields(
+    raw: unknown
+): ScenarioDamageShields | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioDamageShields = {};
+    const list = <T>(
+        value: unknown,
+        one: (entry: Record<string, unknown>) => T | undefined
+    ): T[] | undefined => {
+        if (!Array.isArray(value)) return undefined;
+        const kept = value
+            .map((entry) => (isRecord(entry) ? one(entry) : undefined))
+            .filter((entry): entry is T => entry !== undefined);
+        return kept.length > 0 ? kept : undefined;
+    };
+    const count = (value: unknown): number | undefined => {
+        const n = pickNumber(value);
+        return n !== undefined && Number.isInteger(n) && n >= 0 ? n : undefined;
+    };
+    const duration = normalizeContinuousEffectDuration;
+    set(
+        out,
+        "preventionEffects",
+        list(raw.preventionEffects, (e) => {
+            const source = normalizeZoneRef(e.source);
+            const player = pickSeat(e.player);
+            const d = duration(e.duration);
+            if (!source || !player || !d) return undefined;
+            const entry: NonNullable<
+                ScenarioDamageShields["preventionEffects"]
+            >[number] = { source, player, duration: d };
+            if (e.match !== undefined) {
+                const match = normalizeShieldSourceMatch(e.match);
+                if (!match) return undefined;
+                entry.match = match;
+            }
+            if (e.then !== undefined) {
+                const dealer = isRecord(e.then) ? e.then.dealer : undefined;
+                if (!isRecord(dealer)) return undefined;
+                const controller = pickSeat(dealer.controller);
+                const owner = pickSeat(dealer.owner);
+                const types = pickExactCardTypes(dealer.types);
+                const subtypes = pickExactStrings(dealer.subtypes);
+                const statics = pickExactStrings(dealer.staticAbilities);
+                if (!controller || !owner || !types || !subtypes || !statics) {
+                    return undefined;
+                }
+                entry.then = {
+                    dealer: {
+                        controller,
+                        owner,
+                        types,
+                        subtypes,
+                        staticAbilities: statics,
+                    },
+                };
+                const cardId = pickString(dealer.cardId);
+                if (cardId !== undefined) entry.then.dealer.cardId = cardId;
+            }
+            return entry;
+        })
+    );
+    set(
+        out,
+        "targetPreventionShields",
+        list(raw.targetPreventionShields, (e) => {
+            const target = normalizeShieldRecipient(e.target);
+            const remaining = count(e.remaining);
+            const d = duration(e.duration);
+            if (!target || remaining === undefined || !d) return undefined;
+            const entry: NonNullable<
+                ScenarioDamageShields["targetPreventionShields"]
+            >[number] = { target, remaining, duration: d };
+            set(entry, "amount", count(e.amount));
+            set(entry, "tallyId", pickString(e.tallyId));
+            return entry;
+        })
+    );
+    set(
+        out,
+        "playerDamagePrevention",
+        list(raw.playerDamagePrevention, (e) => {
+            const player = pickSeat(e.player);
+            const remaining = count(e.remaining);
+            const d = duration(e.duration);
+            const mode =
+                e.mode === "all" || e.mode === "half-down" ? e.mode : undefined;
+            if (!player || remaining === undefined || !d || !mode) {
+                return undefined;
+            }
+            const entry: NonNullable<
+                ScenarioDamageShields["playerDamagePrevention"]
+            >[number] = { player, mode, remaining, duration: d };
+            if (e.source !== undefined) {
+                const source = normalizeZoneRef(e.source);
+                if (!source) return undefined;
+                entry.source = source;
+            }
+            set(
+                entry,
+                "sourceStaticAbility",
+                pickString(e.sourceStaticAbility)
+            );
+            return entry;
+        })
+    );
+    if (isRecord(raw.preventionTallies)) {
+        const tallies: Record<string, number> = {};
+        for (const [key, value] of Object.entries(raw.preventionTallies)) {
+            const n = count(value);
+            if (n !== undefined) tallies[key] = n;
+        }
+        if (Object.keys(tallies).length > 0) out.preventionTallies = tallies;
+    }
+    if (raw.preventAllCombatDamageThisTurn === true) {
+        out.preventAllCombatDamageThisTurn = true;
+    }
+    if (raw.damageUnpreventableThisTurn === true) {
+        out.damageUnpreventableThisTurn = true;
+    }
+    set(
+        out,
+        "sourcePreventionShields",
+        list(raw.sourcePreventionShields, (e) => {
+            const entry: NonNullable<
+                ScenarioDamageShields["sourcePreventionShields"]
+            >[number] = {};
+            if (e.sources !== undefined) {
+                if (!Array.isArray(e.sources)) return undefined;
+                const sources = e.sources.map(normalizeZoneRef);
+                if (sources.some((ref) => !ref)) return undefined;
+                entry.sources = sources as ScenarioZoneObjectRef[];
+            }
+            if (e.match !== undefined) {
+                const match = normalizeShieldSourceMatch(e.match);
+                if (!match) return undefined;
+                entry.match = match;
+            }
+            set(entry, "combatOnly", pickBoolean(e.combatOnly));
+            set(entry, "recipient", pickSeat(e.recipient));
+            set(entry, "assignsNone", pickBoolean(e.assignsNone));
+            set(entry, "preventionWatchId", pickString(e.preventionWatchId));
+            return entry;
+        })
+    );
+    set(
+        out,
+        "recipientPreventionShields",
+        list(raw.recipientPreventionShields, (e) => {
+            if (!isRecord(e.match)) return undefined;
+            const match: NonNullable<
+                ScenarioDamageShields["recipientPreventionShields"]
+            >[number]["match"] = {};
+            set(match, "controller", pickSeat(e.match.controller));
+            set(match, "cardType", pickCardType(e.match.cardType));
+            if (e.match.sourceColors !== undefined) {
+                const colors = pickExactColors(e.match.sourceColors);
+                if (!colors) return undefined;
+                match.sourceColors = colors;
+            }
+            if (Object.keys(match).length === 0) return undefined;
+            const entry: NonNullable<
+                ScenarioDamageShields["recipientPreventionShields"]
+            >[number] = { match };
+            set(entry, "combatOnly", pickBoolean(e.combatOnly));
+            return entry;
+        })
+    );
+    set(
+        out,
+        "damageRedirections",
+        list(raw.damageRedirections, normalizeDamageRedirection)
+    );
+    set(
+        out,
+        "combatDamageRedirectToPermanent",
+        list(raw.combatDamageRedirectToPermanent, (e) => {
+            const player = pickSeat(e.player);
+            const to = normalizeZoneRef(e.to);
+            return player && to ? { player, to } : undefined;
+        })
+    );
+    set(
+        out,
+        "damageCapShields",
+        list(raw.damageCapShields, (e) => {
+            const player = pickSeat(e.player);
+            const maxDamage = count(e.maxDamage);
+            return player && maxDamage !== undefined
+                ? { player, maxDamage }
+                : undefined;
+        })
+    );
+    set(
+        out,
+        "combatDamageImmunity",
+        list(raw.combatDamageImmunity, (e) => {
+            const permanent = normalizeZoneRef(e.permanent);
+            const d = duration(e.duration);
+            return permanent && d ? { permanent, duration: d } : undefined;
+        })
+    );
+    set(
+        out,
+        "destroyReplacementShields",
+        list(raw.destroyReplacementShields, (e) => {
+            const permanent = normalizeZoneRef(e.permanent);
+            const remaining = count(e.remaining);
+            const d = duration(e.duration);
+            return permanent && remaining !== undefined && d
+                ? { permanent, remaining, duration: d }
+                : undefined;
+        })
+    );
+    set(
+        out,
+        "graveyardBoundRedirectThisTurn",
+        list(raw.graveyardBoundRedirectThisTurn, (e) => {
+            const owner = pickSeat(e.owner);
+            if (!owner) return undefined;
+            const entry: NonNullable<
+                ScenarioDamageShields["graveyardBoundRedirectThisTurn"]
+            >[number] = { owner };
+            if (e.tagCounters !== undefined) {
+                if (!isRecord(e.tagCounters)) return undefined;
+                const counters: Record<string, number> = {};
+                for (const [key, value] of Object.entries(e.tagCounters)) {
+                    const n = count(value);
+                    if (n === undefined) return undefined;
+                    counters[key] = n;
+                }
+                entry.tagCounters = counters;
+            }
+            return entry;
+        })
+    );
+    set(
+        out,
+        "drawLookReplacements",
+        list(raw.drawLookReplacements, (e) => {
+            const player = pickSeat(e.player);
+            const x = count(e.x);
+            return player && x !== undefined ? { player, x } : undefined;
+        })
+    );
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 615 / 614.9 — a stored recipient: a seat, or a permanent reference. */
+function normalizeShieldRecipient(
+    raw: unknown
+): ScenarioShieldRecipient | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.type === "player") {
+        const seat = pickSeat(raw.seat);
+        return seat ? { type: "player", seat } : undefined;
+    }
+    if (raw.type === "permanent") {
+        const ref = normalizeZoneRef(raw.ref);
+        return ref ? { type: "permanent", ref } : undefined;
+    }
+    return undefined;
+}
+
+/** CR 202.2 / 205.2 — a stored source filter: known colours and a known card
+ *  type, at least one. */
+function normalizeShieldSourceMatch(
+    raw: unknown
+): { colors?: Color[]; cardType?: CardType } | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: { colors?: Color[]; cardType?: CardType } = {};
+    if (raw.colors !== undefined) {
+        const colors = pickExactColors(raw.colors);
+        if (!colors) return undefined;
+        out.colors = colors;
+    }
+    if (raw.cardType !== undefined) {
+        const cardType = pickCardType(raw.cardType);
+        if (!cardType) return undefined;
+        out.cardType = cardType;
+    }
+    return out;
+}
+
+/** One known `CardType`. */
+function pickCardType(raw: unknown): CardType | undefined {
+    return (CARD_TYPES as readonly unknown[]).includes(raw)
+        ? (raw as CardType)
+        : undefined;
+}
+
+/** CR 614.9 — one stored redirection, by kind. */
+function normalizeDamageRedirection(
+    e: Record<string, unknown>
+):
+    | NonNullable<ScenarioDamageShields["damageRedirections"]>[number]
+    | undefined {
+    const d = normalizeContinuousEffectDuration(e.duration);
+    if (!d) return undefined;
+    const remaining = pickNumber(e.remaining);
+    const left =
+        remaining !== undefined && Number.isInteger(remaining) && remaining >= 0
+            ? remaining
+            : undefined;
+    switch (e.kind) {
+        case "prevent-from-source-gain-life": {
+            const source = normalizeZoneRef(e.source);
+            const player = pickSeat(e.player);
+            if (!source || !player) return undefined;
+            const origin = pickString(e.origin);
+            return {
+                kind: e.kind,
+                source,
+                player,
+                duration: d,
+                ...(origin !== undefined ? { origin } : {}),
+            };
+        }
+        case "to-self-redirect-to-owner": {
+            const target = normalizeZoneRef(e.target);
+            if (!target || left === undefined) return undefined;
+            return { kind: e.kind, target, remaining: left, duration: d };
+        }
+        case "from-source-to-permanent-redirect": {
+            const target = normalizeZoneRef(e.target);
+            const redirectTo = normalizeShieldRecipient(e.redirectTo);
+            if (!target || !redirectTo || left === undefined) return undefined;
+            let source: ScenarioZoneObjectRef | undefined;
+            if (e.source !== undefined) {
+                source = normalizeZoneRef(e.source);
+                if (!source) return undefined;
+            }
+            return {
+                kind: e.kind,
+                ...(source ? { source } : {}),
+                target,
+                redirectTo,
+                remaining: left,
+                duration: d,
+            };
+        }
+        case "next-n-to-recipient-redirect": {
+            const from = normalizeShieldRecipient(e.from);
+            const redirectTo = normalizeShieldRecipient(e.redirectTo);
+            if (!from || !redirectTo || left === undefined) return undefined;
+            return {
+                kind: e.kind,
+                from,
+                redirectTo,
+                remaining: left,
+                duration: d,
+            };
+        }
+        case "reflect-to-source-controller": {
+            const source = normalizeZoneRef(e.source);
+            const player = pickSeat(e.player);
+            if (!source || !player || left === undefined) return undefined;
+            return {
+                kind: e.kind,
+                source,
+                player,
+                remaining: left,
+                duration: d,
+            };
+        }
+        default:
+            return undefined;
+    }
 }
 
 /** A list of `CardType`s, every member known; empty is a real value. */
@@ -5840,6 +6460,10 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             );
         if (watches.length > 0) spec.damageTriggeredLifegain = watches;
     }
+    // CR 615 / 614 (issue #12476) — the standing shields, each entry kept or
+    // dropped whole.
+    const shields = normalizeDamageShields(raw.damageShields);
+    if (shields) spec.damageShields = shields;
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is
     // skipped rather than thrown on, and a list that normalizes to nothing at

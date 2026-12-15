@@ -236,6 +236,19 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     duration: { phase: "end-of-turn", player: "me" },
                 },
             ],
+            damageShields: {
+                preventAllCombatDamageThisTurn: true,
+                combatDamageImmunity: [
+                    {
+                        permanent: {
+                            zone: "battlefield",
+                            name: "Plains",
+                            seat: "me",
+                        },
+                        duration: { phase: "end-of-turn" },
+                    },
+                ],
+            },
             continuousEffects: [
                 {
                     layer: 7,

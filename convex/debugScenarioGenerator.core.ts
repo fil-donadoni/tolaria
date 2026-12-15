@@ -504,6 +504,10 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "a turn-scoped trigger grant is left behind by a resolved effect — captured, never generated",
     damageTriggeredLifegain:
         "a lifegain watch is left behind by a resolved effect and names its permanent — captured, never generated",
+    // CR 615 / 614 — a standing shield is left behind by a resolved effect
+    // and names what it protects, the same way.
+    damageShields:
+        "a prevention, redirection or replacement shield is left behind by a resolved effect and names what it protects — captured, never generated",
     // CR 611.2a / 613 (issue #3488) — a registry entry left behind by a
     // RESOLVED spell has to cohere with the board the way `combat` does: its
     // affected permanents must be on the battlefield it names them on, its

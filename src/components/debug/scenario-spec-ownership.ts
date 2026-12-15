@@ -146,6 +146,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     delayedTriggers: "preserved",
     turnScopedTriggerGrants: "preserved",
     damageTriggeredLifegain: "preserved",
+    // CR 615 / 614 — the standing shields, records naming objects by zone
+    // reference and players by seat; captured or hand-written, and carried
+    // through untouched.
+    damageShields: "preserved",
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind, `preserved` for the same reason `combat` is: a list of
     // records that CROSS-REFERENCES the card list by presented name, carrying
