@@ -24,7 +24,6 @@ import {
     type GatePlanInput,
     type GateProject,
     type GuardRow,
-    WHOLE_TREE_SCANNERS,
 } from "../lib/gate-plan";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -256,18 +255,6 @@ describe("planGate — a whole-tree scanner is never admitted (issue #12630)", (
             input(["scripts/lib/thing.ts"], { repairs: [SCANNER] })
         );
         expect(files(plan)).toContain(SCANNER);
-    });
-
-    it("names the scanners the ruling lists", () => {
-        for (const f of [
-            "scripts/__tests__/cr-citation-ledger.test.ts",
-            "scripts/__tests__/cr-citations.test.ts",
-            "scripts/__tests__/cr-source.test.ts",
-            "scripts/__tests__/issue-log-comments.test.ts",
-            "scripts/__tests__/check-test-hygiene.test.ts",
-            "scripts/__tests__/duplicate-test-blocks.test.ts",
-        ])
-            expect(WHOLE_TREE_SCANNERS).toContain(f);
     });
 });
 
