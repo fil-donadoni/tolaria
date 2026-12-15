@@ -31,7 +31,6 @@ function attackSacrificeTaxForColor(args: {
         oracleText: args.oracleText,
     };
 }
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Pyknite — activated above (Green tranche; duplicate stub removed, #660).
 // Rime Dryad — activated above (Green snow cluster); duplicate stub removed.
@@ -957,12 +956,12 @@ export const monsoon = defineCard(() => ({
 // Mountain Titan — "{1}{R}{R}: Until end of turn, whenever you cast a black
 // spell, put a +1/+1 counter on this creature." (CR 605 activated ability that
 // arms an until-end-of-turn cast-watch trigger via `grantTriggeredAbility` with
-// `{ phase: "end-of-turn" }`, CR 611.2a; the granted rider — a
-// `spellCastTrigger(scope:"you", filter:{colors:"B"})` on
-// `triggeredGrantTemplates[]` — fires on each black spell you cast and adds a
-// +1/+1 counter, CR 122.1.) The Bone Shaman pattern: the rider is grant-only
-// (off `triggeredAbilities`) so it functions only while armed. Each activation
-// stacks another copy until end of turn, matching the printed wording.
+// `{ phase: "end-of-turn" }`, CR 611.2a; the granted rider — a `spell-cast`
+// descriptor (`scope: "you"`, black) on `triggerGrantDescriptors[]` — fires
+// on each black spell you cast and adds a +1/+1 counter, CR 122.1.) The Bone
+// Shaman pattern: the rider is grant-only (off `triggeredAbilities`) so it
+// functions only while armed. Each activation stacks another copy until end
+// of turn, matching the printed wording.
 const MOUNTAIN_TITAN_ID = "bcc1d589-02a2-4896-a283-9d0385534667";
 export const mountainTitan = defineCard(() => ({
     id: MOUNTAIN_TITAN_ID,
@@ -994,18 +993,21 @@ export const mountainTitan = defineCard(() => ({
     ],
     // Granted-only rider (CR 113.1): off `triggeredAbilities` so it functions
     // only while armed by the activated ability.
-    triggeredGrantTemplates: [
-        spellCastTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "mountain-titan-black-cast-rider",
             oracleText:
                 "Whenever you cast a black spell, put a +1/+1 counter on this creature.",
-            scope: "you",
-            filter: { colors: "B" },
-            // NOT DSL-migratable (ADR 0045): built via the `spellCastTrigger`
-            // factory, which owns the `resolve` closure and exposes no
-            // `effects[]` site. The body is a clean `counters` add on
-            // `$source`, but the factory wrapper blocks it. Stays resolve()
-            // until the trigger factories accept effects.
+            head: {
+                kind: "spell-cast",
+                scope: "you",
+                filter: { colors: "B" },
+            },
+            // CR 122.1 — a +1/+1 counter on the creature carrying the rider.
+            // protocol card: a granted rider's `$source` is whichever
+            // permanent holds the grant, a kind the smoke sweep cannot seed,
+            // so a script body here would be a new unguarded smoke site; the
+            // body stays the imperative one it had (ADR 0182 §4).
             resolve: (ctx) => {
                 ctx.addCounter(
                     { type: "permanent", id: ctx.sourceInstanceId },
@@ -1013,7 +1015,7 @@ export const mountainTitan = defineCard(() => ({
                     1
                 );
             },
-        }),
+        },
     ],
 }));
 // Reclamation — {2}{G}{W} enchantment. Twin of Flooded Woodlands (black

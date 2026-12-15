@@ -18,8 +18,6 @@ import {
     BASIC_LAND_SUBTYPES,
     PERMANENT_TYPES,
 } from "../../types";
-import { cumulativeUpkeepTrigger } from "../../abilities/cumulativeUpkeep";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 import { colorSetChoiceModes } from "../../abilities/chooseColor";
 import { countSnowLands } from "../../snowReads";
@@ -150,8 +148,8 @@ export const balduvianConjurer = defineCard(() => ({
 // (CR 612 / 613 layer-3 text change — Sleight of Mind's primitive), and (b)
 // grant it "Cumulative upkeep {1}" PERMANENTLY (CR 702.24, CR 113.1 / 611.2c —
 // ADR 0042). The grant rides the enchantment indefinitely (independent of the
-// Shaman) via `grantTriggeredAbilityPermanent`, reading its template from
-// `triggeredGrantTemplates[]`; age counters accrue on the enchantment, paid by
+// Shaman) via `grantTriggeredAbilityPermanent`, reading the template its
+// `cumulativeUpkeepGrants` entry builds; age counters accrue on the enchantment, paid by
 // its controller. The "to" color word is picked by the activator at resolution
 // (`requestOptionChoice`); the "from" word is the first present color word that
 // differs (matching Sleight of Mind's auto-pick). `useStack: true` — it goes on
@@ -232,12 +230,8 @@ export const balduvianShaman = defineCard(() => ({
             },
         },
     ],
-    triggeredGrantTemplates: [
-        cumulativeUpkeepTrigger({
-            id: "balduvian-shaman-granted-cu",
-            cost: { X: 1 },
-            costLabel: "{1}",
-        }),
+    cumulativeUpkeepGrants: [
+        { id: "balduvian-shaman-granted-cu", cost: { X: 1 } },
     ],
 }));
 // Brainstorm — "Draw three cards, then put two cards from your hand on top of
@@ -274,7 +268,7 @@ export const brainstorm = defineCard(() => ({
 // (CR 702.24, CR 611 continuous triggered-ability grant — ADR 0042). Modeled
 // exactly like Energy Flux (atq.ts): a `triggered-grant` static whose `applies`
 // is the green-creature predicate, with the granted template — the
-// cumulative-upkeep trigger — living on `triggeredGrantTemplates[]` (kept off
+// cumulative-upkeep trigger, declared on `cumulativeUpkeepGrants` (kept off
 // `triggeredAbilities` so Breath of Dreams itself, an Enchantment, never fires
 // the granted CU). The age counter accrues on each green creature (the host),
 // paid by that creature's controller (CR 702.24a). New green creatures entering
@@ -305,12 +299,8 @@ export const breathOfDreams = defineCard(() => ({
     ],
     // The granted CU template lives here, NOT on `triggeredAbilities`, so Breath
     // of Dreams (an Enchantment, not a green creature) never fires it itself.
-    triggeredGrantTemplates: [
-        cumulativeUpkeepTrigger({
-            id: "breath-of-dreams-granted-cu",
-            cost: { X: 1 },
-            costLabel: "{1}",
-        }),
+    cumulativeUpkeepGrants: [
+        { id: "breath-of-dreams-granted-cu", cost: { X: 1 } },
     ],
 }));
 // Clairvoyance — {U} Instant. "Look at target player's hand" (CR 401.4 look,
@@ -421,12 +411,8 @@ export const dreamsOfTheDead = defineCard(() => ({
             },
         },
     ],
-    triggeredGrantTemplates: [
-        cumulativeUpkeepTrigger({
-            id: "dreams-of-the-dead-granted-cu",
-            cost: { X: 2 },
-            costLabel: "{2}",
-        }),
+    cumulativeUpkeepGrants: [
+        { id: "dreams-of-the-dead-granted-cu", cost: { X: 2 } },
     ],
 }));
 // Enervate — {1}{U} Instant. "Tap target artifact, creature, or land"
@@ -724,7 +710,7 @@ export const iceberg = defineCard(() => ({
 // leaves, the exiled card returns to the battlefield under its owner's control.
 //
 // Out of scope: the printed upkeep cost is "any player pays {3}" — political.
-// `makeUpkeepPayOrElse` prompts the controller only (the player who wants to keep it). In a
+// The upkeep `mayPay` prompts the controller only (the player who wants to keep it). In a
 // 2-player engine the controller is the only player with an incentive to pay, so play is equivalent.
 export const icyPrison = defineCard(() => ({
     id: "39a7e496-8d2e-49db-b298-475d9017537a",
@@ -1258,7 +1244,7 @@ export const mistfolk = defineCard(() => ({
 // upkeep, destroy this creature unless you pay {1} for each music counter on
 // it." (CR 122 counters, CR 113.1 / 611.2c indefinite triggered-ability grant
 // via `grantTriggeredAbilityPermanent`, CR 701.8 destroy.) The granted ability
-// lives on `triggeredGrantTemplates[]` (Balduvian Shaman shape) so Musician
+// lives on `triggerGrantDescriptors[]` (a grant-only template) so Musician
 // never carries it natively; it is unioned onto the target by
 // `effectiveTriggeredAbilities` and reads the host's live `music` counter count
 // to scale the upkeep tax. The grant is idempotent by (sourceCardId, abilityId),
@@ -1310,26 +1296,24 @@ export const musician = defineCard(() => ({
     ],
     // Granted-only rider (CR 113.1): kept off `triggeredAbilities` so Musician
     // doesn't carry it natively — it functions only on creatures it has granted.
-    triggeredGrantTemplates: [
-        phaseTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "musician-music-upkeep",
             oracleText:
                 "At the beginning of your upkeep, destroy this creature unless you pay {1} for each music counter on it.",
-            phase: "UPKEEP",
-            scope: "your",
-            // NOT DSL-migratable (ADR 0045): the mayPay cost is X = the
-            // host's LIVE music-counter count, a runtime value. `mayPay`'s
-            // `cost` is `MayPayCost | DynamicMayPayManaCost` — both are
-            // STATIC (`DynamicMayPayManaCost` only reduces an object's
-            // PRINTED mana cost by a flat amount); there is no
-            // counter-count-derived mana cost construct. Blocked on: a
-            // counter-count-derived `mayPay` cost.
-            resolve: (ctx: SpellContext) => {
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 122 — the tax is {1} per music counter on the host creature,
+            // read as the ability resolves; with none left the ability does
+            // nothing. CR 701.8 — unpaid, it is destroyed.
+            // protocol card: a granted ability's `$source` is whichever
+            // creature holds the grant, a kind the smoke sweep cannot seed,
+            // so a script body here would be a new unguarded smoke site; the
+            // body stays the imperative one it had (ADR 0182 §4).
+            resolve: (ctx) => {
                 const self = {
                     type: "permanent" as const,
                     id: ctx.sourceInstanceId,
                 };
-                // CR 122 — pay {1} once per music counter on the host creature.
                 const music = ctx.getCounterCount(self, "music");
                 if (music <= 0) return;
                 const accept = ctx.requestMayPay({
@@ -1339,10 +1323,9 @@ export const musician = defineCard(() => ({
                     prompt: `Pay {${music}} (one per music counter) to keep this creature?`,
                 });
                 if (accept === undefined) return; // suspended for the choice
-                // CR 701.8 — declined or unable to pay: destroy the creature.
                 if (!accept) ctx.destroy(self);
             },
-        }),
+        },
     ],
 }));
 // Mystic Might — {U} Aura "Enchant land you control" with cumulative upkeep

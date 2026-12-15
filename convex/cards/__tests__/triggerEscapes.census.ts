@@ -97,4 +97,4 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
  * past it is a new raw trigger, which is a descriptor instead. Lower it
  * whenever the count has fallen.
  */
-export const UNMIGRATED_TRIGGER_COUNT = 735;
+export const UNMIGRATED_TRIGGER_COUNT = 2;

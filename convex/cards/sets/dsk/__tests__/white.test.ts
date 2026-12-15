@@ -31,7 +31,6 @@ import {
 import { projectPublicState } from "../../../../gameProjections";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../../gre/rules";
 import { withTemporaryDefinition } from "../../../registry";
-import { enteredTrigger as makeEnteredTrigger } from "../../../abilities/triggers/enteredTrigger";
 import type { CardInstanceState, GameState } from "../../../../gre/state";
 import type {
     CardDefinition,
@@ -255,7 +254,7 @@ describe("Enduring Innocence — dies trigger returns it as an enchantment (CR 2
 });
 
 describe("Enduring Innocence — it ENTERS as an enchantment (CR 603.6a, issue #2993)", () => {
-    /** A watcher permanent whose unfiltered entered-trigger `condition` records
+    /** A watcher permanent whose unfiltered entered-trigger `narrow` records
      *  the raw `PermanentEnteredEvent` and then declines to trigger. It is the
      *  emit site itself under assertion — the payload every "whenever a
      *  [type] enters" watcher on the battlefield is matched against (CR 603.6a)
@@ -268,17 +267,17 @@ describe("Enduring Innocence — it ENTERS as an enchantment (CR 603.6a, issue #
             manaCost: { generic: 1 },
             types: ["Enchantment"],
             oracleText: "Test only.",
-            triggeredAbilities: [
-                makeEnteredTrigger({
+            triggerDescriptors: [
+                {
                     id: "watch",
                     oracleText: "Test only.",
-                    scope: "any-other",
-                    condition: (event) => {
-                        seen.push(event);
+                    head: { kind: "entered", scope: "any-other" },
+                    narrow: (event) => {
+                        seen.push(event as PermanentEnteredEvent);
                         return false;
                     },
                     effects: [],
-                }),
+                },
             ],
         };
     }
