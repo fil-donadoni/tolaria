@@ -75,7 +75,8 @@ import {
     discardToGraveyard,
     payExileThisCost,
     exileThisSourceZone,
-    moveCard,
+    exileHandOrGraveyardCard,
+    withCardsExiledBatch,
     normalizeManaCost,
     applyCostModifiers,
     getCostModifiers,
@@ -335,10 +336,13 @@ export function applyDelveExileForSearch(
     // is observable (threshold, delirium, escape fodder, a graveyard-counting
     // CDA).
     const exiled = cheapestFirst(fuelCards).slice(0, delveCount);
-    for (let i = 0; i < exiled.length; i++) {
-        const c = exiled[i];
-        moveCard(player, c.id, fuel.zone, "exile", state);
-    }
+    // CR 406.2 / 603.2c — one CARDS_EXILED for the payment, as `commitCast`.
+    withCardsExiledBatch(state, () => {
+        for (let i = 0; i < exiled.length; i++) {
+            const c = exiled[i];
+            exileHandOrGraveyardCard(state, player, c.id, fuel.zone);
+        }
+    });
     // CR 607.2q — the exiled ids, stamped on the stack item as the cards
     // "exiled with" the spell, exactly as `commitCast` stamps them.
     return exiled.map((c) => c.id);
@@ -465,10 +469,13 @@ export function applyAlternativeCostGraveyardLegForSearch(
     const player = getPlayer(state, playerId);
     const cards = altCostGraveyardExileCards(player, alt, spell.id);
     if (!cards) return false;
-    for (let i = 0; i < cards.length; i++) {
-        const c = cards[i];
-        moveCard(player, c.id, "graveyard", "exile", state);
-    }
+    // CR 406.2 / 603.2c — one CARDS_EXILED for the payment, as `commitCast`.
+    withCardsExiledBatch(state, () => {
+        for (let i = 0; i < cards.length; i++) {
+            const c = cards[i];
+            exileHandOrGraveyardCard(state, player, c.id, "graveyard");
+        }
+    });
     return true;
 }
 
@@ -815,20 +822,16 @@ export function applyCastCostPicksForSearch(
     // move graveyard (or hand) → exile, exactly as `tryCommitCast` moves them
     // once `selectCastExileCost` has recorded the same ids.
     if (exileIds.length > 0 && exileZone) {
-        const source = exileZone === "hand" ? player.hand : player.graveyard;
-        for (let i = 0; i < exileIds.length; i++) {
-            const id = exileIds[i];
-            // CR 608.2b — a stale Move naming a card that has since left the
-            // zone charges nothing; `moveCard` THROWS on a miss, so the
-            // presence check stays.
-            if (!source.some((c) => c.id === id)) continue;
-            // Through the general zone-mover, exactly as `tryCommitCast`
-            // (`game.ts`) does on the live path — so the sandbox pays the same
-            // side effects the real cast does, the CR 400.7 graveyard-departure
-            // tally (issue #3240) included, rather than a hand-rolled splice
-            // that has to remember each of them.
-            moveCard(player, id, exileZone, "exile", state);
-        }
+        // Through the live commit's own helper and batch — so the sandbox pays
+        // the same side effects the real cast does: the CR 400.7
+        // graveyard-departure tally and ONE CARDS_EXILED (CR 406.2 / 603.2c).
+        // CR 608.2b — a stale Move naming a card that has since left the zone
+        // charges nothing: the helper skips a card no longer there.
+        withCardsExiledBatch(state, () => {
+            for (let i = 0; i < exileIds.length; i++) {
+                exileHandOrGraveyardCard(state, player, exileIds[i], exileZone);
+            }
+        });
     }
     return true;
 }
