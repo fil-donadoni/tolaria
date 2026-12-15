@@ -17,11 +17,9 @@ import type {
     PermanentFilter,
     Rarity,
     SpellContext,
-    TriggeredAbility,
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { makeCircleOfProtection, pickDamageSource } from "../../abilities";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Animate Wall — "Enchant Wall. Enchanted Wall can attack as though it didn't
 // have defender." (CR 702.3, 613.1a layer 6 keyword removal). Aura removes
@@ -485,7 +483,7 @@ export const conversion = defineCard(() => ({
                 "At the beginning of your upkeep, sacrifice Conversion unless you pay {W}{W}.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // protocol card: CR 118.12a — "sacrifice unless you pay", the
-            // `makeUpkeepPayOrElse` body. The Effect Script form (`mayPay` +
+            // pay-or-else upkeep body. The Effect Script form (`mayPay` +
             // `if` + `sacrifice`, Draco's) is one the catalogue smoke sweep
             // cannot run yet, so the body stays imperative. "Your" upkeep:
             // the payer is the controller.
@@ -1271,49 +1269,3 @@ export const wrathOfGod = defineCard(() => ({
         },
     ],
 }));
-
-// Helper for the "at the beginning of your upkeep, pay {cost} or
-// <consequence>" pattern (CR 603.6a phase trigger, CR 117.3a optional cost).
-// Used by cards whose upkeep cost is a flat may-pay with a hard consequence
-// on decline (Phantasmal Forces → sacrifice self, Force of Nature → deal
-// damage to controller, Stasis / Pestilence → sacrifice self). Cumulative
-// upkeep (CR 702.24, post-LEA) is a distinct mechanic
-// (`convex/cards/abilities/cumulativeUpkeep.ts`), not this factory.
-// Delegates to the `phaseTrigger` factory so the matches() narrowing and
-// scope filter live in one place.
-//
-// NOT DSL-migratable (ADR 0045): this factory's `resolve` body is
-// parameterized by an arbitrary imperative `onDecline` callback (sacrifice
-// self, deal damage, etc. — varies per caller), so it cannot itself become a
-// single Effect Script; each caller's `onDecline` would need its own
-// migration, and the factory would need to stop being a shared imperative
-// wrapper.
-export function makeUpkeepPayOrElse(args: {
-    id: string;
-    oracleText: string;
-    cost: ManaCost;
-    prompt: string;
-    onDecline: (ctx: SpellContext) => void;
-    /** AI-only shadow of the whole pay-or-else decision (issue #4141) — the
-     *  `onDecline` callback is opaque to the valuer, so each caller states
-     *  what its own decline branch costs. Never executed. */
-    aiEffects?: EffectOp[];
-}): TriggeredAbility {
-    return phaseTrigger({
-        id: args.id,
-        oracleText: args.oracleText,
-        phase: "UPKEEP",
-        scope: "your",
-        ...(args.aiEffects ? { aiEffects: args.aiEffects } : {}),
-        resolve: (ctx) => {
-            const accept = ctx.requestMayPay({
-                playerId: ctx.controller,
-                choiceId: ctx.controller,
-                cost: args.cost,
-                prompt: args.prompt,
-            });
-            if (accept === undefined) return;
-            if (!accept) args.onDecline(ctx);
-        },
-    });
-}

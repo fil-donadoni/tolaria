@@ -24,7 +24,7 @@
 // the typed walk until someone extends it: that divergence is exactly what
 // reds this file.
 import { describe, it, expect } from "vitest";
-import { getAllCards, getCardByName } from "@convex/cards";
+import { getAllCards, getCardByName, getDefinition } from "@convex/cards";
 import { computeEngineViewBadge } from "~/lib/preview-body";
 import type { CardDefinition } from "@convex/cards/types";
 
@@ -154,7 +154,11 @@ describe("Engine View badge — catalogue-wide (issue #2728)", () => {
     });
 
     it("reads a card whose ONLY script sits in a granted TRIGGERED ability as dsl (Energy Flux, `triggeredGrantTemplates[0].effects`)", () => {
-        expect(verdictOf(getCardByName("Energy Flux"))).toBe("dsl");
+        // The expanded definition, as the preview reads it (`tryGetDefinition`):
+        // the raw card authors the grant as a Trigger Descriptor.
+        expect(verdictOf(getDefinition(getCardByName("Energy Flux").id))).toBe(
+            "dsl"
+        );
     });
 
     it("reads a vanilla creature and a pure-staticEffects anthem as none — no chip, because there is no script to claim", () => {

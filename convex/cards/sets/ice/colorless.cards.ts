@@ -13,8 +13,6 @@ import type {
 import { defineCard, PERMANENT_TYPES } from "../../types";
 import type { Phase } from "../../../gre/types";
 import { countSnowLands } from "../../snowReads";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // "Draw a card at the beginning of the next turn's upkeep" cantrip rider
 // (CR 502.2 / 603.7d) — the signature kicker on ~22 Ice Age commons. The
@@ -635,8 +633,8 @@ export const goblinLyre = defineCard(() => ({
 }));
 // Talisman cycle (Hematite/Lapis Lazuli/Malachite/Nacre/Onyx) — "Whenever a
 // player casts a [color] spell, you may pay {3}. If you do, untap target
-// permanent." (CR 603.2 cast trigger via `spellCastTrigger` + SpellFilter color
-// gate; CR 117.3a optional `requestMayPay`; CR 701.26b untap.)
+// permanent." (CR 603.2 cast trigger — a `spell-cast` head with a colour
+// filter; CR 118.12 optional `requestMayPay`; CR 701.26b untap.)
 //
 // CR 603.3d (issue #1193) — "untap target permanent" is a REAL target chosen
 // when the trigger is PUT ON THE STACK, declared as a `targetRequirement` on
@@ -645,10 +643,8 @@ export const goblinLyre = defineCard(() => ({
 // protection / ward and fires "becomes the target of an ability" triggers,
 // which the old choice-as-target workaround silently skipped. The optional {3}
 // is still paid at resolution (CR 117.3a); only on payment is the announced
-// target untapped. The factory returns a plain `TriggeredAbility`, so the
-// `targetRequirement` is spread onto it here (the trigger factories carry no
-// targetRequirement param of their own). All five share `makeTalisman`; only
-// the matched color and ids differ.
+// target untapped. The descriptor carries the `targetRequirement` beside its
+// head. All five share `makeTalisman`; only the matched color and ids differ.
 //
 // NOT DSL-migratable (ADR 0045): the mayPay+if shape composes cleanly (the
 // Force Spike counter/punisher pattern, `leg/blue.cards.ts`) — tried and verified
@@ -680,37 +676,38 @@ function makeTalisman(args: {
         oracleText,
         manaCost: { X: 2 },
         types: ["Artifact"],
-        triggeredAbilities: [
+        triggerDescriptors: [
             {
-                ...spellCastTrigger({
-                    id: `${slug}-untap`,
-                    oracleText,
+                id: `${slug}-untap`,
+                oracleText,
+                head: {
+                    kind: "spell-cast",
                     scope: "any",
                     filter: { colors: args.color },
-                    resolve: (ctx) => {
-                        // CR 603.3d — target chosen at stack placement; read
-                        // it here rather than picking one. "Up to one" folds
-                        // the "you may [pay {3}]" optionality into target
-                        // selection, so no target chosen = declined outright.
-                        const target = ctx.targets[0];
-                        if (target?.type !== "permanent") return;
-                        const accept = ctx.requestMayPay({
-                            playerId: ctx.controller,
-                            choiceId: `${slug}-pay`,
-                            cost: { X: 3 },
-                            prompt: `Pay {3} to untap the target permanent with ${args.name}?`,
-                        });
-                        if (accept === undefined) return; // suspended
-                        if (!accept) return; // declined the {3}
-                        ctx.untap(target); // CR 701.26b
-                    },
-                }),
+                },
                 // CR 603.3d — "untap target permanent": any controller's
                 // permanent is eligible (no controller clause). `count 0..1`
                 // ("up to one") folds in the "you may" optionality.
                 targetRequirement: {
                     type: [...PERMANENT_TYPES],
                     count: { min: 0, max: 1 },
+                },
+                resolve: (ctx) => {
+                    // CR 603.3d — target chosen at stack placement; read
+                    // it here rather than picking one. "Up to one" folds
+                    // the "you may [pay {3}]" optionality into target
+                    // selection, so no target chosen = declined outright.
+                    const target = ctx.targets[0];
+                    if (target?.type !== "permanent") return;
+                    const accept = ctx.requestMayPay({
+                        playerId: ctx.controller,
+                        choiceId: `${slug}-pay`,
+                        cost: { X: 3 },
+                        prompt: `Pay {3} to untap the target permanent with ${args.name}?`,
+                    });
+                    if (accept === undefined) return; // suspended
+                    if (!accept) return; // declined the {3}
+                    ctx.untap(target); // CR 701.26b
                 },
             },
         ],
@@ -1845,7 +1842,7 @@ export const iceFloe = defineCard(() => ({
 //     counter on it." — the `does-not-untap-with-depletion-counter` static
 //     ability; the untap step skips the land while a depletion counter remains.
 //   * "At the beginning of your upkeep, remove a depletion counter from this
-//     land." — a `phaseTrigger` UPKEEP `your`-scoped trigger that removes one.
+//     land." — a `phase` head, UPKEEP, `your` scope, that removes one.
 // Net: the land taps for mana, sits tapped through the next untap step, and the
 // following upkeep clears the counter so it untaps every other turn. No new
 // GameState field — the `depletion` counter rides the existing per-instance
@@ -1878,15 +1875,14 @@ function depletionDual(args: {
                 putDepletionCounterOnTap: true,
             },
         ],
-        triggeredAbilities: [
+        triggerDescriptors: [
             // CR 603.6a / 122.1 — "At the beginning of your upkeep, remove a
             // depletion counter from this land."
-            phaseTrigger({
+            {
                 id: `${slug}-upkeep-deplete`,
                 oracleText:
                     "At the beginning of your upkeep, remove a depletion counter from this land.",
-                phase: "UPKEEP",
-                scope: "your",
+                head: { kind: "phase", phase: "UPKEEP", scope: "your" },
                 // CR 122 (issue #841) — remove one depletion counter from the
                 // source.
                 effects: [
@@ -1898,7 +1894,7 @@ function depletionDual(args: {
                         count: 1,
                     },
                 ],
-            }),
+            },
         ],
     };
 }

@@ -523,11 +523,9 @@ export const rageWeaver = defineCard(() => ({
 }));
 
 // Rogue Kavu — {1}{R} Creature — Kavu, 1/1. "Whenever this creature attacks
-// alone, it gets +2/+0 until end of turn." (CR 508.1 attack declaration —
-// `ATTACKERS_DECLARED` carries the full `attackerIds` list, so "attacks
-// alone" is a plain custom `matches` predicate checking the declared set is
-// exactly this creature; CR 611.2 until-end-of-turn pump via the shipped
-// `pump` Op.)
+// alone, it gets +2/+0 until end of turn." (CR 506.5 "attacks alone" — the
+// `attacks` head's `alone` gate: the declaration names this one creature and
+// no other; CR 611.2 until-end-of-turn pump via the shipped `pump` Op.)
 export const rogueKavu = defineCard(() => ({
     id: "61e1a445-129d-4bb9-a8b0-3f55e3e0bc58",
     rarity: "common",
@@ -539,16 +537,12 @@ export const rogueKavu = defineCard(() => ({
     subtypes: ["Kavu"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "rogue-kavu-alone",
             oracleText:
                 "Whenever this creature attacks alone, it gets +2/+0 until end of turn.",
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.length === 1 &&
-                event.attackerIds[0] === self.id,
+            head: { kind: "attacks", alone: true },
             effects: [
                 {
                     op: "pump",

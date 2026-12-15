@@ -14,7 +14,7 @@ import type {
     TriggerStateView,
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
+import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
 import { combatPairKill } from "../../abilities/triggers/combatPairKillTrigger";
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
 import { isEnchantedByAura } from "../../combatDamagePrevention";
@@ -1050,8 +1050,8 @@ export const glyphOfLife = defineCard(() => ({
 // The bonus is computed as the ability resolves (CR 702.23b), so a blocker
 // removed after blocks are declared but before resolution lowers it. The
 // parametric keyword `"rampage N"` rides in `staticAbilities[]` (board-visible
-// reminder data); the matching triggered ability is built by the shared
-// `rampageTrigger(N)` factory (ADR 0002) — no per-card trigger code.
+// reminder data); the matching triggered ability is the shared
+// `rampageTriggerDescriptor(N)` (ADR 0182) — no per-card trigger code.
 //
 // All seven LEG Rampage creatures ship here. Chromium also has Flying (a static
 // keyword, expressible today) and an upkeep pay-or-sacrifice clause that belongs
@@ -1075,7 +1075,7 @@ export const glyphOfLife = defineCard(() => ({
 //     keywords (`getStaticAbilities`, prefix "rampage"), so a creature already
 //     carrying rampage 1/2/3 (or one granted earlier this turn) gets nothing
 //     extra. When granted: push the board-visible `"rampage 2"` keyword AND the
-//     matching `rampageTrigger(2)` (carried on `triggeredGrantTemplates`) for
+//     matching `rampageTriggerDescriptor(2)` (on `triggerGrantDescriptors`) for
 //     end of turn, mirroring how the printed rampage creatures pair the keyword
 //     with the trigger (ADR 0002).
 export const rapidFire = defineCard(() => ({
@@ -1096,7 +1096,7 @@ export const rapidFire = defineCard(() => ({
     targetRequirement: { type: "Creature", count: 1 },
     // The granted rampage trigger lives here (off `triggeredAbilities`) so the
     // instant itself never fires it — only the creature it's granted to does.
-    triggeredGrantTemplates: [rampageTrigger(2)],
+    triggerGrantDescriptors: [rampageTriggerDescriptor(2)],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "permanent") return;

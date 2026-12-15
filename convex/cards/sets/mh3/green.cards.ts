@@ -8,7 +8,6 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 import { ELDRAZI_SPAWN_TOKEN, GREEN_INSECT_TOKEN } from "../../sharedTokens";
 import { eternalizeAbility } from "../../abilities/eternalize";
 import { adaptAbility } from "../../abilities/adapt";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 
 /** CR 111 — Fanatic of Rhonas's own printed eternalize token (tmh3 #15, a 4/4
  *  black Token Creature — Zombie Snake Druid). Pinned by hand: an eternalize token
@@ -195,7 +194,7 @@ export const baskingBroodscale = defineCard(() => ({
 // `$source`, the permanent SPELL on the stack: CR 400.7a carries an effect that
 // changes a permanent spell's characteristics onto the permanent it becomes, so
 // the leave trigger rides across the move (entry grant rider, issue #9453).
-// The granted trigger is a `triggeredGrantTemplates` entry with its own
+// The granted trigger is a `triggerGrantDescriptors` entry with its own
 // opponent player target (CR 603.3d). Devoid is the shared `devoid` keyword.
 // hand-tail: When you cast this spell, exile up to one target noncreature, nonland permanent an opponent controls with mana value 4 or less. If you do, {self} gains "When this creature leaves the battlefield, target opponent draws a card." (#8638)
 export const thiefOfExistence = defineCard(() => ({
@@ -243,19 +242,19 @@ export const thiefOfExistence = defineCard(() => ({
             ],
         },
     ],
-    triggeredGrantTemplates: [
-        leftTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "thief-of-existence-granted-draw",
             oracleText:
                 "When this creature leaves the battlefield, target opponent draws a card.",
-            scope: "self",
+            head: { kind: "left", scope: "self" },
             targetRequirement: {
                 type: "player",
                 count: 1,
                 controller: "opponent",
             },
             effects: [{ op: "draw", player: { target: 0 }, count: 1 }],
-        }),
+        },
     ],
 }));
 

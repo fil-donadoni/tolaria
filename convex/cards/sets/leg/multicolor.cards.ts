@@ -4,9 +4,7 @@
 // generic mana is encoded as `X: n` (e.g. {3}{G}{W} → { X: 3, G: 1, W: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
-import type { ManaCost } from "../../types";
 import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -285,8 +283,8 @@ export const keiTakahashi = defineCard(() => ({
 
 // Chromium — {2}{W}{W}{U}{U}{B}{B} 7/7, Flying, Rampage 2. Elder Dragon Legend.
 // Rampage + Flying shipped with C3 (#380); the C7 (#383) upkeep "sacrifice
-// unless you pay {W}{U}{B}" maintenance cost is wired here via
-// `payOrSacrificeUpkeepTrigger` (see the C7 section at the foot of this file).
+// unless you pay {W}{U}{B}" maintenance cost is wired here (see the C7
+// section at the foot of this file).
 export const chromium = defineCard(() => ({
     id: "8cd7d7e1-f928-4429-9a59-ba0590a78e98",
     rarity: "rare",
@@ -401,14 +399,11 @@ export const bartelRuneaxe = defineCard(() => ({
 // decision is an independent trigger on the stack (CR 603.3b), so multiple
 // taxed permanents resolve their choices one at a time.
 //
-// ZERO engine change: the whole family is expressible with the existing
-// `phaseTrigger` factory + `requestMayPay` (the same pending-choice → mutation
-// path Energy Flux and Junún Efreet use) + `sacrifice` / `destroy` / `dealDamage`
-// primitives. The shared body lives in `payOrSacrificeUpkeepTrigger` below so
-// the five Elder Dragons + The Tabernacle's granted trigger don't repeat it
-// (the closure is extracted on the 2nd card per the project's helper-extraction
-// rule); Cosmic Horror's destroy-and-self-damage and Mold Demon's
-// sacrifice-as-cost ETB variants compose the same primitives inline.
+// ZERO engine change: the whole family is a `phase` head (UPKEEP, yours) over
+// `mayPay` + `if` + `sacrifice` / `destroy` / `dealDamage` — the same
+// pending-choice → mutation path Energy Flux and Junún Efreet use. Each card
+// authors its descriptor; Cosmic Horror's destroy-and-self-damage and Mold
+// Demon's sacrifice-as-cost ETB variants compose the same primitives.
 //
 // Cards shipped here:
 //   • Arcades Sabboth, Chromium (trigger added above), Nicol Bolas,
@@ -428,55 +423,6 @@ export const bartelRuneaxe = defineCard(() => ({
 //   continuous-effect capabilities, not on counters, tracked-by: #2228). Pit Scorpion is no longer deferred — poison
 //   and the damage-dealt trigger both ship (tracked-by: #2230).
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** Shared resolve body for the Elder-Dragon "sacrifice this unless you pay
- *  [cost]" upkeep trigger (CR 603.6a + CR 117.3a). Returns a `phaseTrigger`
- *  bound to the UPKEEP step in the source controller's own scope. On
- *  resolution the controller may pay `cost`; declining (or being unable to
- *  pay) sacrifices the source permanent (CR 701.21). Reused by all five Elder
- *  Dragons and — with `consequence: "destroy"` — by The Tabernacle's granted
- *  trigger. */
-export function payOrSacrificeUpkeepTrigger(args: {
-    id: string;
-    cardName: string;
-    cost: ManaCost;
-    costText: string;
-    /** "sacrifice" (Elder Dragons, CR 701.21) or "destroy" (Tabernacle's
-     *  granted tax, CR 701.8 destroy). Defaults to "sacrifice". */
-    consequence?: "sacrifice" | "destroy";
-}) {
-    const verb = args.consequence ?? "sacrifice";
-    // Migrated resolve()→effects[] (ADR 0045): `mayPay` binds the CR 117.3a
-    // pay-or-not decision (`scope: "your"` means the trigger's controller IS
-    // the scoped player, so the plain "controller" player selector is safe —
-    // see `phaseTrigger`'s effects doc); `if { not: { binding: "$paid" } }`
-    // fires the sacrifice/destroy consequence on `$source` only when the cost
-    // went unpaid (the Force Spike "unless pays" template, `leg/blue.cards.ts`).
-    return phaseTrigger({
-        id: args.id,
-        oracleText: `At the beginning of your upkeep, ${verb} ${args.cardName} unless you pay ${args.costText}.`,
-        phase: "UPKEEP",
-        scope: "your",
-        effects: [
-            {
-                op: "mayPay",
-                player: "controller",
-                cost: args.cost,
-                prompt: `Pay ${args.costText} or ${verb} ${args.cardName}?`,
-                bind: "$paid",
-            },
-            {
-                op: "if",
-                predicate: { not: { binding: "$paid" } },
-                then: [
-                    verb === "destroy"
-                        ? { op: "destroy", target: { ref: "$source" } }
-                        : { op: "sacrifice", target: { ref: "$source" } },
-                ],
-            },
-        ],
-    });
-}
 
 // Arcades Sabboth — {2}{G}{G}{W}{W}{U}{U} 7/7 Elder Dragon. Flying + the
 // upkeep "sacrifice unless you pay {G}{W}{U}" tax (CR 603.6a + CR 117.3a).

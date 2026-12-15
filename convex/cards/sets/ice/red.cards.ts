@@ -12,7 +12,6 @@ import {
     PERMANENT_TYPES,
 } from "../../types";
 import { untapRestriction } from "../../abilities/static/untapRestriction";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Red free tranche (#633)
@@ -358,8 +357,8 @@ export const battleFrenzy = defineCard(() => ({
 // creature gains 'Creatures dealt damage by this creature this turn can't be
 // regenerated this turn.'" The activated ability grants a DAMAGE-DEALT triggered
 // ability to self until end of turn (CR 611.2a duration-scoped trigger grant via
-// `grantTriggeredAbility`); the granted rider (a `damageDealtTrigger` template on
-// `triggeredGrantTemplates[]`) fires whenever self deals damage to a creature and
+// `grantTriggeredAbility`); the granted rider (a `damage-dealt` descriptor on
+// `triggerGrantDescriptors[]`) fires whenever self deals damage to a creature and
 // applies a regen-lock to that creature (CR 701.19c, the Lim-Dûl's Cohort leg).
 const BONE_SHAMAN_ID = "0a5e3d54-4dc4-482b-8ecc-bb819ba03d2c";
 export const boneShaman = defineCard(() => ({
@@ -392,18 +391,28 @@ export const boneShaman = defineCard(() => ({
     ],
     // Granted-only rider (CR 113.1): kept off `triggeredAbilities` so Bone Shaman
     // doesn't carry it natively — it functions only while granted by the ability.
-    triggeredGrantTemplates: [
-        damageDealtTrigger({
+    // CR 701.19c — each creature it deals damage to can't be regenerated this
+    // turn: the damaged creature off the firing event.
+    triggerGrantDescriptors: [
+        {
             id: "bone-shaman-no-regen-rider",
             oracleText:
                 "Creatures dealt damage by this creature this turn can't be regenerated this turn.",
-            source: "self",
-            resolve: (ctx, _event, damage) => {
-                if (damage.target.type === "permanent") {
-                    ctx.setTargetCantBeRegeneratedThisTurn(damage.target);
-                }
+            head: {
+                kind: "damage-dealt",
+                source: "self",
+                recipient: "creature",
             },
-        }),
+            // protocol card: a granted rider's `$source` is whichever
+            // permanent holds the grant, a kind the smoke sweep cannot seed,
+            // so a script body here would be a new unguarded smoke site; the
+            // body stays the imperative one it had (ADR 0182 §4).
+            resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
+                if (event.target.type === "permanent")
+                    ctx.setTargetCantBeRegeneratedThisTurn(event.target);
+            },
+        },
     ],
 }));
 // Brand of Ill Omen — {3}{R} Aura. "Enchant creature / Cumulative upkeep {R} /

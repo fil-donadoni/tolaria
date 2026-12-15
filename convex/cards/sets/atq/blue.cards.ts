@@ -10,7 +10,6 @@
 
 import type { PermanentView, SpellContext } from "../../types";
 import { defineCard, legalTargetSlots } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 // Hurkyl's Recall — {1}{U} Instant. "Return all artifacts target player owns
 // to their hand." Targets a player, then bounces every artifact that player
@@ -273,26 +272,22 @@ export const energyFlux = defineCard(() => ({
             abilityId: "energy-flux-upkeep",
         },
     ],
-    // The granted template lives here, NOT on `triggeredAbilities`, so Energy
+    // The granted template lives here, NOT on `triggerDescriptors`, so Energy
     // Flux itself (an Enchantment, not an artifact) never fires it.
-    triggeredGrantTemplates: [
-        phaseTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "energy-flux-upkeep",
             oracleText:
                 "At the beginning of your upkeep, sacrifice this artifact unless you pay {2}.",
-            phase: "UPKEEP",
-            scope: "your",
-            // Migrated resolve()→effects[] (ADR 0045): CR 118 — the artifact's
-            // controller may pay {2}; if they don't, the artifact is
-            // sacrificed (CR 701.21). `scope: "your"` means the plain
-            // "controller" player selector already IS the scoped player (see
-            // phaseTrigger's `effects` doc), so no `$event` read is needed.
-            // The unique-per-stack-item `choiceId` the old closure built by
-            // hand (`energy-flux-${sourceInstanceId}`) is unnecessary here:
-            // `requestMayPay`'s pending-choice key is scoped by `stackItemId`
-            // (gre/state.ts), and each artifact's granted trigger is its own
-            // stack item, so a fixed `bind`-derived choiceId ("$paid") never
-            // collides across artifacts.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // CR 118 — the artifact's controller may pay {2}; if they don't,
+            // the artifact is sacrificed (CR 701.21). `scope: "your"` means
+            // the plain "controller" player selector already IS the scoped
+            // player, so no `$event` read is needed. `requestMayPay`'s
+            // pending-choice key is scoped by `stackItemId` (gre/state.ts),
+            // and each artifact's granted trigger is its own stack item, so a
+            // fixed `bind`-derived choiceId ("$paid") never collides across
+            // artifacts.
             effects: [
                 {
                     op: "mayPay",
@@ -307,7 +302,7 @@ export const energyFlux = defineCard(() => ({
                     then: [{ op: "sacrifice", target: { ref: "$source" } }],
                 },
             ],
-        }),
+        },
     ],
 }));
 

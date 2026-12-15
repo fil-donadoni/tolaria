@@ -16,7 +16,6 @@ import {
     type ManaCost,
     type SpellContext,
 } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 function makeStorageLand(config: {
     id: string;
@@ -38,15 +37,14 @@ function makeStorageLand(config: {
         types: ["Land"],
         entersTapped: true,
         staticAbilities: ["may-choose-not-to-untap"],
-        triggeredAbilities: [
-            phaseTrigger({
+        triggerDescriptors: [
+            {
                 id: "storage-land-upkeep",
-                phase: "UPKEEP",
-                scope: "your",
+                head: { kind: "phase", phase: "UPKEEP", scope: "your" },
                 oracleText:
                     "At the beginning of your upkeep, if this land is tapped, put a storage counter on it.",
                 // CR 603.4 intervening-if: only banks while the land is tapped.
-                condition: (_event, self) => self.isTapped === true,
+                condition: { kind: "self-tap-state", state: "tapped" },
                 // CR 122 (issue #841) — put one storage counter on the source.
                 effects: [
                     {
@@ -57,7 +55,7 @@ function makeStorageLand(config: {
                         count: 1,
                     },
                 ],
-            }),
+            },
         ],
         activatedAbilities: [
             {
