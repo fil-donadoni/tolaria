@@ -154,12 +154,27 @@ describe("entered-or-cast-from-graveyard condition (CR 603.4)", () => {
         expect(fired(undefined, [entered("a")]).length).toBe(1);
     });
 
-    it("Twilight Diviner's copy ability reads the condition, not a narrowing predicate", () => {
-        const diviner = getDefinition(getCardByName("Twilight Diviner")!.id);
-        const copy = diviner.triggeredAbilities!.find(
-            (a) => a.id === "twilight-diviner-graveyard-copy"
-        )!;
-        expect(copy.headCondition).toEqual(FROM_GRAVEYARD);
-        expect(copy.headNarrow).toBeUndefined();
+    it("Twilight Diviner's copy ability fires only on graveyard entrants", () => {
+        const diviner = makeInstance(getCardByName("Twilight Diviner")!.id, {
+            id: SOURCE,
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const firings = (events: GameEvent[]) =>
+            collectTriggers(
+                makeState({
+                    players: [
+                        makePlayer("p1", { battlefield: [diviner] }),
+                        makePlayer("p2"),
+                    ],
+                }),
+                events
+            ).filter(
+                (item) =>
+                    item.triggeredAbilityId ===
+                    "twilight-diviner-graveyard-copy"
+            ).length;
+        expect(firings([entered("a")])).toBe(0);
+        expect(firings([entered("a", { enteredFromGraveyard: true })])).toBe(1);
     });
 });
