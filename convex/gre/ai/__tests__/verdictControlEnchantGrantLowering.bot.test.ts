@@ -145,6 +145,7 @@ describe("control changes, source-tapped P/T, granted enchant clauses and player
                 changes: [
                     {
                         controller: "me",
+                        previous: "opp",
                         source: {
                             zone: "battlefield",
                             name: ALADDIN,
@@ -212,6 +213,7 @@ describe("control changes, source-tapped P/T, granted enchant clauses and player
         ).toEqual([
             {
                 controller: "me",
+                previous: "opp",
                 source: { zone: "battlefield", name: ALADDIN, seat: "me" },
                 duration: { phase: "end-of-turn" },
                 tapOnLoss: true,
