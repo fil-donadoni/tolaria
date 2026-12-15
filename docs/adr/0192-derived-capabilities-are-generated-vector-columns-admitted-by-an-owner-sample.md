@@ -147,8 +147,9 @@ cards require, derived from card structure, and priced inside the
   epsilon and the pull curve are tuned after the columns are in, not before.
 - The vector grows by a few hundred columns on about eleven thousand. It is
   computed at the root (a Playbook entry, a mulligan question, a Verdict's
-  features), never at a search node. The one cost not yet measured is the join
-  inside `deckNeeds.ts`; the slice that adds it states it.
+  features), never at a search node. The join inside
+  `deckNeeds.ts` derives once per list and then reads one more slot pair per
+  requirer; its measurement is in the PR of issue #12724.
 - A card that compiles tomorrow carries its Capabilities the same day, for every
   admitted row, without being sampled. The per-rule firing counts in the
   generated file are how a misread shape on a new card shows up.

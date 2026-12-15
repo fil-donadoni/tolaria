@@ -7,9 +7,10 @@
 // Capability Registry row (`convex/cards/capabilityRegistry.ts`, the name
 // authority) and answers two things: whether the card is tagged — on the
 // requires side with what it asks, the zone it functions from and the zone it
-// reads its provider in — and which of its shapes the rule could NOT read. An unread shape is named with the site
-// it sits on and the reason, never guessed into a tag: a trigger whose filter
-// is a closure (no Trigger Head) is reported, not counted.
+// reads its provider in — and which of its shapes the rule could NOT read. An
+// unread shape is named with the site it sits on and the reason, never guessed
+// into a tag: a trigger whose filter is a closure (no Trigger Head) is
+// reported, not counted.
 //
 // Rules live one row to a file beside this one (`landEnters.ts`) and are
 // listed in `CAPABILITY_RULES`; a row with no rule derives nothing and cannot

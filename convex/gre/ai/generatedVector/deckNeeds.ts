@@ -45,10 +45,10 @@
 // where it is and where it functions: a permanent piece is 0 on the seat's
 // battlefield, 1 in hand, 2 in the library; a spell requirer is 0 in hand and
 // 1 in the library; a provider read in the graveyard is 0 there, 1 in hand or
-// on the battlefield, 2 in the library. A slot no copy can fill makes the requirement
-// unreachable. Where a copy is comes from the list and the PUBLIC zones only
-// (`unseenRemainder`): the library is never read, so a full-information state
-// and the Brain's projection of it give the same distances.
+// on the battlefield, 2 in the library. A slot no copy can fill makes the
+// requirement unreachable. Where a copy is comes from the list and the PUBLIC
+// zones only (`unseenRemainder`): the library is never read, so a full-
+// information state and the Brain's projection of it give the same distances.
 //
 // FETCHING. A search is a `choice { kind: "search-library" }` of the seat's
 // own library, on a spell in hand, an ability activated from hand, or an

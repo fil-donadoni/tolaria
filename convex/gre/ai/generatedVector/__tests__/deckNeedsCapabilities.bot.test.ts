@@ -4,7 +4,7 @@
 // admission list is empty, so every test admits the rows it reads itself.
 
 import { describe, expect, it } from "vitest";
-import { getCardByName } from "../../../../cards";
+import { getCardByName, getDefinition } from "../../../../cards";
 import type { ScenarioSpec } from "../../../../debugScenarioSpec";
 import type { GameState } from "../../../state";
 import { enumerateMoves, type Move } from "../../../moves";
@@ -14,6 +14,7 @@ import type { AdmittedCapabilityRow } from "../../capabilities/admitted";
 import { withCapabilityRules } from "../../capabilities/derive";
 import type { CapabilityRule } from "../../capabilities/types";
 import { withAdmittedCapabilities, type NeedMeasure } from "../columns";
+import { requirementShapes } from "../deckNeeds";
 import { generatedVector } from "../generate";
 import { countOf, namedEntries } from "../vector";
 
@@ -135,6 +136,14 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
             expect(measure(state, list, "met")).toBe(0);
             expect(measure(state, list, "unreachable")).toBe(1);
         });
+    });
+
+    it("the shape census names the requirement, only while it is read", () => {
+        const cobra = getDefinition(id("Lotus Cobra"));
+        expect(requirementShapes(cobra, LIST)).not.toContain("read.capability");
+        withAdmittedCapabilities(LAND_ENTERS, () =>
+            expect(requirementShapes(cobra, LIST)).toContain("read.capability")
+        );
     });
 
     it("contributes only while both sides of the row are admitted", () => {
