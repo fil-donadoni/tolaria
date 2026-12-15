@@ -49,6 +49,7 @@ Not every document is a guide. Where to look for the other kinds:
 | How to tag a scope's Card Profiles (Profile Census)    | `/profile-census` (`.claude/skills/profile-census/SKILL.md`); its gate `bun run census:check`                                                  |
 | How to take an Admin Card Profile review into the repo | the Card Profiles tool's rail **Export seed file**, then `bun run profiles:promote <file>` (same seed guards as CI; refused = nothing written) |
 | How to judge a derived Capability (Capability Sample) | `bun run capability:sample -- draw --capability <id> --relation provides\|requires`, judge in the Card Profiles tool's **Capability Sample** filter, export, then `bun run capability:sample -- read --sample <file> --profiles <export>` (ADR 0192) |
+| How to see which Target-deck requirements no card provides, and why | `bun run capability:coverage` (`--target <id>`, `--max-priority <n>`); latest reading: `docs/research/capability-coverage-target-decks.md` (ADR 0192) |
 | The workflow skills themselves                         | `.claude/skills/<name>/SKILL.md` (invoked as `/<name>`)                                                                                        |
 
 ## Every guide carries a glossary

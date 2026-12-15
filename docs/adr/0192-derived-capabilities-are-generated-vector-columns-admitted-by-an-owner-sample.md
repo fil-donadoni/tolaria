@@ -127,6 +127,11 @@ cards require, derived from card structure, and priced inside the
    columns are worth is read by the Playbook Policy experiment, on its own
    terms.
 
+   Built: `bun run capability:coverage` lists every uncovered requirement on
+   those decks with its cause (missing row, unread shape, unmigrated trigger,
+   or genuinely uncovered); the reading is
+   `docs/research/capability-coverage-target-decks.md`.
+
 10. **The Playbook Policy experiment waits for these columns.** PRD issue
     #12502 was written to run on what existed and repeat later; by the owner's
     ruling it runs once, after the first two waves, so its exam is read once
