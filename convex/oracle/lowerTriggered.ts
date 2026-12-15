@@ -984,6 +984,20 @@ function lowerCondition(
             // CR 109.5 — "your graveyard" is the ability controller's,
             // whoever the head names.
             return { kind: "card-left-your-graveyard-this-turn" };
+        case "attacker-blocked-only-by":
+            // CR 509.3b — "that creature" is the one attacker this firing's
+            // pair names, and "other" is other than the source, so only the
+            // source's own "blocks a creature" introduces both.
+            return head.kind === "blocks" &&
+                head.scope === "self" &&
+                head.perPair === true &&
+                head.oneOrMore !== true
+                ? {
+                      kind: "attacker-blocked-only-by",
+                      filter: condition.filter,
+                      othersAtLeast: condition.othersAtLeast,
+                  }
+                : '"blocking that creature" in the condition needs a head whose source blocks one creature';
         case "no-mana-added-by-this-ability-this-turn":
             // CR 603.4 — read off the source's record of THIS ability's
             // resolutions that added mana, never a count of triggerings.

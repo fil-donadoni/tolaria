@@ -5,13 +5,11 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
 import type {
-    EffectOp,
     ManaCost,
     SpellContext,
     PermanentView,
     StaticEffectContext,
     TargetSelection,
-    TriggerStateView,
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
@@ -1339,109 +1337,14 @@ export const clergyOfTheHolyNimbus = defineCard(() => ({
 // until end of turn." (CR 509.1h — block declaration; CR 603.4 intervening-if;
 // CR 702.22 banding; CR 514.2 cleanup expiry.)
 //
-// COMPOSITION (no new primitive). The "blocks a creature" event is the per-pair
-// BLOCKERS_CONFIRMED where Caltrops is the blocker (same source the Giant Shark
-// / Venom block-time triggers read). The multi-Wall co-block condition is a
-// classic intervening-if (CR 603.4), re-checked at resolution against the live
-// block graph: among every creature blocking the SAME attacker there must be
-// >=1 OTHER Wall and ZERO non-Wall blockers. On satisfaction we reuse the
-// shipped duration-scoped keyword grant (`grantStaticAbility`, Berserk's
-// trample precedent) to add the plain "banding" keyword EOT — the banding
-// engine (`convex/gre/banding.ts`, CR 702.22j-k) then shifts combat-damage
-// assignment via `getDamageAssignerId` exactly as for printed banding.
+// COMPOSITION (no new primitive). "Blocks a creature" is the per-pair `blocks`
+// head (CR 509.3b) and the multi-Wall co-block clause an intervening "if", the
+// `attacker-blocked-only-by` condition over the creatures blocking the same
+// attacker. The body is the duration-scoped keyword grant (`grantAbility`) —
+// the banding engine (`convex/gre/banding.ts`, CR 702.22j-k) then shifts
+// combat-damage assignment via `getDamageAssignerId` exactly as for printed
+// banding.
 const WALL_OF_CALTROPS_ID = "664ad588-3002-4f63-93bd-38663171018f";
-
-/** Ids of every creature currently blocking `attackerId` in the live block
- *  graph (CR 509.2). `blockerAssignments` maps blockerId → the attackers it is
- *  blocking, so we invert it. Not pruned when a blocker leaves the battlefield
- *  (CR 509.1h), but Caltrops is checked at block declaration where the graph is
- *  freshly recorded, so every listed blocker is live. */
-function blockersOfAttacker(
-    state: TriggerStateView | undefined,
-    attackerId: string
-): string[] {
-    const assignments = state?.combat?.blockerAssignments;
-    if (!assignments) return [];
-    const out: string[] = [];
-    for (const [blockerId, attackerIds] of Object.entries(assignments)) {
-        if (attackerIds.includes(attackerId)) out.push(blockerId);
-    }
-    return out;
-}
-
-/** Subtypes of the permanent `id` across all battlefields, or undefined if it
- *  is no longer on the battlefield. */
-function subtypesOf(
-    state: TriggerStateView | undefined,
-    id: string
-): ReadonlyArray<string> | undefined {
-    for (const player of state?.players ?? []) {
-        const card = player.battlefield.find((c) => c.id === id);
-        if (card) return card.subtypes;
-    }
-    return undefined;
-}
-
-/** The Wall of Caltrops grant condition (CR 603.4 intervening-if) over the
- *  creatures blocking one attacker: at least one OTHER (≠ `selfId`) is a Wall
- *  and none of them is a non-Wall. */
-function wallCoBlockHolds(
-    selfId: string,
-    blockers: readonly string[],
-    isWall: (id: string) => boolean
-): boolean {
-    let otherWalls = 0;
-    let nonWalls = 0;
-    for (const blockerId of blockers) {
-        if (!isWall(blockerId)) {
-            nonWalls += 1;
-            continue;
-        }
-        if (blockerId !== selfId) otherWalls += 1;
-    }
-    return otherWalls >= 1 && nonWalls === 0;
-}
-
-/** The condition as the trigger event occurs, read off the block graph the
- *  declaration just recorded. */
-function caltropsConditionHolds(
-    self: PermanentView,
-    attackerId: string,
-    state: TriggerStateView | undefined
-): boolean {
-    return wallCoBlockHolds(
-        self.id,
-        blockersOfAttacker(state, attackerId),
-        (id) => subtypesOf(state, id)?.includes("Wall") ?? false
-    );
-}
-
-/** The condition again as the ability resolves (CR 603.4). CR 506.4 — a
- *  blocker that has left the battlefield is removed from combat and is no
- *  longer blocking, so only the blockers still on the battlefield count. */
-function caltropsCoBlockHolds(ctx: SpellContext, attackerId: string): boolean {
-    const live = new Set<string>();
-    const walls = new Set<string>();
-    for (const playerId of ctx.allPlayerIds) {
-        for (const id of ctx.getBattlefieldIds(playerId)) live.add(id);
-        for (const id of ctx.getBattlefieldIds(playerId, { subtypes: "Wall" }))
-            walls.add(id);
-    }
-    const blockers = (ctx.getBlockersByAttacker()[attackerId] ?? []).filter(
-        (id) => live.has(id)
-    );
-    return wallCoBlockHolds(ctx.sourceInstanceId, blockers, (id) =>
-        walls.has(id)
-    );
-}
-
-/** CR 702.22 — "this creature gains banding until end of turn". */
-const CALTROPS_BANDING_GRANT: EffectOp = {
-    op: "grantAbility",
-    ability: "banding",
-    target: { ref: "$source" },
-    duration: { phase: "end-of-turn" },
-};
 
 export const wallOfCaltrops = defineCard(() => ({
     id: WALL_OF_CALTROPS_ID,
@@ -1463,30 +1366,20 @@ export const wallOfCaltrops = defineCard(() => ({
             // CR 509.3b — "blocks a creature": one firing per attacker this
             // creature blocks, each its own block.
             head: { kind: "blocks", perPair: true },
-            // CR 603.4 — the intervening "if" reads the other creatures
-            // blocking that attacker, which no condition kind names yet, so
-            // its trigger-time half is a declared narrowing predicate
-            // (ADR 0182 §4) and the body checks it again as it resolves.
-            // compiler-gap: if at least one other Wall creature is blocking that creature and no non-Wall creatures are blocking that creature (#12814)
-            narrow: (event, self, state) =>
-                event.type === "BLOCKERS_CONFIRMED" &&
-                caltropsConditionHolds(self, event.attackerId, state),
-            // AI-only shadow (never executed): this creature gains banding.
-            aiEffects: [CALTROPS_BANDING_GRANT],
-            // protocol card: the resolution half of the intervening "if"
-            // (CR 603.4) re-reads the live block graph, which no Effect
-            // Script predicate reads; when it fails the ability does nothing.
-            resolve: (ctx, event) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return;
-                if (!caltropsCoBlockHolds(ctx, event.attackerId)) return;
-                // CR 702.22 / 514.2 — banding until end of turn; the banding
-                // engine handles combat-damage assignment.
-                ctx.grantStaticAbility(
-                    { type: "permanent", id: ctx.sourceInstanceId },
-                    "banding",
-                    { phase: "end-of-turn" }
-                );
+            condition: {
+                kind: "attacker-blocked-only-by",
+                filter: { types: ["Creature"], subtypes: ["Wall"] },
+                othersAtLeast: 1,
             },
+            effects: [
+                // CR 702.22 / 514.2 — banding until end of turn.
+                {
+                    op: "grantAbility",
+                    ability: "banding",
+                    target: { ref: "$source" },
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
         },
     ],
 }));

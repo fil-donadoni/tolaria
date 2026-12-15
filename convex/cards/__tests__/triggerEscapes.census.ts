@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 22;
+export const TRIGGER_ESCAPE_COUNT = 21;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -22,9 +22,6 @@ export const TRIGGER_ESCAPE_COUNT = 22;
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
-    // "if at least one other Wall creature is blocking that creature and no
-    // non-Wall creatures are blocking that creature": Wall of Caltrops.
-    12814,
     // "if it wasn't sacrificed": Urza's Miter.
     12737,
     // "if this creature attacked or blocked this combat": Clockwork Avian,
