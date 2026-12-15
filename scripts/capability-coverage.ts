@@ -5,8 +5,8 @@
 // requirement and a cause are). Prints a markdown report for a research
 // note; gates nothing.
 //
-//   bun run capability:coverage                      # every Target ranked 1–2
-//   bun run capability:coverage -- --max-priority 3
+//   bun run capability:coverage                      # every deck Target ranked 1–2
+//   bun run capability:coverage -- --max-priority 3  # a ranked set or format is skipped
 //   bun run capability:coverage -- --target modern-metagame
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

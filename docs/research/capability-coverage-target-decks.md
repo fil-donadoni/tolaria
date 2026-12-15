@@ -1,6 +1,6 @@
 # Capability coverage on the ranked Target decks (ADR 0192, Decision 9)
 
-Measured at c632671de (2026-12-15).
+Measured at 24db508c1 (2026-12-15), with the script this note ships.
 
 ## The question
 
@@ -29,6 +29,11 @@ admitted or not — none is admitted yet) and the Deck Needs census
 | `unmigrated-trigger` | a card of the deck has a hand-written trigger with no Trigger Head (and no declared `headless` escape) where a rule looked for the provider or ask |
 | `unread-shape`       | any other unread shape there, a body no rule reads (a closure with no script), a card outside the catalogue, or a Deck Needs shape behind a closure |
 | `uncovered`          | every card of the deck was read, and none provides it                                                                                              |
+
+A body no rule reads (an imperative closure with no Effect Script) can hide
+any Capability, so one such card in a deck turns EVERY unmet Capability of that
+deck into `unread-shape`: `uncovered` is a lower bound, claimed only where the
+whole deck was read.
 
 No sample has been judged (ADR 0192 Decision 6), so a requirement the
 derivator reads is the rule's word, not a certified fact: an `uncovered` line

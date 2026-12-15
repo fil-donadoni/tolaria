@@ -40,7 +40,7 @@
 // cannot supply is uncovered in every deck drafted from it.
 //
 // WHICH TARGETS. Read from the registry (`data/targets.json`), never from a
-// list here: every ranked Target down to `--max-priority` (2 by default, the
+// list here: every ranked deck Target down to `--max-priority` (2 by default, the
 // two ADR 0192 Decision 9 measures — ADR 0175's P1 and P2), or the ones
 // `--target` names.
 
@@ -217,8 +217,16 @@ export function deckCoverage(deck: CoverageDeck): DeckCoverage {
 
 // ── Targets ────────────────────────────────────────────────────────────────
 
+/** The Target kinds that stand for decks (`targetDecks`): a set or a
+ *  format is a card pool no one plays as a deck. */
+const DECK_KINDS: ReadonlySet<TargetRow["kind"]> = new Set([
+    "deck-list",
+    "name-list",
+]);
+
 /** The registry rows the report reads: the named ones, else every ranked
- *  Target with `priority` at most `maxPriority`, in rank order. */
+ *  deck Target (`DECK_KINDS`) with `priority` at most `maxPriority`, in rank
+ *  order. */
 export function coverageTargets(
     registry: TargetRegistry,
     options: {
@@ -238,13 +246,14 @@ export function coverageTargets(
     const ranked = registry.targets
         .filter(
             (row) =>
+                DECK_KINDS.has(row.kind) &&
                 row.priority !== undefined &&
                 row.priority <= options.maxPriority
         )
         .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
     if (ranked.length === 0)
         throw new Error(
-            `no Target in the registry ranks at priority ${options.maxPriority} or above`
+            `no deck Target in the registry ranks at priority ${options.maxPriority} or above`
         );
     return ranked;
 }

@@ -314,6 +314,12 @@ describe("capability:coverage — Targets and decks come from the registry", () 
                     priority: 3,
                 },
                 {
+                    id: "fourth",
+                    kind: "deck-list",
+                    source: "e.json",
+                    priority: 4,
+                },
+                {
                     id: "first",
                     kind: "name-list",
                     source: "c.txt",
@@ -323,13 +329,13 @@ describe("capability:coverage — Targets and decks come from the registry", () 
         })
     );
 
-    it("reads every Target ranked down to the ceiling, in rank order", () => {
+    it("reads every deck Target ranked down to the ceiling, in rank order — a ranked format is no deck", () => {
         expect(
             coverageTargets(registry, { maxPriority: 2 }).map((r) => r.id)
         ).toEqual(["first", "second"]);
         expect(
-            coverageTargets(registry, { maxPriority: 3 }).map((r) => r.id)
-        ).toEqual(["first", "second", "third"]);
+            coverageTargets(registry, { maxPriority: 4 }).map((r) => r.id)
+        ).toEqual(["first", "second", "fourth"]);
     });
 
     it("reads the named Targets, and refuses one the registry does not hold", () => {
