@@ -62897,6 +62897,7 @@
         {"id":"723.1","line":"controlledId: string; // the affected player (CR 723.1)","sites":1,"status":"confirmed","ruleHash":"a85a5b36fe03755d"},
         {"id":"603.4","line":"it(\"does not trigger while exiled with no scream counter (CR 603.4)\", () => {","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
         {"id":"107.4f","line":"/** CR 107.4f — the affordable mana-vs-life split choices for a castable","sites":1,"status":"baseline"},
+        {"id":"508.1h","line":"it(\"reports a parked land-sacrifice attack tax the board does not charge (CR 508.1h)\", () => {","sites":1,"status":"confirmed","ruleHash":"d577e9fa55f6e1f6"},
         {"id":"702.33a","line":"// clause is Kicker's cost clause word for word (CR 702.33a) and the shared","sites":1,"status":"confirmed","ruleHash":"53cf3acd0e0717aa"},
         {"id":"702.9a","line":"// CR 702.9a — the creature half may be narrowed (\"each creature","sites":1,"status":"confirmed","ruleHash":"69166558079796ed"},
         {"id":"613.1e","line":"// `colors` (layer 5, CR 613.1e) takes the SAME vocabulary as `setColor`'s","sites":1,"status":"baseline"},
