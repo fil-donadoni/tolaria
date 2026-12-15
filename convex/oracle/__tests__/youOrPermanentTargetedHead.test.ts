@@ -7,8 +7,8 @@
 //
 //  1. GOLDEN — Leovold, Emissary of Trest's own line, compiled and compared
 //     whole. The card's other line has no rule, so the line is read alone.
-//  2. The compiled head reaches the ENGINE through a real cast announcement's
-//     emitter.
+//  2. The compiled head reaches the ENGINE through the target-announcement
+//     emitter (`emitBecameTargetEvents`).
 //  3. REFUSALS — the printed neighbours stay unread.
 
 import { describe, expect, it } from "vitest";

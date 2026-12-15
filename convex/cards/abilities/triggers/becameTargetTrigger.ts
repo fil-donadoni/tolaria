@@ -1,6 +1,6 @@
 // `becameTargetTrigger` — factory for `BECAME_TARGET` triggered abilities:
 // "whenever this creature becomes the target of a spell or ability". CR 603.2
-// + CR 115.1 — the engine emits one `BECAME_TARGET` per target as a spell's or
+// + CR 115.1 — the engine emits one `BECAME_TARGET` per distinct target as a spell's or
 // ability's targets are locked (cast, activation, trigger announcement), so
 // the event names exactly one object and the scope test is identity with the
 // source. Not narrowed to an opponent's spell or ability: that narrowing is
