@@ -59,6 +59,7 @@ import {
     botReplayOutcome,
     botReplayPlan,
     derivePlan,
+    CAPABILITIES_PATH,
     derivedFreshness,
     derivedLateLine,
     derivedLateTitle,
@@ -847,6 +848,7 @@ describe("derive-sync.ts — the derived paths are their owners' (ADR 0157, issu
             DEFINITION_INDEX_PATH,
             SEARCH_INDEX_PATH,
             ...REFIT_ARTIFACT_PATHS,
+            CAPABILITIES_PATH,
         ]);
     });
 

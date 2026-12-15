@@ -21,6 +21,7 @@ data/catalogue/source-hash.json merge=regenerated
 data/catalogue/packed-corpus.json merge=regenerated
 data/catalogue/definition-index.json merge=regenerated
 data/catalogue/search-index.json merge=regenerated
+data/derived-capabilities.json merge=regenerated
 data/blade-card-index.json merge=regenerated
 data/blade-reproducers.json merge=regenerated
 AGENTS.md merge=regenerated

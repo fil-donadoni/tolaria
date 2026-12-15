@@ -12,6 +12,8 @@
  *      KEPT — regenerating the rows too would regenerate a wrong row away, and
  *      `check:oracle` judges rows per row;
  *   2. `data/catalogue/*` is re-packed from the tree;
+ *   2b. `data/derived-capabilities.json` is re-derived from that catalogue
+ *      (`capabilities:derive`, issue #12851);
  *   3. the Bot's refit artefacts are re-fitted and re-recorded
  *      (`bot:refit --derive`, issue #7653): a PR no longer carries them, so a
  *      draft that changes Bot code would otherwise test the merge-base's
@@ -25,6 +27,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { CAPABILITIES_PATH } from "./lib/derive-sync";
 import { treeHashes } from "./check-oracle-lockfile";
 import {
     parseLockfile,
@@ -66,6 +69,16 @@ function main(): void {
         { cwd: ROOT, stdio: "inherit" }
     );
     if (pack.status !== 0) process.exit(pack.status ?? 1);
+    const capabilities = spawnSync(
+        "bun",
+        [
+            join(ROOT, "scripts", "capabilities-derive.ts"),
+            "--out",
+            join(ROOT, CAPABILITIES_PATH),
+        ],
+        { cwd: ROOT, stdio: "inherit" }
+    );
+    if (capabilities.status !== 0) process.exit(capabilities.status ?? 1);
     if (process.argv.includes("--no-refit")) process.exit(0);
     const refit = spawnSync(
         "bun",

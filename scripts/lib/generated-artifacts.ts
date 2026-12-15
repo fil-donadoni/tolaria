@@ -207,6 +207,16 @@ export const REGENERATED_ARTIFACTS: readonly RegeneratedArtifact[] = [
         // offline join, written by the same run.
         requiresCorpus: false,
     },
+    // Issue #12851 — the derived Capabilities (ADR 0192 Decision 2), a function
+    // of the packed catalogue; the base owns it, a PR never carries it.
+    {
+        path: "data/derived-capabilities.json",
+        script: "capabilities:derive",
+        args: ["--out", "data/derived-capabilities.json"],
+        wholeFileState:
+            "rows sorted by card name (the whole catalogue's tally)",
+        requiresCorpus: false,
+    },
     // Issue #6116 — derived from `BLADE_SCENARIOS` alone; the append-only
     // driver merges `scenarios.ts` first, so the tip's registry is the union.
     {
@@ -702,6 +712,7 @@ export const BASE_OWNED_PATHS: readonly string[] = [
     "data/catalogue/definition-index.json",
     "data/catalogue/search-index.json",
     ...REFIT_ARTIFACT_PATHS,
+    "data/derived-capabilities.json",
 ];
 
 function dedupe(paths: readonly string[]): string[] {

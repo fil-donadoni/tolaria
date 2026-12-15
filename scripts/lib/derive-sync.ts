@@ -33,7 +33,13 @@ export const LOCKFILE_PATH = "data/oracle-compiled.json";
  * of the write path), the draft refits in its own tree (`derive:regenerate`),
  * a PR that moves one is refused (`check:derived-in-diff`) and restored by
  * `land:ready`. Whole files, restored whole like the catalogue.
+ *
+ * Last, the file of derived Capabilities (ADR 0192 Decision 2, issue #12851,
+ * {@link CAPABILITIES_PATH}): a function of the packed catalogue, written by
+ * `capabilities:derive` after the pack, never carried by a PR.
  */
+export const CAPABILITIES_PATH = "data/derived-capabilities.json";
+
 export const DERIVED_PATHS: readonly string[] = [
     LOCKFILE_PATH,
     "data/catalogue/source-hash.json",
@@ -41,6 +47,7 @@ export const DERIVED_PATHS: readonly string[] = [
     "data/catalogue/definition-index.json",
     "data/catalogue/search-index.json",
     ...REFIT_ARTIFACT_PATHS,
+    CAPABILITIES_PATH,
 ];
 
 /** The four catalogue files `catalogue:pack` writes — the card pool the

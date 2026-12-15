@@ -112,9 +112,12 @@ import {
     copyFileSync,
     existsSync,
     mkdirSync,
+    mkdtempSync,
     readFileSync,
+    rmSync,
     writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buildCatalogue } from "./catalogue-artifact";
 import { headerHashDrift, staleVerdicts } from "./check-oracle-lockfile";
@@ -138,6 +141,7 @@ import {
     BOT_REGRESSION_LABELS,
     BOT_REPLAY_COMMIT_SUBJECT,
     BOT_REPLAY_PATHS,
+    CAPABILITIES_PATH,
     CATALOGUE_PATHS,
     DERIVED_LATE_LABELS,
     DERIVED_LATE_TITLE_PREFIX,
@@ -303,6 +307,24 @@ function lockfileAt(rev: string): Lockfile | null {
 const say = (line: string): void => console.log(`derive:sync: ${line}`);
 const complain = (line: string): void => console.error(`derive:sync: ${line}`);
 
+/** What `capabilities:derive` writes for this tree's catalogue. A child
+ *  process, never an import: the registry reads `data/catalogue/` at load,
+ *  and a stale catalogue must be reported, not throw here (issue #12851). */
+function expectedCapabilities(): string {
+    const dir = mkdtempSync(join(tmpdir(), "derive-capabilities-"));
+    try {
+        const out = join(dir, "derived-capabilities.json");
+        const run = spawnSync(
+            "bun",
+            [join(ROOT, "scripts", "capabilities-derive.ts"), "--out", out],
+            { cwd: ROOT, encoding: "utf8" }
+        );
+        return run.status === 0 ? readFileSync(out, "utf8") : "";
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
 /** The four catalogue files: what this tree holds beside what it generates. */
 function catalogueEntries(): CatalogueEntry[] {
     const build = buildCatalogue(ROOT);
@@ -312,6 +334,7 @@ function catalogueEntries(): CatalogueEntry[] {
     };
     return (
         [
+            [CAPABILITIES_PATH, expectedCapabilities()],
             [join(CATALOGUE_DIR, SOURCE_HASH_FILE), build.sourceHashBytes],
             [PACKED_CORPUS_PATH, build.packedBytes],
             [DEFINITION_INDEX_PATH, build.definitionIndexBytes],
@@ -649,6 +672,16 @@ function packCatalogue(wallMs: number = GENERATOR_WALL_MS): boolean {
     );
 }
 
+/** `capabilities:derive` into {@link CAPABILITIES_PATH}, on the catalogue
+ *  the pack just wrote. */
+function deriveCapabilities(wallMs: number = GENERATOR_WALL_MS): boolean {
+    return generate(
+        "capabilities:derive",
+        ["scripts/capabilities-derive.ts", "--out", CAPABILITIES_PATH],
+        wallMs
+    );
+}
+
 /** One generator, inheriting stdio: its own lines are the log. `signal` is
  *  what the wall sends. SIGKILL takes the whole tree, seen gone before this
  *  returns (`runBounded`): killing the direct child alone left `bot:refit`'s
@@ -851,6 +884,8 @@ function write(dryRun: boolean, check = false): number {
         sweep: () => driftSweep(head, budget),
     });
     if (!regenerated.ok) return 1;
+    // The derived Capabilities, from the catalogue just packed (issue #12851).
+    if (!deriveCapabilities()) return 1;
     const refitExit = (code: number): number =>
         regenerated.refitted || code !== 0 ? code : 1;
     // The card index only when `oracle:index` ran — never a stray edit.
