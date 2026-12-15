@@ -493,7 +493,7 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "attacks-unblocked";
-          /** CR 109.5 — "creatures AN OPPONENT CONTROLS": absent is the source
+          /** CR 102.2 — "creatures AN OPPONENT CONTROLS": absent is the source
            *  itself, the head as it shipped. */
           readonly scope?: "opponents";
           /** CR 508.3a — "attack YOU": a player, never a planeswalker. */
