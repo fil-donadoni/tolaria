@@ -72,6 +72,23 @@ const BOT_PROJECTS: ReadonlySet<GateProject> = new Set(["bot-node", "bot-dom"]);
 export const HARNESS_PATH =
     /^(scripts\/|\.claude\/|\.husky\/|\.github\/|package\.json$|tolaria\.config\.json$|\.mergify\.yml$|vitest(\.[\w-]+)?\.config\.ts$)/;
 
+/**
+ * Whole-tree scanners (issue #12630, owner ruling 2026-12-14): harness tests
+ * that read EVERY `CR` line, comment block or test file. They reach the tree,
+ * not the diff, so "reads only what the diff touches" (ADR 0191 §2) fails by
+ * construction; they police prose and protect no product behaviour. The
+ * planner never admits one, whatever the diff (a declared repair still runs
+ * it): Scheduled Health runs them and files a `health-red` issue.
+ */
+export const WHOLE_TREE_SCANNERS: readonly string[] = [
+    "scripts/__tests__/cr-citation-ledger.test.ts",
+    "scripts/__tests__/cr-citations.test.ts",
+    "scripts/__tests__/cr-source.test.ts",
+    "scripts/__tests__/issue-log-comments.test.ts",
+    "scripts/__tests__/check-test-hygiene.test.ts",
+    "scripts/__tests__/duplicate-test-blocks.test.ts",
+];
+
 /** A harness test: one under `scripts/`, whatever its vitest project. A
  *  changed one is itself a harness path, so it always runs. */
 export const HARNESS_TEST = /^scripts\//;
@@ -304,7 +321,12 @@ export function planGate(input: GatePlanInput): GatePlan {
     )) {
         const project = projectOf(file)!;
         const why: TestReason = changedSet.has(file) ? "changed" : "one-hop";
-        if (HARNESS_TEST.test(file) && !harness)
+        if (WHOLE_TREE_SCANNERS.includes(file))
+            skipped.push({
+                file,
+                reason: "a whole-tree scanner (it reads the whole tree, not the diff; prose, not product) — Scheduled Health's",
+            });
+        else if (HARNESS_TEST.test(file) && !harness)
             skipped.push({
                 file,
                 reason: "a harness test, and the diff touches no harness path — Scheduled Health's",
