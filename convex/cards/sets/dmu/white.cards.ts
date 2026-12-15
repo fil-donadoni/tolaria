@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { CASTABLE_PERMANENT_TYPES, defineCard } from "../../types";
-import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 
 // Serra Paragon — {2}{W}{W} Creature — Angel 3/4 (issue #1239). Every clause
 // is data over shipped seams:
@@ -47,13 +46,12 @@ export const serraParagon = defineCard(() => ({
         yourTurnOnly: true,
         grantsOnUse: "serra-paragon-granted-exile",
     },
-    triggeredGrantTemplates: [
-        leftTrigger({
+    triggerGrantDescriptors: [
+        {
             id: "serra-paragon-granted-exile",
             oracleText:
                 "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life.",
-            scope: "self",
-            toZone: "graveyard",
+            head: { kind: "left", scope: "self", toZone: ["graveyard"] },
             effects: [
                 {
                     op: "moveZone",
@@ -62,6 +60,6 @@ export const serraParagon = defineCard(() => ({
                 },
                 { op: "gainLife", player: "controller", amount: 2 },
             ],
-        }),
+        },
     ],
 }));

@@ -48,6 +48,7 @@ import {
     type StaticEffect,
     type TriggeredAbility,
 } from "../types";
+import type { AuthoredTriggerDescriptor } from "../compiledTriggers";
 
 /** Slug used to namespace a Vehicle's generated ability ids. */
 export function slugify(name: string): string {
@@ -225,6 +226,9 @@ export interface VehicleSpec {
     staticAbilities?: string[];
     staticEffects?: StaticEffect[];
     triggeredAbilities?: TriggeredAbility[];
+    /** The Vehicle's triggers as Trigger Descriptors (ADR 0182 §1), passed
+     *  through to the definition for `expandCompiledTriggers`. */
+    triggerDescriptors?: AuthoredTriggerDescriptor[];
     /** Activated abilities other than crew — crew is appended automatically. */
     activatedAbilities?: ActivatedAbility[];
     aiValue?: AiValueOverride;
@@ -254,6 +258,9 @@ export function makeVehicle(spec: VehicleSpec): CardDefinition {
         ...(spec.staticEffects ? { staticEffects: spec.staticEffects } : {}),
         ...(spec.triggeredAbilities
             ? { triggeredAbilities: spec.triggeredAbilities }
+            : {}),
+        ...(spec.triggerDescriptors
+            ? { triggerDescriptors: spec.triggerDescriptors }
             : {}),
         activatedAbilities: (spec.activatedAbilities ?? []).concat([
             crewAbility({

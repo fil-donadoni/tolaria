@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { waterbendCost } from "../../abilities/waterbend";
 
@@ -227,12 +226,12 @@ export const aangSwiftSavior = defineCard(() => ({
         oracleText:
             "Reach, trample\nWhenever Aang and La attack, put a +1/+1 counter on each tapped creature you control.",
         imagePrintId: AANG_SWIFT_SAVIOR_ID,
-        triggeredAbilities: [
-            attacksTrigger({
+        triggerDescriptors: [
+            {
                 id: "aang-and-la-counters",
                 oracleText:
                     "Whenever Aang and La attack, put a +1/+1 counter on each tapped creature you control.",
-                scope: "self",
+                head: { kind: "attacks" },
                 effects: [
                     {
                         op: "forEach",
@@ -253,7 +252,7 @@ export const aangSwiftSavior = defineCard(() => ({
                         ],
                     },
                 ],
-            }),
+            },
         ],
     },
 }));

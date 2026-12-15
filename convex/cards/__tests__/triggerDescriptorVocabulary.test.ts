@@ -1259,3 +1259,82 @@ describe("Trigger Descriptor vocabulary for batch 14 (issue #12709)", () => {
         ).toThrow(/functions from the battlefield only/);
     });
 });
+
+describe("Trigger Descriptor vocabulary for batch 20 (issue #12824)", () => {
+    const THREE_MODES = ["a", "b", "c"].map((id) => ({
+        id,
+        label: id,
+        oracleText: id,
+        effects: DRAW,
+    }));
+
+    it("enters-or-attacks carries modes and how many are announced (CR 700.2b, CR 700.2)", () => {
+        const def = watcher({
+            head: { kind: "enters-or-attacks" },
+            effects: [],
+            modes: THREE_MODES,
+            modeSelection: { min: 3, max: 3 },
+        });
+        const ability = def.triggeredAbilities![0];
+        expect(ability.modes?.map((m) => m.id)).toEqual(["a", "b", "c"]);
+        expect(ability.modeSelection).toEqual({ min: 3, max: 3 });
+        expect(ability.effects).toBeUndefined();
+        const attacked: GameEvent = {
+            type: "ATTACKERS_DECLARED",
+            attackingPlayerId: "p1",
+            attackerIds: [SOURCE],
+        };
+        const state = () => onBattlefield({});
+        expect(firings(def, state, [enteredSelf])).toBe(1);
+        expect(firings(def, state, [attacked])).toBe(1);
+    });
+
+    it("union: halves gated differently fire through their own gate, and the union restates it as undecidable (CR 603.2)", () => {
+        const def = watcher({
+            head: {
+                kind: "union",
+                heads: [
+                    {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: { excludeTypes: ["Creature"] },
+                    },
+                    { kind: "card-drawn", scope: "your", nthDrawThisTurn: 3 },
+                ],
+            },
+            effects: DRAW,
+        });
+        expect(def.triggeredAbilities![0].gate).toEqual({ undecidable: true });
+        const cast = (spellTypes: CardType[]): GameEvent => ({
+            type: "SPELL_CAST",
+            casterId: "p1",
+            spellInstanceId: "spell",
+            spellCardId: BOLT_ID,
+            spellTypes,
+            spellSubtypes: [],
+            spellColors: ["R"],
+        });
+        const drawn = (drawIndexThisTurn: number): GameEvent => ({
+            type: "CARD_DRAWN",
+            playerId: "p1",
+            count: 1,
+            drawIndexThisTurn,
+            isTurnBasedDrawStepDraw: false,
+        });
+        const state = () => onBattlefield({});
+        expect(firings(def, state, [cast(["Instant"])])).toBe(1);
+        expect(firings(def, state, [cast(["Creature"])])).toBe(0);
+        expect(firings(def, state, [drawn(2)])).toBe(1);
+        expect(firings(def, state, [drawn(1)])).toBe(0);
+    });
+
+    it("refuses a mode count with no modes to count (CR 700.2)", () => {
+        expect(() =>
+            watcher({
+                head: { kind: "entered", scope: "self" },
+                effects: DRAW,
+                modeSelection: { min: 2, max: 2 },
+            })
+        ).toThrow(/modeSelection/);
+    });
+});
