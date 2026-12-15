@@ -507,6 +507,16 @@ export type TriggerCondition =
      */
     | { readonly kind: "self-did-not-attack-this-turn" }
     /**
+     * CR 603.4 — "if this creature attacked or blocked this combat": the
+     * source's own `hasAttackedThisTurn` / `hasBlockedThisTurn` markers (set as
+     * it is declared an attacker or a blocker, kept past the end of combat
+     * step), checked as the trigger would trigger and again as it resolves.
+     * The lowering puts it behind an end-of-combat head only, where the
+     * markers answer for the combat just fought; a turn with an extra combat
+     * (CR 500.8) is the one place they also remember an earlier one.
+     */
+    | { readonly kind: "self-attacked-or-blocked-this-combat" }
+    /**
      * CR 601.2i + CR 603.4 — "if it's the second creature spell you cast this
      * turn": the spell the cast event names has `type` and is its caster's
      * `n`th spell of that type this turn, read off the per-type tally the
@@ -1585,6 +1595,11 @@ function conditionHolds(
         return self.types.includes(condition.type);
     if (condition.kind === "self-did-not-attack-this-turn")
         return self.hasAttackedThisTurn !== true;
+    if (condition.kind === "self-attacked-or-blocked-this-combat")
+        return (
+            self.hasAttackedThisTurn === true ||
+            self.hasBlockedThisTurn === true
+        );
     if (condition.kind === "self-counters")
         return (
             (self.counters?.[condition.counterType] ?? 0) <= condition.atMost

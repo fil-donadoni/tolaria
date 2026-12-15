@@ -202,6 +202,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "departed-not-sacrificed" }
     /**
+     * CR 603.4 — "if this creature attacked or blocked this combat": the
+     * source's own part in the combat just fought, so lowering refuses it
+     * behind any head but the end of that combat.
+     */
+    | { readonly kind: "self-attacked-or-blocked-this-combat" }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -319,6 +325,11 @@ const ATTACKER_BLOCKED_ONLY_BY =
  *  out: "it was sacrificed" and "it wasn't destroyed" are other questions. */
 const DEPARTED_NOT_SACRIFICED = /^it wasn't sacrificed$/;
 
+/** `"this creature attacked or blocked this combat"` (CR 603.4) — both
+ *  halves, the source named by itself: "attacked this combat" alone and
+ *  "this turn" are other questions. */
+const SELF_ATTACKED_OR_BLOCKED = /^(.+) attacked or blocked this combat$/;
+
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
  *
@@ -401,6 +412,14 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return cardsDrawnThisTurnRule.run(clause, ctx);
         if (DEPARTED_NOT_SACRIFICED.test(clause))
             return ok({ kind: "departed-not-sacrificed" as const });
+        const attackedOrBlocked = clause.match(SELF_ATTACKED_OR_BLOCKED);
+        if (attackedOrBlocked !== null)
+            return isSelfPhrase(attackedOrBlocked[1]!)
+                ? ok({ kind: "self-attacked-or-blocked-this-combat" as const })
+                : fail(
+                      `"${attackedOrBlocked[1]}" is not the source itself`,
+                      span
+                  );
         const onlyBy = clause.match(ATTACKER_BLOCKED_ONLY_BY);
         if (onlyBy !== null) return readAttackerBlockedOnlyBy(onlyBy[1]!, ctx);
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);

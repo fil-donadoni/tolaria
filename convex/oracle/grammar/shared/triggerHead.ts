@@ -1074,6 +1074,12 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
             scope: "your",
         },
     ],
+    // CR 511.2 — "at end of combat" triggers as the end of combat step
+    // begins, in every combat of every player's turn.
+    [
+        "at end of combat",
+        { kind: "phase", phase: "END_OF_COMBAT", scope: "each" },
+    ],
     [
         "at the beginning of combat on your turn",
         { kind: "phase", phase: "BEGINNING_OF_COMBAT", scope: "your" },

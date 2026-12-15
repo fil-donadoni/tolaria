@@ -541,15 +541,9 @@ export const clockworkAvian = defineCard(() => ({
             oracleText:
                 "At end of combat, if this creature attacked or blocked this combat, remove a +1/+0 counter from it.",
             head: { kind: "phase", phase: "END_OF_COMBAT", scope: "each" },
-            // CR 603.4 — the intervening "if" reads the "attacked or blocked
-            // this combat" markers, which no condition kind names yet, so it
-            // is a declared narrowing predicate (ADR 0182 §4). The markers
-            // persist past END_OF_COMBAT, so the resolution re-check a
-            // condition would add reads the same values.
-            // compiler-gap: if this creature attacked or blocked this combat (#12738)
-            narrow: (_event, self) =>
-                self.hasAttackedThisTurn === true ||
-                self.hasBlockedThisTurn === true,
+            // CR 603.4 — the intervening "if", read off the source's own
+            // attacked / blocked markers as it triggers and as it resolves.
+            condition: { kind: "self-attacked-or-blocked-this-combat" },
             // CR 122 (issue #841) — shed one +1/+0 counter from the source.
             effects: [
                 {
