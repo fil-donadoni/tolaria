@@ -5,6 +5,10 @@
 //
 // Art: the FRONT image of the print `imagePrintId` names, because Scryfall
 // publishes a combined back face as a card of its own (`cards/meld.ts`).
+//
+// `oracleText` is the face's own printed text. The gold harness rebuilds the
+// compiler's `meldBack` from it (`oracle/gold.ts`), so without it the twin
+// compiles an empty back face and no longer agrees with the corpus row.
 
 import type { CardBackFace } from "../../types";
 
@@ -21,14 +25,12 @@ export const hanweirWrithingTownshipFace: CardBackFace = {
     toughness: 4,
     staticAbilities: ["trample", "haste"],
     imagePrintId: "671fe14d-0070-4bc7-8983-707b570f4492",
-    triggeredAbilities: [
+    oracleText: `Trample, haste\n${HANWEIR_ATTACK_TRIGGER_TEXT}`,
+    triggerDescriptors: [
         {
             id: "hanweir-the-writhing-township-attack",
             oracleText: HANWEIR_ATTACK_TRIGGER_TEXT,
-            event: "ATTACKERS_DECLARED",
-            matches: (event, self) =>
-                event.type === "ATTACKERS_DECLARED" &&
-                event.attackerIds.includes(self.id),
+            head: { kind: "attacks" },
             effects: [
                 {
                     op: "createToken",
