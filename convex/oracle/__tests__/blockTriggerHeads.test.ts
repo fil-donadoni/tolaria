@@ -10,6 +10,10 @@
 //     corpus body behind it compiles yet, so the form is pinned at the head.
 //  3. REFUSALS — the neighbours the rules must NOT read, each behind a body
 //     the accepted head compiles, so the refusal is the head's own.
+//  4. OBJECT FILTER — "becomes blocked by a Wall", "by one or more blue
+//     and/or black creatures", "by a creature with toughness 3 or less": the
+//     object's narrowing, pinned at the head for every form and refused for
+//     a field the pair event does not snapshot.
 //
 // The engine half (does the expanded ability fire on the right events?) is
 // `gre/__tests__/compiledBlockTriggerHeads.test.ts`.
@@ -467,6 +471,186 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             ],
         },
     ],
+    [
+        "CR 509.3b + CR 509.3d \u2014 'blocks or becomes blocked by a white creature': the object's colour, once per pair",
+        {
+            name: "Ghost Hounds",
+            manaCost: "{1}{B}",
+            typeLine: "Creature \u2014 Dog Spirit",
+            oracleText:
+                "Vigilance\nWhenever this creature blocks or becomes blocked by a white creature, this creature gains first strike until end of turn.",
+            power: "1",
+            toughness: "1",
+            oracleId: "26957a44-6155-4688-a850-a3b49b011a9f",
+            layout: "normal",
+        },
+        {
+            name: "Ghost Hounds",
+            types: ["Creature"],
+            subtypes: ["Dog", "Spirit"],
+            manaCost: { X: 1, B: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "Vigilance\nWhenever this creature blocks or becomes blocked by a white creature, this creature gains first strike until end of turn.",
+            staticAbilities: ["vigilance"],
+            triggerDescriptors: [
+                {
+                    id: "ghost-hounds-trigger",
+                    oracleText:
+                        "Whenever this creature blocks or becomes blocked by a white creature, this creature gains first strike until end of turn.",
+                    head: {
+                        kind: "blocks-or-becomes-blocked",
+                        perPair: true,
+                        objectFilter: { colors: ["W"] },
+                    },
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$source" },
+                            ability: "first strike",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+    [
+        "CR 509.3b + CR 509.3d + CR 603.2c \u2014 'by one or more blue and/or black creatures': a colour list, once per declaration",
+        {
+            name: "Amphibious Kavu",
+            manaCost: "{2}{G}",
+            typeLine: "Creature \u2014 Kavu",
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures, this creature gets +3/+3 until end of turn.",
+            power: "2",
+            toughness: "2",
+            oracleId: "9c9b1871-e776-4373-ba89-e009131cb6f7",
+            layout: "normal",
+        },
+        {
+            name: "Amphibious Kavu",
+            types: ["Creature"],
+            subtypes: ["Kavu"],
+            manaCost: { X: 2, G: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures, this creature gets +3/+3 until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "amphibious-kavu-trigger",
+                    oracleText:
+                        "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures, this creature gets +3/+3 until end of turn.",
+                    head: {
+                        kind: "blocks-or-becomes-blocked",
+                        perPair: true,
+                        objectFilter: { colors: ["U", "B"] },
+                        oncePerEventBatch: true,
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$source" },
+                            power: 3,
+                            toughness: 3,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+    [
+        "CR 509.3b + CR 509.3d + CR 603.2c \u2014 'by one or more Orcs': the object's subtype, once per declaration",
+        {
+            name: "Dwarven Soldier",
+            manaCost: "{1}{R}",
+            typeLine: "Creature \u2014 Dwarf Soldier",
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by one or more Orcs, this creature gets +0/+2 until end of turn.",
+            power: "2",
+            toughness: "1",
+            oracleId: "88f9075c-ea96-4f8d-b0d1-e5e244e824c1",
+            layout: "normal",
+        },
+        {
+            name: "Dwarven Soldier",
+            types: ["Creature"],
+            subtypes: ["Dwarf", "Soldier"],
+            manaCost: { X: 1, R: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Whenever this creature blocks or becomes blocked by one or more Orcs, this creature gets +0/+2 until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "dwarven-soldier-trigger",
+                    oracleText:
+                        "Whenever this creature blocks or becomes blocked by one or more Orcs, this creature gets +0/+2 until end of turn.",
+                    head: {
+                        kind: "blocks-or-becomes-blocked",
+                        perPair: true,
+                        objectFilter: { subtypes: ["Orc"] },
+                        oncePerEventBatch: true,
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$source" },
+                            power: 0,
+                            toughness: 2,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+    [
+        "CR 509.3d \u2014 'becomes blocked by a green creature': 'that creature' is the blocker of the pair",
+        {
+            name: "Phyrexian Reaper",
+            manaCost: "{4}{B}",
+            typeLine: "Creature \u2014 Phyrexian Zombie",
+            oracleText:
+                "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
+            power: "3",
+            toughness: "3",
+            oracleId: "245c3681-fc47-47fe-b6e5-34c96315c135",
+            layout: "normal",
+        },
+        {
+            name: "Phyrexian Reaper",
+            types: ["Creature"],
+            subtypes: ["Phyrexian", "Zombie"],
+            manaCost: { X: 4, B: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
+            triggerDescriptors: [
+                {
+                    id: "phyrexian-reaper-trigger",
+                    oracleText:
+                        "Whenever this creature becomes blocked by a green creature, destroy that creature. It can't be regenerated.",
+                    head: {
+                        kind: "becomes-blocked",
+                        perPair: true,
+                        objectFilter: { colors: ["G"] },
+                    },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$event.otherCombatant" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 ];
 
 describe("block trigger heads — goldens (CR 509.3)", () => {
@@ -586,5 +770,108 @@ describe("block trigger heads — refusals (CR 509.3)", () => {
                 )
             )
         ).toBe(true);
+    });
+});
+
+describe("block trigger heads — the object filter (CR 509.3b, CR 509.3d)", () => {
+    it.each([
+        [
+            "Whenever this creature becomes blocked by a Wall",
+            {
+                kind: "becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { subtypes: ["Wall"] },
+            },
+        ],
+        [
+            "Whenever this creature becomes blocked by a white creature",
+            {
+                kind: "becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { colors: ["W"] },
+            },
+        ],
+        [
+            "Whenever this creature blocks or becomes blocked by a green or white creature",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { colors: ["G", "W"] },
+            },
+        ],
+        [
+            "Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { colors: ["U", "B"] },
+                oneOrMore: true,
+            },
+        ],
+        [
+            "Whenever this creature blocks or becomes blocked by one or more Orcs",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "self",
+                perPair: true,
+                objectFilter: { subtypes: ["Orc"] },
+                oneOrMore: true,
+            },
+        ],
+        [
+            "Whenever enchanted creature blocks or becomes blocked by a creature with toughness 3 or less",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "host",
+                perPair: true,
+                objectFilter: { toughnessAtMost: 3 },
+            },
+        ],
+        [
+            "Whenever equipped creature blocks or becomes blocked by one or more creatures",
+            {
+                kind: "blocks-or-becomes-blocked",
+                scope: "host",
+                perPair: true,
+                oneOrMore: true,
+            },
+        ],
+        [
+            "Whenever a creature blocks a black or red creature",
+            {
+                kind: "blocks",
+                scope: "any",
+                perPair: true,
+                objectFilter: { colors: ["B", "R"] },
+            },
+        ],
+    ])("%s", (span, head) => {
+        expect(matchSubjectHead(span)).toEqual(head);
+    });
+
+    it.each([
+        // CR 509.3f — the pair event snapshots no power, no keyword, no
+        // equipment and no damage: a bound on any of them would fail closed.
+        "Whenever this creature blocks or becomes blocked by a creature with power 1 or less",
+        "Whenever this creature blocks a creature with flying",
+        "Whenever this creature blocks or becomes blocked by an equipped creature",
+        "Whenever this creature blocks or becomes blocked by a creature that has been dealt damage this turn",
+        // A negated object is no reading here.
+        "Whenever this creature blocks or becomes blocked by a non-Wall creature",
+        "Whenever this creature blocks or becomes blocked by a nonblack creature",
+        // A controller or "another" on the object is no printed form.
+        "Whenever this creature becomes blocked by a creature you control",
+        "Whenever this creature becomes blocked by another creature",
+        // A non-creature object never blocks or attacks.
+        "Whenever this creature becomes blocked by an artifact",
+        // A colour word twice is no reading.
+        "Whenever this creature becomes blocked by a white white creature",
+    ])("refuses: %s", (span) => {
+        expect(matchSubjectHead(span)).toBeNull();
+        expect(matchSelfHead(span)).toBeNull();
     });
 });

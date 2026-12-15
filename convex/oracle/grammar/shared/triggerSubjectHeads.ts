@@ -41,6 +41,7 @@ import { SELF_MARKER } from "../../normalize";
 import type { TriggerHeadIR } from "./triggerHead";
 import {
     namesCreature,
+    readBlockObject,
     readHostSubject,
     readOneOrMoreSubject,
     readSelfOrAnotherSubject,
@@ -545,6 +546,8 @@ export function matchOneOrMoreHead(span: string): TriggerHeadIR | null {
  * and offered to the verb.
  */
 export function matchSubjectHead(span: string): TriggerHeadIR | null {
+    const objected = matchBlockObjectHead(span);
+    if (objected !== null) return objected;
     const plural = matchOneOrMoreHead(span);
     if (plural !== null) return plural;
     const split = splitSpan(span);
@@ -560,6 +563,66 @@ export function matchSubjectHead(span: string): TriggerHeadIR | null {
     if (subject !== null)
         return verbTakes(verb, subject) ? verb.build(subject) : null;
     return matchSelfOrAnotherHead(span);
+}
+
+/** The per-pair block verbs, as their object-less row spells each with the
+ *  object "a creature" (CR 509.3b / 509.3d). Longest first. */
+const BLOCK_OBJECT_VERBS: readonly (readonly [string, string, BlockKind])[] = [
+    [
+        "blocks or becomes blocked by",
+        "blocks or becomes blocked by a creature",
+        "blocks-or-becomes-blocked",
+    ],
+    ["becomes blocked by", "becomes blocked by a creature", "becomes-blocked"],
+    ["blocks", "blocks a creature", "blocks"],
+];
+
+/**
+ * CR 509.3b / 509.3d — "when[ever] <subject> <block verb> <object>" with a
+ * narrowed object ("becomes blocked by a Wall", "blocks or becomes blocked by
+ * one or more blue and/or black creatures"): the head the same line with the
+ * object "a creature" reads — the source's own (CR 109.2), or the shared
+ * subject's verb — plus the object's filter, read off the pair event's snapshot, and "one or
+ * more" as one firing for the declaration (CR 603.2c). `null` when the
+ * object is "a creature" (that row's own), the object is outside
+ * `readBlockObject`, or the subject is one no per-pair head carries.
+ */
+export function matchBlockObjectHead(span: string): TriggerHeadIR | null {
+    const opener = OPENER.exec(span);
+    if (opener === null) return null;
+    const body = span.slice(opener[0].length);
+    for (const [verb, plain, kind] of BLOCK_OBJECT_VERBS) {
+        const at = body.indexOf(` ${verb} `);
+        if (at < 0) continue;
+        const object = readBlockObject(body.slice(at + verb.length + 2));
+        if (object === null) return null;
+        if (!object.oneOrMore && Object.keys(object.filter).length === 0)
+            return null;
+        const subject = body.slice(0, at);
+        const head: TriggerHeadIR | null = isSelfPhrase(subject)
+            ? { kind, scope: "self", perPair: true }
+            : matchSubjectHead(`${opener[0]}${subject} ${plain}`);
+        if (head === null || !isBlockHead(head) || head.perPair !== true)
+            return null;
+        return {
+            ...head,
+            ...(Object.keys(object.filter).length > 0
+                ? { objectFilter: object.filter }
+                : {}),
+            ...(object.oneOrMore ? { oneOrMore: true as const } : {}),
+        };
+    }
+    return null;
+}
+
+function isBlockHead(
+    head: TriggerHeadIR
+): head is Extract<TriggerHeadIR, { readonly kind: BlockKind }> {
+    return (
+        head.kind === "blocks" ||
+        head.kind === "becomes-blocked" ||
+        head.kind === "blocks-or-becomes-blocked"
+    );
 }
 
 /**

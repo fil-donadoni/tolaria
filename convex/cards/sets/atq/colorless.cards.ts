@@ -733,14 +733,13 @@ export const batteringRam = defineCard(() => ({
             oracleText:
                 "Whenever this creature becomes blocked by a Wall, destroy that Wall at end of combat.",
             // CR 509.3d — one firing per blocking creature, self the blocked
-            // attacker. The head filters the subject (the attacker), never the
-            // blocker, so "by a Wall" is a declared narrowing predicate over
-            // the blocker's subtypes the event snapshots (ADR 0182 §4).
-            head: { kind: "becomes-blocked", scope: "self", perPair: true },
-            // compiler-gap: becomes blocked by a Wall (#12736)
-            narrow: (event) =>
-                event.type === "BLOCKERS_CONFIRMED" &&
-                event.blockerSubtypes.includes("Wall"),
+            // attacker; "by a Wall" is the object, the blocker's subtypes as
+            // the pair event snapshotted them.
+            head: {
+                kind: "becomes-blocked",
+                perPair: true,
+                objectFilter: { subtypes: ["Wall"] },
+            },
             // The delayed capture reads the blocking Wall off the firing event
             // via `$event.blockerId` (object family, ADR 0049) and an inline
             // delayedTrigger body (ADR 0048) destroys it at end of combat. The

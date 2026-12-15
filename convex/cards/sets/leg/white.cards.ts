@@ -445,23 +445,14 @@ export const infiniteAuthority = defineCard(() => ({
             // CR 509.3b / 509.3d + CR 303.4b — every block pair the Aura's
             // host is in, on either side: one firing per creature on the
             // other side of the block.
+            // CR 509.3b / 509.3d — "by a creature with toughness 3 or less":
+            // the other creature's toughness as the pair event snapshotted it
+            // (CR 613).
             head: {
                 kind: "blocks-or-becomes-blocked",
                 scope: "host",
                 perPair: true,
-            },
-            // CR 509.3b / 509.3d — "by a creature with toughness 3 or less":
-            // the other creature's toughness as the pair event snapshotted it
-            // (CR 613), which no block object filter reads yet, so it is a
-            // declared narrowing predicate (ADR 0182 §4).
-            // compiler-gap: blocks or becomes blocked by a creature with toughness 3 or less (#12736)
-            narrow: (event, self) => {
-                if (event.type !== "BLOCKERS_CONFIRMED") return false;
-                const toughness =
-                    event.attackerId === self.attachedTo
-                        ? event.blockerToughness
-                        : event.attackerToughness;
-                return toughness !== undefined && toughness <= 3;
+                objectFilter: { toughnessAtMost: 3 },
             },
             // AI-only shadow (never executed): the paired creature is
             // destroyed.

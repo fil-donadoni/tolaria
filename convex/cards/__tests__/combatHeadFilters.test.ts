@@ -64,7 +64,12 @@ function pair(
     colors: {
         attacker?: ("W" | "U" | "B" | "R" | "G")[];
         blocker?: ("W" | "U" | "B" | "R" | "G")[];
-    }
+    },
+    snapshot: {
+        attackerToughness?: number;
+        blockerToughness?: number;
+        blockerSubtypes?: string[];
+    } = {}
 ): GameEvent {
     return {
         type: "BLOCKERS_CONFIRMED",
@@ -76,8 +81,14 @@ function pair(
         blockerId,
         blockerControllerId: blockerId === "S" ? "A" : "B",
         blockerTypes: ["Creature"],
-        blockerSubtypes: [],
+        blockerSubtypes: snapshot.blockerSubtypes ?? [],
         ...(colors.blocker ? { blockerColors: colors.blocker } : {}),
+        ...(snapshot.attackerToughness !== undefined
+            ? { attackerToughness: snapshot.attackerToughness }
+            : {}),
+        ...(snapshot.blockerToughness !== undefined
+            ? { blockerToughness: snapshot.blockerToughness }
+            : {}),
     } as GameEvent;
 }
 
@@ -164,6 +175,41 @@ describe("per-pair block heads' objectFilter (CR 509.3b, CR 509.3d)", () => {
         expect(ability.matches(pair("O", "S", { attacker: ["R"] }), self)).toBe(
             false
         );
+    });
+});
+
+describe("per-pair block heads' objectFilter: toughness (CR 509.3b, CR 509.3d)", () => {
+    it("blocks or becomes blocked by a creature with toughness 3 or less: the OTHER side's toughness decides", () => {
+        const ability = expand({
+            kind: "blocks-or-becomes-blocked",
+            perPair: true,
+            objectFilter: { toughnessAtMost: 3 },
+        });
+        const self = source();
+        // Self attacking: the blocker is the object.
+        expect(
+            ability.matches(pair("S", "O", {}, { blockerToughness: 3 }), self)
+        ).toBe(true);
+        expect(
+            ability.matches(pair("S", "O", {}, { blockerToughness: 4 }), self)
+        ).toBe(false);
+        // Self blocking: the attacker is the object.
+        expect(
+            ability.matches(pair("O", "S", {}, { attackerToughness: 2 }), self)
+        ).toBe(true);
+        expect(
+            ability.matches(
+                pair(
+                    "O",
+                    "S",
+                    {},
+                    { attackerToughness: 5, blockerToughness: 1 }
+                ),
+                self
+            )
+        ).toBe(false);
+        // No snapshot: fail closed, never a guess.
+        expect(ability.matches(pair("S", "O", {}), self)).toBe(false);
     });
 });
 
