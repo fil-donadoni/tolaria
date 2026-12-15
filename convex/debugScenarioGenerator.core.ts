@@ -489,6 +489,20 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // effect (Channel), the same way.
     grantedAbilities:
         "a player-granted ability is left behind by a resolved effect — captured, never generated",
+    // CR 114.2 / 725.1 / 702.131c — an emblem, the monarch and the city's
+    // blessing are each left behind by a resolved effect (a planeswalker's
+    // ability, a monarch card, ten permanents and Ascend), and the watch names
+    // the card a Palace Jailer exiled: captured, never generated.
+    emblems:
+        "an emblem is left behind by a resolved planeswalker ability — captured, never generated",
+    monarch:
+        "the monarch is made by a resolved effect — captured, never generated",
+    monarchCrownings:
+        "the crown-change count is the game's crowning history — captured, never generated",
+    monarchReturnWatch:
+        "a monarch watch must name the permanent holding a card it exiled — captured, never generated",
+    cityBlessing:
+        "the city's blessing is earned by a resolved Ascend check — captured, never generated",
     // CR 610.3 — an exile-and-return record names its holding permanent and
     // the card it exiled, so it has to cohere with both the battlefield and
     // the exile zone the way `combat` coheres with the attackers it names.

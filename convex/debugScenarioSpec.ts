@@ -971,6 +971,27 @@ export const scenarioGrantedAbilityValidator = v.object({
     grantedAtTurn: v.optional(v.number()),
 });
 
+/** CR 114.2 / 114.4 — one emblem in a player's command zone, owned and
+ *  controlled by that player: its owner by seat and its definition by the
+ *  emblem registry's key (`convex/cards/emblems.ts`), which carries every
+ *  ability the emblem has (CR 114.3). The display fields are the definition's,
+ *  and the `emblem-N` handle and the CR 613.7d timestamp are minted afresh on
+ *  the rebuild, in the declared order. */
+export const scenarioEmblemValidator = v.object({
+    owner: v.union(v.literal("me"), v.literal("opp")),
+    emblem: v.string(),
+});
+
+/** CR 725.3 / 610.3 — one "until an opponent becomes the monarch" watch
+ *  (Palace Jailer, `GameState.monarchReturnWatch`): the source whose
+ *  exile-and-return record the next crowning of an opponent of `controller`
+ *  releases, as a zone reference resolved on the finished board, so it names
+ *  the same object as that record's `source` (`exileHeld`). */
+export const scenarioMonarchReturnWatchValidator = v.object({
+    source: scenarioZoneObjectRefValidator,
+    controller: v.union(v.literal("me"), v.literal("opp")),
+});
+
 /** CR 601.3b — one "you may cast <spells> as though they had flash" grant,
  *  `GameState.castTimingFlashGrants`' own entry with the grantee named by seat
  *  rather than by player id (a rebuild reassigns the ids). `cardTypes` narrows
@@ -2320,6 +2341,30 @@ export const scenarioSpecValidator = v.object({
     // duration (Channel), the shape `scenarioGrantedAbilityValidator`
     // documents. Omitted means none.
     grantedAbilities: v.optional(v.array(scenarioGrantedAbilityValidator)),
+    // CR 114.2 — the emblems in each seat's command zone, in the order they
+    // were created, the shape `scenarioEmblemValidator` documents. Omitted
+    // means none.
+    emblems: v.optional(v.array(scenarioEmblemValidator)),
+    // CR 725.1 — the seat that is the monarch. Omitted means no monarch.
+    monarch: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+    // CR 725.3 / 610.3b — how many times the crown has changed hands this
+    // game, the count an "until an opponent becomes the monarch" exile
+    // measures its event against. Omitted means 0.
+    monarchCrownings: v.optional(v.number()),
+    // CR 725.3 / 610.3 — the "until an opponent becomes the monarch" watches
+    // in force (Palace Jailer), the shape
+    // `scenarioMonarchReturnWatchValidator` documents. Omitted means none.
+    monarchReturnWatch: v.optional(
+        v.array(scenarioMonarchReturnWatchValidator)
+    ),
+    // CR 702.131c — the seats that have the city's blessing. Omitted means
+    // neither.
+    cityBlessing: v.optional(
+        v.object({
+            me: v.optional(v.boolean()),
+            opp: v.optional(v.boolean()),
+        })
+    ),
     // CR 610.3 / 603.7a (issue #12466) — the exile-and-return records in
     // force, in the engine's order, the shape `scenarioExileHeldValidator`
     // documents. Omitted means none.
@@ -2551,6 +2596,18 @@ export type ScenarioGrantedAbility = {
     abilityId: string;
     duration: ScenarioContinuousEffectDuration;
     grantedAtTurn?: number;
+};
+
+/** CR 114.2 — see `scenarioEmblemValidator`. */
+export type ScenarioEmblem = {
+    owner: "me" | "opp";
+    emblem: string;
+};
+
+/** CR 725.3 / 610.3 — see `scenarioMonarchReturnWatchValidator`. */
+export type ScenarioMonarchReturnWatch = {
+    source: ScenarioZoneObjectRef;
+    controller: "me" | "opp";
 };
 
 /** CR 601.3b — the read-path twin of
@@ -3623,6 +3680,18 @@ export type ScenarioSpec = {
     /** CR 113.1b — the activated abilities granted to a player until a
      *  duration. See `scenarioGrantedAbilityValidator`. */
     grantedAbilities?: ScenarioGrantedAbility[];
+    /** CR 114.2 — the emblems in each seat's command zone, in creation
+     *  order. See `scenarioEmblemValidator`. */
+    emblems?: ScenarioEmblem[];
+    /** CR 725.1 — the seat that is the monarch; omitted means no monarch. */
+    monarch?: "me" | "opp";
+    /** CR 725.3 / 610.3b — the crown-change count; omitted means 0. */
+    monarchCrownings?: number;
+    /** CR 725.3 / 610.3 — the "until an opponent becomes the monarch"
+     *  watches. See `scenarioMonarchReturnWatchValidator`. */
+    monarchReturnWatch?: ScenarioMonarchReturnWatch[];
+    /** CR 702.131c — the seats that have the city's blessing. */
+    cityBlessing?: { me?: boolean; opp?: boolean };
     /** CR 610.3 / 603.7a — the exile-and-return records in force. See
      *  `scenarioExileHeldValidator`. */
     exileHeld?: ScenarioExileHeld[];
@@ -6322,6 +6391,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         "revolt",
         "landfall",
         "cannotPlayLandsThisTurn",
+        "cityBlessing",
     ] as const) {
         const rawPair = raw[key];
         if (!isRecord(rawPair)) continue;
@@ -6429,6 +6499,32 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             .map((entry) => normalizeGrantedAbility(entry))
             .filter((entry): entry is ScenarioGrantedAbility => !!entry);
         if (grants.length > 0) spec.grantedAbilities = grants;
+    }
+    // CR 114.2 — the emblems: an entry with no valid seat or no key is
+    // dropped. An unknown key is kept, and the builder names it.
+    if (Array.isArray(raw.emblems)) {
+        const emblems = raw.emblems.flatMap((entry): ScenarioEmblem[] => {
+            if (!isRecord(entry)) return [];
+            const owner = pickSeat(entry.owner);
+            const emblem = pickString(entry.emblem);
+            return owner && emblem ? [{ owner, emblem }] : [];
+        });
+        if (emblems.length > 0) spec.emblems = emblems;
+    }
+    // CR 725.1 / 725.3 — the monarch's seat, the crown-change count and the
+    // watches, each entry kept or dropped whole.
+    set(spec, "monarch", pickSeat(raw.monarch));
+    set(spec, "monarchCrownings", pickNumber(raw.monarchCrownings));
+    if (Array.isArray(raw.monarchReturnWatch)) {
+        const watches = raw.monarchReturnWatch.flatMap(
+            (entry): ScenarioMonarchReturnWatch[] => {
+                if (!isRecord(entry)) return [];
+                const source = normalizeZoneRef(entry.source);
+                const controller = pickSeat(entry.controller);
+                return source && controller ? [{ source, controller }] : [];
+            }
+        );
+        if (watches.length > 0) spec.monarchReturnWatch = watches;
     }
     // CR 610.3 (issue #12466) — the exile-and-return records, each kept or
     // dropped whole.

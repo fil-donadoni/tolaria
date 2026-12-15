@@ -26,6 +26,8 @@ import {
     scenarioContinuousEffectValidator,
     scenarioCastTimingFlashGrantValidator,
     scenarioGrantedAbilityValidator,
+    scenarioEmblemValidator,
+    scenarioMonarchReturnWatchValidator,
     scenarioCopyExceptValidator,
     scenarioCastRouteValidator,
     scenarioCardHistoryValidator,
@@ -16390,6 +16392,25 @@ export const debugSetupScenario = mutation({
         /** CR 113.1b — the activated abilities granted to a player until a
          *  duration (Channel); see `scenarioGrantedAbilityValidator`. */
         grantedAbilities: v.optional(v.array(scenarioGrantedAbilityValidator)),
+        /** CR 114.2 — the emblems in each seat's command zone; see
+         *  `scenarioEmblemValidator`. */
+        emblems: v.optional(v.array(scenarioEmblemValidator)),
+        /** CR 725.1 — the seat that is the monarch. */
+        monarch: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+        /** CR 725.3 / 610.3b — the crown-change count. */
+        monarchCrownings: v.optional(v.number()),
+        /** CR 725.3 / 610.3 — the "until an opponent becomes the monarch"
+         *  watches; see `scenarioMonarchReturnWatchValidator`. */
+        monarchReturnWatch: v.optional(
+            v.array(scenarioMonarchReturnWatchValidator)
+        ),
+        /** CR 702.131c — the seats that have the city's blessing. */
+        cityBlessing: v.optional(
+            v.object({
+                me: v.optional(v.boolean()),
+                opp: v.optional(v.boolean()),
+            })
+        ),
         /** CR 610.3 / 603.7a (issue #12466) — the exile-and-return records
          *  in force; see `scenarioExileHeldValidator`. */
         exileHeld: v.optional(v.array(scenarioExileHeldValidator)),

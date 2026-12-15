@@ -196,6 +196,18 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     duration: { phase: "end-of-turn" },
                 },
             ],
+            emblems: [
+                { owner: "me", emblem: "sorin-lord-of-innistrad-emblem" },
+            ],
+            monarch: "opp",
+            monarchCrownings: 2,
+            monarchReturnWatch: [
+                {
+                    source: { zone: "battlefield", name: "Plains", seat: "me" },
+                    controller: "me",
+                },
+            ],
+            cityBlessing: { me: true },
             exileHeld: [
                 {
                     source: { zone: "battlefield", name: "Plains", seat: "me" },
