@@ -331,6 +331,16 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/cards/__tests__/effectScriptSmoke.test.ts",
         admits: /^convex\/.*\.test\.ts$/,
     },
+    // scripts/ci/*.sh — every CI shell script is named and parses (issue #12637)
+    {
+        test: "scripts/__tests__/ci-shell-syntax.test.ts",
+        admits: /^scripts\/ci\//,
+    },
+    // .husky/ hooks, .github/ YAML, package.json — no gate verifies formatting
+    {
+        test: "scripts/__tests__/prettier-scope.test.ts",
+        admits: /^(\.husky|\.github)\/|^package\.json$/,
+    },
     // .github/ workflows and actions, .mergify.yml, the job harness (issue #5636)
     {
         test: "scripts/__tests__/workflow-structure.test.ts",
