@@ -129,6 +129,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // Time Raveler's +1). No input kind in this form has that shape; captured
     // (`specFromState`) or hand-written, and carried through untouched.
     castTimingFlashGrants: "preserved",
+    // CR 113.1b — the player-granted abilities (Channel), a list of records
+    // (seat, card, ability id, duration) no input kind in this form has;
+    // captured or hand-written, and carried through untouched.
+    grantedAbilities: "preserved",
     // CR 610.3 (issue #12466) — the exile-and-return records, `preserved`
     // for the reason `combat` is: each CROSS-REFERENCES the card list (the
     // holding permanent, the exiled host, its Auras). Captured
