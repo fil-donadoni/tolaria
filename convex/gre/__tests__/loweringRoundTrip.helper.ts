@@ -89,6 +89,9 @@ function canonicalizer(state: GameState): (key: string, v: unknown) => string {
             // `<instanceId>:<abilityId>` keys a per-object ledger.
             const [, head, tail] = /^(\d+)(:.+)$/.exec(v) ?? [];
             if (head) return `${places.get(head) ?? head}${tail}`;
+            // `<type>:<instanceId>` keys a divided amount (`targetKey`).
+            const [, kind, target] = /^([a-z-]+):(\d+)$/.exec(v) ?? [];
+            if (kind) return `${kind}:${places.get(target) ?? target}`;
             return places.get(v) ?? v;
         }
         if (Array.isArray(v)) return v.map((entry) => walk("", entry));
