@@ -459,6 +459,12 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/gre/ai/capabilities/__tests__/ruleSource.bot.test.ts",
         admits: /^convex\/gre\/ai\/capabilities\/rules\//,
     },
+    // BOT: data/capability-samples/ — every checked-in Capability Sample's
+    // reviewed rows agree with the rules (ADR 0192)
+    {
+        test: "convex/gre/ai/capabilities/__tests__/reviewedRows.bot.test.ts",
+        admits: /^data\/capability-samples\//,
+    },
     // BOT: the blade/robustness shard spec files beside the test
     {
         test: "convex/gre/ai/blade/__tests__/bladeShard.bot.test.ts",
