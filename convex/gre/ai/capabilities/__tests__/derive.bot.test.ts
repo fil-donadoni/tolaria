@@ -38,6 +38,24 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
         expect(capabilitiesOf(card("Ancestral Recall")).provides).toEqual([]);
     });
 
+    it("a trigger on an artifact or a land entering does not require land-enters: a non-land fires it too", () => {
+        const cobra = card("Lotus Cobra");
+        const mixed: CardDefinition = {
+            ...cobra,
+            triggeredAbilities: (cobra.triggeredAbilities ?? []).map(
+                (ability) => ({
+                    ...ability,
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Artifact", "Land"] },
+                    },
+                })
+            ),
+        };
+        expect(capabilitiesOf(mixed).requires).toEqual([]);
+    });
+
     it("a landfall trigger with no Trigger Head is unread, with its reason, and never tagged", () => {
         const cobra = card("Lotus Cobra");
         const headless: CardDefinition = {

@@ -44,10 +44,17 @@ function onlyLandTypes(subtypes: readonly unknown[]): boolean {
     );
 }
 
+/** Whether a type list names lands only: a filter's listed types are ORed,
+ *  so "artifact or land" lets a non-land through. */
+function onlyLand(types: readonly unknown[]): boolean {
+    return types.length > 0 && types.every((t) => t === "Land");
+}
+
 /** A permanent filter that only lands pass. */
 function filtersLands(filter: PermanentFilter | undefined): boolean {
     if (!filter) return false;
-    if (asList(filter.types).includes("Land")) return true;
+    const types = asList(filter.types);
+    if (types.length > 0) return onlyLand(types);
     return onlyLandTypes(asList(filter.subtypes));
 }
 
@@ -56,8 +63,8 @@ function filtersLandCards(
     filter: { type?: unknown; subtype?: unknown } | undefined
 ): boolean {
     if (!filter) return false;
-    if (asList(filter.type as string | string[] | undefined).includes("Land"))
-        return true;
+    const types = asList(filter.type as string | string[] | undefined);
+    if (types.length > 0) return onlyLand(types);
     return onlyLandTypes(asList(filter.subtype as unknown));
 }
 
