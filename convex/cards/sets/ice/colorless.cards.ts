@@ -634,7 +634,7 @@ export const goblinLyre = defineCard(() => ({
 // Talisman cycle (Hematite/Lapis Lazuli/Malachite/Nacre/Onyx) — "Whenever a
 // player casts a [color] spell, you may pay {3}. If you do, untap target
 // permanent." (CR 603.2 cast trigger — a `spell-cast` head with a colour
-// filter; CR 117.3a optional `requestMayPay`; CR 701.26b untap.)
+// filter; CR 118.12 optional `requestMayPay`; CR 701.26b untap.)
 //
 // CR 603.3d (issue #1193) — "untap target permanent" is a REAL target chosen
 // when the trigger is PUT ON THE STACK, declared as a `targetRequirement` on

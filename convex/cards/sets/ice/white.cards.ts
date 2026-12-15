@@ -683,7 +683,7 @@ export const cooperation = defineCard(() => ({
 }));
 // Disenchant — ICE reprint of the LEA instant (destroy target artifact or
 // Drought — the upkeep "sacrifice unless you pay {W}{W}" clause is the Elder
-// Dragons' pay-or-sacrifice body (CR 117.3a). Its board-wide, static,
+// Dragons' pay-or-sacrifice body (CR 118.12a). Its board-wide, static,
 // per-black-pip NON-mana additional cost ("Sacrifice a Swamp" for each black
 // mana symbol) on EVERY spell cast and EVERY activated ability rides the
 // `additional-cost` static-effect kind (CR 601.2f / 118.5), scanned at

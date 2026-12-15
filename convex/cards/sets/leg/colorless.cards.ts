@@ -496,7 +496,7 @@ export const theTabernacleAtPendrellVale = defineCard(() => ({
         },
     ],
     // The granted template lives here, NOT on `triggerDescriptors`, so the
-    // Tabernacle itself (a Land, not a creature) never fires it. CR 117.3a —
+    // Tabernacle itself (a Land, not a creature) never fires it. CR 118.12a —
     // the creature's controller may pay {1}; unpaid, it is destroyed (CR 701.8).
     triggerGrantDescriptors: [
         {
