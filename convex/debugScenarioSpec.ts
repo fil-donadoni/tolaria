@@ -1491,6 +1491,24 @@ export const scenarioContinuousEffectValidator = v.union(
 );
 
 /**
+ * CR 508.1a / 509.1a / 506.4 — ONE permanent a combat list names: its presented
+ * name (or a face-down handle), or that name with `nth`, the 0-based position
+ * of the intended permanent among the same-named permanents on the battlefield
+ * the list is searched on, in the order `cards` places them.
+ *
+ * A bare name binds the first same-named permanent no earlier entry took, which
+ * is exact until a same-named permanent stands beside it in a different role —
+ * two Savannah Lions, one attacking and one held back — and then the rebuild
+ * would hand the role to the other copy. `nth` is the stack target's existing
+ * per-card ordering, not a new identity; a list resolves its `nth` entries
+ * first and its bare names over what they left.
+ */
+export const scenarioCombatantRefValidator = v.union(
+    v.string(),
+    v.object({ name: v.string(), nth: v.number() })
+);
+
+/**
  * CR 601.2c / 602.2b (issue #3513, PRD #3397) — ONE announced target of an
  * object on the declared stack, in the spec's own vocabulary: a NAME and a
  * SEAT, never an instance id, which every rebuild reassigns.
@@ -2273,7 +2291,7 @@ export const scenarioSpecValidator = v.object({
     combat: v.optional(
         v.object({
             // CR 508.1a/508.1k — the creatures attacking right now.
-            attackers: v.optional(v.array(v.string())),
+            attackers: v.optional(v.array(scenarioCombatantRefValidator)),
             // CR 508.1 — whether the declaration is locked in. The block
             // window only opens for a CONFIRMED attack (`decidingPlayer`).
             confirmed: v.optional(v.boolean()),
@@ -2287,7 +2305,7 @@ export const scenarioSpecValidator = v.object({
             blockers: v.optional(
                 v.array(
                     v.object({
-                        blocker: v.string(),
+                        blocker: scenarioCombatantRefValidator,
                         blocking: v.array(v.number()),
                     })
                 )
@@ -2355,14 +2373,14 @@ export const scenarioSpecValidator = v.object({
             // say whose.
             attackedThisTurn: v.optional(
                 v.object({
-                    me: v.optional(v.array(v.string())),
-                    opp: v.optional(v.array(v.string())),
+                    me: v.optional(v.array(scenarioCombatantRefValidator)),
+                    opp: v.optional(v.array(scenarioCombatantRefValidator)),
                 })
             ),
             blockedThisTurn: v.optional(
                 v.object({
-                    me: v.optional(v.array(v.string())),
-                    opp: v.optional(v.array(v.string())),
+                    me: v.optional(v.array(scenarioCombatantRefValidator)),
+                    opp: v.optional(v.array(scenarioCombatantRefValidator)),
                 })
             ),
         })
@@ -2755,6 +2773,15 @@ export type ScenarioContinuousEffect = ContinuousEffectSlot & {
 
 /** CR 506.4 (issue #10120) — one attacker slot whose creature left the
  *  battlefield. See `scenarioSpecValidator`'s `combat.departed`. */
+/** One permanent a combat list names — see
+ *  {@link scenarioCombatantRefValidator}. */
+export type ScenarioCombatantRef = string | { name: string; nth: number };
+
+/** The presented name (or handle) a {@link ScenarioCombatantRef} names. */
+export function combatantRefName(ref: ScenarioCombatantRef): string {
+    return typeof ref === "string" ? ref : ref.name;
+}
+
 export type ScenarioDepartedAttacker = {
     slot: number;
     now?: ScenarioZoneObjectRef;
@@ -3719,9 +3746,9 @@ export type ScenarioSpec = {
      *  player's (CR 509.1a). `blocking` indexes into `attackers`, the one edge
      *  a name cannot be exact about when two identical creatures attack. */
     combat?: {
-        attackers?: string[];
+        attackers?: ScenarioCombatantRef[];
         confirmed?: boolean;
-        blockers?: { blocker: string; blocking: number[] }[];
+        blockers?: { blocker: ScenarioCombatantRef; blocking: number[] }[];
         blockersConfirmed?: boolean;
         /** CR 506.4 / 400.7 (issue #10120) — the slots of combatants that
          *  LEFT THE BATTLEFIELD during this combat, which the record keeps
@@ -3738,8 +3765,14 @@ export type ScenarioSpec = {
          *  complete list per SEAT (both seats can hold a Grizzly Bears that
          *  attacked, which a flat list could not tell apart). Not implied by
          *  the declaration above in either direction. */
-        attackedThisTurn?: { me?: string[]; opp?: string[] };
-        blockedThisTurn?: { me?: string[]; opp?: string[] };
+        attackedThisTurn?: {
+            me?: ScenarioCombatantRef[];
+            opp?: ScenarioCombatantRef[];
+        };
+        blockedThisTurn?: {
+            me?: ScenarioCombatantRef[];
+            opp?: ScenarioCombatantRef[];
+        };
     };
     /** CR 106.4 (issue #3460) — unspent floating mana per seat, keyed by the
      *  engine's own colour keys with zero entries omitted. Omitted means both
@@ -4174,6 +4207,43 @@ function pickSeatNameLists(
     return pair.me || pair.opp ? pair : undefined;
 }
 
+/** The per-seat pair the per-turn combat record uses, each list read by
+ *  {@link pickCombatantRefs}; absent like {@link pickSeatNameLists}'s. */
+function pickSeatCombatantRefs(
+    value: unknown
+): { me?: ScenarioCombatantRef[]; opp?: ScenarioCombatantRef[] } | undefined {
+    if (!isRecord(value)) return undefined;
+    const pair: { me?: ScenarioCombatantRef[]; opp?: ScenarioCombatantRef[] } =
+        {};
+    set(pair, "me", pickCombatantRefs(value.me));
+    set(pair, "opp", pickCombatantRefs(value.opp));
+    return pair.me || pair.opp ? pair : undefined;
+}
+
+/** CR 508.1a / 509.1a — one {@link ScenarioCombatantRef}, tolerantly read: a
+ *  name, or a name with a non-negative integer `nth`; anything else is
+ *  dropped. */
+function pickCombatantRef(value: unknown): ScenarioCombatantRef | undefined {
+    const name = pickString(value);
+    if (name !== undefined) return name;
+    if (!isRecord(value)) return undefined;
+    const refName = pickString(value.name);
+    const nth = pickNumber(value.nth);
+    if (refName === undefined || nth === undefined) return undefined;
+    if (!Number.isInteger(nth) || nth < 0) return undefined;
+    return { name: refName, nth };
+}
+
+/** A combat name list, each entry read by {@link pickCombatantRef}; an empty
+ *  result is an absence, like `pickStringArray`'s. */
+function pickCombatantRefs(value: unknown): ScenarioCombatantRef[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const refs = value
+        .map((entry) => pickCombatantRef(entry))
+        .filter((entry): entry is ScenarioCombatantRef => entry !== undefined);
+    return refs.length > 0 ? refs : undefined;
+}
+
 /** CR 105.1 / 106.1b — the six mana types a pool key may name. A key outside
  *  them is not a colour the engine can ever SPEND: every payment path consults
  *  `MANA_COLORS`, so `{ Green: 5 }` would sit in the pool forever and render as
@@ -4281,9 +4351,9 @@ function pickRestrictedMana(
  *  blocker blocking nothing is not a blocker. */
 function normalizeBlocker(
     raw: unknown
-): { blocker: string; blocking: number[] } | null {
+): { blocker: ScenarioCombatantRef; blocking: number[] } | null {
     if (!isRecord(raw)) return null;
-    const blocker = pickString(raw.blocker);
+    const blocker = pickCombatantRef(raw.blocker);
     if (blocker === undefined) return null;
     if (!Array.isArray(raw.blocking)) return null;
     const blocking = raw.blocking
@@ -6585,7 +6655,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     // reads exactly as the absence the builder defaults from.
     if (isRecord(raw.combat)) {
         const combat: NonNullable<ScenarioSpec["combat"]> = {};
-        set(combat, "attackers", pickStringArray(raw.combat.attackers));
+        set(combat, "attackers", pickCombatantRefs(raw.combat.attackers));
         set(combat, "confirmed", pickBoolean(raw.combat.confirmed));
         set(
             combat,
@@ -6595,12 +6665,12 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         set(
             combat,
             "attackedThisTurn",
-            pickSeatNameLists(raw.combat.attackedThisTurn)
+            pickSeatCombatantRefs(raw.combat.attackedThisTurn)
         );
         set(
             combat,
             "blockedThisTurn",
-            pickSeatNameLists(raw.combat.blockedThisTurn)
+            pickSeatCombatantRefs(raw.combat.blockedThisTurn)
         );
         if (Array.isArray(raw.combat.blockers)) {
             const blockers = raw.combat.blockers
@@ -6857,7 +6927,7 @@ export function collectUnresolvedCardNames(
     // accepted at WRITE and throws at LOAD, which is the whole failure this
     // guard exists to prevent (ADR 0044). Either resolution vouches: an
     // attacking TOKEN is named by its catalogue key, like an Aura host.
-    for (const name of [
+    for (const ref of [
         ...(spec.combat?.attackers ?? []),
         ...(spec.combat?.blockers ?? []).map((entry) => entry.blocker),
         ...(spec.combat?.attackedThisTurn?.me ?? []),
@@ -6865,6 +6935,7 @@ export function collectUnresolvedCardNames(
         ...(spec.combat?.blockedThisTurn?.me ?? []),
         ...(spec.combat?.blockedThisTurn?.opp ?? []),
     ]) {
+        const name = combatantRefName(ref);
         if (!resolvesPermanent(name)) unresolved.add(name);
     }
     // CR 506.4 (issue #10120) — the card a departed combatant was, which the

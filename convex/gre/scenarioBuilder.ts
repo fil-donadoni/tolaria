@@ -130,7 +130,9 @@ import type {
     TokenSpec,
 } from "../cards/types";
 import {
+    combatantRefName,
     resolveScenarioBattlefieldCounters,
+    type ScenarioCombatantRef,
     type ScenarioCard,
     type ScenarioContinuousEffect,
     type ScenarioContinuousEffectPayload,
@@ -4772,19 +4774,42 @@ function combatDefId(name: string): string {
  *
  * A repeated name therefore names a second instance — which is the ordinary
  * case in combat (two Savannah Lions attacking) and the reason a name list,
- * rather than a name set, is the shape. A name with no unconsumed match is a
- * THROW, never a silently shorter list: a rebuild missing an attacker is a
- * different position under the same label, and the verdict quiz would report
- * it as an unexplained `different-decision` far from the cause.
+ * rather than a name set, is the shape. An entry carrying `nth` names the
+ * nth same-named permanent outright (CR 508.1a / 509.1a — the copy in the
+ * role, not the one beside it), and is bound BEFORE the bare names, which then
+ * take the first same-named permanent left untaken. A reference with no match
+ * — or an `nth` another entry already bound — is a THROW, never a silently
+ * shorter list: a rebuild missing an attacker is a different position under
+ * the same label, and the verdict quiz would report it as an unexplained
+ * `different-decision` far from the cause.
  */
 function resolveCombatants(
     battlefields: CardInstanceState[][],
-    names: string[],
+    names: ScenarioCombatantRef[],
     role: string,
     handles: ReadonlyMap<string, CardInstanceState>
 ): CardInstanceState[] {
     const taken = new Set<string>();
-    return names.map((name) => {
+    const bound: (CardInstanceState | undefined)[] = names.map((ref) => {
+        if (typeof ref === "string") return undefined;
+        const defId = combatDefId(ref.name);
+        const found = battlefields
+            .flat()
+            .filter((card) => (card.card as { id?: string }).id === defId)[
+            ref.nth
+        ];
+        if (!found || taken.has(found.id)) {
+            throw new Error(
+                `buildStateFromScenario: combat names "${ref.name}" (nth ${ref.nth}) as ${role}, but no such untaken permanent is on the battlefield it must be on.`
+            );
+        }
+        taken.add(found.id);
+        return found;
+    });
+    return names.map((ref, index) => {
+        const exact = bound[index];
+        if (exact) return exact;
+        const name = combatantRefName(ref);
         // CR 708.6 — a face-down permanent's handle binds that one permanent,
         // on the same battlefields a name is searched on.
         const handled = handles.get(name);
@@ -5013,7 +5038,7 @@ function seedDeclaredCombat(
             });
         blockerEntries.forEach((entry, index) => {
             state.combat!.blockerAssignments[blockers[index].id] = blockedSlots(
-                `blocker "${entry.blocker}"`,
+                `blocker "${combatantRefName(entry.blocker)}"`,
                 entry.blocking
             );
         });
@@ -7604,18 +7629,39 @@ function lowerCombat(
      *  face down (it has no name, CR 708.2a), its presented name otherwise. */
     const referenceOf = (card: CardInstanceState): string =>
         handles.get(card.id) ?? presentedName(card);
-    /** The instances the BUILDER's `resolveCombatants` would bind these names
-     *  to — a handle's own permanent, else the first untaken match by
-     *  presented name, in the given battlefield order. `null` when a name has
-     *  no match at all. */
+    /** The instances the BUILDER's `resolveCombatants` would bind these
+     *  references to — an `nth` reference's own permanent first, then a
+     *  handle's own permanent, else the first untaken match by presented name,
+     *  in the given battlefield order. `null` when a reference has no match. */
     const asTheBuilderWould = (
         battlefields: CardInstanceState[][],
-        names: string[]
+        refs: ScenarioCombatantRef[]
     ): string[] | null => {
         const taken = new Set<string>();
+        const exact: (string | undefined)[] = [];
+        for (let i = 0; i < refs.length; i++) {
+            const ref = refs[i];
+            if (typeof ref === "string") {
+                exact.push(undefined);
+                continue;
+            }
+            const found = battlefields
+                .flat()
+                .filter((c) => !c.faceDown && presentedName(c) === ref.name)[
+                ref.nth
+            ];
+            if (!found || taken.has(found.id)) return null;
+            taken.add(found.id);
+            exact.push(found.id);
+        }
         const ids: string[] = [];
-        for (let i = 0; i < names.length; i++) {
-            const name = names[i];
+        for (let i = 0; i < refs.length; i++) {
+            const bound = exact[i];
+            if (bound !== undefined) {
+                ids.push(bound);
+                continue;
+            }
+            const name = combatantRefName(refs[i]);
             const found = battlefields
                 .flat()
                 // A face-down permanent matches only by its handle: it
@@ -7635,17 +7681,49 @@ function lowerCombat(
         return ids;
     };
 
-    /** A name list is only lowered if the builder would bind it back to the
-     *  SAME permanents. Two same-named creatures where only one is in combat
-     *  is ordinary (two Savannah Lions, one held back), and a name cannot say
-     *  which — the rebuild would hand the combat role to the other copy along
-     *  with every per-instance fact the entry carried (its counters, its
-     *  damage, its tapped state), and the candidate list would still match
-     *  because `describeMove` renders both as the same sentence. Reported, so
-     *  the verdict path refuses instead of judging another board. */
+    /** CR 508.1a / 509.1a — the references that name `cards` on
+     *  `battlefield`. Bare names when the builder would bind them back to
+     *  these permanents; otherwise every entry with a same-named permanent
+     *  beside it carries its `nth` among them. Two same-named creatures where
+     *  only one is in combat is ordinary (two Savannah Lions, one held back),
+     *  and a bare name cannot say which: the rebuild would hand the combat
+     *  role to the other copy along with every per-instance fact it carried
+     *  (its counters, its damage, its tapped state). */
+    const referencesOf = (
+        battlefield: CardInstanceState[],
+        cards: CardInstanceState[]
+    ): ScenarioCombatantRef[] => {
+        const bare = cards.map(referenceOf);
+        const rebound = asTheBuilderWould([battlefield], bare);
+        if (
+            rebound &&
+            sameStringList(
+                rebound,
+                cards.map((card) => card.id)
+            )
+        ) {
+            return bare;
+        }
+        return cards.map((card, index): ScenarioCombatantRef => {
+            if (card.faceDown) return bare[index];
+            const name = bare[index];
+            const sameNamed = battlefield.filter(
+                (c) => !c.faceDown && presentedName(c) === name
+            );
+            if (sameNamed.length < 2) return name;
+            return { name, nth: sameNamed.indexOf(card) };
+        });
+    };
+
+    /** A reference list is only lowered if the builder would bind it back to
+     *  the SAME permanents — the guard on {@link referencesOf}, which a
+     *  battlefield whose same-named permanents cannot be told apart even by
+     *  position still fails. Reported, so the verdict path refuses instead of
+     *  judging another board: the candidate list would still match, because
+     *  `describeMove` renders both copies as the same sentence. */
     const bindsBack = (
         battlefields: CardInstanceState[][],
-        names: string[],
+        names: ScenarioCombatantRef[],
         liveIds: string[],
         role: string
     ): boolean => {
@@ -7735,8 +7813,9 @@ function lowerCombat(
             attackerIds.push(id);
             attackerSlots.push(id);
         }
-        lowered.attackers = attackerIds.map((id) =>
-            referenceOf(onBattlefield(id)!)
+        lowered.attackers = referencesOf(
+            activeSide?.battlefield ?? [],
+            attackerIds.map((id) => onBattlefield(id)!)
         );
         lowered.confirmed = combat.confirmed;
         lowered.blockers = [];
@@ -7797,6 +7876,13 @@ function lowerCombat(
             });
             blockerIds.push(blockerId);
         }
+        const blockerRefs = referencesOf(
+            defendingSide?.battlefield ?? [],
+            blockerIds.map((id) => onBattlefield(id)!)
+        );
+        lowered.blockers.forEach((entry, index) => {
+            entry.blocker = blockerRefs[index];
+        });
         lowered.blockersConfirmed = combat.blockersConfirmed;
         if (departedAttackers.length > 0 || departedBlockers.length > 0) {
             lowered.departed = {
@@ -7872,8 +7958,14 @@ function lowerCombat(
     // says such a creature is "attacking" but "for the purposes of trigger
     // events and effects, they never `attacked`". The builder marks these
     // independently of the declaration for exactly that reason.
-    const attackedThisTurn: { me?: string[]; opp?: string[] } = {};
-    const blockedThisTurn: { me?: string[]; opp?: string[] } = {};
+    const attackedThisTurn: {
+        me?: ScenarioCombatantRef[];
+        opp?: ScenarioCombatantRef[];
+    } = {};
+    const blockedThisTurn: {
+        me?: ScenarioCombatantRef[];
+        opp?: ScenarioCombatantRef[];
+    } = {};
     for (let index = 0; index < seatOrder.length; index++) {
         const player = seatOrder[index];
         const seat = index === 0 ? ("me" as const) : ("opp" as const);
@@ -7888,7 +7980,7 @@ function lowerCombat(
             (card) => card.hasBlockedThisTurn && referable(card)
         );
         if (attacked.length > 0) {
-            attackedThisTurn[seat] = attacked.map(referenceOf);
+            attackedThisTurn[seat] = referencesOf(player.battlefield, attacked);
             bindsBack(
                 [player.battlefield],
                 attackedThisTurn[seat],
@@ -7897,7 +7989,7 @@ function lowerCombat(
             );
         }
         if (blocked.length > 0) {
-            blockedThisTurn[seat] = blocked.map(referenceOf);
+            blockedThisTurn[seat] = referencesOf(player.battlefield, blocked);
             bindsBack(
                 [player.battlefield],
                 blockedThisTurn[seat],

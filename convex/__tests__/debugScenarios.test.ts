@@ -280,6 +280,47 @@ describe("normalizeScenarioSpec — tolerant load (ADR 0044)", () => {
         });
     });
 
+    // CR 508.1a / 509.1a / 506.4 — a combat entry naming a same-named copy by
+    // position. Dropped, it would come back as a bare name binding the OTHER
+    // copy; so the positional form survives, and a malformed `nth` is dropped
+    // like any other garbage entry rather than passed to the builder.
+    it("keeps positional combat references and drops a malformed nth", () => {
+        expect(
+            normalizeScenarioSpec({
+                cards: [],
+                combat: {
+                    attackers: [
+                        { name: "Savannah Lions", nth: 1 },
+                        "Grizzly Bears",
+                        { name: "Savannah Lions", nth: -1 },
+                        { name: "Savannah Lions", nth: 0.5 },
+                        { name: "Savannah Lions" },
+                    ],
+                    blockers: [
+                        {
+                            blocker: { name: "Shivan Dragon", nth: 2 },
+                            blocking: [0],
+                        },
+                        { blocker: { nth: 0 }, blocking: [0] },
+                    ],
+                    attackedThisTurn: {
+                        me: [{ name: "Savannah Lions", nth: 1 }],
+                    },
+                    blockedThisTurn: {
+                        opp: [{ name: "Shivan Dragon", nth: 2 }],
+                    },
+                },
+            }).combat
+        ).toEqual({
+            attackers: [{ name: "Savannah Lions", nth: 1 }, "Grizzly Bears"],
+            blockers: [
+                { blocker: { name: "Shivan Dragon", nth: 2 }, blocking: [0] },
+            ],
+            attackedThisTurn: { me: [{ name: "Savannah Lions", nth: 1 }] },
+            blockedThisTurn: { opp: [{ name: "Shivan Dragon", nth: 2 }] },
+        });
+    });
+
     // CR 120.3a / 119.3 / 700.4 / 508.1a (issue #3453) — the retrospective
     // tallies are tolerant the same way the cast tallies above are: a garbage
     // value is DROPPED rather than passed through to the builder, which would

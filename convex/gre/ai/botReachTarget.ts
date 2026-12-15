@@ -40,7 +40,11 @@ import {
     matchesPermanentFilter,
     type PermanentFilter,
 } from "../../cards/filters";
-import type { ScenarioCard, ScenarioSpec } from "../../debugScenarioSpec";
+import type {
+    ScenarioCard,
+    ScenarioCombatantRef,
+    ScenarioSpec,
+} from "../../debugScenarioSpec";
 import { manaValue } from "../constants";
 import { targetSlotBeneficence } from "./beneficence";
 import { childOpArrays } from "./effectOpChildren";
@@ -1726,10 +1730,16 @@ function withLaterCombatants(
     if (!combat || !active || firstRoles.length === 0) return pose;
     const sideOf = (role: PosedRole): "me" | "opp" =>
         role === "attacking" ? active : active === "me" ? "opp" : "me";
-    const attackers = (combat.attackers ?? []).slice();
+    // A pose names its combatants by bare name; an `nth` reference is read
+    // as the name it carries.
+    const nameOf = (ref: ScenarioCombatantRef): string =>
+        typeof ref === "string" ? ref : ref.name;
+    const attackers = (combat.attackers ?? []).map(nameOf);
     const blockers = (combat.blockers ?? []).slice();
     const declared = (role: PosedRole): readonly string[] =>
-        role === "attacking" ? attackers : blockers.map((b) => b.blocker);
+        role === "attacking"
+            ? attackers
+            : blockers.map((b) => nameOf(b.blocker));
     const cards = pose.cards.slice();
     // The first group's pick: its pose's first combatant in the role it
     // names, attacking before blocking as `requirementPose` reads them.

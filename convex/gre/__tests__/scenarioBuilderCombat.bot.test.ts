@@ -141,16 +141,12 @@ describe("a captured block window rebuilds as the same decision (issue #3458)", 
     });
 });
 
-describe("a combat a card name cannot reference is REFUSED (issue #3458)", () => {
-    it("refuses when two identically-named permanents differ in their combat role", () => {
-        // The failure the widening had to be fail-closed about. Two Grizzly
-        // Bears on the same battlefield, told apart only by a counter, and only
-        // the SECOND attacking: a presented card name cannot say which, so the
-        // rebuild would bind the attack — and every per-instance fact the entry
-        // carried — to the other copy. `describeMove` renders both as the same
-        // sentence, so the candidate lists would match move for move while the
-        // boards differ, which is the one failure nothing downstream can
-        // detect. Hence a refusal, not a note.
+describe("same-named combatants in different roles lower by position (CR 508.1a / 506.4)", () => {
+    /** Two Grizzly Bears, told apart only by a counter and a tap, and only
+     *  the SECOND attacking. A bare name binds the first copy, so the rebuild
+     *  would hand the attack — and the counter's maths — to the bench Bears
+     *  while `describeMove` renders both as the same sentence. */
+    function secondBearsAttacking(): GameState {
         const state = buildStateFromScenario(buildBladeBaseState(), {
             cards: [
                 { name: grizzlyBears().name, owner: "me" },
@@ -176,14 +172,43 @@ describe("a combat a card name cannot reference is REFUSED (issue #3458)", () =>
             blockerAssignments: {},
             blockersConfirmed: false,
         };
+        return state;
+    }
 
-        const outcome = lowerDecision(state, state.players[1].id, "no blocks");
+    it("lowers, and the rebuilt combat has the same attacker", () => {
+        const live = secondBearsAttacking();
+        const defenderId = live.players[1].id;
 
-        expect(outcome.ok).toBe(false);
-        if (outcome.ok) return;
-        expect(outcome.kind).toBe("combat-not-captured");
-        expect(outcome.dropped.some((note) => note.startsWith("combat:"))).toBe(
-            true
+        const outcome = lowerDecision(live, defenderId, "no blocks");
+
+        expect(outcome.ok ? "lowered" : outcome.kind).toBe("lowered");
+        if (!outcome.ok) return;
+        const rebuilt = buildStateFromScenario(
+            buildBladeBaseState(),
+            outcome.lowered.spec
+        );
+        // The defender is `"me"` in the spec's frame: the attacker is
+        // players[1] on the rebuild.
+        const attackers = rebuilt.players[1].battlefield.filter(
+            (card) => card.isAttacking
+        );
+        expect(attackers.map((card) => card.id)).toEqual(
+            rebuilt.combat?.attackerIds
+        );
+        expect(attackers).toHaveLength(1);
+        expect(attackers[0].counters?.["+1/+1"]).toBe(1);
+        expect(attackers[0].isTapped).toBe(true);
+        // CR 506.4 — the per-turn record stays on the same copy.
+        expect(
+            rebuilt.players[1].battlefield
+                .filter((card) => card.hasAttackedThisTurn)
+                .map((card) => card.id)
+        ).toEqual(attackers.map((card) => card.id));
+        // `ok` already means the rebuilt candidate list matched the live one
+        // move for move (`lowerDecision`'s `different-decision` check); the
+        // count is the part a renamed seat cannot blur.
+        expect(outcome.lowered.candidates).toHaveLength(
+            movesFor(live, defenderId).length
         );
     });
 });
