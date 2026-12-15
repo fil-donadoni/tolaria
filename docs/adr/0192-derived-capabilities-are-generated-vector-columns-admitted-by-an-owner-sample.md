@@ -9,7 +9,10 @@ Partly built: the derivator (`convex/gre/ai/capabilities/`) reads one row,
 `land-enters`, on both sides; the Generated Vector carries the `cap` family
 and the deck fingerprint sums it, but no row is admitted, so no column
 exists yet. `bun run capabilities:derive` writes the generated file on
-demand; making it base-owned derived state is issue #12851.
+demand; making it base-owned derived state is issue #12851. The Capability
+Sample tooling exists — `bun run capability:sample` draws and reads, the Card
+Profiles tool's sample queue judges, a reviewed row is a regression fixture —
+and no sample has been judged.
 
 ## Context
 

@@ -550,7 +550,14 @@ a landfall trigger requires `land-enters`, a land card or a card that puts a
 land onto the battlefield provides it. A trigger with no head is reported as
 an unread shape, never guessed. It runs in memory once per definition, so the
 Bot needs no table. `bun run capabilities:derive` writes the review file:
-every tagged card, each rule's firing count, every unread shape. Code:
+every tagged card, each rule's firing count, every unread shape. A row is
+trusted only after the owner judges its Capability Sample: `bun run
+capability:sample -- draw` writes 30 tagged and up to 30 nominated untagged
+cards to `data/capability-samples/`, the Card Profiles tool's **Capability
+Sample** filter walks them, and `capability:sample -- read` prints pass or
+miss. Every judged card is a reviewed Card Capabilities row the derivator must
+keep agreeing with (`reviewedRows.bot.test.ts`; the disagreements a passing
+sample leaves are listed in `reviewedDisagreements.ts`). Code:
 `convex/gre/ai/capabilities/`.
 
 <a id="danger-clock"></a>**Danger clock** — each player's estimated turns to
