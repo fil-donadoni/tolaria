@@ -585,6 +585,104 @@ const COMBAT: ScenarioSpec = {
     },
 };
 
+/** A declaration still open (CR 508.1g / 508.1h / 702.22c): an exert and an
+ *  enlist chosen, a band formed, and the declaration parked on both attack
+ *  taxes with a source tapped and a land picked; a blocker already selected
+ *  (CR 509.1a). The builder places what is written, so one position holds
+ *  them all. */
+const OPEN_DECLARATION: ScenarioSpec = {
+    cards: [
+        { name: "Glorybringer", owner: "me" },
+        { name: "Coalition Skyknight", owner: "me" },
+        { name: "Timber Wolves", owner: "me" },
+        { name: "Benalish Hero", owner: "me" },
+        { name: BEARS, owner: "me" },
+        { name: "Mountain", owner: "me", tapped: true },
+        { name: "Forest", owner: "me" },
+        { name: "Forest", owner: "me" },
+        { name: "Propaganda", owner: "opp" },
+        { name: "Flooded Woodlands", owner: "opp" },
+        { name: GIANT, owner: "opp" },
+    ],
+    turn: 6,
+    phase: "DECLARE_ATTACKERS",
+    activePlayer: "me",
+    priority: "me",
+    landCount: 0,
+    libraryCount: 20,
+    combat: {
+        attackers: [
+            "Glorybringer",
+            "Coalition Skyknight",
+            "Timber Wolves",
+            "Benalish Hero",
+        ],
+        confirmed: false,
+        exerted: [0],
+        enlists: [{ attacker: 1, enlisted: BEARS }],
+        bands: [[2, 3]],
+        attackTax: {
+            mana: { tapped: ["Mountain"] },
+            sacrifice: { picked: [{ name: "Forest", nth: 1 }] },
+        },
+        pendingBlocker: GIANT,
+    },
+};
+
+/** An open combat damage assignment (CR 510.1 / 702.22j): one attacker
+ *  dividing its damage among its blockers, the player and a planeswalker, a
+ *  blocker dividing its own, and one seat already confirmed. */
+const OPEN_DAMAGE: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me", tapped: true },
+        { name: LIONS, owner: "me", tapped: true },
+        { name: GIANT, owner: "opp" },
+        { name: GIANT, owner: "opp" },
+        { name: "Jace Beleren", owner: "opp" },
+    ],
+    turn: 6,
+    phase: "COMBAT_DAMAGE",
+    activePlayer: "me",
+    priority: "me",
+    landCount: 0,
+    libraryCount: 20,
+    combat: {
+        attackers: [BEARS, LIONS],
+        confirmed: true,
+        blockers: [
+            { blocker: GIANT, blocking: [0] },
+            { blocker: GIANT, blocking: [0, 1] },
+        ],
+        blockersConfirmed: true,
+        damage: {
+            assignments: [
+                {
+                    source: { attacker: 0 },
+                    assigner: "me",
+                    split: [
+                        { to: { blocker: 0 }, amount: 1 },
+                        { to: { blocker: 1 }, amount: 0 },
+                        { to: { player: "opp" }, amount: 1 },
+                    ],
+                },
+                {
+                    source: { blocker: 1 },
+                    assigner: "opp",
+                    split: [
+                        { to: { attacker: 0 }, amount: 2 },
+                        { to: { attacker: 1 }, amount: 1 },
+                    ],
+                },
+                {
+                    source: { attacker: 1 },
+                    split: [{ to: { permanent: "Jace Beleren" }, amount: 1 }],
+                },
+            ],
+            confirmedBy: ["opp"],
+        },
+    },
+};
+
 /** Turns, phases and untap steps added, owed or skipped (CR 500.7 / 614.10). */
 const TURN_STRUCTURE: ScenarioSpec = {
     cards: [
@@ -999,6 +1097,8 @@ export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
     fromSpec("zones and identities", ZONES_AND_IDENTITIES),
     fromSpec("cast permissions", CAST_PERMISSIONS),
     fromSpec("combat", COMBAT),
+    fromSpec("open declaration", OPEN_DECLARATION),
+    fromSpec("open damage assignment", OPEN_DAMAGE),
     fromSpec("combat rules", COMBAT_RULES),
     fromSpec("turn structure", TURN_STRUCTURE),
     fromSpec("mana modifiers", MANA_MODIFIERS),

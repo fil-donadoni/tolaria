@@ -606,7 +606,7 @@ import {
     armDelayedTriggerOnTap,
     reverseManaAbilityEffectsOnUntap,
 } from "./gre/manaAbilityEffects";
-import { isLegalBandComposition } from "./gre/banding";
+import { bandIdFor, isLegalBandComposition } from "./gre/banding";
 import {
     checkStateBasedActions,
     checkStateBasedActionsAfterSpecialAction,
@@ -12350,7 +12350,7 @@ export const createBand = mutation({
             }
         }
 
-        const bandId = `band-${[...args.memberIds].sort().join(":")}`;
+        const bandId = bandIdFor(args.memberIds);
         state.combat.bands = [
             ...existing,
             { bandId, memberIds: [...args.memberIds] },

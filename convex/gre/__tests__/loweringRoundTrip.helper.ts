@@ -83,6 +83,12 @@ function canonicalizer(state: GameState): (key: string, v: unknown) => string {
             if (key === "id" && /^\d+$/.test(v) && !places.has(v)) {
                 return "#id";
             }
+            // CR 702.22c — a band's handle is minted from its members' ids.
+            const band = /^band-(.+)$/.exec(v);
+            if (band) {
+                const members = band[1].split(":").map((id) => places.get(id));
+                return `band-${members.sort().join(":")}`;
+            }
             // CR 506.4 — a combatant that left combat keeps a minted handle.
             const departed = /^\d+(~.+)$/.exec(v);
             if (departed) return `#departed${departed[1]}`;
@@ -108,6 +114,13 @@ function canonicalizer(state: GameState): (key: string, v: unknown) => string {
     return (key, v) => JSON.stringify(walk(key, v));
 }
 
+/** CR 508.1 / 509.1 / 510.1 — a combat flag that is `false` is a window
+ *  still OPEN (the declaration, the blocks, the damage assignment), a fact
+ *  the rebuild owes, not the absence `carriesValue` reads it as elsewhere. */
+function openCombatFlag(shape: StateShape, fact: unknown): boolean {
+    return shape === "combat" && fact === false;
+}
+
 /** Lower `live`, store the spec, rebuild it, and report every field. */
 export function roundTripReport(live: GameState): RoundTripReport {
     const before = structuredClone(live);
@@ -127,7 +140,7 @@ export function roundTripReport(live: GameState): RoundTripReport {
     for (const { shape, where, value } of shapesOf(before)) {
         const twin = rebuilt.get(where) as Record<string, unknown> | undefined;
         for (const [key, fact] of Object.entries(value)) {
-            if (!carriesValue(fact)) continue;
+            if (!carriesValue(fact) && !openCombatFlag(shape, fact)) continue;
             const id = `${shape}.${key}`;
             const lost = report.get(id) ?? [];
             report.set(id, lost);
