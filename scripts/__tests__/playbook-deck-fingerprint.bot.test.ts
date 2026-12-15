@@ -102,7 +102,8 @@ describe("a deck's fingerprint (PRD issue #12502)", () => {
             ],
             () => deckFingerprintOf(landfall)
         );
-        expect(admitted.columns["deck.cap.land-enters.provides"]).toBe(8);
+        // The two ramp spells; a basic land is the turn's own land drop.
+        expect(admitted.columns["deck.cap.land-enters.provides"]).toBe(2);
         expect(admitted.columns["deck.cap.land-enters.requires"]).toBe(3);
         // Not admitted, the family is not there at all.
         const plain = deckFingerprintOf(landfall);

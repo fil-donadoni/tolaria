@@ -27,11 +27,13 @@
 //     artifacts".
 //   * a required CAPABILITY (ADR 0192, Decision 4) — "one card of the list
 //     that provides it", in the zone the requirer reads (`CapabilityAsk`): a
-//     landfall payoff's provider on the battlefield, a reanimation spell's in
-//     the graveyard. One provider is asked for, so two meet the Need once.
-//     Read only while BOTH sides of the registry row are admitted: without
-//     the provides side nothing could say whether it is met. No row is
-//     admitted today, so this shape adds nothing to a stored vector.
+//     reanimation spell's provider in the graveyard, a landfall payoff's
+//     where that provider works from (an extra land drop in play, a ramp
+//     sorcery in hand: it never reaches the battlefield). One provider is
+//     asked for, so two meet the Need once. Read only while BOTH sides of the
+//     registry row are admitted: without the provides side nothing could say
+//     whether it is met. No row is admitted today, so this shape adds nothing
+//     to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
 // `requirementShapes` names it: an alternative cost's or a mode count's
@@ -87,7 +89,12 @@ import { isFaceDownExile } from "../../faceDown";
 import { canPayCost, type ManaUnits } from "../../manaAvailability";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
 import { capabilitiesOf, capabilityRuleKey } from "../capabilities/derive";
-import type { RequirerHome, SupplyZone } from "../capabilities/types";
+import {
+    WHERE_IT_WORKS,
+    type CapabilityAsk,
+    type RequirerHome,
+    type SupplyZone,
+} from "../capabilities/types";
 import { childOpArrays } from "../effectOpChildren";
 import { columnLayout, type NeedMeasure } from "./columns";
 
@@ -99,8 +106,9 @@ type Slot = {
     /** Distinct card ids, in list order. */
     readonly accepts: readonly string[];
     readonly copies: number;
-    /** Where the cards have to be. */
-    readonly zone: SupplyZone;
+    /** Where the cards have to be: one zone for all of them, or each card
+     *  id's own (a provider read where it works from). */
+    readonly zone: SupplyZone | ReadonlyMap<string, SupplyZone>;
 };
 
 /** One requirement a card of the list states. */
@@ -380,11 +388,10 @@ type Admitted = ReadonlyMap<string, number>;
 function capabilityAsks(
     def: CardDefinition,
     admitted: Admitted
-): { capability: string; from: Home; suppliedIn: SupplyZone }[] {
+): (CapabilityAsk & { capability: string })[] {
     if (admitted.size === 0) return [];
     const { requires, asks } = capabilitiesOf(def);
-    const out: { capability: string; from: Home; suppliedIn: SupplyZone }[] =
-        [];
+    const out: (CapabilityAsk & { capability: string })[] = [];
     for (let i = 0; i < requires.length; i++) {
         const capability = requires[i];
         if (
@@ -487,20 +494,39 @@ function deriveRequirements(
         const asks = capabilityAsks(def, admitted);
         for (let i = 0; i < asks.length; i++) {
             const { capability, from, suppliedIn } = asks[i];
+            const accepts = idsMatching(distinct, defs, (d) =>
+                capabilitiesOf(d).provides.includes(capability)
+            );
             out.push({
                 requirerId,
                 slots: [
                     self(requirerId, from),
                     {
-                        accepts: idsMatching(distinct, defs, (d) =>
-                            capabilitiesOf(d).provides.includes(capability)
-                        ),
+                        accepts,
                         copies: 1,
-                        zone: suppliedIn,
+                        zone:
+                            suppliedIn === WHERE_IT_WORKS
+                                ? providerHomes(accepts, defs, capability)
+                                : suppliedIn,
                     },
                 ],
             });
         }
+    }
+    return out;
+}
+
+/** Where each provider of `capability` supplies it from. */
+function providerHomes(
+    ids: readonly string[],
+    defs: ReadonlyMap<string, CardDefinition>,
+    capability: string
+): Map<string, SupplyZone> {
+    const out = new Map<string, SupplyZone>();
+    for (let i = 0; i < ids.length; i++) {
+        const { provides, homes } = capabilitiesOf(defs.get(ids[i])!);
+        const home = homes[provides.indexOf(capability)];
+        out.set(ids[i], home ?? "battlefield");
     }
     return out;
 }
@@ -703,14 +729,17 @@ function distanceOf(requirement: Requirement, copies: Copies): Distance {
                 null;
             for (let z = 0; z < ZONES.length; z++) {
                 const zone = ZONES[z];
-                const cost = STEP_COST[slot.zone][zone];
-                if (cost === null || (best && best.cost <= cost)) continue;
                 for (let a = 0; a < slot.accepts.length; a++) {
                     const id = slot.accepts[a];
+                    const home =
+                        typeof slot.zone === "string"
+                            ? slot.zone
+                            : slot.zone.get(id)!;
+                    const cost = STEP_COST[home][zone];
+                    if (cost === null || (best && best.cost <= cost)) continue;
                     const have = copies[zone].get(id) ?? 0;
                     if (have - (used.get(usedKey(zone, id)) ?? 0) > 0) {
                         best = { zone, id, cost };
-                        break;
                     }
                 }
             }

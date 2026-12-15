@@ -25,9 +25,9 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
         );
     });
 
-    it("a basic land provides land-enters", () => {
+    it("a land is not a provider for being one: it is the turn's own land drop (CR 305.2)", () => {
         const forest = capabilitiesOf(card("Forest"));
-        expect(forest.provides).toEqual(["land-enters"]);
+        expect(forest.provides).toEqual([]);
         expect(forest.requires).toEqual([]);
     });
 

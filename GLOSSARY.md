@@ -1571,7 +1571,7 @@ What a **Bot Drafter** reads about a card beyond its **Pick Rating**, in two lay
 _Avoid_: Card metadata (too generic), card tags, per-format profile (only the Archetype layer is per format)
 
 **Capability Sample**:
-The cards the owner judges before a derived **Capability** is trusted: for one Capability and one side (provides or requires), some cards the derivator tagged and some it did not, each answered yes or no in the **Card Profile** editor. A Capability whose sample falls short of a threshold fixed beforehand is left out of the **Generated Vector** until its rule changes. Every judged card becomes a reviewed **Card Profile** row, and the derivator must keep agreeing with it.
+The cards the owner judges before a derived **Capability** is trusted: for one Capability and one side (provides or requires), some cards the derivator tagged and some it did not, each answered yes or no in the **Card Profile** editor. A Capability whose sample falls short of a threshold fixed beforehand is left out of the **Generated Vector** until its rule changes. Every judged card becomes a reviewed **Card Profile** row, and the derivator must keep agreeing with it on the question that was asked.
 _Avoid_: Certification (that is reviewing a row, one card at a time), Profile Census (that proposes rows from judgement; this checks rows read from structure), spot check
 
 **Profile Census**:

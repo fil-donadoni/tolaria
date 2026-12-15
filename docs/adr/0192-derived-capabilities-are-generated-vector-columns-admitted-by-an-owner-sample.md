@@ -80,6 +80,13 @@ cards require, derived from card structure, and priced inside the
    aggregate loses which Capability and which zone. No second computation of
    satisfaction exists anywhere.
 
+   A provider is met in the zone the requirer reads, with one exception
+   (issue #12945): a `land-enters` provider DOES something, so it is met where
+   it works from. A permanent supplies from the battlefield; a spell, or a
+   trigger on the card's own arrival, from hand. A Knight of the Reliquary in
+   play therefore meets a landfall payoff's need, and so does a Rampant Growth
+   in hand, until it is spent.
+
 5. **The opponent's side is counted on public zones only.** Battlefield,
    graveyard and exile of the other seat feed the raw columns; its hand and
    library read zero. The opponent's Needs — what its deck requires and whether
@@ -101,9 +108,15 @@ cards require, derived from card structure, and priced inside the
 
    Built: `bun run capability:sample` draws a sample and reads a judged one;
    the Card Profiles tool's **Capability Sample** filter is the queue; and
-   `reviewedRows.bot.test.ts` keeps every reviewed row, with the
-   disagreements a passing sample leaves listed in
-   `reviewedDisagreements.ts`. No sample has been judged yet.
+   `reviewedRows.bot.test.ts` keeps every judgement, with the disagreements
+   a passing sample leaves listed in `reviewedDisagreements.ts`. A judgement
+   answers one question: a reviewed row is compared on the rules whose
+   checked-in sample drew its card, and on no other (issue #12945). No sample
+   has been judged yet.
+
+   By the owner's ruling (2026-12-15, issue #12945), `land-enters` provides
+   means a land entry BEYOND the turn's land drop: a land is no provider for
+   being a land.
 
 7. **A trigger closure is reported as unread, never guessed.** The derivator
    reads a **Trigger Head** where one exists and names the shape it could not

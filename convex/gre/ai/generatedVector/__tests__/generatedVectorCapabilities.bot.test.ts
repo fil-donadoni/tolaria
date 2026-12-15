@@ -16,7 +16,8 @@ const LAND_ENTERS = [
     { capability: "land-enters", relation: "requires" },
 ] as const;
 
-/** Each seat holds a landfall payoff and lands in every zone. */
+/** Each seat holds a landfall payoff and sources of extra lands across its
+ *  zones. */
 function position(): GameState {
     const spec: ScenarioSpec = {
         phase: "PRECOMBAT_MAIN",
@@ -25,16 +26,16 @@ function position(): GameState {
         libraryCount: 0,
         cards: [
             { name: "Lotus Cobra", owner: "me", zone: "battlefield" },
-            { name: "Forest", owner: "me", zone: "battlefield" },
+            { name: "Exploration", owner: "me", zone: "battlefield" },
             { name: "Rampant Growth", owner: "me", zone: "hand" },
-            { name: "Forest", owner: "me", zone: "library", count: 2 },
+            { name: "Exploration", owner: "me", zone: "library", count: 2 },
             { name: "Tireless Tracker", owner: "me", zone: "graveyard" },
             { name: "Knight of the Reliquary", owner: "me", zone: "exile" },
             { name: "Lotus Cobra", owner: "opp", zone: "battlefield" },
-            { name: "Forest", owner: "opp", zone: "graveyard" },
-            { name: "Forest", owner: "opp", zone: "exile" },
+            { name: "Exploration", owner: "opp", zone: "graveyard" },
+            { name: "Exploration", owner: "opp", zone: "exile" },
             { name: "Tireless Tracker", owner: "opp", zone: "hand" },
-            { name: "Forest", owner: "opp", zone: "library", count: 3 },
+            { name: "Exploration", owner: "opp", zone: "library", count: 3 },
         ],
     };
     return buildPositionFromSpec(spec, undefined, "capabilities: land-enters");

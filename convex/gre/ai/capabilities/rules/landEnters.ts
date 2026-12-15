@@ -1,32 +1,51 @@
 // `land-enters` (Capability Registry, Lands cluster): the derivator's rules
-// for both sides of the row. The fact a requirer's own filter checks is "a
-// land entered under my controller's control", so that is what each side
-// states (ADR 0192, Decision 3) — no count of land entries per turn, no
-// threshold.
+// for both sides of the row. A provider makes a land enter BEYOND the one
+// land drop a turn gives (CR 305.2; the owner's ruling of 2026-12-15, issue
+// #12945), so a land is no provider for being a land, and neither is a
+// permission to play one from another zone: that spends the same drop.
 //
 // REQUIRES — a triggered ability whose Trigger Head is CR 603.6a's "whenever
-// a [type] enters": an `entered` head over a permanent its controller
-// controls ("yours", "another-yours") whose filter names a land — by the
-// card type, or by land types only (CR 205.3i). A head read with its
-// narrowing predicate still requires a land entering: the narrowing only
-// drops some of those entries. A trigger on PERMANENT_ENTERED with NO head
-// keeps what enters inside a closure: it is reported unread, never guessed.
+// a [type] enters": an `entered` head, alone or one of a union, whose filter
+// names a land — by the card type, or by land types only (CR 205.3i) — over a
+// permanent its controller controls ("yours", "another-yours"), or over
+// anyone's when the body does nothing to whoever played it (a body that reads
+// the event's player or permanent is aimed at them). Or a script that asks
+// whether a land entered under its controller's control this turn. A head
+// read with its narrowing predicate still requires a land entering: the
+// narrowing only drops some of those entries. A trigger on PERMANENT_ENTERED
+// with NO head keeps what enters inside a closure: it is reported unread,
+// never guessed.
 //
-// PROVIDES — a land card (it enters when played), and a card whose script
-// puts a land onto the battlefield: a `moveZone` to the battlefield of the
-// cards a `choice` picked under a land filter (a fetch land, Rampant
-// Growth, Knight of the Reliquary).
+// PROVIDES — one more land drop (a static, an Op), or a script that puts a
+// land card onto the battlefield for its controller: what a choice or a
+// target in a graveyard picked under a filter naming lands, every land card
+// of the graveyard, what a look or a reveal of the library found, the card
+// itself when it is a land (an ability of it in hand or graveyard) — or the same in
+// an ability of a token it makes. A land handed to another player
+// supplies nothing; one each player puts in is left to the owner's judgement.
 
 import type { CardDefinition, EffectOp } from "../../../../cards/types";
-import { filtersLands } from "./reads";
-import { scriptedSitesOf, triggersOn } from "./sites";
+import { childOpArrays } from "../../effectOpChildren";
+import { WHERE_IT_WORKS } from "../types";
 import type {
     CapabilityAsk,
     CapabilityRule,
     ProvidesReading,
+    RequirerHome,
     RequiresReading,
     UnreadShape,
 } from "../types";
+import {
+    actsOnSource,
+    asList,
+    countsOwn,
+    fields,
+    filtersLands,
+    hasType,
+    namesLand,
+    refOf,
+} from "./reads";
+import { scriptedSitesOf, triggersOn, type ScriptedSite } from "./sites";
 
 const CAPABILITY = "land-enters";
 
@@ -36,59 +55,162 @@ const CONTROLLER_SCOPES: ReadonlySet<string> = new Set([
     "another-yours",
 ]);
 
-/** A landfall trigger functions on the battlefield and watches a land arrive
- *  there. */
-const ASKS: CapabilityAsk = { from: "battlefield", suppliedIn: "battlefield" };
+const asksFrom = (from: RequirerHome): CapabilityAsk => ({
+    from,
+    suppliedIn: WHERE_IT_WORKS,
+});
+
+/** Whether a script reads what the triggering event carries: whose permanent
+ *  entered, or which one. */
+function readsEvent(value: unknown): boolean {
+    if (typeof value === "string") return value.startsWith("$event");
+    if (value === null || typeof value !== "object") return false;
+    return Object.values(value).some(readsEvent);
+}
+
+/** Whether a Trigger Head fires on a land its ability's controller is paid
+ *  for. `ops` is the trigger's body. */
+function paysOnLand(head: unknown, ops: readonly EffectOp[]): boolean {
+    const f = fields(head);
+    if (f.kind === "union") {
+        return asList(f.heads as unknown).some((h) => paysOnLand(h, ops));
+    }
+    if (f.kind !== "entered" || !filtersLands(f.filter)) return false;
+    if (CONTROLLER_SCOPES.has(f.scope as string)) return true;
+    return f.scope === "any" && ops.length > 0 && !readsEvent(ops);
+}
+
+/** Whether a script asks if a land entered under its controller's control
+ *  this turn. */
+function asksLandThisTurn(value: unknown): boolean {
+    if (value === null || typeof value !== "object") return false;
+    if (fields(value).landEnteredThisTurn === "controller") return true;
+    return Object.values(value).some(asksLandThisTurn);
+}
 
 function readRequires(def: CardDefinition): RequiresReading {
-    let fires = false;
+    const sites = scriptedSitesOf(def);
+    let asks: CapabilityAsk | null = null;
     const unread: UnreadShape[] = [];
     (def.triggeredAbilities ?? []).forEach((ability, i) => {
         if (!triggersOn(ability, "PERMANENT_ENTERED")) return;
-        const head = ability.head;
-        if (!head) {
+        const site = `triggeredAbilities[${i}]`;
+        if (!ability.head) {
             unread.push({
-                site: `triggeredAbilities[${i}]`,
+                site,
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
             });
             return;
         }
-        if (
-            head.kind === "entered" &&
-            CONTROLLER_SCOPES.has(head.scope) &&
-            filtersLands(head.filter)
-        ) {
-            fires = true;
-        }
+        const ops = sites.find((s) => s.site === site)?.ops ?? [];
+        if (paysOnLand(ability.head, ops)) asks = asksFrom("battlefield");
     });
-    return fires ? { fires, asks: ASKS, unread } : { fires, unread };
+    const asking = sites.find((site) => asksLandThisTurn(site.ops));
+    asks ??= asking ? asksFrom(asking.home) : null;
+    return asks ? { fires: true, asks, unread } : { fires: false, unread };
 }
 
-/** Whether `ops` (one site, flattened) put a land card onto the battlefield:
- *  a `moveZone` to the battlefield of a `choice`'s land-filtered picks. */
-function putsLandOntoBattlefield(ops: readonly EffectOp[]): boolean {
-    const landPicks = new Set<string>();
-    for (let i = 0; i < ops.length; i++) {
-        const op = ops[i];
-        if (op.op === "choice" && op.bind && filtersLands(op.filter)) {
-            landPicks.add(op.bind);
-        }
+/** Whether a `forEach` moves the land cards of its controller's graveyard
+ *  onto the battlefield. */
+function sweepsGraveyardLands(op: EffectOp): boolean {
+    const f = fields(op);
+    if (f.op !== "forEach") return false;
+    const { set: zone, controller, filter } = fields(f.select);
+    if (zone !== "graveyard" || !countsOwn({ zone, controller, filter })) {
+        return false;
     }
-    if (landPicks.size === 0) return false;
-    return ops.some(
-        (op) =>
-            op.op === "moveZone" &&
-            "cards" in op &&
-            op.to === "battlefield" &&
-            landPicks.has(op.cards.ref)
+    return (
+        namesLand(filter) &&
+        childOpArrays(op).some((body) =>
+            body.some(
+                (inner) =>
+                    inner.op === "moveZone" &&
+                    inner.to === "battlefield" &&
+                    refOf(fields(inner).target) === "$each"
+            )
+        )
     );
 }
 
+/** Whether what a site does makes one more land enter under its
+ *  controller's control. `putsItself`: the card is a land, so moving itself
+ *  onto the battlefield is one. */
+function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
+    const landPicks = new Set<string>();
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        if (f.op !== "choice" || f.player !== "controller") continue;
+        const picksLand =
+            namesLand(f.filter) ||
+            asList(f.categories as unknown).some((c) =>
+                namesLand(fields(c).filter)
+            );
+        if (picksLand && typeof f.bind === "string") landPicks.add(f.bind);
+    }
+    return site.ops.some((op) => {
+        const f = fields(op);
+        switch (f.op) {
+            case "grantExtraLandDrops":
+                return f.player === "controller";
+            case "lookDistribute":
+                return (
+                    f.player === "controller" &&
+                    f.keepTo === "battlefield" &&
+                    namesLand(f.filter)
+                );
+            case "revealUntilMatch":
+                return (
+                    f.player === "controller" &&
+                    f.match === "battlefield" &&
+                    namesLand(f.filter)
+                );
+            case "revealTopAndRoute":
+                return (
+                    f.player === "controller" &&
+                    asList(f.routes as unknown).some((route) => {
+                        const r = fields(route);
+                        return r.to === "battlefield" && namesLand(r.filter);
+                    })
+                );
+            case "forEach":
+                return sweepsGraveyardLands(op);
+            case "createToken":
+                return (
+                    f.controller === "controller" &&
+                    scriptedSitesOf(f.token as CardDefinition).some((s) =>
+                        givesLand(s, false)
+                    )
+                );
+            case "moveZone": {
+                if (f.to !== "battlefield") return false;
+                const picked = refOf(f.cards);
+                if (picked !== null) return landPicks.has(picked);
+                if (putsItself && actsOnSource(op)) return true;
+                const index = fields(f.target).target;
+                if (typeof index !== "number") return false;
+                const target = site.targets[index];
+                return target?.zone === "graveyard" && namesLand(target);
+            }
+            default:
+                return false;
+        }
+    });
+}
+
 function readProvides(def: CardDefinition): ProvidesReading {
-    const fires =
-        def.types.includes("Land") ||
-        scriptedSitesOf(def).some((site) => putsLandOntoBattlefield(site.ops));
-    return { fires, unread: [] };
+    const extraDrop =
+        def.extraLandDrops !== undefined ||
+        (def.classLevelBars ?? []).some((b) => b.extraLandDrops !== undefined);
+    const isLand = hasType(def, "Land");
+    const giving = scriptedSitesOf(def).filter((s) => givesLand(s, isLand));
+    if (!extraDrop && giving.length === 0) return { fires: false, unread: [] };
+    const inPlay =
+        extraDrop || giving.some((site) => site.suppliesFrom === "battlefield");
+    return {
+        fires: true,
+        worksFrom: inPlay ? "battlefield" : giving[0].suppliesFrom,
+        unread: [],
+    };
 }
 
 export const LAND_ENTERS_RULES: readonly CapabilityRule[] = [
