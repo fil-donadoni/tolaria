@@ -1,0 +1,779 @@
+// The positions that, together, carry EVERY `lowered` field of the disposition
+// tables with a value (ADR 0189, issue #12485): the fixture behind
+// `loweringRoundTrip.test.ts`. One board cannot hold them all (a face-down
+// permanent is not transformed, a settled stack is not mid-resolution), so each
+// specimen carries the fields that can stand together.
+//
+// A field newly marked `lowered` reds that test until a specimen here carries
+// it: add it to the specimen whose board it fits, as scenario data.
+
+import { getCardByName } from "../../../cards";
+import { makeState } from "../../../cards/__tests__/setup.helper";
+import type { ScenarioSpec } from "../../../debugScenarioSpec";
+import { buildStateFromScenario } from "../../scenarioBuilder";
+import type { GameState } from "../../state";
+
+const BEARS = "Grizzly Bears";
+const GIANT = "Hill Giant";
+const LIONS = "Savannah Lions";
+const BOLT = "Lightning Bolt";
+const PINGER = "Prodigal Sorcerer";
+const PINGER_ABILITY = getCardByName(PINGER).activatedAbilities![0].id;
+const END_OF_TURN = { phase: "end-of-turn" } as const;
+
+const onMine = (name: string) =>
+    ({ zone: "battlefield", name, seat: "me" }) as const;
+const onTheirs = (name: string) =>
+    ({ zone: "battlefield", name, seat: "opp" }) as const;
+
+/** The seats, the turn and what each seat did: every ledger that names no
+ *  object. */
+const TURN_LEDGERS: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me", controlChangedThisTurn: true },
+        { name: GIANT, owner: "opp" },
+        {
+            name: PINGER,
+            owner: "me",
+            abilityResolutions: { [PINGER_ABILITY]: 2 },
+        },
+        { name: BOLT, owner: "me", zone: "hand" },
+        { name: "Lightning Helix", owner: "me", zone: "hand" },
+    ],
+    turn: 7,
+    phase: "POSTCOMBAT_MAIN",
+    activePlayer: "opp",
+    priority: "me",
+    passCount: 1,
+    rngSeed: 4242,
+    landCount: 2,
+    libraryCount: 20,
+    markLastDrawn: true,
+    life: { me: 5, opp: 2 },
+    poison: { me: 3, opp: 1 },
+    speed: { me: 4, opp: 1 },
+    enduringStory: { me: true },
+    experience: { me: 2 },
+    energy: { me: 3 },
+    landsPlayed: { me: 1 },
+    extraLandDropsThisTurn: { me: 1 },
+    cannotPlayLandsThisTurn: { opp: true },
+    spellsCastThisTurn: { me: 2, opp: 1 },
+    spellsCastThisGame: { me: 6, opp: 4 },
+    stormCount: 3,
+    damageDealtToPlayerThisTurn: { me: 4, opp: 2 },
+    artifactDamageToPlayerThisTurn: { me: 2 },
+    lifeGainedThisTurn: { me: 3 },
+    deathsThisTurn: 2,
+    permanentsToGraveyardThisTurn: 3,
+    creatureAttackedThisTurn: true,
+    qualifyingActionThisTurn: { me: true },
+    qualifyingActionLastTurn: { me: true },
+    turnsTaken: { me: 4, opp: 3 },
+    revolt: { me: true },
+    landfall: { me: true },
+    turnControl: { controlled: "opp", controller: "me" },
+    manaPool: { me: { G: 1, W: 2 }, opp: { U: 1 } },
+    restrictedMana: {
+        me: [{ color: "R", amount: 2, restriction: "creature-spell" }],
+    },
+    turnHistory: {
+        me: {
+            spellColorsCastThisTurn: [["U", "B"], []],
+            spellTypesCastThisTurn: { Instant: 1, Artifact: 1 },
+            manaSpentOnSpellsThisTurn: 4,
+            nontokenCreaturesToGraveyardThisTurn: 1,
+            equipActivationsThisTurn: 1,
+            spellsWarpedThisTurn: 1,
+            hasDrawnFromEmpty: true,
+            keywordsUntilEndOfTurn: ["hexproof"],
+        },
+        opp: { lifeLostThisTurn: 3, leftGraveyardThisTurn: 1 },
+        speedTriggeredOnTurn: 7,
+    },
+    companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },
+    outsideGame: [{ name: BOLT, owner: "me" }],
+};
+
+/** What resolved effects left standing on the players and the game. */
+const STANDING_EFFECTS: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me" },
+        { name: LIONS, owner: "me" },
+        { name: GIANT, owner: "opp" },
+        { name: "Worms of the Earth", owner: "opp" },
+        { name: "Gray Ogre", owner: "opp", zone: "exile" },
+        { name: "Through the Breach", owner: "me", zone: "graveyard" },
+        { name: BOLT, owner: "me", zone: "hand" },
+    ],
+    turn: 5,
+    landCount: 1,
+    libraryCount: 20,
+    castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
+    grantedAbilities: [
+        {
+            player: "me",
+            card: "Channel",
+            abilityId: "channel-mana",
+            duration: END_OF_TURN,
+        },
+    ],
+    emblems: [{ owner: "me", emblem: "sorin-lord-of-innistrad-emblem" }],
+    monarch: "me",
+    monarchCrownings: 1,
+    monarchReturnWatch: [{ source: onMine(BEARS), controller: "me" }],
+    cityBlessing: { opp: true },
+    cannotCastSpellsThisTurn: [{ player: "opp", cardTypes: ["Creature"] }],
+    cannotActivateAbilitiesThisTurn: { opp: true },
+    spellCounterImmunityThisTurn: { me: true },
+    playerProtectionFromEverything: { me: true },
+    playerRestrictions: [{ player: "opp", kind: "cantGainLife" }],
+    maxHandSizeOverride: { me: "unlimited" },
+    singleShotAutoPass: "opp",
+    autoPassPlayers: ["opp"],
+    queuedEndTurn: ["me"],
+    passUntilAction: [{ player: "opp", ignoredStack: [] }],
+    queuedPassUntilAction: [{ player: "opp", ignoredStack: [] }],
+    playerPreferences: { me: { discardRouting: "graveyard" } },
+    seatSkipPrefs: { opp: { END_STEP: { self: false, opponent: true } } },
+    autoOrderSeats: ["me"],
+    exileHeld: [
+        {
+            source: onMine(BEARS),
+            host: { zone: "exile", name: "Gray Ogre", seat: "opp" },
+        },
+    ],
+    delayedTriggers: [
+        {
+            card: "Through the Breach",
+            triggerId: "inline",
+            controller: "me",
+            timing: "next-end-step",
+            payload: { captured: { kind: "object", ref: onMine(BEARS) } },
+            effects: [{ op: "sacrifice", target: { ref: "$captured" } }],
+            oracleText: "Sacrifice the creature.",
+        },
+    ],
+    turnScopedTriggerGrants: ["opp"],
+    damageTriggeredLifegain: [
+        { watch: onMine(BEARS), controller: "me", duration: END_OF_TURN },
+    ],
+    damageShields: {
+        preventionEffects: [
+            { source: onTheirs(GIANT), player: "me", duration: END_OF_TURN },
+        ],
+        targetPreventionShields: [
+            {
+                target: { type: "permanent", ref: onMine(BEARS) },
+                remaining: 2,
+                duration: END_OF_TURN,
+            },
+        ],
+        playerDamagePrevention: [
+            { player: "me", mode: "all", remaining: 1, duration: END_OF_TURN },
+        ],
+        preventionTallies: { tally: 2 },
+        preventAllCombatDamageThisTurn: true,
+        damageUnpreventableThisTurn: true,
+        sourcePreventionShields: [{ sources: [onTheirs(GIANT)] }],
+        recipientPreventionShields: [{ match: { controller: "me" } }],
+        damageRedirections: [
+            {
+                kind: "to-self-redirect-to-owner",
+                target: onMine(BEARS),
+                remaining: 1,
+                duration: END_OF_TURN,
+            },
+        ],
+        combatDamageRedirectToPermanent: [{ player: "me", to: onMine(LIONS) }],
+        damageCapShields: [{ player: "opp", maxDamage: 1 }],
+        combatDamageImmunity: [
+            { permanent: onMine(BEARS), duration: END_OF_TURN },
+        ],
+        destroyReplacementShields: [
+            {
+                permanent: onMine(BEARS),
+                remaining: 1,
+                duration: END_OF_TURN,
+            },
+        ],
+        graveyardBoundRedirectThisTurn: [{ owner: "opp" }],
+        drawLookReplacements: [{ player: "me", x: 2 }],
+    },
+    continuousEffects: [
+        {
+            layer: 7,
+            sublayer: "7c",
+            affected: { me: [BEARS] },
+            controller: "me",
+            duration: END_OF_TURN,
+            payload: { kind: "pt-modify", power: 3, toughness: 3 },
+        },
+    ],
+};
+
+/** What a permanent on the battlefield carries about itself. */
+const PERMANENTS: ScenarioSpec = {
+    cards: [
+        {
+            name: BEARS,
+            owner: "me",
+            tapped: true,
+            summoningSick: true,
+            counters: { "+1/+1": 1 },
+            damageMarked: 1,
+            activations: { a: 1 },
+            attackedLastTurn: true,
+            manaCommitted: true,
+            tapTriggerCommitted: true,
+            startedTurnUntapped: true,
+            wasKicked: true,
+            kickerPayments: { kicker: 1 },
+            unkickedCostPayments: { offspring: 1 },
+            notedManaSpentOnCast: { G: 2 },
+            warped: true,
+            evoked: true,
+            castSpellInGraveyard: true,
+            castRoute: {
+                castOffSorceryTiming: true,
+                chosenXOnCast: 3,
+                overloaded: true,
+                dashed: true,
+                impended: true,
+                escaped: true,
+                echoPending: true,
+                madnessTriggerPending: true,
+                castDeclinedExileRoute: true,
+                acceptedEntryCounters: { "+1/+1": 1 },
+                declinedEntryKeywords: ["haste"],
+                entryGrantRiders: [
+                    { sourceCardId: "def-serra", abilityId: "rider-1" },
+                ],
+            },
+            history: {
+                dealtDamageToOpponentThisTurn: true,
+                dealtDeathtouchDamage: true,
+                exhaustedAbilities: ["ab-1"],
+                triggersThisTurn: { "tr-1": 1 },
+                actionsTakenThisTurn: ["tr-1"],
+                manaAddedByAbilitiesThisTurn: ["tr-1"],
+                damagedBySources: [onTheirs(GIANT)],
+                damagedPermanentsThisGame: [onTheirs(GIANT)],
+            },
+            cardChoices: {
+                chosenName: BOLT,
+                chosenSubtypes: ["Elf"],
+                chosenModeId: "mode-a",
+                pileLabel: "A",
+            },
+            zoneChange: {
+                createdBy: onTheirs(GIANT),
+                linkedToken: onTheirs(GIANT),
+                exileOnDeath: true,
+                exileOnLeave: true,
+            },
+            combatRules: {
+                mustAttackThisTurn: true,
+                canAttackDespiteDefenderThisTurn: true,
+                cantAttackThisTurn: true,
+                cantBlockThisTurn: true,
+                cantBeBlockedThisTurn: true,
+                mustBlockAllThisTurn: true,
+                grantedAttackRequirements: [{ defender: "opp" }],
+                canBlockAdditional: 1,
+                mustBlockAttackersThisTurn: [onTheirs(GIANT)],
+                mustBlockAttackersThisCombat: [onTheirs(GIANT)],
+                cantBeBlockedBySubtypesThisTurn: ["Wall"],
+                cantBeBlockedExceptByThisTurn: [{ requireAbility: "haste" }],
+            },
+        },
+        {
+            name: LIONS,
+            owner: "me",
+            overlays: {
+                subtypeAdds: ["Zombie"],
+                monstrous: true,
+                saddled: true,
+                classLevel: 2,
+                regenerationShields: 1,
+                cantBeRegeneratedThisTurn: true,
+                damageLockThisTurn: true,
+                supertypeChanges: [{ add: ["Snow"] }],
+                typeLineSets: [["Creature", "Artifact"]],
+                textChanges: [
+                    { kind: "color-word", from: "White", to: "Black" },
+                ],
+                colorSets: [{ colors: ["U"], duration: END_OF_TURN }],
+                subtypeSets: [
+                    { subtypes: ["Spirit"], restoreSubtypes: ["Cat"] },
+                    {
+                        subtypes: ["Elf"],
+                        restoreSubtypes: ["Spirit"],
+                        duration: END_OF_TURN,
+                        family: "creature",
+                    },
+                ],
+                sourceTappedPT: [
+                    { power: 1, toughness: 1, source: onMine(BEARS) },
+                ],
+            },
+        },
+        {
+            name: "Pacifism",
+            owner: "me",
+            attachedTo: GIANT,
+            overlays: {
+                enchantRestriction: { types: ["Creature"] },
+            },
+        },
+        { name: GIANT, owner: "opp" },
+    ],
+    turn: 5,
+    landCount: 1,
+    libraryCount: 20,
+};
+
+/** Cards that are something other than their printed selves, and cards whose
+ *  zone says how they got there. */
+const ZONES_AND_IDENTITIES: ScenarioSpec = {
+    cards: [
+        {
+            name: BEARS,
+            owner: "me",
+            counters: { flying: 1 },
+            animated: {
+                power: 4,
+                toughness: 4,
+                colors: ["U"],
+                addTypes: ["Artifact"],
+                duration: END_OF_TURN,
+            },
+        },
+        { name: "Savannah Lions", owner: "me", copyOf: GIANT },
+        { name: "Jace Beleren", owner: "me", loyaltyActivations: 1 },
+        { name: "Exalted Angel", owner: "me", faceDown: true },
+        { name: "Blood Moon", owner: "me" },
+        { name: "Arboria", owner: "me" },
+        { name: "The Rack", owner: "me" },
+        { name: "Zombie Master", owner: "me" },
+        { name: "Scathe Zombies", owner: "me" },
+        { name: "Super-Soldier Serum", owner: "me", attachedTo: BEARS },
+        { name: "Energy Flux", owner: "opp" },
+        { name: "Painter's Servant", owner: "opp" },
+        { name: "Taiga", owner: "opp" },
+        {
+            name: GIANT,
+            owner: "me",
+            overlays: {
+                control: {
+                    owner: "opp",
+                    base: "opp",
+                    changes: [
+                        {
+                            controller: "me",
+                            previous: "opp",
+                            source: onMine(BEARS),
+                        },
+                    ],
+                },
+            },
+        },
+        {
+            name: "Goblin",
+            owner: "opp",
+            token: true,
+        },
+        {
+            name: "Skyclave Apparition",
+            owner: "me",
+            cardChoices: {
+                capturedBindings: [
+                    {
+                        name: "$exiled",
+                        values: [
+                            { kind: "scalar", value: "3" },
+                            { kind: "scalar", value: "3" },
+                            { kind: "player", seat: "opp" },
+                            {
+                                kind: "object",
+                                ref: {
+                                    zone: "exile",
+                                    name: GIANT,
+                                    seat: "opp",
+                                },
+                            },
+                            { kind: "scalar", value: "4" },
+                            { kind: "player", seat: "opp" },
+                            { kind: "scalar", value: "1" },
+                            { kind: "scalar", value: "Creature" },
+                            { kind: "scalar", value: "Giant" },
+                            { kind: "scalar", value: GIANT },
+                        ],
+                    },
+                ],
+            },
+        },
+        { name: "Anger", owner: "me", zone: "graveyard" },
+        {
+            name: "Walking Ballista",
+            owner: "me",
+            zone: "graveyard",
+            countersAtLeave: { "+1/+1": 2, flying: 1 },
+            putIntoGraveyardThisTurn: true,
+            zoneChange: { keywordsAtLeave: ["flying"] },
+        },
+        {
+            name: GIANT,
+            owner: "opp",
+            zone: "exile",
+            zoneChange: { exiledBy: onMine(BEARS) },
+        },
+        { name: LIONS, owner: "me", zone: "exile", plotted: true },
+        { name: BEARS, owner: "me", zone: "exile", warpExiled: true },
+        { name: BOLT, owner: "me", zone: "exile", castableFromExile: true },
+        {
+            name: "Forest",
+            owner: "me",
+            zone: "exile",
+            castableFromExile: true,
+            castableFromExileIncludesLand: true,
+        },
+        { name: "Ephemerate", owner: "me", zone: "exile", reboundExiled: true },
+        {
+            name: "Basking Rootwalla",
+            owner: "me",
+            zone: "exile",
+            madnessExiled: true,
+        },
+        { name: "Gray Ogre", owner: "me", zone: "exile", faceDownExile: true },
+        {
+            name: "Bonecrusher Giant",
+            owner: "me",
+            zone: "exile",
+            adventured: true,
+        },
+    ],
+    turn: 6,
+    landCount: 0,
+    libraryCount: 20,
+};
+
+/** Mid-declaration combat: attackers confirmed, blocks locked in, one
+ *  combatant of each side gone since (CR 506.4). */
+const COMBAT: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me", tapped: true },
+        { name: LIONS, owner: "me", tapped: true },
+        { name: GIANT, owner: "opp" },
+        { name: "Jace Beleren", owner: "opp" },
+        { name: "Gray Ogre", owner: "me", zone: "graveyard" },
+        { name: BOLT, owner: "opp", zone: "hand" },
+    ],
+    turn: 6,
+    phase: "DECLARE_BLOCKERS",
+    activePlayer: "me",
+    priority: "me",
+    landCount: 0,
+    libraryCount: 20,
+    combat: {
+        attackers: [BEARS, LIONS],
+        confirmed: true,
+        attackTargets: [{ attacker: 1, target: "Jace Beleren" }],
+        blockers: [{ blocker: GIANT, blocking: [0] }],
+        blockersConfirmed: true,
+        departed: {
+            attackers: [
+                {
+                    slot: 2,
+                    now: { zone: "graveyard", name: "Gray Ogre", seat: "me" },
+                },
+            ],
+        },
+        attackedThisTurn: { me: [BEARS, LIONS] },
+        blockedThisTurn: { opp: [GIANT] },
+    },
+};
+
+/** What an effect has said about combat for the whole board. */
+const COMBAT_RULES: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me" },
+        { name: GIANT, owner: "opp" },
+    ],
+    turn: 6,
+    landCount: 0,
+    libraryCount: 20,
+    combatRules: {
+        combatBlockRestrictions: [
+            { attacker: onMine(BEARS), allowedPileLabel: "A" },
+        ],
+        blocksPredeterminedThisCombat: true,
+        blocksDeclaredByAttacker: true,
+        playerAttackRequirements: "opp",
+        allCreaturesMustAttack: "opp",
+        cantAttackThisTurn: true,
+        allCreaturesCantBlockThisTurn: true,
+    },
+};
+
+const STACK_BOARD: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me" },
+        { name: PINGER, owner: "me", counters: { "+1/+1": 1 } },
+        { name: GIANT, owner: "opp" },
+        { name: BOLT, owner: "me", zone: "hand" },
+    ],
+    turn: 6,
+    activePlayer: "opp",
+    priority: "me",
+    landCount: 2,
+    libraryCount: 20,
+};
+
+/** A spell that carries every answer its cast gave. */
+const SPELLS_ON_STACK: ScenarioSpec = {
+    ...STACK_BOARD,
+    cards: [...STACK_BOARD.cards, { name: BOLT, owner: "opp", zone: "exile" }],
+    stack: [
+        {
+            kind: "spell",
+            name: BOLT,
+            controller: "opp",
+            targets: [{ kind: "permanent", name: BEARS, seat: "me" }],
+            x: 3,
+            castOffSorceryTiming: true,
+            castFromZone: "graveyard",
+            castExiled: [{ name: BOLT, seat: "opp" }],
+            kickerPayments: { kicker: 1 },
+            unkickedCostPayments: { offspring: 1 },
+            notedManaSpent: { R: 1 },
+            chosenModeIds: ["mode-a", "mode-b"],
+            modeTargetCounts: [1, 0],
+            additionalSacrificeSnapshot: {
+                mv: 3,
+                subtypes: ["Thrull"],
+                types: ["Creature"],
+                power: 2,
+                toughness: 1,
+                colors: [],
+            },
+            overloaded: true,
+            dashed: true,
+            evoked: true,
+            warped: true,
+            impended: true,
+            exileAnyTimeLeavesStack: true,
+            exileOnResolve: true,
+            castSpellInGraveyard: true,
+        },
+        { kind: "spell", name: "Gray Ogre", controller: "opp" },
+        {
+            kind: "spell",
+            name: "Counterspell",
+            controller: "me",
+            targets: [{ kind: "stack", index: 0 }],
+        },
+    ],
+};
+
+/** Activated and triggered abilities, one of whose sources is gone. */
+const ABILITIES_ON_STACK: ScenarioSpec = {
+    ...STACK_BOARD,
+    cards: [
+        ...STACK_BOARD.cards,
+        { name: "Karplusan Yeti", owner: "me", zone: "graveyard" },
+        { name: "Elvish Visionary", owner: "me" },
+    ],
+    stack: [
+        {
+            kind: "ability",
+            name: PINGER,
+            controller: "me",
+            abilityId: PINGER_ABILITY,
+            targets: [{ kind: "player", seat: "opp" }],
+            costTapped: { card: onTheirs(GIANT), lkiPower: 3 },
+        },
+        {
+            kind: "ability",
+            name: "Karplusan Yeti",
+            controller: "me",
+            abilityId: "karplusan-yeti-fight",
+            source: { zone: "graveyard", seat: "me" },
+            sourceLki: { power: 4, tapped: true },
+            targets: [{ kind: "permanent", seat: "opp", name: GIANT }],
+        },
+        {
+            kind: "trigger",
+            name: "Elvish Visionary",
+            controller: "me",
+            abilityId: "elvish-visionary-trigger",
+            event: {
+                type: "PERMANENT_ENTERED",
+                fields: {
+                    instanceId: {
+                        kind: "object",
+                        ref: onMine("Elvish Visionary"),
+                    },
+                    controllerId: { kind: "player", seat: "me" },
+                },
+            },
+        },
+    ],
+};
+
+/** The reflexive triggers no card definition declares, by keyword. */
+const KEYWORD_TRIGGERS_ON_STACK: ScenarioSpec = {
+    ...STACK_BOARD,
+    cards: [
+        ...STACK_BOARD.cards,
+        { name: "Ephemerate", owner: "me", zone: "exile", reboundExiled: true },
+        {
+            name: "Basking Rootwalla",
+            owner: "me",
+            zone: "exile",
+            madnessExiled: true,
+        },
+        { name: "Pinnacle Emissary", owner: "me", warped: true },
+    ],
+    stack: [
+        {
+            kind: "keywordTrigger",
+            name: "Ephemerate",
+            controller: "me",
+            keyword: "rebound",
+            subject: { zone: "exile", name: "Ephemerate", seat: "me" },
+        },
+        {
+            kind: "keywordTrigger",
+            name: "Basking Rootwalla",
+            controller: "me",
+            keyword: "madness",
+            subject: { zone: "exile", name: "Basking Rootwalla", seat: "me" },
+        },
+        {
+            kind: "keywordTrigger",
+            name: "Pinnacle Emissary",
+            controller: "me",
+            keyword: "warp",
+            subject: onMine("Pinnacle Emissary"),
+        },
+    ],
+};
+
+/** A resolution stopped on the choice it asks for (CR 608.2c). */
+const MID_RESOLUTION: ScenarioSpec = {
+    ...STACK_BOARD,
+    stack: [
+        {
+            kind: "spell",
+            name: "Careful Study",
+            controller: "me",
+            resolution: { step: 1 },
+        },
+    ],
+};
+
+/** The same for a trigger, its source's snapshot already collected. */
+const TRIGGER_MID_RESOLUTION: ScenarioSpec = {
+    ...STACK_BOARD,
+    cards: [
+        ...STACK_BOARD.cards,
+        { name: "Llanowar Wastes", owner: "me" },
+        { name: "Treva's Ruins", owner: "me" },
+    ],
+    stack: [
+        {
+            kind: "trigger",
+            name: "Treva's Ruins",
+            controller: "me",
+            abilityId: "treva-s-ruins-trigger",
+            event: {
+                type: "PERMANENT_ENTERED",
+                fields: {
+                    instanceId: {
+                        kind: "object",
+                        ref: onMine("Treva's Ruins"),
+                    },
+                    controllerId: { kind: "player", seat: "me" },
+                },
+            },
+            resolution: {
+                step: 0,
+                collected: {
+                    "0:$source": [
+                        { kind: "scalar", value: "0" },
+                        { kind: "scalar", value: "0" },
+                        { kind: "player", seat: "me" },
+                        { kind: "object", ref: onMine("Treva's Ruins") },
+                        { kind: "scalar", value: "0" },
+                        { kind: "player", seat: "me" },
+                        { kind: "scalar", value: "1" },
+                        { kind: "scalar", value: "Land" },
+                        { kind: "scalar", value: "Lair" },
+                        { kind: "scalar", value: "Treva's Ruins" },
+                    ],
+                },
+            },
+        },
+    ],
+};
+
+/** A trigger still waiting for its target (CR 603.3d). */
+const TRIGGER_ANNOUNCEMENT: ScenarioSpec = {
+    ...STACK_BOARD,
+    cards: [
+        ...STACK_BOARD.cards,
+        {
+            name: "Thornscape Battlemage",
+            owner: "me",
+            wasKicked: true,
+            kickerPayments: { "kicker-r": 1 },
+        },
+    ],
+    activePlayer: "me",
+    stack: [
+        {
+            kind: "trigger",
+            name: "Thornscape Battlemage",
+            controller: "me",
+            abilityId: "thornscape-battlemage-trigger",
+            event: {
+                type: "PERMANENT_ENTERED",
+                fields: {
+                    instanceId: {
+                        kind: "object",
+                        ref: onMine("Thornscape Battlemage"),
+                    },
+                    controllerId: { kind: "player", seat: "me" },
+                },
+            },
+        },
+    ],
+    triggerTargetAnnouncement: true,
+};
+
+export type LoweringSpecimen = {
+    /** What the position carries, as the failure message names it. */
+    label: string;
+    state: () => GameState;
+};
+
+const fromSpec = (label: string, spec: ScenarioSpec): LoweringSpecimen => ({
+    label,
+    state: () => buildStateFromScenario(makeState(), spec),
+});
+
+export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
+    fromSpec("turn ledgers", TURN_LEDGERS),
+    fromSpec("standing effects", STANDING_EFFECTS),
+    fromSpec("permanents", PERMANENTS),
+    fromSpec("zones and identities", ZONES_AND_IDENTITIES),
+    fromSpec("combat", COMBAT),
+    fromSpec("combat rules", COMBAT_RULES),
+    fromSpec("spells on the stack", SPELLS_ON_STACK),
+    fromSpec("abilities on the stack", ABILITIES_ON_STACK),
+    fromSpec("keyword triggers on the stack", KEYWORD_TRIGGERS_ON_STACK),
+    fromSpec("mid-resolution", MID_RESOLUTION),
+    fromSpec("trigger mid-resolution", TRIGGER_MID_RESOLUTION),
+    fromSpec("trigger announcement", TRIGGER_ANNOUNCEMENT),
+];
