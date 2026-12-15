@@ -503,6 +503,21 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "a monarch watch must name the permanent holding a card it exiled — captured, never generated",
     cityBlessing:
         "the city's blessing is earned by a resolved Ascend check — captured, never generated",
+    // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions are each
+    // left behind by a resolved effect (Xantid Swarm, Abeyance, The One Ring,
+    // Skullcrack, an epic spell): captured, never generated.
+    cannotCastSpellsThisTurn:
+        "a can't-cast-spells lock is left behind by a resolved effect — captured, never generated",
+    cannotActivateAbilitiesThisTurn:
+        "a can't-activate lock is left behind by a resolved effect — captured, never generated",
+    spellCounterImmunityThisTurn:
+        "a can't-be-countered effect is left behind by a resolved spell — captured, never generated",
+    playerProtectionFromEverything:
+        "a player's protection from everything is left behind by a resolved effect — captured, never generated",
+    playerRestrictions:
+        "a player restriction is left behind by a resolved effect — captured, never generated",
+    maxHandSizeOverride:
+        "a player-scoped hand size override is left behind by a resolved effect — captured, never generated",
     // CR 610.3 — an exile-and-return record names its holding permanent and
     // the card it exiled, so it has to cohere with both the battlefield and
     // the exile zone the way `combat` coheres with the attackers it names.

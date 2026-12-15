@@ -498,6 +498,36 @@ describe("the implied state and the edges of each prefill (issue #4795, review)"
         expect(half.restrictedMana).toBeUndefined();
     });
 
+    it("`step` to the next turn: the turn's player restrictions end, the game-long ones and the other seat's protection last — CR 514.2 / 611.2a", () => {
+        const { anchor } = anchorOn(MAIN_PHASE, conditional("step", "x"));
+        const spec: ScenarioSpec = {
+            ...MAIN_PHASE,
+            cannotCastSpellsThisTurn: [{ player: "opp" }],
+            cannotActivateAbilitiesThisTurn: { opp: true },
+            spellCounterImmunityThisTurn: { me: true },
+            playerProtectionFromEverything: { me: true, opp: true },
+            playerRestrictions: [
+                { player: "opp", kind: "cantCastSpells", duration: "turn" },
+                { player: "opp", kind: "cantGainLife" },
+            ],
+            maxHandSizeOverride: { me: "unlimited" },
+        };
+        const half = deriveRightHalfPosition(
+            { ...anchor, spec },
+            conditional("step", "the opponent's upkeep"),
+            { kind: "step", phase: "UPKEEP", activePlayer: "opp" }
+        ).spec;
+        expect(half.cannotCastSpellsThisTurn).toBeUndefined();
+        expect(half.cannotActivateAbilitiesThisTurn).toBeUndefined();
+        expect(half.spellCounterImmunityThisTurn).toBeUndefined();
+        // CR 611.2a — "until your next turn": the new turn's holder loses it.
+        expect(half.playerProtectionFromEverything).toEqual({ me: true });
+        expect(half.playerRestrictions).toEqual([
+            { player: "opp", kind: "cantGainLife" },
+        ]);
+        expect(half.maxHandSizeOverride).toEqual({ me: "unlimited" });
+    });
+
     it("`step` drops a combat outside the combat phase, and the old turn's combat inside the new one's — CR 506.1", () => {
         const { anchor } = anchorOn(MAIN_PHASE, conditional("step", "x"));
         const inCombat: ScenarioSpec = {

@@ -118,6 +118,8 @@ const NEW_TURN_KEYS: readonly SpecKey[] = [
     "turnsTaken",
     "qualifyingActionLastTurn",
     "castTimingFlashGrants",
+    "playerProtectionFromEverything",
+    "playerRestrictions",
     ...PER_TURN_SPEC_KEYS,
 ];
 

@@ -18,7 +18,12 @@ import {
     CARD_TYPES,
     PERMANENT_TYPES,
 } from "./cards/types";
-import type { CardInstanceState, Duration } from "./gre/state";
+import type {
+    CardInstanceState,
+    Duration,
+    PlayerRestrictionDuration,
+    PlayerRestrictionKind,
+} from "./gre/state";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
     ContinuousEffectInlinePayload,
@@ -1016,6 +1021,67 @@ export const scenarioCastTimingFlashGrantValidator = v.object({
         )
     ),
 });
+
+/** CR 601.3 / 514.2 — one "can't cast spells this turn" lock,
+ *  `GameState.cannotCastSpellsThisTurn`'s own entry with the locked player
+ *  named by seat (a rebuild reassigns the ids). `cardTypes` narrows the lock
+ *  to spells with one of those types, `excludeCardTypes` to spells with none
+ *  of them ("noncreature spells"); both omitted lock every spell. */
+export const scenarioCastLockValidator = v.object({
+    player: v.union(v.literal("me"), v.literal("opp")),
+    cardTypes: v.optional(v.array(scenarioCardTypeValidator)),
+    excludeCardTypes: v.optional(v.array(scenarioCardTypeValidator)),
+});
+
+/** CR 611.2a / 514.2 — one `GameState.playerRestrictions` entry, the player
+ *  named by seat: `kind` is the rule imposed (CR 119.7 can't gain life,
+ *  CR 702.50b can't cast spells), `duration: "turn"` ends it at cleanup and
+ *  an omitted duration lasts the rest of the game. */
+export const scenarioPlayerRestrictionValidator = v.object({
+    player: v.union(v.literal("me"), v.literal("opp")),
+    kind: v.union(v.literal("cantGainLife"), v.literal("cantCastSpells")),
+    duration: v.optional(v.literal("turn")),
+});
+
+const seatFlagsValidator = v.optional(
+    v.object({
+        me: v.optional(v.boolean()),
+        opp: v.optional(v.boolean()),
+    })
+);
+
+const maxHandSizeValidator = v.optional(
+    v.union(v.number(), v.literal("unlimited"))
+);
+
+/** What a player may not do, or what may not be done to them, left behind by
+ *  a resolved effect with no permanent to carry it — the Scenario Spec's
+ *  player-restriction fields, spread into BOTH `scenarioSpecValidator` and
+ *  `debugSetupScenario`'s `args` so the two cannot drift. Each is omitted
+ *  when no seat carries it, and the builder clears the engine field first, so
+ *  an omission rebuilds "unrestricted". */
+export const scenarioPlayerRestrictionFields = {
+    // CR 601.3 / 514.2 — the "can't cast spells this turn" locks, the shape
+    // `scenarioCastLockValidator` documents.
+    cannotCastSpellsThisTurn: v.optional(v.array(scenarioCastLockValidator)),
+    // CR 602.5 / 514.2 — the seats that can't activate non-mana abilities
+    // this turn.
+    cannotActivateAbilitiesThisTurn: seatFlagsValidator,
+    // CR 611.2c / 101.2 / 514.2 — the seats whose spells can't be countered
+    // this turn.
+    spellCounterImmunityThisTurn: seatFlagsValidator,
+    // CR 702.16b / 702.16e — the seats with protection from everything until
+    // their next turn.
+    playerProtectionFromEverything: seatFlagsValidator,
+    // CR 611.2a — the player restrictions with no object to carry them, the
+    // shape `scenarioPlayerRestrictionValidator` documents.
+    playerRestrictions: v.optional(v.array(scenarioPlayerRestrictionValidator)),
+    // CR 402.2 — a seat's maximum hand size override, a number or
+    // "unlimited".
+    maxHandSizeOverride: v.optional(
+        v.object({ me: maxHandSizeValidator, opp: maxHandSizeValidator })
+    ),
+};
 
 /** CR 702 — the STRUCTURED parameter of a parameterised keyword grant, the
  *  spec mirror of the engine's own `ContinuousEffectKeywordParameter`
@@ -2357,6 +2423,7 @@ export const scenarioSpecValidator = v.object({
     monarchReturnWatch: v.optional(
         v.array(scenarioMonarchReturnWatchValidator)
     ),
+    ...scenarioPlayerRestrictionFields,
     // CR 702.131c — the seats that have the city's blessing. Omitted means
     // neither.
     cityBlessing: v.optional(
@@ -2616,6 +2683,22 @@ export type ScenarioMonarchReturnWatch = {
 export type ScenarioCastTimingFlashGrant = {
     player: "me" | "opp";
     cardTypes?: CardType[];
+};
+
+/** CR 601.3 — the read-path twin of {@link scenarioCastLockValidator}. */
+export type ScenarioCastLock = {
+    player: "me" | "opp";
+    cardTypes?: CardType[];
+    excludeCardTypes?: CardType[];
+};
+
+/** CR 611.2a — the read-path twin of
+ *  {@link scenarioPlayerRestrictionValidator}, its kind and duration the
+ *  engine's own unions. */
+export type ScenarioPlayerRestriction = {
+    player: "me" | "opp";
+    kind: PlayerRestrictionKind;
+    duration?: PlayerRestrictionDuration;
 };
 
 /** CR 702 — the read-path twin of {@link scenarioKeywordParameterValidator}.
@@ -3692,6 +3775,26 @@ export type ScenarioSpec = {
     monarchReturnWatch?: ScenarioMonarchReturnWatch[];
     /** CR 702.131c — the seats that have the city's blessing. */
     cityBlessing?: { me?: boolean; opp?: boolean };
+    /** CR 601.3 / 514.2 — the "can't cast spells this turn" locks. See
+     *  `scenarioCastLockValidator`. */
+    cannotCastSpellsThisTurn?: ScenarioCastLock[];
+    /** CR 602.5 / 514.2 — the seats that can't activate non-mana abilities
+     *  this turn. */
+    cannotActivateAbilitiesThisTurn?: { me?: boolean; opp?: boolean };
+    /** CR 611.2c / 101.2 / 514.2 — the seats whose spells can't be countered
+     *  this turn. */
+    spellCounterImmunityThisTurn?: { me?: boolean; opp?: boolean };
+    /** CR 702.16b / 702.16e — the seats with protection from everything
+     *  until their next turn. */
+    playerProtectionFromEverything?: { me?: boolean; opp?: boolean };
+    /** CR 611.2a — the player restrictions with no object to carry them. See
+     *  `scenarioPlayerRestrictionValidator`. */
+    playerRestrictions?: ScenarioPlayerRestriction[];
+    /** CR 402.2 — each seat's maximum hand size override. */
+    maxHandSizeOverride?: {
+        me?: number | "unlimited";
+        opp?: number | "unlimited";
+    };
     /** CR 610.3 / 603.7a — the exile-and-return records in force. See
      *  `scenarioExileHeldValidator`. */
     exileHeld?: ScenarioExileHeld[];
@@ -4329,6 +4432,48 @@ function normalizeCastTimingFlashGrant(
         grant.cardTypes = types;
     }
     return grant;
+}
+
+/** CR 601.3 — the tolerant read of one cast lock: no valid seat is no lock;
+ *  unknown card types are filtered, and a filter that filters to nothing is
+ *  DROPPED with the entry rather than widened to "every spell". */
+function normalizeCastLock(raw: unknown): ScenarioCastLock | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.player !== "me" && raw.player !== "opp") return undefined;
+    const lock: ScenarioCastLock = { player: raw.player };
+    for (const key of ["cardTypes", "excludeCardTypes"] as const) {
+        if (raw[key] === undefined) continue;
+        const types = (pickStringArray(raw[key]) ?? []).filter(
+            (type): type is CardType =>
+                (CARD_TYPES as readonly string[]).includes(type)
+        );
+        if (types.length === 0) return undefined;
+        lock[key] = types;
+    }
+    return lock;
+}
+
+/** CR 611.2a — the tolerant read of one player restriction: no valid seat or
+ *  kind is no restriction; a duration other than "turn" reads as the rest of
+ *  the game, the engine's own default. */
+function normalizePlayerRestriction(
+    raw: unknown
+): ScenarioPlayerRestriction | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.player !== "me" && raw.player !== "opp") return undefined;
+    if (raw.kind !== "cantGainLife" && raw.kind !== "cantCastSpells") {
+        return undefined;
+    }
+    return raw.duration === "turn"
+        ? { player: raw.player, kind: raw.kind, duration: "turn" }
+        : { player: raw.player, kind: raw.kind };
+}
+
+/** CR 402.2 — a maximum hand size: a non-negative count or "unlimited". */
+function pickHandSize(value: unknown): number | "unlimited" | undefined {
+    if (value === "unlimited") return value;
+    const count = pickNumber(value);
+    return count !== undefined && count >= 0 ? count : undefined;
 }
 
 /** CR 707.9b — the tolerant read of a `copyExcept` stamp: every member kept
@@ -6392,6 +6537,9 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         "landfall",
         "cannotPlayLandsThisTurn",
         "cityBlessing",
+        "cannotActivateAbilitiesThisTurn",
+        "spellCounterImmunityThisTurn",
+        "playerProtectionFromEverything",
     ] as const) {
         const rawPair = raw[key];
         if (!isRecord(rawPair)) continue;
@@ -6491,6 +6639,29 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             .map((entry) => normalizeCastTimingFlashGrant(entry))
             .filter((entry): entry is ScenarioCastTimingFlashGrant => !!entry);
         if (grants.length > 0) spec.castTimingFlashGrants = grants;
+    }
+    // CR 601.3 / 611.2a — the cast locks and the player restrictions. An
+    // entry with no valid seat or kind is dropped.
+    if (Array.isArray(raw.cannotCastSpellsThisTurn)) {
+        const locks = raw.cannotCastSpellsThisTurn
+            .map((entry) => normalizeCastLock(entry))
+            .filter((entry): entry is ScenarioCastLock => !!entry);
+        if (locks.length > 0) spec.cannotCastSpellsThisTurn = locks;
+    }
+    if (Array.isArray(raw.playerRestrictions)) {
+        const restrictions = raw.playerRestrictions
+            .map((entry) => normalizePlayerRestriction(entry))
+            .filter((entry): entry is ScenarioPlayerRestriction => !!entry);
+        if (restrictions.length > 0) spec.playerRestrictions = restrictions;
+    }
+    // CR 402.2 — a hand size override is a non-negative count or "unlimited".
+    if (isRecord(raw.maxHandSizeOverride)) {
+        const pair: NonNullable<ScenarioSpec["maxHandSizeOverride"]> = {};
+        set(pair, "me", pickHandSize(raw.maxHandSizeOverride.me));
+        set(pair, "opp", pickHandSize(raw.maxHandSizeOverride.opp));
+        if (pair.me !== undefined || pair.opp !== undefined) {
+            spec.maxHandSizeOverride = pair;
+        }
     }
     // CR 113.1b — the player-granted abilities. An entry with no valid seat,
     // card, ability id or duration is dropped.
