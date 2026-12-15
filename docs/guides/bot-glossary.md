@@ -520,7 +520,9 @@ them; none names a card. The seat reads only what its own view of the game
 shows: an opponent's hidden hand is a count. One family, `need.*.self`, is read
 against the seat's own decklist (its Deck Knowledge): how many steps the
 position is from what the deck's cards require of each other (the Urza lands
-waiting for the other two), and whether a search in hand or in play can fetch
+waiting for the other two; once its row is admitted, a card waiting for a
+[Capability](#capability-derived) another one provides, met when a provider is
+in the zone the waiting card reads), and whether a search in hand or in play can fetch
 a missing piece and be paid for now. With no Deck Knowledge it is zero. The
 evaluation reads the vector as a **correction**, the `generated` term of its
 breakdown: a weight table (column name → weight) times the counts, each

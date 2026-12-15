@@ -10,10 +10,12 @@ export {
     CAPABILITY_RULES,
     capabilitiesOf,
     capabilityRuleKey,
+    capabilityRules,
+    withCapabilityRules,
+    type CapabilityAsk,
     type CapabilityRelation,
     type CapabilityRule,
     type DerivedCapabilities,
-    type RuleReading,
     type UnreadCapabilityShape,
     type UnreadShape,
 } from "./derive";
