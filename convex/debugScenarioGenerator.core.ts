@@ -572,6 +572,10 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // step or turn are left behind by a resolved effect, the same way.
     turnStructure:
         "an extra turn or phase and a skipped step or turn are left behind by a resolved effect — captured, never generated",
+    // CR 601.2f / 609.4b / 614.1a — a standing cost or mana modifier, the same
+    // way.
+    manaModifiers:
+        "a change to what spells cost or what mana pays for them is left behind by a resolved effect — captured, never generated",
     // CR 611.2a / 613 (issue #3488) — a registry entry left behind by a
     // RESOLVED spell has to cohere with the board the way `combat` does: its
     // affected permanents must be on the battlefield it names them on, its

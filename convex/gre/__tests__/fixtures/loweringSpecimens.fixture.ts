@@ -614,6 +614,56 @@ const TURN_STRUCTURE: ScenarioSpec = {
     },
 };
 
+/** What spells cost and what mana pays for them, this turn (CR 601.2f /
+ *  609.4b / 614.1a), and the mana a battery noted. */
+const MANA_MODIFIERS: ScenarioSpec = {
+    cards: [
+        { name: "Jeweled Amulet", owner: "me", notedMana: { mana: { G: 1 } } },
+        {
+            name: "Ice Cauldron",
+            owner: "me",
+            notedMana: {
+                mana: { U: 2 },
+                castableCard: { zone: "exile", name: GIANT, seat: "me" },
+            },
+        },
+        { name: GIANT, owner: "me", zone: "exile" },
+    ],
+    landCount: 2,
+    libraryCount: 20,
+    manaModifiers: {
+        spellCostReductionsThisTurn: [
+            {
+                player: "me",
+                costReduction: { X: 1 },
+                filter: { types: ["Creature", "Artifact"] },
+            },
+        ],
+        spellCostReductionsUntilNextTurn: [
+            {
+                player: "opp",
+                costReduction: { X: 2 },
+                filter: { types: "Creature" },
+                expiresAtTurnOf: "me",
+            },
+        ],
+        spellManaSubstitutionGrants: { me: ["any-type", "any-color"] },
+        manaSubstitutionGrantsThisTurn: {
+            opp: [{ from: "U", breadth: "any-color" }],
+        },
+        manaProductionColorThisTurn: { me: "R" },
+        landManaRidersThisTurn: [
+            { player: "me", color: "R", mode: "override", controller: "me" },
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controller: "opp",
+            },
+        ],
+    },
+};
+
 /** What an effect has said about combat for the whole board. */
 const COMBAT_RULES: ScenarioSpec = {
     cards: [
@@ -941,6 +991,7 @@ export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
     fromSpec("combat", COMBAT),
     fromSpec("combat rules", COMBAT_RULES),
     fromSpec("turn structure", TURN_STRUCTURE),
+    fromSpec("mana modifiers", MANA_MODIFIERS),
     fromSpec("spells on the stack", SPELLS_ON_STACK),
     fromSpec("abilities on the stack", ABILITIES_ON_STACK),
     fromSpec("keyword triggers on the stack", KEYWORD_TRIGGERS_ON_STACK),
