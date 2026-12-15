@@ -208,6 +208,18 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                 },
             ],
             cityBlessing: { me: true },
+            cannotCastSpellsThisTurn: [
+                { player: "opp", cardTypes: ["Instant", "Sorcery"] },
+                { player: "me", excludeCardTypes: ["Creature"] },
+            ],
+            cannotActivateAbilitiesThisTurn: { opp: true },
+            spellCounterImmunityThisTurn: { me: true },
+            playerProtectionFromEverything: { me: true },
+            playerRestrictions: [
+                { player: "opp", kind: "cantGainLife" },
+                { player: "me", kind: "cantCastSpells", duration: "turn" },
+            ],
+            maxHandSizeOverride: { me: "unlimited", opp: 5 },
             exileHeld: [
                 {
                     source: { zone: "battlefield", name: "Plains", seat: "me" },
