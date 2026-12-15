@@ -80,8 +80,10 @@
  *     label); or an advisory lane job that runs on the queue's drafts.
  *   - `queue-merge` — a queue rule whose merge conditions are anything but
  *     the Batch Gate alone (`check-success=gate`, ADR 0191 §2), or one that
- *     lets a PR be checked in place: the browser smoke runs on the batch's
- *     draft only.
+ *     carries `allow_inplace_checks`, which Mergify retired: it now checks a
+ *     PR without a draft only when the merge conditions are empty or
+ *     identical to the entry's. This rule and `queue-entry` keep them
+ *     different, so the browser smoke, which runs on drafts only, always runs.
  *   - `lane-role` — a self-hosted job outside `LANE_JOBS` whose `runs-on`
  *     carries the `lane` role (or a whole-label expression that could
  *     resolve to it): the `lane` runner serves the gates a merge or a verdict
@@ -999,12 +1001,13 @@ function checkMergify(f: SourceFile, out: Violation[]): void {
                 "queue-merge",
                 `queue rule \`${name}\`: merge_conditions must be exactly \`check-success=${GATE_CHECK}\``
             );
-        // The browser smoke runs on drafts only: a PR checked in place
-        // would merge on its head's gate, which never walked the browser.
-        if (isObj(rule) && rule.allow_inplace_checks !== false)
+        // Retired by Mergify, which rejects the whole file once it stops
+        // accepting the key. The draft is kept by the two condition lists
+        // differing (`queue-entry` + the check above), not by this key.
+        if (isObj(rule) && "allow_inplace_checks" in rule)
             v(
                 "queue-merge",
-                `queue rule \`${name}\`: allow_inplace_checks must be false — the browser smoke runs on the batch's draft only (ADR 0191 §2)`
+                `queue rule \`${name}\`: allow_inplace_checks is retired by Mergify — remove it; merge_conditions that differ from queue_conditions keep every check on a draft (ADR 0191 §2)`
             );
     });
     const prRules = isObj(doc) ? asArray(doc.pull_request_rules) : [];
