@@ -702,7 +702,12 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     damagedPermanentsThisGame: LOWERED,
     grantedEnchantRestriction: CHARACTERISTIC_OVERLAYS,
     controlChanges: CHARACTERISTIC_OVERLAYS,
-    animation: CHARACTERISTIC_OVERLAYS,
+    // CR 208.2 / 611.1 (issues #3459, #12715) — `ScenarioCard.animated`, the
+    // animate CALL re-executed on the rebuild (`lowerAnimation`). Its two
+    // shapes the spec cannot carry refuse by name: a record that cannot say
+    // what P/T it set, and a record off the battlefield, which CR 400.7 ended
+    // with the object (`removePermanentTo` reverts it on every departure).
+    animation: LOWERED,
     temporarySubtypeChange: CHARACTERISTIC_OVERLAYS,
     entersAsTypeLine: CHARACTERISTIC_OVERLAYS,
     indefiniteSubtypeSet: CHARACTERISTIC_OVERLAYS,
@@ -752,13 +757,15 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     colorSet: CHARACTERISTIC_OVERLAYS,
     grantedSupertypes: CHARACTERISTIC_OVERLAYS,
     removedSupertypes: CHARACTERISTIC_OVERLAYS,
-    textChangeHolds: CHARACTERISTIC_OVERLAYS,
-    typeLineHolds: CHARACTERISTIC_OVERLAYS,
-    // CR 205.1b / 613.1d (issue #12471) — lowered into
-    // `ScenarioCard.overlays.subtypeAdds` in timestamp order; the rebuild
-    // re-mints the stamps above the board's sources (`seedSubtypeAdds`).
+    // CR 612.2 / 205.1a / 205.1b / 205.4a (issues #12471, #12715) — the
+    // layer 3-4 ledgers, each lowered into `ScenarioCard.overlays`
+    // (`textChanges`, `typeLineSets`, `subtypeAdds`, `supertypeChanges`) in
+    // timestamp order; the rebuild re-mints the stamps above the board's
+    // sources (`seedOverlayLedgers`).
+    textChangeHolds: LOWERED,
+    typeLineHolds: LOWERED,
     subtypeAddHolds: LOWERED,
-    supertypeHolds: CHARACTERISTIC_OVERLAYS,
+    supertypeHolds: LOWERED,
     adventureOf: COPY_AND_FACE_OVERLAYS,
     splitHalfOf: COPY_AND_FACE_OVERLAYS,
     transformed: COPY_AND_FACE_OVERLAYS,
