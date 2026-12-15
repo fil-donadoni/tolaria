@@ -163,6 +163,8 @@ import {
     type ScenarioDelayedTrigger,
     type ScenarioDelayedPayloadValue,
     type ScenarioDamageTriggeredLifegain,
+    type ScenarioDamageShields,
+    type ScenarioShieldRecipient,
     type ScenarioContinuousEffectDuration,
     isDelayedTriggerTiming,
     SCENARIO_CARD_CHOICE_VALUE_KEYS,
@@ -192,6 +194,7 @@ import {
 import { raiseTriggerTargetSelection } from "./rules";
 import {
     type CardInstanceState,
+    type DamageRedirection,
     type DelayedTriggerInstance,
     type ExileReturnBundle,
     type Duration,
@@ -764,6 +767,15 @@ function applyOverlayDesignations(
     if (overlays.saddled) card.saddled = true;
     if (overlays.classLevel !== undefined)
         card.classLevel = overlays.classLevel;
+    // CR 701.19a / 701.19c / 615.12 (issue #12476) — the shields a resolved
+    // effect left on it this turn.
+    if (overlays.regenerationShields !== undefined) {
+        card.regenerationShields = overlays.regenerationShields;
+    }
+    if (overlays.cantBeRegeneratedThisTurn) {
+        card.cantBeRegeneratedThisTurn = true;
+    }
+    if (overlays.damageLockThisTurn) card.damageLockThisTurn = true;
 }
 
 /** One placed permanent whose overlays carry a layer 3-4 ledger, applied once
@@ -1133,6 +1145,11 @@ function lowerOverlays(
     if (card.monstrous) out.monstrous = true;
     if (card.saddled) out.saddled = true;
     if (card.classLevel !== undefined) out.classLevel = card.classLevel;
+    if (card.regenerationShields) {
+        out.regenerationShields = card.regenerationShields;
+    }
+    if (card.cantBeRegeneratedThisTurn) out.cantBeRegeneratedThisTurn = true;
+    if (card.damageLockThisTurn) out.damageLockThisTurn = true;
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -1915,6 +1932,528 @@ const TOKEN_LINK_KEYS: readonly (readonly [
     ["linkedTokenId", "linkedToken"],
 ];
 
+/** The `GameState` lists and flags `spec.damageShields` carries, one key
+ *  each (issue #12476): cleared on every rebuild, re-seeded from the spec. */
+const DAMAGE_SHIELD_KEYS = [
+    "preventionEffects",
+    "targetPreventionShields",
+    "playerDamagePrevention",
+    "preventionTallies",
+    "preventAllCombatDamageThisTurn",
+    "damageUnpreventableThisTurn",
+    "sourcePreventionShields",
+    "recipientPreventionShields",
+    "damageRedirections",
+    "combatDamageRedirectToPermanent",
+    "damageCapShields",
+    "combatDamageImmunity",
+    "destroyReplacementShields",
+    "graveyardBoundRedirectThisTurn",
+    "drawLookReplacements",
+] as const satisfies readonly (keyof GameState & keyof ScenarioDamageShields)[];
+
+/** CR 615 / 614 (issue #12476) — the inverse of {@link lowerDamageShields}:
+ *  each shield back on its engine list, every zone reference resolved to the
+ *  rebuilt instance on the finished board and every seat to its player, in
+ *  the declared order (the order the engine consumes stacked shields in). A
+ *  CR 615.5 rider's dealer is the last known information of an object gone
+ *  from the game (CR 608.2h): it gets a fresh instance id, which no object of
+ *  the rebuilt board answers to, as none of the live one did. */
+function seedDamageShields(
+    state: GameState,
+    shields: ScenarioDamageShields | undefined,
+    mySeatId: string
+): void {
+    if (!shields) return;
+    const seat = (s: "me" | "opp") => seatPlayerId(state, s, mySeatId);
+    const duration = (d: ScenarioContinuousEffectDuration) =>
+        durationFromSpec(state, d, mySeatId);
+    const id = (ref: ScenarioZoneObjectRef, what: string) =>
+        resolveScenarioZoneRef(state, ref, mySeatId, `damageShields.${what}`)
+            .id;
+    const recipient = (r: ScenarioShieldRecipient, what: string) =>
+        r.type === "player"
+            ? { type: "player" as const, id: seat(r.seat) }
+            : { type: "permanent" as const, id: id(r.ref, what) };
+    if (shields.preventionEffects) {
+        state.preventionEffects = shields.preventionEffects.map((e) => ({
+            sourceInstanceId: id(e.source, "preventionEffects"),
+            playerId: seat(e.player),
+            duration: duration(e.duration),
+            ...(e.match ? { match: structuredClone(e.match) } : {}),
+            ...(e.then
+                ? {
+                      then: {
+                          dealPreventedAmountTo: "source-controller" as const,
+                          dealer: {
+                              instanceId: allocInstanceId(state),
+                              controllerId: seat(e.then.dealer.controller),
+                              ownerId: seat(e.then.dealer.owner),
+                              ...(e.then.dealer.cardId !== undefined
+                                  ? { cardId: e.then.dealer.cardId }
+                                  : {}),
+                              types: e.then.dealer.types.slice(),
+                              subtypes: e.then.dealer.subtypes.slice(),
+                              staticAbilities:
+                                  e.then.dealer.staticAbilities.slice(),
+                          },
+                      },
+                  }
+                : {}),
+        }));
+    }
+    if (shields.targetPreventionShields) {
+        state.targetPreventionShields = shields.targetPreventionShields.map(
+            (e) => {
+                const target = recipient(e.target, "targetPreventionShields");
+                return {
+                    targetType: target.type,
+                    targetId: target.id,
+                    remaining: e.remaining,
+                    ...(e.amount !== undefined ? { amount: e.amount } : {}),
+                    duration: duration(e.duration),
+                    ...(e.tallyId !== undefined ? { tallyId: e.tallyId } : {}),
+                };
+            }
+        );
+    }
+    if (shields.playerDamagePrevention) {
+        state.playerDamagePrevention = shields.playerDamagePrevention.map(
+            (e) => ({
+                playerId: seat(e.player),
+                match: {
+                    ...(e.source
+                        ? {
+                              sourceInstanceId: id(
+                                  e.source,
+                                  "playerDamagePrevention"
+                              ),
+                          }
+                        : {}),
+                    ...(e.sourceStaticAbility !== undefined
+                        ? { sourceStaticAbility: e.sourceStaticAbility }
+                        : {}),
+                },
+                mode: e.mode,
+                remaining: e.remaining,
+                duration: duration(e.duration),
+            })
+        );
+    }
+    if (shields.preventionTallies) {
+        state.preventionTallies = { ...shields.preventionTallies };
+    }
+    if (shields.preventAllCombatDamageThisTurn) {
+        state.preventAllCombatDamageThisTurn = true;
+    }
+    if (shields.damageUnpreventableThisTurn) {
+        state.damageUnpreventableThisTurn = true;
+    }
+    if (shields.sourcePreventionShields) {
+        state.sourcePreventionShields = shields.sourcePreventionShields.map(
+            (e) => ({
+                ...(e.sources
+                    ? {
+                          sourceIds: e.sources.map((ref) =>
+                              id(ref, "sourcePreventionShields")
+                          ),
+                      }
+                    : {}),
+                ...(e.match ? { match: structuredClone(e.match) } : {}),
+                ...(e.combatOnly !== undefined
+                    ? { combatOnly: e.combatOnly }
+                    : {}),
+                ...(e.recipient
+                    ? { recipientPlayerId: seat(e.recipient) }
+                    : {}),
+                ...(e.assignsNone !== undefined
+                    ? { assignsNone: e.assignsNone }
+                    : {}),
+                ...(e.preventionWatchId !== undefined
+                    ? { preventionWatchId: e.preventionWatchId }
+                    : {}),
+            })
+        );
+    }
+    if (shields.recipientPreventionShields) {
+        state.recipientPreventionShields =
+            shields.recipientPreventionShields.map((e) => ({
+                match: {
+                    ...(e.match.controller
+                        ? { controllerId: seat(e.match.controller) }
+                        : {}),
+                    ...(e.match.cardType ? { cardType: e.match.cardType } : {}),
+                    ...(e.match.sourceColors
+                        ? { sourceColors: e.match.sourceColors.slice() }
+                        : {}),
+                },
+                ...(e.combatOnly !== undefined
+                    ? { combatOnly: e.combatOnly }
+                    : {}),
+            }));
+    }
+    if (shields.damageRedirections) {
+        const what = "damageRedirections";
+        state.damageRedirections = shields.damageRedirections.map(
+            (e): DamageRedirection => {
+                switch (e.kind) {
+                    case "prevent-from-source-gain-life":
+                        return {
+                            kind: e.kind,
+                            sourceInstanceId: id(e.source, what),
+                            playerId: seat(e.player),
+                            duration: duration(e.duration),
+                            ...(e.origin !== undefined
+                                ? { origin: e.origin }
+                                : {}),
+                        };
+                    case "to-self-redirect-to-owner":
+                        return {
+                            kind: e.kind,
+                            targetInstanceId: id(e.target, what),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                    case "from-source-to-permanent-redirect":
+                        return {
+                            kind: e.kind,
+                            ...(e.source
+                                ? { sourceInstanceId: id(e.source, what) }
+                                : {}),
+                            targetInstanceId: id(e.target, what),
+                            redirectTo: recipient(e.redirectTo, what),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                    case "next-n-to-recipient-redirect":
+                        return {
+                            kind: e.kind,
+                            from: recipient(e.from, what),
+                            redirectTo: recipient(e.redirectTo, what),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                    case "reflect-to-source-controller":
+                        return {
+                            kind: e.kind,
+                            sourceInstanceId: id(e.source, what),
+                            playerId: seat(e.player),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                }
+            }
+        );
+    }
+    if (shields.combatDamageRedirectToPermanent) {
+        state.combatDamageRedirectToPermanent =
+            shields.combatDamageRedirectToPermanent.map((e) => ({
+                playerId: seat(e.player),
+                toPermanentId: id(e.to, "combatDamageRedirectToPermanent"),
+            }));
+    }
+    if (shields.damageCapShields) {
+        state.damageCapShields = shields.damageCapShields.map((e) => ({
+            playerId: seat(e.player),
+            maxDamage: e.maxDamage,
+        }));
+    }
+    if (shields.combatDamageImmunity) {
+        state.combatDamageImmunity = shields.combatDamageImmunity.map((e) => ({
+            instanceId: id(e.permanent, "combatDamageImmunity"),
+            duration: duration(e.duration),
+        }));
+    }
+    if (shields.destroyReplacementShields) {
+        state.destroyReplacementShields = shields.destroyReplacementShields.map(
+            (e) => ({
+                targetInstanceId: id(e.permanent, "destroyReplacementShields"),
+                remaining: e.remaining,
+                duration: duration(e.duration),
+            })
+        );
+    }
+    if (shields.graveyardBoundRedirectThisTurn) {
+        state.graveyardBoundRedirectThisTurn =
+            shields.graveyardBoundRedirectThisTurn.map((e) => ({
+                ownerId: seat(e.owner),
+                ...(e.tagCounters ? { tagCounters: { ...e.tagCounters } } : {}),
+            }));
+    }
+    if (shields.drawLookReplacements) {
+        state.drawLookReplacements = shields.drawLookReplacements.map((e) => ({
+            playerId: seat(e.player),
+            x: e.x,
+        }));
+    }
+}
+
+/** CR 615 / 614 (issue #12476) — the standing shields on the game, lowered
+ *  into `spec.damageShields`: each object a zone reference
+ *  (`lowerZoneObjectRef`), each player a seat. A list naming an object the
+ *  spec cannot place (a spell on the stack, a library or face-down card, an
+ *  object gone from every zone) is not lowered and the position REFUSES on
+ *  it by name: the shield changes what a move does, so a rebuild without it
+ *  is a different position. */
+function lowerDamageShields(
+    state: GameState,
+    spec: ScenarioSpec,
+    mySeatId: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): void {
+    const seatOf = (playerId: string): "me" | "opp" =>
+        playerId === mySeatId ? "me" : "opp";
+    const isPlayer = (id: string) => state.players.some((p) => p.id === id);
+    /** Thrown by `ref`/`seat` to abandon one list. */
+    class Unnamed extends Error {}
+    const ref = (id: string): ScenarioZoneObjectRef => {
+        const out = lowerZoneObjectRef(state, id, seatOf);
+        if (out === undefined || out === "absent") throw new Unnamed();
+        return out;
+    };
+    const seat = (id: string): "me" | "opp" => {
+        if (!isPlayer(id)) throw new Unnamed();
+        return seatOf(id);
+    };
+    const duration = (d: Duration) => {
+        if (d.playerId !== undefined) seat(d.playerId);
+        return durationToSpec(d, mySeatId);
+    };
+    const recipient = (r: {
+        type: "player" | "permanent";
+        id: string;
+    }): ScenarioShieldRecipient =>
+        r.type === "player"
+            ? { type: "player", seat: seat(r.id) }
+            : { type: "permanent", ref: ref(r.id) };
+    const out: ScenarioDamageShields = {};
+    const lower = <K extends (typeof DAMAGE_SHIELD_KEYS)[number]>(
+        key: K,
+        build: () => ScenarioDamageShields[K] | undefined
+    ): void => {
+        try {
+            const value = build();
+            if (value !== undefined) out[key] = value;
+        } catch (err) {
+            if (!(err instanceof Unnamed)) throw err;
+            dropped.push(
+                `${key}: a shield names an object or player in no zone the scenario spec can place (a spell on the stack, a library, face-down or departed card) — not lowered`
+            );
+            notCaptured.push({ where: "game state", field: key });
+        }
+    };
+    const nonEmpty = <T>(list: T[] | undefined): list is T[] =>
+        list !== undefined && list.length > 0;
+    lower("preventionEffects", () => {
+        const list = state.preventionEffects;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            source: ref(e.sourceInstanceId),
+            player: seat(e.playerId),
+            duration: duration(e.duration),
+            ...(e.match ? { match: structuredClone(e.match) } : {}),
+            ...(e.then
+                ? {
+                      then: {
+                          dealer: {
+                              controller: seat(e.then.dealer.controllerId),
+                              owner: seat(e.then.dealer.ownerId),
+                              ...(e.then.dealer.cardId !== undefined
+                                  ? { cardId: e.then.dealer.cardId }
+                                  : {}),
+                              types: e.then.dealer.types.slice(),
+                              subtypes: e.then.dealer.subtypes.slice(),
+                              staticAbilities:
+                                  e.then.dealer.staticAbilities.slice(),
+                          },
+                      },
+                  }
+                : {}),
+        }));
+    });
+    lower("targetPreventionShields", () => {
+        const list = state.targetPreventionShields;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            target: recipient({ type: e.targetType, id: e.targetId }),
+            remaining: e.remaining,
+            ...(e.amount !== undefined ? { amount: e.amount } : {}),
+            duration: duration(e.duration),
+            ...(e.tallyId !== undefined ? { tallyId: e.tallyId } : {}),
+        }));
+    });
+    lower("playerDamagePrevention", () => {
+        const list = state.playerDamagePrevention;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            player: seat(e.playerId),
+            ...(e.match.sourceInstanceId !== undefined
+                ? { source: ref(e.match.sourceInstanceId) }
+                : {}),
+            ...(e.match.sourceStaticAbility !== undefined
+                ? { sourceStaticAbility: e.match.sourceStaticAbility }
+                : {}),
+            mode: e.mode,
+            remaining: e.remaining,
+            duration: duration(e.duration),
+        }));
+    });
+    lower("preventionTallies", () => {
+        const tallies = state.preventionTallies;
+        return tallies && Object.keys(tallies).length > 0
+            ? { ...tallies }
+            : undefined;
+    });
+    lower("preventAllCombatDamageThisTurn", () =>
+        state.preventAllCombatDamageThisTurn ? true : undefined
+    );
+    lower("damageUnpreventableThisTurn", () =>
+        state.damageUnpreventableThisTurn ? true : undefined
+    );
+    lower("sourcePreventionShields", () => {
+        const list = state.sourcePreventionShields;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            ...(e.sourceIds ? { sources: e.sourceIds.map(ref) } : {}),
+            ...(e.match ? { match: structuredClone(e.match) } : {}),
+            ...(e.combatOnly !== undefined ? { combatOnly: e.combatOnly } : {}),
+            ...(e.recipientPlayerId !== undefined
+                ? { recipient: seat(e.recipientPlayerId) }
+                : {}),
+            ...(e.assignsNone !== undefined
+                ? { assignsNone: e.assignsNone }
+                : {}),
+            ...(e.preventionWatchId !== undefined
+                ? { preventionWatchId: e.preventionWatchId }
+                : {}),
+        }));
+    });
+    lower("recipientPreventionShields", () => {
+        const list = state.recipientPreventionShields;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            match: {
+                ...(e.match.controllerId !== undefined
+                    ? { controller: seat(e.match.controllerId) }
+                    : {}),
+                ...(e.match.cardType !== undefined
+                    ? { cardType: e.match.cardType }
+                    : {}),
+                ...(e.match.sourceColors
+                    ? { sourceColors: e.match.sourceColors.slice() }
+                    : {}),
+            },
+            ...(e.combatOnly !== undefined ? { combatOnly: e.combatOnly } : {}),
+        }));
+    });
+    lower("damageRedirections", () => {
+        const list = state.damageRedirections;
+        if (!nonEmpty(list)) return undefined;
+        return list.map(
+            (
+                e
+            ): NonNullable<
+                ScenarioDamageShields["damageRedirections"]
+            >[number] => {
+                switch (e.kind) {
+                    case "prevent-from-source-gain-life":
+                        return {
+                            kind: e.kind,
+                            source: ref(e.sourceInstanceId),
+                            player: seat(e.playerId),
+                            duration: duration(e.duration),
+                            ...(e.origin !== undefined
+                                ? { origin: e.origin }
+                                : {}),
+                        };
+                    case "to-self-redirect-to-owner":
+                        return {
+                            kind: e.kind,
+                            target: ref(e.targetInstanceId),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                    case "from-source-to-permanent-redirect":
+                        return {
+                            kind: e.kind,
+                            ...(e.sourceInstanceId !== undefined
+                                ? { source: ref(e.sourceInstanceId) }
+                                : {}),
+                            target: ref(e.targetInstanceId),
+                            redirectTo: recipient(e.redirectTo),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                    case "next-n-to-recipient-redirect":
+                        return {
+                            kind: e.kind,
+                            from: recipient(e.from),
+                            redirectTo: recipient(e.redirectTo),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                    case "reflect-to-source-controller":
+                        return {
+                            kind: e.kind,
+                            source: ref(e.sourceInstanceId),
+                            player: seat(e.playerId),
+                            remaining: e.remaining,
+                            duration: duration(e.duration),
+                        };
+                }
+            }
+        );
+    });
+    lower("combatDamageRedirectToPermanent", () => {
+        const list = state.combatDamageRedirectToPermanent;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            player: seat(e.playerId),
+            to: ref(e.toPermanentId),
+        }));
+    });
+    lower("damageCapShields", () => {
+        const list = state.damageCapShields;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            player: seat(e.playerId),
+            maxDamage: e.maxDamage,
+        }));
+    });
+    lower("combatDamageImmunity", () => {
+        const list = state.combatDamageImmunity;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            permanent: ref(e.instanceId),
+            duration: duration(e.duration),
+        }));
+    });
+    lower("destroyReplacementShields", () => {
+        const list = state.destroyReplacementShields;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            permanent: ref(e.targetInstanceId),
+            remaining: e.remaining,
+            duration: duration(e.duration),
+        }));
+    });
+    lower("graveyardBoundRedirectThisTurn", () => {
+        const list = state.graveyardBoundRedirectThisTurn;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({
+            owner: seat(e.ownerId),
+            ...(e.tagCounters ? { tagCounters: { ...e.tagCounters } } : {}),
+        }));
+    });
+    lower("drawLookReplacements", () => {
+        const list = state.drawLookReplacements;
+        if (!nonEmpty(list)) return undefined;
+        return list.map((e) => ({ player: seat(e.playerId), x: e.x }));
+    });
+    if (Object.keys(out).length > 0) spec.damageShields = out;
+}
+
 /** CR 610.3 / 603.7a (issue #12466) — the inverse of {@link seedExileHeld}.
  *  A record naming any object the spec cannot place (a host token, a
  *  face-down card, a source that ceased to exist) is not lowered, and the
@@ -2678,6 +3217,13 @@ export function buildStateFromScenario(
     state.delayedTriggers = undefined;
     state.turnScopedTriggerGrants = undefined;
     state.damageTriggeredLifegain = undefined;
+    // CR 615 / 614 (issue #12476) — the standing shields name instance ids
+    // the placement reassigns, and one inherited from the loaded game would
+    // prevent damage on a board the spec never shielded: re-seeded from
+    // `spec.damageShields` once the board is placed.
+    for (let i = 0; i < DAMAGE_SHIELD_KEYS.length; i++) {
+        state[DAMAGE_SHIELD_KEYS[i]] = undefined;
+    }
 
     // CR 508.1c (issue #3450) — Arboria's turn history joins the per-turn
     // family above, and the frozen LAST-turn flag with it: a scenario places
@@ -4091,6 +4637,9 @@ export function buildStateFromScenario(
     seedDelayedTriggers(state, spec.delayedTriggers, mySeatId);
     seedTurnScopedTriggerGrants(state, spec.turnScopedTriggerGrants, mySeatId);
     seedDamageTriggeredLifegain(state, spec.damageTriggeredLifegain, mySeatId);
+    // CR 615 / 614 (issue #12476) — the standing shields, on the finished
+    // board for the same reason.
+    seedDamageShields(state, spec.damageShields, mySeatId);
     // CR 608.2h — the captured rows, on the finished board for the same
     // reason.
     seedCapturedBindings(state, pendingCapturedBindings, mySeatId);
@@ -10280,6 +10829,7 @@ export function specFromState(
     lowerGrantedAbilities(spec, dropped, notCaptured, me, opp);
     lowerExileHeld(state, spec, opts.mySeatId, dropped, notCaptured);
     lowerTriggerState(state, spec, opts.mySeatId, dropped, notCaptured);
+    lowerDamageShields(state, spec, opts.mySeatId, dropped, notCaptured);
     if (state.pendingCast) {
         dropped.push(
             `pendingCast: a spell payment is mid-flight — not lowered`

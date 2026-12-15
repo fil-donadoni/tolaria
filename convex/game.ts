@@ -35,6 +35,7 @@ import {
     scenarioExileHeldValidator,
     scenarioDelayedTriggerValidator,
     scenarioDamageTriggeredLifegainValidator,
+    scenarioDamageShieldsValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
@@ -16405,6 +16406,9 @@ export const debugSetupScenario = mutation({
         damageTriggeredLifegain: v.optional(
             v.array(scenarioDamageTriggeredLifegainValidator)
         ),
+        /** CR 615 / 614 — the prevention, redirection and replacement
+         *  shields standing on the game; see `scenarioDamageShieldsValidator`. */
+        damageShields: v.optional(scenarioDamageShieldsValidator),
         /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry
          *  entries a RESOLVED spell or ability left behind (a "+3/+3 until end
          *  of turn", a "gains flying until end of turn"): the one provenance
