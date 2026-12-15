@@ -1491,7 +1491,7 @@ export const scenarioContinuousEffectValidator = v.union(
 );
 
 /**
- * CR 508.1a / 509.1a / 506.4 — ONE permanent a combat list names: its presented
+ * CR 508.1a / 509.1a — ONE permanent a combat list names: its presented
  * name (or a face-down handle), or that name with `nth`, the 0-based position
  * of the intended permanent among the same-named permanents on the battlefield
  * the list is searched on, in the order `cards` places them.
@@ -2311,6 +2311,22 @@ export const scenarioSpecValidator = v.object({
                 )
             ),
             blockersConfirmed: v.optional(v.boolean()),
+            // CR 508.1b — the attackers declared against a planeswalker or a
+            // battle rather than a player. `attacker` indexes the attacker
+            // SLOTS, as `blocking` does; `target` is the attacked permanent's
+            // presented name on the defending player's battlefield and `nth`
+            // its position among the same-named permanents there (omitted
+            // means 0). Not consumed: two attackers can attack one
+            // planeswalker. An attacker with no entry attacks the player.
+            attackTargets: v.optional(
+                v.array(
+                    v.object({
+                        attacker: v.number(),
+                        target: v.string(),
+                        nth: v.optional(v.number()),
+                    })
+                )
+            ),
             // CR 506.4 / 400.7 (issue #10120) — the combat-record slots of
             // combatants that LEFT THE BATTLEFIELD during this combat. The
             // engine keeps such a slot under a tombstone id no object answers
@@ -2776,6 +2792,13 @@ export type ScenarioContinuousEffect = ContinuousEffectSlot & {
 /** One permanent a combat list names — see
  *  {@link scenarioCombatantRefValidator}. */
 export type ScenarioCombatantRef = string | { name: string; nth: number };
+
+/** CR 508.1b — one attacker attacking a permanent, see `combat.attackTargets`. */
+export type ScenarioAttackTarget = {
+    attacker: number;
+    target: string;
+    nth?: number;
+};
 
 /** The presented name (or handle) a {@link ScenarioCombatantRef} names. */
 export function combatantRefName(ref: ScenarioCombatantRef): string {
@@ -3750,6 +3773,11 @@ export type ScenarioSpec = {
         confirmed?: boolean;
         blockers?: { blocker: ScenarioCombatantRef; blocking: number[] }[];
         blockersConfirmed?: boolean;
+        /** CR 508.1b — the attackers attacking a planeswalker or a battle:
+         *  `attacker` indexes the attacker slots, `target` (+ `nth`) names the
+         *  permanent on the defending player's battlefield. No entry means
+         *  the attacker attacks the player. */
+        attackTargets?: ScenarioAttackTarget[];
         /** CR 506.4 / 400.7 (issue #10120) — the slots of combatants that
          *  LEFT THE BATTLEFIELD during this combat, which the record keeps
          *  under an id no object answers to. A departed attacker's `slot` is
@@ -4360,6 +4388,26 @@ function normalizeBlocker(
         .map((entry) => pickNumber(entry))
         .filter((entry): entry is number => entry !== undefined);
     return blocking.length > 0 ? { blocker, blocking } : null;
+}
+
+/** CR 508.1b — the attack targets of a declared combat, tolerantly read: an
+ *  entry with no slot, no name or a malformed `nth` is dropped. `undefined`
+ *  when nothing survives. */
+function normalizeAttackTargets(
+    raw: unknown
+): ScenarioAttackTarget[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const targets: ScenarioAttackTarget[] = [];
+    for (const entry of raw) {
+        if (!isRecord(entry)) continue;
+        const attacker = pickNumber(entry.attacker);
+        const target = pickString(entry.target);
+        if (attacker === undefined || target === undefined) continue;
+        const nth = pickNumber(entry.nth);
+        if (nth !== undefined && (!Number.isInteger(nth) || nth < 0)) continue;
+        targets.push({ attacker, target, ...(nth ? { nth } : {}) });
+    }
+    return targets.length > 0 ? targets : undefined;
 }
 
 /** CR 400.1 — the card a departed combatant was, read off a raw stored row.
@@ -6683,6 +6731,11 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             "departed",
             normalizeDepartedCombatants(raw.combat.departed)
         );
+        set(
+            combat,
+            "attackTargets",
+            normalizeAttackTargets(raw.combat.attackTargets)
+        );
         if (Object.keys(combat).length > 0) spec.combat = combat;
     }
     // CR 106.4 / 106.6 (issue #3460) — floating mana, read off a raw stored row
@@ -6934,6 +6987,7 @@ export function collectUnresolvedCardNames(
         ...(spec.combat?.attackedThisTurn?.opp ?? []),
         ...(spec.combat?.blockedThisTurn?.me ?? []),
         ...(spec.combat?.blockedThisTurn?.opp ?? []),
+        ...(spec.combat?.attackTargets ?? []).map((entry) => entry.target),
     ]) {
         const name = combatantRefName(ref);
         if (!resolvesPermanent(name)) unresolved.add(name);

@@ -1474,7 +1474,7 @@ describe("specFromState (issue #2148)", () => {
         ]);
     });
 
-    // CR 508.1a / 506.4 — two Bears, told apart only by a counter, and only
+    // CR 508.1a — two Bears, told apart only by a counter, and only
     // the SECOND in the role. A bare name binds the first untaken copy, so
     // the rebuild would hand the role to the bench Bears with the counter on
     // the wrong creature — and `describeMove` renders both as one sentence,
@@ -1567,7 +1567,7 @@ describe("specFromState (issue #2148)", () => {
         expect(bench.hasBlockedThisTurn).toBeFalsy();
     });
 
-    it("keeps the attacked-this-turn record on the copy that attacked (CR 506.4)", () => {
+    it("keeps the attacked-this-turn record on the copy that attacked (CR 508.1a)", () => {
         const state = twoBearsSecondMarked("POSTCOMBAT_MAIN");
         state.players[0].battlefield[1].hasAttackedThisTurn = true;
         state.creatureAttackedThisTurn = true;
@@ -1604,6 +1604,25 @@ describe("specFromState (issue #2148)", () => {
         });
 
         expect(spec.combat?.attackers).toEqual([grizzlyBears().name]);
+    });
+
+    it("throws on an attack target that is not a planeswalker or battle (CR 508.1b)", () => {
+        expect(() =>
+            buildStateFromScenario(makeState(), {
+                cards: [
+                    { name: grizzlyBears().name, owner: "me" },
+                    { name: shivanDragon().name, owner: "opp" },
+                ],
+                phase: "DECLARE_BLOCKERS",
+                combat: {
+                    attackers: [grizzlyBears().name],
+                    confirmed: true,
+                    attackTargets: [
+                        { attacker: 0, target: shivanDragon().name },
+                    ],
+                },
+            })
+        ).toThrow(/508\.1b/);
     });
 
     it("throws on an nth no untaken permanent answers to", () => {

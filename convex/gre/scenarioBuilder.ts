@@ -132,6 +132,7 @@ import type {
 import {
     combatantRefName,
     resolveScenarioBattlefieldCounters,
+    type ScenarioAttackTarget,
     type ScenarioCombatantRef,
     type ScenarioCard,
     type ScenarioContinuousEffect,
@@ -4846,6 +4847,48 @@ function resolveCombatants(
     });
 }
 
+/**
+ * CR 508.1b — the attackers declared against a planeswalker or a battle. Each
+ * entry's `attacker` is a slot of the rebuilt record (`attackers` with the
+ * departed slots inserted, the list `blocking` indexes) and its `target` the
+ * `nth` same-named permanent on the defending player's battlefield, which is
+ * where the engine's own declaration looks for one. Written before the
+ * attacked-players record is stamped, which reads it. A slot or a target the
+ * board does not hold — or a target that is neither a planeswalker nor a
+ * battle — is a THROW, for the reason `resolveCombatants` gives.
+ */
+function seedAttackTargets(
+    state: GameState,
+    entries: ScenarioAttackTarget[] | undefined,
+    attackerSlots: string[],
+    defending: PlayerState
+): void {
+    if (!state.combat || !entries || entries.length === 0) return;
+    const targets: Record<string, string> = {};
+    for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        const attackerId = attackerSlots[entry.attacker];
+        const defId = combatDefId(entry.target);
+        const target = defending.battlefield.filter(
+            (card) => (card.card as { id?: string }).id === defId
+        )[entry.nth ?? 0];
+        if (
+            attackerId === undefined ||
+            !target ||
+            !(
+                target.types.includes("Planeswalker") ||
+                target.types.includes("Battle")
+            )
+        ) {
+            throw new Error(
+                `buildStateFromScenario: attacker #${entry.attacker} attacks "${entry.target}" (nth ${entry.nth ?? 0}), but the combat has no such slot or the defending battlefield no such planeswalker or battle (CR 508.1b).`
+            );
+        }
+        targets[attackerId] = target.id;
+    }
+    state.combat.attackTargets = targets;
+}
+
 /** CR 400.1 — the cards of one zone a {@link ScenarioZoneObjectRef} names. */
 function zoneRefPool(
     player: PlayerState,
@@ -5019,6 +5062,12 @@ function seedDeclaredCombat(
         );
         state.combat.attackerIds = attackerSlots;
         state.combat.confirmed = combat.confirmed ?? false;
+        seedAttackTargets(
+            state,
+            combat.attackTargets,
+            attackerSlots,
+            defending
+        );
 
         const blockers = resolveCombatants(
             [defending.battlefield],
@@ -7552,6 +7601,9 @@ const COMBAT_STATE_ALLOWLIST = new Set<string>([
     "blockersConfirmed",
     "blockedAttackerIds",
     "attackedPlayerIds",
+    // CR 508.1b — lowered entry by entry as `combat.attackTargets`; an entry
+    // the spec cannot name is reported by `lowerCombat` itself.
+    "attackTargets",
     // CR 506.4 (issue #10120) — lowered slot by slot as `combat.departed`. An
     // entry whose tombstone sits in no attacker slot and keys no assignment
     // answers nothing (`getAttackTarget` checks the slot, `combatPartnerIds`
@@ -7575,6 +7627,15 @@ const COMBAT_STATE_ALLOWLIST = new Set<string>([
  */
 export const COMBAT_DROPPED_PREFIX = "combat:";
 
+/** The damage step's own fields (`dealCombatDamageStep`, `confirmDamage`),
+ *  inert once `damageConfirmed` is no longer `false`. */
+const SETTLED_DAMAGE_STEP_KEYS = new Set<string>([
+    "damageAssignments",
+    "damageConfirmed",
+    "damageAssignerIds",
+    "damageAssignmentConfirmedBy",
+]);
+
 /** Generic "combat state the spec has no field for" detector — `attackTargets`
  *  (CR 508.1b), `exertedIds` (CR 508.1g), a parked attack tax, the damage-
  *  assignment step's four fields, attacking bands (CR 702.22c). */
@@ -7582,9 +7643,17 @@ function reportCombatResidue(
     combat: NonNullable<GameState["combat"]>,
     dropped: string[]
 ): void {
+    // CR 510.1 / 510.2 — once a damage step's assignment is confirmed and the
+    // damage dealt, its four fields are what the step LEFT, not a fact any
+    // later window reads: every reader gates on `damageConfirmed === false`
+    // (the priority gate, the expected input, the assigner prompt), and the
+    // next damage step writes all four afresh. The rebuild leaves them unset,
+    // which every one of those readers takes the same way.
+    const settledDamage = combat.damageConfirmed !== false;
     const extra = Object.keys(combat).filter(
         (key) =>
             !COMBAT_STATE_ALLOWLIST.has(key) &&
+            !(settledDamage && SETTLED_DAMAGE_STEP_KEYS.has(key)) &&
             (combat as Record<string, unknown>)[key] !== undefined
     );
     if (extra.length > 0) {
@@ -7919,6 +7988,34 @@ function lowerCombat(
                 `${COMBAT_DROPPED_PREFIX} blocked attackers are recorded (CR 509.1h) while the block declaration is not confirmed — the rebuild only re-derives the record at confirmation, so it comes back empty`
             );
         }
+
+        // CR 508.1b — the attackers attacking a planeswalker or a battle, by
+        // attacker slot and the attacked permanent's position among its
+        // same-named permanents on the defending battlefield. An entry the
+        // spec cannot state — its attacker in no slot, its target gone from
+        // that battlefield or face down — is reported, never re-aimed at the
+        // player.
+        const attackTargets: ScenarioAttackTarget[] = [];
+        const targetEntries = Object.entries(combat.attackTargets ?? {});
+        for (let i = 0; i < targetEntries.length; i++) {
+            const [attackerId, targetId] = targetEntries[i];
+            const slot = attackerSlots.indexOf(attackerId);
+            const defendingField = defendingSide?.battlefield ?? [];
+            const target = defendingField.find((card) => card.id === targetId);
+            if (slot === -1 || !target || target.faceDown) {
+                dropped.push(
+                    `${COMBAT_DROPPED_PREFIX} an attack on a planeswalker or battle (CR 508.1b) names ${slot === -1 ? "a creature in no attacker slot" : "a permanent the defending battlefield does not show by name"} — not lowered`
+                );
+                continue;
+            }
+            const nth = nthAmongSameNamed(defendingField, targetId);
+            attackTargets.push({
+                attacker: slot,
+                target: presentedName(target),
+                ...(nth > 0 ? { nth } : {}),
+            });
+        }
+        if (attackTargets.length > 0) lowered.attackTargets = attackTargets;
 
         // The name lists are only a faithful reference if the builder's own
         // resolution binds them back to THESE permanents.
