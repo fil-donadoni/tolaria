@@ -72,8 +72,6 @@ const ZONE_CHANGE_RIDERS = pending("issue #12466");
 const MID_FLIGHT_WINDOWS = pending("issue #12472");
 /** Copy, transform and multi-face overlays. */
 const COPY_AND_FACE_OVERLAYS = pending("issue #12475");
-/** Client automation and preferences. */
-const CLIENT_AUTOMATION = pending("issue #12480");
 /** Cast-from-zone permissions. */
 const CAST_PERMISSIONS = pending("issue #12481");
 /** Combat requirements and restrictions. */
@@ -189,11 +187,16 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     extraTurns: TURN_STRUCTURE,
     extraPhases: TURN_STRUCTURE,
     extraCombatsThisTurn: TURN_STRUCTURE,
-    autoPassPlayers: CLIENT_AUTOMATION,
-    singleShotAutoPass: CLIENT_AUTOMATION,
-    queuedEndTurn: CLIENT_AUTOMATION,
-    passUntilAction: CLIENT_AUTOMATION,
-    queuedPassUntilAction: CLIENT_AUTOMATION,
+    // CR 117.3c / 117.4 / 732.1a (issue #12480) — the auto-pass intents,
+    // each lowered into the spec field of the same name, the player by seat
+    // and a Pass Until Action baseline as `spec.stack` indices
+    // (`gre/scenarioClientAutomation.ts`). Not inert: the drain takes passes
+    // by them, so the same move resolves a different stack without them.
+    autoPassPlayers: LOWERED,
+    singleShotAutoPass: LOWERED,
+    queuedEndTurn: LOWERED,
+    passUntilAction: LOWERED,
+    queuedPassUntilAction: LOWERED,
     // Rebuild bookkeeping — internal id/seq allocators and derived caches
     // `buildStateFromScenario`/`saveGameState` always regenerate fresh from
     // the rebuilt board; their absolute value on the LIVE state carries no
@@ -316,7 +319,9 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     combatBlockRestrictions: COMBAT_RULES,
     blocksPredeterminedThisCombat: COMBAT_RULES,
     blocksDeclaredByAttacker: COMBAT_RULES,
-    playerPreferences: CLIENT_AUTOMATION,
+    // CR 614.1a / 701.9a — the spec's per-seat `playerPreferences`: the
+    // discard-routing opt-out a "may … instead" replacement reads.
+    playerPreferences: LOWERED,
     pendingUntapStep: MID_FLIGHT_WINDOWS,
     pendingCleanupDiscard: MID_FLIGHT_WINDOWS,
     pendingExtraCleanupStep: MID_FLIGHT_WINDOWS,
@@ -394,8 +399,11 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     deckColorKnowledge: inert(
         "search-only, stamped onto a determinized world by `determinize` and never persisted; the rebuilt position is searched the same way"
     ),
-    seatSkipPrefs: CLIENT_AUTOMATION,
-    autoOrderSeatIds: CLIENT_AUTOMATION,
+    // ADR 0077 / CR 603.3b / 404.3 — the spec's per-seat `seatSkipPrefs`
+    // (the windows the drain passes for the seat) and `autoOrderSeats` (the
+    // orderings the engine answers instead of prompting).
+    seatSkipPrefs: LOWERED,
+    autoOrderSeatIds: LOWERED,
 };
 
 /** `PlayerState`, every key — the level that had no exhaustiveness guard

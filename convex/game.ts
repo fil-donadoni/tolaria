@@ -29,6 +29,7 @@ import {
     scenarioEmblemValidator,
     scenarioMonarchReturnWatchValidator,
     scenarioPlayerRestrictionFields,
+    scenarioClientAutomationFields,
     scenarioCopyExceptValidator,
     scenarioCastRouteValidator,
     scenarioCardHistoryValidator,
@@ -16420,6 +16421,7 @@ export const debugSetupScenario = mutation({
          *  resolved effect left behind; the SAME validators
          *  `scenarioSpecValidator` spreads, so the two cannot drift. */
         ...scenarioPlayerRestrictionFields,
+        ...scenarioClientAutomationFields,
         /** CR 702.131c — the seats that have the city's blessing. */
         cityBlessing: v.optional(
             v.object({

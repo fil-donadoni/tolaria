@@ -518,6 +518,25 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "a player restriction is left behind by a resolved effect — captured, never generated",
     maxHandSizeOverride:
         "a player-scoped hand size override is left behind by a resolved effect — captured, never generated",
+    // CR 117.3c / 732.1a / 614.1a / 603.3b — how a seat asked the engine to
+    // act for it: a client's auto-pass intents, preferences and orderings,
+    // which no card on the board implies.
+    singleShotAutoPass:
+        "the caster's single-shot auto-pass is set by a client's cast — captured, never generated",
+    autoPassPlayers:
+        "a Pass Turn is a client's intent — captured, never generated",
+    queuedEndTurn:
+        "a queued Pass Turn is a client's intent — captured, never generated",
+    passUntilAction:
+        "a Pass Until Action is a client's intent indexing the stack — captured, never generated",
+    queuedPassUntilAction:
+        "a queued Pass Until Action is a client's intent indexing the stack — captured, never generated",
+    playerPreferences:
+        "a replacement opt-out is a player's preference — captured, never generated",
+    seatSkipPrefs:
+        "Phase Stops are a player's preference — captured, never generated",
+    autoOrderSeats:
+        "automatic ordering is a player's setting — captured, never generated",
     // CR 610.3 — an exile-and-return record names its holding permanent and
     // the card it exiled, so it has to cohere with both the battlefield and
     // the exile zone the way `combat` coheres with the attackers it names.
