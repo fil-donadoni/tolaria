@@ -127,7 +127,7 @@ describe("lowering sweep: dropped-message classes (issue #3461)", () => {
             [
                 `pendingCast: a spell payment is mid-flight — not lowered`,
                 `pendingTarget: a target selection is mid-flight — not lowered`,
-                `emblems: 2 — command-zone emblems aren't spec-expressible`,
+                `emblems: 2 emblem(s) whose key the emblem registry does not know (CR 114.1) — not lowered`,
                 `madnessCastWindow: an open Madness cast window — not lowered`,
             ].map(droppedMessageClass)
         );
