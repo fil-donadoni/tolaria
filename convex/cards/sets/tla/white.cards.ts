@@ -157,7 +157,6 @@ const ALLY_TOKEN: EffectTokenSpec = {
 };
 //
 // compiler-gap: "When {self} enters, airbend any number of other target nonland permanents you control." (#2693)
-// compiler-gap: "Whenever you cast a spell from exile, create a 1/1 white Ally creature token." (#2693)
 export const appaSteadfastGuardian = defineCard(() => ({
     id: APPA_STEADFAST_GUARDIAN_ID,
     name: "Appa, Steadfast Guardian",
@@ -197,11 +196,7 @@ export const appaSteadfastGuardian = defineCard(() => ({
             oracleText:
                 "Whenever you cast a spell from exile, create a 1/1 white Ally creature token.",
             // CR 601.2a — the zone the spell was cast from, a fact of the cast.
-            head: { kind: "spell-cast", scope: "you" },
-            // compiler-gap: cast a spell from exile (#12741)
-            narrow: (event) =>
-                event.type === "SPELL_CAST" &&
-                event.spellCastFromZone === "exile",
+            head: { kind: "spell-cast", scope: "you", castFromZone: "exile" },
             effects: [
                 {
                     op: "createToken",

@@ -178,10 +178,12 @@ describe("spell-cast colour heads — refusals stay fail-closed (issue #4135)", 
             "Thought Harvester",
             "Whenever you cast a colorless spell, you gain 1 life.",
         ],
-        // A rider after the noun changes the event the ability watches.
+        // A rider after the noun changes the event the ability watches. "From
+        // your hand" is read since issue #12741 (`castFromZoneHead.test.ts`);
+        // "from your graveyard" names no owner the cast's zone records.
         [
-            "Baron Helmut Zemo",
-            "Whenever you cast a black spell from your hand, you gain 1 life.",
+            "Invented",
+            "Whenever you cast a black spell from your graveyard, you gain 1 life.",
         ],
         [
             "Eyes of the Wisent",

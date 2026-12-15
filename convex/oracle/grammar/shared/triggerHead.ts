@@ -634,6 +634,9 @@ export type TriggerHeadIR =
           readonly filter?: SpellFilter;
           /** CR 601.2i — only the caster's Nth spell this turn fires it. */
           readonly nthSpellThisTurn?: number;
+          /** CR 601.2a — "… a spell from exile / from your hand": only a
+           *  spell moved to the stack from this zone fires it. */
+          readonly castFromZone?: CastFromZoneWord;
       };
 
 /**
@@ -1878,6 +1881,47 @@ function matchSubtypeHead(span: string): TriggerHeadIR | null {
     return null;
 }
 
+/** The zones a cast head's "from <zone>" names (CR 601.2a). */
+type CastFromZoneWord = "exile" | "hand";
+
+/**
+ * CR 601.2a — "<cast head> from exile" / "from your hand" / "from their
+ * hand": the zone the spell was moved to the stack from, a fact of the cast,
+ * narrowing whichever caster-scoped cast head the rest of the span reads. A
+ * card only ever goes to its owner's hand (CR 400.3), so "your hand" is read
+ * only behind the "you" caster and "their hand" only behind another caster.
+ * "From your graveyard" stays unread: the cast's zone does not say whose
+ * graveyard it was.
+ */
+const CAST_FROM_ZONE_SUFFIXES: readonly (readonly [
+    string,
+    CastFromZoneWord,
+    readonly ("you" | "opponent" | "any")[],
+])[] = [
+    [" from exile", "exile", ["you", "opponent", "any"]],
+    [" from your hand", "hand", ["you"]],
+    [" from their hand", "hand", ["opponent", "any"]],
+];
+
+function matchCastFromZoneHead(span: string): TriggerHeadIR | null {
+    const lower = span.toLowerCase();
+    for (const [suffix, zone, scopes] of CAST_FROM_ZONE_SUFFIXES) {
+        if (!lower.endsWith(suffix)) continue;
+        const head = readHead(span.slice(0, -suffix.length));
+        if (
+            head === null ||
+            head.kind !== "spell-cast" ||
+            head.scope === "self" ||
+            !scopes.includes(head.scope) ||
+            head.castFromZone !== undefined ||
+            head.nthSpellThisTurn !== undefined
+        )
+            return null;
+        return { ...head, castFromZone: zone };
+    }
+    return null;
+}
+
 /**
  * One trigger condition, read whole: the exact rows, then the shared subject,
  * then the one-subject event union. `null` when no reading accepts the span.
@@ -1921,6 +1965,9 @@ function readHead(span: string): TriggerHeadIR | null {
                 manaValueAtLeast: Number(castFloor[1]),
             },
         };
+    // CR 601.2a — a cast head narrowed by the zone the spell was cast from.
+    const fromZone = matchCastFromZoneHead(span);
+    if (fromZone !== null) return fromZone;
     // CR 701.17a — "whenever <a player> mills a <type> card": the miller
     // and the card type are read, not enumerated.
     const milled = matchCardMilledHead(span);

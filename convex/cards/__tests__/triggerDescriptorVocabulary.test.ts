@@ -1392,6 +1392,32 @@ describe("Trigger Descriptor vocabulary for batch 02 (issue #12697)", () => {
         expect(firings(def, turnOf("p2"), [cast])).toBe(0);
     });
 
+    // CR 601.2a — "whenever you cast a spell from exile": the zone the spell
+    // was cast from is a fact of the cast, tested as the spell is cast.
+    it("spell-cast castFromZone: only a spell cast from that zone fires it (CR 601.2a)", () => {
+        const def = watcher({
+            head: { kind: "spell-cast", scope: "you", castFromZone: "exile" },
+            effects: DRAW,
+        });
+        const cast = (spellCastFromZone?: "exile" | "hand"): GameEvent => ({
+            type: "SPELL_CAST",
+            casterId: "p1",
+            spellInstanceId: "bolt",
+            spellCardId: BOLT_ID,
+            spellTypes: ["Instant"],
+            spellSubtypes: [],
+            spellColors: ["R"],
+            ...(spellCastFromZone !== undefined ? { spellCastFromZone } : {}),
+        });
+        const here = () => onBattlefield({});
+        expect(firings(def, here, [cast("exile")])).toBe(1);
+        expect(firings(def, here, [cast("hand")])).toBe(0);
+        // An event with no zone (a copy is never cast) fails closed.
+        expect(firings(def, here, [cast()])).toBe(0);
+        // The trigger event, not an intervening "if" (CR 603.4).
+        expect(def.triggeredAbilities![0].interveningIf).toBeUndefined();
+    });
+
     // CR 603.2 — "whenever one or more cards are put into exile from
     // graveyards and/or the battlefield during your turn" (issue #12793).
     it("cards-exiled duringYourTurn: only an exile on your turn fires it (CR 603.2)", () => {
