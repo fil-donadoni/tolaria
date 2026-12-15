@@ -68,7 +68,7 @@ describe("Faerie Mastermind (CR 121.1 Nth-draw trigger, issue #781)", () => {
         processPendingActionTriggers(state);
     }
 
-    it("fires exactly on an opponent's SECOND draw this turn, not their first or third (CR 121.1)", () => {
+    it("fires exactly on an opponent's SECOND draw this turn, not their first or third (CR 603.2 + CR 121.1)", () => {
         const mastermind = makeMastermind("p1");
         const p1 = makePlayer("p1", {
             battlefield: [mastermind],
