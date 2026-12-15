@@ -1163,10 +1163,10 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     grantedFlashback: ON_SPELL,
     // CR 702.143c — the spell was a foretold card before it was cast.
     foretold: ON_SPELL,
-    // CR 702.27a / 702.88a / 106.6 / 702.62a / 601.2h / 702.47c / 601.2d —
-    // the cast riders the commit stamps and the resolution reads: buyback,
-    // rebound, the two mana riders, suspend's haste, the restricted X still
-    // owed, the spliced text, the announced division.
+    // The cast riders the commit stamps and the resolution reads:
+    // CR 702.27a buyback, CR 702.88a rebound, CR 106.6 the two mana riders,
+    // CR 702.62a suspend's haste, CR 601.2h the restricted X still owed,
+    // CR 702.47c the spliced text, CR 601.2d the announced division.
     buybackPaid: ON_SPELL,
     reboundFromHand: ON_SPELL,
     dynamicCantBeCountered: ON_SPELL,
