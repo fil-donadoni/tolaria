@@ -1189,13 +1189,6 @@
     },
     {
         "class": "ability",
-        "cardId": "fd333b18-b896-4ab8-9c46-eed4efdd94f2",
-        "name": "Goblins of the Flarg",
-        "abilityId": "goblins-flarg-dwarf-sac",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "856be1dd-a20b-49c2-be9d-7db76c7efd8b",
         "name": "Golgothian Sylex",
         "abilityId": "golgothian-sylex-wrath",

@@ -8,8 +8,6 @@
 // artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type SpellContext } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { drawTrigger } from "../../abilities/triggers/drawTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Vanilla creatures (CR 302 — Creature cards with no rules text are pure data:
@@ -420,20 +418,17 @@ export const fasting = defineCard(() => ({
     // CR 504 — suppresses the automatic turn-based draw so the DRAW phaseTrigger
     // below can offer the "you may skip" choice (Island Sanctuary precedent).
     drawStepReplacement: true,
-    triggeredAbilities: [
+    triggerDescriptors: [
         // 1. Upkeep hunger-counter accrual + destroy-at-five (CR 603.6a).
-        phaseTrigger({
+        {
             id: "fasting-upkeep-hunger",
             oracleText:
                 "At the beginning of your upkeep, put a hunger counter on this enchantment. Then destroy this enchantment if it has five or more hunger counters on it.",
-            phase: "UPKEEP",
-            scope: "your",
-            // NOT DSL-migratable (ADR 0045): the `counters` add is expressible,
-            // but the "then destroy this if it has five or more hunger counters"
-            // clause is gated on a counter-COUNT threshold (`getCounterCount`
-            // >= 5) — the `if` predicate grammar reads only a bound `$paid`
-            // outcome, not a counter tally. Stays resolve() until a counter-count
-            // predicate exists.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            // NOT DSL-migratable (ADR 0045): the `counters` add and the
+            // counter-count `if` are expressible, but the smoke sweep cannot
+            // run that script form and its baseline never grows. Stays
+            // resolve().
             resolve: (ctx) => {
                 const self = {
                     type: "permanent" as const,
@@ -447,19 +442,18 @@ export const fasting = defineCard(() => ({
                     ctx.destroy(self);
                 }
             },
-        }),
+        },
         // 2. "You may skip your draw step; if you do, gain 2 life" (CR 504/614).
         // Migrated resolve()→effects[] (ADR 0045, issue #1264): `mayPay`
         // (cost-free "you may") + `if` on its boolean outcome — declining
         // takes the normal draw (CR 504.1) via the DSL `draw` Op, which emits
         // CARD_DRAWN and fires the self-destruct trigger below exactly as
         // the imperative version did.
-        phaseTrigger({
+        {
             id: "fasting-draw-skip",
             oracleText:
                 "If you would begin your draw step, you may skip that step instead. If you do, you gain 2 life.",
-            phase: "DRAW",
-            scope: "your",
+            head: { kind: "phase", phase: "DRAW", scope: "your" },
             effects: [
                 {
                     op: "mayPay",
@@ -474,18 +468,18 @@ export const fasting = defineCard(() => ({
                     else: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-        }),
+        },
         // 3. "When you draw a card, destroy this enchantment" (CR 121.1).
-        drawTrigger({
+        {
             id: "fasting-draw-destroy",
             oracleText: "When you draw a card, destroy this enchantment.",
-            scope: "your",
+            head: { kind: "card-drawn", scope: "your" },
             resolve: (ctx) => {
                 ctx.destroy({
                     type: "permanent",
                     id: ctx.sourceInstanceId,
                 });
             },
-        }),
+        },
     ],
 }));

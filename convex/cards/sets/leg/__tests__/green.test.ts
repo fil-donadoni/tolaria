@@ -807,14 +807,12 @@ describe("Whirling Dervish (end-step +1/+1 if it dealt damage to an opponent thi
         expect(getEffectivePower(yes.state, yes.dervish)).toBe(2);
     });
 
-    it("does NOT grow when it dealt no damage to an opponent (intervening-if fizzle)", () => {
+    it("does NOT trigger when it dealt no damage to an opponent (CR 603.4, checked at firing)", () => {
         const no = setup(false);
-        resolveTrigger(
-            no.state,
-            no.dervish,
-            "whirling-dervish-end-step",
-            END_STEP_C5("p1")
-        );
+        const fired = collectTriggers(no.state, [
+            END_STEP_C5("p1") as never,
+        ]).some((t) => t.triggeredAbilityId === "whirling-dervish-end-step");
+        expect(fired).toBe(false);
         expect(no.dervish.counters?.["+1/+1"]).toBeUndefined();
     });
 });

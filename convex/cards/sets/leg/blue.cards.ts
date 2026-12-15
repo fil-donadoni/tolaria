@@ -4,14 +4,8 @@
 // generic mana is encoded as `X: n` (e.g. {3}{G}{W} → { X: 3, G: 1, W: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
-import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
-
 import type { SpellContext } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
-import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
 import { isBlockingCreature } from "../../combatDamagePrevention";
 import { getEffectiveColors } from "../../effectiveColors";
 
@@ -315,18 +309,19 @@ export const backfire = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredAbilities: [
-        damageDealtTrigger({
+    triggerDescriptors: [
+        {
             id: "backfire-reflect",
             oracleText:
                 "Whenever enchanted creature deals damage to you, this Aura deals that much damage to that creature's controller.",
-            source: "any",
-            // Fire only when the damage source is the host AND the damage was
-            // dealt to the aura's controller (CR 303.4b "to you").
-            condition: (event, self) =>
-                event.sourceInstanceId === self.attachedTo &&
-                event.target.type === "player" &&
-                event.target.id === self.controllerId,
+            // CR 120.3 — damage dealt to you (the Aura's controller) whose
+            // source is the enchanted creature (CR 303.4b, the `host` source).
+            head: {
+                kind: "damage-taken",
+                scope: "player",
+                player: { relation: "you" },
+                source: "host",
+            },
             // NOT DSL-migratable (ADR 0045): the effect amount is the firing
             // DAMAGE_DEALT event's `amount` field, and the damage target is
             // the enchanted host's CONTROLLER (via getAttachedToId +
@@ -338,6 +333,7 @@ export const backfire = defineCard(() => ({
             // Blocked on: an event-amount value construct + an attached-host
             // player selector.
             resolve: (ctx, event) => {
+                if (event.type !== "DAMAGE_DEALT") return;
                 const host = ctx.getAttachedToId();
                 if (!host) return;
                 const hostController = ctx.getController({
@@ -349,7 +345,7 @@ export const backfire = defineCard(() => ({
                     event.amount
                 );
             },
-        }),
+        },
     ],
 }));
 
@@ -871,12 +867,12 @@ export const venarianGold = defineCard(() => ({
             keyword: "does-not-untap",
         },
     ],
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "venarian-gold-etb",
             oracleText:
                 "When this Aura enters, tap enchanted creature and put X sleep counters on it.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             // CR 303.4 — "enchanted creature" is the Aura's attachment host,
             // read through the `$host` binding (CR 608.2h); an Aura that is no
             // longer attached binds none and both Ops skip (CR 609.3).
@@ -891,15 +887,14 @@ export const venarianGold = defineCard(() => ({
                     count: { X: true },
                 },
             ],
-        }),
-        phaseTrigger({
+        },
+        {
             id: "venarian-gold-upkeep",
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, remove a sleep counter from that creature.",
-            phase: "UPKEEP",
-            // CR 603.6a — fires at the upkeep of the enchanted creature's
+            // CR 503.1a — fires at the upkeep of the enchanted creature's
             // controller, looked up at resolve time (host-controller scope).
-            scope: "host-controller",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
             // "That creature" is the Aura's attachment host (`$host`, CR 303.4).
             effects: [
                 {
@@ -910,7 +905,7 @@ export const venarianGold = defineCard(() => ({
                     count: 1,
                 },
             ],
-        }),
+        },
     ],
 }));
 
@@ -927,13 +922,16 @@ export const inTheEyeOfChaos = defineCard(() => ({
     manaCost: { X: 2, U: 1 },
     types: ["Enchantment"],
     supertypes: ["World"],
-    triggeredAbilities: [
-        spellCastTrigger({
+    triggerDescriptors: [
+        {
             id: "in-the-eye-of-chaos-tax",
             oracleText:
                 "Whenever a player casts an instant spell, counter it unless that player pays {X}, where X is its mana value.",
-            scope: "any",
-            filter: { types: ["Instant"] },
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { types: ["Instant"] },
+            },
             // NOT DSL-migratable (ADR 0045): the effect must inspect the
             // firing SPELL_CAST event's `spell` payload (its `instanceId` to
             // counter it and its mana value, chosen-X included, to compute
@@ -945,7 +943,12 @@ export const inTheEyeOfChaos = defineCard(() => ({
             // not the broader `EffectObjectSelector` an `$event.<field>`
             // object ref could satisfy. Blocked on: a firing-spell target
             // reachable by `counter`, not on the mana-value read itself.
-            resolve: (ctx, _event, spell) => {
+            resolve: (ctx, event) => {
+                if (event.type !== "SPELL_CAST") return;
+                const spell = {
+                    instanceId: event.spellInstanceId,
+                    casterId: event.casterId,
+                };
                 // CR 202.3 / 601.2b — the tax equals the cast spell's mana
                 // value, read from the still-on-stack spell (getManaValue folds
                 // in any chosen X). An MV-0 instant taxes {0}: a zero cost is
@@ -963,7 +966,7 @@ export const inTheEyeOfChaos = defineCard(() => ({
                 if (paid === undefined) return; // suspended on the may-pay
                 if (!paid) ctx.counter({ type: "spell", id: spell.instanceId });
             },
-        }),
+        },
     ],
 }));
 
@@ -989,13 +992,12 @@ export const elderSpawn = defineCard(() => ({
     subtypes: ["Spawn"],
     power: 6,
     toughness: 6,
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "elder-spawn-upkeep",
             oracleText:
                 "At the beginning of your upkeep, unless you sacrifice an Island, sacrifice this creature and it deals 6 damage to you.",
-            phase: "UPKEEP",
-            scope: "your",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             effects: [
                 {
                     op: "if",
@@ -1056,7 +1058,7 @@ export const elderSpawn = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+        },
     ],
     staticEffects: [
         {
@@ -1087,12 +1089,12 @@ export const relicBind = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Artifact", count: 1, controller: "opponent" },
-    triggeredAbilities: [
-        tappedTrigger({
+    triggerDescriptors: [
+        {
             id: "relic-bind-tapped",
             oracleText:
                 "Whenever enchanted artifact becomes tapped, choose one —\n• This Aura deals 1 damage to target player or planeswalker.\n• Target player gains 1 life.",
-            scope: "host",
+            head: { kind: "tapped", scope: "host" },
             modes: [
                 {
                     id: "damage",
@@ -1122,6 +1124,7 @@ export const relicBind = defineCard(() => ({
                     ],
                 },
             ],
-        }),
+            effects: [],
+        },
     ],
 }));

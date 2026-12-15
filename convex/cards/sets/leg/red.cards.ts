@@ -6,8 +6,7 @@
 
 import type { SpellContext, PermanentView, TargetSelection } from "../../types";
 import { defineCard, PERMANENT_TYPES } from "../../types";
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
-import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
+import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
 
 // Gravity Sphere — World enchantment, "All creatures lose flying."
 // (CR 702.9, 613.1a layer 6 — keyword-remove on every creature, any controller.)
@@ -37,7 +36,7 @@ export const gravitySphere = defineCard(() => ({
 //
 // Cards owned by feature clusters (#369 C1–C9) are NOT here:
 //   • C3 Rampage (#380, shipped) — Aerathi Berserker (rampage 3), Frost Giant
-//     (rampage 2). Now defined at the foot of this file via `rampageTrigger`.
+//     (rampage 2). Now defined at the foot of this file via `rampageTriggerDescriptor`.
 //   • C9 combat-cap World enchantment — Caverns of Despair ("no more than two
 //     creatures can attack / block each combat") SHIPPED in the C9 section at
 //     the foot of this file (#386).
@@ -614,7 +613,7 @@ export const aerathiBerserker = defineCard(() => ({
     power: 2,
     toughness: 4,
     staticAbilities: ["rampage 3"],
-    triggeredAbilities: [rampageTrigger(3)],
+    triggerDescriptors: [rampageTriggerDescriptor(3)],
 }));
 
 // Frost Giant — {3}{R}{R}{R} 4/4, Rampage 2.
@@ -630,7 +629,7 @@ export const frostGiant = defineCard(() => ({
     power: 4,
     toughness: 4,
     staticAbilities: ["rampage 2"],
-    triggeredAbilities: [rampageTrigger(2)],
+    triggerDescriptors: [rampageTriggerDescriptor(2)],
 }));
 
 // Primordial Ooze — {R} 1/1 Ooze that must attack. Each upkeep it grows a +1/+1
@@ -638,6 +637,9 @@ export const frostGiant = defineCard(() => ({
 // taps and deals X damage to its controller. CR 122 +1/+1 counters, CR 508.1d
 // must-attack, CR 603.6a upkeep, CR 117.3a optional pay-or-else with a power-
 // scaled {X} cost (X read from the live counter count).
+/** The resolution note latching Primordial Ooze's counter add. */
+const OOZE_GREW_NOTE = "primordial-ooze-grew";
+
 export const primordialOoze = defineCard(() => ({
     id: "a46e47e1-8639-48f7-94c4-5f9e9666839a",
     rarity: "uncommon",
@@ -657,49 +659,42 @@ export const primordialOoze = defineCard(() => ({
             oracleText: "This creature attacks each combat if able.",
         },
     ],
-    triggeredAbilities: [
-        phaseTrigger({
+    triggerDescriptors: [
+        {
             id: "primordial-ooze-upkeep",
             oracleText:
                 "At the beginning of your upkeep, put a +1/+1 counter on this creature. Then you may pay {X}, where X is the number of +1/+1 counters on it. If you don't, tap this creature and it deals X damage to you.",
-            phase: "UPKEEP",
-            scope: "your",
-            // CR 608.2 — two steps so the counter add (step 0, irreversible)
-            // is NOT re-applied when the `requestMayPay` in step 1 suspends and
-            // resumes. A single `resolve` would grow the Ooze twice on resume.
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
             // NOT DSL-migratable (ADR 0045): the `counters` add is expressible,
             // but the follow-on `mayPay` cost is {X} where X is the +1/+1
-            // counter tally (`getCounterCount`) and the punisher damage equals
-            // that same tally — neither a dynamic counter-count mayPay cost nor
-            // a counter-count value is expressible today. Stays resolve().
-            resolveSteps: [
-                (ctx) => {
-                    ctx.addCounter(
-                        { type: "permanent", id: ctx.sourceInstanceId },
-                        "+1/+1",
-                        1
-                    );
-                },
-                (ctx, scopedPlayerId) => {
-                    const self: TargetSelection = {
-                        type: "permanent",
-                        id: ctx.sourceInstanceId,
-                    };
-                    const x = ctx.getCounterCount(self, "+1/+1");
-                    const paid = ctx.requestMayPay({
-                        playerId: scopedPlayerId,
-                        choiceId: `primordial-ooze-${ctx.sourceInstanceId}`,
-                        cost: { X: x },
-                        prompt: `Pay {${x}} or Primordial Ooze taps and deals ${x} damage to you?`,
-                    });
-                    if (paid === undefined) return; // suspended
-                    if (paid) return;
-                    // CR 117.3a — didn't pay: tap it and it pings its controller.
-                    ctx.tap(self);
-                    ctx.dealDamage({ type: "player", id: scopedPlayerId }, x);
-                },
-            ],
-        }),
+            // counter tally (`getCounterCount`) — a dynamic counter-count
+            // mayPay cost is not expressible today. Stays resolve().
+            resolve: (ctx) => {
+                const self: TargetSelection = {
+                    type: "permanent",
+                    id: ctx.sourceInstanceId,
+                };
+                // CR 608.2 — the counter is added EXACTLY ONCE. The noted
+                // latch holds it: a suspension on the may-pay below re-runs
+                // this body from the top, and the recalled note skips the add.
+                if (ctx.recallChoice(OOZE_GREW_NOTE) === undefined) {
+                    ctx.addCounter(self, "+1/+1", 1);
+                    ctx.noteChoice(OOZE_GREW_NOTE, [ctx.sourceInstanceId]);
+                }
+                const x = ctx.getCounterCount(self, "+1/+1");
+                const paid = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: `primordial-ooze-${ctx.sourceInstanceId}`,
+                    cost: { X: x },
+                    prompt: `Pay {${x}} or Primordial Ooze taps and deals ${x} damage to you?`,
+                });
+                if (paid === undefined) return; // suspended
+                if (paid) return;
+                // CR 117.3a — didn't pay: tap it and it pings its controller.
+                ctx.tap(self);
+                ctx.dealDamage({ type: "player", id: ctx.controller }, x);
+            },
+        },
     ],
 }));
 

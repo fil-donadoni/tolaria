@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 24;
+export const TRIGGER_ESCAPE_COUNT = 27;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -23,7 +23,7 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "the last time counter is removed": Vanishing, Suspend.
     12291,
     // "a creature dealt damage by this creature this turn dies": Sengir
-    // Vampire.
+    // Vampire, Seraph.
     12721,
     // "if they entered or were cast from a graveyard": Twilight Diviner.
     12722,
@@ -68,6 +68,12 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "a spell with mana value equal to the number of charge counters on
     // this": Chalice of the Void.
     12798,
+    // "if this creature dealt damage to an opponent this turn": Whirling
+    // Dervish.
+    12810,
+    // "the chosen color isn't the most common color among nontoken
+    // permanents the chosen player controls": Call to Arms.
+    12811,
 ];
 
 /**
