@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 24;
+export const TRIGGER_ESCAPE_COUNT = 23;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -53,9 +53,6 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     12789,
     // "during your turn" on a cards-exiled head: Ketramose, the New Dawn.
     12793,
-    // "if you've drawn more than one card this turn": Proft's Eidetic
-    // Memory.
-    12795,
     // "a spell with mana value equal to the number of charge counters on
     // this": Chalice of the Void.
     12798,

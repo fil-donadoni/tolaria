@@ -981,6 +981,13 @@ function lowerCondition(
             // CR 603.4 — read off the source's record of THIS ability's
             // resolutions that added mana, never a count of triggerings.
             return { kind: "no-mana-added-by-this-ability-this-turn" };
+        case "cards-drawn-this-turn":
+            // CR 603.4 + CR 109.5 — "you" is the ability's controller, so no
+            // head has to introduce anyone.
+            return {
+                kind: "cards-drawn-this-turn",
+                atLeast: condition.atLeast,
+            };
         case "life-changed-this-turn":
             // CR 119.3 + CR 603.4 — the per-turn tallies, the same shape on
             // both sides.
