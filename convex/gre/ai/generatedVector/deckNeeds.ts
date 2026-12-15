@@ -11,7 +11,7 @@
 // WHAT A REQUIREMENT IS. A card in the seat's list (its Deck Knowledge) that
 // states a condition on the permanents its controller controls. The condition
 // becomes a list of SLOTS — "N cards from this set of the deck's card ids" —
-// plus the requirer's own slot (it has to be where it functions). Three shapes
+// plus the requirer's own slot (it has to be where it functions). Four shapes
 // are read:
 //
 //   * `manaAmount` — a board-conditional mana ability, which is a closure.
@@ -25,6 +25,13 @@
 //   * an Effect Script `if` whose predicate compares a `count` of the
 //     controller's battlefield with a literal — "if you control three or more
 //     artifacts".
+//   * a required CAPABILITY (ADR 0192, Decision 4) — "one card of the list
+//     that provides it", in the zone the requirer reads (`CapabilityAsk`): a
+//     landfall payoff's provider on the battlefield, a reanimation spell's in
+//     the graveyard. One provider is asked for, so two meet the Need once.
+//     Read only while BOTH sides of the registry row are admitted: without
+//     the provides side nothing could say whether it is met. No row is
+//     admitted today, so this shape adds nothing to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
 // `requirementShapes` names it: an alternative cost's or a mode count's
@@ -37,7 +44,8 @@
 // used once, slots in declaration order. A copy costs the zone moves between
 // where it is and where it functions: a permanent piece is 0 on the seat's
 // battlefield, 1 in hand, 2 in the library; a spell requirer is 0 in hand and
-// 1 in the library. A slot no copy can fill makes the requirement
+// 1 in the library; a provider read in the graveyard is 0 there, 1 in hand or
+// on the battlefield, 2 in the library. A slot no copy can fill makes the requirement
 // unreachable. Where a copy is comes from the list and the PUBLIC zones only
 // (`unseenRemainder`): the library is never read, so a full-information state
 // and the Brain's projection of it give the same distances.
@@ -78,23 +86,26 @@ import { unseenRemainder } from "../../deckKnowledge";
 import { isFaceDownExile } from "../../faceDown";
 import { canPayCost, type ManaUnits } from "../../manaAvailability";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
+import { capabilitiesOf, capabilityRuleKey } from "../capabilities/derive";
+import type { RequirerHome, SupplyZone } from "../capabilities/types";
 import { childOpArrays } from "../effectOpChildren";
-import type { NeedMeasure } from "./columns";
+import { columnLayout, type NeedMeasure } from "./columns";
 
 /** Where a requirer functions from. */
-type Home = "battlefield" | "hand";
+type Home = RequirerHome;
 
-/** "`copies` cards whose id is in `accepts`." */
+/** "`copies` cards whose id is in `accepts`, in zone `zone`." */
 type Slot = {
     /** Distinct card ids, in list order. */
     readonly accepts: readonly string[];
     readonly copies: number;
+    /** Where the cards have to be. */
+    readonly zone: SupplyZone;
 };
 
 /** One requirement a card of the list states. */
 type Requirement = {
     readonly requirerId: string;
-    readonly home: Home;
     /** The requirer's own slot first, then the pieces. */
     readonly slots: readonly Slot[];
 };
@@ -104,6 +115,7 @@ export type RequirementShape =
     | "read.manaAmount"
     | "read.castCondition"
     | "read.scriptCount"
+    | "read.capability"
     | "unread.manaAmount"
     | "unread.alternativeCostCondition"
     | "unread.modeCountCondition"
@@ -323,7 +335,7 @@ function manaAmountSlots(
             swapped[p] = distinct[c];
             if (yields(swapped)) accepts.push(distinct[c]);
         }
-        slots.push({ accepts, copies });
+        slots.push({ accepts, copies, zone: "battlefield" });
     }
     return slots;
 }
@@ -359,13 +371,46 @@ function idsMatching(
     return out;
 }
 
+/** The positions of the admitted rows (`columns.ts`): which rows count, and
+ *  a new object whenever that changes. */
+type Admitted = ReadonlyMap<string, number>;
+
+/** What `def` asks of each Capability it requires, for the rows admitted on
+ *  both sides. */
+function capabilityAsks(
+    def: CardDefinition,
+    admitted: Admitted
+): { capability: string; from: Home; suppliedIn: SupplyZone }[] {
+    if (admitted.size === 0) return [];
+    const { requires, asks } = capabilitiesOf(def);
+    const out: { capability: string; from: Home; suppliedIn: SupplyZone }[] =
+        [];
+    for (let i = 0; i < requires.length; i++) {
+        const capability = requires[i];
+        if (
+            admitted.has(capabilityRuleKey(capability, "requires")) &&
+            admitted.has(capabilityRuleKey(capability, "provides"))
+        ) {
+            out.push({ capability, ...asks[i] });
+        }
+    }
+    return out;
+}
+
 /** Every requirement the cards of `list` state, read once per list. */
-function deriveRequirements(list: readonly string[]): Requirement[] {
+function deriveRequirements(
+    list: readonly string[],
+    admitted: Admitted
+): Requirement[] {
     const defs = definitionsOf(list);
     const readable = list.filter((id) => defs.has(id));
     const distinct = [...defs.keys()];
     const out: Requirement[] = [];
-    const self = (id: string): Slot => ({ accepts: [id], copies: 1 });
+    const self = (id: string, zone: Home): Slot => ({
+        accepts: [id],
+        copies: 1,
+        zone,
+    });
 
     for (let r = 0; r < distinct.length; r++) {
         const requirerId = distinct[r];
@@ -382,8 +427,7 @@ function deriveRequirements(list: readonly string[]): Requirement[] {
             if (typeof slots === "string") continue;
             out.push({
                 requirerId,
-                home: "battlefield",
-                slots: [self(requirerId), ...slots],
+                slots: [self(requirerId, "battlefield"), ...slots],
             });
         }
 
@@ -391,9 +435,8 @@ function deriveRequirements(list: readonly string[]): Requirement[] {
         if (cast?.kind === "control") {
             out.push({
                 requirerId,
-                home: "hand",
                 slots: [
-                    self(requirerId),
+                    self(requirerId, "hand"),
                     {
                         accepts: idsMatching(distinct, defs, (d) =>
                             matchesPermanentFilter(
@@ -409,6 +452,7 @@ function deriveRequirements(list: readonly string[]): Requirement[] {
                             )
                         ),
                         copies: cast.minCount ?? 1,
+                        zone: "battlefield",
                     },
                 ],
             });
@@ -427,14 +471,32 @@ function deriveRequirements(list: readonly string[]): Requirement[] {
             const pieces = threshold.atLeast - (selfCounts ? 1 : 0);
             out.push({
                 requirerId,
-                home,
                 slots: [
-                    self(requirerId),
+                    self(requirerId, home),
                     {
                         accepts: idsMatching(distinct, defs, (d) =>
                             permanentCardMatches(d, filter)
                         ),
                         copies: pieces,
+                        zone: "battlefield",
+                    },
+                ],
+            });
+        }
+
+        const asks = capabilityAsks(def, admitted);
+        for (let i = 0; i < asks.length; i++) {
+            const { capability, from, suppliedIn } = asks[i];
+            out.push({
+                requirerId,
+                slots: [
+                    self(requirerId, from),
+                    {
+                        accepts: idsMatching(distinct, defs, (d) =>
+                            capabilitiesOf(d).provides.includes(capability)
+                        ),
+                        copies: 1,
+                        zone: suppliedIn,
                     },
                 ],
             });
@@ -455,15 +517,20 @@ function definitionsOf(list: readonly string[]): Map<string, CardDefinition> {
     return defs;
 }
 
-const requirementCache = new WeakMap<readonly string[], Requirement[]>();
+/** Per list, and good only for the admitted rows it was derived under. */
+const requirementCache = new WeakMap<
+    readonly string[],
+    { admitted: Admitted; requirements: Requirement[] }
+>();
 
 function requirementsOf(list: readonly string[]): Requirement[] {
-    let requirements = requirementCache.get(list);
-    if (!requirements) {
-        requirements = deriveRequirements(list);
-        requirementCache.set(list, requirements);
+    const admitted = columnLayout().capabilityIndex;
+    let cached = requirementCache.get(list);
+    if (!cached || cached.admitted !== admitted) {
+        cached = { admitted, requirements: deriveRequirements(list, admitted) };
+        requirementCache.set(list, cached);
     }
-    return requirements;
+    return cached.requirements;
 }
 
 /** The requirement shapes `def` carries in the list `list`, read or not —
@@ -500,6 +567,9 @@ export function requirementShapes(
                 : "unread.scriptCountOtherZone"
         );
     }
+    if (capabilityAsks(def, columnLayout().capabilityIndex).length > 0) {
+        shapes.add("read.capability");
+    }
     if (def.alternativeCosts?.some((alt) => alt.condition !== undefined)) {
         shapes.add("unread.alternativeCostCondition");
     }
@@ -532,6 +602,7 @@ export function requirementShapes(
 type Copies = {
     battlefield: Map<string, number>;
     hand: Map<string, number>;
+    graveyard: Map<string, number>;
     library: Map<string, number>;
 };
 
@@ -551,6 +622,7 @@ function copiesOf(
     const copies: Copies = {
         battlefield: new Map(),
         hand: new Map(),
+        graveyard: new Map(),
         library: new Map(),
     };
     for (let i = 0; i < seat.battlefield.length; i++) {
@@ -559,6 +631,9 @@ function copiesOf(
     }
     for (let i = 0; i < seat.hand.length; i++) {
         bump(copies.hand, cardIdOf(seat.hand[i]));
+    }
+    for (let i = 0; i < seat.graveyard.length; i++) {
+        bump(copies.graveyard, cardIdOf(seat.graveyard[i]));
     }
     // The decklist minus every copy accounted for in a public zone is the
     // hand plus the library; the seat reads its own hand.
@@ -590,15 +665,20 @@ function copiesOf(
     return copies;
 }
 
-/** Cost of a copy in `zone` for a slot whose cards function from `home`. */
-function stepCost(zone: keyof Copies, home: Home): number | null {
-    if (home === "battlefield") {
-        return zone === "battlefield" ? 0 : zone === "hand" ? 1 : 2;
-    }
-    return zone === "hand" ? 0 : zone === "library" ? 1 : null;
-}
+/** The zone moves from each zone to the one a slot's cards have to be in;
+ *  null where a copy does not serve the slot. */
+const STEP_COST: Record<SupplyZone, Record<keyof Copies, number | null>> = {
+    battlefield: { battlefield: 0, hand: 1, graveyard: null, library: 2 },
+    hand: { battlefield: null, hand: 0, graveyard: null, library: 1 },
+    graveyard: { battlefield: 1, hand: 1, graveyard: 0, library: 2 },
+};
 
-const ZONES: readonly (keyof Copies)[] = ["battlefield", "hand", "library"];
+const ZONES: readonly (keyof Copies)[] = [
+    "battlefield",
+    "hand",
+    "graveyard",
+    "library",
+];
 
 type Distance = {
     /** Null when some slot cannot be filled. */
@@ -614,15 +694,13 @@ function distanceOf(requirement: Requirement, copies: Copies): Distance {
     const fromLibrary: Set<string>[] = [];
     for (let s = 0; s < requirement.slots.length; s++) {
         const slot = requirement.slots[s];
-        // The requirer functions from its home; a piece is a permanent.
-        const home: Home = s === 0 ? requirement.home : "battlefield";
         const fetched = new Set<string>();
         for (let n = 0; n < slot.copies; n++) {
             let best: { zone: keyof Copies; id: string; cost: number } | null =
                 null;
             for (let z = 0; z < ZONES.length; z++) {
                 const zone = ZONES[z];
-                const cost = stepCost(zone, home);
+                const cost = STEP_COST[slot.zone][zone];
                 if (cost === null || (best && best.cost <= cost)) continue;
                 for (let a = 0; a < slot.accepts.length; a++) {
                     const id = slot.accepts[a];

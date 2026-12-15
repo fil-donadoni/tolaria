@@ -21,7 +21,13 @@ import type { CardDefinition, EffectOp } from "../../../cards/types";
 import type { PermanentFilter } from "../../../cards/filters";
 import { LAND_TYPES } from "../../constants";
 import { scriptedSitesOf, triggersOn } from "./sites";
-import type { CapabilityRule, RuleReading, UnreadShape } from "./types";
+import type {
+    CapabilityAsk,
+    CapabilityRule,
+    ProvidesReading,
+    RequiresReading,
+    UnreadShape,
+} from "./types";
 
 const CAPABILITY = "land-enters";
 
@@ -68,8 +74,12 @@ function filtersLandCards(
     return onlyLandTypes(asList(filter.subtype as unknown));
 }
 
-function readRequires(def: CardDefinition): RuleReading {
-    let fires = false;
+/** A landfall trigger functions on the battlefield and watches a land arrive
+ *  there. */
+const ASKS: CapabilityAsk = { from: "battlefield", suppliedIn: "battlefield" };
+
+function readRequires(def: CardDefinition): RequiresReading {
+    let asks: CapabilityAsk | null = null;
     const unread: UnreadShape[] = [];
     (def.triggeredAbilities ?? []).forEach((ability, i) => {
         if (!triggersOn(ability, "PERMANENT_ENTERED")) return;
@@ -86,10 +96,10 @@ function readRequires(def: CardDefinition): RuleReading {
             CONTROLLER_SCOPES.has(head.scope) &&
             filtersLands(head.filter)
         ) {
-            fires = true;
+            asks = ASKS;
         }
     });
-    return { fires, unread };
+    return { asks, unread };
 }
 
 /** Whether `ops` (one site, flattened) put a land card onto the battlefield:
@@ -112,7 +122,7 @@ function putsLandOntoBattlefield(ops: readonly EffectOp[]): boolean {
     );
 }
 
-function readProvides(def: CardDefinition): RuleReading {
+function readProvides(def: CardDefinition): ProvidesReading {
     const fires =
         def.types.includes("Land") ||
         scriptedSitesOf(def).some((site) => putsLandOntoBattlefield(site.ops));

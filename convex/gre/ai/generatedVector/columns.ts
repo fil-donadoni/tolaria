@@ -48,7 +48,7 @@ import {
     ADMITTED_CAPABILITY_ROWS,
     type AdmittedCapabilityRow,
 } from "../capabilities/admitted";
-import { CAPABILITY_RULES, capabilityRuleKey } from "../capabilities/derive";
+import { capabilityRuleKey, capabilityRules } from "../capabilities/derive";
 
 /** The seat the vector is read for, and everybody else. With more than two
  *  players every other seat adds into `opp`. */
@@ -410,7 +410,7 @@ let admittedOverride: readonly AdmittedCapabilityRow[] | undefined;
 function admittedCapabilityKeys(): string[] {
     const rows = admittedOverride ?? ADMITTED_CAPABILITY_ROWS;
     const ruled = new Set(
-        CAPABILITY_RULES.map((rule) =>
+        capabilityRules().map((rule) =>
             capabilityRuleKey(rule.capability, rule.relation)
         )
     );
