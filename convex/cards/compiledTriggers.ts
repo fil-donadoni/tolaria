@@ -136,6 +136,7 @@ import {
 } from "./abilities/triggers/lifeChangedTrigger";
 import { graveyardEntryTrigger } from "./abilities/triggers/graveyardEntryTrigger";
 import { libraryToGraveyardTrigger } from "./abilities/triggers/libraryToGraveyardTrigger";
+import { selfGraveyardEntryTrigger } from "./abilities/triggers/selfGraveyardEntryTrigger";
 import {
     cardIsInOwnerGraveyard,
     creatureCardDirectlyAboveInGraveyard,
@@ -952,6 +953,7 @@ export type TriggerHead =
      */
     | {
           readonly kind: "graveyard-entry";
+          readonly scope?: undefined;
           readonly graveyard: "any" | "yours" | "opponents";
           readonly excludeSelf?: true;
           readonly colors?: readonly Color[];
@@ -962,6 +964,13 @@ export type TriggerHead =
            *  firing per event batch, not one per card. */
           readonly oncePerEventBatch?: true;
       }
+    /**
+     * CR 603.6c / 113.6k — "when <this> is put into a graveyard from
+     * anywhere": the self form. The source is the card that moved and
+     * functions from the graveyard it landed in, always its owner's
+     * (CR 400.3), so no field narrows it (`selfGraveyardEntryTrigger`).
+     */
+    | { readonly kind: "graveyard-entry"; readonly scope: "self" }
     /**
      * CR 508.3a — "whenever [this creature / a creature you control] attacks".
      * `scope` absent is the source itself, the only reading before issue #4151
@@ -2658,6 +2667,8 @@ function resolveTriggerHead(
         case "library-to-graveyard":
             return libraryToGraveyardTrigger({ ...common });
         case "graveyard-entry":
+            if (head.scope === "self")
+                return selfGraveyardEntryTrigger({ ...common });
             return graveyardEntryTrigger({
                 ...common,
                 graveyard: head.graveyard,

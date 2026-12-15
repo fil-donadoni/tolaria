@@ -69,6 +69,7 @@ function headAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
         }
         if (head.kind === "graveyard-entry") {
             return (
+                head.scope !== "self" &&
                 head.graveyard !== "opponents" &&
                 (head.cardTypes ?? []).length > 0 &&
                 (head.cardTypes ?? []).every((t) => t === "Land")

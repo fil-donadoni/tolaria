@@ -247,10 +247,73 @@ describe("zone-change trigger heads — the library head", () => {
     });
 });
 
+describe("zone-change trigger heads — the self card from anywhere (issue #12779)", () => {
+    // Worldspine Wurm and Emrakul, the Aeons Torn print this head; their BODIES
+    // ("shuffle it into its owner's library", "its owner shuffles their
+    // graveyard into their library") are effect-clause forms no rule reads, so
+    // the golden pairs the head with bodies the grammar does read.
+    it.each([
+        "When this card is put into a graveyard from anywhere",
+        "When {self} is put into a graveyard from anywhere",
+    ])("reads %s as the card's own arrival (CR 603.6c)", (span) => {
+        const result = triggerHeadRule.run(span, parseContext());
+        expect(result.ok && result.value).toEqual({
+            kind: "graveyard-entry",
+            scope: "self",
+        });
+    });
+
+    it.each([
+        // "your graveyard" is a digital-only spelling with no fixture here
+        "When {self} is put into your graveyard from anywhere",
+        "When {self} is put into a graveyard from anywhere other than the battlefield",
+        "When {self} is put into a graveyard from your hand",
+        "Whenever {self} is put into a graveyard from anywhere",
+        "When a creature is put into a graveyard from anywhere",
+    ])("refuses %s", (span) => {
+        expect(triggerHeadRule.run(span, parseContext()).ok).toBe(false);
+    });
+
+    const wurm = (body: string) =>
+        oracleCard({
+            name: "Worldspine Wurm",
+            manaCost: "{8}{G}{G}{G}",
+            typeLine: "Creature — Wurm",
+            power: "15",
+            toughness: "15",
+            oracleText: `When Worldspine Wurm is put into a graveyard from anywhere, ${body}.`,
+        });
+
+    it("Worldspine Wurm's head: golden, 'it' the card in the graveyard it reached (CR 400.7e)", () => {
+        expect(
+            sortKeys(abilitiesOf(wurm("return it to its owner's hand")))
+        ).toEqual(
+            sortKeys([
+                {
+                    id: "worldspine-wurm-trigger",
+                    oracleText:
+                        "When Worldspine Wurm is put into a graveyard from anywhere, return it to its owner's hand.",
+                    head: { kind: "graveyard-entry", scope: "self" },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            to: "hand",
+                        },
+                    ],
+                },
+            ])
+        );
+    });
+
+    it("names no OTHER card: 'that card' behind it stays unread", () => {
+        expect(refused(wurm("exile that card"))).toBe(true);
+    });
+});
+
 describe("zone-change trigger heads — refusals (fail-closed)", () => {
     it.each([
-        // the self head is the battlefield exit only
-        "When this Aura is put into a graveyard from anywhere, draw a card.",
+        // the self heads read the battlefield exit and "from anywhere"
         "When this Aura is put into a graveyard from your library, draw a card.",
         // another colour, owner or card word: no row spells them
         "Whenever a white card is put into an opponent's graveyard from anywhere, you may draw a card.",

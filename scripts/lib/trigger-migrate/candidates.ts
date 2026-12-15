@@ -424,6 +424,7 @@ export function inferenceVocabulary(): TriggerHead[] {
                 graveyard,
                 ...(excludeSelf ? { excludeSelf } : {}),
             });
+    out.push({ kind: "graveyard-entry", scope: "self" });
     return out as TriggerHead[];
 }
 

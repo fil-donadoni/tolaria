@@ -2,7 +2,7 @@
 // `import * as rtr from "./sets/rtr/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { defineCard, type GameEvent, type PermanentView } from "../../types";
+import { defineCard } from "../../types";
 
 const WORLDSPINE_WURM_ID = "543d55cb-3a6b-4620-af25-10ae74ed32c4";
 
@@ -19,27 +19,9 @@ const WORLDSPINE_WURM_ID = "543d55cb-3a6b-4620-af25-10ae74ed32c4";
 // 1. "Dies" (CR 603.2, battlefield → graveyard only) — a `died` head scoped
 //    to the source itself, body = `createToken` ×3.
 //
-// 2. "Put into a graveyard from ANYWHERE" is broader than "dies" (CR 400.7 —
-//    covers a card entering the graveyard from hand/library/exile/stack too,
-//    not just the battlefield). The default battlefield trigger scan
-//    (`collectTriggers`, gre/triggers.ts) only ever finds a source via
-//    `player.battlefield` or a same-batch CREATURE_DIED/PERMANENT_LEFT id —
-//    it never sees a card that moved straight from hand or library. The
-//    engine's OTHER trigger-collection path — `zone: "graveyard"` — scans
-//    every card CURRENTLY SITTING in a graveyard against every event in the
-//    batch (Nether Shadow's precedent), which is exactly the right shape
-//    for a "from anywhere" self-trigger: ONE ability entry listening on all
-//    three zone-change events the engine emits (`event: ["CREATURE_DIED",
-//    "CARD_DISCARDED", "CARD_MILLED"]`, the array-`event` multi-event form —
-//    CR 603.2), `zone: "graveyard"` + matched on the specific instance id
-//    per firing event. One Oracle line, shown once on the stack / inspector
-//    instead of three near-duplicates. This covers battlefield, hand, and
-//    library origins — CR 701.17 mill is implemented
-//    (mechanicsRegistry.ts `mill` — status "implemented"), so CARD_MILLED is
-//    included, unlike the older Moonshadow precedent (ecl/black.cards.ts) which
-//    predates mill shipping. A spell countered on the stack going straight
-//    to the graveyard is covered too: `sendStackItemToGraveyard` emits
-//    CARD_PUT_INTO_GRAVEYARD with `fromZone: "stack"`.
+// 2. "Put into a graveyard from ANYWHERE" is broader than "dies": the self
+//    form of the `graveyard-entry` head (`selfGraveyardEntryTrigger`), which
+//    functions from the graveyard the card reached by any route.
 //
 // The shuffle-into-library body composes two already-shipped Ops instead of
 // the scoped-to-spell-resolution `shuffleSelfIntoLibrary` Op (which is
@@ -97,46 +79,7 @@ export const worldspineWurm = defineCard(() => ({
             id: "worldspine-wurm-shuffle",
             oracleText:
                 "When Worldspine Wurm is put into a graveyard from anywhere, shuffle it into its owner's library.",
-            // "From anywhere" = one Oracle line spanning the FOUR engine events that
-            // partition graveyard entry: battlefield death, discard (CR 701.9), mill
-            // (CR 701.17) and — the residual catch-all — any other general zone move
-            // into a graveyard. ONE ability listening on all four via an array
-            // `event`, so the line is shown once, not four near-duplicate entries
-            // (CR 603.2).
-            //
-            // CARD_PUT_INTO_GRAVEYARD is what makes "anywhere" actually mean
-            // anywhere: "reveal the top four cards … put the rest into your
-            // graveyard" (Malevolent Rumble) is NOT a mill (CR 701.17a), so before
-            // it existed a Wurm binned that way stayed in the graveyard and the
-            // shuffle-back never fired.
-            event: [
-                "CREATURE_DIED",
-                "CARD_DISCARDED",
-                "CARD_MILLED",
-                "CARD_PUT_INTO_GRAVEYARD",
-            ],
-            // CR 113.6b — functions from the graveyard: scanned by
-            // `collectTriggers`'s graveyard pass (every card currently sitting in
-            // a graveyard, matched against every event in the batch), which is
-            // the only path that also catches a hand/library origin (no live
-            // battlefield permanent to scan for those).
-            zone: "graveyard",
-            // No head is an honest superset: `graveyard-entry` watches other
-            // cards, from a source on the battlefield.
-            // compiler-gap: When Worldspine Wurm is put into a graveyard from anywhere (#12779)
-            matches: (event: GameEvent, self: PermanentView): boolean => {
-                if (event.type === "CREATURE_DIED") {
-                    return event.creatureInstanceId === self.id;
-                }
-                if (
-                    event.type === "CARD_DISCARDED" ||
-                    event.type === "CARD_MILLED" ||
-                    event.type === "CARD_PUT_INTO_GRAVEYARD"
-                ) {
-                    return event.cardInstanceId === self.id;
-                }
-                return false;
-            },
+            head: { kind: "graveyard-entry", scope: "self" },
             effects: [
                 {
                     op: "moveZone",

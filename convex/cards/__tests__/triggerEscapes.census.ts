@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 10;
+export const TRIGGER_ESCAPE_COUNT = 8;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -25,9 +25,6 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "the chosen player controls no nontoken permanents of the chosen
     // color": Jihad.
     12782,
-    // "when this is put into a graveyard from anywhere": Emrakul, the Aeons
-    // Torn, Worldspine Wurm.
-    12779,
     // "when enchanted creature dies … that creature's toughness": Creature
     // Bond.
     12789,

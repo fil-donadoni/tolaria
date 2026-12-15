@@ -3,7 +3,7 @@
 //
 // "From anywhere" is ONE Oracle line over the ways the engine moves a card
 // into a graveyard, so ONE ability listens on the four events that partition
-// them (Worldspine Wurm's shape, `sets/rtr/green.cards.ts`):
+// them (the self form is `selfGraveyardEntryTrigger`):
 //
 //   - `PERMANENT_LEFT` with `toZone: "graveyard"` — battlefield → graveyard,
 //     every permanent type, not just creatures;
@@ -77,7 +77,7 @@ export const GRAVEYARD_ENTRY_EVENTS = [
 
 /** (owner, card instance) of a card an event put into a graveyard, or null
  *  when the event is not such a move. */
-function entryOf(
+export function graveyardEntryOf(
     event: GameEvent
 ): { ownerId: string; cardInstanceId: string } | null {
     switch (event.type) {
@@ -123,7 +123,7 @@ export function graveyardEntryTrigger(
         oracleText,
         event: [...GRAVEYARD_ENTRY_EVENTS],
         matches: (event, self, state) => {
-            const entry = entryOf(event);
+            const entry = graveyardEntryOf(event);
             if (entry === null) return false;
             // CR 603.6c — "from anywhere" is never a leaves-the-battlefield
             // ability, so it does not look back in time: a source that left
