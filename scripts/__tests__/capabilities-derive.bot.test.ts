@@ -3,6 +3,8 @@
 // whatever order it is walked in — and names what it could not read. Then
 // the script half's flags.
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
     catalogueDefinitions,
@@ -10,6 +12,13 @@ import {
     getDefinition,
 } from "../../convex/cards";
 import type { CardDefinition } from "../../convex/cards/types";
+import { CAPABILITIES_PATH } from "../lib/derive-sync";
+import { BASE_OWNED_PATHS } from "../lib/generated-artifacts";
+import {
+    CATALOGUE_DERIVED_PATHS,
+    derivedCarried,
+    derivedInDiffProblems,
+} from "../lib/derived-in-pr";
 import {
     deriveCapabilitiesFile,
     parseCapabilitiesDeriveArgs,
@@ -80,5 +89,32 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
         expect(() => parseCapabilitiesDeriveArgs(["--out"])).toThrow(
             /needs a value/
         );
+    });
+});
+
+describe("the committed file of derived Capabilities is base-owned derived state (ADR 0157, issue #12851)", () => {
+    it("is what the tree generates — the base reds when it is stale", () => {
+        const committed = readFileSync(
+            resolve(import.meta.dirname, "..", "..", CAPABILITIES_PATH),
+            "utf8"
+        );
+        expect(committed).toBe(
+            serializeCapabilitiesFile(
+                deriveCapabilitiesFile(catalogueDefinitions())
+            )
+        );
+    });
+
+    it("a PR that carries it is refused, and land:ready restores the base's bytes", () => {
+        expect(CATALOGUE_DERIVED_PATHS).toContain(CAPABILITIES_PATH);
+        const carried = derivedCarried({
+            changed: [CAPABILITIES_PATH],
+            lockfile: () => ({ head: null, base: null }),
+        });
+        expect(carried.catalogue).toEqual([CAPABILITIES_PATH]);
+        expect(derivedInDiffProblems(carried)).toEqual([
+            `${CAPABILITIES_PATH} changed — the base writes it after the merge`,
+        ]);
+        expect(BASE_OWNED_PATHS).toContain(CAPABILITIES_PATH);
     });
 });
