@@ -6,18 +6,20 @@
 import { describe, expect, it } from "vitest";
 import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
 import { CAPABILITY_RULES, capabilityRuleKey } from "../derive";
+import { CAPABILITY_RELATIONS } from "../types";
 
 const ruled = new Set(
     CAPABILITY_RULES.map((r) => capabilityRuleKey(r.capability, r.relation))
 );
 
+/** The rule key of a row on each side. */
+const sideKeys = (id: string) =>
+    CAPABILITY_RELATIONS.map((relation) => capabilityRuleKey(id, relation));
+
 describe("Capability rule coverage (ADR 0192)", () => {
     it("every unbounded registry row has a rule for each side", () => {
         const missing = CAPABILITY_REGISTRY.filter((row) => row.bound === null)
-            .flatMap((row) => [
-                capabilityRuleKey(row.id, "provides"),
-                capabilityRuleKey(row.id, "requires"),
-            ])
+            .flatMap((row) => sideKeys(row.id))
             .filter((key) => !ruled.has(key));
         expect(missing).toEqual([]);
     });
@@ -30,10 +32,7 @@ describe("Capability rule coverage (ADR 0192)", () => {
         const bounded = CAPABILITY_REGISTRY.filter((row) => row.bound !== null);
         expect(bounded.length).toBeGreaterThan(0);
         const ruledBounded = bounded
-            .flatMap((row) => [
-                capabilityRuleKey(row.id, "provides"),
-                capabilityRuleKey(row.id, "requires"),
-            ])
+            .flatMap((row) => sideKeys(row.id))
             .filter((key) => ruled.has(key));
         expect(ruledBounded).toEqual([]);
     });
