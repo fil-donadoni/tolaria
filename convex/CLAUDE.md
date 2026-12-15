@@ -323,11 +323,11 @@ When adding/modifying cards in `convex/cards/sets/`:
 - Set `targetRequirement` for targeted spells
 - **Effect Script by default**; `resolve()` only protocol-like with recorded
   justification; missing Op → issue, never a closure
-- **One Oracle line = ONE `TriggeredAbility` (multi-event standard).** A
+- **One Oracle line = ONE Trigger Descriptor (ADR 0182; multi-event).** A
   sentence firing on several engine events ("put into a graveyard from
   anywhere" = `CREATURE_DIED` + `CARD_DISCARDED` + `CARD_MILLED`) is ONE
-  ability with `event: GameEventType[]` (CR 603.2), discriminating in
-  `matches` — duplicates render N times on the stack (UI bug), and
+  `triggerDescriptors[]` entry whose head expands to an `event` array
+  (CR 603.2) — duplicates render N times on the stack (UI bug), and
   `triggerDedup.test.ts` fails CI on same-`oracleText` duplicates. Reference:
   Worldspine Wurm (`rtr/green.cards.ts`). (Array-`event` abilities cannot read
   `$event` in a script — an event-inspecting trigger stays scalar `event` +

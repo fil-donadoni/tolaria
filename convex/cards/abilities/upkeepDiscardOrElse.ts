@@ -68,8 +68,7 @@ export interface UpkeepDiscardOrElseArgs {
 }
 
 /** Builds the "sacrifice this unless you discard a card" upkeep triggered
- *  ability (CR 603.6a + CR 117.3a + CR 701.8). Add it to a card's
- *  `triggeredAbilities`. */
+ *  ability (CR 603.2b, CR 118.12a). */
 export function upkeepDiscardOrElseTrigger(
     args: UpkeepDiscardOrElseArgs
 ): TriggeredAbility {

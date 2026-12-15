@@ -26,9 +26,10 @@ import { playerNamedByPriorTarget } from "./targetGroupWalk";
 import { canonicalMoveKeyer, canonicalTargetOrderer } from "./canonicalMoveKey";
 import { targetConditionalCostPricings } from "./targetConditionalCostPricing";
 import type {
+    CardDefinition,
+    ExpandedCardDefinition,
     ActivatedAbility,
     AlternativeCost,
-    CardDefinition,
     Color,
     EffectOp,
     ManaCost,
@@ -4019,7 +4020,7 @@ function evokeCastIsWasteful(
     state: GameState,
     player: PlayerState,
     card: CardInstanceState,
-    def: CardDefinition
+    def: ExpandedCardDefinition
 ): boolean {
     const own = (def.triggeredAbilities ?? []).filter(
         (t) => t.id !== EVOKE_SACRIFICE_TRIGGER_ID

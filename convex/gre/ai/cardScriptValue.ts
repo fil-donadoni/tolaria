@@ -19,9 +19,10 @@
 // client-importable `cardValue` barrel.
 
 import type {
+    CardDefinition,
+    ExpandedCardDefinition,
     AbilityMode,
     ActivatedAbility,
-    CardDefinition,
     EffectOp,
     GameEventType,
     ModeSelection,
@@ -120,7 +121,7 @@ function readsBinding(value: unknown): boolean {
  *  ANYWHERE (card site or any ability site, issue #1431). A shadow is the
  *  author's stand-in for a whole `resolve()` RESOLUTION — scheduling included
  *  — so a template valued on top of it would count the delayed half twice. */
-function carriesShadowScript(def: CardDefinition): boolean {
+function carriesShadowScript(def: ExpandedCardDefinition): boolean {
     const sites: { aiEffects?: EffectOp[] }[] = [
         def,
         ...(def.activatedAbilities ?? []),
@@ -170,7 +171,7 @@ function carriesShadowScript(def: CardDefinition): boolean {
  *  and `delayedTriggerTemplateValue.bot.test.ts` pins the whole classification
  *  so a new template reds until it is reviewed. */
 export function delayedTriggerTemplateOpValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): OpValue | undefined {
     // Almost no card carries a template at all, and this runs per hand card
@@ -566,7 +567,7 @@ function mergeOpValue(a: OpValue, b: OpValue): OpValue {
  *  A creature's branch must NOT read it: `dslAbilityScriptValue` already
  *  carries the same templates, merged. */
 export function dslLatentDelayedTemplateValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): number {
     const templates = delayedTriggerTemplateOpValue(def, ctx);
@@ -586,7 +587,9 @@ export function dslLatentDelayedTemplateValue(
  *  reads this to keep its no-script floor standing under such a card and add
  *  the template ON TOP, instead of letting a partial reading replace a
  *  fallback that stands for the rest. */
-export function carriesSpellOrAbilityScript(def: CardDefinition): boolean {
+export function carriesSpellOrAbilityScript(
+    def: ExpandedCardDefinition
+): boolean {
     const sites: {
         effects?: EffectOp[];
         aiEffects?: EffectOp[];
@@ -630,7 +633,7 @@ export function carriesSpellOrAbilityScript(def: CardDefinition): boolean {
  *  An ETB Ability is NOT read here (issue #4758): it is spent on entering, so
  *  it belongs to the latent reader below and never to a permanent in play. */
 export function dslAbilityScriptOpValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding(),
     self?: PermanentView
 ): OpValue | undefined {
@@ -663,7 +666,7 @@ function optionalToController(ability: ActivatedAbility): boolean {
 type AbilitySelection = "realized" | "etb" | "standing";
 
 function abilityScriptOpValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext,
     self: PermanentView | undefined,
     selection: AbilitySelection,
@@ -906,7 +909,7 @@ function abilityScriptOpValue(
  *  Incarnation is charged its self-sacrifice, a hard-cast one is not
  *  (issue #1936). */
 export function dslRealizedAbilityScriptValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding(),
     self?: PermanentView,
     /** Issue #5576 — see `abilityScriptOpValue`: the board an ANIMATED
@@ -929,7 +932,7 @@ export function dslRealizedAbilityScriptValue(
  *  whatever the board, and casting the card is all it takes to fire them. `undefined` when the card has no
  *  ability scripts (same convention as the realized reader). */
 export function dslLatentAbilityScriptOpValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): OpValue | undefined {
     const standing = abilityScriptOpValue(def, ctx, undefined, "realized");
@@ -954,7 +957,7 @@ export function dslLatentAbilityScriptOpValue(
  *  board lens answers each ability's target requirement against that board
  *  (`etbGrounding`). 0 when the card has no ETB Ability. */
 export function dslEtbAbilityScriptValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): number {
     return abilityScriptOpValue(def, ctx, undefined, "etb")?.points ?? 0;
@@ -1017,7 +1020,7 @@ function etbGrounding(
  *  item's snapshot of its source: an evoked one pays its sacrifice). 0 for an
  *  unknown ability or one that is not an ETB Ability. */
 export function dslEtbAbilityInFlightValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     abilityId: string,
     ctx: GroundingContext = contextFreeGrounding(),
     self?: PermanentView,
@@ -1066,7 +1069,7 @@ export function dslEtbAbilityInFlightValue(
  *  it read as throwing that body away — so the Bot held a Titan whose
  *  hard-cast is a burn spell, forever. */
 export function etbSelfSacrificeWeight(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     route: LatentCastRoute = "hand"
 ): number {
     let weight = 0;
@@ -1111,7 +1114,7 @@ export function etbSelfSacrificeWeight(
  *  creature in hand, worth more than any attack it could make, and the Bot
  *  held it forever. */
 export function endStepSelfSacrificeWeight(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     route: LatentCastRoute = "hand"
 ): number {
     let weight = 0;
@@ -1141,7 +1144,7 @@ export function endStepSelfSacrificeWeight(
  *  haste attacks the turn it enters (summoning sickness); without haste the body is gone
  *  before it could, and this is 0. Weighted by how surely the body goes. */
 export function endStepAttackValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     latent?: LatentWeights,
     route: LatentCastRoute = "hand"
 ): number {
@@ -1269,7 +1272,7 @@ function hasOp(node: unknown, name: string): boolean {
  *  what the ETB actually does on resolution pays it back. 0 when the card has
  *  no ability scripts. */
 export function dslAbilityScriptValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): number {
     // A body its own end-step trigger sacrifices is priced by the weight on
@@ -1298,7 +1301,7 @@ export function dslAbilityScriptValue(
  *  `latentValue` nets against the card's other scripts and then floors.
  *  `undefined` when the card carries no readable ability script. */
 export function dslStandingAbilityScriptValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding(),
     /** Issue #5164 — see `abilityScriptOpValue`. */
     engineLens?: LatentLens
@@ -1341,7 +1344,7 @@ export function dslStandingAbilityScriptValue(
  *  so Teferi, Hero of Dominaria (58) priced below a Grizzly Bears in hand
  *  (105) and the Bot surveiled it away for a random draw. */
 export function dslLoyaltyAbilityValue(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): number | undefined {
     const start = def.loyalty;
@@ -1658,7 +1661,7 @@ const UNDECIDABLE_STEP_GATE = Symbol("undecidable-step-gate");
  *  `eachStepDifferentialValue` reads per side. Memoised per definition — the
  *  board face asks it for every non-creature permanent at every leaf, and
  *  only such a card is worth a board lens there. */
-export function carriesEachStepEngine(def: CardDefinition): boolean {
+export function carriesEachStepEngine(def: ExpandedCardDefinition): boolean {
     let known = EACH_STEP_ENGINE_MEMO.get(def);
     if (known === undefined) {
         known = (def.triggeredAbilities ?? []).some((t) => {
@@ -1854,7 +1857,7 @@ function isSymmetricSelector(select: unknown): boolean {
     );
 }
 
-function computeCompleteScript(def: CardDefinition): boolean {
+function computeCompleteScript(def: ExpandedCardDefinition): boolean {
     if (carriesUnreadField(def)) return false;
     const scripts: EffectOp[][] = [];
     if (!collectSiteScripts(def as ScriptSite, scripts)) return false;
@@ -1956,7 +1959,7 @@ const completeScriptCache = new WeakMap<CardDefinition, boolean>();
  *
  *  Memoized per definition object: it is read for every hand card at every
  *  search leaf, and a definition is immutable. */
-export function isCompleteScript(def: CardDefinition): boolean {
+export function isCompleteScript(def: ExpandedCardDefinition): boolean {
     const cached = completeScriptCache.get(def);
     if (cached !== undefined) return cached;
     const complete = computeCompleteScript(def);

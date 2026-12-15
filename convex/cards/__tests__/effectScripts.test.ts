@@ -7,7 +7,7 @@
 
 import { describe, it, expect } from "vitest";
 import { getAllCatalogueCards } from "..";
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 import {
     validateAbilityAiEffectsScript,
     validateAbilityEffectScript,
@@ -101,7 +101,7 @@ describe("Effect Script catalogue sweep (ADR 0045)", () => {
             ...undermine,
             effects: undefined,
             modes: [{ id: "m", label: "Mode", effects: [removal!, read!] }],
-        } as CardDefinition;
+        } as ExpandedCardDefinition;
         const modeErrors = modeSites(modal).flatMap(({ host }) =>
             validateEffectScript(host)
         );

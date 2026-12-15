@@ -13,7 +13,7 @@ import type {
 } from "../../types";
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { rampageTriggerDescriptor } from "../../abilities/triggers/rampageTrigger";
-import { combatPairKill } from "../../abilities/triggers/combatPairKillTrigger";
+import { combatPairKillResolve } from "../../abilities/triggers/combatPairKillTrigger";
 import { colorDefiningCostForCardId } from "../../manaCostLookup";
 import { isEnchantedByAura } from "../../combatDamagePrevention";
 import { makeCircleOfProtection } from "../../abilities";
@@ -387,43 +387,15 @@ export const spiritLink = defineCard(() => ({
 // first creature." (CR 303.4 aura, CR 509.1h combat-pairing trigger, CR 603.7a
 // delayed end-of-combat destroy + next-end-step counter.)
 //
-// Composed entirely from shared primitives: `combatPairKill` (becomes-blocked
-// → delayed end-of-combat destroy) with `combatant: "enchanted"` and a toughness-≤3 gate;
-// the `onDestroyed` hook (fired only when the destroy actually hit a graveyard)
-// schedules the next-end-step +1/+1 counter on the aura's host — that scheduling
-// IS the "destroyed this way" marker, so no persisted flag is needed.
+// The trigger's body (`combatPairKillResolve`) schedules the end-of-combat
+// destroy; that destroy schedules the next-end-step +1/+1 counter on the Aura's
+// host only when it put the creature into a graveyard — that scheduling IS the
+// "destroyed this way" marker, so no persisted flag is needed.
 const INFINITE_AUTHORITY_ID = "dc60077f-d577-4a6c-a78f-697317024c40";
 
 const INFINITE_AUTHORITY_COUNTER_TRIGGER = "infinite-authority-counter";
 
-const infiniteAuthorityCombatKill = combatPairKill({
-    cardId: INFINITE_AUTHORITY_ID,
-    triggerId: "infinite-authority-combat-kill",
-    delayedTriggerId: "infinite-authority-destroy",
-    oracleText:
-        "Whenever enchanted creature blocks or becomes blocked by a creature with toughness 3 or less, destroy the other creature at end of combat.",
-    delayedOracleText: "Destroy the other creature at end of combat.",
-    combatant: "enchanted",
-    // "a creature with toughness 3 or less" (CR 613 effective toughness carried
-    // on the event). Treat a missing toughness (synthetic events) as not-≤3.
-    opponentFilter: (opponent) =>
-        opponent.toughness !== undefined && opponent.toughness <= 3,
-    // "if that creature was destroyed this way, put a +1/+1 counter on the
-    // first creature [the enchanted creature] at the beginning of the next end
-    // step." Scheduled only when the destroy succeeded. `ownId` is the host
-    // captured at trigger resolution (the delayed-destroy ctx can't read
-    // `getAttachedToId`).
-    onDestroyed: (ctx, payload) => {
-        const hostId = payload.ownId;
-        if (!hostId) return;
-        ctx.scheduleDelayedTrigger(
-            INFINITE_AUTHORITY_ID,
-            INFINITE_AUTHORITY_COUNTER_TRIGGER,
-            "next-end-step",
-            { hostId }
-        );
-    },
-});
+const INFINITE_AUTHORITY_DESTROY_TRIGGER = "infinite-authority-destroy";
 
 export const infiniteAuthority = defineCard(() => ({
     id: INFINITE_AUTHORITY_ID,
@@ -454,16 +426,44 @@ export const infiniteAuthority = defineCard(() => ({
             },
             // AI-only shadow (never executed): the paired creature is
             // destroyed.
-            aiEffects: infiniteAuthorityCombatKill.trigger.aiEffects,
+            aiEffects: [{ op: "destroy", target: { ref: "$event.blockerId" } }],
             // protocol card: the creature to destroy is the OTHER side of the
             // pair the event names, captured into the delayed end-of-combat
             // destroy (CR 603.7a) the card declares below, which in turn
             // schedules the "destroyed this way" counter.
-            resolve: infiniteAuthorityCombatKill.trigger.resolve!,
+            resolve: combatPairKillResolve({
+                cardId: INFINITE_AUTHORITY_ID,
+                delayedTriggerId: INFINITE_AUTHORITY_DESTROY_TRIGGER,
+                combatant: "enchanted",
+            }),
         },
     ],
     delayedTriggers: [
-        infiniteAuthorityCombatKill.delayed,
+        {
+            id: INFINITE_AUTHORITY_DESTROY_TRIGGER,
+            oracleText: "Destroy the other creature at end of combat.",
+            timing: "next-end-of-combat",
+            // protocol card: the follow-up needs the "destroyed this way"
+            // truth `ctx.destroy` returns — true only when the creature
+            // actually moved to a graveyard (not regenerated / replaced /
+            // already gone) — which no Effect Script reads.
+            resolve: (ctx: SpellContext, payload: Record<string, string>) => {
+                if (!payload.targetId) return;
+                const destroyed = ctx.destroy({
+                    type: "permanent",
+                    id: payload.targetId,
+                });
+                // `ownId` is the host captured as the trigger resolved: this
+                // delayed body cannot read `getAttachedToId`.
+                if (!destroyed || !payload.ownId) return;
+                ctx.scheduleDelayedTrigger(
+                    INFINITE_AUTHORITY_ID,
+                    INFINITE_AUTHORITY_COUNTER_TRIGGER,
+                    "next-end-step",
+                    { hostId: payload.ownId }
+                );
+            },
+        },
         {
             id: INFINITE_AUTHORITY_COUNTER_TRIGGER,
             oracleText: "Put a +1/+1 counter on the first creature.",

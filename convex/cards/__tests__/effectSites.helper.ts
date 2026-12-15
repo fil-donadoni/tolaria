@@ -11,7 +11,7 @@
 // escaped the fail-closed trap that guard exists to be. Adding a new site kind
 // here covers every sweep at once.
 
-import type { CardDefinition } from "../types";
+import type { ExpandedCardDefinition } from "../types";
 
 /** Every ability site (activated + triggered, plus both grant-template
  *  flavours) on a card that can carry an Effect Script, tagged with the owning
@@ -20,7 +20,7 @@ import type { CardDefinition } from "../types";
  *  below (a mode's script lives on `mode.effects`, NOT on `card.effects`, so
  *  the card-level `validateEffectScript` pass returns early and never reaches
  *  them). */
-export function abilitySites(card: CardDefinition): {
+export function abilitySites(card: ExpandedCardDefinition): {
     ability: {
         id: string;
         effects?: unknown;
@@ -105,8 +105,8 @@ export function abilitySites(card: CardDefinition): {
  *  `validateEffectScript` walks it: a mode resolves like a spell (no
  *  `$source` permanent, no firing `$event`), and its `effects` are mutually
  *  exclusive with the mode's own `resolve` — exactly the spell-site rules. */
-export function modeSites(card: CardDefinition): {
-    host: CardDefinition;
+export function modeSites(card: ExpandedCardDefinition): {
+    host: ExpandedCardDefinition;
     label: string;
     effects: unknown;
 }[] {
@@ -127,7 +127,7 @@ export function modeSites(card: CardDefinition): {
                 // CR 601.2c — only the chosen mode's groups are announced.
                 targetRequirement: mode.targetRequirement,
                 additionalTargetRequirements: mode.additionalTargetRequirements,
-            } as CardDefinition,
+            } as ExpandedCardDefinition,
             label: `${card.name} (${card.id}) mode "${mode.id}"`,
             effects: mode.effects,
         }));
@@ -138,7 +138,7 @@ export function modeSites(card: CardDefinition): {
  *  `aiEffects` shadow (PRD #1423), every ability site and its shadow, and every
  *  cast-time mode site (CR 700.2). Derived from `abilitySites`/`modeSites`
  *  above so the three stay in lockstep. */
-export function allEffectScriptValues(card: CardDefinition): unknown[] {
+export function allEffectScriptValues(card: ExpandedCardDefinition): unknown[] {
     const values: unknown[] = [];
     const push = (v: unknown) => {
         if (v !== undefined) values.push(v);

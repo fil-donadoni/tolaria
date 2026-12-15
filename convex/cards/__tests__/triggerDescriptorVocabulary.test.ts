@@ -27,7 +27,7 @@ import {
     withTemporaryDefinition,
 } from "../index";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     CardType,
     GameEvent,
     PermanentLeftEvent,
@@ -51,7 +51,7 @@ type Fields<T> = T extends unknown ? Omit<T, "id" | "oracleText"> : never;
 function watcher(
     descriptor: Fields<AuthoredTriggerDescriptor>,
     types: CardType[] = ["Creature"]
-): CardDefinition {
+): ExpandedCardDefinition {
     return expandCompiledTriggers({
         ...getDefinition(BEARS_ID),
         id: WATCHER_ID,
@@ -68,7 +68,7 @@ function watcher(
 }
 
 function firings(
-    def: CardDefinition,
+    def: ExpandedCardDefinition,
     state: () => GameState,
     events: GameEvent[]
 ): number {

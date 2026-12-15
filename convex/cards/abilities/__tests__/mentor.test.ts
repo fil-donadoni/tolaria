@@ -20,14 +20,14 @@ import {
 } from "../../__tests__/setup.helper";
 import { isNamedMechanic, MECHANICS_REGISTRY } from "../../mechanicsRegistry";
 import { getDefinition, withTemporaryDefinition } from "../../registry";
-import type { CardDefinition, GameEvent } from "../../types";
+import type { ExpandedCardDefinition, GameEvent } from "../../types";
 import { expandMentor } from "../mentor";
 
 const creature = (
     id: string,
     power: number,
     staticAbilities: string[] = []
-): CardDefinition => ({
+): ExpandedCardDefinition => ({
     id,
     name: `Mentor Test ${id}`,
     rarity: "common",
@@ -53,7 +53,7 @@ function withDefinitions(body: () => void): void {
     nest(0);
 }
 
-function attacker(def: CardDefinition, id: string): CardInstanceState {
+function attacker(def: ExpandedCardDefinition, id: string): CardInstanceState {
     return makeInstance(def.id, {
         id,
         controllerId: "p1",
@@ -232,7 +232,7 @@ describe("Mentor — resolution (CR 608.2b)", () => {
 });
 
 describe("Mentor — mentoring a creature (CR 702.134c)", () => {
-    const WATCHER: CardDefinition = {
+    const WATCHER: ExpandedCardDefinition = {
         ...creature("mentor-test-watcher", 1),
         triggeredAbilities: [
             {

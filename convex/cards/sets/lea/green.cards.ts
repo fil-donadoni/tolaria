@@ -183,7 +183,7 @@ export const channel = defineCard(() => ({
 
 // The trigger is a Trigger Descriptor on the pair head; its body schedules
 // the card's delayed end-of-combat destroy on the OTHER creature in the pair
-// (`combatPairKillResolve`, shared with the `combatPairKill` factory).
+// (`combatPairKillResolve`).
 function combatKillPair(
     cardId: string,
     abilityId: string

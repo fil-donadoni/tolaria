@@ -99,8 +99,8 @@ export interface EnduringReturnArgs {
 }
 
 /** Builds the DSK Enduring cycle's dies-trigger (CR 700.4 / 603.2 / 603.4,
- *  CR 205.1a / 613.1d). Add it as the LAST entry of the card's
- *  `triggeredAbilities`, matching the printed order. */
+ *  CR 205.1a / 613.1d). Its descriptor is the LAST entry of the card's
+ *  `triggerDescriptors`, matching the printed order. */
 export function enduringReturnTrigger(
     args: EnduringReturnArgs
 ): TriggeredAbility {

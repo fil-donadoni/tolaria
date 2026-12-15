@@ -18,7 +18,7 @@ import {
     getDefinition,
     withTemporaryDefinition,
 } from "../index";
-import type { CardDefinition, GameEvent } from "../types";
+import type { ExpandedCardDefinition, GameEvent } from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 
 const BEARS_ID = getCardByName("Grizzly Bears")!.id;
@@ -27,7 +27,7 @@ const ABILITY_ID = "test-12794-graveyard-departure";
 const SOURCE = "src";
 
 /** One card carrying the condition behind "each end step", expanded. */
-const WATCHER: CardDefinition = expandCompiledTriggers({
+const WATCHER: ExpandedCardDefinition = expandCompiledTriggers({
     ...getDefinition(BEARS_ID),
     id: WATCHER_ID,
     name: "Graveyard Departure Watcher",

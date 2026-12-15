@@ -40,7 +40,7 @@ import { evaluate } from "../evaluate";
 import type { GameState } from "../state";
 import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
 import { dashTrigger } from "../../cards/abilities/dash";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 
 const MOUNTAIN = getCardByName("Mountain").id;
 
@@ -76,7 +76,7 @@ function ragavanCasts(state: GameState): Move[] {
 // the exact "printed cost the Bot could never pay" shape issue #1964
 // measured.
 const EXPENSIVE_DASH_PROBE_ID = "test:dash-probe-moves-1964";
-const expensiveDashProbe: CardDefinition = {
+const expensiveDashProbe: ExpandedCardDefinition = {
     id: EXPENSIVE_DASH_PROBE_ID,
     rarity: "common",
     name: "Expensive Dash Probe",

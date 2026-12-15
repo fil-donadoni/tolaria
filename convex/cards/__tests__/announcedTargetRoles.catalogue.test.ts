@@ -25,7 +25,11 @@
 // engine had wrong before this issue's review round.
 import { describe, it, expect } from "vitest";
 import { getAllCatalogueCards } from "../index";
-import type { CardDefinition, EffectOp, TargetRequirement } from "../types";
+import type {
+    ExpandedCardDefinition,
+    EffectOp,
+    TargetRequirement,
+} from "../types";
 import { adventureCastAltCostId } from "../../gre/adventure";
 import { castSubjectDefinition } from "../../gre/castMode";
 import { splitCastAltCostId } from "../../gre/splitCast";
@@ -40,7 +44,7 @@ interface Site {
     effects: EffectOp[] | undefined;
 }
 
-function sitesOf(card: CardDefinition): Site[] {
+function sitesOf(card: ExpandedCardDefinition): Site[] {
     const sites: Site[] = [
         {
             where: "targetRequirement",

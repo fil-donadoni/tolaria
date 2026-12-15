@@ -21,7 +21,7 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { isDefinitionLevelKeyword } from "../../oracle/lowerStatic";
 import { validateEffectScript } from "../effects/validate";
@@ -785,7 +785,7 @@ describe("Cipher: persistence, wire and definition", () => {
             types: ["Sorcery"],
             staticAbilities: ["cipher"],
             effects: [{ op: "draw", player: "controller", count: 1 }],
-        } as CardDefinition);
+        } as ExpandedCardDefinition);
         expect(validateEffectScript(def)).toEqual([]);
         expect(expandCipher(def)).toBe(def);
         expect(isDefinitionLevelKeyword("cipher")).toBe(true);

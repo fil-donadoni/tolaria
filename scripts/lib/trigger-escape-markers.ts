@@ -196,11 +196,11 @@ export function auditTriggerEscapes(
 //
 // Every trigger a card carries — its own, its triggered grant templates, its
 // Class sections, its station striations, its back face, and the ones a
-// keyword expander builds into any of them — either exposes a head, or is
-// counted: a declared escape (above), or a trigger the card file still
-// authors as a raw `TriggeredAbility`, awaiting the per-set migration. A
-// trigger the EXPANSION built with no head is neither: the expander built a
-// firing closure by hand, which is what the descriptor path removes.
+// keyword expander builds into any of them — exposes a head, or is a declared
+// escape (above). A trigger with neither is an offender: some code built a
+// firing closure by hand, which is what the descriptor path removes. So the
+// escapes counted above are every function that decides when a card's trigger
+// fires.
 
 /** Where on a definition a trigger of the perimeter sits. */
 export type PerimeterSlot =
@@ -217,9 +217,7 @@ export type PerimeterClass =
     | "head"
     /** A headless descriptor: a declared escape, counted above. */
     | "headless"
-    /** The very object the card file authored: the migration's backlog. */
-    | "authored"
-    /** Built by the expansion with no head — an offender. */
+    /** Built with no head and no declared escape — an offender. */
     | "unheaded";
 
 export interface PerimeterTrigger {
@@ -263,18 +261,10 @@ export function perimeterTriggers(definition: unknown): PerimeterTrigger[] {
     return out;
 }
 
-/**
- * Classifies every perimeter trigger of `expanded` against `raw`, the
- * definition its card file declares (`undefined` for a compiled row, whose
- * file authors JSON descriptors only, so nothing on it is authored).
- */
+/** Classifies every perimeter trigger of an expanded definition. */
 export function classifyPerimeter(
-    raw: unknown,
     expanded: unknown
 ): (PerimeterTrigger & { readonly class: PerimeterClass })[] {
-    const authored = new Set<object>(
-        raw === undefined ? [] : perimeterTriggers(raw).map((t) => t.ability)
-    );
     return perimeterTriggers(expanded).map((t) => {
         const ability = t.ability as { head?: unknown; headless?: unknown };
         const cls: PerimeterClass =
@@ -282,9 +272,7 @@ export function classifyPerimeter(
                 ? "head"
                 : ability.headless === true
                   ? "headless"
-                  : authored.has(t.ability)
-                    ? "authored"
-                    : "unheaded";
+                  : "unheaded";
         return { ...t, class: cls };
     });
 }

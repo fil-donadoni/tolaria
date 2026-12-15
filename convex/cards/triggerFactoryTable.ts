@@ -22,7 +22,6 @@ import type { BlockTriggerArgs } from "./abilities/triggers/blockTrigger";
 import type { CardLeftGraveyardTriggerArgs } from "./abilities/triggers/cardLeftGraveyardTrigger";
 import type { CardsExiledTriggerArgs } from "./abilities/triggers/cardsExiledTrigger";
 import type { CardsPutIntoLibraryTriggerArgs } from "./abilities/triggers/cardsPutIntoLibraryTrigger";
-import type { CombatPairKillArgs } from "./abilities/triggers/combatPairKillTrigger";
 import type { CounterAddedTriggerArgs } from "./abilities/triggers/counterAddedTrigger";
 import type { DamageDealtTriggerArgs } from "./abilities/triggers/damageDealtTrigger";
 import type { DamageTakenTriggerArgs } from "./abilities/triggers/damageTakenTrigger";
@@ -124,12 +123,6 @@ const NO_RECHECK = {
     exception:
         "CR 603.4 — the factory re-checks no condition as the ability resolves, so the expansion refuses a descriptor condition instead of halving it",
 } as const;
-/** The paired-combatant kill: the factory builds TWO abilities. */
-const COMBAT_PAIR = {
-    exception:
-        "CR 603.7 — the factory builds a trigger AND the card's delayed end-of-combat destroy, keyed by the card's id, with closures over the other combatant and the destroyed creature; a descriptor expands to one triggered ability and holds no function, so the pair stays a hand-written card's call",
-} as const;
-
 function row<A>(
     factory: string,
     kinds: readonly TriggerHead["kind"][],
@@ -309,20 +302,6 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
                 effects: EFFECTS,
             }
         ),
-    "triggers/combatPairKillTrigger.ts": row<CombatPairKillArgs>(
-        "combatPairKill",
-        [],
-        {
-            triggerId: COMBAT_PAIR,
-            delayedTriggerId: COMBAT_PAIR,
-            cardId: COMBAT_PAIR,
-            oracleText: COMBAT_PAIR,
-            delayedOracleText: COMBAT_PAIR,
-            combatant: COMBAT_PAIR,
-            opponentFilter: COMBAT_PAIR,
-            onDestroyed: COMBAT_PAIR,
-        }
-    ),
     "triggers/counterAddedTrigger.ts": row<CounterAddedTriggerArgs>(
         "counterAddedTrigger",
         ["counter-added", "counters-put"],
@@ -641,10 +620,6 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             aiEffects: AI_EFFECTS,
         }
     ),
-    "triggers/rampageTrigger.ts": {
-        factory: "rampageTrigger",
-        keywordExpander: "CR 702.23 — Rampage N, built from the keyword's N",
-    },
     "triggers/cardMilledTrigger.ts": row<CardMilledTriggerArgs>(
         "cardMilledTrigger",
         ["card-milled"],

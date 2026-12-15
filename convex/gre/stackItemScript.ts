@@ -3,7 +3,7 @@
 // the resolution-checkpoint lowering all read it, and only the last needs the
 // static validator beside it.
 
-import type { CardDefinition, EffectOp } from "../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../cards/types";
 import { tryGetDefinition } from "../cards";
 import type { StackItem } from "./state";
 
@@ -18,7 +18,7 @@ export function effectScriptOfStackItem(
     }
 ): EffectOp[] | undefined {
     const cardId = (item.card as { id?: string }).id;
-    const def: CardDefinition | undefined = cardId
+    const def: ExpandedCardDefinition | undefined = cardId
         ? (tryGetDefinition(cardId) ?? undefined)
         : undefined;
     if (!def) return undefined;

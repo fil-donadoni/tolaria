@@ -126,7 +126,6 @@ function countedCard(
                 (zone === "graveyard" ||
                     !c.types.some((t) => t === "Instant" || t === "Sorcery")) &&
                 !c.triggeredAbilities?.length &&
-                !c.triggerDescriptors?.length &&
                 !c.activatedAbilities?.length &&
                 !c.staticEffects?.length &&
                 (permanentFilter === undefined ||

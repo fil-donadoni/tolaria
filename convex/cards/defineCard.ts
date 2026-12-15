@@ -18,7 +18,7 @@
 //
 // No imports beyond types: a Set module imports this, and the catalogue reads
 // it, without pulling anything else into either graph.
-import type { CardDefinition } from "./types";
+import type { AuthoredCardDefinition, CardDefinition } from "./types";
 
 /** The brand a {@link CardFactory} carries. `Symbol.for`, so two evaluations
  *  of this module (a fresh test graph beside the worker's own) agree on it. */
@@ -36,8 +36,9 @@ export interface CardFactory {
 }
 
 /** Declare a hand-written Card Definition as a memoised factory. `build` runs
- *  at most once, on the first call. */
-export function defineCard(build: () => CardDefinition): CardFactory {
+ *  at most once, on the first call. Its argument type is what refuses a card
+ *  that writes a trigger list (see {@link AuthoredCardDefinition}). */
+export function defineCard(build: () => AuthoredCardDefinition): CardFactory {
     let built: CardDefinition | undefined;
     let builds = 0;
     const factory = (): CardDefinition => {

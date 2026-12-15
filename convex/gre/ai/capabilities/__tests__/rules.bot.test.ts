@@ -7,11 +7,11 @@ import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
 import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
 import { expandCompiledStatics } from "../../../../cards/compiledStatics";
-import type { CardDefinition } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import { CAPABILITY_RULES, capabilitiesOf, capabilityRuleKey } from "../derive";
 
 /** The definition the engine plays, Trigger Descriptors expanded. */
-const card = (name: string): CardDefinition =>
+const card = (name: string): ExpandedCardDefinition =>
     getDefinition(getCardByName(name).id);
 
 /** Per rule: cards it tags, cards it does not. */
@@ -352,7 +352,7 @@ describe("what a tagged card carries", () => {
 describe("a graveyard play grant", () => {
     it("requires lands-in-graveyard only while it lets lands be played", () => {
         const will = card("Yawgmoth's Will");
-        const castOnly: CardDefinition = {
+        const castOnly: ExpandedCardDefinition = {
             ...will,
             effects: (will.effects ?? []).map((op) =>
                 op.op === "grantGraveyardPlay"
@@ -394,13 +394,13 @@ describe("where a provided Capability works from", () => {
 });
 
 describe("what a rule cannot read is named, never guessed", () => {
-    const graveyardLandsUnread = (def: CardDefinition) =>
+    const graveyardLandsUnread = (def: ExpandedCardDefinition) =>
         capabilitiesOf(def).unread.filter(
             (u) => u.capability === "lands-in-graveyard"
         );
 
     it("a static effect whose amount or condition is a closure is unread (CR 611.3a)", () => {
-        const threshold: CardDefinition = {
+        const threshold: ExpandedCardDefinition = {
             ...card("Griselbrand"),
             staticEffects: [
                 {
@@ -437,7 +437,7 @@ describe("what a rule cannot read is named, never guessed", () => {
                         count: { kind: "graveyard-cards", types },
                     },
                 ],
-            });
+            }) as ExpandedCardDefinition;
         expect(capabilitiesOf(counting(["Land"])).requires).toContain(
             "lands-in-graveyard"
         );
@@ -450,7 +450,7 @@ describe("what a rule cannot read is named, never guessed", () => {
 
     it("a death trigger with no Trigger Head is unread and tags nothing", () => {
         const wurm = card("Worldspine Wurm");
-        const headless: CardDefinition = {
+        const headless: ExpandedCardDefinition = {
             ...wurm,
             triggeredAbilities: (wurm.triggeredAbilities ?? []).map(
                 ({ head: _head, ...ability }) => ability
@@ -472,7 +472,7 @@ describe("what a rule cannot read is named, never guessed", () => {
 
     it("an enters trigger with no head is still read when it is flagged as the card's own (`etbAbility`)", () => {
         const wisp = card("Flickerwisp");
-        const headless: CardDefinition = {
+        const headless: ExpandedCardDefinition = {
             ...wisp,
             triggeredAbilities: (wisp.triggeredAbilities ?? []).map(
                 ({ head: _head, ...ability }) => ability
@@ -483,7 +483,7 @@ describe("what a rule cannot read is named, never guessed", () => {
         expect(
             derived.unread.filter((u) => u.capability === "value-on-etb")
         ).toEqual([]);
-        const unflagged: CardDefinition = {
+        const unflagged: ExpandedCardDefinition = {
             ...headless,
             triggeredAbilities: (headless.triggeredAbilities ?? []).map(
                 ({ etbAbility: _etb, ...ability }) => ability
@@ -505,12 +505,12 @@ describe("what a rule cannot read is named, never guessed", () => {
 
     it("a token count computed in play tags the card and is unread for the magnitude", () => {
         const souls = card("Lingering Souls");
-        const dynamic: CardDefinition = {
+        const dynamic: ExpandedCardDefinition = {
             ...souls,
             effects: (souls.effects ?? []).map((op) => ({
                 ...op,
                 count: { count: { zone: "hand", controller: "controller" } },
-            })) as CardDefinition["effects"],
+            })) as ExpandedCardDefinition["effects"],
         };
         const derived = capabilitiesOf(dynamic);
         expect(derived.provides).toContain("go-wide");

@@ -6,7 +6,7 @@
 // string for fuzzy matching plus a human-readable display string.
 
 import { LAND_SUBTYPE_MANA } from "../gre/constants";
-import type { CardDefinition } from "./types";
+import type { ExpandedCardDefinition } from "./types";
 
 export interface AggregatedOracleText {
     /** Lowercased blob used for substring/token search. */
@@ -20,7 +20,9 @@ export interface AggregatedOracleText {
  *  `oracleText`, intrinsic basic-land mana ("{T}: Add {W}." etc.), and any
  *  delayed-trigger oracle text. The aggregation is a strict subset of the
  *  text the engine already exposes — no manual annotations are added. */
-export function aggregateOracleText(def: CardDefinition): AggregatedOracleText {
+export function aggregateOracleText(
+    def: ExpandedCardDefinition
+): AggregatedOracleText {
     const lines: string[] = [];
 
     if (def.oracleText) {

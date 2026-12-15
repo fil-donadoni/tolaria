@@ -29,7 +29,11 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { hasSupertypeLive, liveSupertypesOf } from "../../cards/snowReads";
-import type { CardDefinition, DurationSpec } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    DurationSpec,
+} from "../../cards/types";
 import {
     applyOneTargetSelection,
     cancelTriggerTargetSelection,
@@ -64,7 +68,7 @@ const COPY_TEXT =
 
 /** The printed body is NONLEGENDARY so a Legendary reading can only come from
  *  the exception, and so its expiry is observable. */
-const ABSORBER: CardDefinition = {
+const ABSORBER: ExpandedCardDefinition = {
     id: "test-8167-absorber",
     name: NAME,
     rarity: "rare",

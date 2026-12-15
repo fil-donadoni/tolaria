@@ -122,6 +122,6 @@ composition over behaviour-changing flags. Still needed? Flag it in the PR.
 
 Mana cost against Scryfall; keywords via the Mechanics Registry;
 `targetRequirement` for targeted spells. **One Oracle
-line = ONE `TriggeredAbility`** with `event: GameEventType[]` (CR 603.2).
+line = ONE `triggerDescriptors[]` entry** (CR 603.2, ADR 0182).
 **Token/emblem art is mandatory setup** (CR 114/111) — a missing image renders
 a placeholder silently.

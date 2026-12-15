@@ -7,7 +7,7 @@
 // Lives in a fixture module rather than inline in one suite so the GRE, wire,
 // frontend and bot layers all drive the SAME definition and cannot drift.
 
-import type { CardDefinition, MayPayCost } from "../../../cards/types";
+import type { ExpandedCardDefinition, MayPayCost } from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import type { CardInstanceState, GameState, StackItem } from "../../state";
@@ -32,7 +32,7 @@ export const RETURN_A_LAND: MayPayCost = {
     },
 };
 
-export const returnLegProbe: CardDefinition = {
+export const returnLegProbe: ExpandedCardDefinition = {
     id: RETURN_LEG_PROBE_ID,
     rarity: "common",
     name: "Return-Leg Probe",

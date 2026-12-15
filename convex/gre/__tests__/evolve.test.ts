@@ -29,7 +29,10 @@ import { withTemporaryDefinition } from "../../cards/registry";
 import { getDefinition } from "../../cards";
 import { evolvedTrigger } from "../../cards/abilities/evolve";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
-import { AURA_AFFECTS_HOST, type CardDefinition } from "../../cards/types";
+import {
+    type ExpandedCardDefinition,
+    AURA_AFFECTS_HOST,
+} from "../../cards/types";
 
 const EVOLVER_ID = "test-only-evolver";
 
@@ -37,8 +40,8 @@ function creature(
     id: string,
     power: number,
     toughness: number,
-    extra: Partial<CardDefinition> = {}
-): CardDefinition {
+    extra: Partial<ExpandedCardDefinition> = {}
+): ExpandedCardDefinition {
     return {
         id,
         rarity: "common",
@@ -55,19 +58,19 @@ function creature(
 function evolver(
     power: number,
     toughness: number,
-    extra: Partial<CardDefinition> = {}
-): CardDefinition {
+    extra: Partial<ExpandedCardDefinition> = {}
+): ExpandedCardDefinition {
     return creature(EVOLVER_ID, power, toughness, {
         staticAbilities: ["evolve"],
         ...extra,
     });
 }
 
-function entrant(power: number, toughness: number): CardDefinition {
+function entrant(power: number, toughness: number): ExpandedCardDefinition {
     return creature("test-only-entrant", power, toughness);
 }
 
-function withDefs(defs: CardDefinition[], run: () => void): void {
+function withDefs(defs: ExpandedCardDefinition[], run: () => void): void {
     const [head, ...rest] = defs;
     if (!head) return run();
     withTemporaryDefinition(head, () => withDefs(rest, run));
@@ -102,7 +105,11 @@ function onBattlefield(state: GameState, id: string): CardInstanceState {
  *  whatever triggered. */
 function enter(
     state: GameState,
-    ...defs: { def: CardDefinition; id: string; controllerId?: string }[]
+    ...defs: {
+        def: ExpandedCardDefinition;
+        id: string;
+        controllerId?: string;
+    }[]
 ): void {
     putReanimatedSetOnBattlefield(
         state,
@@ -222,7 +229,7 @@ describe("Evolve — the check as it triggers (CR 702.100a / 603.4)", () => {
     });
 
     it("a noncreature permanent does not trigger it", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...entrant(5, 5),
             types: ["Artifact"],
         };
@@ -234,7 +241,7 @@ describe("Evolve — the check as it triggers (CR 702.100a / 603.4)", () => {
     });
 
     it("a permanent that entered as a noncreature does not trigger it, whatever it is by the check", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...entrant(5, 5),
             types: ["Artifact"],
         };
@@ -258,7 +265,7 @@ describe("Evolve — the check as it triggers (CR 702.100a / 603.4)", () => {
 
     it("a noncreature source does not trigger: nothing is greater than it (CR 702.100c)", () => {
         const def = entrant(5, 5);
-        const artifact: CardDefinition = {
+        const artifact: ExpandedCardDefinition = {
             ...evolver(1, 1),
             types: ["Artifact"],
         };
@@ -401,7 +408,7 @@ describe("Evolve — last known information (CR 608.2h / 400.7)", () => {
 
     it("its last power includes what an Aura on it gave, though the Aura's effect ends with it", () => {
         const def = entrant(2, 2);
-        const aura: CardDefinition = {
+        const aura: ExpandedCardDefinition = {
             id: "test-only-pump-aura",
             rarity: "common",
             name: "Test Pump Aura",
@@ -588,8 +595,8 @@ describe("Evolves (CR 702.100b)", () => {
     /** An evolver with "whenever this creature evolves" that puts a charge
      *  counter on itself, so each firing leaves a count. */
     function watchingEvolver(
-        extra: Partial<CardDefinition> = {}
-    ): CardDefinition {
+        extra: Partial<ExpandedCardDefinition> = {}
+    ): ExpandedCardDefinition {
         return evolver(1, 1, {
             triggeredAbilities: [
                 evolvedTrigger({

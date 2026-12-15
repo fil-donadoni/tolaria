@@ -23,7 +23,11 @@ import {
 } from "../../../cards/__tests__/setup.helper";
 import { diedTrigger } from "../../../cards/abilities/triggers/diedTrigger";
 import { leftTrigger } from "../../../cards/abilities/triggers/leftTrigger";
-import type { CardDefinition, EffectOp } from "../../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    EffectOp,
+} from "../../../cards/types";
 import { projectPublicState } from "../../../gameProjections";
 import {
     processPendingActionTriggers,
@@ -164,7 +168,7 @@ const PUT_ON_SOURCE: EffectOp[] = [
 
 describe("Effect Script Op: moveCounters — PUT from the departed object (CR 122.8, issue #11428)", () => {
     it("CR 122.8 / 603.10a — its own source dies: the counters it died with are put on another creature", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             id: "t11428-dies-put",
             name: "t11428-dies-put",
             rarity: "common",
@@ -213,7 +217,7 @@ describe("Effect Script Op: moveCounters — PUT from the departed object (CR 12
     });
 
     it("CR 122.8 — ANOTHER creature you control leaves the battlefield: the counters IT left with are put on the source", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             id: "t11428-left-put",
             name: "t11428-left-put",
             rarity: "common",
@@ -243,7 +247,7 @@ describe("Effect Script Op: moveCounters — PUT from the departed object (CR 12
     });
 
     it("CR 122.8 — ANOTHER creature you control DIES (a CREATURE_DIED trigger): the counters it died with are put on the source", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             id: "t11428-died-put",
             name: "t11428-died-put",
             rarity: "common",
@@ -277,7 +281,7 @@ describe("Effect Script Op: moveCounters — PUT from the departed object (CR 12
     });
 
     it("a departed object with no counters puts nothing", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             id: "t11428-left-none",
             name: "t11428-left-none",
             rarity: "common",

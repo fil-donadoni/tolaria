@@ -8,7 +8,7 @@
 // label derived from the cost (`upkeepCostLabel`). Ability ids are the
 // keyword's own ("echo", "cumulative-upkeep"): one instance per card.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { cumulativeUpkeepTrigger } from "./cumulativeUpkeep";
 import { echoTrigger } from "./echo";
 import { upkeepCostLabel, upkeepKeywordLine } from "./upkeepCostLabel";
@@ -21,8 +21,8 @@ export const CUMULATIVE_UPKEEP_ABILITY_ID = "cumulative-upkeep";
  *  declared. Never mutates the input. Idempotent: a trigger id already present
  *  is not injected again. */
 export function expandEchoCumulativeUpkeep(
-    raw: CardDefinition
-): CardDefinition {
+    raw: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const def = expandCumulativeUpkeepGrants(raw);
     if (def.echo === undefined && def.cumulativeUpkeep === undefined) {
         return def;
@@ -66,7 +66,9 @@ export function expandEchoCumulativeUpkeep(
  *  same factory as the printed keyword, so the granted copy carries the
  *  keyword tag "doesn't have cumulative upkeep" filters read. The field is
  *  consumed: the expanded definition holds only the templates. */
-function expandCumulativeUpkeepGrants(def: CardDefinition): CardDefinition {
+function expandCumulativeUpkeepGrants(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const grants = def.cumulativeUpkeepGrants;
     if (grants === undefined) return def;
     const { cumulativeUpkeepGrants: _consumed, ...rest } = def;

@@ -30,7 +30,11 @@
 // two entries by hand is the Guard A inertness shape: the keyword can never be
 // printed with nothing enforcing it, and its rules text lives in one place.
 
-import type { CardDefinition, PermanentView, StaticEffect } from "../types";
+import type {
+    ExpandedCardDefinition,
+    PermanentView,
+    StaticEffect,
+} from "../types";
 
 /** CR 702.103b — the effect applies to the bestowed object ITSELF and to
  *  nothing else, for exactly as long as it is bestowed.
@@ -96,7 +100,9 @@ export const BESTOW_STATIC_EFFECT_KINDS: readonly string[] =
  *  (Springheart Nantuko's "enchanted creature gets +1/+1" is a layer-7
  *  `pt-buff`), and CR 613.7a gives every effect from the same object the same
  *  timestamp, so the two orders are indistinguishable. */
-export function expandBestow(def: CardDefinition): CardDefinition {
+export function expandBestow(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     if (!def.bestow) return def;
     return {
         ...def,

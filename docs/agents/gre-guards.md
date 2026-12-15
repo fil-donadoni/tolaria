@@ -96,12 +96,16 @@ Gap issue removes its row along with the escapes it retires.
 The perimeter half (ADR 0182 §7, issue #9776) walks every trigger of the
 expanded catalogue — own, triggered grant templates, Class sections, station
 striations, back face, and the ones a keyword expander builds into them. Each
-exposes a head, is a declared escape, or is the very object its card file
-authored (a raw `TriggeredAbility`, awaiting the per-set migration; held
-under the ceiling `UNMIGRATED_TRIGGER_COUNT`, so a migration PR never edits
-it and a new raw trigger reds). A trigger the expansion
-built with no head reds: a keyword builds through `expandKeywordTrigger`
-(`compiledTriggers.ts`), the head dispatch a card's descriptor goes through.
+exposes a head or is a declared escape; a trigger with neither reds, so the
+escape count is every function that decides when a card's trigger fires. A
+keyword builds through `expandKeywordTrigger` (`compiledTriggers.ts`), the
+head dispatch a card's descriptor goes through.
+
+A card file cannot go round the census (ADR 0182 §8, issue #9789).
+`defineCard` takes an `AuthoredCardDefinition`, whose `triggeredAbilities` and
+`triggeredGrantTemplates` are `never`, so a card that writes one does not
+type-check. `cardFilesImportNoTriggerFactory.test.ts` reds a card file that
+imports a function returning a `TriggeredAbility`.
 
 ## No card name in an engine identifier (`convex/cards/__tests__/engineIdentifierNames.test.ts`, #1918)
 

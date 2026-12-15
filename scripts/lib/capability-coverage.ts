@@ -44,7 +44,7 @@
 // two ADR 0192 Decision 9 measures — ADR 0175's P1 and P2), or the ones
 // `--target` names.
 
-import type { CardDefinition } from "../../convex/cards/types";
+import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import {
     capabilitiesOf,
     type UnreadCapabilityShape,
@@ -68,7 +68,7 @@ export type UncoveredCause = (typeof UNCOVERED_CAUSES)[number];
  *  the catalogue does not hold: nothing reads them. */
 export interface CoverageDeck {
     readonly id: string;
-    readonly cards: readonly CardDefinition[];
+    readonly cards: readonly ExpandedCardDefinition[];
     readonly outside: readonly string[];
 }
 
@@ -95,7 +95,10 @@ const OUTSIDE_REASON = "not in the catalogue: nothing reads it";
 
 /** Whether an unread shape sits on a hand-written trigger with no Trigger
  *  Head — read off the card, not off the reason's wording. */
-function onUnmigratedTrigger(def: CardDefinition, shape: UnreadShape): boolean {
+function onUnmigratedTrigger(
+    def: ExpandedCardDefinition,
+    shape: UnreadShape
+): boolean {
     const match = /^triggeredAbilities\[(\d+)\]$/.exec(shape.site);
     if (!match) return false;
     const ability = (def.triggeredAbilities ?? [])[Number(match[1])];
@@ -104,7 +107,7 @@ function onUnmigratedTrigger(def: CardDefinition, shape: UnreadShape): boolean {
 
 type Evidence = { readonly line: string; readonly trigger: boolean };
 
-function evidenceOf(def: CardDefinition, shape: UnreadShape): Evidence {
+function evidenceOf(def: ExpandedCardDefinition, shape: UnreadShape): Evidence {
     return {
         line: `${def.name} ${shape.site}: ${shape.reason}`,
         trigger: onUnmigratedTrigger(def, shape),
@@ -295,9 +298,9 @@ export function targetDecks(
  *  faced card's full name falls back to its front face. */
 export function resolveDeck(
     deck: NamedDeck,
-    lookup: (name: string) => CardDefinition | null
+    lookup: (name: string) => ExpandedCardDefinition | null
 ): CoverageDeck {
-    const cards: CardDefinition[] = [];
+    const cards: ExpandedCardDefinition[] = [];
     const seen = new Set<string>();
     const outside: string[] = [];
     for (const name of deck.names) {

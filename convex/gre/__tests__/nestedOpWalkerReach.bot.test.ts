@@ -11,8 +11,8 @@
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type {
+    ExpandedCardDefinition,
     ActivatedAbility,
-    CardDefinition,
     EffectOp,
 } from "../../cards/types";
 import type { CardInstanceState, GameState } from "../state";
@@ -99,7 +99,7 @@ const WALKERS: Readonly<Record<string, Reaches>> = {
                         { op: "dealDamage", amount: 1, to: { target: 0 } },
                     ]),
                 ],
-            } as CardDefinition,
+            } as ExpandedCardDefinition,
             undefined,
             0
         ) === "harmful",

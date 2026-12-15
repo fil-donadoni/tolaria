@@ -43,7 +43,11 @@ import {
 import { contextFreeGrounding } from "../ai/grounding";
 import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { permanentRealisedValue } from "../evaluate";
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    EffectOp,
+} from "../../cards/types";
 
 // Real, registered cards of equal mana value (probed from the catalogue):
 //   Lightning Bolt — DSL `dealDamage 3` burn, MV 1.
@@ -254,7 +258,7 @@ describe("cardValue DSL precedence (PRD #1423, issue #1426)", () => {
                                     effects: script,
                                 },
                             ],
-                        }) as unknown as CardDefinition;
+                        }) as unknown as ExpandedCardDefinition;
                     const oneShot = dslStandingAbilityScriptValue(
                         artifact("one-shot", "PERMANENT_ENTERED")
                     );
@@ -297,7 +301,7 @@ describe("cardValue DSL precedence (PRD #1423, issue #1426)", () => {
                                 effects,
                             },
                         ],
-                    }) as unknown as CardDefinition;
+                    }) as unknown as ExpandedCardDefinition;
                 const ping: EffectOp = {
                     op: "dealDamage",
                     amount: 3,
@@ -305,7 +309,7 @@ describe("cardValue DSL precedence (PRD #1423, issue #1426)", () => {
                 };
 
                 it("a per-turn trigger that can remove its own source fires once (weight 1): sacrifice, guarded sacrifice, self-bounce, graveyard-zoned", () => {
-                    const shapes: [string, CardDefinition][] = [
+                    const shapes: [string, ExpandedCardDefinition][] = [
                         [
                             "unguarded sacrifice",
                             upkeepArtifact("self-sac", [
@@ -598,7 +602,7 @@ describe("cardValue DSL precedence (PRD #1423, issue #1426)", () => {
                                     ],
                                 },
                             ],
-                        }) as unknown as CardDefinition;
+                        }) as unknown as ExpandedCardDefinition;
                     const bare = dslStandingAbilityScriptValue(land(undefined));
                     expect(bare).toBeDefined();
                     expect(bare!).toBeGreaterThan(0);
@@ -897,13 +901,13 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
         manaValue: 3,
         staticAbilities: [] as string[],
     };
-    const byName = (name: string): CardDefinition => {
+    const byName = (name: string): ExpandedCardDefinition => {
         const def = [...catalogueDefinitions()].find((d) => d.name === name);
         expect(def).toBeDefined();
         return def!;
     };
     /** An upkeep enchantment whose one triggered ability runs `effects`. */
-    const upkeepEnchantment = (effects: EffectOp[]): CardDefinition =>
+    const upkeepEnchantment = (effects: EffectOp[]): ExpandedCardDefinition =>
         ({
             id: "complete-script-probe",
             name: "Complete Script Probe",
@@ -920,7 +924,7 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
                     effects,
                 },
             ],
-        }) as unknown as CardDefinition;
+        }) as unknown as ExpandedCardDefinition;
     const payOrSacrifice: EffectOp[] = [
         {
             op: "mayPay",
@@ -935,13 +939,13 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
             then: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ];
-    const valueOf = (def: CardDefinition) =>
+    const valueOf = (def: ExpandedCardDefinition) =>
         latentValue({
             ...base,
             manaValue: manaValue(def.manaCost),
             ...dslLatentPieces(def),
         });
-    const floorOf = (def: CardDefinition) =>
+    const floorOf = (def: ExpandedCardDefinition) =>
         latentValue({ ...base, manaValue: manaValue(def.manaCost) });
 
     describe("latentValue", () => {
@@ -1060,7 +1064,7 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
         });
 
         it("a sweep over every player's permanents is symmetric (no controller narrowing)", () => {
-            const sweep = (controller?: "controller"): CardDefinition =>
+            const sweep = (controller?: "controller"): ExpandedCardDefinition =>
                 ({
                     id: "complete-script-sweep",
                     name: "Complete Script Sweep",
@@ -1081,7 +1085,7 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
                             ],
                         },
                     ],
-                }) as unknown as CardDefinition;
+                }) as unknown as ExpandedCardDefinition;
             expect(isCompleteScript(sweep())).toBe(false);
             expect(isCompleteScript(sweep("controller"))).toBe(true);
         });
@@ -1101,7 +1105,7 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
                             effect: () => {},
                         },
                     ],
-                } as unknown as CardDefinition)
+                } as unknown as ExpandedCardDefinition)
             ).toBe(false);
         });
 
@@ -1116,7 +1120,7 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
                     isCompleteScript({
                         ...def,
                         ...extra,
-                    } as unknown as CardDefinition)
+                    } as unknown as ExpandedCardDefinition)
                 ).toBe(false);
             }
             // An empty array is no clause.
@@ -1124,7 +1128,7 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
                 isCompleteScript({
                     ...def,
                     staticEffects: [],
-                } as unknown as CardDefinition)
+                } as unknown as ExpandedCardDefinition)
             ).toBe(true);
         });
 
@@ -1218,7 +1222,7 @@ describe("counter budget on a standing activated ability (issue #9744)", () => {
                     effects: script,
                 },
             ],
-        }) as unknown as CardDefinition;
+        }) as unknown as ExpandedCardDefinition;
 
     it("five counters paying a one-counter cost read five activations", () => {
         const one = dslStandingAbilityScriptValue(enchantment(1, {}));

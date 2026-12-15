@@ -32,7 +32,7 @@
 // stamps (`linkExileToSource`), read back by `grantCastFromExile`'s
 // `{ exiledWithSource: true }` selector.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"hideaway 4"` (CR 702.75a —
@@ -93,7 +93,9 @@ export function hideawayTrigger(n: number): TriggeredAbility {
 /** ADR 0054 keyword expansion — injects the CR 702.75a ETB trigger for a card
  *  declaring `hideaway N`. A no-op for every other card, so it composes freely
  *  in `expandDefinition`'s chain (order irrelevant). */
-export function expandHideaway(def: CardDefinition): CardDefinition {
+export function expandHideaway(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const n = parseHideaway(def.staticAbilities);
     if (n === undefined) return def;
     // Idempotence guard: never inject twice (the seam memoizes per base

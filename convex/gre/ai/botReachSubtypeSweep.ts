@@ -20,6 +20,7 @@ import { getAllCatalogueCards } from "../../cards/catalogue";
 import type { CardDefinition } from "../../cards/types";
 import type { ScenarioCard } from "../../debugScenarioSpec";
 import { manaValue } from "../constants";
+import { expandedTriggeredAbilities } from "./botReachTriggers";
 
 /** The opposing creatures posed, enough for the sweep to out-trade the card. */
 const SWEPT_CREATURES = 2;
@@ -80,7 +81,7 @@ function cheapestOfSubtype(subtype: string): CardDefinition | null {
 export function subtypeSweepPose(def: CardDefinition): ScenarioCard[] {
     if (def.types.includes("Instant") || def.types.includes("Sorcery"))
         return [];
-    const subtype = sweptSubtype(def.triggeredAbilities ?? []);
+    const subtype = sweptSubtype(expandedTriggeredAbilities(def));
     if (!subtype) return [];
     const victim = cheapestOfSubtype(subtype);
     if (!victim) return [];

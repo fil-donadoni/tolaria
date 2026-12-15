@@ -30,6 +30,7 @@
 // requirements, board contents and the fitted weights.
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     Color,
     EffectCardFilter,
     EffectCountSpec,
@@ -749,7 +750,7 @@ export function stepTargetHolds(
  *  definition, since the search asks `armedStepTargetGates` of every
  *  permanent on every rollout ply that draws at random. */
 function eachStepPlayerTargets(
-    def: CardDefinition
+    def: ExpandedCardDefinition
 ): readonly TargetRequirement[] {
     let known = EACH_STEP_PLAYER_TARGETS.get(def);
     if (!known) {

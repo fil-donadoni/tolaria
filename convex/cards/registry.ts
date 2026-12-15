@@ -1,10 +1,11 @@
 import type {
+    CardDefinition,
+    ExpandedCardDefinition,
     ActivatedAbility,
     AiCombatHint,
     AiValueOverride,
-    CardBackFace,
-    CardDefinition,
     CardImageFace,
+    ExpandedCardBackFace,
     CardSupertype,
     CardType,
     ChapterAbilityDefinition,
@@ -99,6 +100,12 @@ import { setCardSupertypeLookup } from "./supertypeLookup";
 // only its registration is deferred. The client is no different (issue
 // #4861): its compiled rows are decoded from the fetched packed corpus on
 // first request, through the same lazy source.
+
+/** What the registry accepts: a card as its file or its compiled row declares
+ *  it, or a definition whose triggers are already rebuilt — a token's, a copy's,
+ *  an expanded definition spread into a variant. `expandDefinition` takes
+ *  either. */
+export type RegistrableDefinition = CardDefinition | ExpandedCardDefinition;
 
 /** Combined lookup: every `CardDefinition.id` resolves to its definition; a
  *  Print ID resolves to nothing (ADR 0140 §5). Filled on first request through
@@ -550,7 +557,9 @@ export const declaresCastPermission = (cardId: string): boolean =>
 
 /** Preload a batch of CardDefinitions into the runtime registry. Idempotent:
  *  calling twice with the same id is a no-op (later loads win the value). */
-export function preloadDefinitions(defs: CardDefinition[]): void {
+export function preloadDefinitions(
+    defs: readonly RegistrableDefinition[]
+): void {
     for (let i = 0; i < defs.length; i++) {
         const def = defs[i];
         setRegistryEntry(def.id, def);
@@ -645,7 +654,7 @@ export function preloadDefinitions(defs: CardDefinition[]): void {
  *  Never call from production code: the window in which the registry serves
  *  the variant is exactly `fn`'s synchronous extent. */
 export function withTemporaryDefinition<T>(
-    def: CardDefinition,
+    def: RegistrableDefinition,
     fn: () => T
 ): T {
     const previous = registry.get(def.id);
@@ -668,7 +677,7 @@ export function withTemporaryDefinition<T>(
  *  file its tests, one at a time, so nothing else reads the registry inside
  *  the window. Never call from production code. */
 export async function withTemporaryDefinitionAsync<T>(
-    def: CardDefinition,
+    def: RegistrableDefinition,
     fn: () => Promise<T>
 ): Promise<T> {
     const previous = registry.get(def.id);
@@ -691,7 +700,7 @@ export async function withTemporaryDefinitionAsync<T>(
 // call sites pay the parse cost only on the first read of each card. The memo
 // keys on the raw registry/token object, so tokens (`maybeSynthesizeToken`,
 // `createTokenCopyOf`) expand through the same seam as printed cards.
-const expansionCache = new WeakMap<CardDefinition, CardDefinition>();
+const expansionCache = new WeakMap<CardDefinition, ExpandedCardDefinition>();
 /** Exported for the Oracle compiler's gold harness (`convex/oracle/gold.ts`),
  *  which must compare a COMPILED definition against a hand-written one after
  *  the same expansion the engine applies — otherwise every implicit-keyword
@@ -699,7 +708,9 @@ const expansionCache = new WeakMap<CardDefinition, CardDefinition>();
  *  hand-written side has injected abilities the compiled side has not yet been
  *  through the seam to receive. Re-implementing the chain in the harness would
  *  be a second seam that drifts (ADR 0046). */
-export const expandDefinition = (base: CardDefinition): CardDefinition => {
+export const expandDefinition = (
+    base: CardDefinition
+): ExpandedCardDefinition => {
     const cached = expansionCache.get(base);
     if (cached) return cached;
     // ADR 0054 — chained keyword expansions. Each is a no-op unless its keyword
@@ -900,7 +911,7 @@ const resolveRaw = (cardId: string): CardDefinition | null =>
     resolveFromSource(cardId) ??
     maybeSynthesizeToken(cardId);
 
-export const getDefinition = (cardId: string): CardDefinition => {
+export const getDefinition = (cardId: string): ExpandedCardDefinition => {
     const card = resolveRaw(cardId);
     if (!card) {
         throw new Error(`Card not found: ${cardId}`);
@@ -927,7 +938,7 @@ export const getDefinition = (cardId: string): CardDefinition => {
  *
  *  The catalogue's side-effect import is the caller's problem, exactly as it
  *  is for `getDefinition`: it is what installs the lazy source. */
-export function* registeredDefinitions(): Generator<CardDefinition> {
+export function* registeredDefinitions(): Generator<ExpandedCardDefinition> {
     // Issue #4856 — the lazy source's ids first: with definitions resolved on
     // first request, the map holds only what has been asked for, and a
     // catalogue-wide reader must not depend on that. Then everything else the
@@ -953,7 +964,7 @@ export function* registeredDefinitions(): Generator<CardDefinition> {
  *  catalogue PLUS whatever synthetic cards an earlier file had registered,
  *  and went red or green by scheduling. Throws when no source is installed —
  *  a census over an empty catalogue would pass vacuously. */
-export function* catalogueDefinitions(): Generator<CardDefinition> {
+export function* catalogueDefinitions(): Generator<ExpandedCardDefinition> {
     if (sourceIds === null) {
         throw new Error(
             "catalogueDefinitions: no lazy definition source installed — import the catalogue first"
@@ -964,7 +975,7 @@ export function* catalogueDefinitions(): Generator<CardDefinition> {
 
 function* walkSourceDefinitions(
     listed: Set<string>
-): Generator<CardDefinition> {
+): Generator<ExpandedCardDefinition> {
     if (sourceIds === null) return;
     // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
     for (const id of sourceIds()) {
@@ -997,7 +1008,9 @@ export function* residentDefinitionIds(): Generator<string> {
 
 /** Non-throwing variant. Returns null when the id isn't in the registry — used
  *  by subsystems that operate best-effort (layer system, test fixtures). */
-export const tryGetDefinition = (cardId: string): CardDefinition | null => {
+export const tryGetDefinition = (
+    cardId: string
+): ExpandedCardDefinition | null => {
     const card = resolveRaw(cardId);
     return card ? expandDefinition(card) : null;
 };
@@ -1018,7 +1031,7 @@ setCardSupertypeLookup((cardId) => tryGetDefinition(cardId)?.supertypes);
  *  Tokens have no Scryfall print — their definition is derived from the
  *  effect that creates them. Idempotent: calling twice with the same id
  *  is a no-op so multiple `createToken` invocations share one entry. */
-export const registerTokenDefinition = (def: CardDefinition): void => {
+export const registerTokenDefinition = (def: RegistrableDefinition): void => {
     if (registry.has(def.id)) return;
     setRegistryEntry(def.id, def);
 };
@@ -1361,7 +1374,9 @@ export function isFaceDownSentinelId(cardId: string | undefined): boolean {
  *  compiled row raw, its back face's triggers still descriptors, so the face
  *  (its closures, and the id its content derives) is read off the expansion;
  *  `expandDefinition` is memoised, so these are the card's own objects. */
-const expandedBackFaceOf = (def: CardDefinition): CardBackFace | undefined =>
+const expandedBackFaceOf = (
+    def: CardDefinition
+): ExpandedCardBackFace | undefined =>
     def.backFace && expandDefinition(def).backFace;
 
 /** CR 712.8e (issue #3249) — the triggered abilities, closures intact, of the
@@ -1435,7 +1450,7 @@ export function tokenCostAndColors(
  *  client bundle has a separate registry — when a projected token instance
  *  references an id we don't know, parse the parts back into a definition
  *  on demand and memoize it. Returns null for non-token ids. */
-function maybeSynthesizeToken(cardId: string): CardDefinition | null {
+function maybeSynthesizeToken(cardId: string): ExpandedCardDefinition | null {
     if (!cardId.startsWith("token:")) return null;
     const body = cardId.slice("token:".length);
     const parts = body.split("|");
@@ -1527,9 +1542,11 @@ function maybeSynthesizeToken(cardId: string): CardDefinition | null {
     // Rebuild the token's back face encoded in the id (CR 712, issue #1210).
     // Plain data (no closures), so it round-trips through JSON directly like
     // `activatedAbilities` above.
-    const backFace: CardBackFace | undefined =
+    const backFace: ExpandedCardBackFace | undefined =
         backFaceRaw && backFaceRaw.length > 0
-            ? (JSON.parse(decodeURIComponent(backFaceRaw)) as CardBackFace)
+            ? (JSON.parse(
+                  decodeURIComponent(backFaceRaw)
+              ) as ExpandedCardBackFace)
             : undefined;
     // Rebuild which face `imagePrintId` renders (issue #1595). A plain string
     // literal, no JSON/URI-escaping needed — mirrors `imagePrintIdRaw` above.
@@ -1636,7 +1653,7 @@ function maybeSynthesizeToken(cardId: string): CardDefinition | null {
               TokenSpec["copiableEntersWithCounters"]
           >)
         : undefined;
-    const def: CardDefinition = {
+    const def: ExpandedCardDefinition = {
         id: cardId,
         name,
         // Tokens are not printed objects, so they have no real rarity (CR 206);
@@ -1701,7 +1718,9 @@ export function tokenSpecFromDefinitionId(
 }
 
 function decodeTokenSpec(defId: string): TokenSpec | undefined {
-    const def = resolveRaw(defId);
+    // A token definition is registered with its triggers already rebuilt, so
+    // the unexpanded entry is of the expanded type all the same.
+    const def = resolveRaw(defId) as ExpandedCardDefinition | null;
     if (!def) return undefined;
     const parts = defId.slice("token:".length).split("|");
     const decodeJson = <T>(raw: string | undefined): T | undefined =>

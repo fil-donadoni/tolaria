@@ -21,7 +21,7 @@ import { projectPublicState } from "../gameProjections";
 import { getCardByName, getDefinition } from "../cards";
 import { withTemporaryDefinition } from "../cards/registry";
 import { cardLeftGraveyardTrigger } from "../cards/abilities/triggers/cardLeftGraveyardTrigger";
-import type { CardDefinition } from "../cards/types";
+import type { ExpandedCardDefinition } from "../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -34,7 +34,7 @@ const BEARS = getCardByName("Grizzly Bears").id; // Creature
 const ISLAND = getCardByName("Island").id;
 
 const WATCHER_ID = "test-9423-delve-watcher";
-function watcher(): CardDefinition {
+function watcher(): ExpandedCardDefinition {
     return {
         ...getDefinition(BEARS),
         id: WATCHER_ID,

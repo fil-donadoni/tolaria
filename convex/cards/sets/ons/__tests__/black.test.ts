@@ -20,7 +20,7 @@ import {
     pushSpell,
 } from "../../../__tests__/setup.helper";
 import { preloadDefinitions, registerTokenDefinition } from "../../../index";
-import type { CardDefinition, SpellCopiedEvent } from "../../../types";
+import type { ExpandedCardDefinition, SpellCopiedEvent } from "../../../types";
 import { chainOfSmog as chainOfSmogDefinition } from "../black.cards";
 
 // Base-owned `data/catalogue` (ADR 0157) lacks a card this PR ships.
@@ -32,7 +32,7 @@ const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 
 /** Watches copies, so the event reaches a trigger the way a real listener's does. */
 const COPY_WATCHER_ID = "test:ons-spell-copied-watcher";
-const copyWatcher: CardDefinition = {
+const copyWatcher: ExpandedCardDefinition = {
     id: COPY_WATCHER_ID,
     rarity: "common",
     name: "Copy Watcher",

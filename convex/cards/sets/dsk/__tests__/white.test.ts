@@ -34,6 +34,7 @@ import { withTemporaryDefinition } from "../../../registry";
 import type { CardInstanceState, GameState } from "../../../../gre/state";
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     PermanentEnteredEvent,
     TriggeredAbility,
 } from "../../../types";
@@ -461,7 +462,9 @@ describe("Enduring Innocence — the once-each-turn draw trigger (CR 603.2 / 603
     // the batch half is proven here where the cap cannot mask it — a variant
     // definition (`withTemporaryDefinition`, the catalogue is frozen) carrying
     // the same ability with NO per-turn cap.
-    function innocenceWithoutCap(oncePerEventBatch: boolean): CardDefinition {
+    function innocenceWithoutCap(
+        oncePerEventBatch: boolean
+    ): ExpandedCardDefinition {
         const draw = enduringInnocence.triggeredAbilities!.find(
             (t) => t.id === "enduring-innocence-draw"
         )!;

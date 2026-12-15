@@ -18,7 +18,7 @@
 // `cardValue` with the hand term's lens) over real registry definitions.
 import { describe, expect, it } from "vitest";
 import { catalogueDefinitions } from "../../../cards";
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 import type { CardInstanceState, GameState } from "../../state";
 import {
     makeInstance,
@@ -149,8 +149,8 @@ describe("a standing each-step edict reads the board (issue #5575)", () => {
 /** Every catalogue trigger on every player's step whose script names the
  *  scoped player beyond the life family (issue #5574's), as a definition
  *  carrying that trigger alone — so no other ability of the card speaks. */
-function scopedEngines(): { name: string; def: CardDefinition }[] {
-    const out: { name: string; def: CardDefinition }[] = [];
+function scopedEngines(): { name: string; def: ExpandedCardDefinition }[] {
+    const out: { name: string; def: ExpandedCardDefinition }[] = [];
     for (const def of catalogueDefinitions()) {
         for (const t of def.triggeredAbilities ?? []) {
             const script = t.effects ?? t.aiEffects;
@@ -175,7 +175,7 @@ const BOUND_MILL = "a bound mill";
 /** Worry Beads with its mill bound — a script on the scoped player no side
  *  reader prices (`isStepSideOp`: a bound mill feeds a later Op), so the
  *  census below keeps an unread member once every shipped family is read. */
-function boundMillEngine(): { name: string; def: CardDefinition } {
+function boundMillEngine(): { name: string; def: ExpandedCardDefinition } {
     const beads = [...catalogueDefinitions()].find(
         (d) => d.name === "Worry Beads"
     )!;

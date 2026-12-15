@@ -27,7 +27,7 @@
 // "is a chapter ability of this Saga on the stack" test. See `gre/sagas.ts`.
 
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     ChapterAbilityDefinition,
     TriggeredAbility,
 } from "../types";
@@ -80,7 +80,9 @@ export function buildChapterTrigger(
  *  freely with the other `getDefinition` expanders. Pure: never mutates `def`.
  *  Re-expansion is idempotent (guarded on the synthesized ability ids), which
  *  matters because token copies re-enter the same seam. */
-export function expandChapterAbilities(def: CardDefinition): CardDefinition {
+export function expandChapterAbilities(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const chapters = def.chapterAbilities;
     if (!chapters || chapters.length === 0) return def;
 

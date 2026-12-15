@@ -318,8 +318,8 @@ discipline, unchanged:
 - **Mana cost**: `{3}{W}{W}` → `{ X: 3, W: 2 }`; `{C}` → `C`.
 - **CR**: print the rule, never recall it — `bun run cr <id>` — and every `CR`
   line owes `bun run cr:ledger confirm <file>:<line>`, one per call.
-- **One Oracle line = ONE `TriggeredAbility`** with `event: GameEventType[]`
-  (CR 603.2).
+- **One Oracle line = ONE `triggerDescriptors[]` entry** (CR 603.2, ADR 0182):
+  a card file that writes `triggeredAbilities` does not type-check.
 - **Token / emblem art is setup, not polish**: a shared spec from
   `convex/cards/sharedTokens.ts`; a token's edition art needs no wiring (the
   client resolves the Token Print off `sourcePrintId`, ADR 0140), so pin

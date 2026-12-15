@@ -16,7 +16,11 @@
 // whose whole script is a pump until end of turn, Wall of Stone a defender
 // (CR 702.3b: a creature with defender can't attack).
 import { describe, expect, it } from "vitest";
-import { getCardByName, withTemporaryDefinition } from "../../../cards";
+import {
+    getCardByName,
+    getExpandedCardByName,
+    withTemporaryDefinition,
+} from "../../../cards";
 import {
     isDeferrableAction,
     isLastDeferralWindow,
@@ -40,7 +44,7 @@ const BEARS = getCardByName("Grizzly Bears").id;
 const BOLT = getCardByName("Lightning Bolt").id;
 const SNAPCASTER = getCardByName("Snapcaster Mage").id;
 const DELTA = getCardByName("Polluted Delta").id;
-const KAVU = getCardByName("Flametongue Kavu");
+const KAVU = getExpandedCardByName("Flametongue Kavu");
 const SPEED = getCardByName("Unnatural Speed").id;
 const GROWTH = getCardByName("Giant Growth").id;
 const WALL = getCardByName("Wall of Stone").id;

@@ -13,7 +13,7 @@ import { getDefinition, registerTokenDefinition } from "../../cards";
 import { expandRiot } from "../../cards/abilities/riot";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { clone } from "../../cards/sets/lea/blue.cards";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { validateAttackerEligibility } from "../combat";
 import { getEffectivePower } from "../layers";
@@ -33,7 +33,7 @@ const grizzlyBears = () =>
 
 const humility = () => getDefinition("a2fb7128-806b-4148-80fe-eb967f248021");
 
-const RIOTER: CardDefinition = {
+const RIOTER: ExpandedCardDefinition = {
     id: "riot-test-creature",
     name: "Riot Tester",
     rarity: "common",
@@ -44,7 +44,7 @@ const RIOTER: CardDefinition = {
     staticAbilities: ["riot"],
 };
 
-const DOUBLE_RIOTER: CardDefinition = {
+const DOUBLE_RIOTER: ExpandedCardDefinition = {
     ...RIOTER,
     id: "double-riot-test-creature",
     name: "Double Riot Tester",

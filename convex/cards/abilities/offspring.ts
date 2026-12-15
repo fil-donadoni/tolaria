@@ -30,7 +30,7 @@
 // per-card literal, following the shape `dashTrigger` established: another
 // keyword whose abilities CR 702.109a spells out separately, whose cast-time
 // half is cost-system infra and whose battlefield half is a template a card
-// adds to its own `triggeredAbilities[]`. The two halves are
+// lists in its own `triggerDescriptors[]`. The two halves are
 // declared SEPARATELY on the card and are never fused into one object: they
 // ride different engine seams, and CR 702.175b needs them separable — a card
 // with two instances of offspring declares two cost entries with distinct ids
@@ -165,9 +165,8 @@ export function offspringTriggerParts(args: OffspringTriggerArgs): {
 }
 
 /** Builds the Offspring token-copy trigger (CR 702.175a's second ability). Add
- *  it to the card's `triggeredAbilities[]` ALONGSIDE the card's own ETB
- *  abilities (if any) and alongside the `kickers[]` cost entry named by
- *  `costId` — the catalogue guard
+ *  its descriptor to the card's `triggerDescriptors[]` ALONGSIDE the card's own
+ *  ETB abilities (if any) and the `kickers[]` cost entry named by `costId` — the catalogue guard
  *  (`cards/__tests__/additionalCostKeywords.test.ts`) fails on either half
  *  without the other, in both directions. */
 export function offspringTrigger(args: OffspringTriggerArgs): TriggeredAbility {

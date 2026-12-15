@@ -44,7 +44,7 @@
 
 import type {
     ActivatedAbility,
-    CardDefinition,
+    ExpandedCardDefinition,
     PermanentView,
     StaticEffect,
     StationThresholdDefinition,
@@ -208,7 +208,9 @@ function thresholdStatics(
  *  721.4) plus every ability printed in each striation, charge-gated (CR
  *  721.2a/b). A no-op for every other card. Pure; idempotent on the station
  *  ability's id, because token copies re-enter the same seam. */
-export function expandStationThresholds(def: CardDefinition): CardDefinition {
+export function expandStationThresholds(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const thresholds = def.stationThresholds;
     if (!thresholds || thresholds.length === 0) return def;
     const violation = stationThresholdsViolation(thresholds);

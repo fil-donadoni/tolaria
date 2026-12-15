@@ -24,7 +24,7 @@ import {
 import { compactState, expandState } from "../serialize";
 import { projectPublicState } from "../../gameProjections";
 import { registerTokenDefinition } from "../../cards";
-import type { CardDefinition, GameEvent } from "../../cards/types";
+import type { ExpandedCardDefinition, GameEvent } from "../../cards/types";
 
 const SOURCE_CARD_ID = "test-intervening-if-card";
 const ABILITY_ID = "test-trigger";
@@ -35,7 +35,7 @@ const WITNESS_ID = "test-witness";
 // `interveningIf` hook instead of an ad-hoc re-check inside `resolve`.
 // The witness ability listens for TRIGGER_FIZZLED so the downstream-
 // observability contract is exercised.
-const testCard: CardDefinition = {
+const testCard: ExpandedCardDefinition = {
     id: SOURCE_CARD_ID,
     name: "Test Intervening-If Source",
     rarity: "common",
@@ -74,7 +74,7 @@ const WASKICKED_ABILITY_ID = "test-trigger-waskicked";
 // EXECUTES (any interveningIf trigger walks the whole object literal), but
 // nothing ever proves the copied VALUE is the real one instead of a silently
 // dropped `undefined`.
-const wasKickedTestCard: CardDefinition = {
+const wasKickedTestCard: ExpandedCardDefinition = {
     id: WASKICKED_SOURCE_ID,
     name: "Test Intervening-If wasKicked Source",
     rarity: "common",
@@ -326,7 +326,7 @@ const BLINK_IDENTITY_ABILITY = "test-trigger-blink-identity";
  *     read "didn't attack" and the trigger wrongly RESOLVES;
  *   - `counters` (Living Artifact): both directions, and the field a permanent
  *     that never left must still be read LIVE for. */
-const blinkTestCard: CardDefinition = {
+const blinkTestCard: ExpandedCardDefinition = {
     id: BLINK_SOURCE_ID,
     name: "Test Departure-LKI Source",
     rarity: "common",

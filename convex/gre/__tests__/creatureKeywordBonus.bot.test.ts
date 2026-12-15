@@ -5,8 +5,11 @@ import { echoTrigger } from "../../cards/abilities/echo";
 import { wardAbility } from "../../cards/abilities/ward";
 import { walkHandWrittenDefinitions } from "../../cards/catalogue";
 import { MECHANICS_REGISTRY } from "../../cards/mechanicsRegistry";
-import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition } from "../../cards/types";
+import {
+    expandDefinition,
+    withTemporaryDefinition,
+} from "../../cards/registry";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { dslRealizedAbilityValueById } from "../cardValue";
 import {
     PRICED_KEYWORD_SHAPES,
@@ -35,7 +38,10 @@ const EXAMPLE_STRING: Record<string, string> = {
  *  string (ward is declared, not expanded; the rest expand at `getDefinition`). */
 const SCRIPT_PRICED: Record<
     string,
-    { declared: string; triggered?: CardDefinition["triggeredAbilities"] }
+    {
+        declared: string;
+        triggered?: ExpandedCardDefinition["triggeredAbilities"];
+    }
 > = {
     exalted: { declared: "exalted" },
     prowess: { declared: "prowess" },
@@ -275,7 +281,7 @@ const PATTERN_EXAMPLES = [
 
 /** The realized script value of `def`, registered under a probe id for the
  *  duration of the read so `getDefinition` expands it. */
-function scriptValueOfDefinition(def: CardDefinition): number {
+function scriptValueOfDefinition(def: ExpandedCardDefinition): number {
     const probe = { ...def, id: "issue-5355-keyword-probe" };
     return withTemporaryDefinition(probe, () =>
         dslRealizedAbilityValueById(probe.id)
@@ -285,7 +291,7 @@ function scriptValueOfDefinition(def: CardDefinition): number {
 /** A vanilla 2/2 carrying `declared` (and any abilities printed beside it). */
 function scriptValueOf(
     declared: string,
-    triggered: CardDefinition["triggeredAbilities"] = []
+    triggered: ExpandedCardDefinition["triggeredAbilities"] = []
 ): number {
     return scriptValueOfDefinition({
         ...grizzlyBears(),
@@ -335,7 +341,8 @@ describe("a keyword is priced once — body table XOR script (issue #5355)", () 
     // — add nothing to the realized script value.
     it("no catalogue card's keyword-named ability adds script value to a body-priced keyword", () => {
         const doubled: string[] = [];
-        for (const { definition: def } of walkHandWrittenDefinitions()) {
+        for (const { definition } of walkHandWrittenDefinitions()) {
+            const def = expandDefinition(definition);
             for (const declared of def.staticAbilities ?? []) {
                 if (declared in DOUBLE_PRICE_EXCLUSIONS) continue;
                 if (keywordBonusFor(declared, 3, {}) === 0) continue;

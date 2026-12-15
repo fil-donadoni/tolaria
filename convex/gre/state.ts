@@ -1,11 +1,12 @@
 import {
+    type CardDefinition,
+    type ExpandedCardDefinition,
     type ActivatedAbility,
     type AnimateSpec,
     type AsEntersChoice,
     type AuthoredEntryState,
     type EntryGrantRider,
     type AbilityMode,
-    type CardDefinition,
     type SpellMode,
     type CardSupertype,
     type CardType,
@@ -10556,7 +10557,7 @@ function collectSelfCastTriggers(
     state: GameState,
     castSpell: StackItem,
     event: SpellCastEvent,
-    def: CardDefinition | null | undefined
+    def: ExpandedCardDefinition | null | undefined
 ): void {
     const abilities = def?.triggeredAbilities;
     if (!abilities || abilities.length === 0) return;

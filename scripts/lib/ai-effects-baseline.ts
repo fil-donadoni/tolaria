@@ -63,7 +63,7 @@ import { nonCreatureBodyRaw } from "../../convex/gre/creatureBody";
 import { manaValue } from "../../convex/gre/constants";
 import type {
     ActivatedAbility,
-    CardDefinition,
+    ExpandedCardDefinition,
     DelayedTriggerDef,
     TriggeredAbility,
 } from "../../convex/cards/types";
@@ -136,7 +136,7 @@ export interface AiEffectsOffender {
  *  `resolveSteps` closure with no real Effect Script the value model can
  *  walk (issue #1431 SCOPE - see the guard's header for the modal/`effect`
  *  shorthand exclusions). */
-export function isResolveOnlySpell(card: CardDefinition): boolean {
+export function isResolveOnlySpell(card: ExpandedCardDefinition): boolean {
     if (card.modes && card.modes.length > 0) return false;
     if (card.effects && card.effects.length > 0) return false;
     return (
@@ -146,7 +146,7 @@ export function isResolveOnlySpell(card: CardDefinition): boolean {
 
 /** True when `card` already plugs the AI-blind gap: an `aiEffects` shadow
  *  script, or the coarser `aiValue` scalar override. */
-export function hasShadowScript(card: CardDefinition): boolean {
+export function hasShadowScript(card: ExpandedCardDefinition): boolean {
     return (
         (!!card.aiEffects && card.aiEffects.length > 0) ||
         card.aiValue !== undefined
@@ -160,7 +160,7 @@ export function hasShadowScript(card: CardDefinition): boolean {
  *  lookup time) - exactly as AI-blind as {@link isResolveOnlySpell}, since
  *  `dslSpellScriptValue`'s `effectiveScript` (`gre/ai/cardScriptValue.ts`)
  *  never reads the shorthand. */
-export function isEffectShorthandSpell(card: CardDefinition): boolean {
+export function isEffectShorthandSpell(card: ExpandedCardDefinition): boolean {
     if (card.modes && card.modes.length > 0) return false;
     if (card.effects && card.effects.length > 0) return false;
     return !!card.effect;
@@ -177,7 +177,7 @@ export function isEffectShorthandSpell(card: CardDefinition): boolean {
  *  (template-path delayed triggers don't have a stepped-resolution variant),
  *  which {@link isResolveOnlyAbility} already treats as optional. */
 export function abilitiesOf(
-    card: CardDefinition
+    card: ExpandedCardDefinition
 ): (ActivatedAbility | TriggeredAbility | DelayedTriggerDef)[] {
     return [
         ...(card.activatedAbilities ?? []),
@@ -191,7 +191,7 @@ export function abilitiesOf(
  *  review, MINOR 7). The `ability` class scopes to this so it isn't polluted
  *  by the (separately audited) `delayed-trigger` residue. */
 export function abilityOnlyOf(
-    card: CardDefinition
+    card: ExpandedCardDefinition
 ): (ActivatedAbility | TriggeredAbility)[] {
     return [
         ...(card.activatedAbilities ?? []),
@@ -201,7 +201,9 @@ export function abilityOnlyOf(
 
 /** Just `card.delayedTriggers[]` - the dedicated scope the `delayed-trigger`
  *  class audits (issue #1436). */
-export function delayedTriggersOf(card: CardDefinition): DelayedTriggerDef[] {
+export function delayedTriggersOf(
+    card: ExpandedCardDefinition
+): DelayedTriggerDef[] {
     return card.delayedTriggers ?? [];
 }
 
@@ -253,7 +255,7 @@ export function abilityHasShadowScript(
  * rather than by accident.
  */
 export function enumerateAiEffectsOffenders(
-    cards: readonly CardDefinition[]
+    cards: readonly ExpandedCardDefinition[]
 ): AiEffectsOffender[] {
     const offenders: AiEffectsOffender[] = [];
     for (const card of cards) {
@@ -391,7 +393,7 @@ export interface AiEffectsPruneResult {
  */
 export function pruneBaseline(
     baseline: readonly AiEffectsBaselineRow[],
-    cards: readonly CardDefinition[]
+    cards: readonly ExpandedCardDefinition[]
 ): AiEffectsPruneResult {
     const offenders = enumerateAiEffectsOffenders(cards);
     const liveByKey = new Map(offenders.map((o) => [offenderKey(o), o]));
@@ -443,7 +445,7 @@ export interface AiEffectsInertSite extends AiEffectsInertRow {
 
 /** True when `card` carries an `aiEffects` shadow, on the card or on one of
  *  its activated/triggered abilities. */
-function carriesShadow(card: CardDefinition): boolean {
+function carriesShadow(card: ExpandedCardDefinition): boolean {
     return (
         (!!card.aiEffects && card.aiEffects.length > 0) ||
         abilityOnlyOf(card).some(abilityHasShadowScript)
@@ -468,7 +470,7 @@ const NO_FLOOR_MANA_VALUE = -1_000_000;
  * (Cold Snap's cumulative-upkeep cost beside its Karma-shaped trigger).
  */
 export function enumerateInertShadows(
-    cards: readonly CardDefinition[]
+    cards: readonly ExpandedCardDefinition[]
 ): AiEffectsInertSite[] {
     const sites: AiEffectsInertSite[] = [];
     for (const card of cards) {
@@ -562,7 +564,7 @@ export interface AiEffectsInertResult {
 /** PRUNE-ONLY comparison of the inert baseline against the live census. */
 export function pruneInertBaseline(
     baseline: readonly AiEffectsInertRow[],
-    cards: readonly CardDefinition[]
+    cards: readonly ExpandedCardDefinition[]
 ): AiEffectsInertResult {
     const live = enumerateInertShadows(cards);
     const liveIds = new Set(live.map((s) => s.cardId));

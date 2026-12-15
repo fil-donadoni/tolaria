@@ -24,7 +24,7 @@ import {
     roundTripCard,
     runGoldHarness,
 } from "../gold";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, ExpandedCardDefinition } from "../../cards/types";
 import { readManaCost } from "../manaCost";
 
 /** The committed set of incomparable card names (issue #6648), kept sorted
@@ -323,7 +323,7 @@ describe("the comparison reads a factory-built trigger's head", () => {
         "Whenever another creature you control enters, you gain 1 life.";
     const factoryBuilt = (
         scope: "another-yours" | "any-other"
-    ): CardDefinition => ({
+    ): ExpandedCardDefinition => ({
         id: "test-9788-factory-scope",
         name: "Test Factory Scope",
         rarity: "common",

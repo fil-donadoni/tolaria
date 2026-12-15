@@ -13,7 +13,7 @@
 // The row shape is the layer's own fields, typed here so the play Bot never
 // imports from `convex/limited/` (ADR 0192, Consequences).
 
-import type { CardDefinition } from "../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../cards/types";
 import { CAPABILITY_RULES, capabilityRuleKey } from "./derive";
 import {
     capabilitySampleId,
@@ -57,7 +57,7 @@ export interface LayerDisagreement {
  *  (`definitionOf` returns `null`): nothing can be derived for it. */
 export function layerDisagreements(
     rows: readonly CapabilityLayerRow[],
-    definitionOf: (cardId: string) => CardDefinition | null,
+    definitionOf: (cardId: string) => ExpandedCardDefinition | null,
     rules: readonly CapabilityRule[] = CAPABILITY_RULES
 ): LayerDisagreement[] {
     const out: LayerDisagreement[] = [];
@@ -90,7 +90,7 @@ export function layerDisagreements(
  *  compared on the rules whose `samples` drew its card, and on no other. */
 export function reviewedRowDisagreements(
     rows: readonly CapabilityLayerRow[],
-    definitionOf: (cardId: string) => CardDefinition | null,
+    definitionOf: (cardId: string) => ExpandedCardDefinition | null,
     samples: readonly CapabilitySampleFile[],
     rules: readonly CapabilityRule[] = CAPABILITY_RULES
 ): ReviewedDisagreement[] {

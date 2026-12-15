@@ -20,8 +20,9 @@
 // objects than the card in the zone.
 
 import type {
-    ActivatedAbility,
     CardDefinition,
+    ExpandedCardDefinition,
+    ActivatedAbility,
     EffectOp,
     ManaCost,
 } from "../../../cards/types";
@@ -241,7 +242,7 @@ function countCostLegs(
 const profileCache = new WeakMap<CardDefinition, DefinitionProfile>();
 
 /** Everything the generated vector reads off `def`. */
-export function profileOf(def: CardDefinition): DefinitionProfile {
+export function profileOf(def: ExpandedCardDefinition): DefinitionProfile {
     let profile = profileCache.get(def);
     if (!profile) {
         const layout = columnLayout();

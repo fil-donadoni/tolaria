@@ -32,7 +32,7 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
@@ -65,7 +65,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 // Fires whenever an OPPONENT searches a library (scope: "opponents") — the
 // Wan Shi Tong, Librarian shape.
@@ -92,7 +92,7 @@ registerTokenDefinition({
             },
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** A synthetic DSL-only tutor sorcery: search the library for a card (any
  *  filter), move it to `to`, then shuffle. Mirrors the shipped Vampiric
@@ -131,7 +131,7 @@ function registerTutor(
             },
             { op: "libraryLook", action: "shuffle", player: "controller" },
         ],
-    } satisfies CardDefinition);
+    } satisfies ExpandedCardDefinition);
     return id;
 }
 
@@ -179,7 +179,7 @@ function registerCrossLibraryTutor(id: string): string {
             },
             { op: "libraryLook", action: "shuffle", player: "opponent" },
         ],
-    } satisfies CardDefinition);
+    } satisfies ExpandedCardDefinition);
     return id;
 }
 
@@ -706,7 +706,7 @@ describe("a DSL search-library choice narrowed to a window is not a search (CR 7
                 bind: "$picked",
             },
         ],
-    } satisfies CardDefinition);
+    } satisfies ExpandedCardDefinition);
 
     it("only the whole-library pick sets isSearch and fires the watcher", () => {
         const watcher = makeInstance(WATCHER_YOU_ID, {

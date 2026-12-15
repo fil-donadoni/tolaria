@@ -47,7 +47,7 @@
 // uncaptured, so `sacrifice` skips and the trigger resolves as a clean no-op
 // (nothing left suspended).
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** Matches the parametrized keyword string, e.g. `"annihilator 6"` (CR 702.86a
@@ -160,7 +160,9 @@ function parseAnnihilator(
 /** ADR 0054 keyword expansion — injects one CR 702.86a attack trigger per
  *  declared instance of `annihilator N`. A no-op for every other card, so it
  *  composes freely in `expandDefinition`'s chain (order irrelevant). */
-export function expandAnnihilator(def: CardDefinition): CardDefinition {
+export function expandAnnihilator(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = parseAnnihilator(def.staticAbilities);
     if (instances.length === 0) return def;
     // Idempotence guard: never inject twice (the seam memoizes per base

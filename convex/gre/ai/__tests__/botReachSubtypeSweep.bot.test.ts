@@ -17,6 +17,17 @@ describe("subtypeSweepPose", () => {
         expect(pose[0]).toMatchObject({ owner: "opp", zone: "battlefield" });
     });
 
+    // The Oracle and Target sweeps hand the definition over before
+    // `expandDefinition`, its trigger still a Trigger Descriptor.
+    it("reads the sweep off an unexpanded definition", () => {
+        const raw = getCardByName("Goblin Pyromancer");
+        expect(raw.triggerDescriptors).toHaveLength(2);
+        expect(subtypeSweepPose(raw)).toEqual(
+            subtypeSweepPose(getDefinition(raw.id))
+        );
+        expect(subtypeSweepPose(raw)).toHaveLength(1);
+    });
+
     it("poses nothing for a card that sweeps no subtype", () => {
         expect(subtypeSweepPose(getCardByName("Lightning Bolt")!)).toEqual([]);
     });

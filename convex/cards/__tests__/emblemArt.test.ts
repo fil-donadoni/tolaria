@@ -26,7 +26,7 @@ import {
     isRegisteredEmblem,
     tryGetEmblemDefinition,
 } from "../emblems";
-import type { CardDefinition, EffectOp } from "../types";
+import type { ExpandedCardDefinition, EffectOp } from "../types";
 
 /** Recursively collects every `emblem` Op's emblem id out of an Op list,
  *  descending into the four frozen structural constructs plus the two
@@ -66,7 +66,7 @@ function collectEmblemIds(ops: EffectOp[]): string[] {
 
 /** Every `effects[]` site on a card that can carry an `emblem` Op (mirrors
  *  `allTokenSpecsFor`). */
-function allEmblemIdsFor(card: CardDefinition): string[] {
+function allEmblemIdsFor(card: ExpandedCardDefinition): string[] {
     const sites: (EffectOp[] | undefined)[] = [
         card.effects,
         ...(card.activatedAbilities ?? []).map((a) => a.effects),

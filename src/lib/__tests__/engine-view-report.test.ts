@@ -3,7 +3,7 @@
 // back from GitHub as a 414 error page in a tab the player already switched
 // to, and a body missing the card id produces a report nobody can act on.
 import { describe, it, expect } from "vitest";
-import { getCardByName } from "@convex/cards";
+import { getExpandedCardByName } from "@convex/cards";
 import {
     buildEngineViewTree,
     renderEngineTreeText,
@@ -12,10 +12,10 @@ import {
     buildEngineViewReportBody,
     buildEngineViewReportUrl,
 } from "~/lib/engine-view-report";
-import type { CardDefinition } from "@convex/cards/types";
+import type { ExpandedCardDefinition } from "@convex/cards/types";
 
-function realDefinition(name: string): CardDefinition {
-    const def = getCardByName(name);
+function realDefinition(name: string): ExpandedCardDefinition {
+    const def = getExpandedCardByName(name);
     if (!def) throw new Error(`no definition in the registry for "${name}"`);
     return def;
 }

@@ -17,6 +17,7 @@ import type {
     ActivatedAbility,
     AlternativeCost,
     CardDefinition,
+    ExpandedCardDefinition,
     AbilityMode,
     BeholdCost,
     Color,
@@ -2371,6 +2372,9 @@ function isRevealableSpliceCard(definition: CompiledDefinition): boolean {
     return (
         Object.keys(definition).every((key) =>
             REVEALABLE_SPLICE_FIELDS.has(key)
-        ) && spliceCardIsSupported(definition as CardDefinition)
+        ) &&
+        // The allowlist above refuses `triggerDescriptors`, so the definition has
+        // no trigger left to expand.
+        spliceCardIsSupported(definition as ExpandedCardDefinition)
     );
 }

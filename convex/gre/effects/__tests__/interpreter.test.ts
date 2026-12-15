@@ -12,6 +12,7 @@ import { preloadDefinitions } from "../../../cards";
 import { amuletOfVigor } from "../../../cards/sets/wwk/colorless.cards";
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     EffectCardFilter,
     EffectOp,
     EffectPlayerRef,
@@ -123,7 +124,7 @@ const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 function registerScript(
     id: string,
     effects: EffectOp[],
-    extra: Partial<CardDefinition> = {}
+    extra: Partial<ExpandedCardDefinition> = {}
 ): string {
     registerTokenDefinition({
         id,
@@ -13680,7 +13681,7 @@ describe("Effect Script Op: createToken with token.activatedAbilities (CR 707.2,
         controller: "controller",
     });
 
-    it("creates a token whose synthesized CardDefinition carries the activated ability", () => {
+    it("creates a token whose synthesized ExpandedCardDefinition carries the activated ability", () => {
         const id = registerScript("test-op-token-clue", [clueSpec()]);
         const state = makeState();
         pushSpell(state, id, "p1", []);
@@ -17197,7 +17198,7 @@ describe("Effect Script Op: chooseNumber (CR 107.1c, issue #1421)", () => {
             }
         );
         expect(
-            validateEffectScript(getDefinition(id) as CardDefinition)
+            validateEffectScript(getDefinition(id) as ExpandedCardDefinition)
         ).toEqual([]);
 
         const state = makeState();
@@ -36020,7 +36021,7 @@ describe("Effect Script Op: moveZone — positional graveyard shape (CR 404.3, i
                     to: "hand",
                 } as unknown as EffectOp,
             ],
-        } as CardDefinition);
+        } as ExpandedCardDefinition);
         expect(errors.length).toBeGreaterThan(0);
     });
 
@@ -36040,7 +36041,7 @@ describe("Effect Script Op: moveZone — positional graveyard shape (CR 404.3, i
                         ...extra,
                     } as unknown as EffectOp,
                 ],
-            } as CardDefinition);
+            } as ExpandedCardDefinition);
             // The #1967 branch specifically — the pre-existing #1469/#1726
             // rules reject these combinations too, so asserting only
             // "some error" would stay green with this shape's own gate

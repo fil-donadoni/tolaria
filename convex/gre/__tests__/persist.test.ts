@@ -41,6 +41,7 @@ import { liveKeywordTriggerInstances } from "../../cards/abilities/liveKeywordTr
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     PermanentEnteredEvent,
     PermanentLeftEvent,
@@ -87,7 +88,7 @@ const parkingPersister: CardDefinition = {
 
 const WATCHER_ID = "test-only-persist-entry-watcher";
 /** Records every other permanent's PERMANENT_ENTERED event. */
-function watcher(seen: PermanentEnteredEvent[]): CardDefinition {
+function watcher(seen: PermanentEnteredEvent[]): ExpandedCardDefinition {
     return {
         id: WATCHER_ID,
         name: "Test Entry Watcher",

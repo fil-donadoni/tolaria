@@ -38,8 +38,8 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import {
+    type ExpandedCardDefinition,
     AURA_AFFECTS_HOST,
-    type CardDefinition,
     type EffectOp,
     type TokenSpec,
 } from "../../cards/types";
@@ -85,7 +85,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever another creature you control without flying enters, gain 1." */
 const ENTER_GROUND_WATCHER = "test-11027-enter-ground-watcher";
@@ -105,7 +105,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever another creature you control with flying dies, gain 1." */
 const DIE_FLYING_WATCHER = "test-11027-die-flying-watcher";
@@ -125,7 +125,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever another creature you control without flying dies, gain 1." */
 const DIE_GROUND_WATCHER = "test-11027-die-ground-watcher";
@@ -145,7 +145,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever another creature you control with flying leaves the
  *  battlefield, gain 1." */
@@ -166,7 +166,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever another creature you control without flying leaves the
  *  battlefield, gain 1." */
@@ -187,7 +187,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Creatures you control have flying." — a layer-6 grant (CR 613.1f). */
 const FLYING_ANTHEM = "test-11027-flying-anthem";
@@ -206,7 +206,7 @@ registerTokenDefinition({
             keyword: "flying",
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Enchanted creature has flying." — the grant ends with its host. */
 const FLYING_AURA = "test-11027-flying-aura";
@@ -225,7 +225,7 @@ registerTokenDefinition({
             keyword: "flying",
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 const FLYER = "test-11027-flyer";
 registerTokenDefinition({
@@ -237,7 +237,7 @@ registerTokenDefinition({
     power: 1,
     toughness: 1,
     staticAbilities: ["flying"],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 const GROUNDER = "test-11027-grounder";
 registerTokenDefinition({
@@ -248,7 +248,7 @@ registerTokenDefinition({
     types: ["Creature"],
     power: 1,
     toughness: 1,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever this creature or another creature you control with flying
  *  enters / dies, gain 1." — on a creature WITHOUT flying, so its own event
@@ -282,7 +282,7 @@ registerTokenDefinition({
             effects: gain1,
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

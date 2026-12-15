@@ -24,9 +24,14 @@
 // the typed walk until someone extends it: that divergence is exactly what
 // reds this file.
 import { describe, it, expect } from "vitest";
-import { getAllCards, getCardByName, getDefinition } from "@convex/cards";
+import {
+    getAllCards,
+    getCardByName,
+    getExpandedCardByName,
+    getDefinition,
+} from "@convex/cards";
 import { computeEngineViewBadge } from "~/lib/preview-body";
-import type { CardDefinition } from "@convex/cards/types";
+import type { ExpandedCardDefinition } from "@convex/cards/types";
 
 type Verdict = "protocol" | "dsl" | "none";
 
@@ -52,7 +57,7 @@ type Verdict = "protocol" | "dsl" | "none";
  *    is the witness: its `drawReplacement` outcome embeds `TREASURE_TOKEN`,
  *    whose "{T}, Sacrifice: Add one mana of any color" is a mana-ability
  *    closure — the Treasure's imperative body, not Hullbreacher's. */
-function deepVerdict(def: CardDefinition): Verdict {
+function deepVerdict(def: ExpandedCardDefinition): Verdict {
     let imperative = false;
     let declarative = false;
     const seen = new Set<object>();
@@ -94,7 +99,7 @@ function deepVerdict(def: CardDefinition): Verdict {
     return declarative ? "dsl" : "none";
 }
 
-const verdictOf = (def: CardDefinition): Verdict =>
+const verdictOf = (def: ExpandedCardDefinition): Verdict =>
     computeEngineViewBadge(def).kind;
 
 describe("Engine View badge — catalogue-wide (issue #2728)", () => {
@@ -139,18 +144,18 @@ describe("Engine View badge — catalogue-wide (issue #2728)", () => {
     // Named canaries — one per producer the round-1 census missed, so a
     // regression names itself instead of arriving as a bare count diff.
     it("reads Urza's Saga as protocol — its granted chapter-II ability is a hand-written resolve() in `grantTemplates[]`", () => {
-        const saga = getCardByName("Urza's Saga");
+        const saga = getExpandedCardByName("Urza's Saga");
         expect(verdictOf(saga)).toBe("protocol");
     });
 
     it("reads a mana-ability closure card as protocol (Library of Alexandria — `ActivatedAbility.effect`)", () => {
         for (const name of ["Library of Alexandria"]) {
-            expect(verdictOf(getCardByName(name))).toBe("protocol");
+            expect(verdictOf(getExpandedCardByName(name))).toBe("protocol");
         }
     });
 
     it("reads a card whose ONLY script sits in a granted ability as dsl (Zombie Master, `grantTemplates[0].effects`)", () => {
-        expect(verdictOf(getCardByName("Zombie Master"))).toBe("dsl");
+        expect(verdictOf(getExpandedCardByName("Zombie Master"))).toBe("dsl");
     });
 
     it("reads a card whose ONLY script sits in a granted TRIGGERED ability as dsl (Energy Flux, `triggeredGrantTemplates[0].effects`)", () => {
@@ -162,12 +167,14 @@ describe("Engine View badge — catalogue-wide (issue #2728)", () => {
     });
 
     it("reads a vanilla creature and a pure-staticEffects anthem as none — no chip, because there is no script to claim", () => {
-        expect(verdictOf(getCardByName("Grizzly Bears"))).toBe("none");
-        expect(verdictOf(getCardByName("Crusade"))).toBe("none");
+        expect(verdictOf(getExpandedCardByName("Grizzly Bears"))).toBe("none");
+        expect(verdictOf(getExpandedCardByName("Crusade"))).toBe("none");
     });
 
     it('counts the EffectShorthand as one declarative primitive (Disenchant — `effect: "destroy-target"`)', () => {
-        expect(computeEngineViewBadge(getCardByName("Disenchant"))).toEqual({
+        expect(
+            computeEngineViewBadge(getExpandedCardByName("Disenchant"))
+        ).toEqual({
             kind: "dsl",
             opCount: 1,
         });
@@ -183,7 +190,7 @@ describe("Engine View badge — catalogue-wide (issue #2728)", () => {
         const withSketch = {
             ...vanilla,
             aiEffects: [{ op: "draw", count: 1, player: "controller" }],
-        } as unknown as CardDefinition;
+        } as unknown as ExpandedCardDefinition;
         expect(computeEngineViewBadge(withSketch)).toEqual({ kind: "none" });
     });
 
@@ -193,6 +200,6 @@ describe("Engine View badge — catalogue-wide (issue #2728)", () => {
     // imperative body, not Hullbreacher's, and the Treasure is badged on its
     // own when previewed.
     it("does not inherit a nested token's imperative body (Hullbreacher's Treasure — CR 111.1)", () => {
-        expect(verdictOf(getCardByName("Hullbreacher"))).toBe("none");
+        expect(verdictOf(getExpandedCardByName("Hullbreacher"))).toBe("none");
     });
 });

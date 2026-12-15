@@ -77,7 +77,7 @@
  * different hat.
  */
 
-import type { CardDefinition } from "../../convex/cards/types";
+import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import { roundTripCard, type RoundTripVerdict } from "../../convex/oracle/gold";
 
 /**
@@ -170,7 +170,7 @@ export interface BaselineTriage {
  * "round-trips" means.
  */
 export function triageBaseline(
-    cards: readonly CardDefinition[],
+    cards: readonly ExpandedCardDefinition[],
     rows: readonly BaselineRow[]
 ): BaselineTriage {
     const byName = new Map(cards.map((card) => [card.name, card] as const));

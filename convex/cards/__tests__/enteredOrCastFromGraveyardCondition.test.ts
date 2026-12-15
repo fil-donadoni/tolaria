@@ -22,7 +22,11 @@ import {
     getDefinition,
     withTemporaryDefinition,
 } from "../index";
-import type { CardDefinition, GameEvent, PermanentView } from "../types";
+import type {
+    ExpandedCardDefinition,
+    GameEvent,
+    PermanentView,
+} from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 
 const BEARS_ID = getCardByName("Grizzly Bears")!.id;
@@ -42,7 +46,9 @@ const FROM_GRAVEYARD: TriggerCondition = {
 };
 
 /** One card carrying ONE `entered` descriptor, expanded through the seam. */
-function watcher(condition: TriggerCondition | undefined): CardDefinition {
+function watcher(
+    condition: TriggerCondition | undefined
+): ExpandedCardDefinition {
     return expandCompiledTriggers({
         ...getDefinition(BEARS_ID),
         id: WATCHER_ID,

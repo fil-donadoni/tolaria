@@ -29,7 +29,11 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition, TokenSpec } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    TokenSpec,
+} from "../../cards/types";
 
 /** A five-colour token: its registered definition carries one pip per colour. */
 const FIVE_COLOUR_TOKEN: TokenSpec = {
@@ -50,7 +54,7 @@ registerTokenDefinition({
     subtypes: ["Beast"],
     power: 6,
     toughness: 6,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 const FIVE_DROP_ID = "test-6317-five-drop";
 registerTokenDefinition({
@@ -62,7 +66,7 @@ registerTokenDefinition({
     subtypes: ["Beast"],
     power: 5,
     toughness: 5,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 const SIX_DROP_NONCREATURE_ID = "test-6317-six-drop-artifact";
 registerTokenDefinition({
@@ -71,7 +75,7 @@ registerTokenDefinition({
     rarity: "common",
     manaCost: { generic: 6 },
     types: ["Artifact"],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** Source on the BATTLEFIELD: "When a creature with mana value 6 or greater
  *  enters, you gain 1 life." Scope any, creature, floor 6. */
@@ -92,7 +96,7 @@ registerTokenDefinition({
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** Source in the GRAVEYARD with the same head (CR 113.6b). */
 const GY_WATCHER_ID = "test-6317-gy-watcher";
@@ -113,7 +117,7 @@ registerTokenDefinition({
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
         }),
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 function board(opts: {
     battlefield?: string[];

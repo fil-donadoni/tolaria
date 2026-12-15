@@ -4,7 +4,7 @@
 // board — so a lens nothing wires up cannot pass.
 import { describe, expect, it } from "vitest";
 import { withTemporaryDefinition } from "../../../cards/registry";
-import type { CardDefinition, EffectOp } from "../../../cards/types";
+import type { ExpandedCardDefinition, EffectOp } from "../../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -26,7 +26,7 @@ const body = (
     power: number,
     toughness: number,
     staticAbilities: string[] = []
-): CardDefinition => ({
+): ExpandedCardDefinition => ({
     id: `fight-exchange-test:${id}`,
     name: `Fight Exchange ${id}`,
     rarity: "common",
@@ -39,7 +39,7 @@ const body = (
 
 /** "Target creature you control fights target creature an opponent
  *  controls" — both slots restricted. */
-const RESTRICTED: CardDefinition = {
+const RESTRICTED: ExpandedCardDefinition = {
     id: "fight-exchange-test:restricted",
     name: "Fight Exchange Restricted",
     rarity: "common",
@@ -53,7 +53,7 @@ const RESTRICTED: CardDefinition = {
 };
 
 /** "Target creature fights another target creature" — slot 0 unrestricted. */
-const UNRESTRICTED: CardDefinition = {
+const UNRESTRICTED: ExpandedCardDefinition = {
     ...RESTRICTED,
     id: "fight-exchange-test:unrestricted",
     name: "Fight Exchange Unrestricted",
@@ -61,17 +61,20 @@ const UNRESTRICTED: CardDefinition = {
     additionalTargetRequirements: [{ type: "Creature", count: 1 }],
 };
 
-function withBodies<T>(defs: CardDefinition[], fn: () => T): T {
+function withBodies<T>(defs: ExpandedCardDefinition[], fn: () => T): T {
     return defs.reduceRight<() => T>(
         (inner, def) => () => withTemporaryDefinition(def, inner),
         fn
     )();
 }
 
-type Board = { mine: CardDefinition[]; theirs: CardDefinition[] };
+type Board = {
+    mine: ExpandedCardDefinition[];
+    theirs: ExpandedCardDefinition[];
+};
 
 /** The `hand` term of p1 holding `spell`, over `board`. */
-function latentInHand(spell: CardDefinition, board: Board): number {
+function latentInHand(spell: ExpandedCardDefinition, board: Board): number {
     return withBodies([spell, ...board.mine, ...board.theirs], () => {
         const hand = makeInstance(spell.id, {
             controllerId: "p1",

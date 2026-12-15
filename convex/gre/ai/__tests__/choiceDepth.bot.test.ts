@@ -12,8 +12,8 @@
 
 import { describe, expect, it } from "vitest";
 import { catalogueDefinitions } from "../../../cards";
-import { getCardByName } from "../../../cards";
-import type { CardDefinition, EffectOp } from "../../../cards/types";
+import { getExpandedCardByName } from "../../../cards";
+import type { ExpandedCardDefinition, EffectOp } from "../../../cards/types";
 import {
     MAX_CHOICE_BRANCH_WORK,
     MAX_CHOICE_DEPTH,
@@ -23,7 +23,7 @@ import {
     scriptChoiceDepth,
 } from "../choiceDepth";
 
-const CATALOGUE: CardDefinition[] = [...catalogueDefinitions()];
+const CATALOGUE: ExpandedCardDefinition[] = [...catalogueDefinitions()];
 
 describe("resolution-choice depth", () => {
     it("no shipped card chains deeper than the bound the probes use", () => {
@@ -40,7 +40,9 @@ describe("resolution-choice depth", () => {
         // The exact card the old bound's comment named as "the shape that
         // occurs" at ONE level. Two nested `requestOptionChoice` calls: a land
         // type, then the basic land type it becomes (CR 305.7).
-        expect(definitionChoiceDepth(getCardByName("Vision Charm"))).toBe(2);
+        expect(
+            definitionChoiceDepth(getExpandedCardByName("Vision Charm"))
+        ).toBe(2);
     });
 
     it("counts a chain along one path: sequential adds, alternatives take the max", () => {

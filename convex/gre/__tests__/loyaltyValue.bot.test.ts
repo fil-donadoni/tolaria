@@ -26,9 +26,13 @@ import { dslLoyaltyAbilityValue } from "../ai/cardScriptValue";
 import { nonCreatureBodyRaw } from "../creatureBody";
 import { buildStateFromScenario } from "../scenarioBuilder";
 import { createInitialGameState, type PlayerInput } from "../setup";
-import { getAllCatalogueCards, getCardByName } from "../../cards";
+import {
+    getAllCatalogueCards,
+    getCardByName,
+    getExpandedCardByName,
+} from "../../cards";
 import { projectPublicState } from "../../gameProjections";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import type { CardInstanceState, GameState } from "../state";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
 
@@ -139,8 +143,8 @@ function build(spec: ScenarioSpec): GameState {
     );
 }
 
-function shippedPlaneswalkers(): CardDefinition[] {
-    const out: CardDefinition[] = [];
+function shippedPlaneswalkers(): ExpandedCardDefinition[] {
+    const out: ExpandedCardDefinition[] = [];
     for (const def of getAllCatalogueCards()) {
         if (!def.types.includes("Planeswalker")) continue;
         if (!def.activatedAbilities?.some((a) => a.cost.loyalty !== undefined))
@@ -179,7 +183,7 @@ function permanentsTerm(state: GameState): number {
 }
 
 function onlyPermanent(state: GameState, name: string): CardInstanceState {
-    const def = getCardByName(name);
+    const def = getExpandedCardByName(name);
     const card = state.players[0].battlefield.find(
         (c) => (c.card as { id?: string }).id === def.id
     );
@@ -274,7 +278,7 @@ describe("loyalty prices the walker (CR 606.4 / 704.5i)", () => {
     });
 
     it("counters ABOVE the ceiling are dead weight and stop paying", () => {
-        const def = getCardByName(LILIANA);
+        const def = getExpandedCardByName(LILIANA);
         const ceiling = EXPECTED_CEILING[LILIANA];
         expect(loyaltyRatioFor(ceiling, def)).toBe(
             loyaltyRatioFor(ceiling + 40, def)
@@ -314,7 +318,7 @@ describe("the loyalty arm: a walker's best survivable ability (issue #9973, CR 6
             landCount: 3,
             libraryCount: 20,
         });
-        const def = getCardByName(name);
+        const def = getExpandedCardByName(name);
         const card = state.players[0].hand.find(
             (c) => (c.card as { id?: string }).id === def.id
         );
@@ -330,7 +334,7 @@ describe("the loyalty arm: a walker's best survivable ability (issue #9973, CR 6
     });
 
     it("reads ONE arm, never the sum of the walker's abilities", () => {
-        const def = getCardByName(TEFERI);
+        const def = getExpandedCardByName(TEFERI);
         const arms = (def.activatedAbilities ?? []).filter(
             (a) =>
                 a.cost.loyalty !== undefined &&
@@ -354,8 +358,8 @@ describe("the loyalty arm: a walker's best survivable ability (issue #9973, CR 6
         // A constructed -3 on a 3-loyalty Jace that draws ten: activated on
         // arrival it puts him in the graveyard, so it trades the permanent
         // away and is no worth the permanent holds.
-        const def = getCardByName(JACE);
-        const suicidal: CardDefinition = {
+        const def = getExpandedCardByName(JACE);
+        const suicidal: ExpandedCardDefinition = {
             ...def,
             activatedAbilities: [
                 ...(def.activatedAbilities ?? []),
@@ -363,7 +367,9 @@ describe("the loyalty arm: a walker's best survivable ability (issue #9973, CR 6
                     id: "constructed-empties-the-walker",
                     cost: { loyalty: -def.loyalty! },
                     effects: [{ op: "draw", player: "controller", count: 10 }],
-                } as NonNullable<CardDefinition["activatedAbilities"]>[number],
+                } as NonNullable<
+                    ExpandedCardDefinition["activatedAbilities"]
+                >[number],
             ],
         };
         expect(dslLoyaltyAbilityValue(suicidal)).toBe(
@@ -382,7 +388,7 @@ describe("the loyalty arm: a walker's best survivable ability (issue #9973, CR 6
         const at = (loyalty: number) =>
             permanentsTerm(build(boardSpec(JACE, loyalty)));
         const whole = handValue(JACE);
-        const arm = dslLoyaltyAbilityValue(getCardByName(JACE))!;
+        const arm = dslLoyaltyAbilityValue(getExpandedCardByName(JACE))!;
         expect(arm).toBeGreaterThan(0);
         expect(at(5) - at(3)).toBeCloseTo(((whole - arm) * 2) / 3, 6);
         expect(at(3) - at(1)).toBeCloseTo(((whole - arm) * 2) / 3, 6);

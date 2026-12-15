@@ -37,7 +37,7 @@
 // 614.12), which no per-instance multiset can say — `isDefinitionLevelKeyword`
 // keeps such a grant quarantined rather than half-shipped.
 
-import type { CardDefinition, TriggeredAbility } from "../types";
+import type { ExpandedCardDefinition, TriggeredAbility } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
 /** The parametrised keyword string, e.g. `"modular 1"` (N is printed as a
@@ -127,7 +127,9 @@ export function parseModular(
 /** ADR 0054 keyword expansion — per instance of `modular N`, one `N` +1/+1
  *  entry counter clause and one CR 702.43a trigger. Returns the input
  *  unchanged without the keyword; never mutates it; idempotent. */
-export function expandModular(def: CardDefinition): CardDefinition {
+export function expandModular(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = parseModular(def.staticAbilities);
     if (instances.length === 0) return def;
     const existing = def.triggeredAbilities ?? [];

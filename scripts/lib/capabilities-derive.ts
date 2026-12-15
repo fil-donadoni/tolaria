@@ -26,7 +26,7 @@ import {
     capabilityRuleKey,
     capabilityRules,
 } from "../../convex/gre/ai/capabilities/derive";
-import type { CardDefinition } from "../../convex/cards/types";
+import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import capabilityLayer from "../../data/card-profiles/capabilities.json";
 
 /** One card that carries a tag or an unread shape. */
@@ -96,7 +96,7 @@ function byCard(
 
 /** A playable card: a catalogue definition, never a derived face (`#` twin)
  *  — the face is read with the card it belongs to. */
-export function isPlayableDefinition(def: CardDefinition): boolean {
+export function isPlayableDefinition(def: ExpandedCardDefinition): boolean {
     return !def.id.includes("#");
 }
 
@@ -118,7 +118,7 @@ export function checkedInLayerRows(): CapabilityLayerRow[] {
  *  the Card Capabilities rows `layerRows` (the checked-in layer unless a
  *  caller names others). */
 export function deriveCapabilitiesFile(
-    definitions: Iterable<CardDefinition>,
+    definitions: Iterable<ExpandedCardDefinition>,
     layerRows: readonly CapabilityLayerRow[] = checkedInLayerRows()
 ): CapabilitiesFile {
     const fires = new Map<string, number>();
@@ -126,7 +126,7 @@ export function deriveCapabilitiesFile(
     const cards: CapabilityCardRow[] = [];
     const unread: CapabilityUnreadRow[] = [];
     const opaque: CapabilityOpaqueRow[] = [];
-    const read = new Map<string, CardDefinition>();
+    const read = new Map<string, ExpandedCardDefinition>();
     for (const def of definitions) {
         if (!isPlayableDefinition(def)) continue;
         read.set(def.id, def);
@@ -174,7 +174,7 @@ export function deriveCapabilitiesFile(
     ).map((d) => ({
         rule: d.rule,
         id: d.cardId,
-        name: (read.get(d.cardId) as CardDefinition).name,
+        name: (read.get(d.cardId) as ExpandedCardDefinition).name,
         derived: d.derived,
         layer: d.layer,
     }));

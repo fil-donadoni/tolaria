@@ -87,7 +87,7 @@ import { resolve as resolvePath } from "node:path";
 
 import { describe, it, expect } from "vitest";
 import { getAllCards } from "../index";
-import type { ActivatedAbility, CardDefinition } from "../types";
+import type { ExpandedCardDefinition, ActivatedAbility } from "../types";
 import {
     AI_EFFECTS_BASELINE_PATH,
     AI_EFFECTS_BASELINE_SCRIPT,
@@ -408,7 +408,7 @@ describe("aiEffects shadow-script guard — predicate correctness (fixture, issu
         },
     };
 
-    const fixtureCard: CardDefinition = {
+    const fixtureCard: ExpandedCardDefinition = {
         id: "fixture-card-1519",
         name: "Fixture Ability Offender",
         rarity: "common",
@@ -441,7 +441,7 @@ describe("aiEffects shadow-script guard — predicate correctness (fixture, issu
     });
 
     it("clears once the ability carries its own aiEffects shadow script", () => {
-        const fixedCard: CardDefinition = {
+        const fixedCard: ExpandedCardDefinition = {
             ...fixtureCard,
             activatedAbilities: [
                 {
@@ -456,7 +456,10 @@ describe("aiEffects shadow-script guard — predicate correctness (fixture, issu
     });
 
     it("clears once the owning card carries an aiValue override", () => {
-        const fixedCard: CardDefinition = { ...fixtureCard, aiValue: 3 };
+        const fixedCard: ExpandedCardDefinition = {
+            ...fixtureCard,
+            aiValue: 3,
+        };
         // The card-level aiValue override plugs every ability gap on the
         // card (see `abilityHasShadowScript` doc comment) — the sweep's
         // outer loop skips a card entirely once `card.aiValue !== undefined`.

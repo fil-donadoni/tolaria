@@ -17,8 +17,9 @@
 // `wardAbility({...})`, so a card can never print the keyword and enforce
 // nothing, and a compiled (JSON) definition reaches the `matches` closure below
 // without a second statement of it. A GRANTED ward (`keyword-grant` +
-// `triggered-grant`, Lavaspur Boots) calls the factory directly: the string is
-// not on the granting card's own `staticAbilities`.
+// `triggered-grant`, Lavaspur Boots) lists `wardTriggerDescriptor({...})` in
+// `triggerGrantDescriptors`: the string is not on the granting card's own
+// `staticAbilities`.
 //
 // Routed entirely through EXISTING targeted-triggered-ability machinery
 // (CR 603.3d) — no parallel counter mechanism:
@@ -59,8 +60,15 @@
 // remains as a defensive fallback for the (never expected) case where the
 // causing event carries no `sourceInstanceId`.
 
-import type { CardDefinition, MayPayCost, TriggeredAbility } from "../types";
-import { expandKeywordTrigger } from "../compiledTriggers";
+import type {
+    ExpandedCardDefinition,
+    MayPayCost,
+    TriggeredAbility,
+} from "../types";
+import {
+    resolveCompiledTrigger,
+    type TriggerDescriptor,
+} from "../compiledTriggers";
 
 export interface WardArgs {
     /** Stable id within the source card's `triggeredAbilities` array. */
@@ -78,15 +86,15 @@ export interface WardArgs {
     costLabel: string;
 }
 
-/** Builds the Ward triggered ability (CR 702.21). A printed ward declares the
- *  keyword string and lets {@link expandWard} call this; only a granted ward
- *  calls it by hand. */
-export function wardAbility(args: WardArgs): TriggeredAbility {
+/** The Ward trigger (CR 702.21) as a Trigger Descriptor (ADR 0182 §1): what a
+ *  card GRANTING ward lists in `triggerGrantDescriptors`. A printed ward
+ *  declares the keyword string and lets {@link expandWard} build it. */
+export function wardTriggerDescriptor(args: WardArgs): TriggerDescriptor {
     const costLabel = args.costLabel;
     const oracle =
         args.oracleText ??
         `Ward ${costLabel} (Whenever this permanent becomes the target of a spell or ability an opponent controls, counter it unless that player pays ${costLabel}.)`;
-    return expandKeywordTrigger({
+    return {
         id: args.id ?? "ward",
         oracleText: oracle,
         // CR 702.21a — "whenever THIS PERMANENT becomes the target of a spell
@@ -120,7 +128,12 @@ export function wardAbility(args: WardArgs): TriggeredAbility {
                 then: [{ op: "counter", target: { target: 0 } }],
             },
         ],
-    });
+    };
+}
+
+/** The same trigger, expanded (CR 702.21). */
+export function wardAbility(args: WardArgs): TriggeredAbility {
+    return resolveCompiledTrigger(wardTriggerDescriptor(args));
 }
 
 /** The id {@link wardAbility} gives its ability by default. */
@@ -214,7 +227,9 @@ export function parseWard(keyword: string): WardArgs | null {
  *  one trigger per declared ward, each triggering on its own; never mutates the
  *  input. Idempotent: skips a definition already carrying the trigger, so a
  *  definition spread from an expanded one does not ward twice. */
-export function expandWard(def: CardDefinition): CardDefinition {
+export function expandWard(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const wards = (def.staticAbilities ?? []).flatMap((keyword) => {
         const args = parseWard(keyword);
         return args === null ? [] : [args];

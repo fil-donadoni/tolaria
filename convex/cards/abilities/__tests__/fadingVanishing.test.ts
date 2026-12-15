@@ -19,7 +19,11 @@ import type {
     GameState,
     StackItem,
 } from "../../../gre/state";
-import type { CardDefinition, GameEvent, PermanentView } from "../../types";
+import type {
+    ExpandedCardDefinition,
+    GameEvent,
+    PermanentView,
+} from "../../types";
 import {
     makeInstance,
     makePlayer,
@@ -82,7 +86,7 @@ describe("parseFadingVanishing (ADR 0054 keyword parser)", () => {
 });
 
 describe("expandFadingVanishing (ADR 0054 injection)", () => {
-    const base = (staticAbilities: string[]): CardDefinition => ({
+    const base = (staticAbilities: string[]): ExpandedCardDefinition => ({
         id: "test-expand",
         name: "Test Expand",
         rarity: "common",
@@ -115,7 +119,7 @@ describe("expandFadingVanishing (ADR 0054 injection)", () => {
     });
 
     it("preserves any pre-existing entersWith counters and triggers", () => {
-        const def: CardDefinition = {
+        const def: ExpandedCardDefinition = {
             ...base(["fading 1"]),
             entersWith: { counters: [{ type: "+1/+1", count: 2 }] },
         };

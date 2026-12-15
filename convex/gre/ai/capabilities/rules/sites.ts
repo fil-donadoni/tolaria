@@ -5,7 +5,7 @@
 
 import type {
     ActivatedAbility,
-    CardDefinition,
+    ExpandedCardDefinition,
     EffectOp,
     TargetRequirement,
     TriggeredAbility,
@@ -135,7 +135,7 @@ function triggeredHome(ability: TriggeredAbility): RequirerHome {
  *  ability (with the script a mana ability runs beside its mana) and each
  *  triggered ability. Not read: a back face, a split half, an Adventure, a
  *  token's own abilities — other objects than the card. */
-export function scriptedSitesOf(def: CardDefinition): ScriptedSite[] {
+export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
     const sites: ScriptedSite[] = [scriptedSite("spell", def, "hand")];
     const activated: readonly ActivatedAbility[] = def.activatedAbilities ?? [];
     activated.forEach((ability, i) =>
@@ -180,7 +180,7 @@ const IMPERATIVE_REASON =
 
 /** The sites of `def` whose body is imperative and carries no script — not
  *  even the `aiEffects` shadow — so no rule reading scripts can see them. */
-export function imperativeBodiesOf(def: CardDefinition): UnreadShape[] {
+export function imperativeBodiesOf(def: ExpandedCardDefinition): UnreadShape[] {
     const out: UnreadShape[] = [];
     if (imperativeOnly(def as BodySite)) {
         out.push({ site: "spell", reason: IMPERATIVE_REASON });

@@ -32,7 +32,7 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import type {
-    CardDefinition,
+    ExpandedCardDefinition,
     GameEvent,
     TriggeredAbility,
 } from "../../cards/types";
@@ -69,7 +69,7 @@ function watcher(
                 ...extra,
             } as TriggeredAbility,
         ],
-    } satisfies CardDefinition);
+    } satisfies ExpandedCardDefinition);
     return id;
 }
 
@@ -90,7 +90,7 @@ registerTokenDefinition({
             oracleText: "Creatures entering don't cause abilities to trigger.",
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Creatures entering or dying don't cause abilities to trigger."
  *  (Hushbringer — a 1/2 creature itself.) */
@@ -114,7 +114,7 @@ registerTokenDefinition({
                 "Creatures entering or dying don't cause abilities to trigger.",
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** A vanilla 2/2. */
 const BEAR = "test-11397-bear";
@@ -126,7 +126,7 @@ registerTokenDefinition({
     types: ["Creature"],
     power: 2,
     toughness: 2,
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** A noncreature artifact. */
 const ROCK = "test-11397-rock";
@@ -136,7 +136,7 @@ registerTokenDefinition({
     rarity: "common",
     manaCost: { X: 1 },
     types: ["Artifact"],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "This creature enters with a +1/+1 counter on it. When this creature
  *  enters, you gain 2 life. When this creature leaves the battlefield, you
@@ -171,7 +171,7 @@ registerTokenDefinition({
             effects: [...gain(3)],
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Artifacts lose all abilities." (CR 613.1f, layer 6) */
 const NULLIFIER = "test-11397-nullifier";
@@ -187,7 +187,7 @@ registerTokenDefinition({
             applies: (target) => target.types.includes("Artifact"),
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 /** "Whenever this creature is dealt damage, you gain 1 life." — a trigger of
  *  the dying creature on an event that is NOT its death. */
@@ -213,7 +213,7 @@ registerTokenDefinition({
             effects: [...gain(1)],
         },
     ],
-} satisfies CardDefinition);
+} satisfies ExpandedCardDefinition);
 
 const CREATURE_ENTERS = watcher(
     "test-11397-creature-enters",

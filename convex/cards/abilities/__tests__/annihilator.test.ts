@@ -14,7 +14,12 @@
 
 import { describe, it, expect } from "vitest";
 import { getCardByName, preloadDefinitions, getDefinition } from "../..";
-import type { CardDefinition, GameEvent, PermanentView } from "../../types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    GameEvent,
+    PermanentView,
+} from "../../types";
 import type { GameState, StackItem } from "../../../gre/state";
 import { resolveTopOfStack } from "../../../gre/state";
 import { applyPendingChoiceSubmit } from "../../../gre/pendingChoiceSubmit";
@@ -62,7 +67,7 @@ function registerAnnihilatorCreature(
 }
 
 /** Bare expansion (no registry round-trip) for shape assertions. */
-function expandedWith(staticAbilities: string[]): CardDefinition {
+function expandedWith(staticAbilities: string[]): ExpandedCardDefinition {
     return expandAnnihilator({
         id: `synthetic-${staticAbilities.join("+")}`,
         name: "Synthetic",
@@ -73,7 +78,7 @@ function expandedWith(staticAbilities: string[]): CardDefinition {
         power: 1,
         toughness: 1,
         staticAbilities,
-    } as CardDefinition);
+    } as ExpandedCardDefinition);
 }
 
 /** Builds a board: p1 has the annihilator attacker, p2 has `defenderCards`

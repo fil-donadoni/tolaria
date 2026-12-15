@@ -1,4 +1,4 @@
-import type { CardDefinition, Rarity } from "./types";
+import type { CardDefinition, ExpandedCardDefinition, Rarity } from "./types";
 // `./registry` BEFORE `./setModules`: the registry imports
 // `compiledTriggers.ts`, and a keyword module it loads (`abilities/modular.ts`)
 // calls into it at module load. A Set module that reaches `compiledTriggers.ts`
@@ -9,6 +9,7 @@ import {
     setPrintedBackFaceIndex,
     tryGetDefinition,
     getDefinition,
+    expandDefinition,
 } from "./registry";
 // The hand-written Set modules (issue #5615, ADR 0113 Amendment V). On the
 // SERVER `./setModules` imports every Set statically; in a CLIENT build
@@ -397,7 +398,7 @@ for (let i = 0; i < entries3.length; i++) {
 }
 addLookups(handWrittenIndex.lookups);
 
-let expandedCatalogueCards: CardDefinition[] | null = null;
+let expandedCatalogueCards: ExpandedCardDefinition[] | null = null;
 
 /** A compiled section joins the populations — its index read, no row
  *  touched — and `lookup`, when it has one, starts serving its rows.
@@ -592,6 +593,21 @@ export const tryGetCardByName = (name: string): CardDefinition | null => {
     return id === undefined ? null : resolveNamed(id);
 };
 
+/** {@link tryGetCardByName} through the `expandDefinition` seam: the same
+ *  object `getDefinition` returns for that card. What a reader of its abilities
+ *  wants — the raw lookup above holds Trigger Descriptors, and keywords the
+ *  seam has not expanded. */
+export const tryGetExpandedCardByName = (
+    name: string
+): ExpandedCardDefinition | null => {
+    const card = tryGetCardByName(name);
+    return card === null ? null : expandDefinition(card);
+};
+
+/** {@link tryGetExpandedCardByName}, throwing on an unknown name. */
+export const getExpandedCardByName = (name: string): ExpandedCardDefinition =>
+    expandDefinition(getCardByName(name));
+
 // The whole catalogue, not the hand-written half: a retired hand-written card
 // (ADR 0114 §2, issue #4027) is still placeable through
 // `tryGetPlaceableCardByName` below, and every consumer of this list treats
@@ -782,8 +798,8 @@ export const getChooseableCardNames = (): string[] => {
  *  in the hand-written population for the rest of that worker. Same
  *  disposition as the name lookup's — see `convex/oracle/behavioural.ts`
  *  § "Gap 1 disposition" (issue #3060). */
-let expandedAllCards: CardDefinition[] | null = null;
-export const getAllCards = (): CardDefinition[] => {
+let expandedAllCards: ExpandedCardDefinition[] | null = null;
+export const getAllCards = (): ExpandedCardDefinition[] => {
     if (!expandedAllCards)
         expandedAllCards = handWrittenIndex.entries.map(([id]) =>
             getDefinition(id)
@@ -804,7 +820,7 @@ export const getAllCards = (): CardDefinition[] => {
  *
  *  Memoised, and the memo is dropped when the client installs its compiled
  *  section after module load (`registerPackedCorpus`). */
-export const getAllCatalogueCards = (): CardDefinition[] => {
+export const getAllCatalogueCards = (): ExpandedCardDefinition[] => {
     if (!expandedCatalogueCards)
         expandedCatalogueCards = getAllCards().concat(
             orderedCompiledIds().map((id) => getDefinition(id))

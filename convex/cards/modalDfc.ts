@@ -35,6 +35,8 @@ import type {
     CardBackFaceKind,
     CardDefinition,
     CardType,
+    ExpandedCardBackFace,
+    ExpandedCardDefinition,
 } from "./types";
 import { PERMANENT_TYPES } from "./types";
 import { resolveTokenStaticEffects } from "./tokenStaticEffects";
@@ -238,8 +240,13 @@ export function backFaceTwinDefinition(
         ...(back.activatedAbilities
             ? { activatedAbilities: back.activatedAbilities }
             : {}),
-        ...(back.triggeredAbilities
-            ? { triggeredAbilities: back.triggeredAbilities }
+        // An EXPANDED parent's face holds its triggers already rebuilt; a raw
+        // one's holds the descriptors below. The twin carries whichever it has.
+        ...((back as ExpandedCardBackFace).triggeredAbilities
+            ? {
+                  triggeredAbilities: (back as ExpandedCardBackFace)
+                      .triggeredAbilities,
+              }
             : {}),
         // ADR 0182 §2 — the face's Trigger Descriptors ride the twin as data;
         // `expandDefinition` rebuilds them like any card's, so a face authored
@@ -307,15 +314,15 @@ export function chooseableMeldBackName(
  *  `"meld"` face. Not a registered twin and carries no cost: a filter keyed on
  *  mana value reads none. */
 export function meldBackFaceStandIn(
-    front: CardDefinition
-): CardDefinition | undefined {
+    front: ExpandedCardDefinition
+): ExpandedCardDefinition | undefined {
     const back = front.backFace;
     if (!back || backFaceKind(back) !== "meld") return undefined;
-    const rest: Partial<CardDefinition> = { ...front };
+    const rest: Partial<ExpandedCardDefinition> = { ...front };
     delete rest.manaCost;
     delete rest.backFace;
     return {
-        ...(rest as CardDefinition),
+        ...(rest as ExpandedCardDefinition),
         name: back.name,
         types: back.types,
         ...(back.subtypes

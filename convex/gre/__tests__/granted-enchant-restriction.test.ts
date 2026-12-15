@@ -35,7 +35,7 @@ import {
 import { controlMagic } from "../../cards/sets/lea/index.cards";
 import { registerTokenDefinition } from "../../cards";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
-import type { CardDefinition } from "../../cards/types";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
@@ -54,7 +54,7 @@ const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 // `tryGetDefinition` read from (idempotent, and safe under this suite's
 // `isolate: false` config — see the same pattern in aura-host-choice.test.ts).
 const TEST_BECOMES_AURA_ID = "test-only-becomes-aura-enchantment";
-const testBecomesAuraDef: CardDefinition = {
+const testBecomesAuraDef: ExpandedCardDefinition = {
     id: TEST_BECOMES_AURA_ID,
     rarity: "rare",
     name: "Test Becomes-Aura Enchantment",

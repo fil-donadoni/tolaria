@@ -32,7 +32,10 @@ import { applyCopy, findTriggeredAbility, presentedDefId } from "../copy";
 import { turnFaceDown } from "../faceDown";
 import { transformPermanent } from "../transform";
 import { NO_BOARD_LAYER_VIEW } from "../layers";
-import { withTemporaryDefinition } from "../../cards/registry";
+import {
+    expandDefinition,
+    withTemporaryDefinition,
+} from "../../cards/registry";
 import {
     modalBackFaceDefinitionId,
     modalBackTwinDefinition,
@@ -45,7 +48,7 @@ import {
 import { rukhEgg } from "../../cards/sets/arn/red.cards";
 import { superShredder } from "../../cards/sets/tmt/black.cards";
 import { masterOfDeath } from "../../cards/sets/mh2/multicolor.cards";
-import type { CardDefinition, GameEvent } from "../../cards/types";
+import type { ExpandedCardDefinition, GameEvent } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
@@ -130,7 +133,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
             power: number | undefined;
             subtypes: string[];
         }> = [];
-        const watcher: CardDefinition = {
+        const watcher: ExpandedCardDefinition = {
             ...grizzlyBears(),
             id: "look-back-watcher",
             name: "Look-Back Watcher",
@@ -215,7 +218,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
         // either way), and claiming the copy anchor would union the printed
         // card's CR 707.9d retained triggers onto an object CR 708.2 gives no
         // abilities at all.
-        const hidden: CardDefinition = {
+        const hidden: ExpandedCardDefinition = {
             ...grizzlyBears(),
             id: "look-back-hidden",
             name: "Look-Back Hidden",
@@ -256,7 +259,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
         // CR 712.8a puts the front face back on the card the moment it leaves
         // the battlefield, so the destination-zone read saw a front face the
         // permanent had not presented since it transformed.
-        const flipper: CardDefinition = {
+        const flipper: ExpandedCardDefinition = {
             ...grizzlyBears(),
             id: "look-back-flipper",
             name: "Look-Back Flipper",
@@ -322,7 +325,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
     it("still serves a self-scoped LTB trigger reaching EXILE (CR 603.10a)", () => {
         // The same scan serves every non-graveyard destination through
         // `recentlyLeft`; an exiled Aura must keep finding itself.
-        const aura: CardDefinition = {
+        const aura: ExpandedCardDefinition = {
             id: "look-back-aura",
             rarity: "common",
             name: "Look-Back Aura",
@@ -367,7 +370,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
         // the 2/2 sentinel. The scan keys on the source OBJECTS it pulled out
         // of a destination zone instead, and a returned permanent is not one.
         const entered: string[] = [];
-        const blinker: CardDefinition = {
+        const blinker: ExpandedCardDefinition = {
             ...grizzlyBears(),
             id: "look-back-blinker",
             name: "Look-Back Blinker",
@@ -449,7 +452,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
         // `triggeredAbilities` at all, so nothing printed can reach this leg
         // today; the modal twin is a real `CardDefinition`, and the trigger is
         // stamped onto it here to exercise the resolution path end to end.
-        const front: CardDefinition = {
+        const front: ExpandedCardDefinition = {
             ...grizzlyBears(),
             id: "look-back-modal",
             name: "Look-Back Modal",
@@ -462,8 +465,8 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
                 toughness: 3,
             },
         };
-        const twin: CardDefinition = {
-            ...modalBackTwinDefinition(front)!,
+        const twin: ExpandedCardDefinition = {
+            ...expandDefinition(modalBackTwinDefinition(front)!),
             triggeredAbilities: [
                 {
                     id: "modal-back-death",

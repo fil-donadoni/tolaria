@@ -19,7 +19,7 @@
 // Definition-level, so `isDefinitionLevelKeyword` quarantines a compiled grant of
 // cipher: a grant writes the instance, and this reads the definition.
 
-import type { CardDefinition, EffectOp } from "../types";
+import type { ExpandedCardDefinition, EffectOp } from "../types";
 
 const CIPHER_KEYWORD = "cipher";
 
@@ -44,7 +44,9 @@ export const CIPHER_ENCODE_STEP: EffectOp = {
 
 /** ADR 0054 keyword expansion. A no-op for every other card, so it composes
  *  freely in `expandDefinition`'s chain. */
-export function expandCipher(def: CardDefinition): CardDefinition {
+export function expandCipher(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     if (!def.staticAbilities?.includes(CIPHER_KEYWORD)) return def;
     const effects = def.effects ?? [];
     if (effects.includes(CIPHER_ENCODE_STEP)) return def;

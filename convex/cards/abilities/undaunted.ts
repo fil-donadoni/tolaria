@@ -21,7 +21,7 @@
 // `isDefinitionLevelKeyword` (`oracle/lowerStatic.ts`) keeps a card that grants
 // it in quarantine as `ungrantable-keyword`.
 
-import type { CardDefinition, CostReductionAmount } from "../types";
+import type { ExpandedCardDefinition, CostReductionAmount } from "../types";
 
 const UNDAUNTED_KEYWORD = "undaunted";
 
@@ -32,7 +32,9 @@ function isOpponentCensus(amount: CostReductionAmount): boolean {
 /** ADR 0054 keyword expansion — one {1} per opponent for each declared instance
  *  of undaunted (CR 702.125c counts every matching string, not the first). A
  *  no-op for every other card. */
-export function expandUndaunted(def: CardDefinition): CardDefinition {
+export function expandUndaunted(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances = (def.staticAbilities ?? []).filter(
         (s) => s.trim().toLowerCase() === UNDAUNTED_KEYWORD
     ).length;

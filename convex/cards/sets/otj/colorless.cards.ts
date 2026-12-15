@@ -4,7 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { wardAbility } from "../../abilities/ward";
+import { wardTriggerDescriptor } from "../../abilities/ward";
 import { equipAbility } from "../../abilities/equipment";
 import { makeTapForMana } from "../../abilities";
 
@@ -76,11 +76,11 @@ export const lavaspurBoots = defineCard(() => ({
             abilityId: "lavaspur-boots-ward",
         },
     ],
-    // Kept off `triggeredAbilities` so Lavaspur Boots itself (never a
+    // Kept off `triggerDescriptors` so Lavaspur Boots itself (never a
     // creature, never targetable the way its host is) doesn't fire its own
     // copy of the granted trigger — same convention as Energy Flux.
-    triggeredGrantTemplates: [
-        wardAbility({
+    triggerGrantDescriptors: [
+        wardTriggerDescriptor({
             id: "lavaspur-boots-ward",
             cost: { generic: 1 },
             costLabel: "{1}",

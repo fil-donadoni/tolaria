@@ -50,6 +50,8 @@ import {
 import { projectPublicState } from "../../gameProjections";
 import { lavaSpike, throughTheBreach } from "../../cards/sets/chk/red.cards";
 import { fork } from "../../cards/sets/lea/index.cards";
+import { expandDefinition } from "../../cards/registry";
+import type { ExpandedCardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
@@ -398,13 +400,15 @@ describe("splice — the spell gains the TEXT and the card stays in hand (CR 702
 describe("splice — which spell and splice-card shapes a reveal can honour (CR 702.47c/d)", () => {
     it("accepts only a script-bodied spell and a script-bodied splice card whose targets can trail the announcement", () => {
         expect(spliceAcceptsSpell(lavaSpike())).toBe(true);
-        expect(spliceCardIsSupported(throughTheBreach())).toBe(true);
+        expect(
+            spliceCardIsSupported(expandDefinition(throughTheBreach()))
+        ).toBe(true);
         // CR 702.47d puts the added text's targets in the main spell's own
         // CR 601.2c announcement as a TRAILING group, located from the end of
         // the slot list — so a fixed-width group that names nothing earlier is
         // offered, and every other shape is refused rather than mis-slotted.
         const ray = {
-            ...throughTheBreach(),
+            ...expandDefinition(throughTheBreach()),
             targetRequirement: { type: "any" as const, count: 1 },
             effects: [
                 { op: "dealDamage" as const, amount: 2, to: { target: 0 } },
@@ -466,7 +470,7 @@ describe("splice — which spell and splice-card shapes a reveal can honour (CR 
         // or activated ability would be paid for and deliver half its text.
         expect(
             spliceCardIsSupported({
-                ...throughTheBreach(),
+                ...expandDefinition(throughTheBreach()),
                 triggeredAbilities: [
                     {
                         id: "probe",
@@ -475,17 +479,17 @@ describe("splice — which spell and splice-card shapes a reveal can honour (CR 
                         effects: [],
                     },
                 ],
-            } as unknown as ReturnType<typeof throughTheBreach>)
+            } as unknown as ExpandedCardDefinition)
         ).toBe(false);
         expect(
             spliceCardIsSupported({
-                ...throughTheBreach(),
+                ...expandDefinition(throughTheBreach()),
                 staticAbilities: ["flying"],
             })
         ).toBe(false);
         expect(
             spliceCardIsSupported({
-                ...throughTheBreach(),
+                ...expandDefinition(throughTheBreach()),
                 activatedAbilities: [
                     {
                         id: "probe",
@@ -494,7 +498,7 @@ describe("splice — which spell and splice-card shapes a reveal can honour (CR 
                         effects: [],
                     },
                 ],
-            } as unknown as ReturnType<typeof throughTheBreach>)
+            } as unknown as ExpandedCardDefinition)
         ).toBe(false);
         // An imperative body has no interpreter resume cursor for the merge to
         // extend, so it is not a splice target either.

@@ -12,7 +12,7 @@
 // CR 702.136b — each instance works separately: one clause per declared
 // instance, so a double riot can take the counter and the haste.
 
-import type { AsEntersChoice, CardDefinition } from "../types";
+import type { AsEntersChoice, ExpandedCardDefinition } from "../types";
 
 const RIOT_KEYWORD = "riot";
 
@@ -30,7 +30,9 @@ const isRiotClause = (clause: AsEntersChoice): boolean =>
 /** Adds one CR 702.136a entry clause per declared instance of riot, after any
  *  "as it enters" clause the card declares itself. Returns the input unchanged
  *  without the keyword; never mutates it; idempotent. */
-export function expandRiot(def: CardDefinition): CardDefinition {
+export function expandRiot(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
     const instances =
         def.staticAbilities?.filter((a) => a === RIOT_KEYWORD).length ?? 0;
     const asEnters = def.entersWith?.asEnters ?? [];

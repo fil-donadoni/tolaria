@@ -4,7 +4,9 @@ _Dated (2026-11-08, issue #8726): repo paths named below that no longer exist (p
 
 **Status:** Accepted (2026-05-22). Amended by ADR 0182 (2026-11-15): the
 factories are the body of the trigger expander; a card authors a Trigger
-Descriptor and no longer calls a factory.
+Descriptor and no longer calls a factory. The authoring guidance below is
+**superseded** by ADR 0182 §1 and §8, and marked where it stands; the factories'
+own contract (one per event kind, scope vocabulary, `interveningIf`) is current.
 
 ## Context
 
@@ -24,6 +26,12 @@ narrowing bugs.
 Introduce a layer of **specialized factories** in
 `convex/cards/abilities/triggers/` — one factory per game event kind — that
 produce `TriggeredAbility` values from a declarative argument object.
+
+> **Superseded (ADR 0182 §8, issue #9789).** A card file does not call a
+> factory. It lists a Trigger Descriptor in `triggerDescriptors` and
+> `expandCompiledTriggers` calls the factory. A card that writes
+> `triggeredAbilities` does not type-check, and one that imports a factory reds
+> `cardFilesImportNoTriggerFactory.test.ts`.
 
 ### Factories
 
@@ -55,7 +63,8 @@ All filter types live in **new** `convex/cards/filters.ts`. The
 ### Trigger callback signature (resolve)
 
 Each factory passes a **factory-specialized derived payload** to its `resolve`
-callback. Example:
+callback. Example (a factory call, which only the expander makes — superseded as
+card authoring, ADR 0182 §1):
 
 ```ts
 diedTrigger({
@@ -150,8 +159,9 @@ another-yours / any-other` set shared across `diedTrigger`,
   `convex/cards/sets/lea.ts` are migrated to factory calls across slices 1-8.
 - `makeUpkeepPayOrElse` (existing partial factory in `lea.ts`) becomes a
   thin wrapper around `phaseTrigger({ phase: "UPKEEP", scope: "your", ... })`.
-- Future card sets (Alpha, Beta, Arabian Nights, etc.) declare triggers via
-  factories only. New inline `TriggeredAbility` literals are a red flag in
+- **Superseded by ADR 0182 §1** (a card declares a Trigger Descriptor; the
+  missing item is a head's vocabulary, never a new factory call): Future card
+  sets (Alpha, Beta, Arabian Nights, etc.) declare triggers via factories only. New inline `TriggeredAbility` literals are a red flag in
   review — they signal either a missing factory (extend) or a true
   one-off (rare, document with comment).
 
