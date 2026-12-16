@@ -8,7 +8,15 @@ import {
  *  place — an eyebrow, the message, and a request's progress. Its height is
  *  fixed for a two-line message, so no state resizes the pod. The colour is
  *  the pod tone's (issue #11686). */
-export default function ControllerPodBand({ view }: { view: PodView }) {
+export default function ControllerPodBand({
+    view,
+    overlay = false,
+}: {
+    view: PodView;
+    /** Phone layouts (issue #11646): floats free of the layout, so it rounds
+     *  on every corner and carries its own shadow. */
+    overlay?: boolean;
+}) {
     const { mode, tone, eyebrow, message, progress } = view;
     return (
         <div
@@ -17,7 +25,9 @@ export default function ControllerPodBand({ view }: { view: PodView }) {
             data-controller-pod-band
             data-mode={mode}
             data-tone={tone}
-            className={`flex h-18 shrink-0 flex-col justify-center gap-0.5 rounded-t-panel border-l-4 px-3 ${CONTROLLER_POD_TONE_BAND[tone]}`}
+            className={`flex h-18 shrink-0 flex-col justify-center gap-0.5 border-l-4 px-3 ${
+                overlay ? "rounded-panel shadow-lg" : "rounded-t-panel"
+            } ${CONTROLLER_POD_TONE_BAND[tone]}`}
         >
             <div className="flex min-w-0 items-center gap-1.5 type-label font-semibold">
                 <span

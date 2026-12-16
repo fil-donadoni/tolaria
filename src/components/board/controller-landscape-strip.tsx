@@ -5,7 +5,7 @@ import { useGameContext } from "~/hooks/useGameContext";
 import { useControllerActionsSource } from "~/hooks/controllerActionsContext";
 import { useControllerStripWidth } from "~/hooks/useControllerStripWidth";
 import { useViewportHeight } from "~/hooks/useViewportHeight";
-import { selectCommandSlots } from "~/lib/controller-action-slots";
+import { useControllerPodView } from "~/hooks/useControllerPodView";
 import { phaseGroupLabel } from "~/lib/phase-labels";
 import {
     LANDSCAPE_PILE_EDGE_GAP_PX,
@@ -15,6 +15,7 @@ import {
     pendingChoiceCollapsesStack,
     pendingTargetWantsBoard,
 } from "~/lib/pending-choice-labels";
+import ControllerPodBand from "./controller-pod-band";
 import ControllerStripCommandStack from "./controller-strip-command-stack";
 import ControllerPhasePanel from "./controller-phase-panel";
 import AttackAllConfirmDialog from "./attack-all-confirm-dialog";
@@ -105,7 +106,9 @@ export default function ControllerLandscapeStrip({
     // absent a provider. One call, at a stable position — the strip is the
     // ONE controller layout `controller.tsx` mounted this render.
     const useControllerState = useControllerActionsSource();
-    const { actions, attackAllConfirm, manaLossConfirm } = useControllerState();
+    const controller = useControllerState();
+    const { attackAllConfirm, manaLossConfirm } = controller;
+    const view = useControllerPodView(controller);
     const [panelOpen, setPanelOpen] = useState(false);
     // The strip publishes the width it MEASURES; the phase panel (and, later,
     // the landscape board layout #1768) anchor to that rather than to a
@@ -113,7 +116,6 @@ export default function ControllerLandscapeStrip({
     const stripRef = useControllerStripWidth<HTMLDivElement>();
 
     const isMyTurn = activePlayerId === playerId;
-    const slots = selectCommandSlots(actions);
 
     // Stack panel toggle (issue #2589) — see the module doc comment above for
     // the full account; this mirrors `board-portrait-chips.tsx`'s state
@@ -240,7 +242,18 @@ export default function ControllerLandscapeStrip({
                     </Button>
                 )}
 
-                <ControllerStripCommandStack slots={slots} />
+                {/* The status band (issue #11646): beside the rail, out of
+                    flow, so it never changes the width the strip publishes. */}
+                {view.mode !== "go" && (
+                    <div
+                        data-controller-phone-band
+                        className="pointer-events-none absolute right-full top-1/2 mr-3 w-48 -translate-y-1/2"
+                    >
+                        <ControllerPodBand view={view} overlay />
+                    </div>
+                )}
+
+                <ControllerStripCommandStack view={view} />
             </div>
 
             {panelOpen && (
