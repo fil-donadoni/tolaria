@@ -464,15 +464,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["value-on-death"],
+                    enabler: ["value-on-death"],
+                    payoff: [],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
@@ -509,13 +509,13 @@ describe("Capability-aware spell selection (issue #1615)", () => {
 
         const requiresValueOnDeath = {
             archetypes: [],
-            provides: [],
-            requires: ["value-on-death"],
+            enabler: ["value-on-death"],
+            payoff: [],
         };
         const providesValueOnDeath = {
             archetypes: [],
-            provides: ["value-on-death"],
-            requires: [],
+            enabler: [],
+            payoff: ["value-on-death"],
         };
         const profiled = poolProfiles(
             [flash, wurm],
@@ -575,15 +575,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["value-on-death"],
+                    enabler: ["value-on-death"],
+                    payoff: [],
                     archetypesReviewed: false,
                     capabilitiesReviewed: false,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: false,
                     capabilitiesReviewed: false,
                 },
@@ -600,15 +600,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["reanimatable"],
+                    enabler: ["reanimatable"],
+                    payoff: [],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
@@ -623,15 +623,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["value-on-death"],
+                    enabler: ["value-on-death"],
+                    payoff: [],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
@@ -683,15 +683,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         const getCardProfile = profileLookup({
             [enabler.cardId]: {
                 archetypes: [],
-                provides: [],
-                requires: ["value-on-death"],
+                enabler: ["value-on-death"],
+                payoff: [],
                 archetypesReviewed: true,
                 capabilitiesReviewed: true,
             },
             [payoff.cardId]: {
                 archetypes: [],
-                provides: ["value-on-death"],
-                requires: [],
+                enabler: [],
+                payoff: ["value-on-death"],
                 archetypesReviewed: true,
                 capabilitiesReviewed: true,
             },
@@ -1286,8 +1286,8 @@ function archetypeProfile(
 ): CardProfile {
     return {
         archetypes,
-        provides: [],
-        requires: [],
+        enabler: [],
+        payoff: [],
         archetypesReviewed,
         capabilitiesReviewed: true,
     };
@@ -1668,14 +1668,11 @@ describe("plans as soft weights: mixed plans (issue #9356)", () => {
 // card's Profile, never a list.
 
 /** A Capability-only profile (no Archetype). */
-function capabilityProfile(
-    provides: string[],
-    requires: string[]
-): CardProfile {
+function capabilityProfile(enabler: string[], payoff: string[]): CardProfile {
     return {
         archetypes: [],
-        provides,
-        requires,
+        enabler,
+        payoff,
         archetypesReviewed: true,
         capabilitiesReviewed: true,
     };
@@ -1704,20 +1701,20 @@ describe("land drop: a fatty plays only beside its enabler (issue #9978)", () =>
     const exhume = spellWithPips(metaOf("Exhume"), { R: 1 });
     const emrakul = metaOf("Emrakul, the Aeons Torn");
     const profiles = profilesById([
-        ["Blightsteel Colossus", capabilityProfile(["big-artifact"], [])],
-        ["Tinker", capabilityProfile([], ["big-artifact"])],
+        ["Blightsteel Colossus", capabilityProfile([], ["big-artifact"])],
+        ["Tinker", capabilityProfile(["big-artifact"], [])],
         [
             "Emrakul, the Aeons Torn",
             capabilityProfile(
-                ["value-on-attack", "value-on-cast", "cheat-target"],
-                []
+                ["value-on-cast"],
+                ["value-on-attack", "cheat-target"]
             ),
         ],
         [
             "Exhume",
             capabilityProfile(
-                ["cheap-spell"],
-                ["reanimatable", "discard-outlet", "self-mills"]
+                ["reanimatable", "cheap-spell"],
+                ["discard-outlet", "self-mills"]
             ),
         ],
     ]);

@@ -507,8 +507,8 @@ object on the stack targets and which of its modes were chosen (`aim.*`,
 `mode.*`), the source a prevention shield names (`shield.*`), the mana floating
 in each pool (`mana.pool.*`) and the counters on permanents
 (`counter.permanent.*`). The `cap.*` family counts the derived
-[Capabilities](#capability-derived) each card provides or requires
-(`cap.land-enters.requires.battlefield.self`), per zone and per side: the
+[Capabilities](#capability-derived) each card enables or pays off
+(`cap.land-enters.payoff.battlefield.self`), per zone and per side: the
 seat's own hand, library, battlefield, graveyard and exile, the other side's
 battlefield, graveyard and exile only. It has a column only for a row the
 owner has admitted (`convex/gre/ai/capabilities/admitted.ts`, ADR 0192); the
@@ -521,7 +521,7 @@ shows: an opponent's hidden hand is a count. One family, `need.*.self`, is read
 against the seat's own decklist (its Deck Knowledge): how many steps the
 position is from what the deck's cards require of each other (the Urza lands
 waiting for the other two; once its row is admitted, a card waiting for a
-[Capability](#capability-derived) another one provides, met when a provider is
+[Capability](#capability-derived) another one meets, met when that card is
 in the zone the waiting card reads — or, for land cards in the graveyard, when
 a land card lies there, the cards that put it there only setting how far it
 is), and whether a search in hand or in play can fetch
@@ -550,11 +550,11 @@ arm fits is written to a weight the Bot reads. Code:
 
 <a id="capability-derived"></a>**Derived Capability** — a named property from
 the Capability Registry (`convex/cards/capabilityRegistry.ts`) that a card
-provides to, or requires of, the cards around it, tagged by a program instead
+enables or pays off among the cards around it, tagged by a program instead
 of by hand (ADR 0192). The derivator reads a card's structured definition —
 its types, its Effect Script Ops, its Trigger Heads — never its name or text:
-a landfall trigger requires `land-enters`, a card that makes a land enter
-beyond the turn's land drop provides it (a basic land does not). A trigger with no head is reported as
+a landfall trigger is the payoff of `land-enters`, a card that makes a land enter
+beyond the turn's land drop its enabler (a basic land does not). A trigger with no head is reported as
 an unread shape, never guessed. It runs in memory once per definition, so the
 Bot needs no table. `bun run capabilities:derive` writes the review file:
 every tagged card, each rule's firing count, every unread shape. A row is
@@ -565,8 +565,8 @@ Sample** filter walks them, and `capability:sample -- read` prints pass or
 miss. Every judged card is a reviewed Card Capabilities row the derivator must
 keep agreeing with (`reviewedRows.bot.test.ts`; the disagreements a passing
 sample leaves are listed in `reviewedDisagreements.ts`). `bun run
-capability:coverage` lists, on the ranked Target decks, every requirement no
-card of the deck provides, each with its cause (a missing row, an unread shape,
+capability:coverage` lists, on the ranked Target decks, every need no
+card of the deck meets, each with its cause (a missing row, an unread shape,
 an unmigrated trigger, or genuinely uncovered). Code:
 `convex/gre/ai/capabilities/`.
 

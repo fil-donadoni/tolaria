@@ -13,38 +13,38 @@ const card = (name: string): ExpandedCardDefinition =>
     getDefinition(getCardByName(name).id);
 
 describe("Capability derivator — land-enters (CR 603.6a)", () => {
-    it("a landfall payoff requires land-enters, read off its Trigger Head", () => {
-        expect(capabilitiesOf(card("Lotus Cobra")).requires).toContain(
+    it("a landfall payoff is a payoff of land-enters, read off its Trigger Head", () => {
+        expect(capabilitiesOf(card("Lotus Cobra")).needs).toContain(
             "land-enters"
         );
-        expect(capabilitiesOf(card("Tireless Tracker")).requires).toContain(
+        expect(capabilitiesOf(card("Tireless Tracker")).needs).toContain(
             "land-enters"
         );
-        expect(capabilitiesOf(card("Lotus Cobra")).provides).not.toContain(
+        expect(capabilitiesOf(card("Lotus Cobra")).meets).not.toContain(
             "land-enters"
         );
     });
 
-    it("a land is not a provider for being one: it is the turn's own land drop (CR 305.2)", () => {
+    it("a land is not an enabler for being one: it is the turn's own land drop (CR 305.2)", () => {
         const forest = capabilitiesOf(card("Forest"));
-        expect(forest.provides).toEqual([]);
-        expect(forest.requires).toEqual([]);
+        expect(forest.meets).toEqual([]);
+        expect(forest.needs).toEqual([]);
     });
 
-    it("a card that puts a land onto the battlefield provides land-enters", () => {
-        expect(capabilitiesOf(card("Rampant Growth")).provides).toContain(
+    it("a card that puts a land onto the battlefield enables land-enters", () => {
+        expect(capabilitiesOf(card("Rampant Growth")).meets).toContain(
             "land-enters"
         );
-        expect(
-            capabilitiesOf(card("Knight of the Reliquary")).provides
-        ).toContain("land-enters");
+        expect(capabilitiesOf(card("Knight of the Reliquary")).meets).toContain(
+            "land-enters"
+        );
         // A spell that draws a card puts no land anywhere.
-        expect(capabilitiesOf(card("Ancestral Recall")).provides).not.toContain(
+        expect(capabilitiesOf(card("Ancestral Recall")).meets).not.toContain(
             "land-enters"
         );
     });
 
-    it("a trigger on an artifact or a land entering does not require land-enters: a non-land fires it too", () => {
+    it("a trigger on an artifact or a land entering is no payoff of land-enters: a non-land fires it too", () => {
         const cobra = card("Lotus Cobra");
         const mixed: ExpandedCardDefinition = {
             ...cobra,
@@ -59,7 +59,7 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
                 })
             ),
         };
-        expect(capabilitiesOf(mixed).requires).not.toContain("land-enters");
+        expect(capabilitiesOf(mixed).needs).not.toContain("land-enters");
     });
 
     it("a landfall trigger with no Trigger Head is unread, with its reason, and never tagged", () => {
@@ -71,13 +71,13 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
             ),
         };
         const derived = capabilitiesOf(headless);
-        expect(derived.requires).not.toContain("land-enters");
+        expect(derived.needs).not.toContain("land-enters");
         expect(
             derived.unread.filter((u) => u.capability === "land-enters")
         ).toEqual([
             {
                 capability: "land-enters",
-                relation: "requires",
+                relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
             },

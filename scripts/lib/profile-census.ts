@@ -49,7 +49,7 @@ export type CensusWrite =
 
 type Row = CardCapabilities | CardArchetypes;
 
-/** A row's tags as `<field>:<id>` strings — `provides:x` and `requires:x`
+/** A row's tags as `<field>:<id>` strings — `enabler:x` and `payoff:x`
  *  are different facts, so a delta that moves `x` across sides changes it. */
 function tagsOf(layer: CensusLayer, row: Row | undefined): Set<string> {
     if (row === undefined) return new Set();
@@ -60,8 +60,8 @@ function tagsOf(layer: CensusLayer, row: Row | undefined): Set<string> {
     }
     const caps = row as CardCapabilities;
     return new Set([
-        ...caps.provides.map((c) => `provides:${c}`),
-        ...caps.requires.map((c) => `requires:${c}`),
+        ...caps.enabler.map((c) => `enabler:${c}`),
+        ...caps.payoff.map((c) => `payoff:${c}`),
     ]);
 }
 

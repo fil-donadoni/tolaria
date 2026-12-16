@@ -526,8 +526,8 @@
     },
     {
         "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
-        "test": "Capability Registry (ADR 0072, issue #1608) > every row documents BOTH a PROVIDES and a REQUIRES side (ADR 0072's two-sided matching requirement)",
-        "reason": "Structural invariant: every row's description documents both PROVIDES: and REQUIRES:."
+        "test": "Capability Registry (ADR 0072, issue #1608) > every row documents BOTH an ENABLER and a PAYOFF side (ADR 0072's two-sided matching requirement)",
+        "reason": "Structural invariant: every row's description documents both ENABLER: and PAYOFF:."
     },
     {
         "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",

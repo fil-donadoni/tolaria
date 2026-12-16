@@ -64,16 +64,16 @@ function overrideRows(): Record<string, InMemoryRow[]> {
         ...pool.slice(60, 120).map((cardId, i) => ({
             _id: `cap-${i}`,
             cardId,
-            provides: ["cheap-spell"],
-            requires: [],
+            enabler: ["cheap-spell"],
+            payoff: [],
             reviewed: true,
             rationale: "a long census rationale",
         })),
         {
             _id: "cap-outside",
             cardId: "not-in-this-cube",
-            provides: ["cheap-spell"],
-            requires: [],
+            enabler: ["cheap-spell"],
+            payoff: [],
             reviewed: true,
         },
     ];

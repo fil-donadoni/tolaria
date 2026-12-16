@@ -17,13 +17,13 @@
 
 import type { ExpandedCardDefinition } from "../../../cards/types";
 import { CAPABILITY_RULES, capabilityRuleKey } from "./derive";
-import type { CapabilityRule } from "./types";
+import { ruleSide, type CapabilityRule } from "./types";
 
 /** One Card Capabilities row, as the layer stores it. */
 export interface CapabilityLayerRow {
     readonly cardId: string;
-    readonly provides: readonly string[];
-    readonly requires: readonly string[];
+    readonly enabler: readonly string[];
+    readonly payoff: readonly string[];
     readonly reviewed: boolean;
     /** The questions answered, each a rule's key (`capabilityRuleKey`). */
     readonly judged?: readonly string[];
@@ -72,13 +72,12 @@ export function layerDisagreements(
         for (let k = 0; k < rules.length; k++) {
             const rule = rules[k];
             const derived = rule.read(def).fires;
-            const side =
-                rule.relation === "provides" ? row.provides : row.requires;
-            const layer = side.includes(rule.capability);
+            const relation = ruleSide(rule);
+            const layer = row[relation].includes(rule.capability);
             if (derived !== layer) {
                 out.push({
                     cardId: row.cardId,
-                    rule: capabilityRuleKey(rule.capability, rule.relation),
+                    rule: capabilityRuleKey(rule.capability, relation),
                     derived,
                     layer,
                 });

@@ -1,26 +1,28 @@
 // The Capability derivator (ADR 0192, Decisions 1–3 and 7): a card definition
-// in, the Capabilities it PROVIDES and REQUIRES out — read off its structured
+// in, the Capabilities it MEETS and NEEDS out — read off its structured
 // fields (types, Effect Script Ops, Trigger Heads), never off its name, its id
 // or its Oracle text.
 //
-// ONE RULE PER ROW AND SIDE. A rule (`CapabilityRule`) reads one side of one
+// ONE RULE PER ROW AND ROLE. A rule (`CapabilityRule`) reads one role of one
 // Capability Registry row (`convex/cards/capabilityRegistry.ts`, the name
-// authority) and answers two things: whether the card is tagged — on the
-// requires side with what it asks, the zone it functions from and the zone it
-// reads its provider in — and which of its shapes the rule could NOT read. An
+// authority) — the card that needs the other side, or the card that meets it;
+// `ruleSide` names the enabler or payoff side that is — and answers two
+// things: whether the card is tagged — a needing card with what it asks, the
+// zone it functions from and the zone it reads the meeting card in — and
+// which of its shapes the rule could NOT read. An
 // unread shape is named with the site it sits on and the reason, never guessed
 // into a tag: a trigger whose filter is a closure (no Trigger Head) is
 // reported, not counted.
 //
 // Rules live under `rules/`, one row (or one cluster sharing a reading) to a
 // file, and are listed in `CAPABILITY_RULES` in registry order. Every
-// UNBOUNDED registry row has a rule on both sides; a bounded row
+// UNBOUNDED registry row has a rule for both roles; a bounded row
 // (`reanimatable-mv-2` and its kin) stays the draft Bot's (ADR 0192,
 // Decision 3) and derives nothing (`__tests__/ruleCoverage.bot.test.ts`). A row
 // with no rule cannot be admitted into the Generated Vector (`admitted.ts`).
 //
-// A MAGNITUDE rides beside a provided row that declares one
-// (`CapabilityRow.magnitude`): the provider's mana value, the tokens it
+// A MAGNITUDE rides beside a met row that declares one
+// (`CapabilityRow.magnitude`): the meeting card's mana value, the tokens it
 // makes. The rule reads it; the row states the fact and the magnitude how
 // much, and no rule compares either with a number (`__tests__/
 // ruleSource.bot.test.ts`).
@@ -46,23 +48,28 @@ import { LANDS_IN_GRAVEYARD_RULES } from "./rules/landsInGraveyard";
 import { REANIMATABLE_RULES } from "./rules/reanimatable";
 import { imperativeBodiesOf } from "./rules/sites";
 import { CHEAP_SPELL_RULES, VALUE_ON_CAST_RULES } from "./rules/spells";
-import type {
-    CapabilityAsk,
-    CapabilityRelation,
-    CapabilityRule,
-    SupplyZone,
-    UnreadShape,
+import { meetingSide } from "../../../cards/capabilityRegistry";
+import {
+    ruleSide,
+    type CapabilityAsk,
+    type CapabilityRelation,
+    type CapabilityRule,
+    type SupplyZone,
+    type UnreadShape,
 } from "./types";
 
 export {
     CAPABILITY_RELATIONS,
+    ruleSide,
     type CapabilityAsk,
     type CapabilityRelation,
+    type CapabilityRole,
     type CapabilityRule,
     type UnreadShape,
 } from "./types";
 
-/** An unread shape, with the rule that reported it. */
+/** An unread shape, with the rule that reported it: its row and the side
+ *  that rule reads (`ruleSide`). */
 export interface UnreadCapabilityShape extends UnreadShape {
     readonly capability: string;
     readonly relation: CapabilityRelation;
@@ -71,15 +78,19 @@ export interface UnreadCapabilityShape extends UnreadShape {
 /** Everything the derivator reads off one definition. Both lists are in
  *  `CAPABILITY_RULES` order; a Capability appears at most once in each. */
 export interface DerivedCapabilities {
-    readonly provides: readonly string[];
-    /** The magnitude of each Capability in `provides`, same order; null for a
+    /** The Capabilities the card MEETS for a deck-mate that needs them — on
+     *  the side its row is not stated on (`meetingSide`). */
+    readonly meets: readonly string[];
+    /** The magnitude of each Capability in `meets`, same order; null for a
      *  row that declares none. */
     readonly magnitudes: readonly (number | null)[];
-    /** Where the card supplies each Capability in `provides` from, same order;
-     *  null for a row read by zone alone (`ProvidesReading.worksFrom`). */
+    /** Where the card supplies each Capability in `meets` from, same order;
+     *  null for a row read by zone alone (`MeetsReading.worksFrom`). */
     readonly homes: readonly (SupplyZone | null)[];
-    readonly requires: readonly string[];
-    /** What the card asks of each Capability in `requires`, same order. */
+    /** The Capabilities the card NEEDS from its deck-mates — on the side its
+     *  row is stated on (`needingSide`). */
+    readonly needs: readonly string[];
+    /** What the card asks of each Capability in `needs`, same order. */
     readonly asks: readonly CapabilityAsk[];
     readonly unread: readonly UnreadCapabilityShape[];
     /** The card's bodies NO rule can read — an imperative closure with no
@@ -107,8 +118,8 @@ export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...LANDS_IN_GRAVEYARD_RULES,
 ];
 
-/** The key of one rule: `<capability>.<relation>` — also the item a
- *  Generated Vector column carries for it. */
+/** The key of one side of a row: `<capability>.<enabler|payoff>` — also the
+ *  item a Generated Vector column carries for it. */
 export function capabilityRuleKey(
     capability: string,
     relation: CapabilityRelation
@@ -123,15 +134,15 @@ const MAGNITUDE_OF: ReadonlyMap<string, string> = new Map(
     )
 );
 
-/** The item a provided row's magnitude is counted under —
- *  `reanimatable.provides.mana-value` — or null for a row that declares none
+/** The item a met row's magnitude is counted under, on the side that meets
+ *  it — `reanimatable.payoff.mana-value` — or null for a row that declares none
  *  (`CapabilityRow.magnitude`). A column of its own in the `cap` family,
  *  beside the row's unit count. */
 export function capabilityMagnitudeKey(capability: string): string | null {
     const magnitude = MAGNITUDE_OF.get(capability);
     return magnitude === undefined
         ? null
-        : `${capabilityRuleKey(capability, "provides")}.${magnitude}`;
+        : `${capabilityRuleKey(capability, meetingSide(capability))}.${magnitude}`;
 }
 
 let rulesOverride: readonly CapabilityRule[] | undefined;
@@ -165,35 +176,35 @@ export function withCapabilityRules<T>(
     }
 }
 
-/** The Capabilities `def` provides and requires, and what could not be read. */
+/** The Capabilities `def` meets and needs, and what could not be read. */
 export function capabilitiesOf(
     def: ExpandedCardDefinition
 ): DerivedCapabilities {
     let derived = cache.get(def);
     if (!derived) {
-        const provides: string[] = [];
+        const meets: string[] = [];
         const magnitudes: (number | null)[] = [];
         const homes: (SupplyZone | null)[] = [];
-        const requires: string[] = [];
+        const needs: string[] = [];
         const asks: CapabilityAsk[] = [];
         const rules = capabilityRules();
         const unread: UnreadCapabilityShape[] = [];
         for (let r = 0; r < rules.length; r++) {
             const rule = rules[r];
             let shapes: readonly UnreadShape[];
-            if (rule.relation === "provides") {
+            if (rule.role === "meets") {
                 const reading = rule.read(def);
                 shapes = reading.unread;
-                if (reading.fires && !provides.includes(rule.capability)) {
-                    provides.push(rule.capability);
+                if (reading.fires && !meets.includes(rule.capability)) {
+                    meets.push(rule.capability);
                     magnitudes.push(reading.magnitude ?? null);
                     homes.push(reading.worksFrom ?? null);
                 }
             } else {
                 const reading = rule.read(def);
                 shapes = reading.unread;
-                if (reading.fires && !requires.includes(rule.capability)) {
-                    requires.push(rule.capability);
+                if (reading.fires && !needs.includes(rule.capability)) {
+                    needs.push(rule.capability);
                     asks.push(reading.asks);
                 }
             }
@@ -201,16 +212,16 @@ export function capabilitiesOf(
                 const shape = shapes[u];
                 unread.push({
                     capability: rule.capability,
-                    relation: rule.relation,
+                    relation: ruleSide(rule),
                     ...shape,
                 });
             }
         }
         derived = {
-            provides,
+            meets,
             magnitudes,
             homes,
-            requires,
+            needs,
             asks,
             unread,
             opaque: imperativeBodiesOf(def),
@@ -218,4 +229,22 @@ export function capabilitiesOf(
         cache.set(def, derived);
     }
     return derived;
+}
+
+/** What `derived` tags, on its sides — enabler and payoff, each in rule
+ *  order: the form the generated file, the samples and the layer speak. */
+export function derivedSides(derived: DerivedCapabilities): {
+    enabler: string[];
+    payoff: string[];
+} {
+    const out = { enabler: [] as string[], payoff: [] as string[] };
+    const rules = capabilityRules();
+    for (let r = 0; r < rules.length; r++) {
+        const rule = rules[r];
+        const tagged = rule.role === "meets" ? derived.meets : derived.needs;
+        if (!tagged.includes(rule.capability)) continue;
+        const side = out[ruleSide(rule)];
+        if (!side.includes(rule.capability)) side.push(rule.capability);
+    }
+    return out;
 }

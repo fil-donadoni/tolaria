@@ -58,7 +58,7 @@ const DEFAULT_SORT: SortState<ProfileSortKey> = {
     direction: "asc",
 };
 
-type FilterKey = "status" | "archetype" | "provides" | "requires";
+type FilterKey = "status" | "archetype" | "enabler" | "payoff";
 
 /** The focus dialog's walk: the table's order FROZEN when a row opens. The
  *  dialog is modal, so the filters and the sort cannot change under it —
@@ -209,8 +209,8 @@ export default function CardProfilesPage() {
             );
             return setCapabilities({
                 cardId: card.cardId,
-                provides: save.provides,
-                requires: save.requires,
+                enabler: save.enabler,
+                payoff: save.payoff,
                 comboEdges: effectiveProfile(card)?.comboEdges,
                 ...(answers === null
                     ? { reviewed: save.reviewed }
@@ -327,16 +327,11 @@ export default function CardProfilesPage() {
                     />
                 )}
                 <p className="text-xs leading-snug text-text-muted">
-                    <strong className="font-medium text-text">Provides</strong>{" "}
-                    is what a card OFFERS a partner;{" "}
-                    <strong className="font-medium text-text">Requires</strong>{" "}
-                    is what it NEEDS from one.{" "}
-                    <strong className="font-medium text-text">
-                        An empty Requires is the norm
-                    </strong>{" "}
-                    — only reanimation spells, cheat-into-play effects,
-                    storm/metalcraft payoffs and graveyard-scaling costs require
-                    anything.
+                    <strong className="font-medium text-text">Enabler</strong>{" "}
+                    is the card that can make a goal true;{" "}
+                    <strong className="font-medium text-text">Payoff</strong> is
+                    the card paid when it is — Animate Dead enables{" "}
+                    <code>reanimatable</code>, Griselbrand is its payoff.
                 </p>
                 {sweep !== null && cards !== undefined ? (
                     <CardProfilesSweepBoard

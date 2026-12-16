@@ -6,7 +6,7 @@ import {
 } from "~/components/ui/tooltip";
 
 export interface HelpTipHalf {
-    /** The half's heading — `Tag when`, `Not`, `Provides`, `Requires`. */
+    /** The half's heading — `Tag when`, `Not`, `Enabler`, `Payoff`. */
     label: string;
     text: string;
     /** A real card for this half, by printed name, when the row names one. */
@@ -22,7 +22,7 @@ interface CardProfileHelpTipProps {
 
 /** The `?` of one focus-dialog line (issue #8904): the row's FULL registry
  *  text, split in its two halves — TAG WHEN / NOT for an Archetype row,
- *  PROVIDES / REQUIRES for a Capability row — each with its example card.
+ *  ENABLER / PAYOFF for a Capability row — each with its example card.
  *  The one place the long text lives: the line itself shows only the gloss. */
 export default function CardProfileHelpTip({
     rowId,

@@ -45,8 +45,8 @@ function names(cards: readonly ScopeCardProfile[]): string[] {
 function withReviewedReanimate(): ScopeCardProfile[] {
     const save = buildCardProfileRows(CUBE_SOURCE_KEY, cardId("Reanimate"), {
         archetypes: ["reanimator"],
-        provides: [],
-        requires: ["reanimatable"],
+        enabler: ["reanimatable"],
+        payoff: [],
         reviewed: true,
     });
     return rows(
@@ -71,18 +71,18 @@ describe("sweepLanes (issue #8905)", () => {
 
     it("reads a Capability row from its own side only", () => {
         const cards = withReviewedReanimate();
-        const provides = sweepLanes(cards, {
-            kind: "provides",
+        const payoff = sweepLanes(cards, {
+            kind: "payoff",
             id: "reanimatable",
         });
-        expect(names(provides.proposed)).toEqual(["Griselbrand"]);
-        expect(names(provides.untagged)).toContain("Reanimate");
-        const requires = sweepLanes(cards, {
-            kind: "requires",
+        expect(names(payoff.proposed)).toEqual(["Griselbrand"]);
+        expect(names(payoff.untagged)).toContain("Reanimate");
+        const enabler = sweepLanes(cards, {
+            kind: "enabler",
             id: "reanimatable",
         });
-        expect(names(requires.reviewed)).toEqual(["Reanimate"]);
-        expect(names(requires.untagged)).toContain("Griselbrand");
+        expect(names(enabler.reviewed)).toEqual(["Reanimate"]);
+        expect(names(enabler.untagged)).toContain("Griselbrand");
     });
 });
 
@@ -95,16 +95,16 @@ describe("tile writes (issue #8905)", () => {
             ...(before?.archetypes ?? []),
             "control",
         ]);
-        expect(tagged.provides).toEqual(before?.provides ?? []);
-        expect(tagged.requires).toEqual(before?.requires ?? []);
+        expect(tagged.enabler).toEqual(before?.enabler ?? []);
+        expect(tagged.payoff).toEqual(before?.payoff ?? []);
         expect(tagged.reviewed).toBe(before?.archetypesReviewed ?? false);
 
         const griselbrand = rows().find((card) => card.name === "Griselbrand")!;
         const untagged = toggleRowTag(griselbrand, {
-            kind: "provides",
+            kind: "payoff",
             id: "reanimatable",
         });
-        expect(untagged.provides).not.toContain("reanimatable");
+        expect(untagged.payoff).not.toContain("reanimatable");
         expect(untagged.archetypes).toEqual(
             griselbrand.seedProfile?.archetypes
         );
@@ -112,10 +112,10 @@ describe("tile writes (issue #8905)", () => {
 
     it("confirm keeps the profile and marks it reviewed", () => {
         const griselbrand = rows().find((card) => card.name === "Griselbrand")!;
-        expect(confirmProfile(griselbrand, "provides")).toEqual({
+        expect(confirmProfile(griselbrand, "payoff")).toEqual({
             archetypes: griselbrand.seedProfile?.archetypes,
-            provides: griselbrand.seedProfile?.provides,
-            requires: griselbrand.seedProfile?.requires,
+            enabler: griselbrand.seedProfile?.enabler,
+            payoff: griselbrand.seedProfile?.payoff,
             reviewed: true,
         });
     });
@@ -126,8 +126,8 @@ describe("tile writes (issue #8905)", () => {
         ]);
         expect(reanimatable).toEqual({
             id: "reanimatable",
-            provides: 1,
-            requires: 1,
+            enabler: 1,
+            payoff: 1,
         });
     });
 });

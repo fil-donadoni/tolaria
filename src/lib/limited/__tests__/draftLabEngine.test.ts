@@ -149,8 +149,8 @@ describe("Draft Lab Card Profile snapshot (ADR 0072, issue #1611)", () => {
         return {
             capabilities: profiled.map((cardId, i) => ({
                 cardId,
-                provides: i % 2 === 0 ? ["value-on-death"] : [],
-                requires: i % 2 === 0 ? [] : ["value-on-death"],
+                enabler: i % 2 === 0 ? [] : ["value-on-death"],
+                payoff: i % 2 === 0 ? ["value-on-death"] : [],
                 reviewed: true,
             })),
             archetypes: profiled.map((cardId) => ({

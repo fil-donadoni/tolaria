@@ -303,8 +303,8 @@ describe("Seed guard — a Card Archetype seed file is checked against the catal
 describe("Write boundary — a DB Card Archetype write is checked against seed ∪ DB", () => {
     const profile = (archetypes: string[]) => ({
         archetypes,
-        provides: [],
-        requires: ["reanimatable"],
+        enabler: ["reanimatable"],
+        payoff: [],
         reviewed: true,
     });
     const seedOnly = catalogueIds(ARCHETYPE_CATALOGUE_SEED);

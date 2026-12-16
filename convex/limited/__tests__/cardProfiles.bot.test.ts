@@ -23,7 +23,7 @@ import {
 import { getCardByName } from "../../cards";
 
 function caps(overrides: Partial<CardCapabilities> = {}): CardCapabilities {
-    return { provides: [], requires: [], reviewed: false, ...overrides };
+    return { enabler: [], payoff: [], reviewed: false, ...overrides };
 }
 
 function arch(overrides: Partial<CardArchetypes> = {}): CardArchetypes {
@@ -51,7 +51,7 @@ describe("resolveEventCardProfile (ADR 0167): two layers recomposed into one loo
             layers(
                 {
                     wurm: caps({
-                        provides: ["value-on-death"],
+                        payoff: ["value-on-death"],
                         reviewed: true,
                     }),
                 },
@@ -61,8 +61,8 @@ describe("resolveEventCardProfile (ADR 0167): two layers recomposed into one loo
         );
         expect(resolve("wurm")).toEqual({
             archetypes: ["ramp"],
-            provides: ["value-on-death"],
-            requires: [],
+            enabler: [],
+            payoff: ["value-on-death"],
             archetypesReviewed: false,
             capabilitiesReviewed: true,
         });
@@ -76,34 +76,33 @@ describe("resolveEventCardProfile (ADR 0167): two layers recomposed into one loo
     it("a card with only one layer resolves with the other layer empty", () => {
         const resolve = resolveEventCardProfile(
             ["lea"],
-            layers({ x: caps({ requires: ["reanimatable"] }) }),
+            layers({ x: caps({ enabler: ["reanimatable"] }) }),
             NO_SEED
         );
         expect(resolve("x")).toMatchObject({
             archetypes: [],
-            requires: ["reanimatable"],
+            enabler: ["reanimatable"],
         });
     });
 
     it("Capabilities: a DB row beats the seed row; absent from the DB -> the seed", () => {
         const resolve = resolveEventCardProfile(
             ["lea"],
-            layers({ a: caps({ provides: ["self-mills"] }) }),
+            layers({ a: caps({ enabler: ["self-mills"] }) }),
             layers({
-                a: caps({ provides: ["discard-outlet"] }),
-                b: caps({ provides: ["cheap-artifact"] }),
+                a: caps({ enabler: ["discard-outlet"] }),
+                b: caps({ enabler: ["cheap-artifact"] }),
             })
         );
-        expect(resolve("a")?.provides).toEqual(["self-mills"]);
-        expect(resolve("b")?.provides).toEqual(["cheap-artifact"]);
+        expect(resolve("a")?.enabler).toEqual(["self-mills"]);
+        expect(resolve("b")?.enabler).toEqual(["cheap-artifact"]);
     });
 
     it("Capabilities are scope-free: a row reaches an event of ANY scope (ADR 0167 §1)", () => {
-        const seed = layers({ wurm: caps({ provides: ["value-on-death"] }) });
+        const seed = layers({ wurm: caps({ payoff: ["value-on-death"] }) });
         for (const scope of ["vintage-cube", "lea", "ice"]) {
             expect(
-                resolveEventCardProfile([scope], NO_SEED, seed)("wurm")
-                    ?.provides
+                resolveEventCardProfile([scope], NO_SEED, seed)("wurm")?.payoff
             ).toEqual(["value-on-death"]);
         }
     });
@@ -200,7 +199,7 @@ describe("composeCardProfile / isCardProfileReviewed", () => {
         )!;
         expect(isCardProfileReviewed(archetypesOnly)).toBe(true);
         const unreviewedCapabilities = composeCardProfile(
-            caps({ provides: ["self-mills"], reviewed: false }),
+            caps({ enabler: ["self-mills"], reviewed: false }),
             arch({ archetypes: ["aggro"], reviewed: true })
         )!;
         expect(isCardProfileReviewed(unreviewedCapabilities)).toBe(false);
@@ -209,7 +208,7 @@ describe("composeCardProfile / isCardProfileReviewed", () => {
 
 describe("buildDbProfileLayers: rows -> ProfileLayers fold", () => {
     const db = buildDbProfileLayers({
-        capabilities: [{ cardId: "a", ...caps({ provides: ["self-mills"] }) }],
+        capabilities: [{ cardId: "a", ...caps({ enabler: ["self-mills"] }) }],
         archetypes: [
             { scope: "lea", cardId: "a", ...arch({ archetypes: ["aggro"] }) },
             {
@@ -222,7 +221,7 @@ describe("buildDbProfileLayers: rows -> ProfileLayers fold", () => {
 
     it("strips the row keys and returns each layer by its own key", () => {
         expect(db.getCapabilities("a")).toEqual(
-            caps({ provides: ["self-mills"] })
+            caps({ enabler: ["self-mills"] })
         );
         expect(db.getArchetypes("lea", "a")).toEqual(
             arch({ archetypes: ["aggro"] })

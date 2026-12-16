@@ -14,9 +14,18 @@
 //
 // Legacy tolerance: an event started before the snapshot existed has no row,
 // and `loadPickLayerSnapshot` answers `null` so the caller reads the live
-// scope tables instead.
-import type { Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+// scope tables instead. A snapshot frozen before ADR 0192 Amendment I keeps
+// each Capability row on the legacy `provides`/`requires` pair: it is read on
+// its sides (`storedCapabilitySides`) until `migratePickSnapshotSides` has
+// rewritten it.
+import { v } from "convex/values";
+import { storedCapabilitySides } from "./cards/capabilityRegistry";
+import type { Doc, Id } from "./_generated/dataModel";
+import {
+    internalMutation,
+    type MutationCtx,
+    type QueryCtx,
+} from "./_generated/server";
 import type {
     CardCapabilitiesRow,
     ProfileLayerRows,
@@ -42,8 +51,8 @@ function capabilitiesWithoutRationale(
 ): CardCapabilitiesRow {
     return {
         cardId: row.cardId,
-        provides: [...row.provides],
-        requires: [...row.requires],
+        enabler: [...row.enabler],
+        payoff: [...row.payoff],
         ...(row.comboEdges === undefined
             ? {}
             : { comboEdges: row.comboEdges.map((edge) => ({ ...edge })) }),
@@ -97,10 +106,63 @@ export async function loadPickLayerSnapshot(
     if (!row) return null;
     return {
         ratings: row.ratings,
-        capabilities: row.capabilities,
+        capabilities: snapshotCapabilities(row),
         archetypes: row.archetypes,
     };
 }
+
+/** A snapshot's Capability rows on their sides, whichever pair it was frozen
+ *  with. */
+function snapshotCapabilities(
+    row: Doc<"limitedPickSnapshots">
+): CardCapabilitiesRow[] {
+    return row.capabilities.map(
+        ({ provides: _p, requires: _r, enabler: _e, payoff: _o, ...rest }) => ({
+            ...rest,
+            ...storedCapabilitySides({
+                enabler: _e,
+                payoff: _o,
+                provides: _p,
+                requires: _r,
+            }),
+        })
+    );
+}
+
+/** Rewrites one page of `limitedPickSnapshots` onto the Capability sides
+ *  (ADR 0192 Amendment I, point 2). Idempotent: a snapshot already on its
+ *  sides is skipped. A snapshot row is fat, so the walk is paged; re-run
+ *  with the returned `cursor` until `isDone`:
+ *  `bunx convex run --prod limitedPickSnapshotStore:migratePickSnapshotSides '{}'`. */
+export const migratePickSnapshotSides = internalMutation({
+    args: { cursor: v.optional(v.union(v.string(), v.null())) },
+    returns: v.object({
+        migrated: v.number(),
+        isDone: v.boolean(),
+        cursor: v.string(),
+    }),
+    handler: async (ctx, { cursor }) => {
+        const page = await ctx.db
+            .query("limitedPickSnapshots")
+            .paginate({ cursor: cursor ?? null, numItems: 10 });
+        let migrated = 0;
+        for (const row of page.page) {
+            const legacy = row.capabilities.some(
+                (c) => c.provides !== undefined || c.requires !== undefined
+            );
+            if (!legacy) continue;
+            await ctx.db.patch(row._id, {
+                capabilities: snapshotCapabilities(row),
+            });
+            migrated++;
+        }
+        return {
+            migrated,
+            isDone: page.isDone,
+            cursor: page.continueCursor,
+        };
+    },
+});
 
 /** Freezes `snapshot` for `eventId` — called once, from the round-0 deal.
  *  Overwrites an existing row, as `saveCubePool` does. */

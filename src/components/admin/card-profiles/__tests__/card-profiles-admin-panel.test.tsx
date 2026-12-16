@@ -41,8 +41,8 @@ const DRAFTABLE_SETS = [
 
 const SEEDED = {
     archetypes: ["reanimator"],
-    provides: ["reanimatable"],
-    requires: [],
+    enabler: [],
+    payoff: ["reanimatable"],
     capabilitiesReviewed: false,
     archetypesReviewed: false,
 };
@@ -226,8 +226,8 @@ describe("CardProfilesAdminPanel (PRD #1607, issue #1614)", () => {
         await waitFor(() =>
             expect(setCardCapabilities).toHaveBeenCalledWith({
                 cardId: "griselbrand",
-                provides: ["reanimatable"],
-                requires: [],
+                enabler: [],
+                payoff: ["reanimatable"],
                 comboEdges: undefined,
                 reviewed: true,
             })

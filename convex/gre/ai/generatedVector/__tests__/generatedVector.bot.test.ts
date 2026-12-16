@@ -319,8 +319,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "mulligans",
         // the derived-Capability family (ADR 0192)
         "cap",
-        "provides",
-        "requires",
+        "enabler",
+        "payoff",
         // engine vocabularies
         ...SIDES,
         ...READ_ZONES,

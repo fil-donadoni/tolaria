@@ -6,7 +6,7 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardProfilesSweepTileProps {
     card: ScopeCardProfile;
-    /** The row's display name ("reanimator", "Provides reanimatable"), the
+    /** The row's display name ("reanimator", "Enabler reanimatable"), the
      *  toggle's accessible name prefix. */
     rowLabel: string;
     tagged: boolean;

@@ -1,16 +1,16 @@
 // `value-on-cast` (Cheat into play cluster) and `cheap-spell` (Spells
-// cluster): the two rows whose requirer reads a spell being CAST, split by
-// what the requirer's own filter accepts (ADR 0192, Decision 3).
+// cluster): the two rows whose payoff reads a spell being CAST, split by
+// what the payoff's own filter accepts (ADR 0192, Decision 3).
 //
-// `value-on-cast` — REQUIRES: storm (CR 702.40, a count of every spell cast
+// `value-on-cast` — PAYOFF: storm (CR 702.40, a count of every spell cast
 // before it), or a trigger on a spell its controller casts (CR 603.2) whose
-// filter is not `cheap-spell`'s. PROVIDES: a card that is cast — every nonland
+// filter is not `cheap-spell`'s. ENABLER: a card that is cast — every nonland
 // card; a land is played, never cast (CR 305.1).
 //
-// `cheap-spell` — REQUIRES: a trigger on its controller casting an instant or
+// `cheap-spell` — PAYOFF: a trigger on its controller casting an instant or
 // sorcery, or a noncreature spell (prowess, CR 702.108; magecraft), or a card
 // that takes an instant or sorcery back from its graveyard to cast again
-// (Snapcaster Mage's flashback grant). PROVIDES: an instant or sorcery card,
+// (Snapcaster Mage's flashback grant). ENABLER: an instant or sorcery card,
 // its mana value as the magnitude — how cheap is the reader's to weigh, never
 // a ceiling written here.
 
@@ -21,8 +21,8 @@ import type {
 import type {
     CapabilityAsk,
     CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
+    MeetsReading,
+    NeedsReading,
     UnreadShape,
 } from "../types";
 import {
@@ -77,11 +77,11 @@ function unreadCastTriggers(def: ExpandedCardDefinition): UnreadShape[] {
 
 // --- value-on-cast ----------------------------------------------------------
 
-function castProvides(def: ExpandedCardDefinition): ProvidesReading {
+function castMeets(def: ExpandedCardDefinition): MeetsReading {
     return { fires: !hasType(def, "Land"), unread: [] };
 }
 
-function castRequires(def: ExpandedCardDefinition): RequiresReading {
+function castNeeds(def: ExpandedCardDefinition): NeedsReading {
     const unread = unreadCastTriggers(def);
     if (hasKeyword(def, "storm")) {
         return {
@@ -101,14 +101,14 @@ function castRequires(def: ExpandedCardDefinition): RequiresReading {
 
 // --- cheap-spell ------------------------------------------------------------
 
-function cheapSpellProvides(def: ExpandedCardDefinition): ProvidesReading {
+function cheapSpellMeets(def: ExpandedCardDefinition): MeetsReading {
     const spell = hasType(def, "Instant") || hasType(def, "Sorcery");
     return spell
         ? { fires: true, magnitude: manaValueOf(def), unread: [] }
         : { fires: false, unread: [] };
 }
 
-function cheapSpellRequires(def: ExpandedCardDefinition): RequiresReading {
+function cheapSpellNeeds(def: ExpandedCardDefinition): NeedsReading {
     const unread = unreadCastTriggers(def);
     const casts =
         hasKeyword(def, "prowess") ||
@@ -135,19 +135,19 @@ function cheapSpellRequires(def: ExpandedCardDefinition): RequiresReading {
 }
 
 export const VALUE_ON_CAST_RULES: readonly CapabilityRule[] = [
-    { capability: "value-on-cast", relation: "provides", read: castProvides },
-    { capability: "value-on-cast", relation: "requires", read: castRequires },
+    { capability: "value-on-cast", role: "meets", read: castMeets },
+    { capability: "value-on-cast", role: "needs", read: castNeeds },
 ];
 
 export const CHEAP_SPELL_RULES: readonly CapabilityRule[] = [
     {
         capability: "cheap-spell",
-        relation: "provides",
-        read: cheapSpellProvides,
+        role: "meets",
+        read: cheapSpellMeets,
     },
     {
         capability: "cheap-spell",
-        relation: "requires",
-        read: cheapSpellRequires,
+        role: "needs",
+        read: cheapSpellNeeds,
     },
 ];

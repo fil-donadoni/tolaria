@@ -1,6 +1,6 @@
 {
     "capability": "lands-in-graveyard",
-    "relation": "requires",
+    "relation": "payoff",
     "seed": 7,
     "fires": 40,
     "precision": [

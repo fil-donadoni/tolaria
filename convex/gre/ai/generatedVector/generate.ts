@@ -52,6 +52,7 @@ import {
     type StackItem,
 } from "../../state";
 import { capabilitiesOf, capabilityMagnitudeKey } from "../capabilities/derive";
+import { meetingSide, needingSide } from "../../../cards/capabilityRegistry";
 import {
     CAPABILITY_ZONES,
     COUNT_ZONES,
@@ -710,7 +711,7 @@ const CAPABILITY_ZONES_READ: readonly (readonly CapabilityZone[])[] = [
 
 /** The admitted Capabilities of `player`'s cards, by zone (the `cap`
  *  family). A card whose definition does not resolve, or a face-down one, is
- *  counted for nothing: what it provides is not known to the seat. The seat's
+ *  counted for nothing: what it enables or pays off is not known to the seat. The seat's
  *  own library is read as the set of cards it holds, never its order — the
  *  state adapter rebuilds it from the seat's own list. */
 function addCapabilities(
@@ -742,11 +743,15 @@ function addCapabilities(
             const def = definitionOf(card);
             if (!def) continue;
             const derived = capabilitiesOf(def);
-            const sides = [derived.provides, derived.requires] as const;
-            for (let r = 0; r < sides.length; r++) {
-                const relation = r === 0 ? "provides" : "requires";
-                const ids = sides[r];
+            // Each Capability is counted on its side: what the card meets
+            // sits on the side its row is not stated on, what it needs on
+            // the other (`meetingSide` / `needingSide`).
+            const roles = [derived.meets, derived.needs] as const;
+            for (let r = 0; r < roles.length; r++) {
+                const ids = roles[r];
                 for (let k = 0; k < ids.length; k++) {
+                    const relation =
+                        r === 0 ? meetingSide(ids[k]) : needingSide(ids[k]);
                     const row = index.get(`${ids[k]}.${relation}`);
                     if (row === undefined) continue;
                     add(

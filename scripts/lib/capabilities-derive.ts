@@ -25,6 +25,8 @@ import {
     capabilitiesOf,
     capabilityRuleKey,
     capabilityRules,
+    derivedSides,
+    ruleSide,
 } from "../../convex/gre/ai/capabilities/derive";
 import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import capabilityLayer from "../../data/card-profiles/capabilities.json";
@@ -33,8 +35,8 @@ import capabilityLayer from "../../data/card-profiles/capabilities.json";
 export type CapabilityCardRow = {
     id: string;
     name: string;
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
 };
 
 /** One shape a rule could not read, on one card. */
@@ -104,12 +106,12 @@ export function isPlayableDefinition(def: ExpandedCardDefinition): boolean {
 export function checkedInLayerRows(): CapabilityLayerRow[] {
     const rows: Record<
         string,
-        { provides: string[]; requires: string[]; reviewed: boolean }
+        { enabler: string[]; payoff: string[]; reviewed: boolean }
     > = capabilityLayer.capabilities;
     return Object.entries(rows).map(([cardId, row]) => ({
         cardId,
-        provides: row.provides,
-        requires: row.requires,
+        enabler: row.enabler,
+        payoff: row.payoff,
         reviewed: row.reviewed,
     }));
 }
@@ -131,21 +133,17 @@ export function deriveCapabilitiesFile(
         if (!isPlayableDefinition(def)) continue;
         read.set(def.id, def);
         const derived = capabilitiesOf(def);
-        for (const id of derived.provides) {
-            const rule = capabilityRuleKey(id, "provides");
+        const sides = derivedSides(derived);
+        for (const id of sides.enabler) {
+            const rule = capabilityRuleKey(id, "enabler");
             fires.set(rule, (fires.get(rule) ?? 0) + 1);
         }
-        for (const id of derived.requires) {
-            const rule = capabilityRuleKey(id, "requires");
+        for (const id of sides.payoff) {
+            const rule = capabilityRuleKey(id, "payoff");
             fires.set(rule, (fires.get(rule) ?? 0) + 1);
         }
-        if (derived.provides.length > 0 || derived.requires.length > 0) {
-            cards.push({
-                id: def.id,
-                name: def.name,
-                provides: [...derived.provides],
-                requires: [...derived.requires],
-            });
+        if (sides.enabler.length > 0 || sides.payoff.length > 0) {
+            cards.push({ id: def.id, name: def.name, ...sides });
         }
         for (const shape of derived.unread) {
             const rule = capabilityRuleKey(shape.capability, shape.relation);
@@ -179,7 +177,7 @@ export function deriveCapabilitiesFile(
         layer: d.layer,
     }));
     const rules = capabilityRules().map((r) => {
-        const rule = capabilityRuleKey(r.capability, r.relation);
+        const rule = capabilityRuleKey(r.capability, ruleSide(r));
         return {
             rule,
             fires: fires.get(rule) ?? 0,

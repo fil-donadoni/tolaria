@@ -83,16 +83,16 @@ export default function CardProfilesRow({
                         {listText(effective?.archetypes)}
                     </TableCell>
                 );
-            case "provides":
+            case "enabler":
                 return (
                     <TableCell key={key} className="text-xs text-text-muted">
-                        {listText(effective?.provides)}
+                        {listText(effective?.enabler)}
                     </TableCell>
                 );
-            case "requires":
+            case "payoff":
                 return (
                     <TableCell key={key} className="text-xs text-text-muted">
-                        {listText(effective?.requires)}
+                        {listText(effective?.payoff)}
                     </TableCell>
                 );
         }

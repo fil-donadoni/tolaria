@@ -29,10 +29,10 @@ export default function CardProfilesResidue({
                     <span className="text-text">{candidate.name}</span>
                     <span className="text-text-muted">{candidate.why}</span>
                     <span className="text-text-muted">
-                        Providers: {names(candidate.providers)}
+                        Enablers: {names(candidate.enablers)}
                     </span>
                     <span className="text-text-muted">
-                        Requirers: {names(candidate.requirers)}
+                        Payoffs: {names(candidate.payoffs)}
                     </span>
                 </div>
             ))}

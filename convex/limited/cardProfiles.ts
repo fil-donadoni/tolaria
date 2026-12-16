@@ -16,6 +16,7 @@
 // `cardArchetypes` keyed `(scope, cardId)`.
 import { v } from "convex/values";
 import {
+    internalMutation,
     mutation,
     query,
     type MutationCtx,
@@ -24,6 +25,11 @@ import {
 import { assertIsAdmin } from "../auth";
 import { listScopeCards } from "./cardRatingsCore";
 import { CUBE_SOURCE_KEY } from "./cubeSource";
+import {
+    judgedFromLegacy,
+    storedCapabilitySides,
+    type StoredCapabilitySides,
+} from "../cards/capabilityRegistry";
 import { CAPABILITY_SAMPLE_SIZE } from "../gre/ai/capabilities/sample";
 import { loadArchetypeCatalogue } from "./archetypeCatalogue";
 import { catalogueIds } from "./archetypeCatalogueCore";
@@ -58,8 +64,8 @@ const comboEdgesValidator = v.optional(
 
 const capabilitiesRowValidator = v.object({
     cardId: v.string(),
-    provides: v.array(v.string()),
-    requires: v.array(v.string()),
+    enabler: v.array(v.string()),
+    payoff: v.array(v.string()),
     comboEdges: comboEdgesValidator,
     reviewed: v.boolean(),
     judged: v.optional(v.array(v.string())),
@@ -81,22 +87,27 @@ const archetypesRowValidator = v.object({
  *  than silently truncating the layer. */
 const MAX_DB_CAPABILITY_ROWS = 4000;
 
-function capabilitiesFromDoc(row: {
-    cardId: string;
-    provides: string[];
-    requires: string[];
-    comboEdges?: { cardId: string; weight: number }[];
-    reviewed: boolean;
-    judged?: string[];
-    rationale?: string;
-}): CardCapabilitiesRow {
+/** A stored row on its sides: a row saved before ADR 0192 Amendment I (its
+ *  legacy `provides`/`requires`, its judged questions on that pair) is read
+ *  through `storedCapabilitySides` / `judgedFromLegacy`, so every reader
+ *  sees one shape whether `migrateCardCapabilitySides` has run or not. */
+function capabilitiesFromDoc(
+    row: StoredCapabilitySides & {
+        cardId: string;
+        comboEdges?: { cardId: string; weight: number }[];
+        reviewed: boolean;
+        judged?: string[];
+        rationale?: string;
+    }
+): CardCapabilitiesRow {
     return {
         cardId: row.cardId,
-        provides: row.provides,
-        requires: row.requires,
+        ...storedCapabilitySides(row),
         ...(row.comboEdges === undefined ? {} : { comboEdges: row.comboEdges }),
         reviewed: row.reviewed,
-        ...(row.judged === undefined ? {} : { judged: row.judged }),
+        ...(row.judged === undefined
+            ? {}
+            : { judged: row.judged.map(judgedFromLegacy) }),
         ...(row.rationale === undefined ? {} : { rationale: row.rationale }),
     };
 }
@@ -215,6 +226,9 @@ async function upsertCapabilities(
         await ctx.db.patch(existing._id, {
             ...capabilitiesOf(row),
             comboEdges: row.comboEdges,
+            // The legacy pair goes with the first save on its sides.
+            provides: undefined,
+            requires: undefined,
         });
     } else {
         await ctx.db.insert("cardCapabilities", row);
@@ -235,7 +249,7 @@ async function upsertArchetypes(
 
 /** Admin-only save of ONE card's Capability layer: its scope-free
  *  `cardCapabilities` row, upserted (identity/`_id` preserved on a patch).
- *  `assertIsAdmin` runs FIRST. Every `provides`/`requires` string must be a
+ *  `assertIsAdmin` runs FIRST. Every `enabler`/`payoff` string must be a
  *  `CAPABILITY_REGISTRY` row, the cardId a real card
  *  (`capabilitiesWriteErrors`). `reviewed` is an explicit argument: flipping
  *  an LLM-seeded row to reviewed IS the human review act (ADR 0072), and it
@@ -243,8 +257,8 @@ async function upsertArchetypes(
 export const setCardCapabilities = mutation({
     args: {
         cardId: v.string(),
-        provides: v.array(v.string()),
-        requires: v.array(v.string()),
+        enabler: v.array(v.string()),
+        payoff: v.array(v.string()),
         comboEdges: comboEdgesValidator,
         reviewed: v.boolean(),
         judged: v.optional(v.array(v.string())),
@@ -304,6 +318,40 @@ export const clearCardCapabilities = mutation({
     },
 });
 
+/** Moves every `cardCapabilities` row still on the legacy
+ *  `provides`/`requires` pair onto its sides (ADR 0192 Amendment I, point 2):
+ *  the cheat and trigger rows swap, the judged questions follow their card.
+ *  Idempotent — a second run patches nothing. The table holds Admin
+ *  overrides only, so one bounded read covers it (`MAX_DB_CAPABILITY_ROWS`).
+ *  Run by hand after the deploy:
+ *  `bunx convex run --prod limited/cardProfiles:migrateCardCapabilitySides '{}'`. */
+export const migrateCardCapabilitySides = internalMutation({
+    args: {},
+    returns: v.object({ migrated: v.number() }),
+    handler: async (ctx) => {
+        const docs = await ctx.db
+            .query("cardCapabilities")
+            .withIndex("by_cardId")
+            .take(MAX_DB_CAPABILITY_ROWS);
+        let migrated = 0;
+        for (const doc of docs) {
+            if (doc.provides === undefined && doc.requires === undefined) {
+                continue;
+            }
+            const row = capabilitiesFromDoc(doc);
+            await ctx.db.patch(doc._id, {
+                enabler: row.enabler,
+                payoff: row.payoff,
+                judged: row.judged,
+                provides: undefined,
+                requires: undefined,
+            });
+            migrated++;
+        }
+        return { migrated };
+    },
+});
+
 /** Admin-only revert of ONE card's Archetype layer in `scope` to its
  *  checked-in census. `assertIsAdmin` runs FIRST. Idempotent. */
 export const clearCardArchetypes = mutation({
@@ -323,8 +371,8 @@ export const clearCardArchetypes = mutation({
 
 const editorCardProfileValidator = v.object({
     archetypes: v.array(v.string()),
-    provides: v.array(v.string()),
-    requires: v.array(v.string()),
+    enabler: v.array(v.string()),
+    payoff: v.array(v.string()),
     comboEdges: comboEdgesValidator,
     capabilitiesReviewed: v.union(v.boolean(), v.null()),
     archetypesReviewed: v.union(v.boolean(), v.null()),

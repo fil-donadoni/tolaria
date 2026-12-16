@@ -161,8 +161,8 @@ function unknownKeys(
 }
 
 const CAPABILITY_ROW_KEYS = [
-    "provides",
-    "requires",
+    "enabler",
+    "payoff",
     "comboEdges",
     "reviewed",
     "judged",
@@ -193,7 +193,7 @@ function commonRowErrors(
 function capabilityRowErrors(where: string, row: unknown): string[] {
     if (!isRecord(row)) return [`${where}: a row must be an object`];
     const errors = commonRowErrors(where, row, CAPABILITY_ROW_KEYS);
-    for (const field of ["provides", "requires"] as const) {
+    for (const field of ["enabler", "payoff"] as const) {
         if (!isStringArray(row[field])) {
             errors.push(`${where}: "${field}" must be an array of strings`);
         }

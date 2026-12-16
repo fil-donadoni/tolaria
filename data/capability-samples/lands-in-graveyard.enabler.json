@@ -1,6 +1,6 @@
 {
     "capability": "lands-in-graveyard",
-    "relation": "provides",
+    "relation": "enabler",
     "seed": 9,
     "fires": 885,
     "precision": [

@@ -16,8 +16,8 @@ afterEach(cleanup);
 
 const unreviewedProfile: CardProfile = {
     archetypes: ["reanimator"],
-    provides: ["reanimatable"],
-    requires: [],
+    enabler: [],
+    payoff: ["reanimatable"],
     archetypesReviewed: false,
     capabilitiesReviewed: false,
 };
@@ -55,7 +55,7 @@ describe("DraftLabProfileBadge (issue #1612)", () => {
             <DraftLabProfileBadge
                 profile={{
                     ...reviewedProfile,
-                    provides: [],
+                    payoff: [],
                     capabilitiesReviewed: false,
                 }}
             />

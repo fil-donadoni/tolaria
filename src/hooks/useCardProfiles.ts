@@ -27,8 +27,8 @@ export type EditorCardProfile = NonNullable<ScopeCardProfile["dbProfile"]>;
  *  hand the page; the page routes it to the layer's own mutation. */
 export interface EditableCardProfile {
     archetypes: string[];
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
     comboEdges?: { cardId: string; weight: number }[];
     reviewed: boolean;
 }

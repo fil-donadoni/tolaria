@@ -1,13 +1,13 @@
 // `bun run capability:coverage` (ADR 0192, Decision 9): over the decks of the
-// ranked Targets, every requirement no card of the deck provides, each with
+// ranked Targets, every requirement no card of the deck meets, each with
 // the cause that leaves it uncovered. A research report: it gates nothing.
 //
 // WHAT A REQUIREMENT IS. Two readers name what a card asks of its deck-mates,
 // and both are read whole:
 //
 //   * the Capability derivator (`convex/gre/ai/capabilities/derive.ts`) — a
-//     Capability the card REQUIRES, met when another card of the deck
-//     PROVIDES it. Every rule is read, admitted or not: the report is how a
+//     Capability the card NEEDS (on the side its row is stated on), met when
+//     another card of the deck sits on the other side of it. Every rule is read, admitted or not: the report is how a
 //     row earns its admission;
 //   * the Deck Needs census (`requirementShapes`, `generatedVector/
 //     deckNeeds.ts`) — the requirement shapes the vector reads beside the
@@ -19,15 +19,15 @@
 //
 //   * `missing-row` — the card plainly needs something (a Deck Needs shape
 //     that IS read) that no Capability Registry row names, so no card can be
-//     said to provide it;
+//     said to meet it;
 //   * `unmigrated-trigger` — a card of the deck carries a hand-written
 //     trigger with no Trigger Head (and no declared `headless` escape) where
-//     a rule looked for the provider, or for the requirement itself;
+//     a rule looked for the meeting card, or for the requirement itself;
 //   * `unread-shape` — something else could not be read where it matters: a
-//     rule's unread shape on the provider side, a body no rule reads (an
+//     rule's unread shape on the meeting side, a body no rule reads (an
 //     imperative closure with no script), a card outside the catalogue, or a
 //     Deck Needs shape behind a closure;
-//   * `uncovered` — every card of the deck was read, and none provides it.
+//   * `uncovered` — every card of the deck was read, and none meets it.
 //
 // The trigger cause outranks the other unread one: a head is the one fix the
 // migration of ADR 0182 already owes, so it is named first. Each requirement
@@ -44,6 +44,10 @@
 // two ADR 0192 Decision 9 measures — ADR 0175's P1 and P2), or the ones
 // `--target` names.
 
+import {
+    meetingSide,
+    needingSide,
+} from "../../convex/cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import {
     capabilitiesOf,
@@ -72,7 +76,7 @@ export interface CoverageDeck {
     readonly outside: readonly string[];
 }
 
-/** One requirement of one card that no card of its deck provides. `need` is
+/** One requirement of one card that no card of its deck meets. `need` is
  *  a Capability id, or a Deck Needs shape (`read.castCondition`). */
 export interface UncoveredRequirement {
     readonly requirer: string;
@@ -119,20 +123,17 @@ function causeOf(evidence: readonly Evidence[]): UncoveredCause {
     return evidence.length > 0 ? "unread-shape" : "uncovered";
 }
 
-/** What could hide a provider of `capability` in the deck: each card's
- *  unread shapes on that row's provides side, each body no rule reads, each
+/** What could hide a card meeting `capability` in the deck: each card's
+ *  unread shapes on that row's meeting side, each body no rule reads, each
  *  card outside the catalogue. */
-function providerBlindSpots(
-    deck: CoverageDeck,
-    capability: string
-): Evidence[] {
+function meetingBlindSpots(deck: CoverageDeck, capability: string): Evidence[] {
     const out: Evidence[] = [];
     for (const def of deck.cards) {
         const derived = capabilitiesOf(def);
         for (const shape of derived.unread) {
             if (
                 shape.capability === capability &&
-                shape.relation === "provides"
+                shape.relation === meetingSide(capability)
             )
                 out.push(evidenceOf(def, shape));
         }
@@ -148,19 +149,19 @@ function isReadShape(shape: RequirementShape): boolean {
     return shape.startsWith("read.");
 }
 
-/** Every requirement of `deck` that no card of it provides, with its cause.
- *  Order: cards in deck order; per card, derived Capabilities in rule order,
- *  then unread requires shapes, then Deck Needs shapes. */
+/** Every requirement of `deck` that no card of it meets, with its cause.
+ *  Order: cards in deck order; per card, needed Capabilities in rule order,
+ *  then unread needing shapes, then Deck Needs shapes. */
 export function deckCoverage(deck: CoverageDeck): DeckCoverage {
-    const provided = new Set<string>();
+    const met = new Set<string>();
     for (const def of deck.cards)
-        for (const id of capabilitiesOf(def).provides) provided.add(id);
+        for (const id of capabilitiesOf(def).meets) met.add(id);
     const listIds = deck.cards.map((def) => def.id);
     const blindSpots = new Map<string, Evidence[]>();
     const blindSpotsOf = (capability: string): Evidence[] => {
         let spots = blindSpots.get(capability);
         if (!spots) {
-            spots = providerBlindSpots(deck, capability);
+            spots = meetingBlindSpots(deck, capability);
             blindSpots.set(capability, spots);
         }
         return spots;
@@ -176,17 +177,17 @@ export function deckCoverage(deck: CoverageDeck): DeckCoverage {
 
     for (const def of deck.cards) {
         const derived = capabilitiesOf(def);
-        for (const capability of derived.requires) {
-            if (!provided.has(capability))
+        for (const capability of derived.needs) {
+            if (!met.has(capability))
                 push(def.name, capability, blindSpotsOf(capability));
         }
         // A requirement the rule could not read on the card itself: named
-        // when no card of the deck provides the row it may be asking for.
+        // when no card of the deck meets the row it may be asking for.
         const unreadAsks = new Map<string, UnreadCapabilityShape[]>();
         for (const shape of derived.unread) {
-            if (shape.relation !== "requires") continue;
-            if (provided.has(shape.capability)) continue;
-            if (derived.requires.includes(shape.capability)) continue;
+            if (shape.relation !== needingSide(shape.capability)) continue;
+            if (met.has(shape.capability)) continue;
+            if (derived.needs.includes(shape.capability)) continue;
             const shapes = unreadAsks.get(shape.capability) ?? [];
             shapes.push(shape);
             unreadAsks.set(shape.capability, shapes);
@@ -328,7 +329,7 @@ export interface CandidateRow {
     /** Decks it was found in, in report order. */
     readonly decks: readonly string[];
     /** Whether the requirer half of the promotion bar (ADR 0192, Decision
-     *  8: two requirers, two providers) is met; the provider half is the
+     *  8: two payoffs, two enablers) is met; the other half is the
      *  owner's to name. */
     readonly twoRequirers: boolean;
 }

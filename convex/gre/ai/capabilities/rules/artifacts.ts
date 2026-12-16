@@ -1,16 +1,17 @@
 // The Artifacts cluster (Capability Registry): `cheap-artifact` and
-// `big-artifact`. Both requirers' filters check "an artifact" (Tolarian
-// Academy counts them, Tinker fetches one), so both PROVIDES sides state the
-// same fact — an artifact card — and the two rows part on their magnitude,
-// its mana value: how cheap or how big is the reader's to weigh (ADR 0192,
-// Decision 3), never a ceiling or a floor written here.
+// `big-artifact`. Both needing cards' filters check "an artifact" (Tolarian
+// Academy counts them, Tinker fetches one), so both meeting sides — the
+// `cheap-artifact` enabler, the `big-artifact` payoff — state the same fact,
+// an artifact card, and the two rows part on their magnitude, its mana value:
+// how cheap or how big is the reader's to weigh (ADR 0192, Decision 3), never
+// a ceiling or a floor written here.
 //
-// `cheap-artifact` — REQUIRES: a card that counts the artifacts its
+// `cheap-artifact` — PAYOFF: a card that counts the artifacts its
 // controller controls — an amount, a board-sized mana ability, a
 // script walking them — or pays with them (affinity for artifacts, CR
 // 702.41; improvise, CR 702.126).
 //
-// `big-artifact` — REQUIRES: a script that puts onto the battlefield an
+// `big-artifact` — ENABLER: a script that puts onto the battlefield an
 // artifact card it picked, artifacts only, from library, graveyard or hand
 // (Tinker), or swaps one in from a graveyard (Goblin Welder).
 
@@ -18,8 +19,8 @@ import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
+    MeetsReading,
+    NeedsReading,
     SupplyZone,
 } from "../types";
 import {
@@ -36,7 +37,7 @@ import {
 } from "./reads";
 import { scriptedSitesOf } from "./sites";
 
-function artifactProvides(def: ExpandedCardDefinition): ProvidesReading {
+function artifactMeets(def: ExpandedCardDefinition): MeetsReading {
     return hasType(def, "Artifact")
         ? { fires: true, magnitude: manaValueOf(def), unread: [] }
         : { fires: false, unread: [] };
@@ -72,7 +73,7 @@ function countAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
     return null;
 }
 
-function cheapArtifactRequires(def: ExpandedCardDefinition): RequiresReading {
+function cheapArtifactNeeds(def: ExpandedCardDefinition): NeedsReading {
     const asks = countAsk(def);
     return asks
         ? { fires: true, asks, unread: [] }
@@ -85,7 +86,7 @@ const CHEAT_ZONES: ReadonlySet<string> = new Set([
     "hand",
 ]);
 
-function bigArtifactRequires(def: ExpandedCardDefinition): RequiresReading {
+function bigArtifactNeeds(def: ExpandedCardDefinition): NeedsReading {
     const siteList = scriptedSitesOf(def);
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];
@@ -112,25 +113,25 @@ function bigArtifactRequires(def: ExpandedCardDefinition): RequiresReading {
 export const CHEAP_ARTIFACT_RULES: readonly CapabilityRule[] = [
     {
         capability: "cheap-artifact",
-        relation: "provides",
-        read: artifactProvides,
+        role: "meets",
+        read: artifactMeets,
     },
     {
         capability: "cheap-artifact",
-        relation: "requires",
-        read: cheapArtifactRequires,
+        role: "needs",
+        read: cheapArtifactNeeds,
     },
 ];
 
 export const BIG_ARTIFACT_RULES: readonly CapabilityRule[] = [
     {
         capability: "big-artifact",
-        relation: "provides",
-        read: artifactProvides,
+        role: "meets",
+        read: artifactMeets,
     },
     {
         capability: "big-artifact",
-        relation: "requires",
-        read: bigArtifactRequires,
+        role: "needs",
+        read: bigArtifactNeeds,
     },
 ];

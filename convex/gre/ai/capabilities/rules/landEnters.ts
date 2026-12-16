@@ -1,10 +1,10 @@
 // `land-enters` (Capability Registry, Lands cluster): the derivator's rules
-// for both sides of the row. A provider makes a land enter BEYOND the one
+// for both sides of the row. A enabler makes a land enter BEYOND the one
 // land drop a turn gives (CR 305.2; the owner's ruling of 2026-12-15, issue
-// #12945), so a land is no provider for being a land, and neither is a
+// #12945), so a land is no enabler for being a land, and neither is a
 // permission to play one from another zone: that spends the same drop.
 //
-// REQUIRES — a triggered ability whose Trigger Head is CR 603.6a's "whenever
+// PAYOFF — a triggered ability whose Trigger Head is CR 603.6a's "whenever
 // a [type] enters": an `entered` head, alone or one of a union, whose filter
 // names a land — by the card type, or by land types only (CR 205.3i) — over a
 // permanent its controller controls ("yours", "another-yours"), or over
@@ -16,7 +16,7 @@
 // with NO head keeps what enters inside a closure: it is reported unread,
 // never guessed.
 //
-// PROVIDES — one more land drop (a static, an Op), or a script that puts a
+// ENABLER — one more land drop (a static, an Op), or a script that puts a
 // land card onto the battlefield for its controller: what a choice or a
 // target in a graveyard picked under a filter naming lands, every land card
 // of the graveyard, what a look or a reveal of the library found, the card
@@ -34,9 +34,9 @@ import { WHERE_IT_WORKS } from "../types";
 import type {
     CapabilityAsk,
     CapabilityRule,
-    ProvidesReading,
-    RequirerHome,
-    RequiresReading,
+    MeetsReading,
+    NeedHome,
+    NeedsReading,
     UnreadShape,
 } from "../types";
 import {
@@ -65,7 +65,7 @@ const CONTROLLER_SCOPES: ReadonlySet<string> = new Set([
     "another-yours",
 ]);
 
-const asksFrom = (from: RequirerHome): CapabilityAsk => ({
+const asksFrom = (from: NeedHome): CapabilityAsk => ({
     from,
     suppliedIn: WHERE_IT_WORKS,
 });
@@ -98,7 +98,7 @@ function asksLandThisTurn(value: unknown): boolean {
     return Object.values(value).some(asksLandThisTurn);
 }
 
-function readRequires(def: ExpandedCardDefinition): RequiresReading {
+function readNeeds(def: ExpandedCardDefinition): NeedsReading {
     const sites = scriptedSitesOf(def);
     let asks: CapabilityAsk | null = null;
     const unread: UnreadShape[] = [];
@@ -265,7 +265,7 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
     });
 }
 
-function readProvides(def: ExpandedCardDefinition): ProvidesReading {
+function readMeets(def: ExpandedCardDefinition): MeetsReading {
     const extraDrop =
         def.extraLandDrops !== undefined ||
         (def.classLevelBars ?? []).some((b) => b.extraLandDrops !== undefined);
@@ -286,6 +286,6 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
 }
 
 export const LAND_ENTERS_RULES: readonly CapabilityRule[] = [
-    { capability: CAPABILITY, relation: "provides", read: readProvides },
-    { capability: CAPABILITY, relation: "requires", read: readRequires },
+    { capability: CAPABILITY, role: "meets", read: readMeets },
+    { capability: CAPABILITY, role: "needs", read: readNeeds },
 ];
