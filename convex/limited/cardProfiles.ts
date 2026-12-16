@@ -327,7 +327,7 @@ export const clearCardCapabilities = mutation({
  *  `bunx convex run --prod limited/cardProfiles:migrateCardCapabilitySides '{}'`. */
 export const migrateCardCapabilitySides = internalMutation({
     args: {},
-    returns: v.object({ migrated: v.number(), remaining: v.number() }),
+    returns: v.object({ migrated: v.number() }),
     handler: async (ctx) => {
         const docs = await ctx.db
             .query("cardCapabilities")
@@ -348,7 +348,7 @@ export const migrateCardCapabilitySides = internalMutation({
             });
             migrated++;
         }
-        return { migrated, remaining: 0 };
+        return { migrated };
     },
 });
 

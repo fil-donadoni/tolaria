@@ -26,7 +26,7 @@ const runCapabilities = (ctx: MutationCtx) =>
     (
         migrateCardCapabilitySides as unknown as Handler<
             Record<string, never>,
-            { migrated: number; remaining: number }
+            { migrated: number }
         >
     )._handler(ctx, {});
 
@@ -94,10 +94,7 @@ describe("cardCapabilities on its sides (ADR 0192 Amendment I)", () => {
         const db = makeInMemoryDb({
             cardCapabilities: [LEGACY_ANIMATE_DEAD, LEGACY_GRISELBRAND],
         });
-        expect(await runCapabilities(db.ctx)).toEqual({
-            migrated: 2,
-            remaining: 0,
-        });
+        expect(await runCapabilities(db.ctx)).toEqual({ migrated: 2 });
         const [animateDead, griselbrand] = db.tables.cardCapabilities;
         expect(animateDead).toMatchObject({
             ...SIDES_ANIMATE_DEAD,
@@ -108,10 +105,7 @@ describe("cardCapabilities on its sides (ADR 0192 Amendment I)", () => {
         expect(griselbrand).toMatchObject(SIDES_GRISELBRAND);
 
         const writes = db.writes.length;
-        expect(await runCapabilities(db.ctx)).toEqual({
-            migrated: 0,
-            remaining: 0,
-        });
+        expect(await runCapabilities(db.ctx)).toEqual({ migrated: 0 });
         expect(db.writes.length).toBe(writes);
     });
 });
