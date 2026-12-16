@@ -1,6 +1,4 @@
-import type { Color } from "./types";
-
-const FIVE_COLORS: readonly Color[] = ["W", "U", "B", "R", "G"];
+import { type Color, FIVE_COLORS } from "./types";
 
 /**
  * CR 105.1 + CR 105.2 — whether `color` is STRICTLY the most common of the

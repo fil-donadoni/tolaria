@@ -11614,7 +11614,8 @@ export function chosenColorOf(source: { chosenModeId?: string }): Color[] {
         : [];
 }
 
-const FIVE_COLORS: readonly Color[] = ["W", "U", "B", "R", "G"];
+/** CR 105.1 — the five colours, in WUBRG order. */
+export const FIVE_COLORS: readonly Color[] = ["W", "U", "B", "R", "G"];
 
 /** Cost-modification static effect (CR 601.2f). Scanned at cast-announcement
  *  time; matching `costIncrease` is added to and matching `costReduction` is
