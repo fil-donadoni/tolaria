@@ -316,6 +316,10 @@ import {
 } from "./ai/futileKicker";
 import { collapseInterchangeableMoves } from "./ai/interchangeable";
 import { enumerateDoomedManaFloatMoves } from "./ai/doomedManaFloat";
+import {
+    enumerateDecisionCostManaMoves,
+    hasDecisionCostManaOption,
+} from "./ai/decisionCostMana";
 
 /** One land tap the executor must perform to fund a cast/activation.
  *
@@ -778,6 +782,17 @@ export type Move =
           /** The tap mutations' index into the source's mana option list —
            *  present exactly when they require one (`needIndex`). */
           manaChoiceIndex?: number;
+          /** CR 605.1a / 118.3 (issue #3990) — present on a DECISION-COST
+           *  activation (`ai/decisionCostMana.ts`): a mana ability whose cost
+           *  gives up a chosen permanent or card ("Sacrifice a creature: Add
+           *  {C}{C}."), which the planner never spends. Names the ability the
+           *  option activates; absent on the doomed-source float. */
+          abilityId?: string;
+          /** The victims / discards that activation's cost names, answering
+           *  the park `tapUntap` opens (`beginNonStackFilterCostActivation`) —
+           *  the same picks `activate-ability` carries. Absent when the server
+           *  settles the whole payment itself (a fungible board). */
+          costPicks?: ActivationCostPicks;
       }
     | {
           /** Activate an ability granted to the PLAYER by an effect (CR 113.1b,
@@ -5803,7 +5818,9 @@ function enumerateAbilityMoves(
             continue;
         }
         // Only abilities that use the stack are macro-moves here; mana abilities
-        // are funded on demand by the cast planner, never activated standalone.
+        // are funded on demand by the cast planner. The one exception, a mana
+        // ability whose cost gives up a chosen permanent or card (CR 118.3),
+        // is its own window: `enumerateDecisionCostManaMoves`.
         if (!ability.useStack) continue;
         // CR 602.5 (issue #3441) — the ability's own printed restriction
         // (`canActivate`), evaluated through the SAME predicate the mutation's
@@ -7638,6 +7655,16 @@ function enumerateMovesInScope(
                 player,
                 enumerateMoves,
                 forcedChoiceAnswer
+            ),
+            // CR 605.1a / 118.3 (issue #3990) — a mana ability whose cost gives
+            // up a chosen permanent or card, which the planner never spends:
+            // offered as a play of its own when its mana has a spender the
+            // moves above lack.
+            ...enumerateDecisionCostManaMoves(
+                state,
+                player,
+                moves,
+                enumerateMoves
             )
         );
     }
@@ -7850,6 +7877,9 @@ export function onlyPassIsLegal(state: GameState, playerId: string): boolean {
     }
     // Player-level granted abilities.
     if ((player.grantedAbilities?.length ?? 0) > 0) return false;
+    // A decision-cost mana ability (issue #3990): its spender may be a cast the
+    // gates above priced without the mana it adds, so an option alone answers.
+    if (hasDecisionCostManaOption(state, player)) return false;
     // The doomed-source float (issue #8355) — the same authority the
     // enumerator reads, last because it is the one source here that clones:
     // it is empty at once on an empty stack.

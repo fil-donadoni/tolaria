@@ -7773,6 +7773,91 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Half 2 of the discriminating pair above: the same trigger, but the only spell in hand is Gray Ogre, whose {2}{R} the floated {U} plus one land cannot pay. Floating would only empty the mana unspent at the end of the phase, so the window offers no float and the Bot passes. Not a declared ADR 0148 `pairOf` half: with no float offered the position is forced (pass only), which the Verdict derivation reads as unconstraining.",
     },
     // -----------------------------------------------------------------------
+    // Decision-cost mana ability (issue #3990) — a discriminating pair. Ashnod's
+    // Altar's "Sacrifice a creature: Add {C}{C}." is a mana ability (CR 605.1a)
+    // the planner never spends: giving up a creature is a decision. The same
+    // board, a Mountain and two summoning-sick Grizzly Bears, with Lava Axe
+    // ({4}{R}) castable only by converting both Bears. The opponent's life is
+    // the one difference: at 20 the conversion throws the board away for five
+    // damage, at 5 it wins on the spot.
+    // -----------------------------------------------------------------------
+    {
+        label: "decision-cost mana: does NOT convert two creatures into a five-damage Lava Axe at 20 life (#3990)",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "life",
+                detail: "the opponent at 5 life, within Lava Axe's reach",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Ashnod's Altar", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                    summoningSick: true,
+                },
+                { name: "Lava Axe", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [
+                { kind: "activate-mana-ability", card: "Ashnod's Altar" },
+            ],
+        },
+        note: "Anchor of the decision-cost mana pair. Sacrificing both Grizzly Bears to Ashnod's Altar floats {C}{C}{C}{C} (CR 605.1a / 605.3b), which with the Mountain casts Lava Axe — the spender that makes the window offer the activation at all. Against an opponent at 20 that trades the whole board for five damage, so the Bot keeps its creatures.",
+    },
+    {
+        label: "decision-cost mana: converts two creatures into a lethal Lava Axe (#3990)",
+        pairOf: {
+            anchor: "decision-cost mana: does NOT convert two creatures into a five-damage Lava Axe at 20 life (#3990)",
+            discriminant: {
+                kind: "life",
+                detail: "the opponent at 5 life, within Lava Axe's reach",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Ashnod's Altar", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                    summoningSick: true,
+                },
+                { name: "Lava Axe", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { opp: 5 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "activate-mana-ability", card: "Ashnod's Altar" }],
+        },
+        note: "Half of the decision-cost mana pair: the same board with the opponent at 5. Two Altar activations float four colourless mana (CR 605.3a — no stack, the mana stays through the main phase, CR 106.4), the Mountain adds the {R}, and Lava Axe is lethal this turn. Before issue #3990 no move proposed the activation, so the Bot passed holding the win.",
+    },
+    // -----------------------------------------------------------------------
     // Protection-colour choice (issue #2306) — the Bot's colour pick for
     // "protection from the colour of your choice" (`protectionColorModes`,
     // `cards/abilities/index.ts`) read against the opponent's OBSERVED colour

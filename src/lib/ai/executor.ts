@@ -10,7 +10,8 @@
 //   turn-face-up     → turnPermanentFaceUp (CR 116.2b / 702.37e, issue #2705)
 //   cast-spell       → announceCast → selectTargets? [→ confirmTargets]
 //                      → tapArtifactForImprovise* → tapForPayment?
-//   activate-mana-ability → tapUntap (the doomed-source float)
+//   activate-mana-ability → tapUntap (the doomed-source float) → selectSacrifice*
+//                      / selectActivationDiscardCost? (a decision-cost activation)
 //   activate-ability → activateAbility → selectTargets? [→ confirmTargets] → tapForActivationPayment*
 //   declare-attackers→ declareAttackers → confirmAttackers
 //   declare-blockers → declareBlockers → confirmBlockers
@@ -872,6 +873,27 @@ export async function executeMove(
                     ? { manaChoiceIndex: move.manaChoiceIndex }
                     : {}),
             });
+            // CR 605.1a / 118.3 (issue #3990) — a decision-cost activation:
+            // `tapUntap` parked it on the cost-pick window
+            // (`beginNonStackFilterCostActivation`), and the victims / discards
+            // the search chose answer it, one sacrifice per call, the discard
+            // batched; the last answer commits the mana inline. A fungible
+            // board was settled at announcement and carries no picks.
+            const picks = move.costPicks;
+            if (picks) {
+                for (const cardInstanceId of picks.sacrificeIds ?? []) {
+                    await mutations.selectSacrifice({
+                        ...base,
+                        cardInstanceId,
+                    });
+                }
+                if (picks.discardIds && picks.discardIds.length > 0) {
+                    await mutations.selectActivationDiscardCost({
+                        ...base,
+                        cardInstanceIds: picks.discardIds,
+                    });
+                }
+            }
             return;
         }
 
