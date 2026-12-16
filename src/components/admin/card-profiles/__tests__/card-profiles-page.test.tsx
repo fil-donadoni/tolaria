@@ -1272,6 +1272,50 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         ).toBeTruthy();
     });
 
+    it("focuses the dialog on the sample's one Capability and side, keeping the other side as it was", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        openRow();
+        const recall = editor("Ancestral Recall")!;
+
+        // One question, not the registry: no other Capability line, no
+        // Requires toggle, no cluster headings.
+        expect(recall.querySelectorAll("[data-profile-line]").length).toBe(0);
+        expect(
+            within(recall).queryByLabelText(
+                "Requires land-enters for Ancestral Recall"
+            )
+        ).toBeNull();
+        expect(recall.querySelector("[data-capability-cluster]")).toBeNull();
+        const focus = recall.querySelector("[data-sample-focus]")!;
+        expect(focus.getAttribute("data-sample-focus")).toBe("land-enters");
+        expect(
+            within(focus as HTMLElement).getByLabelText(
+                "Provides land-enters for Ancestral Recall"
+            )
+        ).toBeTruthy();
+        // The registry's own words for THIS side, in full.
+        expect(focus.textContent).toContain("makes MORE land entries");
+
+        fireEvent.click(
+            screen.getByLabelText("Provides land-enters for Ancestral Recall")
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Mark reviewed & next" })
+        );
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave.mock.calls[0][1]).toMatchObject({
+            // The card's other tags ride along untouched.
+            provides: expect.arrayContaining(["land-enters", "cheap-spell"]),
+            requires: [],
+            reviewed: true,
+        });
+    });
+
     it("counts the sample's judgements over every drawn card", () => {
         page.samples.push(landEntersSample());
         const judgedForest = buildCardProfileRows(
