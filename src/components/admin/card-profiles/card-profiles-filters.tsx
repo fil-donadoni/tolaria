@@ -10,7 +10,7 @@ import {
     type ProfileTab,
 } from "./card-profiles-model";
 
-type FilterKey = "status" | "archetype" | "provides" | "requires";
+type FilterKey = "status" | "archetype" | "enabler" | "payoff";
 
 interface CardProfilesFiltersProps {
     tab: ProfileTab;
@@ -36,7 +36,7 @@ const CAPABILITY_OPTIONS = CAPABILITY_REGISTRY.map((row) => ({
 
 /** Search plus the tab's MultiCombobox filters — OR within one, AND across
  *  (`filterCards`). Status on both tabs; Archetype on the Archetypes tab;
- *  Provides, Requires and the Capability Sample queue on the Capabilities
+ *  Enabler, Payoff and the Capability Sample queue on the Capabilities
  *  tab: a chosen sample lists its drawn cards in place of the cube's. */
 export default function CardProfilesFilters({
     tab,
@@ -85,18 +85,18 @@ export default function CardProfilesFilters({
                 <>
                     <MultiCombobox
                         options={CAPABILITY_OPTIONS}
-                        selected={filters.provides}
-                        onToggle={(value) => onToggle("provides", value)}
-                        placeholder="Provides"
+                        selected={filters.enabler}
+                        onToggle={(value) => onToggle("enabler", value)}
+                        placeholder="Enabler"
                         searchPlaceholder="Search capabilities…"
                         emptyText="No such capability."
                         labelClassName=""
                     />
                     <MultiCombobox
                         options={CAPABILITY_OPTIONS}
-                        selected={filters.requires}
-                        onToggle={(value) => onToggle("requires", value)}
-                        placeholder="Requires"
+                        selected={filters.payoff}
+                        onToggle={(value) => onToggle("payoff", value)}
+                        placeholder="Payoff"
                         searchPlaceholder="Search capabilities…"
                         emptyText="No such capability."
                         labelClassName=""

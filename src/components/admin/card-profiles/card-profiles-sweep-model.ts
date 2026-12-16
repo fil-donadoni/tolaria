@@ -16,7 +16,7 @@ import {
 
 /** Which profile field a catalogue row lives in: the scoped Archetype layer,
  *  or one direction of the scope-free Capability layer. */
-export type SweepKind = "archetype" | "provides" | "requires";
+export type SweepKind = "archetype" | "enabler" | "payoff";
 
 export interface SweepRow {
     kind: SweepKind;
@@ -25,16 +25,16 @@ export interface SweepRow {
 
 export const SWEEP_KIND_LABEL: Record<SweepKind, string> = {
     archetype: "Archetype",
-    provides: "Provides",
-    requires: "Requires",
+    enabler: "Enabler",
+    payoff: "Payoff",
 };
 
-type ProfileField = "archetypes" | "provides" | "requires";
+type ProfileField = "archetypes" | "enabler" | "payoff";
 
 const SWEEP_FIELD: Record<SweepKind, ProfileField> = {
     archetype: "archetypes",
-    provides: "provides",
-    requires: "requires",
+    enabler: "enabler",
+    payoff: "payoff",
 };
 
 /** The profile layer a sweep row lives in: an Archetype row tags the
@@ -92,12 +92,12 @@ function baseProfile(
 ): EditableCardProfile {
     const effective = effectiveProfile(card);
     if (effective === null) {
-        return { archetypes: [], provides: [], requires: [], reviewed: false };
+        return { archetypes: [], enabler: [], payoff: [], reviewed: false };
     }
     return {
         archetypes: [...effective.archetypes],
-        provides: [...effective.provides],
-        requires: [...effective.requires],
+        enabler: [...effective.enabler],
+        payoff: [...effective.payoff],
         ...(effective.comboEdges === undefined
             ? {}
             : {
@@ -132,23 +132,22 @@ export function confirmProfile(
 
 export interface CapabilityCount {
     id: string;
-    provides: number;
-    requires: number;
+    enabler: number;
+    payoff: number;
 }
 
 /** The Capability rail's counts: per registry row, how many cards of the
- *  listing provide it and how many require it. */
+ *  listing are its enablers and how many its payoffs. */
 export function capabilityCounts(
     cards: readonly ScopeCardProfile[],
     ids: readonly string[]
 ): CapabilityCount[] {
     return ids.map((id) => ({
         id,
-        provides: cards.filter((card) =>
-            carriesRow(card, { kind: "provides", id })
+        enabler: cards.filter((card) =>
+            carriesRow(card, { kind: "enabler", id })
         ).length,
-        requires: cards.filter((card) =>
-            carriesRow(card, { kind: "requires", id })
-        ).length,
+        payoff: cards.filter((card) => carriesRow(card, { kind: "payoff", id }))
+            .length,
     }));
 }

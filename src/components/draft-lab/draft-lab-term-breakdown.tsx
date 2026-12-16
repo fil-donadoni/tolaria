@@ -1,5 +1,5 @@
 // Generic per-term score breakdown with provenance (issue #1612 acceptance:
-// "capabilityFit +0.8 ← provides value-on-death; required by Flash (pick 4).
+// "capabilityFit +0.8 ← value-on-death: it is the enabler, this card the payoff (Flash, pick 4).
 // Numbers without provenance are not enough"). Renders whatever terms
 // `PickCandidateTrace.terms` carries — no per-term name is hardcoded here —
 // so a future scorer term (Archetype/Capability/Combo Edge, PRD #1607 slice

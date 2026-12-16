@@ -19,8 +19,8 @@ interface CardProfileSampleFocusProps {
 }
 
 const SIDE_HEADING: Record<CapabilityRelation, string> = {
-    provides: "Provides",
-    requires: "Requires",
+    enabler: "Enabler",
+    payoff: "Payoff",
 };
 
 /** The focus dialog's body while a Capability Sample is judged (ADR 0192,
@@ -38,14 +38,14 @@ export default function CardProfileSampleFocus({
     cardName,
     related,
 }: CardProfileSampleFocusProps) {
-    const [providesText, requiresText] = descriptionHalves(
+    const [enablerText, payoffText] = descriptionHalves(
         row.description,
-        "PROVIDES:",
-        "REQUIRES:"
+        "ENABLER:",
+        "PAYOFF:"
     );
-    const text = side === "provides" ? providesText : requiresText;
+    const text = side === "enabler" ? enablerText : payoffText;
     const example =
-        side === "provides" ? row.example.provider : row.example.requirer;
+        side === "enabler" ? row.example.enabler : row.example.payoff;
     return (
         <Panel
             density="compact"
