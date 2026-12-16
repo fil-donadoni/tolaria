@@ -410,11 +410,12 @@ const GRAVEYARD_GOALS: ReadonlyMap<
 > = new Map([["lands-in-graveyard", (def) => def.types.includes("Land")]]);
 
 /** Whether an enabler of `capability` lying in its owner's graveyard can
- *  still be used from there by its own text. Cast again: flashback
- *  (CR 702.34a), retrace (CR 702.81a), escape (CR 702.138a), harmonize
- *  (CR 702.180a). Or by an ability activated from the graveyard that puts the
- *  card back into play, or that enables the goal itself — which the row's own
- *  rule answers, read on a card that has that ability and nothing else. */
+ *  still be used from there by its own text. It is cast again:
+ *  flashback (CR 702.34a), retrace (CR 702.81a),
+ *  escape (CR 702.138a), harmonize (CR 702.180a).
+ *  Or it has an ability activated from the graveyard that puts the card back
+ *  into play, or that enables the goal itself — which the row's own rule
+ *  answers, read on a card that has that ability and nothing else. */
 function worksFromGraveyard(
     def: ExpandedCardDefinition,
     capability: string
