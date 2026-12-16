@@ -341,6 +341,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A discard of creature cards only; another player's discard.
             "Survival of the Fittest",
             "Hymn to Tourach",
+            // Its controller chooses, from another player's hand.
+            "Coercion",
             // A creature only; a token; a permanent of a colour, which a land
             // seldom has.
             "Natural Order",

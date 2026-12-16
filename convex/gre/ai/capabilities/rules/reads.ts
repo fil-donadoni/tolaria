@@ -153,6 +153,7 @@ export function landCanAnswer(filter: unknown): boolean {
         Object.keys(f).every((key) => LAND_NEUTRAL_KEYS.has(key)) &&
         f.isToken !== true &&
         fields(f.mvFilter).min === undefined &&
+        fields(f.mvFilter).equals === undefined &&
         passesType(filter, "Land")
     );
 }
@@ -863,7 +864,9 @@ export function ownDiscardsOf(
         const discarded = new Set<string>();
         for (let i = 0; i < ops.length; i++) {
             const f = fields(ops[i]);
-            const ref = f.op === "discard" ? refOf(f.cards) : null;
+            // Whose hand: a card chosen from another player's is theirs.
+            const ref =
+                f.op === "discard" && own(f.player) ? refOf(f.cards) : null;
             if (ref !== null) discarded.add(ref);
         }
         for (let i = 0; i < ops.length; i++) {
