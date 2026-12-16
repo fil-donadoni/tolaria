@@ -1770,12 +1770,11 @@ export function lowerCard(
         return { ok: false, reason: capture.reason, fragment: card.oracleText };
     // CR 603.10a — "the token" of a departure head names what ONE enters
     // ability of this card creates.
-    const unlinkedToken = linkedTokenRefusal(acc.triggerDescriptors, [
-        acc.chapterAbilities,
-        acc.activatedAbilities,
-        acc.grantTemplates,
+    const unlinkedToken = linkedTokenRefusal(
+        acc.triggerDescriptors,
         acc.triggeredGrantTemplates,
-    ]);
+        [acc.chapterAbilities, acc.activatedAbilities, acc.grantTemplates]
+    );
     if (unlinkedToken !== null)
         return { ok: false, reason: unlinkedToken, fragment: card.oracleText };
     // CR 610.3 + 610.3c — the second one-shot effect: when this permanent

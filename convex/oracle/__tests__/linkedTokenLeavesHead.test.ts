@@ -91,6 +91,12 @@ describe("refusals", () => {
         ).toBe("unparsed");
     });
 
+    it("a granted ability's source is the grantee, which created no token", () => {
+        const grant = `Creatures you control have "${LEAVES}"`;
+        expect(compile(grant).state).toBe("unparsed");
+        expect(compile(`${CREATE}\n${grant}`).state).toBe("unparsed");
+    });
+
     it("more than one token: which one 'the token' names is unread", () => {
         expect(
             compile(

@@ -8984,6 +8984,9 @@ export function removePermanentTo(
     // departure ends both on the card below (CR 400.7), so the look-back reads
     // this instead.
     const lkiAbilities = snapshotAbilitiesAtLeave(initial.card);
+    // CR 603.10a — and the token it created, for "when the token leaves the
+    // battlefield" when both leave at once.
+    const lkiLinkedTokenId = initial.card.linkedTokenId;
     // Before the effects below stop applying: they are what the object last was.
     stampDepartedEntrySubject(state, initial.card);
     // CR 611.2 — a static effect from a source stops applying when the source
@@ -9314,6 +9317,11 @@ export function removePermanentTo(
         creature.countersAtLeave = { ...countersAtLeave };
     } else {
         delete creature.countersAtLeave;
+    }
+    // CR 603.10a — the hand/library reset above dropped the token link the
+    // look-back reads; the next cast or entry ends it (CR 400.7).
+    if (lkiLinkedTokenId !== undefined) {
+        creature.linkedTokenId = lkiLinkedTokenId;
     }
     // CR 603.10a — stored only when the card in the new zone no longer shows it.
     if (sameOrder(lkiKeywords, creature.staticAbilities)) {

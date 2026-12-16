@@ -427,7 +427,8 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
         "kickerPayments",
         "libraryPositionKnownTo",
         "lifePaidThisTap",
-        // The departed creator still knows its token (CR 603.10a).
+        // The departed creator still knows its token (CR 603.10a); the
+        // departure puts it back after the hand/library reset.
         "linkedTokenId",
         "manaAddedByAbilitiesThisTurn",
         "manaCommitted",

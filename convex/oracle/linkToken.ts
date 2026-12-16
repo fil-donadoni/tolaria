@@ -48,17 +48,21 @@ function createsTheToken(trigger: LinkableTrigger): boolean {
 
 /**
  * Why a card whose trigger names "the token" cannot compile, or null — also
- * for a card naming none. `others` are the card's remaining abilities, read
- * only for the tokens they create.
+ * for a card naming none. `granted` are the triggers it grants: one naming
+ * "the token" has the grantee as its source, which created none. `others` are
+ * the card's remaining abilities, read only for the tokens they create.
  */
 export function linkedTokenRefusal(
     triggers: readonly LinkableTrigger[],
+    granted: readonly LinkableTrigger[],
     others: readonly unknown[]
 ): string | null {
+    if (granted.some((trigger) => namesLinkedToken(trigger.head)))
+        return '"the token" in a granted ability names a token its source never created (CR 603.10a)';
     if (!triggers.some((trigger) => namesLinkedToken(trigger.head)))
         return null;
     const ops: Record<string, unknown>[] = [];
-    collectOps([triggers, others], ops);
+    collectOps([triggers, granted, others], ops);
     const creating = ops.filter((op) => TOKEN_CREATORS.has(op.op));
     return creating.length === 1 && triggers.some(createsTheToken)
         ? null

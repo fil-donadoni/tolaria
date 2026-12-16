@@ -137,16 +137,22 @@ describe("the linked token leaves the battlefield (CR 603.10a)", () => {
         expect(state.players[0].graveyard.map((c) => c.id)).toContain("dance");
     });
 
-    it("the token and its source leaving at once still trigger it: the source looks back (CR 603.10a)", () => {
-        const state = board("token");
-        removePermanentTo(state, "dance", "graveyard");
-        removePermanentTo(state, "token", "graveyard");
-        // Dance of Many's own "exile the token" triggers with it.
-        expect(
-            collectTriggers(state, state.pendingEvents ?? []).map(
-                (item) => item.triggeredAbilityId
-            )
-        ).toEqual(expect.arrayContaining([ABILITY_ID]));
+    it("the token and its source leaving at once still trigger it, to any zone: the source looks back (CR 603.10a)", () => {
+        for (const toZone of ["graveyard", "exile", "hand", "library"] as const)
+            for (const order of [
+                ["dance", "token"],
+                ["token", "dance"],
+            ]) {
+                const state = board("token");
+                for (const id of order) removePermanentTo(state, id, toZone);
+                // Dance of Many's own "exile the token" triggers with it.
+                expect(
+                    collectTriggers(state, state.pendingEvents ?? []).map(
+                        (item) => item.triggeredAbilityId
+                    ),
+                    `${order.join(" then ")} to ${toZone}`
+                ).toContain(ABILITY_ID);
+            }
     });
 
     it("a source that left and came back is a new object linked to no token (CR 400.7)", () => {
