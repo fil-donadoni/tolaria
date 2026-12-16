@@ -5,7 +5,7 @@ import { describeTapOtherProgress } from "~/lib/tap-other-progress";
 
 /** The client-local "tap another permanent for mana" pick, as the desktop pod
  *  states it (issue #11647). The pick lives in `useBattlefieldInteraction`
- *  (CR 605.3c: a mana ability resolves in ONE mutation, so nothing is parked
+ *  (a mana ability resolves in ONE mutation, so nothing is parked
  *  server-side); the controller pod sits elsewhere in the tree, so the pick
  *  publishes this view to a one-slot store the pod reads. */
 export type ManaTapOtherRequest = {

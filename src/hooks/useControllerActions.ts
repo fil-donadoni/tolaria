@@ -164,7 +164,7 @@ export function useControllerActions(): ControllerState {
     const confirmTargets = useMutation(api.game.confirmTargets);
     const cancelTarget = useMutation(api.game.cancelTarget);
     const divide = useDivideBuffer();
-    // The client-local tap-other mana pick (CR 605.3c), published by the board.
+    // The client-local tap-other mana pick, published by the board.
     const tapOther = useManaTapOtherRequest();
     const endTurn = useMutation(api.game.endTurn);
     const passUntilActionMutation = useMutation(api.game.passUntilAction);
@@ -830,7 +830,7 @@ export function useControllerActions(): ControllerState {
 
     if (tapOther) {
         // Nothing is committed server-side until the last pick, so backing
-        // out is always free (CR 601.2: the player chose to activate).
+        // out is always free.
         actions.push({
             key: "cancel-tap-other",
             description: "Back out of this mana ability",

@@ -1,5 +1,5 @@
 // The pod's words for the client-local tap-other mana pick (issue #11647,
-// CR 602.1 / 605.3c).
+// CR 602.1).
 import { describe, it, expect, vi } from "vitest";
 import type { ManaTapOtherPick } from "~/hooks/useBattlefieldVisualState";
 import { manaTapOtherRequestFor } from "../mana-tap-other-request";
