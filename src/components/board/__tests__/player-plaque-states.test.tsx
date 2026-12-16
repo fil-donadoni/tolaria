@@ -199,6 +199,20 @@ describe("the seat medallion (issue #11676)", () => {
         expect(ringOf(plate).style.borderColor).not.toContain("--color-signal");
     });
 
+    // Issue #13134 — prototype variant A: no panel around the seat, the life
+    // on a pill over the ring, the counter pills inside the medallion.
+    it("draws no panel, puts the life on the ring's pill and the pills beside it", () => {
+        const plate = renderPlaque(makePlayer("me", { life: 17 }));
+        expect(plate.className).not.toMatch(/(^| )border( |$)/);
+        expect(plate.className).not.toContain("bg-surface");
+        expect(plate.className).not.toContain("backdrop-blur");
+        const medallion = medallionOf(plate)!;
+        expect(
+            medallion.querySelector("[data-seat-medallion-life]")?.textContent
+        ).toBe("17");
+        expect(medallion.querySelector("[data-counter-pills]")).toBeTruthy();
+    });
+
     it("keeps one footprint whatever the name and the life", () => {
         const short = medallionOf(
             renderPlaque(makePlayer("me", { name: "Al", life: 1 }))

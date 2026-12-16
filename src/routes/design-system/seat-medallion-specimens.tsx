@@ -2,7 +2,6 @@
 // longest name and a three-digit life included, since they are what would move
 // the box: every specimen keeps the same footprint.
 import SeatMedallion from "~/components/board/seat-medallion";
-import { V4_PLATE } from "~/lib/board-chrome-v4";
 import { Specimen, Where } from "./lib";
 
 const STATES: {
@@ -34,7 +33,7 @@ const STATES: {
 export default function SeatMedallionSpecimens() {
     return (
         <Specimen
-            label="seat medallion — ring, initial, display-step life"
+            label="seat medallion — ring, initial, life pill, name"
             tone="now"
             note="the ring lights in the seat's hue on that seat's turn; no avatar yet, so the initial sits in the ring"
         >
@@ -45,7 +44,7 @@ export default function SeatMedallionSpecimens() {
                         data-seat-medallion-specimen={s.ring ?? "none"}
                         className="flex flex-col gap-1.5"
                     >
-                        <div className={`w-fit px-3 py-2 ${V4_PLATE}`}>
+                        <div className="w-fit px-3 py-2">
                             <SeatMedallion
                                 name={s.name}
                                 life={
