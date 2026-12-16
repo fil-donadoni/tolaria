@@ -4791,6 +4791,11 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // the same absence applies, so neither path supports them.
     manaValueAtMost: "intentionally-absent",
     manaValueEquals: "intentionally-absent",
+    // CR 614.12a — "of the chosen color" reads the SOURCE's stored as-enters
+    // colour through `FilterMatchContext.selfChosenColors`, which only the
+    // server's trigger-condition count threads; it fails closed anywhere
+    // else, and no shipped may-pay or board-highlight filter uses it.
+    colorChosenBySource: "intentionally-absent",
     // Was "intentionally-absent" until `toMatchablePermanent` gained its
     // optional `turnState` parameter (the `currentTurn` parameter that note
     // asked for, added alongside `controlledSinceTurnStart` below since both
@@ -4899,6 +4904,11 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     // either.
     manaValueAtMost: "intentionally-absent",
     manaValueEquals: "intentionally-absent",
+    // CR 614.12a — "of the chosen color" reads the SOURCE's stored as-enters
+    // colour through `FilterMatchContext.selfChosenColors`, which only the
+    // server's trigger-condition count threads; it fails closed anywhere
+    // else, and no shipped may-pay or board-highlight filter uses it.
+    colorChosenBySource: "intentionally-absent",
 };
 
 /** Count of a chooser's battlefield permanents that satisfy a `may-pay` cost's

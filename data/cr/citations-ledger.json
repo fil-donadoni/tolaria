@@ -66141,6 +66141,7 @@
         {"id":"707.9d","line":"// CR 707.9d — a copy effect that provides a specific set of values for","sites":1,"status":"confirmed","ruleHash":"1ce9a5043f717466"},
         {"id":"613.4","line":"describe(\"the hooks read a power gate through the board's layer input (CR 613.4)\", () => {","sites":1,"status":"confirmed","ruleHash":"061be38993a1205d"},
         {"id":"603.8","line":"describe(\"Vodalian Knights — Island-matters knight (CR 508.1c, 603.8, 702.9)\", () => {","sites":1,"status":"baseline"},
+        {"id":"614.12a","line":"// CR 614.12a — \"of the chosen color\" reads the SOURCE's stored as-enters","sites":2,"status":"confirmed","ruleHash":"ee3dc0335cbf9edc"},
         {"id":"701.62","line":"your library\") is not built — only manifest dread (CR 701.62) has a card in the","sites":1,"status":"baseline"},
         {"id":"613.4c","line":"* effective toughness (CR 208.1, CR 613.4c) — \"target creature with total","sites":1,"status":"confirmed","ruleHash":"69a916fddbf92427"},
         {"id":"401.4","line":"// (`randomBottom` — CR 401.4's random order is unobservable for face-down","sites":1,"status":"baseline"},
