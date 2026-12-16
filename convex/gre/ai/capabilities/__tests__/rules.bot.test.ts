@@ -158,13 +158,26 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         tags: ["Mortivore"],
         not: ["Werebear", "Knight of the Reliquary", "Treasure Cruise"],
     },
+    // The goal is the discard itself (CR 701.9a), watched by its payoff.
     "discard.enabler": {
-        tags: ["Faithless Looting", "Entomb"],
-        not: ["Thought Scour"],
+        tags: [
+            // A discard of its controller's choosing, their whole hand, one
+            // asked of every player.
+            "Faithless Looting",
+            "Wheel of Fortune",
+            "Liliana of the Veil",
+            // A card that discards itself (cycling, CR 702.29a).
+            "Street Wraith",
+        ],
+        // A search into the graveyard and a mill fill it, never discarding:
+        // they enable `in-graveyard`.
+        not: ["Entomb", "Thought Scour", "Ancestral Recall"],
     },
     "discard.payoff": {
-        tags: ["Treasure Cruise"],
-        not: ["Lightning Bolt"],
+        // Madness (CR 702.35a); a trigger on its controller's discard.
+        tags: ["Basking Rootwalla", "Fiery Temper", "Marauding Mako"],
+        // Delve and threshold count the graveyard: `in-graveyard`'s payoff.
+        not: ["Treasure Cruise", "Werebear", "Lightning Bolt"],
     },
     "trigger.enters.payoff": {
         tags: ["Craterhoof Behemoth", "Flickerwisp"],
@@ -222,9 +235,17 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Obelisk of Undoing",
         ],
     },
+    // The enabler is paid the moment it is cast: a trigger on its own
+    // casting (cascade, CR 702.85a), storm (CR 702.40a).
     "spells-cast.enabler": {
-        tags: ["Lightning Bolt", "Griselbrand"],
-        not: ["Forest"],
+        tags: [
+            "Bloodbraid Elf",
+            "Emrakul, the Aeons Torn",
+            "Tendrils of Agony",
+        ],
+        // A cantrip alone; a spell or a creature that pays on resolution; a
+        // land is played, never cast (CR 305.1).
+        not: ["Gitaxian Probe", "Lightning Bolt", "Griselbrand", "Forest"],
     },
     "spells-cast.payoff": {
         tags: ["Tendrils of Agony", "Beast Whisperer"],
@@ -617,6 +638,15 @@ describe("what a tagged card carries", () => {
             from: "hand",
             suppliedIn: "graveyard",
         });
+        // A discard payoff reads the discard wherever its enabler works.
+        expect(asks("Basking Rootwalla", "discard")).toEqual({
+            from: "hand",
+            suppliedIn: "where-it-works",
+        });
+        expect(asks("Marauding Mako", "discard")).toEqual({
+            from: "battlefield",
+            suppliedIn: "where-it-works",
+        });
     });
 });
 
@@ -657,6 +687,23 @@ describe("where a met Capability works from", () => {
         expect(home("Arboreal Grazer", "land-enters")).toBe("hand");
         expect(home("Urban Retreat", "land-enters")).toBe("hand");
         expect(home("Drownyard Temple", "land-enters")).toBe("graveyard");
+    });
+
+    it("discard: in hand for a spell or a card cycling itself; in play for a permanent's ability", () => {
+        expect(home("Faithless Looting", "discard")).toBe("hand");
+        expect(home("Street Wraith", "discard")).toBe("hand");
+        expect(home("Liliana of the Veil", "discard")).toBe("battlefield");
+    });
+
+    it("discard: a card discarding both as a spell and by an ability in play works from play", () => {
+        const both: ExpandedCardDefinition = {
+            ...card("Faithless Looting"),
+            activatedAbilities: card("Liliana of the Veil").activatedAbilities,
+        };
+        const derived = capabilitiesOf(both);
+        expect(derived.homes[derived.meets.indexOf("discard")]).toBe(
+            "battlefield"
+        );
     });
 
     it("a row read by zone alone carries none", () => {

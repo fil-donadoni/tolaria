@@ -1,95 +1,108 @@
-// `discard-outlet` (Capability Registry), the `discard` family's reading until
-// its slice rewrites it (ADR 0192 Amendment I, point 4): a card its
-// controller CHOOSES into a graveyard, and the card that wants it full.
+// `discard` (Capability Registry, a family of ADR 0192 Amendment I, point 4,
+// with no variants): the goal is a card its controller discards (CR 701.9a:
+// moved from its owner's hand to their graveyard) — the discard itself, not
+// the graveyard it fills. A discard that only stocks the graveyard serves the
+// `in-graveyard` family, whose payoff counts or spends the cards there
+// (delve, threshold, `rules/inGraveyard.ts`).
 //
-// PAYOFF — the fact the payoff's own text checks is "cards in my graveyard":
-// a cost that exiles cards from its controller's graveyard (delve, CR 702.66;
-// escape, CR 702.138; an "exile N cards from your graveyard" cost) or an
-// amount counting cards there (threshold's seven, a count of creature cards).
-// A count of LAND cards only is the `in-graveyard` family's land variant.
+// PAYOFF — a card paid when its controller discards: madness (CR 702.35a),
+// read from hand, the card discarded itself; a trigger on its controller's
+// discard (a `card-discarded` head of scope `your` or `each`), read in play.
+// A trigger on discarding whose filter is a closure (no Trigger Head) is
+// reported unread. What it reads of its enabler is the discard, made wherever
+// that card works from (`WHERE_IT_WORKS`).
 //
-// ENABLER — a card its controller CHOOSES into a graveyard: a discard of the
-// controller's own choosing (looting), a discard or cycling cost
-// (CR 702.29), a search whose destination is the graveyard (Entomb).
+// ENABLER — a discard its controller makes, by any means (Amendment I, point
+// 2): a card of their choosing, their whole hand or one at random, as a cost
+// or as an effect, or asked of every player (`ownDiscardSourcesOf`); or the
+// card discarding itself as the cost of its own ability (cycling,
+// CR 702.29a). A discard asked of a target player is aimed at an opponent
+// (Amendment I, point 3). It works from where its discard is made: in hand
+// for a spell or a card cycling itself, in play for a permanent's ability.
 
-import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
-    CapabilityAsk,
-    RowRule,
-    MeetsReading,
-    NeedsReading,
-} from "../types";
+    ExpandedCardDefinition,
+    TriggeredAbility,
+} from "../../../../cards/types";
 import {
-    choosesIntoGraveyard,
-    countsIn,
-    countsOwn,
-    filtersLands,
-    hasKeyword,
-} from "./reads";
-import { scriptedSitesOf } from "./sites";
+    WHERE_IT_WORKS,
+    type CapabilityAsk,
+    type CapabilityRule,
+    type FamilyMeetsReading,
+    type FamilyNeedsReading,
+    type SupplyZone,
+    type UnreadShape,
+} from "../types";
+import { ownDiscardSourcesOf } from "./reads";
+import { scriptedSitesOf, triggersOn } from "./sites";
 
-/** A card cast from hand that spends or counts its graveyard. */
-const FROM_HAND: CapabilityAsk = { from: "hand", suppliedIn: "graveyard" };
+const FAMILY = "discard";
 
-/** What a graveyard-scaling card asks, or null when it asks nothing. */
-export function graveyardScalingAsk(
-    def: ExpandedCardDefinition
-): CapabilityAsk | null {
-    if (hasKeyword(def, "delve") || def.escape !== undefined) return FROM_HAND;
-    if (def.additionalCosts?.exileFromGraveyard !== undefined) return FROM_HAND;
-    if (def.grantsEscapeToOwnGraveyard !== undefined) {
-        return { from: "battlefield", suppliedIn: "graveyard" };
-    }
-    const abilityList = def.activatedAbilities ?? [];
-    for (let abilityAt = 0; abilityAt < abilityList.length; abilityAt++) {
-        const ability = abilityList[abilityAt];
-        if (ability.cost.exileFromGraveyard !== undefined) {
-            return { from: "battlefield", suppliedIn: "graveyard" };
-        }
-    }
-    const siteList = scriptedSitesOf(def);
-    for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
-        const site = siteList[siteAt];
-        const counts = countsIn(site.ops).some(
-            (read) =>
-                read.zone === "graveyard" &&
-                countsOwn(read) &&
-                !filtersLands(read.filter)
-        );
-        if (counts) return { from: site.home, suppliedIn: "graveyard" };
-    }
-    return null;
+/** Where the card can be when it discards a card of its controller's: each
+ *  discard of another card it makes, then itself discarded as a cost. */
+function discardZonesOf(def: ExpandedCardDefinition): SupplyZone[] {
+    const out = ownDiscardSourcesOf(def, scriptedSitesOf(def)).map(
+        (discard) => discard.from
+    );
+    const discardsItself = (def.activatedAbilities ?? []).some(
+        ({ cost }) => cost.discardThis === true || cost.cyclingCost === true
+    );
+    if (discardsItself) out.push("hand");
+    return out;
 }
 
-function readScalingNeeds(def: ExpandedCardDefinition): NeedsReading {
-    const asks = graveyardScalingAsk(def);
-    return asks
-        ? { fires: true, asks, unread: [] }
-        : { fires: false, unread: [] };
+function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
+    const zones = discardZonesOf(def);
+    if (zones.length === 0) return { variants: [], unread: [] };
+    // In play while any discard works from there: the card stays to make it
+    // again.
+    const worksFrom = zones.includes("battlefield") ? "battlefield" : zones[0];
+    return { variants: [null], worksFrom, unread: [] };
 }
 
-function readDiscardOutlet(def: ExpandedCardDefinition): MeetsReading {
-    const costs =
-        (def.activatedAbilities ?? []).some(
-            (a) =>
-                a.cost.discardFilter !== undefined ||
-                a.cost.discardThis === true ||
-                a.cost.cyclingCost === true
-        ) || def.additionalCosts?.discard !== undefined;
-    if (costs) return { fires: true, unread: [] };
-    const fires = scriptedSitesOf(def).some(choosesIntoGraveyard);
-    return { fires, unread: [] };
+/** Madness works from hand: the card discarded is the payoff itself. */
+const MADNESS: CapabilityAsk = { from: "hand", suppliedIn: WHERE_IT_WORKS };
+
+/** A discard trigger works on the battlefield. */
+const ON_DISCARD: CapabilityAsk = {
+    from: "battlefield",
+    suppliedIn: WHERE_IT_WORKS,
+};
+
+/** Whether a trigger's head fires on its controller's own discard. */
+function watchesOwnDiscard(ability: TriggeredAbility): boolean {
+    const head = ability.head;
+    return (
+        head?.kind === "card-discarded" &&
+        (head.scope === "your" || head.scope === "each")
+    );
 }
 
-export const DISCARD_OUTLET_RULES: readonly RowRule[] = [
-    {
-        capability: "discard-outlet",
-        role: "meets",
-        read: readDiscardOutlet,
-    },
-    {
-        capability: "discard-outlet",
-        role: "needs",
-        read: readScalingNeeds,
-    },
+function unreadDiscardTriggers(def: ExpandedCardDefinition): UnreadShape[] {
+    const out: UnreadShape[] = [];
+    (def.triggeredAbilities ?? []).forEach((ability, i) => {
+        if (ability.head || ability.headless) return;
+        if (!triggersOn(ability, "CARD_DISCARDED")) return;
+        out.push({
+            site: `triggeredAbilities[${i}]`,
+            reason: "a CARD_DISCARDED trigger with no Trigger Head: whose discard fires it is decided by a closure",
+        });
+    });
+    return out;
+}
+
+function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
+    const unread = unreadDiscardTriggers(def);
+    if (def.madness !== undefined) {
+        return { needs: [{ variant: null, asks: MADNESS }], unread };
+    }
+    const watches = (def.triggeredAbilities ?? []).some(watchesOwnDiscard);
+    return watches
+        ? { needs: [{ variant: null, asks: ON_DISCARD }], unread }
+        : { needs: [], unread };
+}
+
+export const DISCARD_RULES: readonly CapabilityRule[] = [
+    { family: FAMILY, role: "meets", read: readMeets },
+    { family: FAMILY, role: "needs", read: readNeeds },
 ];

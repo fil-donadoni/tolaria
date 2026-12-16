@@ -45,14 +45,14 @@ import {
     goalNeedingSide,
 } from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
-import { CHEAP_ARTIFACT_RULES } from "./rules/artifacts";
+import { ARTIFACT_COUNT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
 import { CHEAT_RULES, TRIGGER_RULES } from "./rules/cheats";
-import { DISCARD_OUTLET_RULES } from "./rules/graveyardFuel";
+import { DISCARD_RULES } from "./rules/graveyardFuel";
 import { IN_GRAVEYARD_RULES } from "./rules/inGraveyard";
 import { LAND_ENTERS_RULES } from "./rules/landEnters";
 import { imperativeBodiesOf } from "./rules/sites";
-import { CHEAP_SPELL_RULES, VALUE_ON_CAST_RULES } from "./rules/spells";
+import { CHEAP_SPELL_RULES, SPELLS_CAST_RULES } from "./rules/spells";
 import { wrappedFamilyRules } from "./rules/wrap";
 import {
     ruleSide,
@@ -112,10 +112,10 @@ export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...IN_GRAVEYARD_RULES,
     ...CHEAT_RULES,
     ...TRIGGER_RULES,
-    ...wrappedFamilyRules("discard", DISCARD_OUTLET_RULES),
+    ...DISCARD_RULES,
     ...wrappedFamilyRules("land-enters", LAND_ENTERS_RULES),
-    ...wrappedFamilyRules("spells-cast", VALUE_ON_CAST_RULES),
-    ...wrappedFamilyRules("artifact-count", CHEAP_ARTIFACT_RULES),
+    ...SPELLS_CAST_RULES,
+    ...ARTIFACT_COUNT_RULES,
     ...wrappedFamilyRules("cheap-spell", CHEAP_SPELL_RULES),
     ...wrappedFamilyRules("go-wide", GO_WIDE_RULES),
     ...wrappedFamilyRules("sacrifice-fodder", SACRIFICE_FODDER_RULES),

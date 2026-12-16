@@ -593,9 +593,15 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
             { id: "dies", filter: { event: "dies" } },
         ],
     },
+    // The discard itself, watched by its payoff (madness, a trigger on
+    // discarding); a discard that only fills the graveyard is `in-graveyard`'s.
     { id: "discard", statedBy: "payoff", magnitude: null, variants: [] },
     { id: "land-enters", statedBy: "payoff", magnitude: null, variants: [] },
+    // Enabled by a spell paid the moment it is cast (a trigger on its own
+    // casting, cascade, storm), never by a cantrip alone.
     { id: "spells-cast", statedBy: "payoff", magnitude: null, variants: [] },
+    // `cheap-artifact`, renamed; its bounded `cheap-artifact-mv-1` stays the
+    // draft Bot's.
     {
         id: "artifact-count",
         statedBy: "payoff",

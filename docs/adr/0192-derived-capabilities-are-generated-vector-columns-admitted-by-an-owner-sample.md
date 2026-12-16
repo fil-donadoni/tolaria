@@ -222,7 +222,11 @@ artifact or nonland permanent card by hand, library or graveyard, its
 enabler a cheat whose card stays; `trigger` is the third (issue #13110):
 enters, attacks, leaves and dies, each a filter on the event, leaves holding
 dies — a bounce, a flicker or a cheat that exiles its card enables leaves, not
-dies. The Lands goals are admitted, `land-enters` and `in-graveyard.land`
+dies; `discard`, `spells-cast` and `artifact-count` are rules of their own
+(issue #13111): the discard payoff watches the discard (madness, a trigger on
+discarding) while delve and threshold are `in-graveyard`'s, and a spell enables
+`spells-cast` only when it pays on being cast (a trigger on its own casting,
+cascade, storm). The Lands goals are admitted, `land-enters` and `in-graveyard.land`
 (issue #12725).
 
 **What the first wave showed.** The owner's answers on the Lands samples were
