@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 1;
+export const TRIGGER_ESCAPE_COUNT = 0;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -19,7 +19,4 @@ export const TRIGGER_ESCAPE_COUNT = 1;
  * still naming it then reds. The lane cannot ask GitHub (it is offline), so
  * this list is the record it reads.
  */
-export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
-    // "when the token leaves the battlefield": Dance of Many.
-    12812,
-];
+export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [];

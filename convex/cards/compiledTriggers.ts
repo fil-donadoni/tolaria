@@ -855,7 +855,9 @@ export type TriggerHead =
      * battlefield without dying": a permanent of `scope` matching `filter`
      * moving from the battlefield to one of `toZone` (`leftTrigger`; the
      * source's own departure is found by the look-back scan, CR 603.10a).
-     * `toZone` omitted is every exit.
+     * `toZone` omitted is every exit. Scope `linked-token` is "when the token
+     * leaves the battlefield": the one token the source created and is linked
+     * to (`linkedTokenId`), whoever controls it.
      */
     | {
           readonly kind: "left";

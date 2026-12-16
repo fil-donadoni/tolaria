@@ -328,6 +328,9 @@ export function inferenceVocabulary(): TriggerHead[] {
             ])
                 out.push(withFilter({ kind: "left", scope, toZone }, filter));
         }
+    // CR 603.10a — "when the token leaves the battlefield": the token linked
+    // to the source, no filter to narrow the one permanent it names.
+    out.push({ kind: "left", scope: "linked-token" });
     for (const kind of [
         "enters-or-leaves",
         "enters-or-sacrificed",

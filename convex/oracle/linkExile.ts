@@ -58,7 +58,10 @@ import type { EffectOp, TargetRequirement } from "../cards/types";
 import { LINKED_EXILE_BINDING } from "./lowerEffects";
 
 /** Every Op object anywhere under `value`, nested scripts included. */
-function collectOps(value: unknown, into: Record<string, unknown>[]): void {
+export function collectOps(
+    value: unknown,
+    into: Record<string, unknown>[]
+): void {
     if (Array.isArray(value)) {
         for (const item of value) collectOps(item, into);
         return;
