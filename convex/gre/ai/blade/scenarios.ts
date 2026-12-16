@@ -27980,6 +27980,102 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — 2 life for nothing it can take.",
     },
     {
+        label: "strip: holds Thoughtseize at an empty hand",
+        classification: {
+            kind: "absolute",
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Thoughtseize",
+                    owner: "me",
+                    zone: "hand",
+                },
+                {
+                    name: "Swamp",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 1,
+                },
+            ],
+        },
+        bot: "me",
+        budget: {
+            iterations: 400,
+        },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [
+                {
+                    kind: "cast-spell",
+                    card: "Thoughtseize",
+                },
+            ],
+        },
+        note: "Issue #12085 — no card to take at either seat: the cast only spends the caster's life, mana and card.",
+    },
+    {
+        label: "strip: holds Thoughtseize at an empty hand with an instant held",
+        classification: {
+            kind: "absolute",
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Thoughtseize",
+                    owner: "me",
+                    zone: "hand",
+                },
+                {
+                    name: "Counterspell",
+                    owner: "me",
+                    zone: "hand",
+                },
+                {
+                    name: "Swamp",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 1,
+                },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                {
+                    name: "Llanowar Elves",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+            ],
+        },
+        bot: "me",
+        budget: {
+            iterations: 400,
+        },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [
+                {
+                    kind: "cast-spell",
+                    card: "Thoughtseize",
+                },
+            ],
+        },
+        note: "Issue #12085 — the reported game's shape: the opponent's hand is empty and the Bot holds an instant. Under `pass` the tree keeps exploring a later Thoughtseize at the Bot's own hand, which strips the Counterspell, so `pass` reads a lower mean margin than the futile cast. Dominance prunes the cast at the root: its resolution only costs the caster 2 life.",
+    },
+    {
         label: "reset: casts Upheaval against a lost board",
         classification: {
             kind: "absolute",
