@@ -10762,11 +10762,12 @@ export function emitCardMilled(
  *  CARD_MILLED don't cover: a "put the rest into your graveyard" dig
  *  (Malevolent Rumble), a CR 614 reveal-bin, an exile-to-graveyard move.
  *
- *  Two callers: `moveCardWithGraveyardReplacement` (called only by
- *  `SpellContext.moveZone` / `moveCardById` / `binRevealedTopCard`) and
- *  `sendStackItemToGraveyard` (a spell card leaving the stack, `fromZone:
- *  "stack"`); the non-overlap census lives on `CardPutIntoGraveyardEvent`
- *  (`cards/types.ts`).
+ *  Three callers: `moveCardWithGraveyardReplacement` (called only by
+ *  `SpellContext.moveZone` / `moveCardById` / `binRevealedTopCard`),
+ *  `SpellContext.orderTop`'s graveyard leg (Surveil, CR 701.25a; Explore's
+ *  bin) and `sendStackItemToGraveyard` (a spell card leaving the stack,
+ *  `fromZone: "stack"`); the non-overlap census lives on
+ *  `CardPutIntoGraveyardEvent` (`cards/types.ts`).
  *  Emitted AFTER the card has landed in the graveyard, so a self-trigger
  *  (Worldspine Wurm's shuffle-back) can locate it there — the same discipline as
  *  `emitCardDiscarded` / `emitCardMilled`. */
@@ -23010,10 +23011,25 @@ export function buildSpellContext(
                 // replacement (Yawgmoth's Will / Dauthi Voidwalker) can
                 // redirect it to exile, or (issue #2106, Blightsteel Colossus)
                 // shuffle it back into the library instead.
+                //
+                // CR 701.25a — Surveil puts cards into the graveyard.
+                // Not CR 701.17a's mill, so a card that lands emits the
+                // residual CARD_PUT_INTO_GRAVEYARD
+                // (`CardPutIntoGraveyardEvent`'s census), after it landed. A
+                // card redirected to exile is reported as ONE CARDS_EXILED for
+                // the leg (CR 603.2c); one shuffled back never left its
+                // library, so it emits nothing — `millCards`' discipline.
+                const exiledEntries: ExileEntry[] = [];
                 for (let i = 0; i < second.length; i++) {
                     const id = second[i];
                     const card = player.library.find((c) => c.id === id);
-                    const ownerId = card?.ownerId ?? playerId;
+                    if (!card) {
+                        throw new Error(`Card ${id} not found in library`);
+                    }
+                    const ownerId = card.ownerId;
+                    const cardId = (card.card as { id?: string }).id;
+                    // The types the card had as it moved, snapshotted first.
+                    const types = card.types.slice();
                     const redirect = graveyardDestinationFor(
                         state,
                         id,
@@ -23026,8 +23042,24 @@ export function buildSpellContext(
                         needsLibraryShuffle = true;
                     } else if (destination === "exile") {
                         applyGraveyardRedirectStamp(moved, redirect);
+                        exiledEntries.push({
+                            cardInstanceId: id,
+                            cardId,
+                            fromZone: "library",
+                            ownerId,
+                        });
+                    } else {
+                        emitCardPutIntoGraveyard(
+                            state,
+                            ownerId,
+                            id,
+                            cardId,
+                            "library",
+                            types
+                        );
                     }
                 }
+                emitCardsExiled(state, exiledEntries);
             } else if (opts.destination === "library-bottom") {
                 for (let i = 0; i < second.length; i++) {
                     const id = second[i];
