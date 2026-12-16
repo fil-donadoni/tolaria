@@ -67,6 +67,13 @@
             "needsSetup": false
         }
     ],
+    "Ashnod's Altar": [
+        {
+            "label": "decision-cost mana: converts two creatures into a lethal Lava Axe (#3990)",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Balance": [
         {
             "label": "keep-N edict: casts Balance at two lands and no creatures against five lands and two creatures",

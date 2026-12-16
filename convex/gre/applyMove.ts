@@ -166,7 +166,7 @@ import {
     searchCastManaSpent,
     searchRestrictedXManaOwedStamp,
 } from "./searchTapPlan";
-import { applyManaFloatInSearch } from "./ai/doomedManaFloat";
+import { applyStandaloneManaInSearch } from "./ai/decisionCostMana";
 import { checkStateBasedActions } from "./sba";
 import { applyPlayLandFromAnyZone, finalizeLandEntry } from "./playLand";
 import {
@@ -2338,9 +2338,10 @@ export function applyMoveForSearch(
             return next;
 
         case "activate-mana-ability":
-            // CR 605.3a (issue #8355) — the doomed-source float, shared with
-            // the ISMCTS applier.
-            if (!applyManaFloatInSearch(next, playerId, move)) return next;
+            // CR 605.3a — the doomed-source float (issue #8355) or a
+            // decision-cost activation (issue #3990), shared with the ISMCTS
+            // applier.
+            if (!applyStandaloneManaInSearch(next, playerId, move)) return next;
             checkStateBasedActions(next);
             return next;
 
