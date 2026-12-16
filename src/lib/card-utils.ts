@@ -124,6 +124,8 @@ import type { BeholdCandidates } from "@convex/gre/behold";
 // costs plus every board-granted free cast (`cast-permission`, Aluren). Shared
 // verbatim with the GRE's legality gate and `announceCast` (ADR 0074).
 import { castOptionAlternativeCosts } from "@convex/gre/castPermissions";
+import { isCastPermissionAltCostId } from "@convex/gre/castPermissionAltCostId";
+import { isFaceChoiceCastId } from "@convex/gre/castMode";
 import type {
     ExileCastRouteChoice,
     ExileCastRouteView,
@@ -2228,21 +2230,37 @@ export function affordableAltCostsForCard(
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     // CR 118.9d / 601.2f — a permanent leg is owed on top of the cast's own
     // sacrifices (Drought's tax), from distinct permanents.
+    // CR 118.9 / 118.9a (issue #12195) — a graveyard cast that pays "its mana
+    // cost" (retrace, jump-start, a permission) keeps the card's OWN
+    // alternative costs; one that IS an alternative cost (flashback, escape,
+    // harmonize, a waiver) does not. The projection says which
+    // (`ownAlternativeCostsClosed`, from the server's mechanism authority);
+    // the board's free-cast permissions and a face choice stay either way.
+    const ownClosed =
+        card.zone === "graveyard" && card.ownAlternativeCostsClosed === true;
     const options = castOptionAlternativeCosts(
         state,
         caster as unknown as PlayerState,
-        card as unknown as CardInstanceState
-    ).filter(
-        (alt) =>
-            !def ||
-            canPayAlternativeCostAlongsideCastSacrifices(
-                state,
-                caster as unknown as PlayerState,
-                card as unknown as CardInstanceState,
-                def,
-                alt
-            )
-    );
+        card as unknown as CardInstanceState,
+        card.zone === "graveyard" ? "graveyard" : "hand"
+    )
+        .filter(
+            (alt) =>
+                !ownClosed ||
+                isCastPermissionAltCostId(alt.id) ||
+                isFaceChoiceCastId(def ?? undefined, alt.id)
+        )
+        .filter(
+            (alt) =>
+                !def ||
+                canPayAlternativeCostAlongsideCastSacrifices(
+                    state,
+                    caster as unknown as PlayerState,
+                    card as unknown as CardInstanceState,
+                    def,
+                    alt
+                )
+        );
     // CR 601.3e (issue #7526) — off the top of the library each option is its
     // own announcement, licensed (or not) by the grant covering ITS subject:
     // Garruk's Horde casts Giant Killer but not Chop Down. The same predicate

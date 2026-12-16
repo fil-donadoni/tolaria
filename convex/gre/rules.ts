@@ -1346,6 +1346,15 @@ function anyCastAnnouncementLegal(
          *  which names no zone: madness is a front-face ability. The library
          *  top passes its wider set (CR 601.3e, issue #7526). */
         announcements?: (string | undefined)[];
+        /** CR 118.9 / 702.81a (issue #12195) — this mechanism PAYS "its mana
+         *  cost" rather than replacing it (retrace and jump-start add a cost,
+         *  a graveyard play permission or an unwaived per-card grant adds
+         *  nothing), so it is no alternative cost of its own and CR 118.9a
+         *  leaves the card's OWN alternative costs open beside it. Set, the
+         *  walk also accepts a cast under any such cost the caster can afford
+         *  ({@link ownAlternativeCostLegal}). Never set for flashback / escape /
+         *  harmonize / a free waiver: those ARE alternative costs. */
+        ownAlternativeCosts?: boolean;
     }
 ): boolean {
     const announcements =
@@ -1361,29 +1370,88 @@ function anyCastAnnouncementLegal(
                     caster.id
                 )
         );
-    return announcements.some((altCostId) => {
-        const subject = castSubjectView(card, altCostId);
-        return (
-            (opts.timingZone === undefined ||
-                castTimingBaseLegal(
+    return (
+        announcements.some((altCostId) => {
+            const subject = castSubjectView(card, altCostId);
+            return (
+                (opts.timingZone === undefined ||
+                    castTimingBaseLegal(
+                        state,
+                        caster.id,
+                        card,
+                        opts.timingZone,
+                        altCostId
+                    )) &&
+                castProhibitionReason(caster.id, subject, state) ===
+                    undefined &&
+                canPotentiallyPayCost(
+                    caster,
+                    subject,
+                    opts.cost(subject, altCostId),
                     state,
-                    caster.id,
-                    card,
-                    opts.timingZone,
-                    altCostId
-                )) &&
-            castProhibitionReason(caster.id, subject, state) === undefined &&
+                    opts.costOpts
+                ) &&
+                hasEnoughLegalTargets(state, caster, subject) &&
+                (opts.alsoLegal?.(subject, altCostId) ?? true)
+            );
+        }) ||
+        (opts.ownAlternativeCosts === true &&
+            opts.timingZone !== undefined &&
+            ownAlternativeCostLegal(state, caster, card, opts.timingZone))
+    );
+}
+
+/** CR 118.9 / 118.9a (issue #12195) — whether `card` can be cast from
+ *  `zone` under one of its OWN alternative costs the caster can afford, for a
+ *  mechanism that pays the spell's mana cost instead of replacing it.
+ *
+ *  Walks the SAME cast-option list the hand branch, the client picker, the
+ *  commit and the Bot read (`castOptionAlternativeCosts`), keeping only the
+ *  options whose subject is this card (a split half or an Adventure is a
+ *  different spell, judged by the announcement walk) and a card that has a
+ *  printed cast at all. The mechanism's own additional cost (the retrace
+ *  discard) is the call site's conjunct, so it still applies on top
+ *  (CR 118.9d). */
+function ownAlternativeCostLegal(
+    state: GameState,
+    caster: PlayerState,
+    card: CardInstanceState,
+    zone: CastFromZone
+): boolean {
+    const cardDef =
+        tryGetDefinition((card.card as { id?: string }).id ?? "") ?? undefined;
+    if (!offersPrintedCast(cardDef)) return false;
+    if (
+        !castTimingBaseLegal(state, caster.id, card, zone) ||
+        castProhibitionReason(caster.id, card, state) !== undefined ||
+        !hasEnoughLegalTargets(state, caster, card)
+    ) {
+        return false;
+    }
+    return castOptionAlternativeCosts(state, caster, card, zone)
+        .filter(
+            (alt) =>
+                castSubjectDefinition(cardDef, alt.id)?.id ===
+                (card.card as { id?: string }).id
+        )
+        .some((alt) =>
             canPotentiallyPayCost(
                 caster,
-                subject,
-                opts.cost(subject, altCostId),
+                castSubjectView(card, alt.id),
+                alt.mana ?? {},
                 state,
-                opts.costOpts
-            ) &&
-            hasEnoughLegalTargets(state, caster, subject) &&
-            (opts.alsoLegal?.(subject, altCostId) ?? true)
+                // CR 702.119a — emerge is affordable when SOME victim's
+                // reduction makes it so.
+                isEmergeAlternativeCost(cardDef, alt)
+                    ? {
+                          extraReductionGeneric: largestEmergeReduction(
+                              caster,
+                              alt
+                          ),
+                      }
+                    : undefined
+            )
         );
-    });
 }
 
 export function getLegalActions(
@@ -1767,7 +1835,10 @@ export function getLegalActions(
                 timingZone: "graveyard",
                 ...(requiredAltCostId !== undefined
                     ? { announcements: [requiredAltCostId] }
-                    : {}),
+                    : // CR 118.9a (issue #12195) — the unscoped permission pays
+                      // "its mana cost", so the card's own alternative costs
+                      // stay open; the SCOPED one IS an alternative cost.
+                      { ownAlternativeCosts: true }),
                 // CR 709.3a — as above: the printed cost of the announced half.
                 // CR 118.9b — or the required alternative cost's own mana.
                 cost: (subject) =>
@@ -1812,6 +1883,11 @@ export function getLegalActions(
                     card.castFromGraveyardWithoutPayingManaCost
                         ? {}
                         : getInstanceManaCost(subject),
+                // CR 118.9a (issue #12195) — a grant WITHOUT the waiver pays
+                // "its mana cost" and is no alternative cost; the waiver is
+                // one, and may not combine with the card's own.
+                ownAlternativeCosts:
+                    card.castFromGraveyardWithoutPayingManaCost !== true,
             })
         ) {
             actions.push("cast");
@@ -1842,6 +1918,8 @@ export function getLegalActions(
                 // CR 709.3a — the permission pays "its mana cost", and the
                 // spell it puts on the stack is the announced HALF.
                 cost: (subject) => getInstanceManaCost(subject),
+                // CR 118.9a (issue #12195) — no alternative cost of its own.
+                ownAlternativeCosts: true,
             })
         ) {
             actions.push("cast");
@@ -1874,6 +1952,11 @@ export function getLegalActions(
                 // costs" instead of replacing the mana cost, so the mana is the
                 // spell's own: the announced half's printed cost.
                 cost: (subject) => getInstanceManaCost(subject),
+                // CR 702.81a / 118.9a (issue #12195) — retrace is a permission
+                // plus an ADDITIONAL cost, never an alternative cost, so the
+                // card's own alternative cost stays available (CR 118.9d: the
+                // discard applies on top of it).
+                ownAlternativeCosts: true,
             })
         ) {
             actions.push("cast");
@@ -1891,6 +1974,9 @@ export function getLegalActions(
             anyCastAnnouncementLegal(state, caster, card, {
                 timingZone: "graveyard",
                 cost: (subject) => getInstanceManaCost(subject),
+                // CR 702.133a / 118.9a (issue #12195) — jump-start adds a
+                // discard, it does not replace the cost.
+                ownAlternativeCosts: true,
             })
         ) {
             actions.push("cast");

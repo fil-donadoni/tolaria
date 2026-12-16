@@ -56,6 +56,7 @@ import { hasRetrace } from "./retrace";
 import { hasJumpStart } from "./jumpStart";
 import { getHarmonizeCost, hasHarmonize } from "./harmonize";
 import { isAdventureCastId } from "./adventure";
+import { isCastPermissionAltCostId } from "./castPermissionAltCostId";
 import { castSubjectView, isFaceChoiceCastId } from "./castMode";
 import {
     castableModalBackTwin,
@@ -889,6 +890,73 @@ export function assertGraveyardCastAnnouncementLicensed(
         "This card";
     throw new Error(
         `${name} can be cast from your graveyard only for its ${required} cost`
+    );
+}
+
+/** CR 118.9 / 118.9a (issue #12195) — whether a graveyard cast under
+ *  `mechanism` leaves the card's OWN alternative costs open.
+ *
+ *  A mechanism that PAYS "its mana cost" — retrace (CR 702.81a) and jump-start
+ *  (CR 702.133a) add an additional cost, a graveyard play permission, a
+ *  per-card grant and the card's own intrinsic permission add nothing — is no
+ *  alternative cost, so CR 118.9a ("only one alternative cost can be applied
+ *  to any one spell") forbids nothing beside it. Flashback (CR 702.34a), escape
+ *  (CR 702.138a) and harmonize (CR 702.180a) ARE alternative costs, and so is a
+ *  per-card grant's free-cast waiver. A `Record`, so a new mechanism cannot ship
+ *  without deciding. The ONE answer the legality gate, `announceCast`, the Bot
+ *  and the client picker read. */
+const GRAVEYARD_MECHANISM_KEEPS_MANA_COST: Record<
+    GraveyardCastMechanism,
+    boolean
+> = {
+    escape: false,
+    flashback: false,
+    harmonize: false,
+    retrace: true,
+    "jump-start": true,
+    grant: true,
+    intrinsic: true,
+    permission: true,
+};
+
+export function graveyardMechanismKeepsManaCost(
+    mechanism: GraveyardCastMechanism,
+    card: Pick<CardInstanceState, "castFromGraveyardWithoutPayingManaCost">
+): boolean {
+    // CR 118.6a — the per-card grant's waiver is an alternative cost itself.
+    if (mechanism === "grant" && card.castFromGraveyardWithoutPayingManaCost) {
+        return false;
+    }
+    return GRAVEYARD_MECHANISM_KEEPS_MANA_COST[mechanism];
+}
+
+/** CR 118.9a (issue #12195) — refuse a graveyard cast that stacks one of the
+ *  card's OWN alternative costs on a mechanism that is itself an alternative
+ *  cost (flashback, escape, harmonize, a free-cast waiver). A face choice
+ *  (a split half, a modal back face), the Adventure and a board free-cast
+ *  permission are not the card's own alternative costs and pass. A no-op for
+ *  every other zone. Called by `announceCast`. */
+export function assertGraveyardOwnAlternativeCostAllowed(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    zone: CastFromZone,
+    alternativeCostId: string | undefined
+): void {
+    if (zone !== "graveyard" || alternativeCostId === undefined) return;
+    const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
+    if (
+        isFaceChoiceCastId(def ?? undefined, alternativeCostId) ||
+        isAdventureCastId(def ?? undefined, alternativeCostId) ||
+        isCastPermissionAltCostId(alternativeCostId)
+    ) {
+        return;
+    }
+    const mechanism = graveyardCastMechanism(state, player, card, player.id);
+    if (mechanism === undefined) return;
+    if (graveyardMechanismKeepsManaCost(mechanism, card)) return;
+    throw new Error(
+        `A ${mechanism} cast is already an alternative cost; it can't be combined with another (CR 118.9a)`
     );
 }
 
