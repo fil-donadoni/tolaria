@@ -39,12 +39,12 @@ export type ProfileSortKey =
     | "card"
     | "status"
     | "archetypes"
-    | "provides"
-    | "requires";
+    | "enabler"
+    | "payoff";
 
 /** The columns each tab shows, in order. */
 export const TAB_COLUMNS: Record<ProfileTab, readonly ProfileSortKey[]> = {
-    capabilities: ["card", "status", "provides", "requires"],
+    capabilities: ["card", "status", "enabler", "payoff"],
     archetypes: ["card", "status", "archetypes"],
 };
 
@@ -52,8 +52,8 @@ export const COLUMN_LABEL: Record<ProfileSortKey, string> = {
     card: "Card",
     status: "Status",
     archetypes: "Archetypes",
-    provides: "Provides",
-    requires: "Requires",
+    enabler: "Enabler",
+    payoff: "Payoff",
 };
 
 export function effectiveProfile(card: ScopeCardProfile) {
@@ -99,16 +99,16 @@ export interface ProfileFilters {
     search: string;
     status: string[];
     archetype: string[];
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
 }
 
 export const EMPTY_FILTERS: ProfileFilters = {
     search: "",
     status: [],
     archetype: [],
-    provides: [],
-    requires: [],
+    enabler: [],
+    payoff: [],
 };
 
 /** OR within a filter, AND across filters (and the name search). */
@@ -124,8 +124,8 @@ export function filterCards(
         return (
             matchesAny(filters.status, [profileStatus(card, tab)]) &&
             matchesAny(filters.archetype, effective?.archetypes ?? []) &&
-            matchesAny(filters.provides, effective?.provides ?? []) &&
-            matchesAny(filters.requires, effective?.requires ?? [])
+            matchesAny(filters.enabler, effective?.enabler ?? []) &&
+            matchesAny(filters.payoff, effective?.payoff ?? [])
         );
     });
 }
@@ -143,10 +143,10 @@ function sortValue(
             return STATUS_RANK[profileStatus(card, tab)];
         case "archetypes":
             return (effective?.archetypes ?? []).join(", ");
-        case "provides":
-            return (effective?.provides ?? []).join(", ");
-        case "requires":
-            return (effective?.requires ?? []).join(", ");
+        case "enabler":
+            return (effective?.enabler ?? []).join(", ");
+        case "payoff":
+            return (effective?.payoff ?? []).join(", ");
     }
 }
 
@@ -214,7 +214,7 @@ export function catalogueCounts(
 }
 
 /** A registry description's two halves, split on its two markers
- *  (`TAG WHEN:` / `NOT:` for an Archetype row, `PROVIDES:` / `REQUIRES:`
+ *  (`TAG WHEN:` / `NOT:` for an Archetype row, `ENABLER:` / `PAYOFF:`
  *  for a Capability row) — the focus dialog's `?` tooltip shows them apart.
  *  A missing second marker leaves the whole text in the first half. */
 export function descriptionHalves(
@@ -235,15 +235,15 @@ export function descriptionHalves(
     ];
 }
 
-export type ProfileField = "archetypes" | "provides" | "requires";
+export type ProfileField = "archetypes" | "enabler" | "payoff";
 
 /** What the focus dialog hands the page on a save: the toggles of both
  *  families and the review flag. The page writes ONLY the tab's layer from
  *  it (`setCardCapabilities` / `setCardArchetypes`, ADR 0167). */
 export interface LayerSave {
     archetypes: string[];
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
     reviewed: boolean;
 }
 

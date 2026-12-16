@@ -955,8 +955,8 @@ describe("Pick Invariant — determinism and the unread packsSeen (ADR 0073)", (
 function profileOf(over: Partial<CardProfile> = {}): CardProfile {
     return {
         archetypes: [],
-        provides: [],
-        requires: [],
+        enabler: [],
+        payoff: [],
         archetypesReviewed: true,
         capabilitiesReviewed: true,
         ...over,
@@ -1008,13 +1008,13 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
     /** The census ADR 0072 argues for, with archetypes deliberately left EMPTY
      *  so these assertions isolate the Capability layer. The coarse layer's own
      *  (deliberate) blindness is exercised separately below. */
-    const wurmProfile = profileOf({ provides: ["value-on-death"] });
-    const animateDeadProfile = profileOf({ requires: ["reanimatable"] });
-    const flashProfile = profileOf({ requires: ["value-on-death"] });
+    const wurmProfile = profileOf({ payoff: ["value-on-death"] });
+    const animateDeadProfile = profileOf({ enabler: ["reanimatable"] });
+    const flashProfile = profileOf({ enabler: ["value-on-death"] });
     /** Emrakul's payoff is Annihilator — it fires on ATTACK, and a sacrificed
      *  Emrakul leaves nothing behind, so it is a fine Sneak Attack target and a
      *  poor Flash one (ADR 0072's mirror case). */
-    const emrakulProfile = profileOf({ provides: ["value-on-attack"] });
+    const emrakulProfile = profileOf({ payoff: ["value-on-attack"] });
 
     it("Animate Dead + Worldspine Wurm scores NOTHING — the Wurm shuffles itself out of the graveyard, so it does not provide `reanimatable`", () => {
         const getCardProfile = profileLookup({
@@ -1107,8 +1107,8 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
         const ceilingSpell = metaOf("Grizzly Bears", { manaValue: 3 });
         const bigTarget = metaOf("Craw Wurm", { manaValue: 8 });
         const cheapTarget = metaOf("Hill Giant", { manaValue: 3 });
-        const spellProfile = profileOf({ requires: ["reanimatable-mv-3"] });
-        const targetProfile = profileOf({ provides: ["reanimatable"] });
+        const spellProfile = profileOf({ enabler: ["reanimatable-mv-3"] });
+        const targetProfile = profileOf({ payoff: ["reanimatable"] });
         for (const [target, expected] of [
             [bigTarget, false],
             [cheapTarget, true],
@@ -1138,11 +1138,11 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
         const getCardProfile = profileLookup({
             [wurmMeta.cardId]: profileOf({
                 archetypes: ["cheat-into-play"],
-                provides: ["value-on-death"],
+                payoff: ["value-on-death"],
             }),
             [animateDeadMeta.cardId]: profileOf({
                 archetypes: ["cheat-into-play"],
-                requires: ["reanimatable"],
+                enabler: ["reanimatable"],
             }),
         });
         const trace = scoreCandidate(wurmMeta, [animateDeadMeta], 3, {
@@ -1154,12 +1154,12 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
 
     // Issue #1614's Admin write surface makes an LLM-seeded profile row a
     // day-one possibility, and nothing upstream (`validateCardProfileFile`)
-    // rejects a `provides`/`requires` array with a repeated capability. The
+    // rejects an `enabler`/`payoff` array with a repeated capability. The
     // doc comment on `capabilityFitTerm` promises counting is per DISTINCT
     // (Pool card, Capability, direction) — this asserts the code actually
     // matches that claim rather than merely reasserting the (once-broken)
     // behavior.
-    it("a duplicated capability in the candidate's own provides/requires contributes exactly once, not twice", () => {
+    it("a duplicated capability on the candidate's own side contributes exactly once, not twice", () => {
         const dedupedRequires = profileLookup({
             [wurmMeta.cardId]: wurmProfile,
             [flashMeta.cardId]: flashProfile,
@@ -1167,7 +1167,7 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
         const duplicatedRequires = profileLookup({
             [wurmMeta.cardId]: wurmProfile,
             [flashMeta.cardId]: profileOf({
-                requires: ["value-on-death", "value-on-death"],
+                enabler: ["value-on-death", "value-on-death"],
             }),
         });
         const single = scoreCandidate(wurmMeta, [flashMeta], 3, {
@@ -1180,15 +1180,15 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
             termValue(single, "capabilityFit")
         );
 
-        // Same claim from the OTHER side: the candidate's own `provides`
-        // duplicated, matched against a Pool card's `requires`.
+        // Same claim from the OTHER side: the candidate's own meeting side
+        // duplicated, matched against what a Pool card needs.
         const dedupedProvides = profileLookup({
             [wurmMeta.cardId]: wurmProfile,
             [flashMeta.cardId]: flashProfile,
         });
         const duplicatedProvides = profileLookup({
             [wurmMeta.cardId]: profileOf({
-                provides: ["value-on-death", "value-on-death"],
+                payoff: ["value-on-death", "value-on-death"],
             }),
             [flashMeta.cardId]: flashProfile,
         });
@@ -1278,7 +1278,7 @@ describe("Pick Invariant — Archetype Fit responds in the right direction (ADR 
 describe("Pick Invariant — an unreviewed profile counts for less (ADR 0072, issue #1611)", () => {
     const reviewedPayoff = profileOf({
         archetypes: ["reanimator"],
-        provides: ["value-on-death"],
+        payoff: ["value-on-death"],
     });
     const unreviewedPayoff = {
         ...reviewedPayoff,
@@ -1287,7 +1287,7 @@ describe("Pick Invariant — an unreviewed profile counts for less (ADR 0072, is
     };
     const reviewedEnabler = profileOf({
         archetypes: ["reanimator"],
-        requires: ["value-on-death"],
+        enabler: ["value-on-death"],
     });
     const unreviewedEnabler = {
         ...reviewedEnabler,
@@ -1334,12 +1334,12 @@ describe("Pick Invariant — an unreviewed profile counts for less (ADR 0072, is
 describe("Pick Invariant — each synergy term reads its OWN layer's review flag (ADR 0167, issue #8890)", () => {
     const payoff = profileOf({
         archetypes: ["reanimator"],
-        provides: ["value-on-death"],
+        payoff: ["value-on-death"],
         comboEdges: [{ cardId: flashMeta.cardId, weight: 0.4 }],
     });
     const enabler = profileOf({
         archetypes: ["reanimator"],
-        requires: ["value-on-death"],
+        enabler: ["value-on-death"],
     });
 
     function terms(candidateProfile: CardProfile) {
@@ -1496,12 +1496,12 @@ describe("Pick Invariant — the synergy terms obey the shared structure (ADR 00
     const getCardProfile = profileLookup({
         [wurmMeta.cardId]: profileOf({
             archetypes: ["reanimator"],
-            provides: ["value-on-death"],
+            payoff: ["value-on-death"],
             comboEdges: [{ cardId: flashMeta.cardId, weight: 0.4 }],
         }),
         [flashMeta.cardId]: profileOf({
             archetypes: ["reanimator"],
-            requires: ["value-on-death"],
+            enabler: ["value-on-death"],
         }),
         [animateDeadMeta.cardId]: profileOf({ archetypes: ["reanimator"] }),
     });

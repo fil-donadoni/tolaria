@@ -3,20 +3,20 @@
 // of a library, or by a card its controller chooses — and the one card that
 // wants it full.
 //
-// REQUIRES (both rows) — the fact the requirer's own text checks is "cards in
+// PAYOFF (both rows) — the fact the payoff's own text checks is "cards in
 // my graveyard": a cost that exiles cards from its controller's graveyard
 // (delve, CR 702.66; escape, CR 702.138; an "exile N cards from your
 // graveyard" cost) or an amount counting cards there (threshold's seven, a
-// count of creature cards). The registry gives both rows the same requirer
+// count of creature cards). The registry gives both rows the same payoff
 // (`self-mills`: "declares this directly … this row, and/or
 // `discard-outlet`"), so one reading serves both. A count of LAND cards only
 // is `lands-in-graveyard`'s.
 //
-// PROVIDES `self-mills` — cards from the top of a library into a graveyard,
+// ENABLER `self-mills` — cards from the top of a library into a graveyard,
 // unchosen: a mill (CR 701.17a), a reveal-until whose rest goes to the
 // graveyard (Hermit Druid).
 //
-// PROVIDES `discard-outlet` — a card its controller CHOOSES into a graveyard:
+// ENABLER `discard-outlet` — a card its controller CHOOSES into a graveyard:
 // a discard of the controller's own choosing (looting), a discard or cycling
 // cost (CR 702.29), a search whose destination is the graveyard (Entomb).
 
@@ -24,8 +24,8 @@ import type { ExpandedCardDefinition, EffectOp } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
+    MeetsReading,
+    NeedsReading,
 } from "../types";
 import {
     choosesIntoGraveyard,
@@ -69,7 +69,7 @@ export function graveyardScalingAsk(
     return null;
 }
 
-function readScalingRequires(def: ExpandedCardDefinition): RequiresReading {
+function readScalingNeeds(def: ExpandedCardDefinition): NeedsReading {
     const asks = graveyardScalingAsk(def);
     return asks
         ? { fires: true, asks, unread: [] }
@@ -87,12 +87,12 @@ function millsIn(ops: readonly EffectOp[]): boolean {
     );
 }
 
-function readSelfMills(def: ExpandedCardDefinition): ProvidesReading {
+function readSelfMills(def: ExpandedCardDefinition): MeetsReading {
     const fires = scriptedSitesOf(def).some((site) => millsIn(site.ops));
     return { fires, unread: [] };
 }
 
-function readDiscardOutlet(def: ExpandedCardDefinition): ProvidesReading {
+function readDiscardOutlet(def: ExpandedCardDefinition): MeetsReading {
     const costs =
         (def.activatedAbilities ?? []).some(
             (a) =>
@@ -106,23 +106,23 @@ function readDiscardOutlet(def: ExpandedCardDefinition): ProvidesReading {
 }
 
 export const SELF_MILLS_RULES: readonly CapabilityRule[] = [
-    { capability: "self-mills", relation: "provides", read: readSelfMills },
+    { capability: "self-mills", role: "meets", read: readSelfMills },
     {
         capability: "self-mills",
-        relation: "requires",
-        read: readScalingRequires,
+        role: "needs",
+        read: readScalingNeeds,
     },
 ];
 
 export const DISCARD_OUTLET_RULES: readonly CapabilityRule[] = [
     {
         capability: "discard-outlet",
-        relation: "provides",
+        role: "meets",
         read: readDiscardOutlet,
     },
     {
         capability: "discard-outlet",
-        relation: "requires",
-        read: readScalingRequires,
+        role: "needs",
+        read: readScalingNeeds,
     },
 ];

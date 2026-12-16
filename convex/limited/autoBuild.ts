@@ -85,7 +85,10 @@ import {
 } from "./botDrafter";
 import {
     capabilityCheatsManaCost,
+    capabilityMeets,
+    capabilityNeeds,
     capabilitySatisfiedBy,
+    type CapabilitySides,
 } from "../cards/capabilityRegistry";
 import {
     planArchetypeWeights,
@@ -559,13 +562,13 @@ function deckSourceCount(
 }
 
 /** The cards `enablers` can put onto the battlefield without their mana cost
- *  being paid: a candidate is cost-cheated when ANOTHER enabler requires a
- *  Capability it provides at its mana value (`capabilitySatisfiedBy`) and the
- *  Capability's row says its requirer cheats the cost
+ *  being paid: a candidate is cost-cheated when ANOTHER card needs a
+ *  Capability it meets at its mana value (`capabilitySatisfiedBy`) and the
+ *  Capability's row says the needing card cheats the cost
  *  (`capabilityCheatsManaCost`) — Show and Tell beside Griselbrand, Tinker
  *  beside Blightsteel Colossus. Needing an enabler is the card's Profile,
- *  never a list: Exhume requires `reanimatable`, which Emrakul, the Aeons
- *  Torn does not provide, so Exhume cheats nothing for it. No profiles reads
+ *  never a list: Exhume enables `reanimatable`, whose payoff Emrakul, the
+ *  Aeons Torn is not, so Exhume cheats nothing for it. No profiles reads
  *  "nothing is cheated". */
 function costCheatedBy(
     enablers: readonly ResolvedEntry[],
@@ -573,21 +576,29 @@ function costCheatedBy(
 ): (entry: ResolvedEntry) => boolean {
     if (!getCardProfile) return () => false;
     const cheats = enablers.flatMap((r) =>
-        (getCardProfile(r.meta!.cardId)?.requires ?? [])
+        capabilityNeedsOf(getCardProfile(r.meta!.cardId))
             .filter(capabilityCheatsManaCost)
             .map((capability) => ({ entry: r.entry, capability }))
     );
     if (cheats.length === 0) return () => false;
     return (entry) => {
         const meta = entry.meta!;
-        const provides = getCardProfile(meta.cardId)?.provides ?? [];
-        if (provides.length === 0) return false;
+        const meets = capabilityMeetsOf(getCardProfile(meta.cardId));
+        if (meets.length === 0) return false;
         return cheats.some(
             (c) =>
                 c.entry !== entry.entry &&
-                capabilitySatisfiedBy(c.capability, provides, meta.manaValue)
+                capabilitySatisfiedBy(c.capability, meets, meta.manaValue)
         );
     };
+}
+
+function capabilityNeedsOf(profile: CapabilitySides | null): string[] {
+    return profile ? capabilityNeeds(profile) : [];
+}
+
+function capabilityMeetsOf(profile: CapabilitySides | null): string[] {
+    return profile ? capabilityMeets(profile) : [];
 }
 
 /** Castability of each candidate against the PROVISIONAL deck's sources: the

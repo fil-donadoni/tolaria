@@ -12,8 +12,8 @@ import { generatedVector } from "../generate";
 import { namedEntries, sortedNamedEntries } from "../vector";
 
 const LAND_ENTERS = [
-    { capability: "land-enters", relation: "provides" },
-    { capability: "land-enters", relation: "requires" },
+    { capability: "land-enters", relation: "enabler" },
+    { capability: "land-enters", relation: "payoff" },
 ] as const;
 
 /** Each seat holds a landfall payoff and sources of extra lands across its
@@ -47,22 +47,22 @@ const capEntries = (state: GameState, seat: string): [string, number][] =>
     );
 
 describe("generated vector — the cap family (ADR 0192)", () => {
-    it("counts provides and requires per zone for both seats; the other seat's hand and library read zero", () => {
+    it("counts enabler and payoff per zone for both seats; the other seat's hand and library read zero", () => {
         const state = position();
         const me = state.players[0].id;
         const counted = withAdmittedCapabilities(LAND_ENTERS, () =>
             capEntries(state, me)
         );
         expect(Object.fromEntries(counted)).toEqual({
-            "cap.land-enters.provides.hand.self": 1,
-            "cap.land-enters.provides.library.self": 2,
-            "cap.land-enters.provides.battlefield.self": 1,
-            "cap.land-enters.provides.exile.self": 1,
-            "cap.land-enters.provides.graveyard.opp": 1,
-            "cap.land-enters.provides.exile.opp": 1,
-            "cap.land-enters.requires.battlefield.self": 1,
-            "cap.land-enters.requires.graveyard.self": 1,
-            "cap.land-enters.requires.battlefield.opp": 1,
+            "cap.land-enters.enabler.hand.self": 1,
+            "cap.land-enters.enabler.library.self": 2,
+            "cap.land-enters.enabler.battlefield.self": 1,
+            "cap.land-enters.enabler.exile.self": 1,
+            "cap.land-enters.enabler.graveyard.opp": 1,
+            "cap.land-enters.enabler.exile.opp": 1,
+            "cap.land-enters.payoff.battlefield.self": 1,
+            "cap.land-enters.payoff.graveyard.self": 1,
+            "cap.land-enters.payoff.battlefield.opp": 1,
         });
     });
 
@@ -72,10 +72,10 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         const counted = withAdmittedCapabilities(LAND_ENTERS, () =>
             Object.fromEntries(capEntries(state, opp))
         );
-        expect(counted["cap.land-enters.requires.hand.self"]).toBe(1);
-        expect(counted["cap.land-enters.provides.library.self"]).toBe(3);
-        expect(counted["cap.land-enters.provides.hand.opp"]).toBeUndefined();
-        expect(counted["cap.land-enters.provides.library.opp"]).toBeUndefined();
+        expect(counted["cap.land-enters.payoff.hand.self"]).toBe(1);
+        expect(counted["cap.land-enters.enabler.library.self"]).toBe(3);
+        expect(counted["cap.land-enters.enabler.hand.opp"]).toBeUndefined();
+        expect(counted["cap.land-enters.enabler.library.opp"]).toBeUndefined();
     });
 
     it("a card exiled face down counts only for a seat allowed to look at it (CR 406.3)", () => {
@@ -89,7 +89,7 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         const hidden = withAdmittedCapabilities(LAND_ENTERS, () =>
             Object.fromEntries(capEntries(state, me))
         );
-        expect(hidden["cap.land-enters.provides.exile.opp"]).toBeUndefined();
+        expect(hidden["cap.land-enters.enabler.exile.opp"]).toBeUndefined();
         state.players[1].exile[0] = {
             ...exiled,
             faceDownBy: "face-down-exile",
@@ -98,17 +98,17 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         const shown = withAdmittedCapabilities(LAND_ENTERS, () =>
             Object.fromEntries(capEntries(state, me))
         );
-        expect(shown["cap.land-enters.provides.exile.opp"]).toBe(1);
+        expect(shown["cap.land-enters.enabler.exile.opp"]).toBe(1);
     });
 
-    it("admits a row per side: an admitted provides side emits no requires column", () => {
+    it("admits a row per side: an admitted enabler side emits no payoff column", () => {
         const state = position();
         const me = state.players[0].id;
         const names = withAdmittedCapabilities([LAND_ENTERS[0]], () =>
             capEntries(state, me).map(([name]) => name)
         );
         expect(names.length).toBeGreaterThan(0);
-        expect(names.filter((n) => n.includes(".requires."))).toEqual([]);
+        expect(names.filter((n) => n.includes(".payoff."))).toEqual([]);
     });
 
     it("with no row admitted no cap column exists, and admitting one moves no other column", () => {
@@ -134,13 +134,13 @@ describe("generated vector — the cap family (ADR 0192)", () => {
     it("refuses to admit a row no derivation rule reads", () => {
         expect(() =>
             withAdmittedCapabilities(
-                [{ capability: "reanimatable-mv-2", relation: "requires" }],
+                [{ capability: "reanimatable-mv-2", relation: "enabler" }],
                 () => generatedColumns()
             )
-        ).toThrow(/reanimatable-mv-2\.requires/);
+        ).toThrow(/reanimatable-mv-2\.enabler/);
     });
 
-    it("an admitted provides side with a magnitude sums it in a column of its own (ADR 0192, Decision 3)", () => {
+    it("an admitted meeting side with a magnitude sums it in a column of its own (ADR 0192, Decision 3)", () => {
         const spec: ScenarioSpec = {
             phase: "PRECOMBAT_MAIN",
             turn: 3,
@@ -159,13 +159,13 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         );
         const me = state.players[0].id;
         const counted = withAdmittedCapabilities(
-            [{ capability: "reanimatable", relation: "provides" }],
+            [{ capability: "reanimatable", relation: "payoff" }],
             () => Object.fromEntries(capEntries(state, me))
         );
         expect(counted).toEqual({
-            "cap.reanimatable.provides.graveyard.self": 2,
+            "cap.reanimatable.payoff.graveyard.self": 2,
             // Griselbrand's 8 and Lotus Cobra's 2 (CR 202.3).
-            "cap.reanimatable.provides.mana-value.graveyard.self": 10,
+            "cap.reanimatable.payoff.mana-value.graveyard.self": 10,
         });
         // A row that declares no magnitude has no such column.
         expect(

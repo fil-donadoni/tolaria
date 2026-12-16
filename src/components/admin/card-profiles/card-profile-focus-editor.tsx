@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     CAPABILITY_CLUSTERS,
     CAPABILITY_REGISTRY,
+    meetingSide,
 } from "@convex/cards/capabilityRegistry";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
 import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
@@ -77,12 +78,8 @@ export default function CardProfileFocusEditor({
     const [archetypes, setArchetypes] = useState<string[]>(
         effective?.archetypes ?? []
     );
-    const [provides, setProvides] = useState<string[]>(
-        effective?.provides ?? []
-    );
-    const [requires, setRequires] = useState<string[]>(
-        effective?.requires ?? []
-    );
+    const [enabler, setEnabler] = useState<string[]>(effective?.enabler ?? []);
+    const [payoff, setPayoff] = useState<string[]>(effective?.payoff ?? []);
     const [reviewed, setReviewed] = useState(layerReviewed(card, tab) ?? false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -108,7 +105,10 @@ export default function CardProfileFocusEditor({
                   (row) =>
                       row.id === sample.capability &&
                       // A derived row is never set by hand: no checkbox to judge.
-                      !(row.bound !== null && sample.relation === "provides")
+                      !(
+                          row.bound !== null &&
+                          sample.relation === meetingSide(row.id)
+                      )
               )
             : undefined;
     const catalogueIds = useMemo(
@@ -127,8 +127,8 @@ export default function CardProfileFocusEditor({
         try {
             await onSave({
                 archetypes,
-                provides,
-                requires,
+                enabler,
+                payoff,
                 reviewed: markReviewed,
             });
             setReviewed(markReviewed);
@@ -143,7 +143,7 @@ export default function CardProfileFocusEditor({
 
     function toggleSampleSide() {
         if (sample === null || sampleRow === undefined) return;
-        (sample.relation === "provides" ? setProvides : setRequires)((prev) =>
+        (sample.relation === "enabler" ? setEnabler : setPayoff)((prev) =>
             toggled(prev, sampleRow.id)
         );
     }
@@ -163,8 +163,8 @@ export default function CardProfileFocusEditor({
             if (tab === "archetypes") {
                 setArchetypes(seed?.archetypes ?? []);
             } else {
-                setProvides(seed?.provides ?? []);
-                setRequires(seed?.requires ?? []);
+                setEnabler(seed?.enabler ?? []);
+                setPayoff(seed?.payoff ?? []);
             }
             setReviewed(
                 (tab === "capabilities"
@@ -302,9 +302,9 @@ export default function CardProfileFocusEditor({
                         <CardProfileSampleFocus
                             row={sampleRow}
                             side={sample.relation}
-                            checked={(sample.relation === "provides"
-                                ? provides
-                                : requires
+                            checked={(sample.relation === "enabler"
+                                ? enabler
+                                : payoff
                             ).includes(sampleRow.id)}
                             onToggle={toggleSampleSide}
                             disabled={pending}
@@ -323,8 +323,8 @@ export default function CardProfileFocusEditor({
                             className="flex flex-col"
                         >
                             <div className="grid grid-cols-[1.25rem_1.25rem_minmax(0,1fr)] gap-2 px-1 pb-1">
-                                <span className="text-label">Prov</span>
-                                <span className="text-label">Req</span>
+                                <span className="text-label">En</span>
+                                <span className="text-label">Pay</span>
                                 <span className="text-label">Capability</span>
                             </div>
                             {CAPABILITY_CLUSTERS.map((cluster) => (
@@ -342,30 +342,30 @@ export default function CardProfileFocusEditor({
                                         <CardProfileCapabilityLine
                                             key={row.id}
                                             row={row}
-                                            provides={provides.includes(row.id)}
-                                            requires={requires.includes(row.id)}
-                                            onToggleProvides={() =>
-                                                setProvides((prev) =>
+                                            enabler={enabler.includes(row.id)}
+                                            payoff={payoff.includes(row.id)}
+                                            onToggleEnabler={() =>
+                                                setEnabler((prev) =>
                                                     toggled(prev, row.id)
                                                 )
                                             }
-                                            onToggleRequires={() =>
-                                                setRequires((prev) =>
+                                            onTogglePayoff={() =>
+                                                setPayoff((prev) =>
                                                     toggled(prev, row.id)
                                                 )
                                             }
                                             disabled={pending}
                                             cardName={card.name}
-                                            offers={relatedCards(
+                                            enablers={relatedCards(
                                                 scopeCards,
-                                                "provides",
+                                                "enabler",
                                                 row.id,
                                                 card.cardId,
                                                 CAPABILITY_RELATED
                                             )}
-                                            needs={relatedCards(
+                                            payoffs={relatedCards(
                                                 scopeCards,
-                                                "requires",
+                                                "payoff",
                                                 row.id,
                                                 card.cardId,
                                                 CAPABILITY_RELATED
@@ -375,8 +375,8 @@ export default function CardProfileFocusEditor({
                                 </div>
                             ))}
                             <p className="px-1 pt-1.5 text-xs text-text-muted">
-                                An empty Requires is the norm. ∂ = derived from
-                                its base capability and mana value, never set by
+                                Most cards sit on one side. ∂ = derived from its
+                                base capability and mana value, never set by
                                 hand.
                             </p>
                         </section>

@@ -11,7 +11,7 @@ import type {
     TriggeredAbility,
 } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
-import type { RequirerHome, SupplyZone, UnreadShape } from "../types";
+import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { isEtbAbility } from "../../triggerHead";
 
 /** A script-bearing site, as `generatedVector/profile.ts` reads one. */
@@ -55,7 +55,7 @@ export interface ScriptedSite {
      *  enters trigger are the card arriving from hand; an ability activated
      *  by discarding the card itself works from hand; everything else from
      *  the battlefield. */
-    readonly home: RequirerHome;
+    readonly home: NeedHome;
     /** Where the card has to be for the site to do its work again: in play
      *  for an ability or a trigger that fires there, its own arrival aside
      *  ("enters or attacks"); in the graveyard for an ability activated from
@@ -91,7 +91,7 @@ function scriptedSite(
         targetRequirement?: TargetRequirement;
         additionalTargetRequirements?: readonly TargetRequirement[];
     },
-    home: RequirerHome,
+    home: NeedHome,
     suppliesFrom: SupplyZone = home,
     extra?: readonly EffectOp[]
 ): ScriptedSite {
@@ -105,7 +105,7 @@ function scriptedSite(
 
 /** An ability activated by discarding the card itself (cycling and its
  *  kin), or declared as activated from hand, works from hand. */
-function activatedHome(ability: ActivatedAbility): RequirerHome {
+function activatedHome(ability: ActivatedAbility): NeedHome {
     return ability.cost.cyclingCost ||
         ability.cost.discardThis ||
         ability.activateFromHand
@@ -128,7 +128,7 @@ const REPEATING_ARRIVAL_HEADS: ReadonlySet<string> = new Set([
     "enters-or-upkeep",
 ]);
 
-function triggeredHome(ability: TriggeredAbility): RequirerHome {
+function triggeredHome(ability: TriggeredAbility): NeedHome {
     const head = ability.head;
     if (!head) return isEtbAbility(ability) ? "hand" : "battlefield";
     if (head.kind === "entered" && head.scope === "self") return "hand";

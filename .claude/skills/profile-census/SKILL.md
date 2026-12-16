@@ -31,7 +31,7 @@ what it may write is enforced by `bun run census:check` (pure validator
 
 - **Capabilities**: `CAPABILITY_REGISTRY` in
   `convex/cards/capabilityRegistry.ts` — each row's `description` (both
-  sides, PROVIDES / REQUIRES), `gloss` and `example`. Closed vocabulary.
+  sides, ENABLER / PAYOFF), `gloss` and `example`. Closed vocabulary.
 - **Archetypes**: `data/archetype-catalogue.json` — each row's `TAG WHEN:` /
   `NOT:` description, gloss and example card. Closed vocabulary (seed; a row
   added in the Admin DB layer is promoted to the seed before a census tags it).
@@ -44,7 +44,7 @@ what it may write is enforced by `bun run census:check` (pure validator
 
 | Pass                         | Over                                                 | Writes                                                          | Once per        |
 | ---------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- | --------------- |
-| `capability`                 | the card catalogue (cards with no Capability row)    | `capabilities.json` — `provides` / `requires`                   | card            |
+| `capability`                 | the card catalogue (cards with no Capability row)    | `capabilities.json` — `enabler` / `payoff`                      | card            |
 | `archetype <scope>`          | one scope's cards (`listScopeCards(scope)`)          | `archetypes/<scope>.json` — `archetypes`; new scope → new file  | scope           |
 | `delta <scope> --rows <ids>` | one scope, for the named new catalogue/registry rows | only the tags named in `--rows`; every other tag stays as found | new row × scope |
 
@@ -52,7 +52,7 @@ A new archetype file is registered in `CHECKED_IN_CARD_ARCHETYPES`
 (`cardProfilesCore.ts`) — a Convex isolate cannot list a directory.
 
 Per card: read the rubric rows that could apply, the Oracle text, then the
-online sources; tag only what a `TAG WHEN:` / PROVIDES-REQUIRES clause
+online sources; tag only what a `TAG WHEN:` / ENABLER-PAYOFF clause
 covers and no `NOT:` excludes. No tag is a legal answer — an empty row scores
 nothing (ADR 0072). Work in batches of ~40 cards, run `census:check` after
 each batch, commit, push.
@@ -88,8 +88,8 @@ pass's residue file, `data/card-profiles/residue/<pass>-<scope>.json`
     "candidates": [
         {
             "name": "graveyard-card-types",
-            "providers": ["<cardId>", "<cardId>"],
-            "requirers": ["<cardId>"],
+            "enablers": ["<cardId>", "<cardId>"],
+            "payoffs": ["<cardId>"],
             "why": "cube-writeup: fetchlands feed Barrowgoyf's card-type count"
         }
     ]
@@ -99,13 +99,13 @@ pass's residue file, `data/card-profiles/residue/<pass>-<scope>.json`
 Schema (`validateCensusResidue`): `pass` ∈ capability/archetype/delta;
 `scope` lowercase, `catalogue` exactly for the capability pass; `rows` on a
 delta only; per candidate a kebab-case `name` that is neither a registered
-Capability nor an Archetype id, ≥1 resolving provider and ≥1 resolving
-requirer, a one-line `why`. Read-only to the engine; the Admin panel shows
+Capability nor an Archetype id, ≥1 resolving enabler and ≥1 resolving
+payoff, a one-line `why`. Read-only to the engine; the Admin panel shows
 it. Fixture: `scripts/__tests__/fixtures/profile-census/residue.fixture.json`.
 
 ## Promotion — the census files the ticket
 
-A candidate with **≥2 providers and ≥2 requirers in the scope** earns a
+A candidate with **≥2 enablers and ≥2 payoffs in the scope** earns a
 registry ticket, filed by the pass itself as a sub-issue of PRD #8772
 (`.claude/skills/next-ticket/filing.md` for band and labels:
 `area:limited-bot`, `enhancement`, `ready-for-agent`). Fewer → it stays in
@@ -122,10 +122,10 @@ in the ticket body is a link (`docs/agents/issue-tracker.md`
 
 Promote Capability candidate `<name>` from the census residue
 (`data/card-profiles/residue/<file>`) into `CAPABILITY_REGISTRY`, with its
-gloss, cluster and example, and tag its providers and requirers (unreviewed).
+gloss, cluster and example, and tag its enablers and payoffs (unreviewed).
 
-- PROVIDES: <clause> — e.g. <card> (<one line>)
-- REQUIRES: <clause> — e.g. <card> (<one line>)
+- ENABLER: <clause> — e.g. <card> (<one line>)
+- PAYOFF: <clause> — e.g. <card> (<one line>)
 - Providers in <scope>: <card>, <card>, …
 - Requirers in <scope>: <card>, <card>, …
 
@@ -139,7 +139,7 @@ gloss, cluster and example, and tag its providers and requirers (unreviewed).
 ## Acceptance criteria
 
 - [ ] Registry row with description (both sides), gloss, cluster, example
-- [ ] Providers/requirers tagged `reviewed: false` with rationale; `census:check` passes
+- [ ] Enablers/payoffs tagged `reviewed: false` with rationale; `census:check` passes
 
 ## Target files
 

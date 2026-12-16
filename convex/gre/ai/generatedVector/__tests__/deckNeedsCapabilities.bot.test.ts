@@ -19,8 +19,8 @@ import { generatedVector } from "../generate";
 import { countOf, namedEntries } from "../vector";
 
 const bothSides = (capability: string): AdmittedCapabilityRow[] => [
-    { capability, relation: "provides" },
-    { capability, relation: "requires" },
+    { capability, relation: "enabler" },
+    { capability, relation: "payoff" },
 ];
 const LAND_ENTERS = bothSides("land-enters");
 
@@ -212,7 +212,7 @@ describe("deck needs — a required Capability read in the graveyard", () => {
     const REANIMATABLE: CapabilityRule[] = [
         {
             capability: "reanimatable",
-            relation: "provides",
+            role: "meets",
             read: (def) => ({
                 fires: def.types.includes("Creature"),
                 unread: [],
@@ -220,7 +220,7 @@ describe("deck needs — a required Capability read in the graveyard", () => {
         },
         {
             capability: "reanimatable",
-            relation: "requires",
+            role: "needs",
             read: (def) =>
                 def.name === "Reanimate"
                     ? {

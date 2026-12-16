@@ -1,5 +1,5 @@
 // `capability:coverage` (ADR 0192, Decision 9): a fixture deck in, every
-// requirement no card of it provides out, each with exactly one cause; the
+// requirement no card of it meets out, each with exactly one cause; the
 // Targets come from the registry, never from a list of the report's own.
 
 import { describe, expect, it } from "vitest";
@@ -35,14 +35,14 @@ function card(
 
 const asks = { from: "hand", suppliedIn: "graveyard" } as const;
 
-/** The fixture's rules for one row, `self-mills`: a card requires it when
- *  its name starts "Requirer", provides it when it starts "Provider", and a
+/** The fixture's rules for one row, `self-mills`: a card is its payoff when
+ *  its name starts "Requirer", its enabler when it starts "Provider", and a
  *  card whose name starts "Hidden" reports its first trigger unread. A test
  *  rule — the committed rules never read a name. */
 const RULES: readonly CapabilityRule[] = [
     {
         capability: "self-mills",
-        relation: "provides",
+        role: "meets",
         read: (def) => ({
             fires: def.name.startsWith("Provider"),
             unread: def.name.startsWith("Hidden")
@@ -54,7 +54,7 @@ const RULES: readonly CapabilityRule[] = [
     },
     {
         capability: "self-mills",
-        relation: "requires",
+        role: "needs",
         read: (def) =>
             def.name.startsWith("Requirer")
                 ? { fires: true, asks, unread: [] }
@@ -95,11 +95,11 @@ const read = (d: CoverageDeck) =>
     );
 
 describe("capability:coverage — a deck's uncovered requirements and their causes (ADR 0192 Decision 9)", () => {
-    it("a requirement a card of the deck provides is not reported", () => {
+    it("a requirement a card of the deck meets is not reported", () => {
         expect(read(deck([card("Requirer"), card("Provider")]))).toEqual([]);
     });
 
-    it("a requirement nothing provides, every card read, is genuinely uncovered", () => {
+    it("a requirement nothing meets, every card read, is genuinely uncovered", () => {
         expect(read(deck([card("Requirer"), card("Bystander")]))).toEqual([
             {
                 requirer: "Requirer",
@@ -171,7 +171,7 @@ describe("capability:coverage — a deck's uncovered requirements and their caus
                 evidence: 1,
             },
         ]);
-        // …and not when the deck provides the row it may be asking for.
+        // …and not when the deck meets the row it may be asking for.
         expect(
             read(
                 deck([

@@ -1,8 +1,8 @@
 // `lands-in-graveyard` (Capability Registry, Lands cluster). The fact a
-// requirer's own text checks is "a land card in my graveyard" (ADR 0192,
+// payoff's own text checks is "a land card in my graveyard" (ADR 0192,
 // Decision 3).
 //
-// PROVIDES — the goal is the fact, whatever the means (ADR 0192 Amendment I):
+// ENABLER — the goal is the fact, whatever the means (ADR 0192 Amendment I):
 // a card that can put a land card into its controller's graveyard.
 //
 //   * From the battlefield: a land that spends itself to an ability of its own
@@ -29,7 +29,7 @@
 // one land type destroyed (Boil), or one target (Stone Rain, Misguided Rage),
 // is aimed at an opponent, and so is a discard asked of a target player.
 //
-// REQUIRES — a card that counts the land cards in a graveyard (an amount of
+// PAYOFF — a card that counts the land cards in a graveyard (an amount of
 // its script, or the amount or condition of a static effect, as data),
 // returns them by a choice, a target or a sweep whose filter names lands
 // (Life from the Loam, Splendid Reclamation), pays with them, enters as a
@@ -44,8 +44,8 @@ import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
+    MeetsReading,
+    NeedsReading,
 } from "../types";
 import {
     countsIn,
@@ -72,7 +72,7 @@ import { scriptedSitesOf, type ScriptedSite } from "./sites";
 
 const CAPABILITY = "lands-in-graveyard";
 
-function readProvides(def: ExpandedCardDefinition): ProvidesReading {
+function readMeets(def: ExpandedCardDefinition): MeetsReading {
     const sites = scriptedSitesOf(def);
     const fires =
         landSpendsItself(def, sites) ||
@@ -169,7 +169,7 @@ function scriptUsesGraveyardLands(site: ScriptedSite): boolean {
     });
 }
 
-function readRequires(def: ExpandedCardDefinition): RequiresReading {
+function readNeeds(def: ExpandedCardDefinition): NeedsReading {
     const permission = def.graveyardPlayPermission;
     if (permission?.actions.includes("play-land")) {
         return { fires: true, asks: ON_BATTLEFIELD, unread: [] };
@@ -217,6 +217,6 @@ function readRequires(def: ExpandedCardDefinition): RequiresReading {
 }
 
 export const LANDS_IN_GRAVEYARD_RULES: readonly CapabilityRule[] = [
-    { capability: CAPABILITY, relation: "provides", read: readProvides },
-    { capability: CAPABILITY, relation: "requires", read: readRequires },
+    { capability: CAPABILITY, role: "meets", read: readMeets },
+    { capability: CAPABILITY, role: "needs", read: readNeeds },
 ];

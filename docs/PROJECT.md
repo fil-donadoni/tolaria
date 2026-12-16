@@ -259,7 +259,7 @@ tramite `nameRegistry` quando serve. Conseguenza: una carta implementata domani
 | `limitedSeats`        | il **payload pesante** di un seat: pool, pack corrente, coda pack                                                                   |
 | `limitedEventMembers` | indice `(userId, eventId)`: in quali eventi siede un utente (issue #6076)                                                           |
 | `cardRatings`         | Pick Rating per `(scope, cardId)`, override Admin sui file seed (ADR 0066)                                                          |
-| `cardCapabilities`    | Card Capabilities per `cardId` (provides/requires, Combo Edge), override Admin su `data/card-profiles/capabilities.json` (ADR 0167) |
+| `cardCapabilities`    | Card Capabilities per `cardId` (enabler/payoff, Combo Edge), override Admin su `data/card-profiles/capabilities.json` (ADR 0167) |
 | `cardArchetypes`      | Card Archetypes per `(scope, cardId)`, override Admin su `data/card-profiles/archetypes/<scope>.json` (ADR 0167)                    |
 | `archetypeCatalogue`  | righe dell'Archetype Catalogue create/modificate da Admin, sopra `data/archetype-catalogue.json` (ADR 0167)                         |
 
@@ -914,7 +914,7 @@ l'unità che un Admin già edita).
 ```
 score = baseRating                        rating da DB/seed, altrimenti euristica
       + archetypeFit     × contextScale   il piano accumulato del pool
-      + capabilityFit    × contextScale   matching provides/requires
+      + capabilityFit    × contextScale   matching enabler/payoff
       + comboEdge        × contextScale   loop a due carte dichiarati
       + colourCommitment × contextScale   fit di colore pesato sui pip
       + castability      × contextScale   le fonti del pool riescono a pagarla?

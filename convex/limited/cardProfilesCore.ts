@@ -5,7 +5,7 @@
 // A Card Profile is the data half of ADR 0072's model, stored as TWO layers
 // keyed differently (ADR 0167):
 //
-//   * **Card Capabilities** — `provides` / `requires` (matched against the
+//   * **Card Capabilities** — `enabler` / `payoff` (matched against the
 //     closed `cards/capabilityRegistry.ts` vocabulary), the Combo Edges, a
 //     `reviewed` flag and a census `rationale`. A property of the CARD:
 //     keyed by `cardId` alone, one catalogue-wide seed file
@@ -58,18 +58,18 @@ export interface ComboEdge {
 
 /** One card's Capability layer (ADR 0167 §1) — the shape the
  *  `cardCapabilities` table (`convex/schema.ts`) and the catalogue-wide seed
- *  file share. `provides`/`requires` entries MUST be rows of
+ *  file share. `enabler`/`payoff` entries MUST be rows of
  *  `CAPABILITY_REGISTRY` (`capabilityRegistry.ts`) — enforced by
  *  `validateCardCapabilityFile` for the seed layer and by
  *  `capabilitiesWriteErrors` at the Admin write boundary. */
 export interface CardCapabilities {
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
     comboEdges?: ComboEdge[];
     /** LLM-seeded rows start `false`; a human flips it (ADR 0072). */
     reviewed: boolean;
     /** The Capability Sample questions the owner answered on this card, each a
-     *  `<capability>.<provides|requires>` (ADR 0192, Decision 6). `reviewed`
+     *  `<capability>.<enabler|payoff>` (ADR 0192, Decision 6). `reviewed`
      *  says nothing about WHICH question was asked: a sample shows one side of
      *  one Capability, so the rest of the row is not an answer. Absent = none. */
     judged?: string[];
@@ -96,8 +96,8 @@ export interface CardArchetypes {
  *  data and `false` (irrelevant: empty data scores nothing). */
 export interface CardProfile {
     archetypes: string[];
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
     comboEdges?: ComboEdge[];
     archetypesReviewed: boolean;
     capabilitiesReviewed: boolean;
@@ -110,8 +110,8 @@ export interface CardProfile {
  *  absent when it wrote none. */
 export interface EditorCardProfile {
     archetypes: string[];
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
     comboEdges?: ComboEdge[];
     capabilitiesReviewed: boolean | null;
     archetypesReviewed: boolean | null;
@@ -123,8 +123,8 @@ export interface EditorCardProfile {
 
 /** One Admin save of a card's Capability layer (`setCardCapabilities`). */
 export interface CapabilitiesWrite {
-    provides: string[];
-    requires: string[];
+    enabler: string[];
+    payoff: string[];
     comboEdges?: ComboEdge[];
     reviewed: boolean;
     /** The whole list of answered sample questions; absent = leave the stored
@@ -246,8 +246,8 @@ export function composeCardProfile(
     if (capabilities === null && archetypes === null) return null;
     return {
         archetypes: archetypes ? [...archetypes.archetypes] : [],
-        provides: capabilities ? [...capabilities.provides] : [],
-        requires: capabilities ? [...capabilities.requires] : [],
+        enabler: capabilities ? [...capabilities.enabler] : [],
+        payoff: capabilities ? [...capabilities.payoff] : [],
         ...(capabilities?.comboEdges === undefined
             ? {}
             : {
@@ -265,8 +265,8 @@ export function composeCardProfile(
  *  empty layer is not evidence and never makes a profile "unreviewed". */
 export function isCardProfileReviewed(profile: CardProfile): boolean {
     const hasCapabilities =
-        profile.provides.length > 0 ||
-        profile.requires.length > 0 ||
+        profile.enabler.length > 0 ||
+        profile.payoff.length > 0 ||
         (profile.comboEdges?.length ?? 0) > 0;
     return (
         (profile.archetypes.length === 0 || profile.archetypesReviewed) &&
@@ -324,7 +324,7 @@ export interface CardProfileValidationResult {
 }
 
 /** Validates the Capability seed file: every cardId (row key and Combo Edge
- *  partner) resolves to a real card, every `provides`/`requires` string is a
+ *  partner) resolves to a real card, every `enabler`/`payoff` string is a
  *  `CAPABILITY_REGISTRY` row, every edge weight is finite. Pure. */
 export function validateCardCapabilityFile(
     file: CardCapabilityFile
@@ -372,7 +372,7 @@ function isSampleQuestion(question: string): boolean {
     const side = question.slice(dot + 1);
     return (
         dot > 0 &&
-        (side === "provides" || side === "requires") &&
+        (side === "enabler" || side === "payoff") &&
         isRegisteredCapability(question.slice(0, dot))
     );
 }
@@ -382,33 +382,30 @@ function isSampleQuestion(question: string): boolean {
  *  Capability row is (the `isValidRating` discipline). */
 function capabilityErrors(
     cardId: string,
-    row: Pick<
-        CardCapabilities,
-        "provides" | "requires" | "comboEdges" | "judged"
-    >
+    row: Pick<CardCapabilities, "enabler" | "payoff" | "comboEdges" | "judged">
 ): string[] {
     const errors: string[] = [];
     if (resolveCardName(cardId) === null) {
         errors.push(`cardId "${cardId}" does not resolve to a card`);
     }
-    for (const capability of row.provides) {
+    for (const capability of row.enabler) {
         if (!isRegisteredCapability(capability)) {
             errors.push(
-                `"${cardId}" provides unregistered Capability "${capability}"`
+                `"${cardId}" is an enabler of unregistered Capability "${capability}"`
             );
         }
     }
-    for (const capability of row.requires) {
+    for (const capability of row.payoff) {
         if (!isRegisteredCapability(capability)) {
             errors.push(
-                `"${cardId}" requires unregistered Capability "${capability}"`
+                `"${cardId}" is a payoff of unregistered Capability "${capability}"`
             );
         }
     }
     for (const question of row.judged ?? []) {
         if (!isSampleQuestion(question)) {
             errors.push(
-                `"${cardId}" is judged on "${question}", not a <capability>.<provides|requires>`
+                `"${cardId}" is judged on "${question}", not a <capability>.<enabler|payoff>`
             );
         }
     }
@@ -454,8 +451,8 @@ export const EMPTY_PROFILE_LAYER_ROWS: ProfileLayerRows = {
 /** A Capability row's layer fields, without its `cardId` key. */
 export function capabilitiesOf(row: CardCapabilitiesRow): CardCapabilities {
     return {
-        provides: row.provides,
-        requires: row.requires,
+        enabler: row.enabler,
+        payoff: row.payoff,
         ...(row.comboEdges === undefined ? {} : { comboEdges: row.comboEdges }),
         reviewed: row.reviewed,
         ...(row.judged === undefined ? {} : { judged: row.judged }),
@@ -527,7 +524,7 @@ export function capabilitiesWriteErrors(
     cardId: string,
     write: Pick<
         CapabilitiesWrite,
-        "provides" | "requires" | "comboEdges" | "judged"
+        "enabler" | "payoff" | "comboEdges" | "judged"
     >
 ): string[] {
     return capabilityErrors(cardId, write);
@@ -580,8 +577,8 @@ export function buildCapabilitiesRow(
 ): CardCapabilitiesRow {
     return {
         cardId,
-        provides: [...new Set(write.provides)],
-        requires: [...new Set(write.requires)],
+        enabler: [...new Set(write.enabler)],
+        payoff: [...new Set(write.payoff)],
         ...(write.comboEdges === undefined
             ? {}
             : {
@@ -630,8 +627,8 @@ export function toEditorCardProfile(
     if (capabilities === null && archetypes === null) return null;
     return {
         archetypes: archetypes ? [...archetypes.archetypes] : [],
-        provides: capabilities ? [...capabilities.provides] : [],
-        requires: capabilities ? [...capabilities.requires] : [],
+        enabler: capabilities ? [...capabilities.enabler] : [],
+        payoff: capabilities ? [...capabilities.payoff] : [],
         ...(capabilities?.comboEdges === undefined
             ? {}
             : {
@@ -817,13 +814,13 @@ export type CensusPass = (typeof CENSUS_PASSES)[number];
 export const CATALOGUE_CENSUS_SCOPE = "catalogue";
 
 /** One Capability the census needed and the registry lacks: the cards that
- *  would PROVIDE it, the cards that would REQUIRE it, one line of why. A
+ *  would ENABLE it, the cards it would PAY OFF, one line of why. A
  *  candidate, never a row — promotion is a registry ticket (the skill's
  *  promotion template), never an edit to this file. */
 export interface CensusResidueCandidate {
     name: string;
-    providers: string[];
-    requirers: string[];
+    enablers: string[];
+    payoffs: string[];
     why: string;
 }
 
@@ -841,7 +838,7 @@ const KEBAB_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function cardListErrors(
     candidate: string,
-    side: "providers" | "requirers",
+    side: "enablers" | "payoffs",
     cardIds: unknown
 ): string[] {
     if (!Array.isArray(cardIds) || cardIds.length === 0) {
@@ -866,7 +863,7 @@ function cardListErrors(
  *  header, and per candidate a kebab-case name that is NOT already a
  *  registered Capability (then it is a tag, not a candidate) nor an
  *  Archetype Catalogue seed id (then it is an Archetype), at least one
- *  resolving provider and one resolving requirer (a one-sided Capability
+ *  resolving enabler and one resolving payoff (a one-sided Capability
  *  can never match, ADR 0072), and a one-line why. Pure. */
 export function validateCensusResidue(
     file: unknown
@@ -924,7 +921,7 @@ export function validateCensusResidue(
         const candidate = raw as Record<string, unknown>;
         const name = String(candidate.name);
         for (const key of Object.keys(candidate)) {
-            if (!["name", "providers", "requirers", "why"].includes(key)) {
+            if (!["name", "enablers", "payoffs", "why"].includes(key)) {
                 errors.push(`candidate "${name}": unknown key "${key}"`);
             }
         }
@@ -941,8 +938,8 @@ export function validateCensusResidue(
         }
         if (names.has(name)) errors.push(`candidate "${name}" listed twice`);
         names.add(name);
-        errors.push(...cardListErrors(name, "providers", candidate.providers));
-        errors.push(...cardListErrors(name, "requirers", candidate.requirers));
+        errors.push(...cardListErrors(name, "enablers", candidate.enablers));
+        errors.push(...cardListErrors(name, "payoffs", candidate.payoffs));
         const why = candidate.why;
         if (typeof why !== "string" || why.trim() === "") {
             errors.push(`candidate "${name}" has no why`);

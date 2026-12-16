@@ -4,6 +4,10 @@
 // the Floors) and the Draft Lab's Built deck view (issue #8899), so the owner
 // judges a deck by eye with the very numbers the gate holds — one module,
 // never a copy. Pure: no DB, no Convex call (ADR 0074).
+import {
+    capabilityMeets,
+    capabilityNeeds,
+} from "@convex/cards/capabilityRegistry";
 import type { Color } from "@convex/cards/types";
 import { FORMAT_RULES } from "@convex/formats";
 import type { AutoBuildCardMeta } from "@convex/limited/autoBuild";
@@ -100,8 +104,8 @@ export interface DeckAudit {
     /** Share of the Maindeck's spells tagged with ANY of `planArchetypes`;
      *  `null` with no plan or no spell. */
     planShare: number | null;
-    /** Distinct `(provider, requirer, capability)` with both cards in the
-     *  Maindeck, provider ≠ requirer. */
+    /** Distinct `(meeting card, needing card, capability)` with both cards
+     *  in the Maindeck and distinct (`capabilityMeets` / `capabilityNeeds`). */
     capabilityPairs: number;
     /** Per layer, the share of Maindeck cards carrying that layer's data whose
      *  row is unreviewed; `null` when no Maindeck card carries the layer. */
@@ -123,12 +127,14 @@ function countCapabilityPairs(
     profiles: ReadonlyMap<string, CardProfile>
 ): number {
     const pairs = new Set<string>();
-    for (const [providerId, provider] of profiles) {
-        for (const [requirerId, requirer] of profiles) {
-            if (providerId === requirerId) continue;
-            for (const cap of provider.provides) {
-                if (requirer.requires.includes(cap)) {
-                    pairs.add(`${providerId}|${requirerId}|${cap}`);
+    for (const [meetingId, meeting] of profiles) {
+        const meets = capabilityMeets(meeting);
+        for (const [needingId, needing] of profiles) {
+            if (meetingId === needingId) continue;
+            const needs = capabilityNeeds(needing);
+            for (const cap of meets) {
+                if (needs.includes(cap)) {
+                    pairs.add(`${meetingId}|${needingId}|${cap}`);
                 }
             }
         }
@@ -334,8 +340,8 @@ export function auditSeatDeck(
             capabilities: unreviewedShare(
                 profileList,
                 (p) =>
-                    p.provides.length > 0 ||
-                    p.requires.length > 0 ||
+                    p.enabler.length > 0 ||
+                    p.payoff.length > 0 ||
                     (p.comboEdges?.length ?? 0) > 0,
                 (p) => p.capabilitiesReviewed
             ),

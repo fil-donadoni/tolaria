@@ -15,9 +15,9 @@ function tagsOf(card: ScopeCardProfile, field: ProfileField): string {
     if (field === "archetypes") {
         return `Archetypes: ${(effective?.archetypes ?? []).join(", ") || "—"}`;
     }
-    const provides = (effective?.provides ?? []).join(", ") || "—";
-    const requires = (effective?.requires ?? []).join(", ") || "—";
-    return `Provides: ${provides} · Requires: ${requires}`;
+    const enabler = (effective?.enabler ?? []).join(", ") || "—";
+    const payoff = (effective?.payoff ?? []).join(", ") || "—";
+    return `Enabler: ${enabler} · Payoff: ${payoff}`;
 }
 
 /** The related cards of one focus-dialog line, right-aligned; a dash when

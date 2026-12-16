@@ -1,7 +1,7 @@
 // Capability Registry guard tests (ADR 0072, PRD #1607 slice 1, issue
 // #1608). Mirrors `convex/cards/__tests__/mechanicsRegistry.test.ts`'s
 // authority-plus-CI-guard shape: this suite is the single CI authority on
-// Capability names — any `provides`/`requires` string in a checked-in
+// Capability names — any `enabler`/`payoff` string in a checked-in
 // Card Capabilities seed file that isn't a registry row fails here, and the
 // registry itself is guarded against duplicate ids and an oversized
 // vocabulary (ADR 0072: "the vocabulary must stay small (~15-25 names) to
@@ -11,9 +11,15 @@ import {
     CAPABILITY_CLUSTERS,
     CAPABILITY_MAGNITUDES,
     CAPABILITY_REGISTRY,
+    capabilityMeets,
+    capabilityNeeds,
     capabilitySatisfiedBy,
     isDerivedCapability,
     isRegisteredCapability,
+    judgedFromLegacy,
+    meetingSide,
+    needingSide,
+    sidesFromLegacy,
     type CapabilityRow,
 } from "../capabilityRegistry";
 import { catalogueIdByName } from "../index";
@@ -32,17 +38,14 @@ describe("Capability Registry (ADR 0072, issue #1608)", () => {
         expect(CAPABILITY_REGISTRY.length).toBeLessThanOrEqual(25);
     });
 
-    it("every row documents BOTH a PROVIDES and a REQUIRES side (ADR 0072's two-sided matching requirement)", () => {
+    it("every row documents BOTH an ENABLER and a PAYOFF side (ADR 0072's two-sided matching requirement)", () => {
         // The structural check for the findings-2/3 bug class: a row
-        // documenting only one direction (a `REQUIRES:`-only clause
-        // describing the requiring card itself, or a `PROVIDES:`-only
-        // standalone card-quality tag with no relational requirer) can
-        // never match anything under "fit is computed by matching one
-        // card's `requires` against another's `provides`" and must not be
-        // in this registry.
+        // documenting only one side can never match anything under "fit is
+        // computed by matching one card's side against another's" and must
+        // not be in this registry.
         for (const row of CAPABILITY_REGISTRY) {
-            expect(row.description, `row "${row.id}"`).toContain("PROVIDES:");
-            expect(row.description, `row "${row.id}"`).toContain("REQUIRES:");
+            expect(row.description, `row "${row.id}"`).toContain("ENABLER:");
+            expect(row.description, `row "${row.id}"`).toContain("PAYOFF:");
         }
     });
 
@@ -101,12 +104,12 @@ const BLACK_LOTUS_ID = "b0faa7f2-b547-42c4-a810-839da50dadfe";
 const ANIMATE_DEAD_ID = "8fd7861d-925f-4b4c-a4ab-60be6f43d50b";
 
 describe("Guard test — unregistered Capability name fails validation (issue #1608 acceptance)", () => {
-    it("validateCardCapabilityFile rejects a `provides` string not in the registry", () => {
+    it("validateCardCapabilityFile rejects an `enabler` string not in the registry", () => {
         const badFile: CardCapabilityFile = {
             capabilities: {
                 [BLACK_LOTUS_ID]: {
-                    provides: ["not-a-real-capability"],
-                    requires: [],
+                    enabler: ["not-a-real-capability"],
+                    payoff: [],
                     reviewed: false,
                 },
             },
@@ -118,12 +121,12 @@ describe("Guard test — unregistered Capability name fails validation (issue #1
         ).toBe(true);
     });
 
-    it("validateCardCapabilityFile rejects a `requires` string not in the registry", () => {
+    it("validateCardCapabilityFile rejects a `payoff` string not in the registry", () => {
         const badFile: CardCapabilityFile = {
             capabilities: {
                 [ANIMATE_DEAD_ID]: {
-                    provides: [],
-                    requires: ["dies-value"],
+                    enabler: [],
+                    payoff: ["dies-value"],
                     reviewed: false,
                 },
             },
@@ -137,8 +140,8 @@ describe("Guard test — unregistered Capability name fails validation (issue #1
         const goodFile: CardCapabilityFile = {
             capabilities: {
                 [ANIMATE_DEAD_ID]: {
-                    provides: [],
-                    requires: ["reanimatable"],
+                    enabler: ["reanimatable"],
+                    payoff: [],
                     reviewed: false,
                 },
             },
@@ -152,8 +155,8 @@ describe("Guard test — unregistered Capability name fails validation (issue #1
         const badFile: CardCapabilityFile = {
             capabilities: {
                 "totally-not-a-card": {
-                    provides: ["reanimatable"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["reanimatable"],
                     reviewed: false,
                 },
             },
@@ -181,7 +184,7 @@ describe("Catalogue-wide sweep — the checked-in Capability seed file (issues #
         // vacuous pass if a future refactor drops a file from the registry.
         const declared = Object.values(
             getCardCapabilityFile().capabilities
-        ).flatMap((row) => [...row.provides, ...row.requires]);
+        ).flatMap((row) => [...row.enabler, ...row.payoff]);
         expect(declared.length).toBeGreaterThan(0);
     });
 });
@@ -230,16 +233,16 @@ describe("row presentation — gloss, cluster, example (issue #8891)", () => {
     // The one source the Admin editor's compact lines and tooltips, the
     // Profile Census prompt and the Draft Lab read: a row missing a half
     // renders an empty line on every one of them.
-    it("every row carries a non-empty provides gloss, requires gloss, cluster and example", () => {
+    it("every row carries a non-empty enabler gloss, payoff gloss, cluster and example", () => {
         for (const row of CAPABILITY_REGISTRY) {
-            expect(row.gloss?.provides?.trim() ?? "", row.id).not.toBe("");
-            expect(row.gloss?.requires?.trim() ?? "", row.id).not.toBe("");
+            expect(row.gloss?.enabler?.trim() ?? "", row.id).not.toBe("");
+            expect(row.gloss?.payoff?.trim() ?? "", row.id).not.toBe("");
             expect(CAPABILITY_CLUSTERS, row.id).toContain(row.cluster);
-            expect(row.example?.requirer?.trim() ?? "", row.id).not.toBe("");
-            if (row.example?.provider !== null) {
-                expect(row.example?.provider?.trim() ?? "", row.id).not.toBe(
-                    ""
-                );
+            const needing = row.example[needingSide(row.id)];
+            expect(needing?.trim() ?? "", row.id).not.toBe("");
+            const meeting = row.example[meetingSide(row.id)];
+            if (meeting !== null) {
+                expect(meeting.trim(), row.id).not.toBe("");
             }
         }
     });
@@ -255,8 +258,8 @@ describe("row presentation — gloss, cluster, example (issue #8891)", () => {
 
     it("every example card resolves to a real card", () => {
         const names = CAPABILITY_REGISTRY.flatMap((row) => [
-            row.example.provider,
-            row.example.requirer,
+            row.example.enabler,
+            row.example.payoff,
         ]).filter((name): name is string => name !== null);
         expect(names.length).toBeGreaterThan(0);
         for (const name of names) {
@@ -264,11 +267,13 @@ describe("row presentation — gloss, cluster, example (issue #8891)", () => {
         }
     });
 
-    it("a row is derived exactly when it is bounded, and only a derived row names no example provider", () => {
+    it("a row is derived exactly when it is bounded, and only a derived row names no example on the side meeting it", () => {
         for (const row of CAPABILITY_REGISTRY) {
             const bounded = row.bound !== null;
             expect(isDerivedCapability(row.id), row.id).toBe(bounded);
-            expect(row.example.provider === null, row.id).toBe(bounded);
+            expect(row.example[meetingSide(row.id)] === null, row.id).toBe(
+                bounded
+            );
         }
         expect(isDerivedCapability("not-a-real-capability")).toBe(false);
     });
@@ -315,10 +320,11 @@ describe("what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3,
     it("tsc refuses a row that omits either field", () => {
         const base = {
             id: "x",
-            description: "PROVIDES: x. REQUIRES: x.",
-            gloss: { provides: "x", requires: "x" },
+            description: "ENABLER: x. PAYOFF: x.",
+            gloss: { enabler: "x", payoff: "x" },
+            statedBy: "payoff",
             cluster: CAPABILITY_CLUSTERS[0],
-            example: { provider: "x", requirer: "x" },
+            example: { enabler: "x", payoff: "x" },
         } as const;
         // @ts-expect-error — a row must declare its magnitude
         const noMagnitude: CapabilityRow = { ...base, bound: null };
@@ -331,5 +337,95 @@ describe("what the play Bot reads of a row — magnitude, bounded (ADR 0130 §3,
             bound: { capability: "x", maxManaValue: 1 },
         };
         expect([noMagnitude, noBound, boundedWithMagnitude]).toHaveLength(3);
+    });
+});
+
+describe("the two sides are named by meaning (ADR 0192 Amendment I, point 2)", () => {
+    // On the cheat and trigger rows the card that states the condition is
+    // the one that makes the goal true — Animate Dead asks for its target —
+    // so the enabler is the card that cheats and the payoff the card cheated
+    // in. Every other row keeps the stating card on the payoff side.
+    const STATED_BY_ENABLER = [
+        "reanimatable",
+        "cheat-target",
+        "big-artifact",
+        "value-on-etb",
+        "value-on-attack",
+        "value-on-death",
+    ];
+
+    it("the cheat and trigger rows are stated by their enabler, every other unbounded row by its payoff", () => {
+        for (const row of CAPABILITY_REGISTRY.filter((r) => !r.bound)) {
+            expect(row.statedBy, row.id).toBe(
+                STATED_BY_ENABLER.includes(row.id) ? "enabler" : "payoff"
+            );
+        }
+    });
+
+    it("a bounded row is stated on its base row's side", () => {
+        for (const row of CAPABILITY_REGISTRY.filter((r) => r.bound)) {
+            expect(row.statedBy, row.id).toBe(
+                needingSide(row.bound!.capability)
+            );
+        }
+    });
+
+    it("the seed puts each card on the side its role names: Animate Dead enables reanimatable, Griselbrand is its payoff", () => {
+        const file = getCardCapabilityFile().capabilities;
+        const byName = (name: string) => file[catalogueIdByName(name)!];
+        expect(byName("Animate Dead").enabler).toContain("reanimatable");
+        expect(byName("Animate Dead").payoff).not.toContain("reanimatable");
+        expect(byName("Griselbrand").payoff).toContain("reanimatable");
+        expect(byName("Sneak Attack").enabler).toContain("value-on-attack");
+        expect(byName("Tinker").enabler).toContain("big-artifact");
+        expect(byName("Blightsteel Colossus").payoff).toContain("big-artifact");
+        expect(byName("Knight of the Reliquary").payoff).toContain(
+            "lands-in-graveyard"
+        );
+    });
+
+    it("needs and meets follow the stating side, not the side's name", () => {
+        const animateDead = {
+            enabler: ["reanimatable"],
+            payoff: ["self-mills"],
+        };
+        expect(capabilityNeeds(animateDead)).toEqual([
+            "reanimatable",
+            "self-mills",
+        ]);
+        expect(capabilityMeets(animateDead)).toEqual([]);
+        const griselbrand = {
+            enabler: ["self-mills"],
+            payoff: ["reanimatable"],
+        };
+        expect(capabilityMeets(griselbrand)).toEqual([
+            "self-mills",
+            "reanimatable",
+        ]);
+        expect(meetingSide("reanimatable-mv-2")).toBe("payoff");
+    });
+
+    it("a row stored with provides/requires reads on its sides, swapped on the rows its enabler states", () => {
+        expect(
+            sidesFromLegacy({
+                provides: ["self-mills"],
+                requires: ["reanimatable", "discard-outlet"],
+            })
+        ).toEqual({
+            enabler: ["reanimatable", "self-mills"],
+            payoff: ["discard-outlet"],
+        });
+        expect(
+            sidesFromLegacy({ provides: ["value-on-etb"], requires: [] })
+        ).toEqual({ enabler: [], payoff: ["value-on-etb"] });
+        expect(judgedFromLegacy("reanimatable.requires")).toBe(
+            "reanimatable.enabler"
+        );
+        expect(judgedFromLegacy("land-enters.provides")).toBe(
+            "land-enters.enabler"
+        );
+        expect(judgedFromLegacy("land-enters.payoff")).toBe(
+            "land-enters.payoff"
+        );
     });
 });

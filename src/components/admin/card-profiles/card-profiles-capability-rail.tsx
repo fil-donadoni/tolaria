@@ -16,7 +16,7 @@ const DESCRIPTION = new Map(
 
 /** The Capabilities tab's rail body: no scope (the layer is catalogue-wide,
  *  issue #8903) — only the closed Capability vocabulary, each row with its
- *  provides / requires counts over the listing and one sweep per side
+ *  enabler / payoff counts over the listing and one sweep per side
  *  (issue #8905). */
 export default function CardProfilesCapabilityRail({
     cards,
@@ -26,7 +26,7 @@ export default function CardProfilesCapabilityRail({
     return (
         <div className="flex flex-col gap-1">
             <span className="text-label">Capability rows</span>
-            {rows.map(({ id, provides, requires }) => (
+            {rows.map(({ id, enabler, payoff }) => (
                 <ControlTooltip
                     key={id}
                     label={DESCRIPTION.get(id)}
@@ -38,19 +38,19 @@ export default function CardProfilesCapabilityRail({
                                     type="button"
                                     variant="ghost"
                                     size="small"
-                                    aria-label={`Sweep Provides ${id}`}
-                                    onClick={() => onSweep("provides", id)}
+                                    aria-label={`Sweep Enabler ${id}`}
+                                    onClick={() => onSweep("enabler", id)}
                                 >
-                                    {provides} provide
+                                    {enabler} enable
                                 </Button>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="small"
-                                    aria-label={`Sweep Requires ${id}`}
-                                    onClick={() => onSweep("requires", id)}
+                                    aria-label={`Sweep Payoff ${id}`}
+                                    onClick={() => onSweep("payoff", id)}
                                 >
-                                    {requires} require
+                                    {payoff} pay off
                                 </Button>
                             </span>
                         </div>
