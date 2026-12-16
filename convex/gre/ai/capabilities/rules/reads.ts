@@ -14,6 +14,7 @@ import type {
     EffectOp,
     TargetRequirement,
 } from "../../../../cards/types";
+import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
 import { LAND_TYPES, manaValue } from "../../../constants";
 import type { NeedHome, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
@@ -182,13 +183,8 @@ export function cardCanAnswer(filter: unknown): boolean {
 
 /** CR 110.4 — the card types a permanent can have; a land among them has no
  *  mana cost to cheat (CR 202.1b). */
-export const NONLAND_PERMANENT_TYPES: readonly string[] = [
-    "Artifact",
-    "Battle",
-    "Creature",
-    "Enchantment",
-    "Planeswalker",
-];
+export const NONLAND_PERMANENT_TYPES: readonly string[] =
+    CASTABLE_PERMANENT_TYPES;
 
 /** Whether a nonland permanent card can pass `filter`. */
 export function passesNonlandPermanent(filter: unknown): boolean {

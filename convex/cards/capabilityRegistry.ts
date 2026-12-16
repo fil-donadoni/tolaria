@@ -60,6 +60,8 @@
 // registry and its guard ONLY — no Card Profile row references any of
 // these names yet (zero behaviour change, issue #1608's acceptance).
 
+import { CASTABLE_PERMANENT_TYPES } from "./types";
+
 /** The clusters a row is filed under, in the order a reader walks them (the
  *  Admin editor, the Profile Census prompt, the Draft Lab). A cluster is
  *  presentation: it groups rows by the enabler family they serve and never
@@ -539,27 +541,17 @@ export interface CapabilityFamily {
     readonly variants: readonly CapabilityVariant[];
 }
 
-/** CR 110.4 — the card types a permanent can have, a land aside: it has no
- *  mana cost to cheat (CR 202.1b). The `permanent` kind of the `cheat`
- *  family. */
-const NONLAND_PERMANENT_CARD_TYPES = [
-    "Artifact",
-    "Battle",
-    "Creature",
-    "Enchantment",
-    "Planeswalker",
-] as const;
-
 /** The `cheat` family's variants (ADR 0192 Amendment I, point 4): WHAT is put
  *  onto the battlefield — a creature card, an artifact card, any nonland
- *  permanent card — by WHERE FROM, one zone each: `creature-from-graveyard`.
- *  The narrower kinds come first: an enabler is read as the first kind whose
- *  card types hold every type its pick lets through. */
+ *  permanent card (`CASTABLE_PERMANENT_TYPES`) — by WHERE FROM, one zone
+ *  each: `creature-from-graveyard`. The narrower kinds come first: an
+ *  enabler is read as the first kind whose card types hold every type its
+ *  pick lets through. */
 function cheatVariants(): CapabilityVariant[] {
     const kinds: [string, readonly string[]][] = [
         ["creature", ["Creature"]],
         ["artifact", ["Artifact"]],
-        ["permanent", NONLAND_PERMANENT_CARD_TYPES],
+        ["permanent", CASTABLE_PERMANENT_TYPES],
     ];
     const zones = ["hand", "library", "graveyard"] as const;
     return kinds.flatMap(([kind, cardTypes]) =>
