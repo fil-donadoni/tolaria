@@ -28,21 +28,12 @@ import {
     parsePlaybookExamExportArgs,
     type PlaybookExamExportSummary,
 } from "./lib/playbook-exam-export";
+import { playbookCatalogueVersion } from "./lib/playbook-catalogue-version";
 import { isInsideCheckout } from "./lib/playbook-export";
 
 const ENGINE_SPEC =
     "convex/gre/ai/blade/__tests__/playbook-exam-export.spec.ts";
-const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
 const MAX_BUFFER = 256 * 1024 * 1024;
-
-function catalogueVersion(root: string): string {
-    const path = join(root, CATALOGUE_VERSION_FILE);
-    if (!existsSync(path)) return "unknown";
-    const { hash } = JSON.parse(readFileSync(path, "utf8")) as {
-        hash?: string;
-    };
-    return typeof hash === "string" ? hash : "unknown";
-}
 
 function main(): void {
     const root = process.cwd();
@@ -65,7 +56,7 @@ function main(): void {
     if (calibration !== undefined && !existsSync(calibration)) {
         throw new Error(`no calibration file at ${calibration}`);
     }
-    const version = catalogueVersion(root);
+    const version = playbookCatalogueVersion(root);
     const dir = mkdtempSync(join(tmpdir(), "playbook-exam-export-"));
     const summaryPath = join(dir, "summary.json");
     const res = spawnSync(

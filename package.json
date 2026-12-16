@@ -185,6 +185,7 @@
         "playbook:export": "bun scripts/playbook-export.ts",
         "playbook:holes": "bun scripts/playbook-holes.ts",
         "playbook:moderate": "bun scripts/playbook-moderate.ts",
+        "playbook:rebuild": "bun scripts/playbook-rebuild.ts",
         "playbook:synthetic": "bun scripts/playbook-synthetic.ts",
         "verdicts:search": "bun scripts/gate.ts job 'BLADE_VERDICT_SEARCH=1 vitest run --config vitest.blade.config.ts convex/gre/ai/blade/__tests__/verdict-search.spec.ts'",
         "verdicts:pick-agreement": "bun scripts/gate.ts job 'BLADE_VERDICT_SEARCH=1 BLADE_VERDICT_SEARCH_SIDE=held-out vitest run --config vitest.blade.config.ts convex/gre/ai/blade/__tests__/verdict-search.spec.ts'",
