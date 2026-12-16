@@ -7169,11 +7169,6 @@ export interface SpellContext {
         playerId: string,
         toPermanentId: string
     ) => void;
-    /** Marks `playerId` as having an active Gaze of Pain rider this turn (ICE —
-     *  "until end of turn, whenever a creature you control attacks and isn't
-     *  blocked …"). Turn-scoped floating trigger flag read by Gaze of Pain's
-     *  graveyard-zone triggered ability; idempotent; cleared at CLEANUP. */
-    grantTurnScopedTrigger: (playerId: string) => void;
     /** Registers a turn-scoped delayed lifegain effect on `target` (CR 603.7 /
      *  119, Glyph of Life). For `duration`, whenever `target` is dealt combat
      *  damage by an attacking creature (CR 506.2 — the source is in
@@ -15040,9 +15035,9 @@ export interface TriggerStateView {
             readonly memberIds: ReadonlyArray<string>;
         }>;
     };
-    /** Controllers with an active Gaze of Pain rider this turn (ICE). Exposed
-     *  so Gaze of Pain's graveyard-zone trigger can gate on "until end of turn"
-     *  membership. Mirrors `GameState.turnScopedTriggerGrants`. */
+    /** Controllers whose spell created an `untilEndOfTurn` trigger this turn
+     *  (CR 603.7a / 603.7b); read by that ability's `matches`. Mirrors
+     *  `GameState.turnScopedTriggerGrants`. */
     turnScopedTriggerGrants?: ReadonlyArray<string>;
 }
 
@@ -15569,6 +15564,11 @@ export interface TriggeredAbility {
      *  trigger sets this so it keeps functioning after the copy overwrites the
      *  presented characteristics. Ignored for non-copies. */
     retainedThroughCopy?: boolean;
+    /** CR 603.7a / 603.7b — built from a descriptor's `untilEndOfTurn`: the
+     *  spell this ability sits on creates it as it resolves, and it fires only
+     *  that turn. Read by spell resolution, which arms the controller's
+     *  `turnScopedTriggerGrants` entry (`matches` reads it back). */
+    untilEndOfTurn?: true;
     /** CR 605.1b / 605.4 — this triggered ability is a MANA ABILITY: it has no
      *  target, triggers from an activated mana ability resolving (or mana being
      *  added), and could add mana when it resolves (Wild Growth, Mana Flare,
