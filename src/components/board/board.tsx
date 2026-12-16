@@ -109,6 +109,8 @@ import {
 } from "~/hooks/usePileChoiceNotice";
 import BoardConnectionError from "./board-connection-error";
 import VsAiDriver from "./vs-ai-driver";
+import { avatarSeatIds } from "@convex/lib/avatar";
+import SeatAvatarsProvider from "./seat-avatars-provider";
 import VerdictProposalCapture from "./verdict-proposal-capture";
 
 type BoardProps = {
@@ -547,537 +549,609 @@ export default function Board({
     );
 
     return (
-        <GameContext
-            value={{
-                gameId,
-                playerId: viewerId,
-                actingLocked,
-                activePlayerId,
-                priorityPlayerId,
-                phase,
-                turn,
-                engineTurn,
-                extraCombatsThisTurn: state.extraCombatsThisTurn,
-                extraCombatOwed: !!state.extraPhases?.length,
-                turnControl: turnControlled,
-                stackCount: stackItems.length,
-                stackItems,
-                pendingCast,
-                pendingActivation,
-                pendingTarget,
-                pendingChoices,
-                pendingTriggerBatch: state.pendingTriggerBatch,
-                autoPassPlayers,
-                queuedEndTurn,
-                passUntilAction,
-                queuedPassUntilAction,
-                combat,
-                blocksDeclaredByAttacker,
-                pendingExtraCleanupStep,
-                mulligan,
-                cannotActivateAbilitiesThisTurn,
-                lifeGainedThisTurn: state.lifeGainedThisTurn,
-                lifeLostThisTurn: state.lifeLostThisTurn,
-                spellsCastThisTurn: state.spellsCastThisTurn,
-                controlChangedThisTurn: state.controlChangedThisTurn,
-                playerProtectionFromEverything:
-                    state.playerProtectionFromEverything,
-                cantAttackThisTurn: state.cantAttackThisTurn,
-                allCreaturesCantBlockThisTurn:
-                    state.allCreaturesCantBlockThisTurn,
-                gameOver,
-                allPlayers,
-                emblems: state.emblems,
-                continuousEffects: state.continuousEffects,
-                targetPreventionShields: state.targetPreventionShields,
-                phasedOutCards,
-                monarchId: state.monarchId,
-                cityBlessingIds: state.cityBlessingIds,
-                playerRestrictions: state.playerRestrictions,
-                pendingReveals: state.pendingReveals,
-                feedback,
-                recentArrivals,
-                showAllCards,
-                debugAllActions,
-                matchClock,
-                roundDeadlineAt: game?.limitedRoundDeadlineAt,
-                onSwitchGame,
-            }}
+        <SeatAvatarsProvider
+            seatIds={avatarSeatIds(
+                orderedPlayers.map((p) => p.id),
+                vsAi
+            )}
         >
-            <TokenPrintsContext value={tokenPrints}>
-                <SkipPhasePrefsContext value={skipPhasePrefs}>
-                    <YieldPrefsContext value={yieldPrefs}>
-                        <PendingChoiceBufferContext value={pendingChoiceBuffer}>
-                            <AttackSequenceContext value={attackSequence}>
-                                <DivideBufferContext value={divideBuffer}>
-                                    <MinimizedChoiceContext
-                                        value={minimizedChoice}
-                                    >
-                                        <PromptCollapsedContext
-                                            value={promptCollapsed}
+            <GameContext
+                value={{
+                    gameId,
+                    playerId: viewerId,
+                    actingLocked,
+                    activePlayerId,
+                    priorityPlayerId,
+                    phase,
+                    turn,
+                    engineTurn,
+                    extraCombatsThisTurn: state.extraCombatsThisTurn,
+                    extraCombatOwed: !!state.extraPhases?.length,
+                    turnControl: turnControlled,
+                    stackCount: stackItems.length,
+                    stackItems,
+                    pendingCast,
+                    pendingActivation,
+                    pendingTarget,
+                    pendingChoices,
+                    pendingTriggerBatch: state.pendingTriggerBatch,
+                    autoPassPlayers,
+                    queuedEndTurn,
+                    passUntilAction,
+                    queuedPassUntilAction,
+                    combat,
+                    blocksDeclaredByAttacker,
+                    pendingExtraCleanupStep,
+                    mulligan,
+                    cannotActivateAbilitiesThisTurn,
+                    lifeGainedThisTurn: state.lifeGainedThisTurn,
+                    lifeLostThisTurn: state.lifeLostThisTurn,
+                    spellsCastThisTurn: state.spellsCastThisTurn,
+                    controlChangedThisTurn: state.controlChangedThisTurn,
+                    playerProtectionFromEverything:
+                        state.playerProtectionFromEverything,
+                    cantAttackThisTurn: state.cantAttackThisTurn,
+                    allCreaturesCantBlockThisTurn:
+                        state.allCreaturesCantBlockThisTurn,
+                    gameOver,
+                    allPlayers,
+                    emblems: state.emblems,
+                    continuousEffects: state.continuousEffects,
+                    targetPreventionShields: state.targetPreventionShields,
+                    phasedOutCards,
+                    monarchId: state.monarchId,
+                    cityBlessingIds: state.cityBlessingIds,
+                    playerRestrictions: state.playerRestrictions,
+                    pendingReveals: state.pendingReveals,
+                    feedback,
+                    recentArrivals,
+                    showAllCards,
+                    debugAllActions,
+                    matchClock,
+                    roundDeadlineAt: game?.limitedRoundDeadlineAt,
+                    onSwitchGame,
+                }}
+            >
+                <TokenPrintsContext value={tokenPrints}>
+                    <SkipPhasePrefsContext value={skipPhasePrefs}>
+                        <YieldPrefsContext value={yieldPrefs}>
+                            <PendingChoiceBufferContext
+                                value={pendingChoiceBuffer}
+                            >
+                                <AttackSequenceContext value={attackSequence}>
+                                    <DivideBufferContext value={divideBuffer}>
+                                        <MinimizedChoiceContext
+                                            value={minimizedChoice}
                                         >
-                                            <main className="flex h-full w-full flex-col relative overflow-hidden">
-                                                <BoardBackground />
-                                                {/* The snapshot on screen is the
+                                            <PromptCollapsedContext
+                                                value={promptCollapsed}
+                                            >
+                                                <main className="flex h-full w-full flex-col relative overflow-hidden">
+                                                    <BoardBackground />
+                                                    {/* The snapshot on screen is the
                                                 last resident one while the
                                                 live one's Sets install: no
                                                 click may land on it. */}
-                                                {!residence.ready && (
-                                                    <BoardCardsLoadingOverlay
-                                                        error={residence.error}
-                                                        onRetry={
-                                                            residence.retry
+                                                    {!residence.ready && (
+                                                        <BoardCardsLoadingOverlay
+                                                            error={
+                                                                residence.error
+                                                            }
+                                                            onRetry={
+                                                                residence.retry
+                                                            }
+                                                        />
+                                                    )}
+                                                    <AutoPassController
+                                                        solo={solo}
+                                                        skipPrefSeatIds={
+                                                            solo && !vsAi
+                                                                ? allPlayers.map(
+                                                                      (p) =>
+                                                                          p.id
+                                                                  )
+                                                                : [playerId]
                                                         }
                                                     />
-                                                )}
-                                                <AutoPassController
-                                                    solo={solo}
-                                                    skipPrefSeatIds={
-                                                        solo && !vsAi
-                                                            ? allPlayers.map(
-                                                                  (p) => p.id
-                                                              )
-                                                            : [playerId]
-                                                    }
-                                                />
-                                                {vsAi && (
-                                                    <VsAiDriver
-                                                        gameId={gameId}
-                                                        botId={botId}
-                                                        humanId={playerId}
-                                                    />
-                                                )}
-                                                {/* On desktop the controller
+                                                    {vsAi && (
+                                                        <VsAiDriver
+                                                            gameId={gameId}
+                                                            botId={botId}
+                                                            humanId={playerId}
+                                                        />
+                                                    )}
+                                                    {/* On desktop the controller
                                                 pod's band says it. */}
-                                                {viewportMode !== "desktop" && (
-                                                    <TurnControlNotice
-                                                        notice={turnControlled}
-                                                    />
-                                                )}
-                                                {(vsAi || solo) && (
-                                                    <VerdictProposalCapture
-                                                        gameId={gameId}
-                                                        seatIds={captureSeats}
+                                                    {viewportMode !==
+                                                        "desktop" && (
+                                                        <TurnControlNotice
+                                                            notice={
+                                                                turnControlled
+                                                            }
+                                                        />
+                                                    )}
+                                                    {(vsAi || solo) && (
+                                                        <VerdictProposalCapture
+                                                            gameId={gameId}
+                                                            seatIds={
+                                                                captureSeats
+                                                            }
+                                                            viewerId={viewerId}
+                                                            seq={state.seq}
+                                                            vsAi={vsAi}
+                                                        />
+                                                    )}
+                                                    <BoardSurface
+                                                        opponent={opponent}
+                                                        me={me}
+                                                        orderedPlayers={
+                                                            orderedPlayers
+                                                        }
                                                         viewerId={viewerId}
-                                                        seq={state.seq}
-                                                        vsAi={vsAi}
+                                                        activePlayerId={
+                                                            activePlayerId
+                                                        }
+                                                        stackItems={stackItems}
+                                                        combat={combat}
+                                                        isPortrait={isPortrait}
+                                                        landscapeCompact={
+                                                            landscapeCompact
+                                                        }
+                                                        viewportHeight={
+                                                            viewportHeight
+                                                        }
+                                                        landscapeCards={
+                                                            landscapeCards
+                                                        }
+                                                        landscapeHandLayout={
+                                                            landscapeHandLayout
+                                                        }
                                                     />
-                                                )}
-                                                <BoardSurface
-                                                    opponent={opponent}
-                                                    me={me}
-                                                    orderedPlayers={
-                                                        orderedPlayers
-                                                    }
-                                                    viewerId={viewerId}
-                                                    activePlayerId={
-                                                        activePlayerId
-                                                    }
-                                                    stackItems={stackItems}
-                                                    combat={combat}
-                                                    isPortrait={isPortrait}
-                                                    landscapeCompact={
-                                                        landscapeCompact
-                                                    }
-                                                    viewportHeight={
-                                                        viewportHeight
-                                                    }
-                                                    landscapeCards={
-                                                        landscapeCards
-                                                    }
-                                                    landscapeHandLayout={
-                                                        landscapeHandLayout
-                                                    }
-                                                />
-                                                {pendingTarget &&
-                                                    pendingTarget.playerId ===
-                                                        viewerId &&
-                                                    (isGraveyardTargetForViewer(
-                                                        pendingTarget,
-                                                        viewerId
-                                                    ) ? (
-                                                        <GraveyardTargetDialog
-                                                            pendingTarget={
-                                                                pendingTarget
-                                                            }
-                                                            me={me}
-                                                            allPlayers={
-                                                                allPlayers
-                                                            }
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                            activePlayerId={
-                                                                activePlayerId
-                                                            }
-                                                        />
-                                                    ) : hasPod ? (
-                                                        <TargetSelectionExtras
-                                                            pendingTarget={
-                                                                pendingTarget
-                                                            }
-                                                            players={allPlayers}
-                                                            stack={stackItems}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : (
-                                                        <TargetSelectionBanner
-                                                            pendingTarget={
-                                                                pendingTarget
-                                                            }
-                                                            me={me}
-                                                            allPlayers={
-                                                                allPlayers
-                                                            }
-                                                            stack={stackItems}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ))}
-                                                {pendingCast &&
-                                                    pendingCast.playerId ===
-                                                        viewerId &&
-                                                    // CR 601.2g — the generic-mana spend
-                                                    // choice is the LAST payment gate
-                                                    // (mana is already tapped/floating by
-                                                    // the time it's set), so it takes
-                                                    // precedence over every other picker
-                                                    // below and the payment banner.
-                                                    (manaSpendChoice?.container ===
-                                                    "cast" ? (
-                                                        <ManaSpendChoiceDialog
-                                                            choice={
-                                                                manaSpendChoice.choice
-                                                            }
-                                                            container="cast"
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : // CR 702.34a / 118.5 — the flashback "exile X
-                                                    // blue cards from your graveyard" cost (Flash of
-                                                    // Insight) needs a dedicated card picker before
-                                                    // the payment banner takes over.
-                                                    pendingCast.convokeCreatureChoice &&
-                                                      !pendingCast
-                                                          .convokeCreatureChoice
-                                                          .pickedCreatureIds ? (
-                                                        // CR 702.51 (issue #1338) — Convoke
-                                                        // creature picker (Hogaak). Prompts
-                                                        // BEFORE the delve exile picker.
-                                                        <ConvokeCreatureDialog
-                                                            choice={
-                                                                pendingCast.convokeCreatureChoice
-                                                            }
-                                                            me={me}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : pendingCast.exileFromGraveyardChoice &&
-                                                      !pendingCast
-                                                          .exileFromGraveyardChoice
-                                                          .pickedCardIds ? (
-                                                        <CastExileCostDialog
-                                                            choice={
-                                                                pendingCast.exileFromGraveyardChoice
-                                                            }
-                                                            me={me}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : pendingCast.restrictedXSplitChoice &&
-                                                      pendingCast
-                                                          .restrictedXSplitChoice
-                                                          .picked ===
-                                                          undefined ? (
-                                                        <RestrictedXSplitDialog
-                                                            choice={
-                                                                pendingCast.restrictedXSplitChoice
-                                                            }
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : pendingCast.alternativeCostHandChoice &&
-                                                      !pendingCast
-                                                          .alternativeCostHandChoice
-                                                          .pickedCardIds ? (
-                                                        // CR 118.9 — the alternative-cost hand leg
-                                                        // (Force of Will "exile a blue card", Foil
-                                                        // "discard an Island card and another card")
-                                                        // needs a dedicated hand-card picker before
+                                                    {pendingTarget &&
+                                                        pendingTarget.playerId ===
+                                                            viewerId &&
+                                                        (isGraveyardTargetForViewer(
+                                                            pendingTarget,
+                                                            viewerId
+                                                        ) ? (
+                                                            <GraveyardTargetDialog
+                                                                pendingTarget={
+                                                                    pendingTarget
+                                                                }
+                                                                me={me}
+                                                                allPlayers={
+                                                                    allPlayers
+                                                                }
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                                activePlayerId={
+                                                                    activePlayerId
+                                                                }
+                                                            />
+                                                        ) : hasPod ? (
+                                                            <TargetSelectionExtras
+                                                                pendingTarget={
+                                                                    pendingTarget
+                                                                }
+                                                                players={
+                                                                    allPlayers
+                                                                }
+                                                                stack={
+                                                                    stackItems
+                                                                }
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : (
+                                                            <TargetSelectionBanner
+                                                                pendingTarget={
+                                                                    pendingTarget
+                                                                }
+                                                                me={me}
+                                                                allPlayers={
+                                                                    allPlayers
+                                                                }
+                                                                stack={
+                                                                    stackItems
+                                                                }
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ))}
+                                                    {pendingCast &&
+                                                        pendingCast.playerId ===
+                                                            viewerId &&
+                                                        // CR 601.2g — the generic-mana spend
+                                                        // choice is the LAST payment gate
+                                                        // (mana is already tapped/floating by
+                                                        // the time it's set), so it takes
+                                                        // precedence over every other picker
+                                                        // below and the payment banner.
+                                                        (manaSpendChoice?.container ===
+                                                        "cast" ? (
+                                                            <ManaSpendChoiceDialog
+                                                                choice={
+                                                                    manaSpendChoice.choice
+                                                                }
+                                                                container="cast"
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : // CR 702.34a / 118.5 — the flashback "exile X
+                                                        // blue cards from your graveyard" cost (Flash of
+                                                        // Insight) needs a dedicated card picker before
                                                         // the payment banner takes over.
-                                                        <CastAlternativeHandCostDialog
-                                                            choice={
-                                                                pendingCast.alternativeCostHandChoice
-                                                            }
-                                                            me={me}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : // CR 702.132a — Assist: the caster may
-                                                    // name a player; while that player answers
-                                                    // the game waits on them, not the banner.
-                                                    pendingCast.assistChoice
-                                                          ?.stage ===
-                                                      "choose-player" ? (
-                                                        <AssistPlayerDialog
-                                                            choice={
-                                                                pendingCast.assistChoice
-                                                            }
-                                                            allPlayers={
-                                                                allPlayers
-                                                            }
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : pendingCast.assistChoice
-                                                          ?.stage ===
-                                                          "assistant-mana" ||
-                                                      pendingCast.assistChoice
-                                                          ?.stage ===
-                                                          "assistant-pay" ||
-                                                      hasPod ? null : (
-                                                        <PaymentBanner
-                                                            kind="cast"
-                                                            pendingCast={
-                                                                pendingCast
-                                                            }
-                                                            me={me}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ))}
-                                                {pendingActivation &&
-                                                    pendingActivation.playerId ===
-                                                        viewerId &&
-                                                    // CR 601.2g — same precedence rule as
-                                                    // the cast branch above.
-                                                    (manaSpendChoice?.container ===
-                                                    "activation" ? (
-                                                        <ManaSpendChoiceDialog
-                                                            choice={
-                                                                manaSpendChoice.choice
-                                                            }
-                                                            container="activation"
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : // CR 602.1 / 118.5 — the exile-from-graveyard
-                                                    // cost (Night Soil) needs a dedicated card
-                                                    // picker before the payment banner takes over.
-                                                    pendingActivation.exileFromGraveyardChoice &&
-                                                      !pendingActivation
-                                                          .exileFromGraveyardChoice
-                                                          .pickedCardIds ? (
-                                                        <ExileCostDialog
-                                                            choice={
-                                                                pendingActivation.exileFromGraveyardChoice
-                                                            }
-                                                            allPlayers={
-                                                                allPlayers
-                                                            }
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : // CR 602.1 / 118.3 — the discard-a-card
-                                                    // cost (Survival of the Fittest) needs a
-                                                    // dedicated hand-card picker before the
-                                                    // payment banner takes over.
-                                                    pendingActivation.discardFilterChoice &&
-                                                      !pendingActivation
-                                                          .discardFilterChoice
-                                                          .pickedCardIds ? (
-                                                        <DiscardCostDialog
-                                                            choice={
-                                                                pendingActivation.discardFilterChoice
-                                                            }
-                                                            me={me}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ) : hasPod ? null : (
-                                                        <PaymentBanner
-                                                            kind="activation"
-                                                            pendingActivation={
-                                                                pendingActivation
-                                                            }
-                                                            me={me}
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                        />
-                                                    ))}
-                                                {/* CR 508.1c/1g / 701.21a — the attack-declaration
+                                                        pendingCast.convokeCreatureChoice &&
+                                                          !pendingCast
+                                                              .convokeCreatureChoice
+                                                              .pickedCreatureIds ? (
+                                                            // CR 702.51 (issue #1338) — Convoke
+                                                            // creature picker (Hogaak). Prompts
+                                                            // BEFORE the delve exile picker.
+                                                            <ConvokeCreatureDialog
+                                                                choice={
+                                                                    pendingCast.convokeCreatureChoice
+                                                                }
+                                                                me={me}
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : pendingCast.exileFromGraveyardChoice &&
+                                                          !pendingCast
+                                                              .exileFromGraveyardChoice
+                                                              .pickedCardIds ? (
+                                                            <CastExileCostDialog
+                                                                choice={
+                                                                    pendingCast.exileFromGraveyardChoice
+                                                                }
+                                                                me={me}
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : pendingCast.restrictedXSplitChoice &&
+                                                          pendingCast
+                                                              .restrictedXSplitChoice
+                                                              .picked ===
+                                                              undefined ? (
+                                                            <RestrictedXSplitDialog
+                                                                choice={
+                                                                    pendingCast.restrictedXSplitChoice
+                                                                }
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : pendingCast.alternativeCostHandChoice &&
+                                                          !pendingCast
+                                                              .alternativeCostHandChoice
+                                                              .pickedCardIds ? (
+                                                            // CR 118.9 — the alternative-cost hand leg
+                                                            // (Force of Will "exile a blue card", Foil
+                                                            // "discard an Island card and another card")
+                                                            // needs a dedicated hand-card picker before
+                                                            // the payment banner takes over.
+                                                            <CastAlternativeHandCostDialog
+                                                                choice={
+                                                                    pendingCast.alternativeCostHandChoice
+                                                                }
+                                                                me={me}
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : // CR 702.132a — Assist: the caster may
+                                                        // name a player; while that player answers
+                                                        // the game waits on them, not the banner.
+                                                        pendingCast.assistChoice
+                                                              ?.stage ===
+                                                          "choose-player" ? (
+                                                            <AssistPlayerDialog
+                                                                choice={
+                                                                    pendingCast.assistChoice
+                                                                }
+                                                                allPlayers={
+                                                                    allPlayers
+                                                                }
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : pendingCast
+                                                              .assistChoice
+                                                              ?.stage ===
+                                                              "assistant-mana" ||
+                                                          pendingCast
+                                                              .assistChoice
+                                                              ?.stage ===
+                                                              "assistant-pay" ||
+                                                          hasPod ? null : (
+                                                            <PaymentBanner
+                                                                kind="cast"
+                                                                pendingCast={
+                                                                    pendingCast
+                                                                }
+                                                                me={me}
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ))}
+                                                    {pendingActivation &&
+                                                        pendingActivation.playerId ===
+                                                            viewerId &&
+                                                        // CR 601.2g — same precedence rule as
+                                                        // the cast branch above.
+                                                        (manaSpendChoice?.container ===
+                                                        "activation" ? (
+                                                            <ManaSpendChoiceDialog
+                                                                choice={
+                                                                    manaSpendChoice.choice
+                                                                }
+                                                                container="activation"
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : // CR 602.1 / 118.5 — the exile-from-graveyard
+                                                        // cost (Night Soil) needs a dedicated card
+                                                        // picker before the payment banner takes over.
+                                                        pendingActivation.exileFromGraveyardChoice &&
+                                                          !pendingActivation
+                                                              .exileFromGraveyardChoice
+                                                              .pickedCardIds ? (
+                                                            <ExileCostDialog
+                                                                choice={
+                                                                    pendingActivation.exileFromGraveyardChoice
+                                                                }
+                                                                allPlayers={
+                                                                    allPlayers
+                                                                }
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : // CR 602.1 / 118.3 — the discard-a-card
+                                                        // cost (Survival of the Fittest) needs a
+                                                        // dedicated hand-card picker before the
+                                                        // payment banner takes over.
+                                                        pendingActivation.discardFilterChoice &&
+                                                          !pendingActivation
+                                                              .discardFilterChoice
+                                                              .pickedCardIds ? (
+                                                            <DiscardCostDialog
+                                                                choice={
+                                                                    pendingActivation.discardFilterChoice
+                                                                }
+                                                                me={me}
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ) : hasPod ? null : (
+                                                            <PaymentBanner
+                                                                kind="activation"
+                                                                pendingActivation={
+                                                                    pendingActivation
+                                                                }
+                                                                me={me}
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                            />
+                                                        ))}
+                                                    {/* CR 508.1c/1g / 701.21a — the attack-declaration
                                 land tax (Flooded Woodlands) suspends the
                                 declaration on a parked sacrifice choice. Without
                                 a prompt the board looks frozen, so surface the
                                 pick the same way casts/activations do. */}
-                                                {!hasPod &&
-                                                    combat?.pendingAttackSacrifice &&
-                                                    combat
-                                                        .pendingAttackSacrifice
-                                                        .playerId ===
-                                                        viewerId &&
-                                                    !isSacrificeComplete(
-                                                        combat.pendingAttackSacrifice
-                                                    ) && (
-                                                        <SacrificeBanner
-                                                            selection={
-                                                                combat.pendingAttackSacrifice
-                                                            }
-                                                        />
-                                                    )}
-                                                {/* CR 508.1c/1g — the per-attacker MANA attack
+                                                    {!hasPod &&
+                                                        combat?.pendingAttackSacrifice &&
+                                                        combat
+                                                            .pendingAttackSacrifice
+                                                            .playerId ===
+                                                            viewerId &&
+                                                        !isSacrificeComplete(
+                                                            combat.pendingAttackSacrifice
+                                                        ) && (
+                                                            <SacrificeBanner
+                                                                selection={
+                                                                    combat.pendingAttackSacrifice
+                                                                }
+                                                            />
+                                                        )}
+                                                    {/* CR 508.1c/1g — the per-attacker MANA attack
                                 tax (Propaganda / Collective Restraint) suspends
                                 the declaration on a parked payment. Prompt the
                                 attacking player to pay (Auto-tap / manual taps)
                                 or cancel, the same way casts do. */}
-                                                {!hasPod &&
-                                                    combat?.pendingAttackManaTax &&
-                                                    combat.pendingAttackManaTax
-                                                        .playerId ===
-                                                        viewerId && (
-                                                        <AttackManaTaxBanner
-                                                            gameId={gameId}
-                                                            playerId={viewerId}
-                                                            payment={
-                                                                combat.pendingAttackManaTax
-                                                            }
-                                                        />
-                                                    )}
-                                                {/* `mulligan-bottom` (CR 103.5) is
+                                                    {!hasPod &&
+                                                        combat?.pendingAttackManaTax &&
+                                                        combat
+                                                            .pendingAttackManaTax
+                                                            .playerId ===
+                                                            viewerId && (
+                                                            <AttackManaTaxBanner
+                                                                gameId={gameId}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                                payment={
+                                                                    combat.pendingAttackManaTax
+                                                                }
+                                                            />
+                                                        )}
+                                                    {/* `mulligan-bottom` (CR 103.5) is
                                     asked inside the opening-hand scene. */}
-                                                {promptChoice &&
-                                                    promptChoice.kind !==
-                                                        "mulligan-bottom" &&
-                                                    (minimizedChoice.isMinimized &&
-                                                    promptChoice.playerId ===
-                                                        viewerId ? (
-                                                        <MinimizedChoiceIndicator
-                                                            choice={
-                                                                promptChoice
-                                                            }
-                                                        />
-                                                    ) : (
-                                                        <PendingChoicePrompt
-                                                            choice={
-                                                                promptChoice
-                                                            }
-                                                            playerId={viewerId}
-                                                            gameId={gameId}
-                                                        />
-                                                    ))}
-                                                {/* Fact or Fiction (ADR 0053) — the divider's
+                                                    {promptChoice &&
+                                                        promptChoice.kind !==
+                                                            "mulligan-bottom" &&
+                                                        (minimizedChoice.isMinimized &&
+                                                        promptChoice.playerId ===
+                                                            viewerId ? (
+                                                            <MinimizedChoiceIndicator
+                                                                choice={
+                                                                    promptChoice
+                                                                }
+                                                            />
+                                                        ) : (
+                                                            <PendingChoicePrompt
+                                                                choice={
+                                                                    promptChoice
+                                                                }
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                                gameId={gameId}
+                                                            />
+                                                        ))}
+                                                    {/* Fact or Fiction (ADR 0053) — the divider's
                                     3-zone drag stage / the chooser's face-up
                                     two-pile pick. Owns the surface for the
                                     chooser; the generic prompt above suppresses
                                     itself for these kinds and shows only the
                                     non-chooser's "Waiting" line. */}
-                                                {pendingChoices &&
-                                                    pendingChoices.length > 0 &&
-                                                    !minimizedChoice.isMinimized &&
-                                                    pendingChoices[0]
-                                                        .playerId ===
-                                                        viewerId &&
-                                                    (pendingChoices[0].kind ===
-                                                        "divide-piles" ||
+                                                    {pendingChoices &&
+                                                        pendingChoices.length >
+                                                            0 &&
+                                                        !minimizedChoice.isMinimized &&
                                                         pendingChoices[0]
+                                                            .playerId ===
+                                                            viewerId &&
+                                                        (pendingChoices[0]
                                                             .kind ===
-                                                            "pick-pile") && (
-                                                        <PileDivisionPicker
-                                                            choice={
-                                                                pendingChoices[0]
-                                                            }
-                                                            cards={resolvePileDivisionCards(
-                                                                state.players,
-                                                                pendingChoices[0]
-                                                            )}
-                                                            playerId={viewerId}
-                                                            gameId={gameId}
-                                                        />
-                                                    )}
-                                                <FeedbackEventPlayer />
-                                                <HandCardPick />
-                                                <OutsideGameCardPick />
-                                                <RevealHandView />
-                                                <RevealNotificationOverlay />
-                                                <PutBackPicker />
-                                                <GraveyardOrderPicker />
+                                                            "divide-piles" ||
+                                                            pendingChoices[0]
+                                                                .kind ===
+                                                                "pick-pile") && (
+                                                            <PileDivisionPicker
+                                                                choice={
+                                                                    pendingChoices[0]
+                                                                }
+                                                                cards={resolvePileDivisionCards(
+                                                                    state.players,
+                                                                    pendingChoices[0]
+                                                                )}
+                                                                playerId={
+                                                                    viewerId
+                                                                }
+                                                                gameId={gameId}
+                                                            />
+                                                        )}
+                                                    <FeedbackEventPlayer />
+                                                    <HandCardPick />
+                                                    <OutsideGameCardPick />
+                                                    <RevealHandView />
+                                                    <RevealNotificationOverlay />
+                                                    <PutBackPicker />
+                                                    <GraveyardOrderPicker />
 
-                                                <OpeningHandScene
-                                                    gameId={gameId}
-                                                    viewerId={viewerId}
-                                                    mulligan={mulligan}
-                                                    allPlayers={allPlayers}
-                                                    pendingChoices={
-                                                        pendingChoices
-                                                    }
-                                                    gameOver={!!gameOver}
-                                                    onOpenMenu={openPauseMenu}
-                                                />
-                                                <Controller
-                                                    onOpenMenu={openPauseMenu}
-                                                />
-                                                {gameOver && (
-                                                    <GameOverDialog
-                                                        gameOver={gameOver}
-                                                        allPlayers={allPlayers}
-                                                        match={match ?? null}
-                                                        viewerId={playerId}
+                                                    <OpeningHandScene
                                                         gameId={gameId}
-                                                        lifeSeries={
-                                                            state.lifeSeries
+                                                        viewerId={viewerId}
+                                                        mulligan={mulligan}
+                                                        allPlayers={allPlayers}
+                                                        pendingChoices={
+                                                            pendingChoices
                                                         }
-                                                        finalTurn={engineTurn}
-                                                        onSwitchGame={
-                                                            onSwitchGame
+                                                        gameOver={!!gameOver}
+                                                        onOpenMenu={
+                                                            openPauseMenu
                                                         }
                                                     />
-                                                )}
-                                                <PauseMenuDialog
-                                                    open={pauseMenuOpen}
-                                                    onOpenChange={
-                                                        setPauseMenuOpen
-                                                    }
-                                                    gameId={gameId}
-                                                    playerId={viewerId}
-                                                    match={match ?? null}
-                                                />
-                                                <BoardNotices
-                                                    gameId={gameId}
-                                                    allPlayers={allPlayers}
-                                                    error={
-                                                        pendingChoiceBuffer.lastError
-                                                    }
-                                                    onDismissError={
-                                                        pendingChoiceBuffer.dismissError
-                                                    }
-                                                    pile={{
-                                                        value: pileNotice.confirm,
-                                                        dismiss:
-                                                            pileNotice.dismiss,
-                                                    }}
-                                                    announcement={{
-                                                        value: choiceNotice.confirm,
-                                                        dismiss:
-                                                            choiceNotice.dismiss,
-                                                    }}
-                                                    revealSummary={{
-                                                        value: revealSummary.summary,
-                                                        dismiss:
-                                                            revealSummary.dismiss,
-                                                    }}
-                                                    keysSuppressed={
-                                                        viewerPrompted
-                                                    }
-                                                />
-                                            </main>
-                                        </PromptCollapsedContext>
-                                    </MinimizedChoiceContext>
-                                </DivideBufferContext>
-                            </AttackSequenceContext>
-                        </PendingChoiceBufferContext>
-                    </YieldPrefsContext>
-                </SkipPhasePrefsContext>
-            </TokenPrintsContext>
-        </GameContext>
+                                                    <Controller
+                                                        onOpenMenu={
+                                                            openPauseMenu
+                                                        }
+                                                    />
+                                                    {gameOver && (
+                                                        <GameOverDialog
+                                                            gameOver={gameOver}
+                                                            allPlayers={
+                                                                allPlayers
+                                                            }
+                                                            match={
+                                                                match ?? null
+                                                            }
+                                                            viewerId={playerId}
+                                                            gameId={gameId}
+                                                            lifeSeries={
+                                                                state.lifeSeries
+                                                            }
+                                                            finalTurn={
+                                                                engineTurn
+                                                            }
+                                                            onSwitchGame={
+                                                                onSwitchGame
+                                                            }
+                                                        />
+                                                    )}
+                                                    <PauseMenuDialog
+                                                        open={pauseMenuOpen}
+                                                        onOpenChange={
+                                                            setPauseMenuOpen
+                                                        }
+                                                        gameId={gameId}
+                                                        playerId={viewerId}
+                                                        match={match ?? null}
+                                                    />
+                                                    <BoardNotices
+                                                        gameId={gameId}
+                                                        allPlayers={allPlayers}
+                                                        error={
+                                                            pendingChoiceBuffer.lastError
+                                                        }
+                                                        onDismissError={
+                                                            pendingChoiceBuffer.dismissError
+                                                        }
+                                                        pile={{
+                                                            value: pileNotice.confirm,
+                                                            dismiss:
+                                                                pileNotice.dismiss,
+                                                        }}
+                                                        announcement={{
+                                                            value: choiceNotice.confirm,
+                                                            dismiss:
+                                                                choiceNotice.dismiss,
+                                                        }}
+                                                        revealSummary={{
+                                                            value: revealSummary.summary,
+                                                            dismiss:
+                                                                revealSummary.dismiss,
+                                                        }}
+                                                        keysSuppressed={
+                                                            viewerPrompted
+                                                        }
+                                                    />
+                                                </main>
+                                            </PromptCollapsedContext>
+                                        </MinimizedChoiceContext>
+                                    </DivideBufferContext>
+                                </AttackSequenceContext>
+                            </PendingChoiceBufferContext>
+                        </YieldPrefsContext>
+                    </SkipPhasePrefsContext>
+                </TokenPrintsContext>
+            </GameContext>
+        </SeatAvatarsProvider>
     );
 }

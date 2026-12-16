@@ -1,6 +1,7 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { avatarValidator } from "./lib/avatar";
 import { matchClockConfigValidator, tickClockValidator } from "./matchClock";
 import {
     classificationValidator,
@@ -100,6 +101,11 @@ export default defineSchema({
         // current constant === the payload widened since; the gate is shown
         // again before diagnostics travel.
         bugReportConsentVersion: v.optional(v.number()),
+        // Profile avatar (PRD #11670, issue #11678): the art of one card print
+        // plus the crop inside the circle — a reference, never an upload.
+        // Validated by `normalizeAvatar` (`lib/avatar.ts`) on write. Optional:
+        // absent === the nickname's initial is shown.
+        avatar: v.optional(avatarValidator),
     })
         .index("email", ["email"])
         .index("by_isAdmin", ["isAdmin"]),

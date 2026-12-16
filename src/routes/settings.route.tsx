@@ -6,6 +6,7 @@
 // #11635): ground, width, padding and the one header come from there.
 import PageContainer from "@/components/ui/page-container";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import SettingsAvatarSection from "@/components/settings/settings-avatar-section";
 import SettingsAutoOrderSection from "@/components/settings/settings-auto-order-section";
 import SettingsBoardSection from "@/components/settings/settings-board-section";
 import SettingsDensitySection from "@/components/settings/settings-density-section";
@@ -21,6 +22,7 @@ export default function SettingsRoute() {
             title="Settings"
             subtitle="How the app looks and plays."
         >
+            <SettingsAvatarSection />
             <SettingsDensitySection />
             <SettingsMotionSection />
             <SettingsPhaseStopsSection />

@@ -3,6 +3,8 @@ import type { Player } from "~/types/game";
 import type { PlayerInteraction } from "~/hooks/usePlayerInteraction";
 import { useArrowNodeHover } from "~/hooks/useArrowNodeHover";
 import { useGameContext } from "~/hooks/useGameContext";
+import { useSeatAvatar } from "~/hooks/useSeatAvatar";
+import PlayerAvatar from "~/components/avatar/player-avatar";
 import {
     plaqueShadow,
     plaqueState,
@@ -48,6 +50,7 @@ export default function PhoneSeatRing({
     const { playerRestrictions, matchClock } = useGameContext();
     const [sheetOpen, setSheetOpen] = useState(false);
     const nodeHover = useArrowNodeHover(player.id);
+    const avatar = useSeatAvatar(player.id);
     // How many counters are live never depends on the clock's time, so the
     // badge reads the rows at a fixed instant (the sheet ticks its own).
     const counters = seatCounterRows(
@@ -102,10 +105,21 @@ export default function PhoneSeatRing({
                     }`}
                     style={seatRingStyle(ring, outer)}
                 >
-                    {lifeAt === "inside" ? (
-                        life
+                    {/* The chosen art (issue #11678); the life total sits over
+                     *  it on a scrim in portrait. No art → the initial. */}
+                    {lifeAt === "below" ? (
+                        <PlayerAvatar avatar={avatar} initial={initial} />
                     ) : (
-                        <span aria-hidden>{initial}</span>
+                        avatar && (
+                            <PlayerAvatar
+                                avatar={avatar}
+                                initial={initial}
+                                scrim
+                            />
+                        )
+                    )}
+                    {lifeAt === "inside" && (
+                        <span className="relative">{life}</span>
                     )}
                     {counters > 0 && (
                         <span

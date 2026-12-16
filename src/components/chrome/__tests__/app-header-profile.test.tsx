@@ -34,7 +34,8 @@ afterEach(() => cleanup());
 describe("AppHeaderProfile — short-viewport chrome treatment (issue #2056 defect 3 amplification)", () => {
     it("shrinks the avatar circle under short-viewport", () => {
         const { getByText } = render(<AppHeaderProfile />);
-        const avatar = getByText("T"); // initial of "Tester"
+        // initial of "Tester", inside the medallion circle (issue #11678)
+        const avatar = getByText("T").closest("[data-profile-medallion]")!;
         const classes = avatar.className.split(/\s+/);
         expect(classes).toContain("short-viewport:h-6");
         expect(classes).toContain("short-viewport:w-6");

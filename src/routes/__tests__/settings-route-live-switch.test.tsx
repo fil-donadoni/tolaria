@@ -51,6 +51,11 @@ function getSnapshot(): SavedRow {
     return saved;
 }
 
+// The Avatar section (issue #11678) reads the signed-in user; this file's
+// `useQuery` mock answers every query with the preference row, so the section
+// is given no user and renders nothing.
+vi.mock("~/hooks/useCurrentUser", () => ({ useCurrentUser: () => null }));
+
 vi.mock("convex/react", () => ({
     useQuery: () => useSyncExternalStore(subscribe, getSnapshot, getSnapshot),
     useMutation: () => (patch: Record<string, string>) => {
