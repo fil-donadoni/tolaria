@@ -64,7 +64,9 @@ export default function CardProfileSampleFocus({
                     <span className="font-mono">{row.id}</span>
                 </span>
             </label>
-            <p className="text-sm leading-snug text-text">{text}</p>
+            {text !== "" && (
+                <p className="text-sm leading-snug text-text">{text}</p>
+            )}
             {example && (
                 <p className="text-sm text-text-muted">
                     Example: <span className="text-text">{example}</span>

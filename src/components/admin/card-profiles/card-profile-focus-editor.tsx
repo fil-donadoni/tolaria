@@ -100,7 +100,12 @@ export default function CardProfileFocusEditor({
     // sample's Capability on its side, not the whole registry.
     const sampleRow =
         tab === "capabilities" && sample !== null
-            ? CAPABILITY_REGISTRY.find((row) => row.id === sample.capability)
+            ? CAPABILITY_REGISTRY.find(
+                  (row) =>
+                      row.id === sample.capability &&
+                      // A derived row is never set by hand: no checkbox to judge.
+                      !(row.bound !== null && sample.relation === "provides")
+              )
             : undefined;
     const catalogueIds = useMemo(
         () => new Set(archetypeCatalogue.map((row) => row.id)),
