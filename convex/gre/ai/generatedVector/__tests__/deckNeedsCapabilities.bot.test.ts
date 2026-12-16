@@ -177,7 +177,11 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
 
     it("the shape census names the requirement, only while it is read", () => {
         const cobra = getDefinition(id("Lotus Cobra"));
-        expect(requirementShapes(cobra, LIST)).not.toContain("read.capability");
+        withAdmittedCapabilities([], () =>
+            expect(requirementShapes(cobra, LIST)).not.toContain(
+                "read.capability"
+            )
+        );
         withAdmittedCapabilities(LAND_ENTERS, () =>
             expect(requirementShapes(cobra, LIST)).toContain("read.capability")
         );
@@ -190,7 +194,9 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
         ]);
         // The same list OBJECT throughout: what was derived under one
         // admission list is never read back under another.
-        expect(needs(state, LIST)).toEqual({});
+        withAdmittedCapabilities([], () =>
+            expect(needs(state, LIST)).toEqual({})
+        );
         withAdmittedCapabilities(LAND_ENTERS, () =>
             expect(needs(state, LIST)).toEqual({
                 "need.requirements.self": 1,
@@ -202,7 +208,9 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
                 expect(needs(state, LIST)).toEqual({})
             );
         }
-        expect(needs(state, LIST)).toEqual({});
+        withAdmittedCapabilities([], () =>
+            expect(needs(state, LIST)).toEqual({})
+        );
     });
 });
 

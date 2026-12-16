@@ -199,9 +199,71 @@ and on Witherbloom Charm: none is in a seed-9 sample, so the editor never
 showed them again. The owner's answers on the same shapes in this sample are
 yes (Sevinne's Reclamation, Season of the Burrow), so the seed keeps yes.
 
-**Admission waits for one change.** `lands-in-graveyard` is met today by an
+**Admission waited for one change** (done since, see § Admission below). `lands-in-graveyard` is met today by an
 enabler lying in the graveyard, not by a land card there (issue #13071). The
 four rows are admitted together once it lands, with one rebuild.
 
-**No row is admitted yet.** Admitting one changes the shape of every stored
+**No row was admitted at this reading.** Admitting one changes the shape of every stored
 vector, so the rows are admitted together, with one rebuild.
+
+## Admission, the rebuild and the candidates (2026-12-16)
+
+Measured at ba4dcdefa with the four sides admitted (this PR). Since issue
+#13108 the registry names goals by family and variant: `lands-in-graveyard`
+is read as `in-graveyard.land`, and its columns carry that name.
+
+**Admitted.** `land-enters` and `in-graveyard.land`, enabler and payoff, in
+`convex/gre/ai/capabilities/admitted.ts`, after issue #13071 made a graveyard
+goal met by the land cards there. The Generated Vector gains the `cap` family
+for them: 40 columns, each side per zone and per seat.
+
+**The stored vectors, rebuilt once** (`playbook:rebuild` over the store loaded
+on 2026-12-11, 3,380 entries):
+
+| step                                  | count  |
+| ------------------------------------- | ------ |
+| entries read                          | 3,380  |
+| rebuilt                               | 3,375  |
+| refused: a candidate no longer listed | 5      |
+| with a `cap.*` column                 | 2,016  |
+| different outside `cap.*` as well     | 985    |
+
+The 985 are the catalogue moving since 2026-12-11. The five refused entries
+are recorded Verdict moves the engine no longer offers (Grim Lavamancer,
+Zombie Infestation, Psychic Frog twice, Kozilek's Command), not this change.
+The entries with a `cap.*` column are 52 owner, 285 `must`-tier and 1,679
+synthetic.
+
+`playbook:export --store` over the rebuilt file, `--variants none`: 3,538
+entries offered, the separability gate at ε = 14 kept 3,390 and refused 148
+judgements. The curve was fitted again on 1,972 game questions:
+p = σ(1.711 + 0.205·ln(confidence) − 0.886·ln(candidates)), 920 right. The
+local service loaded it: 3,390 entries, 1,601 columns (1,561 before), curve
+held. ε and the curve are not tuned here (ADR 0192, Consequences).
+
+**Deck fingerprints, exported again**: 70 decks, 285 columns, four of them
+`deck.cap.*`. Enabler and payoff copies:
+
+| list                    | `land-enters` | `in-graveyard.land` |
+| ----------------------- | ------------- | -------------------- |
+| Mono-Green Amulet Titan | 22 / 1        | 11 / 2               |
+| Titan Shift             | 24 / 6        | 17 / 5               |
+| Indomitable Creativity  | 13 / 0        | 16 / 4               |
+
+**What Amulet Titan asks that no row names.** Two candidates, read against
+the promotion bar (two enablers, two payoffs, an example per side) on the
+catalogue's 12,619 cards. The owner ruled in session that both are left to the
+Playbook (ADR 0192 Amendment I point 8). Neither is filed.
+
+- _A land returned to hand._ 27 enablers (the bounce lands, Meloku the Clouded
+  Mirror, the Soratami), no payoff: no card watches a land come back. What the
+  deck gets from a bounce land is a land drop used again, the `ramp` family
+  (issue #13075).
+- _A permanent that enters tapped, untapped._ Two payoffs, Amulet of Vigor and
+  Spelunking, but both are in this one list (four copies each), and the enabler
+  side is every permanent that enters tapped: 426 cards, in nearly every list.
+  It meets the letter of the bar and not its purpose.
+
+**What this wave closes.** Every row of the Lands cluster is judged, read and
+admitted, or (the candidates) left to the Playbook with its cause. The second
+wave, the graveyard cluster with Living End, is issue #12726.

@@ -106,7 +106,9 @@ describe("a deck's fingerprint (PRD issue #12502)", () => {
         expect(admitted.columns["deck.cap.land-enters.enabler"]).toBe(2);
         expect(admitted.columns["deck.cap.land-enters.payoff"]).toBe(3);
         // Not admitted, the family is not there at all.
-        const plain = deckFingerprintOf(landfall);
+        const plain = withAdmittedCapabilities([], () =>
+            deckFingerprintOf(landfall)
+        );
         expect(
             Object.keys(plain.columns).filter((n) => n.startsWith("deck.cap."))
         ).toEqual([]);

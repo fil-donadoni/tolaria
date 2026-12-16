@@ -4,9 +4,12 @@
 // (`generatedVector/columns.ts`, the `cap` family); every other row is still
 // derived (`derive.ts`) and listed in the generated file, and counted nowhere.
 //
-// Data, changed only by the slice that records a passed sample. It ships
-// EMPTY: no row has been judged yet, so no stored vector moves. A test admits
-// the rows it reads itself (`withAdmittedCapabilities`).
+// Data, changed only by the slice that records a passed sample. A test admits
+// the rows it reads itself (`withAdmittedCapabilities`), so it never depends
+// on this list.
+//
+// First wave (issue #12725): the Lands cluster, all four sides passed the
+// owner's third reading (`docs/research/capability-samples-lands.md`).
 
 import type { CapabilityRelation } from "./types";
 
@@ -17,4 +20,9 @@ export interface AdmittedCapabilityRow {
     readonly relation: CapabilityRelation;
 }
 
-export const ADMITTED_CAPABILITY_ROWS: readonly AdmittedCapabilityRow[] = [];
+export const ADMITTED_CAPABILITY_ROWS: readonly AdmittedCapabilityRow[] = [
+    { goal: "land-enters", relation: "enabler" },
+    { goal: "land-enters", relation: "payoff" },
+    { goal: "in-graveyard.land", relation: "enabler" },
+    { goal: "in-graveyard.land", relation: "payoff" },
+];

@@ -112,23 +112,25 @@ describe("generated vector — the cap family (ADR 0192)", () => {
     });
 
     it("with no row admitted no cap column exists, and admitting one moves no other column", () => {
-        expect(generatedColumns().filter((n) => n.startsWith("cap."))).toEqual(
-            []
-        );
-        const state = position();
-        const me = state.players[0].id;
-        const before = generatedColumns().slice();
-        const plain = sortedNamedEntries(generatedVector(state, me));
-        const admitted = withAdmittedCapabilities(LAND_ENTERS, () => ({
-            columns: generatedColumns().slice(),
-            entries: sortedNamedEntries(generatedVector(state, me)),
-        }));
-        // The other families keep their indexes: the cap family is appended.
-        expect(admitted.columns.slice(0, before.length)).toEqual(before);
-        expect(
-            admitted.entries.filter(([name]) => !name.startsWith("cap."))
-        ).toEqual(plain);
-        expect(generatedColumns()).toEqual(before);
+        withAdmittedCapabilities([], () => {
+            expect(
+                generatedColumns().filter((n) => n.startsWith("cap."))
+            ).toEqual([]);
+            const state = position();
+            const me = state.players[0].id;
+            const before = generatedColumns().slice();
+            const plain = sortedNamedEntries(generatedVector(state, me));
+            const admitted = withAdmittedCapabilities(LAND_ENTERS, () => ({
+                columns: generatedColumns().slice(),
+                entries: sortedNamedEntries(generatedVector(state, me)),
+            }));
+            // The other families keep their indexes: the cap family is appended.
+            expect(admitted.columns.slice(0, before.length)).toEqual(before);
+            expect(
+                admitted.entries.filter(([name]) => !name.startsWith("cap."))
+            ).toEqual(plain);
+            expect(generatedColumns()).toEqual(before);
+        });
     });
 
     it("refuses to admit a goal no derivation rule reads (a retired row's id is none)", () => {
