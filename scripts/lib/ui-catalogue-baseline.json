@@ -448,7 +448,7 @@
         {
             "entity": "rawButton",
             "file": "src/components/board/phase-stop-dot.tsx",
-            "reason": "an icon-only stop dot: a 24px hit area around a 6px indicator, which no Button size models"
+            "reason": "an icon-only stop dot: a full-cell hit area around a 14px indicator, which no Button size models"
         },
         {
             "entity": "rawButton",
