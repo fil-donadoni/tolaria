@@ -33,6 +33,11 @@ import {
     passRunIssue,
     passSlots,
     planDispatch,
+    hostAdmission,
+    parseHostBudget,
+    DEFAULT_HOST_BUDGET,
+    type HostLoadInput,
+    type HostLoadReading,
     planRepairsUnderHold,
     queueAdmission,
     redPile,
@@ -56,7 +61,8 @@ import {
     type RunnerRow,
     type WorkflowRun,
 } from "../lib/afk-dispatch";
-import { claimFate, pick } from "../lib/picker";
+import { claimFate, pick, type PickResult } from "../lib/picker";
+import type { HostLoadReport } from "../lib/host-load";
 import { classifyClaims } from "../lib/claim-verdict";
 import {
     ownerWaitLine,
@@ -2042,5 +2048,226 @@ describe("red pile admission", () => {
         expect(dispatchAdmission({ ready: 0, failed: 4 }, pile, CFG).kind).toBe(
             "failed"
         );
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Admission by host load (ADR 0156 Amendment X, issue #12060)
+// ─────────────────────────────────────────────────────────────────────────
+
+describe("hostAdmission / planDispatch by host load (issue #12060)", () => {
+    const budget = parseHostBudget({
+        units: { mbp: 4 },
+        manualReserve: 2,
+        heavyReserve: 2,
+        swapBrakePct: 80,
+    });
+    const report = (over: Partial<HostLoadReport> = {}): HostLoadReport => ({
+        memFreePct: 50,
+        swapUsedPct: 0,
+        pressure: { source: "level", level: "normal" },
+        load1: 1,
+        ncpu: 8,
+        sampledAt: "2026-12-08T10:00:00.000Z",
+        manualSessions: 0,
+        manualHeavy: 0,
+        passes: 0,
+        ...over,
+    });
+
+    it("an owner session present: a weight-3 pick waits, a weight-1 pick runs", () => {
+        const r = report({ manualSessions: 1 });
+        expect(hostAdmission(r, [], 3, budget, "mbp")).toMatchObject({
+            admit: false,
+            used: 2,
+            units: 4,
+            why: "budget",
+        });
+        expect(hostAdmission(r, [], 1, budget, "mbp").admit).toBe(true);
+    });
+
+    it("a hand-run gate reserves the heavy share on top", () => {
+        const r = report({ manualSessions: 1, manualHeavy: 2 });
+        const v = hostAdmission(r, [], 1, budget, "mbp");
+        expect(v).toMatchObject({ admit: false, used: 4, heavy: true });
+    });
+
+    it("running passes count against the units", () => {
+        expect(hostAdmission(report(), [2, 1], 1, budget, "mbp").admit).toBe(
+            true
+        );
+        expect(hostAdmission(report(), [2, 2], 1, budget, "mbp").admit).toBe(
+            false
+        );
+    });
+
+    it("the brake admits nothing: pressure warn, critical, PSI, swap at the limit", () => {
+        for (const over of [
+            { pressure: { source: "level", level: "warn" } },
+            { pressure: { source: "level", level: "critical" } },
+            { pressure: { source: "psi", some60: 12 } },
+            { swapUsedPct: 80 },
+        ] as Partial<HostLoadReport>[])
+            expect(
+                hostAdmission(report(over), [], 1, budget, "mbp")
+            ).toMatchObject({ admit: false, why: "brake" });
+        expect(
+            hostAdmission(report({ swapUsedPct: 79 }), [], 1, budget, "mbp")
+                .admit
+        ).toBe(true);
+    });
+
+    it("a stale or missing report admits at most one running pass", () => {
+        expect(hostAdmission("stale", [], 3, budget, "mbp").admit).toBe(true);
+        expect(hostAdmission(null, [], 3, budget, "mbp").admit).toBe(true);
+        expect(hostAdmission("stale", [1], 1, budget, "mbp")).toMatchObject({
+            admit: false,
+            why: "stale",
+        });
+    });
+
+    it("a host with no units entry carries its core count", () => {
+        expect(
+            hostAdmission(report({ ncpu: 12 }), [8], 3, budget, "hw").admit
+        ).toBe(true);
+        expect(
+            hostAdmission(report({ ncpu: 12 }), [8], 5, budget, "hw").admit
+        ).toBe(false);
+    });
+
+    it("the config parses with defaults for what is missing", () => {
+        expect(parseHostBudget(undefined)).toEqual(DEFAULT_HOST_BUDGET);
+        const doc = JSON.parse(
+            readFileSync(join(__dirname, "../../tolaria.config.json"), "utf8")
+        );
+        expect(parseAfkDispatchConfig(doc).hostBudget).toEqual(
+            DEFAULT_HOST_BUDGET
+        );
+    });
+
+    const fresh = (n: number, weight: number) => ({
+        number: n,
+        model: "sonnet",
+        checkCost: { weight, why: "test" },
+    });
+    const picked = (
+        batch: ReturnType<typeof fresh>[],
+        resume = []
+    ): PickResult =>
+        ({
+            plan: { batch },
+            resume,
+            release: [],
+            live: [],
+            untrusted: [],
+        }) as unknown as PickResult;
+    const load = (
+        reports: Record<string, HostLoadReading>,
+        running: { host: string; weight: number }[] = [],
+        weights: Record<number, number> = {}
+    ): HostLoadInput => ({
+        config: budget,
+        reports,
+        running,
+        weightOf: (n) => weights[n] ?? 2,
+    });
+
+    it("a candidate that does not fit is skipped for a lighter one, in pick order", () => {
+        const plan = planDispatch(
+            picked([fresh(1, 3), fresh(2, 1), fresh(3, 1)]),
+            { free: ["mbp", "mbp"], online: ["mbp"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            load({ mbp: report({ manualSessions: 1 }) })
+        );
+        expect(plan.dispatch.map((d) => d.issue)).toEqual([2, 3]);
+        expect(plan.loadHeld).toEqual([1]);
+        expect(plan.loadLines).toEqual([
+            "host mbp: load 2/4 (manual 1, heavy n), #1 weight 3 — not admitted",
+        ]);
+    });
+
+    it("an admitted pass counts against the next candidate in the same run", () => {
+        const plan = planDispatch(
+            picked([fresh(1, 2), fresh(2, 2), fresh(3, 1)]),
+            { free: ["mbp", "mbp", "mbp"], online: ["mbp"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            load({ mbp: report({ manualSessions: 0 }) }, [
+                { host: "mbp", weight: 1 },
+            ])
+        );
+        // 1 running + 2 = 3, + #2's 2 = 5 > 4; #3 (1) fits.
+        expect(plan.dispatch.map((d) => d.issue)).toEqual([1, 3]);
+    });
+
+    it("the brake admits 0 and a free slot on a calm host takes the pick", () => {
+        const brake = planDispatch(
+            picked([fresh(1, 1)]),
+            { free: ["mbp"], online: ["mbp"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            load({ mbp: report({ swapUsedPct: 90 }) })
+        );
+        expect(brake.dispatch).toEqual([]);
+        expect(brake.loadLines[0]).toContain("(memory brake)");
+        const other = planDispatch(
+            picked([fresh(1, 1)]),
+            { free: ["mbp", "hw"], online: ["mbp", "hw"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            load({ mbp: report({ swapUsedPct: 90 }), hw: report() })
+        );
+        expect(other.dispatch).toMatchObject([{ issue: 1 }]);
+    });
+
+    it("a missing report: one pass, never zero, never more", () => {
+        const l = load({});
+        const two = planDispatch(
+            picked([fresh(1, 3), fresh(2, 1)]),
+            { free: ["mbp", "mbp"], online: ["mbp"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            l
+        );
+        expect(two.dispatch.map((d) => d.issue)).toEqual([1]);
+    });
+
+    it("a repair and a resume follow the same budget; a repair precedes a fresh pick", () => {
+        const plan = planDispatch(
+            picked([fresh(9, 1)], [
+                { number: 7, pr: null, state: "stranded", model: "sonnet" },
+            ] as never),
+            { free: ["mbp", "mbp"], online: ["mbp"] },
+            () => "mbp",
+            [{ number: 40, pr: 400, branch: "fix/issue-40", model: "sonnet" }],
+            undefined,
+            undefined,
+            load({ mbp: report({ manualSessions: 1 }) }, [], { 7: 3, 40: 2 })
+        );
+        // Resume 7 (weight 3) does not fit beside a session; repair 40 (2) does.
+        expect(plan.dispatch.map((d) => d.issue)).toEqual([40]);
+        expect(plan.waiting).toEqual([7]);
+        expect(plan.loadHeld).toContain(9);
+    });
+
+    it("no load input keeps the slots-only behaviour", () => {
+        const plan = planDispatch(
+            picked([fresh(1, 3)]),
+            { free: ["mbp"], online: ["mbp"] },
+            () => null
+        );
+        expect(plan.dispatch).toMatchObject([{ issue: 1 }]);
+        expect(plan.loadHeld).toEqual([]);
     });
 });

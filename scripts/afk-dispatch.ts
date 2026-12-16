@@ -96,6 +96,8 @@ import {
     idleDispatchLine,
     idleDispatchNotice,
     hostOfRunnerName,
+    hostAdmission,
+    passRunIssue,
     PASS_LABEL,
     runnerHost,
     lastPassRun,
@@ -126,7 +128,13 @@ import {
     type RunnerRow,
     type DispatchPlan,
     type WorkflowRun,
+    type HostLoadInput,
+    type HostLoadReading,
 } from "./lib/afk-dispatch";
+import { readHostLoad, hostLoadVariable } from "./lib/host-load";
+import { HOST_LOAD_STALE_MS } from "./lib/heartbeat";
+import { issueCheckCost } from "./lib/issue-check-cost";
+import { parseTargetFiles } from "./lib/queue-plan";
 
 const DISPATCH_WORKFLOW = "afk-dispatch.yml";
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -404,6 +412,34 @@ function hostCaps(): Record<string, number> {
     return capsOf(
         slotsNow(parseSlotsSchedule(doc), parseOverrides(raw), Date.now())
     );
+}
+
+/** One host's Host Load Report from its Actions variable (issue #12060);
+ *  unreadable, missing or old → `"stale"`. */
+function readHostReport(host: string): HostLoadReading {
+    let value: string | null = null;
+    try {
+        value = gh(["variable", "get", hostLoadVariable(host)]).trim() || null;
+    } catch {
+        value = null;
+    }
+    return readHostLoad(value, Date.now(), HOST_LOAD_STALE_MS);
+}
+
+/** The check weight of an issue already claimed or picked: its declared
+ *  Target files, else its `area:*` label (issue #12059). Unreadable → 2. */
+function issueWeight(issue: number): number {
+    try {
+        const d = JSON.parse(
+            gh(["issue", "view", String(issue), "--json", "labels,body"])
+        ) as { labels: { name: string }[]; body: string };
+        return issueCheckCost({
+            labels: d.labels.map((l) => l.name),
+            targetFiles: parseTargetFiles(d.body ?? ""),
+        }).weight;
+    } catch {
+        return 2;
+    }
 }
 
 /** `--now` overrides (issue #12429): cancel the newest running passes on a
@@ -949,6 +985,28 @@ async function main(): Promise<void> {
     const broken = breakResumes(pickedRaw, repairs, records, dispatchConfig);
     const { picked, trips } = broken;
     repairs = broken.repairs;
+    // Admission by host load (ADR 0156 Amendment X, issue #12060).
+    const weights = new Map<number, number>();
+    const weightOf = (n: number): number => {
+        if (!weights.has(n)) weights.set(n, issueWeight(n));
+        return weights.get(n) as number;
+    };
+    const loadInput: HostLoadInput = {
+        config: dispatchConfig.hostBudget,
+        reports: Object.fromEntries(
+            [...new Set(slots.free)].map((h) => [h, readHostReport(h)])
+        ),
+        running: passRuns
+            .filter((r) => r.status === "in_progress")
+            .flatMap((r) => {
+                const host = hostOfPass(r);
+                const n = passRunIssue(r.title);
+                return host === null || n === null
+                    ? []
+                    : [{ host, weight: weightOf(n) }];
+            }),
+        weightOf,
+    };
     const plan = planDispatch(
         picked,
         slots,
@@ -962,7 +1020,8 @@ async function main(): Promise<void> {
             issues
                 .filter((i) => i.labels.some((l) => l.name === HEALTH_LABEL))
                 .map((i) => i.number)
-        )
+        ),
+        loadInput
     );
     const resumed = new Set(picked.resume.map((r) => r.number));
     const repairing = new Set(
@@ -984,6 +1043,19 @@ async function main(): Promise<void> {
         `dispatch: ${plan.dispatch.map((d) => `#${d.issue} ${d.model}${repairing.has(d.issue) ? ` repair PR #${d.pr}` : d.resume ? " resume" : ""}${d.host ? " (pinned)" : ""}`).join(", ") || "none"}`,
         // Why free slots stay empty on purpose (issues #8920, #9137).
         ...planHoldLines(picked.plan),
+        ...Object.entries(loadInput.reports).map(([h, r]) => {
+            const v = hostAdmission(
+                r,
+                loadInput.running
+                    .filter((x) => x.host === h)
+                    .map((x) => x.weight),
+                0,
+                loadInput.config,
+                h
+            );
+            return `host ${h} budget: load ${v.used}/${v.units} (manual ${v.manual}, heavy ${v.heavy ? "y" : "n"})${r === "stale" ? ", report stale" : ""}${v.why === "brake" ? ", memory brake" : ""}`;
+        }),
+        ...plan.loadLines,
         `resume waiting for its host: ${plan.waiting.map((n) => `#${n}`).join(", ") || "none"}`,
         `untrusted, skipped: ${picked.untrusted.length}`,
         budgetLine,
@@ -1003,7 +1075,10 @@ async function main(): Promise<void> {
         {
             freeSlots: slots.free.length,
             admissionOpen: admission.kind === "open",
-            explained: planHoldLines(picked.plan).length === 0,
+            // A load hold is explained too: a hold, not a stall.
+            explained:
+                planHoldLines(picked.plan).length === 0 &&
+                plan.loadHeld.length === 0,
             dispatched: plan.dispatch.length,
             deferred: byFiles.length,
         },
