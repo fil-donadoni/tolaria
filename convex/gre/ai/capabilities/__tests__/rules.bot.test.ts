@@ -157,6 +157,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Nadu, Winged Wisdom",
             // A basic Forest card from hand.
             "Gaea's Touch",
+            // A land token.
+            "Temporal Anomaly",
         ],
         not: [
             // The turn's own land drop, whatever zone it is played from.
@@ -256,6 +258,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Desolation Angel",
             "Soulscour",
             "Worldslayer",
+            // Each player keeps the lands they choose and sacrifices the rest.
+            "Global Ruin",
+            "Cataclysm",
             // "You may sacrifice this land."
             "Safe Haven",
         ],
@@ -268,6 +273,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Bend or Break",
             "Planar Cleansing",
             "Wrath of God",
+            // The rest it sacrifices are never lands; its lands go to hand.
+            "Ajani, Nacatl Pariah",
+            "Planar Overlay",
             // Sacrificed only as the penalty for not paying.
             "Rupture Spire",
             "Crosis's Catacombs",

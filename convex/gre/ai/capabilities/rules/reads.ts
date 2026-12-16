@@ -596,7 +596,8 @@ function scriptSacrifices(ops: readonly EffectOp[]): unknown[] {
 }
 
 /** The filter of each sacrifice in `ops` whose chooser `isChooser` accepts:
- *  a choice of what to sacrifice, or a "may" payment of one. */
+ *  a choice of what to sacrifice, a choice of what to keep when lands can be
+ *  among the rest, or a "may" payment of one. */
 function sacrificesChosenBy(
     ops: readonly EffectOp[],
     isChooser: (player: unknown) => boolean
@@ -618,6 +619,15 @@ function sacrificesChosenBy(
                     typeof f.bind === "string" &&
                     given.has(f.bind));
             if (sacrifices) out.push(f.filter);
+        } else if (f.op === "chooseCategorized") {
+            const sweep = fields(f.sweep);
+            const landsGo =
+                f.zone === "battlefield" &&
+                sweep.action === "sacrifice" &&
+                passesType(sweep.filter, "Land");
+            // The rest may be any permanent ("sacrifices the rest"): when a
+            // land is one, the chooser decides which.
+            if (landsGo) out.push({ type: "Land" });
         } else if (f.op === "mayPay") {
             const filter = sacrificeLeg(f.cost);
             if (filter !== undefined) out.push(filter);

@@ -63,12 +63,28 @@ scan too, and found by a third.
 `land-enters` provides went from 198 tagged cards to 200, `lands-in-graveyard`
 provides from 314 to 336.
 
-## Open before the two provides rows are sampled again
+## The second ruling, and the second draw (2026-12-16)
 
-Does a card that destroys every land, its controller's among them (Armageddon,
-Ravages of War, Jokulhaups, Obliterate, Devastation, Desolation Angel), provide
-`lands-in-graveyard`? Nobody chooses the lands, but the controller chooses when.
-The owner has not ruled on it; the rule does not read it.
+The owner ruled that a card destroying every land, or every land its controller
+has, provides `lands-in-graveyard`: they pick the moment (Armageddon, Ravages of
+War, Jokulhaups, Obliterate, Devastation, Desolation Angel, Soulscour,
+Worldslayer). One land type (Boil) or a target land (Stone Rain) does not. The
+rule also reads "keep some lands, sacrifice the rest" (Global Ruin, Cataclysm),
+and `land-enters` a land token (Temporal Anomaly). Tags: 346 and 201.
+
+Both provides rows are drawn again, seed 8, over those tags:
+
+| Row                           | Precision | Nominees | Already answered |
+| ----------------------------- | --------- | -------- | ---------------- |
+| `land-enters` provides        | 30        | 19       | 6                |
+| `lands-in-graveyard` provides | 30        | 14       | 3                |
+
+Nominees come from the full Oracle text of every untagged card. Cards a ruling
+already refuses, and cards the owner already answered NO to, are left out: they
+would only widen the allowance. Most nominees ask one question on each side:
+does a card that says "a permanent" count, when a land is one (Sun Titan and
+Flicker for `land-enters`, Claws of Gix for `lands-in-graveyard`)? The rules say
+no today.
 
 ## One answer per question
 
