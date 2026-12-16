@@ -310,7 +310,7 @@ export function formatSampleOutcome(outcome: SampleOutcome): string {
 }
 
 export const CAPABILITY_SAMPLE_USAGE = [
-    "usage: bun run capability:sample -- draw --capability <id> --relation provides|requires [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
+    "usage: bun run capability:sample -- draw --capability <id> --relation enabler|payoff [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
     "       bun run capability:sample -- read --sample <file.json> [--profiles <capabilities.json>]",
 ].join("\n");
 
@@ -399,8 +399,8 @@ export function layerRowsOf(file: {
     capabilities: Record<
         string,
         {
-            provides: string[];
-            requires: string[];
+            enabler: string[];
+            payoff: string[];
             reviewed: boolean;
             judged?: string[];
         }
@@ -408,8 +408,8 @@ export function layerRowsOf(file: {
 }): CapabilityLayerRow[] {
     return Object.entries(file.capabilities).map(([cardId, row]) => ({
         cardId,
-        provides: row.provides,
-        requires: row.requires,
+        enabler: row.enabler,
+        payoff: row.payoff,
         reviewed: row.reviewed,
         ...(row.judged === undefined ? {} : { judged: row.judged }),
     }));

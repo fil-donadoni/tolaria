@@ -1,6 +1,6 @@
 {
     "capability": "land-enters",
-    "relation": "requires",
+    "relation": "payoff",
     "seed": 7,
     "fires": 98,
     "precision": [

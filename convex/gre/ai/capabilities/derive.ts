@@ -230,3 +230,21 @@ export function capabilitiesOf(
     }
     return derived;
 }
+
+/** What `derived` tags, on its sides — enabler and payoff, each in rule
+ *  order: the form the generated file, the samples and the layer speak. */
+export function derivedSides(derived: DerivedCapabilities): {
+    enabler: string[];
+    payoff: string[];
+} {
+    const out = { enabler: [] as string[], payoff: [] as string[] };
+    const rules = capabilityRules();
+    for (let r = 0; r < rules.length; r++) {
+        const rule = rules[r];
+        const tagged = rule.role === "meets" ? derived.meets : derived.needs;
+        if (!tagged.includes(rule.capability)) continue;
+        const side = out[ruleSide(rule)];
+        if (!side.includes(rule.capability)) side.push(rule.capability);
+    }
+    return out;
+}

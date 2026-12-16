@@ -1,6 +1,6 @@
 {
     "capability": "land-enters",
-    "relation": "provides",
+    "relation": "enabler",
     "seed": 9,
     "fires": 217,
     "precision": [
