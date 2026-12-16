@@ -3002,11 +3002,13 @@ export function getManaTapOptionsDetailed(
     // choice offers each option once per colour; see `expandToChosenColors`.
     const chosen =
         !!substitutionBoard && landManaColorIsChosen(substitutionBoard, card);
+    const signatureOf = (option: ManaTapOption) =>
+        manaTapOptionRiderSignature(card, option);
     const group = (options: readonly ManaTapOption[]) =>
         chosen
-            ? dedupByProducedMana(expandToChosenColors(options))
-            : dedupByProducedMana(options);
-    const out = group(dedupByProducedMana(primary));
+            ? dedupByProducedMana(expandToChosenColors(options), signatureOf)
+            : dedupByProducedMana(options, signatureOf);
+    const out = group(dedupByProducedMana(primary, signatureOf));
     // CR 605.3a / 601.2g — a PLAYER may activate any mana ability while paying,
     // so the destructive alternatives (a sacrifice land's "{T}, Sacrifice this
     // land: Add {G}{G}" beside its "{T}: Add {G}") are offered APPENDED behind
@@ -3024,7 +3026,7 @@ export function getManaTapOptionsDetailed(
         primary !== sacrifice &&
         !(requireTap && requireTapRefusedManualOption)
     ) {
-        out.push(...group(dedupByProducedMana(sacrifice)));
+        out.push(...group(dedupByProducedMana(sacrifice, signatureOf)));
     }
     const substituted = substituteTapOptionMana(
         out,
@@ -3138,27 +3140,86 @@ function sameProducedMana(a: ManaCost, b: ManaCost): boolean {
  *  C++, a visible cost on the census path, issue #10152). */
 const DEDUP_SCAN_LIMIT = 8;
 
-/** Dedup by produced `ManaCost`, keeping the first occurrence's provenance. */
+/** CR 605.1a / 305.6 / 605.3a (issue #12571) — what activating this option
+ *  costs or does BEYOND tapping for its mana: the ability's non-{T} cost legs
+ *  (life, mana, counters, exert, discard, …) and every tap rider the tap path
+ *  fires for it (self-damage, depletion counter, stackless effects, spend
+ *  restriction). `""` = a free, rider-less option: an intrinsic basic-land
+ *  option, or a printed "{T}: Add {G}". Two options are interchangeable only
+ *  when mana AND signature match; the signature is also what the picker labels
+ *  (`getManaChoiceCostLabels`, src/lib/card-utils.ts). A coloured-tap self-damage rider reads
+ *  the option's OWN mana: a painland's {C} is painless, its {G} is not. */
+export function manaTapOptionRiderSignature(
+    card: CardInstanceState,
+    option: ManaTapOption
+): string {
+    if (option.source.kind !== "activated") return "";
+    const { abilityId, choiceIndex } = option.source;
+    const ability = getEffectiveActivatedAbilities(card).find(
+        ({ ability: a }) => a.id === abilityId
+    )?.ability;
+    if (!ability) return "";
+    const { tap: _tap, ...legs } = ability.cost;
+    const parts: unknown[] = [];
+    if (Object.keys(legs).length > 0) parts.push(legs);
+    const coloured = COLORED_MANA_COLORS.some((c) => (option.mana[c] ?? 0) > 0);
+    if (coloured && ability.dealsDamageToControllerOnColoredTap) {
+        parts.push([
+            "colouredTapDamage",
+            ability.dealsDamageToControllerOnColoredTap,
+        ]);
+    }
+    if (ability.dealsDamageToControllerOnTap) {
+        parts.push(["tapDamage", ability.dealsDamageToControllerOnTap]);
+    }
+    if (ability.putDepletionCounterOnTap) parts.push("depletion");
+    if (ability.manaAbilityEffects?.length) {
+        parts.push(["effects", ability.manaAbilityEffects]);
+    }
+    if (ability.manaRestriction)
+        parts.push(["restriction", ability.manaRestriction]);
+    if (ability.manaChoiceRemovesCounters && (choiceIndex ?? 0) > 0) {
+        parts.push(["counters", choiceIndex]);
+    }
+    return parts.length === 0 ? "" : JSON.stringify(parts);
+}
+
+/** Dedup by produced `ManaCost` AND rider signature, keeping the first
+ *  occurrence's provenance (CR 605.3a, issue #12571). A free option is placed
+ *  BEFORE the first costed one with equal output, so "the cheaper one first"
+ *  holds and every other index keeps its place. */
 function dedupByProducedMana(
-    options: readonly ManaTapOption[]
+    options: readonly ManaTapOption[],
+    signatureOf: (option: ManaTapOption) => string
 ): ManaTapOption[] {
     const out: ManaTapOption[] = [];
-    if (options.length <= DEDUP_SCAN_LIMIT) {
-        for (let j = 0; j < options.length; j++) {
-            const opt = options[j];
-            if (!out.some((kept) => sameProducedMana(kept.mana, opt.mana))) {
-                out.push(opt);
-            }
-        }
-        return out;
-    }
-    const seen = new Set<string>();
+    const sigs: string[] = [];
+    const seen = options.length > DEDUP_SCAN_LIMIT ? new Set<string>() : null;
     for (let i = 0; i < options.length; i++) {
         const opt = options[i];
-        const key = manaCostKey(opt.mana);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push(opt);
+        const sig = signatureOf(opt);
+        if (seen) {
+            const key = `${manaCostKey(opt.mana)}#${sig}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+        } else if (
+            out.some(
+                (kept, k) =>
+                    sigs[k] === sig && sameProducedMana(kept.mana, opt.mana)
+            )
+        ) {
+            continue;
+        }
+        let at = out.length;
+        if (sig === "") {
+            const costed = out.findIndex(
+                (kept, k) =>
+                    sigs[k] !== "" && sameProducedMana(kept.mana, opt.mana)
+            );
+            if (costed !== -1) at = costed;
+        }
+        out.splice(at, 0, opt);
+        sigs.splice(at, 0, sig);
     }
     return out;
 }
