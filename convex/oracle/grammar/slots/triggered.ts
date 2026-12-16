@@ -498,10 +498,37 @@ function withAttachmentHost(ctx: unknown): unknown {
         : ctx;
 }
 
+/** CR 603.7a — the duration a spell's delayed trigger prints in front of its
+ *  head: "Until end of turn, whenever …". */
+const UNTIL_END_OF_TURN_HEAD = /^Until end of turn, ((?:when|whenever|at) .*)$/;
+
+/**
+ * CR 603.7a / 603.7b — "Until end of turn, whenever …": the spell's own
+ * resolution creates a delayed triggered ability that lasts the turn. The
+ * duration is a property of the ability, read off the front; the rest is the
+ * ordinary triggered body. Lowering is the authority on which cards and heads
+ * may carry it.
+ */
+const untilEndOfTurnTriggeredBody: Rule<SlotIR> = rule(
+    "triggered body with an until-end-of-turn duration",
+    (span, ctx) => {
+        const match = span.match(UNTIL_END_OF_TURN_HEAD);
+        if (match === null) return labelledTriggeredBody.run(span, ctx);
+        const body = labelledTriggeredBody.run(match[1]!, ctx);
+        if (!body.ok) return body;
+        if (body.value.kind !== "triggered")
+            return fail(
+                '"Until end of turn" behind a non-triggered body',
+                span
+            );
+        return ok({ ...body.value, untilEndOfTurn: true as const });
+    }
+);
+
 export const triggeredSlot: Rule<SlotIR> = rule(TRIGGERED_SLOT, (span, ctx) =>
     span.includes(GROUP_SEPARATOR)
         ? modalTriggeredBody.run(span, withAttachmentHost(ctx))
-        : terminated(".", labelledTriggeredBody).run(
+        : terminated(".", untilEndOfTurnTriggeredBody).run(
               span,
               withAttachmentHost(ctx)
           )
