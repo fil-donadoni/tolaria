@@ -189,10 +189,9 @@ export default function PlayerNameplate({
             onClick={interaction.handleClick}
             onWheel={onLifeWheel ? (e) => onLifeWheel(e.deltaY) : undefined}
             style={{ boxShadow }}
-            // v4 skin (ADR 0103 §5): a HAIRLINE frame — 1px `--hairline`
-            // (ivory/12) on the panel corner over a translucent graphite fill,
-            // no corner brackets. No clip: a clip would cut the medallion
-            // ring's lit halo.
+            // Issue #13134: no panel — no frame, fill or blur; the wrapper keeps
+            // the arrow anchor and the state shadows only. No clip: a clip
+            // would cut the medallion ring's lit halo.
             className={`relative shrink-0 rounded-panel text-center transition-shadow duration-200 ${interactive ? "cursor-pointer" : ""} ${className}`}
         >
             {/* key by player.id so a solo-mode viewer swap (different player

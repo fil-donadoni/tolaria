@@ -59,7 +59,7 @@ export default function SeatMedallion({
                 </span>
                 <div
                     data-seat-medallion-life
-                    className="absolute -bottom-3 left-1/2 flex h-14 min-w-[76px] -translate-x-1/2 items-center justify-center rounded-round border border-[var(--hairline-strong)] bg-surface px-3 shadow-[var(--shadow-resting)] inset-shadow-bevel"
+                    className="absolute -bottom-3 left-0 flex h-14 w-[88px] items-center justify-center rounded-round border border-[var(--hairline-strong)] bg-surface px-1 shadow-[var(--shadow-resting)] inset-shadow-bevel"
                 >
                     {life}
                 </div>
