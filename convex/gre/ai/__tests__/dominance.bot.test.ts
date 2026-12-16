@@ -1792,3 +1792,72 @@ describe("isDominatedNoOpMove — marked damage that cannot become lethal (CR 12
         );
     });
 });
+
+describe("isDominatedNoOpMove — a resolution that only lowers the mover's own life (CR 119.3, issue #12085)", () => {
+    type Extra = NonNullable<BladeScenario["spec"]["cards"]>[number];
+
+    /** The Bot holds Thoughtseize and one Swamp; `extras` add to either side.
+     *  With no extra in the opponent's hand, that hand is empty. */
+    function seizePosition(extras: Extra[]): GameState {
+        return build({
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                { name: "Thoughtseize", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                ...extras,
+            ],
+        });
+    }
+
+    /** The Thoughtseize cast aimed at `seat`'s player. */
+    function seizeAt(state: GameState, seat: 0 | 1): Move {
+        const id = state.players[seat].id;
+        const cast = castsOf(state, "Thoughtseize", false).find(
+            (m) => m.kind === "cast-spell" && m.targets.some((t) => t.id === id)
+        );
+        expect(cast).toBeDefined();
+        return cast!;
+    }
+
+    it("proves Thoughtseize at an empty hand is dominated by pass: the 2 life is all it does", () => {
+        const state = seizePosition([]);
+        expect(isDominatedNoOpMove(state, me(state), seizeAt(state, 1))).toBe(
+            true
+        );
+        expect(castsOf(state, "Thoughtseize", true)).toHaveLength(0);
+    });
+
+    it("NEGATIVE CONTROL: Thoughtseize at a hand holding a nonland card is never dominated", () => {
+        const state = seizePosition([
+            { name: "Shivan Dragon", owner: "opp", zone: "hand" },
+        ]);
+        expect(isDominatedNoOpMove(state, me(state), seizeAt(state, 1))).toBe(
+            false
+        );
+    });
+
+    it("NEGATIVE CONTROL: aimed at the mover's own hand it strips a card of its own, never dominated", () => {
+        const state = seizePosition([
+            { name: "Counterspell", owner: "me", zone: "hand" },
+        ]);
+        expect(isDominatedNoOpMove(state, me(state), seizeAt(state, 0))).toBe(
+            false
+        );
+        expect(isDominatedNoOpMove(state, me(state), seizeAt(state, 1))).toBe(
+            true
+        );
+    });
+
+    it("NEGATIVE CONTROL: a trigger the life loss sets off resolves in the probe and blocks the prune", () => {
+        const state = seizePosition([
+            { name: "Oath of Lim-Dûl", owner: "me", zone: "battlefield" },
+            { name: "Swamp", owner: "me", zone: "battlefield" },
+        ]);
+        expect(isDominatedNoOpMove(state, me(state), seizeAt(state, 1))).toBe(
+            false
+        );
+    });
+});

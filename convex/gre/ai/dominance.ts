@@ -70,6 +70,21 @@
 // when `enumerateMoves` hands its own enumerator in; every other caller gets
 // the exact proof alone.
 //
+// ── The third shape: life the mover lost and nothing else ─────────────────
+// A resolution whose only lasting difference is the MOVER's own life total,
+// lower (CR 119.3), with the per-turn life-lost tally raised by the same
+// amount, harms its caster and buys nothing: a hand strip aimed at an empty
+// hand that charges its caster life (issue #12085). `forgiveOwnLifeLoss`
+// puts the life and the tally back on the settled side before the compare,
+// on the move-level probe only (`isDominatedDelta`; the choice-level and
+// sacrifice-payment readings are unchanged). Every other player's life,
+// every gain, and any trigger the loss set off are still compared: a
+// "whenever you lose life" trigger resolves inside the probe and differs on
+// its own, and a mover the loss killed differs in `gameOver`. Accepted
+// narrowing: a condition that reads the mover's life total or its life-lost
+// tally LATER (an intervening-if at a later step, CR 603.4) is not seen, so
+// losing life purely to turn one on is prunable, the revolt trade below.
+//
 // ── Guards ────────────────────────────────────────────────────────────────
 //   * `pass` is never a candidate, so the `moves.length` floor in
 //     `enumerateMoves` can never be emptied.
@@ -1988,9 +2003,42 @@ function forgiveMarkedDamage(
     return damaged;
 }
 
+/** Take the life the resolution made the MOVER lose back off `settled` (one
+ *  side of a `comparedPair`), in place. CR 119.3 — a "lose life" effect
+ *  adjusts the life total, and `recordLifeLost` bumps the per-turn tally by
+ *  the same amount: both are forgiven together, and only when they moved
+ *  together. A life GAIN, a tally that moved by another amount (a second
+ *  loss offset by a gain, a loss on the tally only) and every opponent's life
+ *  are left as they are, so the compare still reads them. A trigger the loss
+ *  set off has already resolved in the probe and differs on its own; a mover
+ *  who lost the game (CR 119.6, 704.5a) differs in `gameOver`. */
+function forgiveOwnLifeLoss(
+    base: GameState,
+    settled: GameState,
+    moverId: string
+): void {
+    const before = base.players.find((p) => p.id === moverId);
+    const after = settled.players.find((p) => p.id === moverId);
+    if (!before || !after) return;
+    const lost = before.life - after.life;
+    if (lost <= 0) return;
+    const baseTally = base.lifeLostThisTurn?.[moverId] ?? 0;
+    const tally = settled.lifeLostThisTurn;
+    if ((tally?.[moverId] ?? 0) - baseTally !== lost || !tally) return;
+    after.life = before.life;
+    const restored = { ...tally };
+    if (baseTally > 0) restored[moverId] = baseTally;
+    else delete restored[moverId];
+    if (Object.keys(restored).length > 0 || base.lifeLostThisTurn) {
+        settled.lifeLostThisTurn = restored;
+    } else {
+        delete settled.lifeLostThisTurn;
+    }
+}
+
 /** The leaf question of {@link isDominatedNoOpMove}: the settled `probe` is
- *  the baseline but for the mover's cost, or — with `enumerate` — but for
- *  marked damage that cannot become lethal this turn. */
+ *  the baseline but for the mover's cost and life the mover lost, or — with
+ *  `enumerate` — but for marked damage that cannot become lethal this turn. */
 function isDominatedDelta(
     baseline: GameState,
     probe: GameState,
@@ -2000,6 +2048,7 @@ function isDominatedDelta(
 ): boolean {
     const pair = comparedPair(baseline, probe, moverId, spent, "exact");
     if (!pair) return false;
+    forgiveOwnLifeLoss(pair.base, pair.settled, moverId);
     if (deepEqual(pair.base, pair.settled)) return true;
     if (!enumerate) return false;
     const damaged = forgiveMarkedDamage(pair.base, pair.settled, spent);
