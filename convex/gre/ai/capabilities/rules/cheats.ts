@@ -1,16 +1,29 @@
-// The Cheat into play cluster (Capability Registry): `cheat-target`,
-// `value-on-etb`, `value-on-attack` and `value-on-death`. Their enablers are
-// read off ONE shape — a script that puts onto the battlefield a card it
-// picked in hand or library — split by what the script does with the card
-// afterwards (ADR 0192, Decision 3: each side states what the enabler's own
-// text checks).
+// The `cheat` family (ADR 0192 Amendment I, point 4) and the `trigger` rows
+// whose enablers are cheats too. Both read ONE shape — a script that puts onto
+// the battlefield a card it picked in hand, library or graveyard — split by
+// what the script does with the card afterwards (ADR 0192, Decision 3: each
+// side states what the enabler's own text checks).
 //
-// `cheat-target` — ENABLER: the card stays (Show and Tell, Natural Order):
-// no later sacrifice, exile or return of it in the same script, and a pick a
-// nonland permanent passes. A pick of lands only is `land-enters`'s; of
-// artifacts only, `big-artifact`'s. PAYOFF: a nonland permanent card (CR
-// 110.4) — a land has no mana cost to cheat (CR 202.1b) — with its mana value
-// as the magnitude.
+// `cheat` — one rule, its variants WHAT by WHERE FROM (`CAPABILITY_FAMILIES`:
+// creature, artifact or nonland permanent card, from hand, library or
+// graveyard).
+//
+//   * ENABLER — a cheat whose card STAYS (Reanimate, Show and Tell, Natural
+//     Order, Tinker): no later sacrifice, exile or return of it in the same
+//     script. Its pick is read as the first variant of its zone whose card
+//     types hold every nonland permanent type the pick lets through (Animate
+//     Dead's creature card, Tinker's artifact card, Show and Tell's "artifact,
+//     creature, enchantment, or land" a permanent). A pick of lands only is
+//     `land-enters`'s; a cheat that takes its card away again is the
+//     `trigger` family's. A ceiling on the pick (a mana-value bound) narrows
+//     which cards; the card still asks for one (the bounded rows are the
+//     draft Bot's, ADR 0192).
+//   * PAYOFF — a card of the variant's kind (CR 110.4; a land has no mana
+//     cost to cheat, CR 202.1b), with its mana value as the magnitude, that
+//     stays in the zone the cheat reads it in: one with a triggered ability
+//     functioning from the graveyard that moves the card itself out again
+//     (Worldspine Wurm, Emrakul, the Aeons Torn) is never there when a
+//     reanimation spell looks, and pays off no graveyard variant.
 //
 // `value-on-etb` — ENABLER: the card is put in and taken away again (Sneak
 // Attack, Flash), or a permanent is exiled and returned by the same script (a
@@ -30,27 +43,32 @@
 // A trigger on the event a payoff reads that carries no Trigger Head keeps
 // its subject in a closure: it is reported unread, never guessed.
 
+import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import type {
     ExpandedCardDefinition,
     TriggeredAbility,
 } from "../../../../cards/types";
 import type {
     CapabilityAsk,
+    CapabilityRule,
+    FamilyMeetsReading,
+    FamilyNeedsReading,
     RowRule,
     MeetsReading,
     NeedsReading,
-    SupplyZone,
     UnreadShape,
+    VariantNeed,
 } from "../types";
 import {
+    actsOnSource,
     filtersLands,
     hasType,
     hastedPlacement,
     manaValueOf,
     NONLAND_PERMANENT_TYPES,
-    onlyType,
     ownSacrificesOf,
     passesNonlandPermanent,
+    passesType,
     placementsOf,
     removedAgain,
 } from "./reads";
@@ -61,14 +79,21 @@ import { isEtbAbility } from "../../triggerHead";
  *  to it after. */
 interface Cheat {
     readonly site: ScriptedSite;
-    readonly from: SupplyZone;
+    readonly from: CheatZone;
     readonly temporary: boolean;
     readonly hasted: boolean;
     readonly filter: unknown;
 }
 
-/** Every pick from hand or library a site puts onto the battlefield, when a
- *  nonland permanent can pass the pick. */
+/** The zones a cheat takes its card from. */
+type CheatZone = "hand" | "library" | "graveyard";
+
+/** Every zone a cheat takes its card from. */
+const CHEAT_ZONES: readonly CheatZone[] = ["hand", "library", "graveyard"];
+
+/** Every pick from hand, library or graveyard a site puts onto the
+ *  battlefield, when a nonland permanent can pass the pick and it is no pick
+ *  of lands only. */
 function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
     const out: Cheat[] = [];
     const siteList = scriptedSitesOf(def);
@@ -81,14 +106,13 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
             placementAt++
         ) {
             const placement = placementList[placementAt];
-            if (placement.from !== "hand" && placement.from !== "library") {
-                continue;
-            }
+            const from = CHEAT_ZONES.find((zone) => zone === placement.from);
+            if (from === undefined) continue;
             if (!passesNonlandPermanent(placement.filter)) continue;
             if (filtersLands(placement.filter)) continue;
             out.push({
                 site,
-                from: placement.from,
+                from,
                 temporary: removedAgain(site, placement),
                 hasted: hastedPlacement(site, placement),
                 filter: placement.filter,
@@ -130,20 +154,86 @@ function headlessOn(
     return out;
 }
 
-// --- cheat-target -----------------------------------------------------------
+// --- cheat -----------------------------------------------------------------
 
-function cheatTargetMeets(def: ExpandedCardDefinition): MeetsReading {
-    const nonland = NONLAND_PERMANENT_TYPES.some((t) => hasType(def, t));
-    return nonland
-        ? { fires: true, magnitude: manaValueOf(def), unread: [] }
-        : { fires: false, unread: [] };
+const FAMILY = "cheat";
+
+/** The family's variants, as the registry declares them: id and filter. */
+const VARIANTS = familyVariantFilters(FAMILY);
+
+/** Ops that take the card they act on out of its graveyard. */
+const LEAVING_OPS: ReadonlySet<string> = new Set([
+    "moveZone",
+    "exile",
+    "exileSelf",
+    "shuffleSelfIntoLibrary",
+    "returnSelfToHand",
+]);
+
+/** Whether a triggered ability of the card, functioning from its graveyard,
+ *  moves the card itself out again. */
+function leavesGraveyardByItself(def: ExpandedCardDefinition): boolean {
+    const sites = scriptedSitesOf(def);
+    return (def.triggeredAbilities ?? []).some((ability, i) => {
+        if (ability.zone !== "graveyard") return false;
+        const site = sites.find((s) => s.site === `triggeredAbilities[${i}]`);
+        return (site?.ops ?? []).some(
+            (op) =>
+                LEAVING_OPS.has(op.op) &&
+                (op.op === "exileSelf" ||
+                    op.op === "shuffleSelfIntoLibrary" ||
+                    op.op === "returnSelfToHand" ||
+                    actsOnSource(op))
+        );
+    });
 }
 
-function cheatTargetNeeds(def: ExpandedCardDefinition): NeedsReading {
-    const cheat = cheatsOf(def).find(
-        (c) => !c.temporary && !onlyType(c.filter, "Artifact")
+/** Whether the card stays in `zone` once it is there: a card that shuffles
+ *  itself away from anywhere, or leaves its graveyard by its own trigger,
+ *  is gone before a reanimation looks. */
+function staysIn(def: ExpandedCardDefinition, zone: CheatZone): boolean {
+    if (zone !== "graveyard") return true;
+    return !def.shuffleFromAnywhere && !leavesGraveyardByItself(def);
+}
+
+function cheatMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
+    const variants = VARIANTS.filter(
+        ([, { cardTypes, from }]) =>
+            (cardTypes ?? []).some((type) => hasType(def, type)) &&
+            (from ?? []).every((zone) => staysIn(def, zone))
+    ).map(([variant]) => variant);
+    return variants.length === 0
+        ? { variants, unread: [] }
+        : { variants, magnitude: manaValueOf(def), unread: [] };
+}
+
+/** The variant a cheat's pick is read as: the first of its zone whose card
+ *  types hold every nonland permanent type the pick lets through. */
+function variantOfCheat(cheat: Cheat): string | undefined {
+    const passing = NONLAND_PERMANENT_TYPES.filter((type) =>
+        passesType(cheat.filter, type)
     );
-    return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
+    return VARIANTS.find(
+        ([, { cardTypes, from }]) =>
+            (from ?? []).includes(cheat.from) &&
+            passing.every((type) => (cardTypes ?? []).includes(type))
+    )?.[0];
+}
+
+function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
+    const found = new Map<string, CapabilityAsk>();
+    const cheats = cheatsOf(def);
+    for (let i = 0; i < cheats.length; i++) {
+        const cheat = cheats[i];
+        if (cheat.temporary) continue;
+        const variant = variantOfCheat(cheat);
+        if (variant === undefined || found.has(variant)) continue;
+        found.set(variant, { from: cheat.site.home, suppliedIn: cheat.from });
+    }
+    const needs: VariantNeed[] = VARIANTS.filter(([variant]) =>
+        found.has(variant)
+    ).map(([variant]) => ({ variant, asks: found.get(variant)! }));
+    return { needs, unread: [] };
 }
 
 // --- value-on-etb -----------------------------------------------------------
@@ -275,17 +365,9 @@ function deathNeeds(def: ExpandedCardDefinition): NeedsReading {
     return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
 }
 
-export const CHEAT_TARGET_RULES: readonly RowRule[] = [
-    {
-        capability: "cheat-target",
-        role: "meets",
-        read: cheatTargetMeets,
-    },
-    {
-        capability: "cheat-target",
-        role: "needs",
-        read: cheatTargetNeeds,
-    },
+export const CHEAT_RULES: readonly CapabilityRule[] = [
+    { family: FAMILY, role: "meets", read: cheatMeets },
+    { family: FAMILY, role: "needs", read: cheatNeeds },
 ];
 
 export const VALUE_ON_ETB_RULES: readonly RowRule[] = [

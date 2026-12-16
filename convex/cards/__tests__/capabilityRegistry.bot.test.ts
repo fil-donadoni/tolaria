@@ -419,7 +419,7 @@ describe("the two sides are named by meaning (ADR 0192 Amendment I, point 2)", (
             sidesFromLegacy({ provides: ["value-on-etb"], requires: [] })
         ).toEqual({ enabler: [], payoff: ["value-on-etb"] });
         expect(judgedFromLegacy("reanimatable.requires")).toBe(
-            "cheat.reanimatable.enabler"
+            "cheat.creature-from-graveyard.enabler"
         );
         expect(judgedFromLegacy("land-enters.provides")).toBe(
             "land-enters.enabler"
@@ -442,6 +442,19 @@ describe("the two sides are named by meaning (ADR 0192 Amendment I, point 2)", (
         );
         expect(judgedFromLegacy("reanimatable-mv-2.enabler")).toBe(
             "reanimatable-mv-2.enabler"
+        );
+    });
+
+    it("a question keyed by a goal named after a row its family once wrapped reads as the variant the row maps to now", () => {
+        expect(judgedFromLegacy("cheat.reanimatable.enabler")).toBe(
+            "cheat.creature-from-graveyard.enabler"
+        );
+        expect(judgedFromLegacy("cheat.big-artifact.payoff")).toBe(
+            "cheat.artifact-from-library.payoff"
+        );
+        // A row of another family is no wrapped name.
+        expect(judgedFromLegacy("trigger.reanimatable.payoff")).toBe(
+            "trigger.reanimatable.payoff"
         );
     });
 });

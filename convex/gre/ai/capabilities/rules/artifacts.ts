@@ -1,19 +1,14 @@
-// The Artifacts cluster (Capability Registry): `cheap-artifact` and
-// `big-artifact`. Both needing cards' filters check "an artifact" (Tolarian
-// Academy counts them, Tinker fetches one), so both meeting sides — the
-// `cheap-artifact` enabler, the `big-artifact` payoff — state the same fact,
-// an artifact card, and the two rows part on their magnitude, its mana value:
-// how cheap or how big is the reader's to weigh (ADR 0192, Decision 3), never
-// a ceiling or a floor written here.
+// The `artifact-count` family's reading (Capability Registry row
+// `cheap-artifact`). Its needing card's filter checks "an artifact" (Tolarian
+// Academy counts them), so its meeting side states that fact, an artifact
+// card, with its mana value as the magnitude: how cheap is the reader's to
+// weigh (ADR 0192, Decision 3), never a ceiling written here. An artifact
+// cheated onto the battlefield is the `cheat` family's (`rules/cheats.ts`).
 //
 // `cheap-artifact` — PAYOFF: a card that counts the artifacts its
 // controller controls — an amount, a board-sized mana ability, a
 // script walking them — or pays with them (affinity for artifacts, CR
 // 702.41; improvise, CR 702.126).
-//
-// `big-artifact` — ENABLER: a script that puts onto the battlefield an
-// artifact card it picked, artifacts only, from library, graveyard or hand
-// (Tinker), or swaps one in from a graveyard (Goblin Welder).
 
 import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
@@ -21,7 +16,6 @@ import type {
     RowRule,
     MeetsReading,
     NeedsReading,
-    SupplyZone,
 } from "../types";
 import {
     countsIn,
@@ -31,9 +25,7 @@ import {
     manaSourceFilters,
     manaValueOf,
     namedTypes,
-    onlyType,
     ownPermanentWalks,
-    placementsOf,
 } from "./reads";
 import { scriptedSitesOf } from "./sites";
 
@@ -80,36 +72,6 @@ function cheapArtifactNeeds(def: ExpandedCardDefinition): NeedsReading {
         : { fires: false, unread: [] };
 }
 
-const CHEAT_ZONES: ReadonlySet<string> = new Set([
-    "library",
-    "graveyard",
-    "hand",
-]);
-
-function bigArtifactNeeds(def: ExpandedCardDefinition): NeedsReading {
-    const siteList = scriptedSitesOf(def);
-    for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
-        const site = siteList[siteAt];
-        const placement = placementsOf(site).find(
-            (p) =>
-                p.from !== undefined &&
-                CHEAT_ZONES.has(p.from) &&
-                onlyType(p.filter, "Artifact")
-        );
-        if (placement) {
-            return {
-                fires: true,
-                asks: {
-                    from: site.home,
-                    suppliedIn: placement.from as SupplyZone,
-                },
-                unread: [],
-            };
-        }
-    }
-    return { fires: false, unread: [] };
-}
-
 export const CHEAP_ARTIFACT_RULES: readonly RowRule[] = [
     {
         capability: "cheap-artifact",
@@ -120,18 +82,5 @@ export const CHEAP_ARTIFACT_RULES: readonly RowRule[] = [
         capability: "cheap-artifact",
         role: "needs",
         read: cheapArtifactNeeds,
-    },
-];
-
-export const BIG_ARTIFACT_RULES: readonly RowRule[] = [
-    {
-        capability: "big-artifact",
-        role: "meets",
-        read: artifactMeets,
-    },
-    {
-        capability: "big-artifact",
-        role: "needs",
-        read: bigArtifactNeeds,
     },
 ];
