@@ -31,6 +31,7 @@ vi.mock("../hotkeys-legend", () => ({ default: () => <div /> }));
 import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
 import BoardBattlefield from "../board-battlefield";
 import ControllerPod from "../controller-pod";
+import PlayerGraveyard from "../player-graveyard";
 import { resetPreviewSingleton } from "../../cards/card-preview-singleton";
 
 const forest: CardInstance = {
@@ -143,6 +144,29 @@ describe("the board under a Focused Choice", () => {
             ).toBeTruthy();
         }
     );
+
+    it("the graveyard offers no play or activation behind it", () => {
+        const me = makeTestPlayer({
+            graveyard: [
+                {
+                    ...forest,
+                    id: "gy1",
+                    zone: "graveyard",
+                    legalActions: ["play"],
+                },
+            ],
+        });
+        const open = (pendingChoices?: PendingChoice[]) =>
+            renderWithBoardContext(
+                <PlayerGraveyard player={me} open onOpenChange={() => {}} />,
+                { ctx: { allPlayers: [me], pendingChoices } }
+            );
+        open();
+        expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+        cleanup();
+        open([SCRY]);
+        expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+    });
 
     it("collapsed: the controller offers the way back and no pass", () => {
         renderBoard(SCRY, true);

@@ -9,6 +9,12 @@ export type FocusedChoiceAction = {
     disabled?: boolean;
 };
 
+/** Space and Enter press the focused control here. The board's window hotkeys
+ *  cancel both whatever their target, so they must not get that far. */
+function keepPressKeys(e: React.KeyboardEvent) {
+    if (e.key === " " || e.key === "Enter") e.stopPropagation();
+}
+
 /** The **Focused Choice** container (PRD issue #11621 § B, issue #11648): the
  *  one dialog for every choice that takes the player's focus off the board.
  *
@@ -56,6 +62,7 @@ export default function FocusedChoice({
             footer={
                 <div
                     data-focused-choice-footer
+                    onKeyDown={keepPressKeys}
                     className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between"
                 >
                     <div data-slot-name="look" className="flex">
@@ -109,7 +116,10 @@ export default function FocusedChoice({
         >
             {/* `my-auto`, not a centring parent: content taller than the body
                 stays reachable from its top. */}
-            <div className="my-auto flex w-full min-w-0 flex-col gap-4">
+            <div
+                onKeyDown={keepPressKeys}
+                className="my-auto flex w-full min-w-0 flex-col gap-4"
+            >
                 {children}
             </div>
         </GameDialog>

@@ -4,7 +4,7 @@ import { deriveChoiceKey } from "~/hooks/usePendingChoiceBuffer";
 
 /** Client-only, per-choice minimize toggle for blocking choice dialogs
  *  (issue #315). Minimizing is purely a view state: it collapses the modal
- *  / banner to a small board indicator while the underlying Pending Choice
+ *  / banner into the controller ("Back to the choice") while the underlying Pending Choice
  *  (CR 608.2) stays active and priority stays frozen. It is NOT persisted to
  *  `GameState.pendingChoices`, never sent to the opponent, and never touches
  *  the submission flow.
@@ -17,7 +17,7 @@ import { deriveChoiceKey } from "~/hooks/usePendingChoiceBuffer";
 export type MinimizedChoice = {
     /** True when the active choice's dialog is currently collapsed. */
     isMinimized: boolean;
-    /** Collapse the active dialog to the board indicator. */
+    /** Collapse the active dialog into the controller. */
     minimize: () => void;
     /** Restore the full dialog. */
     restore: () => void;

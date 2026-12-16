@@ -54,6 +54,22 @@ describe("FocusedChoice — the footer", () => {
         expect(slots()).toEqual(forced);
     });
 
+    it("keeps Space and Enter from the board's hotkeys, and lets C through", () => {
+        const onWindowKey = vi.fn();
+        window.addEventListener("keydown", onWindowKey);
+        render(choice());
+        const done = screen.getByRole("button", { name: "Done" });
+        // The board cancels both keys whatever their target, which would leave
+        // a focused button dead.
+        expect(fireEvent.keyDown(done, { key: " ", code: "Space" })).toBe(true);
+        fireEvent.keyDown(done, { key: "Enter", code: "Enter" });
+        fireEvent.keyDown(screen.getByText("body"), { key: "Enter" });
+        expect(onWindowKey).not.toHaveBeenCalled();
+        fireEvent.keyDown(done, { key: "c", code: "KeyC" });
+        expect(onWindowKey).toHaveBeenCalledTimes(1);
+        window.removeEventListener("keydown", onWindowKey);
+    });
+
     it("offers no Cancel on a forced choice, and shows the counter it is given", () => {
         render(choice({ counter: "1 of 2" }));
         expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();

@@ -321,7 +321,7 @@ export default function PlayerLibrary({
                         : "Library"
             }
             onCardClick={onCardClick}
-            // Issue #315 — collapse the blocking picker to the board indicator
+            // Issue #315 — collapse the blocking picker into the controller
             // while minimized. The Pending Choice stays active and the buffered
             // selection is untouched; restoring re-opens this same modal.
             forceOpen={isLibraryPick && !isMinimized}
