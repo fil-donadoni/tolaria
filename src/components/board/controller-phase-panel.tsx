@@ -22,12 +22,17 @@ const TOGGLE_OWNER_SELECTOR =
  *  `max-h-[70vh]` (70% of the dimension that mode is short of), whereas this
  *  panel is right-edge and vertically centred already. It anchors LEFT of the
  *  landscape strip via {@link BESIDE_CONTROLLER_STRIP}, which falls back to the
- *  panel's historical `right-3` whenever no strip is mounted — so the desktop
- *  pod's panel does not move. */
+ *  panel's historical `right-3` whenever no strip is mounted.
+ *
+ *  `insidePod`: the desktop pod renders it as its own child, over its content.
+ *  It grows UP from the pod's bottom edge (issue #11645): centred on a pod
+ *  this short, it ran off the bottom of the screen. */
 export default function ControllerPhasePanel({
     onClose,
+    insidePod = false,
 }: {
     onClose: () => void;
+    insidePod?: boolean;
 }) {
     const listRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +60,11 @@ export default function ControllerPhasePanel({
     return (
         <div
             ref={listRef}
-            className={`fixed top-1/2 z-sheet -translate-y-1/2 ${BESIDE_CONTROLLER_STRIP}`}
+            className={
+                insidePod
+                    ? "absolute bottom-0 right-3 z-sheet"
+                    : `fixed top-1/2 z-sheet -translate-y-1/2 ${BESIDE_CONTROLLER_STRIP}`
+            }
         >
             <ControllerPhaseList onClose={onClose} />
         </div>

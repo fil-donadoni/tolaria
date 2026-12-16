@@ -43,7 +43,7 @@ const GO: PodViewInput = {
     request: undefined,
     actions: PASSES,
     stackCount: 0,
-    destination: "To the opponent's end step",
+    destination: "To the opponent's end",
     botThinking: false,
 };
 

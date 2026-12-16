@@ -17,7 +17,7 @@ export default function ControllerPodBand({ view }: { view: PodView }) {
             data-controller-pod-band
             data-mode={mode}
             data-tone={tone}
-            className={`flex h-18 shrink-0 flex-col justify-center gap-0.5 rounded-t-[inherit] border-l-4 px-3 ${CONTROLLER_POD_TONE_BAND[tone]}`}
+            className={`flex h-18 shrink-0 flex-col justify-center gap-0.5 rounded-t-panel border-l-4 px-3 ${CONTROLLER_POD_TONE_BAND[tone]}`}
         >
             <div className="flex min-w-0 items-center gap-1.5 type-label font-semibold">
                 <span

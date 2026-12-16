@@ -12,7 +12,7 @@ const NEXT_STEP: Partial<Record<Phase, { mine: string; theirs: string }>> = {
     FIRST_STRIKE_DAMAGE: { mine: "regular damage", theirs: "regular damage" },
     COMBAT_DAMAGE: { mine: "end of combat", theirs: "end of combat" },
     END_OF_COMBAT: { mine: "main phase 2", theirs: "the opponent's main 2" },
-    POSTCOMBAT_MAIN: { mine: "end step", theirs: "the opponent's end step" },
+    POSTCOMBAT_MAIN: { mine: "end step", theirs: "the opponent's end" },
     // Never "your turn": an extra turn (CR 500.7) may come first.
     END_STEP: { mine: "the next turn", theirs: "the next turn" },
     // Priority in cleanup means one more cleanup step follows (CR 514.3a).

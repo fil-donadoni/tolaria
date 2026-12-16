@@ -101,7 +101,10 @@ export default function ControllerPod({
             )}
 
             {expanded && (
-                <ControllerPhasePanel onClose={() => setExpanded(false)} />
+                <ControllerPhasePanel
+                    insidePod
+                    onClose={() => setExpanded(false)}
+                />
             )}
 
             <AttackAllConfirmDialog confirm={attackAllConfirm} />
