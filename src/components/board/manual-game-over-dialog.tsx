@@ -1,3 +1,4 @@
+// surface-form: dialog
 // The Tabletop (Manual Mode) result screen — ADR 0080's "a game ends by
 // concede only" made visible.
 //

@@ -1,3 +1,4 @@
+// surface-form: dialog
 // The Playbook notice (issue #11342, ADR 0187 Decision 5): shown once to a
 // designated account, before its first captured game. It says plainly that
 // every decision is kept, what is kept and why, and lets the player decline.

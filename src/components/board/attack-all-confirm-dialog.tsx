@@ -1,3 +1,4 @@
+// surface-form: dialog
 import type { AttackAllConfirm } from "~/hooks/useControllerActions";
 import GameDialog from "~/components/ui/game-dialog";
 import { Button } from "~/components/ui/button";

@@ -1,3 +1,4 @@
+// surface-form: dialog
 // The header's Admin dropdown. Rendered only for an admin — and that is a
 // display decision, not the security boundary: every `/admin/*` route gates
 // itself (`AdminRouteGate`, 404 for a non-admin) and every admin query/mutation

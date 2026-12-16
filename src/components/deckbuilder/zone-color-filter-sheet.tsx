@@ -1,3 +1,4 @@
+// surface-form: dialog
 import type { Color } from "@convex/cards/types";
 import { MANA_COLORS } from "@convex/gre/constants";
 import { Sheet, SheetContent } from "~/components/ui/sheet";

@@ -1,3 +1,4 @@
+// surface-form: dialog
 import GameDialog from "~/components/ui/game-dialog";
 import { Button } from "~/components/ui/button";
 

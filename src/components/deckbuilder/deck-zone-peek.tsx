@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { useState } from "react";
 import type { ColumnId } from "@convex/deckLayout";
 import PeekPanel from "~/components/editing/peek-panel";

@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { useMemo, useState } from "react";
 import { limitedOriginLabel } from "@convex/limited/limitedOrigin";
 import type { LobbyDeck } from "~/lib/deckTypes";

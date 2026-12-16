@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { passDirection } from "@convex/limited/draftEngine";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import GameDialog from "~/components/ui/game-dialog";

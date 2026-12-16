@@ -1022,9 +1022,6 @@
         letter-spacing: var(--display-tracking);
         font-variant-numeric: var(--display-numerals);
     }
-    .divider-gradient {
-        @apply h-px w-full bg-linear-to-r from-transparent via-border-accent/40 to-transparent;
-    }
 
     /* ── Filter chips ──
        DEFERRED, MEASURED (issue #2581).

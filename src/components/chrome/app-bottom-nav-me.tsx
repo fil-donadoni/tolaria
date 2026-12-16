@@ -1,3 +1,4 @@
+// surface-form: dialog
 // The bottom nav's "Me" entry (issue #2582, ADR 0101).
 //
 // A portrait phone gets no top bar at all, so everything the bar's right-hand
