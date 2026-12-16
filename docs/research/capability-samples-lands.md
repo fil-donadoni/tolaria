@@ -47,15 +47,36 @@ of every untagged card found:
 
 ## What changed after it
 
-The two provides rules now read a granted trigger and a sacrifice asked of every
-player, and Safe Haven's trigger carries a
-script beside its closure. `land-enters` provides went from 198
-tagged cards to 199, `lands-in-graveyard` provides from 314 to 327.
+The two provides rules now read:
 
-Still unread for `lands-in-graveyard` provides: bodies that are closures (Pox,
-Psychic Allergy, Worms of the Earth, Infernal Denizen, Earthlink) and a static
-cost that sacrifices lands (Drought, Flooded Woodlands, Reclamation). They are
-to be read before the two provides rows are sampled again.
+- a trigger the card grants to permanents (Nadu);
+- a sacrifice asked of every player, or of whoever controlled a creature that
+  died (Tremble, Mana Vortex, Earthlink);
+- a static price paid in lands (Drought, Flooded Woodlands, Reclamation);
+- the retrace a card grants (Six).
+
+Bodies that were closures now carry a script: Earthlink and Gaea's Touch as
+their real body, Safe Haven, Pox, Worms of the Earth, Psychic Allergy and
+Infernal Denizen as a sketch beside it. Gaea's Touch was missed by the second
+scan too, and found by a third.
+
+`land-enters` provides went from 198 tagged cards to 200, `lands-in-graveyard`
+provides from 314 to 336.
+
+## Open before the two provides rows are sampled again
+
+Does a card that destroys every land, its controller's among them (Armageddon,
+Ravages of War, Jokulhaups, Obliterate, Devastation, Desolation Angel), provide
+`lands-in-graveyard`? Nobody chooses the lands, but the controller chooses when.
+The owner has not ruled on it; the rule does not read it.
+
+## One answer per question
+
+A judged card used to count as judged on every row: fifteen of these cards carry
+a Lands tag nobody asked about, and a later sample would have read its absence as
+a NO. A row now lists the questions answered on it (`judged`), and the reader,
+the editor's queue and the regression guard read only those. A sample drawn
+again keeps the earlier answers.
 
 **No row is admitted yet.** Admitting one changes the shape of every stored
 vector, so the rows are admitted together, with one rebuild.

@@ -21,6 +21,7 @@ import {
     getCardArchetypeFile,
     validateCardArchetypeFile,
     validateCardCapabilityFile,
+    withSeedJudged,
     type CardArchetypeFile,
     type CardArchetypes,
     type CardCapabilities,
@@ -77,7 +78,9 @@ function overlay<T>(
 
 /** The Capability layer's effective rows in seed-file format: every seed
  *  row, each replaced by its `cardCapabilities` override when one exists,
- *  plus every override with no seed row. Row fields in the seed's order. */
+ *  plus every override with no seed row. An override that holds no list of
+ *  answered sample questions keeps the seed's. Row fields in the seed's
+ *  order. */
 export function buildCapabilityExportFile(
     seed: CardCapabilityFile,
     dbRows: readonly CardCapabilitiesRow[]
@@ -91,7 +94,10 @@ export function buildCapabilityExportFile(
             seedRows,
             dbRows.map((row) => ({
                 cardId: row.cardId,
-                row: capabilitiesOf(row),
+                row: withSeedJudged(
+                    capabilitiesOf(row),
+                    seedRows[row.cardId] ?? null
+                ),
             }))
         ),
     };
@@ -159,6 +165,7 @@ const CAPABILITY_ROW_KEYS = [
     "requires",
     "comboEdges",
     "reviewed",
+    "judged",
     "rationale",
 ] as const;
 const ARCHETYPE_ROW_KEYS = ["archetypes", "reviewed", "rationale"] as const;
@@ -190,6 +197,9 @@ function capabilityRowErrors(where: string, row: unknown): string[] {
         if (!isStringArray(row[field])) {
             errors.push(`${where}: "${field}" must be an array of strings`);
         }
+    }
+    if (row.judged !== undefined && !isStringArray(row.judged)) {
+        errors.push(`${where}: "judged" must be an array of strings`);
     }
     if (row.comboEdges !== undefined) {
         const edges = row.comboEdges;

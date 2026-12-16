@@ -110,8 +110,9 @@ cards require, derived from card structure, and priced inside the
    the Card Profiles tool's **Capability Sample** filter is the queue; and
    `reviewedRows.bot.test.ts` keeps every judgement, with the disagreements
    a passing sample leaves listed in `reviewedDisagreements.ts`. A judgement
-   answers one question: a reviewed row is compared on the rules whose
-   checked-in sample drew its card, and on no other (issue #12945).
+   answers one question: the row lists the questions answered on it
+   (`judged`), and it is compared on those and no other, so a sample drawn
+   again keeps the earlier answers.
 
    By the owner's ruling (2026-12-15, issue #12945), `land-enters` provides
    means a land entry BEYOND the turn's land drop: a land is no provider for

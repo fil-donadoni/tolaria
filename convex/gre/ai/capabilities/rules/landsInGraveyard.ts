@@ -7,10 +7,12 @@
 // discarded (a cycling land, CR 702.29a; a channel land). Or a card its
 // controller feeds OTHER land cards to: any sacrifice or discard whose filter
 // names lands, alone or among other types — a cost of an ability or of the
-// spell, a kicker, a flashback or retrace cost (CR 702.81a), a cumulative
+// spell, a kicker, a flashback or retrace cost (CR 702.81a), its own or one
+// it gives to the cards of its controller's graveyard (Six), a cumulative
 // upkeep, a choice as it enters, a choice or a payment in its script. Or a
 // card that makes every player sacrifice a land of their own choice, its
-// controller among them (Tremble, Mana Vortex). By the owner's ruling of
+// controller among them (Tremble, Mana Vortex), or pay with one for what they
+// do (Drought's spells, Flooded Woodlands' attackers). By the owner's ruling of
 // 2026-12-16 the line is control, not fuel: a land its controller picks is one
 // they can build around; a land an opponent picks, or one lost only for not
 // paying (Demonic Hordes, Rupture Spire), is not.
@@ -46,6 +48,7 @@ import {
     ownSacrificesOf,
     sharedSacrificesOf,
     staticReadsOf,
+    staticSacrificesLand,
 } from "./reads";
 import { scriptedSitesOf, type ScriptedSite } from "./sites";
 
@@ -56,8 +59,10 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
     const fires =
         landSpendsItself(def, sites) ||
         hasKeyword(def, "retrace") ||
+        def.grantsRetraceToOwnGraveyard !== undefined ||
         ownSacrificesOf(def, sites).some((s) => namesLand(s.filter)) ||
         sharedSacrificesOf(sites).some(namesLand) ||
+        staticSacrificesLand(def) ||
         ownDiscardsOf(def, sites).some(namesLand);
     return { fires, unread: [] };
 }

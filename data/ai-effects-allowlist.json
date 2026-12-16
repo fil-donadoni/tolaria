@@ -307,12 +307,6 @@
     },
     {
         "class": "card",
-        "cardId": "a914138c-a593-414c-bbcb-83d3c1bc4f6f",
-        "name": "Pox",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "e1e9f80e-5d75-45b7-9c66-c0f30996f4dc",
         "name": "Rally",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -769,13 +763,6 @@
     },
     {
         "class": "ability",
-        "cardId": "ee4bd7d1-77e5-46e5-a594-c24469e88c4c",
-        "name": "Creature Bond",
-        "abilityId": "creature-bond-death",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "f2c82741-2869-41f9-82f4-6ed88756e2fd",
         "name": "Crown of Flames",
         "abilityId": "crown-of-flames-pump",
@@ -944,13 +931,6 @@
     },
     {
         "class": "ability",
-        "cardId": "a83cb1c4-7c5b-4a5e-b15e-138d644f5cdb",
-        "name": "Earthlink",
-        "abilityId": "earthlink-dies-sac-land",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "40451f7a-692a-422d-99d3-d93a4d9315e0",
         "name": "Ebon Praetor",
         "abilityId": "ebon-praetor-sacrifice",
@@ -1073,13 +1053,6 @@
         "cardId": "3c6358a1-37f0-4b40-93d4-4f1652c38404",
         "name": "Fylgja",
         "abilityId": "fylgja-prevent",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "0e1ae3d6-6d96-4db6-bbc4-cee91bae6cf7",
-        "name": "Gaea's Touch",
-        "abilityId": "gaeas-touch-forest",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1283,13 +1256,6 @@
         "cardId": "733933dd-c871-4f75-8b08-d7c010dddbe6",
         "name": "In the Eye of Chaos",
         "abilityId": "in-the-eye-of-chaos-tax",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "b63ac9a6-aaa5-4659-97d1-c5f6b0d5ccfe",
-        "name": "Infernal Denizen",
-        "abilityId": "infernal-denizen-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1805,20 +1771,6 @@
     },
     {
         "class": "ability",
-        "cardId": "fec3275e-4491-43a8-9f23-d7b48177c103",
-        "name": "Psychic Allergy",
-        "abilityId": "psychic-allergy-opponent-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "fec3275e-4491-43a8-9f23-d7b48177c103",
-        "name": "Psychic Allergy",
-        "abilityId": "psychic-allergy-own-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "d2e9decf-47b7-44e0-b380-8055b6011021",
         "name": "Pyramids",
         "abilityId": "pyramids-save-land",
@@ -2221,13 +2173,6 @@
         "cardId": "e10520b2-b5a7-4328-84c8-20443b6f588a",
         "name": "Woolly Spider",
         "abilityId": "woolly-spider-block-flier",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "65a97821-ca5b-46fb-af08-86de81d0daac",
-        "name": "Worms of the Earth",
-        "abilityId": "worms-of-the-earth-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

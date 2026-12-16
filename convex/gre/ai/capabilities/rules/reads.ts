@@ -626,9 +626,10 @@ function sacrificesChosenBy(
 
 /** The filter of each sacrifice a card asks of EVERY player, its controller
  *  among them, each choosing their own permanents (CR 701.21a): a sweep of
- *  the players ("each player sacrifices a land"), or a trigger at the
- *  beginning of each player's step that asks that player. A sacrifice asked
- *  of an opponent, or of whoever an event names, is not one. */
+ *  the players ("each player sacrifices a land"), or a trigger that asks the
+ *  player its event names when that can be any of them: the one whose step
+ *  begins, or the one who controlled a creature that died. A sacrifice asked
+ *  of an opponent is not one. */
 export function sharedSacrificesOf(sites: readonly ScriptedSite[]): unknown[] {
     const out: unknown[] = [];
     sites.forEach(({ ops, head: siteHead }) => {
@@ -638,17 +639,38 @@ export function sharedSacrificesOf(sites: readonly ScriptedSite[]): unknown[] {
             childOpArrays(op).forEach((child) => flattenOps(child, body));
             out.push(...sacrificesChosenBy(body, (p) => refOf(p) === "$each"));
         });
-        const head = fields(siteHead);
-        if (head.kind === "phase" && head.scope === "each") {
+        const asked = anyPlayerOf(fields(siteHead));
+        if (asked !== null) {
             out.push(
-                ...sacrificesChosenBy(
-                    ops,
-                    (p) => fields(p).ref === "$event.activePlayerId"
-                )
+                ...sacrificesChosenBy(ops, (p) => fields(p).ref === asked)
             );
         }
     });
     return out;
+}
+
+/** How a trigger's script names the player its event is about, when the head
+ *  fires for every player alike; `null` for any other head. */
+function anyPlayerOf(head: Readonly<Record<string, unknown>>): string | null {
+    if (head.kind === "phase" && head.scope === "each") {
+        return "$event.activePlayerId";
+    }
+    return head.kind === "died" && head.scope === "any"
+        ? "$event.controllerId"
+        : null;
+}
+
+/** Whether a static effect of `def` makes players pay with lands of theirs:
+ *  an attack tax of one land per taxed creature (Flooded Woodlands), or an
+ *  additional cost to cast or activate whose sacrifice names lands (Drought). */
+export function staticSacrificesLand(def: CardDefinition): boolean {
+    return (def.staticEffects ?? []).some((effect) => {
+        const f = fields(effect);
+        return (
+            f.kind === "attack-sacrifice-tax" ||
+            (f.kind === "additional-cost" && namesLand(f.sacrificeFilter))
+        );
+    });
 }
 
 /** The filters of a cost leg that discards cards from hand (`hand: { action:

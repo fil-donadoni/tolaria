@@ -89,6 +89,31 @@ describe("export -> profiles:promote round-trip (issue #8907)", () => {
         expect(JSON.parse(read(CAPABILITIES))).toEqual(exported);
     });
 
+    it("Capabilities: an override saved without its answered sample questions exports the seed's; one that holds a list keeps it", () => {
+        const seed = {
+            capabilities: {
+                [firstCapabilityCard]: {
+                    provides: ["land-enters"],
+                    requires: [],
+                    reviewed: true,
+                    judged: ["land-enters.provides"],
+                },
+            },
+        };
+        const override = {
+            cardId: firstCapabilityCard,
+            provides: [],
+            requires: [],
+            reviewed: true,
+        };
+        const judgedOf = (row: typeof override & { judged?: string[] }) =>
+            buildCapabilityExportFile(seed, [row]).capabilities[
+                firstCapabilityCard
+            ].judged;
+        expect(judgedOf(override)).toEqual(["land-enters.provides"]);
+        expect(judgedOf({ ...override, judged: [] })).toEqual([]);
+    });
+
     it("Archetypes: the promoted scope seed equals the exported effective rows", async () => {
         const exported = buildArchetypeExportFile(
             CUBE_SOURCE_KEY.toUpperCase(),
@@ -149,6 +174,20 @@ describe("profiles:promote refuses an invalid export and writes nothing (issue #
             "an unregistered Capability",
             capabilityRow(["not-a-capability"]),
             /unregistered Capability "not-a-capability"/,
+        ],
+        [
+            "an answer to no sample question",
+            {
+                capabilities: {
+                    [firstCapabilityCard]: {
+                        provides: [],
+                        requires: [],
+                        reviewed: true,
+                        judged: ["land-enters"],
+                    },
+                },
+            },
+            /judged on "land-enters", not a <capability>/,
         ],
         [
             "an unknown card",

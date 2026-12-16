@@ -1254,6 +1254,25 @@ export const infernalDenizen = defineCard(() => ({
             // a per-pick gainControl. The choice-picked gainControl target is not yet an
             // Op selector, so the card stays on resolve() until the Oracle compiler
             // covers its text (ADR 0114 retires the hand-written twin).
+            // The sketch the Bot and the Capability derivator read; never
+            // executed. It holds the sacrifice alone: the creature an opponent
+            // may take is not expressible, and the tap by itself would read as
+            // a benefit.
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        permanent: {
+                            action: "sacrifice",
+                            filter: { subtypes: "Swamp" },
+                            count: 2,
+                        },
+                    },
+                    prompt: "Sacrifice two Swamps?",
+                    bind: "$paid",
+                },
+            ],
             resolve: (ctx) => {
                 const accept = ctx.requestMayPay({
                     playerId: ctx.controller,
@@ -2525,6 +2544,89 @@ export const pox = defineCard(() => ({
         "Each player loses a third of their life, rounds up, then discards a third of the cards in their hand, rounds up, then sacrifices a third of the creatures they control, rounds up, then sacrifices a third of the lands they control, rounds up.",
     manaCost: { B: 3 },
     types: ["Sorcery"],
+    // What the steps do, as the sketch the Bot and the Capability derivator
+    // read; never executed. "A third of their life" is a third of 20: no
+    // value reads a life total.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: { set: "players" },
+            effects: [
+                { op: "loseLife", amount: 7, player: { ref: "$each" } },
+                {
+                    op: "choice",
+                    kind: "discard-hand",
+                    player: { ref: "$each" },
+                    zone: "hand",
+                    count: {
+                        divide: {
+                            value: {
+                                count: {
+                                    zone: "hand",
+                                    controller: { ref: "$each" },
+                                },
+                            },
+                            by: 3,
+                            rounding: "up",
+                        },
+                    },
+                    prompt: "Pox: discard a third of your hand.",
+                    bind: "$discard",
+                },
+                {
+                    op: "discard",
+                    player: { ref: "$each" },
+                    cards: { ref: "$discard" },
+                },
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: { ref: "$each" },
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                    count: {
+                        divide: {
+                            value: {
+                                count: {
+                                    zone: "battlefield",
+                                    controller: { ref: "$each" },
+                                    filter: { type: "Creature" },
+                                },
+                            },
+                            by: 3,
+                            rounding: "up",
+                        },
+                    },
+                    prompt: "Pox: sacrifice a third of your creatures.",
+                    bind: "$creatures",
+                },
+                { op: "sacrifice", permanents: { ref: "$creatures" } },
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: { ref: "$each" },
+                    zone: "battlefield",
+                    filter: { type: "Land" },
+                    count: {
+                        divide: {
+                            value: {
+                                count: {
+                                    zone: "battlefield",
+                                    controller: { ref: "$each" },
+                                    filter: { type: "Land" },
+                                },
+                            },
+                            by: 3,
+                            rounding: "up",
+                        },
+                    },
+                    prompt: "Pox: sacrifice a third of your lands.",
+                    bind: "$lands",
+                },
+                { op: "sacrifice", permanents: { ref: "$lands" } },
+            ],
+        },
+    ],
     resolveSteps: [
         // 1) Each player loses a third of their life (round up). No choice.
         (ctx: SpellContext) => {

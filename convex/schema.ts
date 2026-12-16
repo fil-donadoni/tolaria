@@ -1477,6 +1477,9 @@ export default defineSchema({
             v.array(v.object({ cardId: v.string(), weight: v.number() }))
         ),
         reviewed: v.boolean(),
+        // The Capability Sample questions answered on this card, each a
+        // `<capability>.<provides|requires>` (ADR 0192, Decision 6).
+        judged: v.optional(v.array(v.string())),
         rationale: v.optional(v.string()),
     })
         // Point lookup / upsert target — `cardId` is the natural key.

@@ -62,6 +62,7 @@ const capabilitiesRowValidator = v.object({
     requires: v.array(v.string()),
     comboEdges: comboEdgesValidator,
     reviewed: v.boolean(),
+    judged: v.optional(v.array(v.string())),
     rationale: v.optional(v.string()),
 });
 
@@ -86,6 +87,7 @@ function capabilitiesFromDoc(row: {
     requires: string[];
     comboEdges?: { cardId: string; weight: number }[];
     reviewed: boolean;
+    judged?: string[];
     rationale?: string;
 }): CardCapabilitiesRow {
     return {
@@ -94,6 +96,7 @@ function capabilitiesFromDoc(row: {
         requires: row.requires,
         ...(row.comboEdges === undefined ? {} : { comboEdges: row.comboEdges }),
         reviewed: row.reviewed,
+        ...(row.judged === undefined ? {} : { judged: row.judged }),
         ...(row.rationale === undefined ? {} : { rationale: row.rationale }),
     };
 }
@@ -201,7 +204,8 @@ async function loadArchetypesDoc(
 /** Upserts one card's Capability row. A save is the WHOLE edge list:
  *  `comboEdges` absent clears the stored ones (an `undefined` patch field
  *  removes it). `rationale` is the census's, which the editor never sends,
- *  so it is left as stored. */
+ *  so it is left as stored. So is `judged`, the answered sample questions,
+ *  when a save made outside a sample sends none. */
 async function upsertCapabilities(
     ctx: MutationCtx,
     row: CardCapabilitiesRow
@@ -243,6 +247,7 @@ export const setCardCapabilities = mutation({
         requires: v.array(v.string()),
         comboEdges: comboEdgesValidator,
         reviewed: v.boolean(),
+        judged: v.optional(v.array(v.string())),
     },
     returns: v.null(),
     handler: async (ctx, { cardId, ...write }) => {
@@ -323,6 +328,7 @@ const editorCardProfileValidator = v.object({
     comboEdges: comboEdgesValidator,
     capabilitiesReviewed: v.union(v.boolean(), v.null()),
     archetypesReviewed: v.union(v.boolean(), v.null()),
+    judged: v.optional(v.array(v.string())),
     capabilitiesRationale: v.optional(v.string()),
     archetypesRationale: v.optional(v.string()),
 });
