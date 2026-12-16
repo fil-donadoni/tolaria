@@ -281,18 +281,57 @@ describe("Erg Raiders (end step: 2 damage to you unless it attacked / just arriv
         expect(state.players[0].life).toBe(18);
     });
 
-    it("does not trigger the turn it came under your control (CR 603.2)", () => {
+    // CR 608.2c — modern Oracle: "… deals 2 damage to you UNLESS it came under
+    // your control this turn". The ability triggers; the exemption is read as it
+    // resolves, so a newcomer's trigger resolves for nothing.
+    it("triggers the turn it came under your control but deals nothing (CR 608.2c)", () => {
         const erg = makeInstance(ergRaiders.id, {
             id: "erg",
-            isSummoningSick: true,
+            enteredOnTurn: 1,
         });
         const state = makeState({
+            turn: 1,
             players: [
                 makePlayer("p1", { life: 20, battlefield: [erg] }),
                 makePlayer("p2"),
             ],
         });
-        expect(ability.matches(endStepEvent("p1"), erg, state)).toBe(false);
+        expect(ability.matches(endStepEvent("p1"), erg, state)).toBe(true);
+        resolveTrigger(state, erg, "erg-raiders-end-step", endStepEvent("p1"));
+        expect(state.players[0].life).toBe(20);
+    });
+
+    it("deals 2 once it has been under your control since the turn began", () => {
+        const erg = makeInstance(ergRaiders.id, {
+            id: "erg",
+            enteredOnTurn: 1,
+        });
+        const state = makeState({
+            turn: 3,
+            players: [
+                makePlayer("p1", { life: 20, battlefield: [erg] }),
+                makePlayer("p2"),
+            ],
+        });
+        resolveTrigger(state, erg, "erg-raiders-end-step", endStepEvent("p1"));
+        expect(state.players[0].life).toBe(18);
+    });
+
+    it("a control change this turn exempts it, even though it entered earlier (CR 608.2c)", () => {
+        const erg = makeInstance(ergRaiders.id, {
+            id: "erg",
+            enteredOnTurn: 1,
+        });
+        const state = makeState({
+            turn: 3,
+            players: [
+                makePlayer("p1", { life: 20, battlefield: [erg] }),
+                makePlayer("p2"),
+            ],
+        });
+        state.controlChangedThisTurn = ["erg"];
+        resolveTrigger(state, erg, "erg-raiders-end-step", endStepEvent("p1"));
+        expect(state.players[0].life).toBe(20);
     });
 
     it("only fires on its own controller's end step, not the opponent's", () => {

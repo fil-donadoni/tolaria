@@ -213,6 +213,11 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "self-attacked-or-blocked-this-combat" }
     /**
+     * CR 603.4 — "if this creature didn't attack this turn": the source's own
+     * record of the turn so far, so any head may carry it.
+     */
+    | { readonly kind: "self-did-not-attack-this-turn" }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -335,10 +340,26 @@ const DEPARTED_NOT_SACRIFICED = /^it wasn't sacrificed$/;
  *  a token" are other questions. */
 const DEPARTED_NOT_TOKEN = /^it(?: isn't|'s not) a token$/;
 
+/**
+ * CR 608.2h — an intervening-if whose subject IS the source ("if this
+ * creature didn't attack this turn, IT deals …") names that object, so a
+ * pronoun opening the body is the source whatever the head names.
+ */
+export function conditionNamesSource(
+    condition: TriggerConditionIR | undefined
+): boolean {
+    return condition?.kind === "self-did-not-attack-this-turn";
+}
+
 /** `"this creature attacked or blocked this combat"` (CR 603.4) — both
  *  halves, the source named by itself: "attacked this combat" alone and
  *  "this turn" are other questions. */
 const SELF_ATTACKED_OR_BLOCKED = /^(.+) attacked or blocked this combat$/;
+
+/** `"this creature didn't attack this turn"` (CR 603.4) — the source named
+ *  by itself: "didn't attack or block" and "this combat" are other
+ *  questions. */
+const SELF_DID_NOT_ATTACK = /^(.+) didn't attack this turn$/;
 
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
@@ -432,6 +453,11 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
                       `"${attackedOrBlocked[1]}" is not the source itself`,
                       span
                   );
+        const didNotAttack = clause.match(SELF_DID_NOT_ATTACK);
+        if (didNotAttack !== null)
+            return isSelfPhrase(didNotAttack[1]!)
+                ? ok({ kind: "self-did-not-attack-this-turn" as const })
+                : fail(`"${didNotAttack[1]}" is not the source itself`, span);
         const onlyBy = clause.match(ATTACKER_BLOCKED_ONLY_BY);
         if (onlyBy !== null) return readAttackerBlockedOnlyBy(onlyBy[1]!, ctx);
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);

@@ -15791,6 +15791,13 @@ export function buildSpellContext(
                     // a power bound reads absent and fails closed rather than
                     // answering from the wrong number.
                     power: undefined,
+                    // CR 608.2h — control continuity as the source last
+                    // existed: the raw record carries the entry stamp, and the
+                    // turn's control-change ledger outlives the departure.
+                    controlledSinceTurnStart: hasControlledSinceTurnStart(
+                        state,
+                        lki
+                    ),
                 },
                 filter,
                 { supertypesOf: liveSupertypesOf }
