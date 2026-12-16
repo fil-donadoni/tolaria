@@ -103,3 +103,14 @@ describe("source power damage (CR 608.2h)", () => {
         expect(outcome.state).toBe("unparsed");
     });
 });
+
+describe("source power damage after the source changed (CR 608.2h)", () => {
+    it("refuses a read that follows a counter on the source", () => {
+        const outcome = compileCard(
+            creature(
+                "Whenever you cast an instant or sorcery spell, put a +1/+1 counter on this creature. Then this creature deals damage equal to its power to target opponent."
+            )
+        );
+        expect(outcome.state).toBe("unparsed");
+    });
+});
