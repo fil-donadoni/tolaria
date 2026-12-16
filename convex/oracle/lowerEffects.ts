@@ -8475,10 +8475,6 @@ function graveyardExileCost(
     };
 }
 
-/**
- * CR 118.12b — whether an optional action is a search of a zone: its "If you
- * do" reads the choice to search, so it needs no evidence Op.
- */
 /** CR 118.12 — the optional action is ONE damage event, which nothing can
  *  stop the player from beginning once chosen (a prevented or zero damage is
  *  still the action done): "If you do" reads the answer. */
@@ -8537,6 +8533,10 @@ function lowerHeadNamedDealerPower(
     ]);
 }
 
+/**
+ * CR 118.12b — whether an optional action is a search of a zone: its "If you
+ * do" reads the choice to search, so it needs no evidence Op.
+ */
 function searchesAZone(ops: readonly EffectOp[]): boolean {
     return ops.some((op) => op.op === "choice" && op.kind === "search-library");
 }

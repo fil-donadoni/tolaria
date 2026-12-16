@@ -19573,8 +19573,9 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // If you do, it assigns no combat damage this turn": the dealer is the
     // creature the head named and its power is read as the ability resolves —
     // the event's unblocked attacker (`$event.combatantPower`, Gaze of Pain)
-    // or the source (`$source.power`, Dwarven Vigilantes) — runtime values the
-    // canned smoke scenario cannot stage, as is the mark on that creature.
+    // or the source (`$source.power`, Dwarven Vigilantes). The source's power
+    // and the mark on a `$source` / `$event` creature are runtime reads the
+    // canned smoke scenario does not stage.
     {
         rule: "effect clause",
         card: {

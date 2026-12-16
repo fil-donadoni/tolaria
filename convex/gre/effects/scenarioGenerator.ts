@@ -2347,12 +2347,6 @@ const EVENT_AMOUNT_BUILDERS: Partial<
     },
 };
 
-/** The event amount the scenario seeds for `ref`, when it is a NUMBER
- *  `$event.<field>` at a triggered host one of whose event types has a builder
- *  for that field; undefined otherwise. The magnitude is fixed when the event
- *  happens, so a source that has left by resolution reads the same number.
- *  Every build round-trips through the field's own `EVENT_FIELD_REGISTRY` row,
- *  so a builder that put the number anywhere else is a skip. */
 /**
  * CR 208.1 — NUMBER `$event` fields that are the live power of the object an
  * OBJECT field of the same event names ("have it deal damage equal to its
@@ -2383,6 +2377,12 @@ function eventSubjectPowerOf(
     return undefined;
 }
 
+/** The event amount the scenario seeds for `ref`, when it is a NUMBER
+ *  `$event.<field>` at a triggered host one of whose event types has a builder
+ *  for that field; undefined otherwise. The magnitude is fixed when the event
+ *  happens, so a source that has left by resolution reads the same number.
+ *  Every build round-trips through the field's own `EVENT_FIELD_REGISTRY` row,
+ *  so a builder that put the number anywhere else is a skip. */
 function eventAmountFor(
     req: Requirements,
     ref: string

@@ -125,6 +125,7 @@ describe("sacrificed source's power — refusals (fail-closed)", () => {
                 "When this creature dies, it deals damage equal to its power to target creature."
             )
         );
+        expect(outcome.state).not.toBe("unparsed");
         expect(JSON.stringify(outcome)).not.toContain('"sacrificed"');
     });
 
