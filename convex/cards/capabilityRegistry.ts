@@ -566,6 +566,33 @@ export function sidesFromLegacy(legacy: {
     return { enabler, payoff };
 }
 
+/** A Card Capabilities row as stored: its sides, or — on a row saved before
+ *  ADR 0192 Amendment I and not yet migrated — the legacy pair. */
+export interface StoredCapabilitySides {
+    enabler?: readonly string[];
+    payoff?: readonly string[];
+    provides?: readonly string[];
+    requires?: readonly string[];
+}
+
+/** The sides of a stored row: its own when it has them, else the legacy pair
+ *  read through `sidesFromLegacy`. */
+export function storedCapabilitySides(row: StoredCapabilitySides): {
+    enabler: string[];
+    payoff: string[];
+} {
+    if (row.enabler !== undefined || row.payoff !== undefined) {
+        return {
+            enabler: [...(row.enabler ?? [])],
+            payoff: [...(row.payoff ?? [])],
+        };
+    }
+    return sidesFromLegacy({
+        provides: row.provides ?? [],
+        requires: row.requires ?? [],
+    });
+}
+
 /** A judged Capability Sample question stored before ADR 0192 Amendment I —
  *  `<capability>.provides` / `<capability>.requires` — on its side; any other
  *  string unchanged. */

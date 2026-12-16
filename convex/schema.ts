@@ -1346,8 +1346,14 @@ export default defineSchema({
         capabilities: v.array(
             v.object({
                 cardId: v.string(),
-                provides: v.array(v.string()),
-                requires: v.array(v.string()),
+                // Optional until `migratePickSnapshotSides` has run on every
+                // deployment; a snapshot frozen before ADR 0192 Amendment I
+                // carries the legacy pair instead, read through
+                // `storedCapabilitySides`.
+                enabler: v.optional(v.array(v.string())),
+                payoff: v.optional(v.array(v.string())),
+                provides: v.optional(v.array(v.string())),
+                requires: v.optional(v.array(v.string())),
                 comboEdges: v.optional(
                     v.array(
                         v.object({ cardId: v.string(), weight: v.number() })
@@ -1464,21 +1470,27 @@ export default defineSchema({
     // Card Profile — a property of the CARD, held in every scope. DB
     // overrides layered over `data/card-profiles/capabilities.json` by the
     // pure `limited/cardProfilesCore.ts`'s `resolveEventCardProfile`.
-    // `provides`/`requires` are `CAPABILITY_REGISTRY` rows (checked at the
+    // `enabler`/`payoff` are `CAPABILITY_REGISTRY` rows (checked at the
     // Admin write boundary, `capabilitiesWriteErrors`); `comboEdges` are the
     // ADR 0072 escape hatch, weighed only when the partner is in the Pool
     // (ADR 0167 §5). `reviewed` flips from the LLM census's `false` when a
     // human confirms the row; unreviewed counts half (ADR 0072).
     cardCapabilities: defineTable({
         cardId: v.string(),
-        provides: v.array(v.string()),
-        requires: v.array(v.string()),
+        // Optional until `migrateCardCapabilitySides` has run on every
+        // deployment: a row saved before ADR 0192 Amendment I carries the
+        // legacy `provides`/`requires` pair instead, which named who states
+        // the condition, and is read through `storedCapabilitySides`.
+        enabler: v.optional(v.array(v.string())),
+        payoff: v.optional(v.array(v.string())),
+        provides: v.optional(v.array(v.string())),
+        requires: v.optional(v.array(v.string())),
         comboEdges: v.optional(
             v.array(v.object({ cardId: v.string(), weight: v.number() }))
         ),
         reviewed: v.boolean(),
         // The Capability Sample questions answered on this card, each a
-        // `<capability>.<provides|requires>` (ADR 0192, Decision 6).
+        // `<capability>.<enabler|payoff>` (ADR 0192, Decision 6).
         judged: v.optional(v.array(v.string())),
         rationale: v.optional(v.string()),
     })

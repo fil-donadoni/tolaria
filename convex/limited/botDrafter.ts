@@ -34,15 +34,17 @@
 //     same "best shared axis × accumulated units" shape Colour Commitment
 //     already uses for colours. Deliberately too coarse to express the
 //     Wurm/Animate Dead distinction — that is the Capability layer's job.
-//   - Capability Fit: PRECISE, and the reason the model exists. Matches the
-//     candidate's `provides` against every Pool card's `requires` AND its
-//     `requires` against their `provides` (ADR 0072: "and vice versa"). The
-//     ABSENCE of a match is the veto, expressed as no bonus rather than as a
-//     subtraction — Animate Dead requires `reanimatable`, Worldspine Wurm
-//     does not provide it (it shuffles itself out of the graveyard), so that
-//     pair earns 0 and the Wurm is not preferred one point above a card the
-//     Pool genuinely cannot use. Flash requires `value-on-death`, which the
-//     Wurm DOES provide, so that pair earns. No negative edge is authored,
+//   - Capability Fit: PRECISE, and the reason the model exists. Matches what
+//     the candidate meets against what every Pool card needs AND what it
+//     needs against what they meet (ADR 0072: "and vice versa";
+//     `capabilityNeeds` / `capabilityMeets` read the two off a card's
+//     enabler and payoff sides). The ABSENCE of a match is the veto,
+//     expressed as no bonus rather than as a subtraction — Animate Dead is
+//     the enabler of `reanimatable`, Worldspine Wurm is not its payoff (it
+//     shuffles itself out of the graveyard), so that pair earns 0 and the
+//     Wurm is not preferred one point above a card the Pool genuinely cannot
+//     use. Flash enables `value-on-death`, whose payoff the Wurm IS, so that
+//     pair earns. No negative edge is authored,
 //     and none has to be remembered.
 //   - Combo Edge: the ESCAPE HATCH — explicit, signed, directed pairs, capped
 //     in COUNT (`COMBO_EDGE_MAX_PAIRS`), reserved for the closed two-card loop
@@ -162,7 +164,13 @@ import { cardValueById } from "../gre/cardValue";
 // closure, so this module never touches the Card Profile tables, their Convex
 // query shell, or the card registry behind it — the same discipline
 // `GetCardEvalMeta`/`GetPickRating` already follow.
-import { capabilitySatisfiedBy } from "../cards/capabilityRegistry";
+import {
+    capabilityMeets,
+    capabilityNeeds,
+    capabilitySatisfiedBy,
+    meetingSide,
+    needingSide,
+} from "../cards/capabilityRegistry";
 import type { CardProfile, GetCardProfile } from "./cardProfilesCore";
 import {
     SIGNAL_COLOURS,
@@ -371,7 +379,7 @@ const ARCHETYPE_FIT_RAW_CAP = 0.6;
 
 /** Rating points per matched Capability — one distinct Capability name
  *  matched between the candidate and one distinct Pool card, in either
- *  direction (candidate `provides` ↔ Pool `requires`, or the reverse).
+ *  direction (the candidate meets what a Pool card needs, or the reverse).
  *  Deliberately ~3× the Archetype per-unit weight: this is the layer that
  *  knows Worldspine Wurm is a Flash payoff and not an Animate Dead one, so a
  *  single true Capability match should outweigh several cards' worth of
@@ -1120,27 +1128,28 @@ function archetypeFitTerm(
 interface CapabilityMatch {
     cardId: string;
     capability: string;
-    /** `provides` = the CANDIDATE provides what the Pool card requires;
-     *  `requires` = the candidate requires what the Pool card provides. Both
-     *  directions count (ADR 0072: "matching one card's `requires` against
-     *  another's `provides`" — the relation is symmetric in value, and a bot
-     *  must be able to draft the payoff after the enabler AND the enabler
-     *  after the payoff). */
-    direction: "provides" | "requires";
+    /** `meets` = the CANDIDATE meets what the Pool card needs; `needs` = the
+     *  candidate needs what the Pool card meets. Both directions count (ADR
+     *  0072 — the relation is symmetric in value, and a bot must be able to
+     *  draft the payoff after the enabler AND the enabler after the
+     *  payoff). */
+    direction: "meets" | "needs";
     weight: number;
 }
 
 /** Capability Fit (ADR 0072 layer 2, issue #1611) — the layer the whole design
- *  exists for. Matches the candidate's `provides` against every profiled Pool
- *  card's `requires`, and its `requires` against their `provides`.
+ *  exists for. Matches what the candidate meets against what every profiled
+ *  Pool card needs, and what it needs against what they meet
+ *  (`capabilityMeets` / `capabilityNeeds`, read off the enabler and payoff
+ *  sides by the side each row is stated on).
  *
  *  ABSENCE OF A MATCH IS THE VETO, and on ADR 0073's non-negative scale that
- *  veto is spelled "no bonus", never "a subtraction": Animate Dead requires
- *  `reanimatable`; Worldspine Wurm's profile does not list it (the Wurm
+ *  veto is spelled "no bonus", never "a subtraction": Animate Dead enables
+ *  `reanimatable`; Worldspine Wurm's profile is not its payoff (the Wurm
  *  shuffles itself out of the graveyard, so it can never be reanimated), so
  *  the pair contributes exactly 0 and the Wurm is simply not advantaged by a
- *  reanimation spell sitting in the Pool. Flash requires `value-on-death`,
- *  which the Wurm DOES provide, so that pair contributes. No negative edge is
+ *  reanimation spell sitting in the Pool. Flash enables `value-on-death`,
+ *  whose payoff the Wurm IS, so that pair contributes. No negative edge is
  *  authored for the bad pair, and no one has to remember to author one.
  *
  *  Counted per DISTINCT (Pool card, Capability, direction): a Pool holding two
@@ -1162,32 +1171,34 @@ export function capabilityFitTerm(
             "no Card Profile for this card — no Capability to match"
         );
     }
-    if (profile.provides.length === 0 && profile.requires.length === 0) {
+    if (profile.enabler.length === 0 && profile.payoff.length === 0) {
         return emptySynergyTerm(
             "capabilityFit",
-            "profiled, but provides and requires nothing — no Capability to match"
+            "profiled, but enables and pays off nothing — no Capability to match"
         );
     }
 
     const candidateWeight = capabilityLayerWeight(profile);
     // Dedupe the candidate's OWN declared capabilities before iterating: the
     // doc comment above promises counting is per DISTINCT (Pool card,
-    // Capability, direction), but iterating a `provides`/`requires` array
+    // Capability, direction), but iterating a side's array
     // containing the same capability twice pushed a second `CapabilityMatch`
     // for the same pair — a duplicated entry in an LLM-seeded profile row
     // (issue #1614) would silently double that pair's contribution. `.includes`
     // on the OTHER side's array already collapses duplicates there (a boolean
     // membership check), so only this side needs deduping.
-    const provides = [...new Set(profile.provides)];
-    const requires = [...new Set(profile.requires)];
+    const meets = [...new Set(capabilityMeets(profile))];
+    const needs = [...new Set(capabilityNeeds(profile))];
     const matches: CapabilityMatch[] = [];
     for (const entry of profiled) {
         if (entry.meta.cardId === candidate.cardId) continue;
         const pairWeight =
             candidateWeight * capabilityLayerWeight(entry.profile);
-        for (const capability of provides) {
+        const poolNeeds = capabilityNeeds(entry.profile);
+        const poolMeets = capabilityMeets(entry.profile);
+        for (const capability of meets) {
             if (
-                entry.profile.requires.some((required) =>
+                poolNeeds.some((required) =>
                     capabilitySatisfiedBy(
                         required,
                         [capability],
@@ -1198,23 +1209,23 @@ export function capabilityFitTerm(
                 matches.push({
                     cardId: entry.meta.cardId,
                     capability,
-                    direction: "provides",
+                    direction: "meets",
                     weight: pairWeight,
                 });
             }
         }
-        for (const capability of requires) {
+        for (const capability of needs) {
             if (
                 capabilitySatisfiedBy(
                     capability,
-                    entry.profile.provides,
+                    poolMeets,
                     entry.meta.manaValue
                 )
             ) {
                 matches.push({
                     cardId: entry.meta.cardId,
                     capability,
-                    direction: "requires",
+                    direction: "needs",
                     weight: pairWeight,
                 });
             }
@@ -1224,7 +1235,7 @@ export function capabilityFitTerm(
     if (matches.length === 0) {
         return emptySynergyTerm(
             "capabilityFit",
-            `no Pool card requires what this card provides (${profile.provides.join(", ") || "nothing"}) or provides what it requires (${profile.requires.join(", ") || "nothing"}) — the pair scores nothing, which IS the veto (ADR 0072)`
+            `no Pool card needs what this card meets (${meets.join(", ") || "nothing"}) or meets what it needs (${needs.join(", ") || "nothing"}) — the pair scores nothing, which IS the veto (ADR 0072)`
         );
     }
 
@@ -1238,10 +1249,11 @@ export function capabilityFitTerm(
 
     const reasonsByCard = new Map<string, string[]>();
     for (const match of matches) {
+        const c = match.capability;
         const reason =
-            match.direction === "provides"
-                ? `requires ${match.capability}, which this card provides`
-                : `provides ${match.capability}, which this card requires`;
+            match.direction === "meets"
+                ? `${c}: it is the ${needingSide(c)}, this card the ${meetingSide(c)}`
+                : `${c}: it is the ${meetingSide(c)}, this card the ${needingSide(c)}`;
         const existing = reasonsByCard.get(match.cardId);
         if (existing) existing.push(reason);
         else reasonsByCard.set(match.cardId, [reason]);
