@@ -923,7 +923,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Wayfaring Giant",
     "Well-Laid Plans",
     "Wheel of Fortune",
-    "Whirling Dervish",
     "White Mana Battery",
     "White Scarab",
     "Whiteout",
