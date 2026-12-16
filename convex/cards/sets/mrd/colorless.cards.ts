@@ -313,15 +313,14 @@ export const chaliceOfTheVoid = defineCard(() => ({
             id: "chalice-of-the-void-counter",
             oracleText:
                 "Whenever a player casts a spell with mana value equal to the number of charge counters on this artifact, counter that spell.",
-            head: { kind: "spell-cast", scope: "any" },
-            // CR 603.2 — part of the trigger event, tested once as the spell
-            // is cast: its mana value equals the charge counters on this
-            // artifact at that moment.
-            // compiler-gap: a spell with mana value equal to the number of charge counters on this artifact (#12798)
-            narrow: (event, self) =>
-                event.type === "SPELL_CAST" &&
-                event.spellManaValue !== undefined &&
-                event.spellManaValue === (self.counters?.charge ?? 0),
+            // CR 603.2 + 202.3e — part of the trigger event, tested once as
+            // the spell is cast: its mana value equals the charge counters on
+            // this artifact at that moment.
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                manaValueEqualsSourceCounters: "charge",
+            },
             effects: [{ op: "counter", target: { ref: "$event.spell" } }],
         },
     ],
