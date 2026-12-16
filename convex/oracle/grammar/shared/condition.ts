@@ -62,8 +62,9 @@ export type ConditionIR = {
  * CR 603.4 — whose permanents a trigger-site "controls no" count reads:
  * `you` (CR 109.5, the ability's controller), `defending-player` (CR 506.2,
  * the attack trigger's defending player — lowering refuses it behind any other
- * head), `your-opponents` (CR 102.2, every one of them at once), `a-player` (any one player in the game, CR 102.1) and
- * `chosen-player` (the player the source chose as it entered, CR 614.12a).
+ * head), `your-opponents` (CR 102.2, every one of them at once), `a-player`
+ * (any one player in the game, CR 102.1) and `chosen-player` (the player the
+ * source chose as it entered, CR 614.12a).
  */
 export type ControlsSubjectIR =
     | "you"
