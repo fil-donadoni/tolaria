@@ -80,7 +80,7 @@ export function presentRulePickIndex(
     if (spot.bottomCount <= 0) {
         const action = decidePriorityAction({
             phase: "MULLIGAN",
-            mulligansTaken: 0,
+            mulligansTaken: spot.mulligansTaken,
             mulliganHand: hand,
         } as BotView);
         const decision = action.kind === "mull" ? "mull" : "keep";
@@ -199,6 +199,7 @@ export function planMulliganRound(
                     deck: names,
                     onThePlay,
                     bottomCount: OPENING_HAND_SIZE - size,
+                    mulligansTaken: OPENING_HAND_SIZE - size,
                 };
                 const position = mulliganPosition(spot);
                 positions.push({

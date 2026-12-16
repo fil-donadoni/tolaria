@@ -315,6 +315,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "pool",
         "permanent",
         "mode",
+        // mulligans taken before the game (CR 103.5)
+        "mulligans",
         // the derived-Capability family (ADR 0192)
         "cap",
         "provides",

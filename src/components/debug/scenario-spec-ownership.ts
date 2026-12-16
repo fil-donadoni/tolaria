@@ -239,6 +239,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // kind here has the shape of. Captured (`specFromState`) or hand-written,
     // and carried through untouched by an edit, like `restrictedMana`.
     turnHistory: "preserved",
+    // CR 103.5 — the mulligans behind an opening-hand question: written by the
+    // Playbook's mulligan path, read by no loaded board, so the form offers no
+    // input for it and an edit carries it through.
+    mulligansTaken: "preserved",
 } as const satisfies Record<keyof ScenarioSpec, ScenarioSpecFieldOwner>;
 
 /** The spec keys the form cannot edit — derived from the table above, never

@@ -60,10 +60,12 @@ const DECK = [
 function liveWindow(opts: {
     botStarts: boolean;
     bottomCount?: number;
+    /** Mulligans the bot has taken (default: what the bottoming implies). */
+    mulligansTaken?: number;
 }): GameState {
     const bottoming = opts.bottomCount !== undefined;
     const mulligan: MulliganState = {
-        mulligansTaken: [0, opts.bottomCount ?? 0],
+        mulligansTaken: [0, opts.mulligansTaken ?? opts.bottomCount ?? 0],
         declarations: [null, null],
         locked: [true, bottoming],
         declaringPlayerId: bottoming ? "" : BOT,
@@ -172,16 +174,25 @@ describe("the mulligan candidates, by name (CR 103.5)", () => {
 });
 
 describe("the mulligan position round-trips through the question and the entry (issue #12022)", () => {
-    for (const bottomCount of [undefined, 2]) {
+    for (const [bottomCount, mulligansTaken] of [
+        [undefined, 0],
+        [undefined, 2],
+        [2, 2],
+    ] as const) {
         const window = bottomCount === undefined ? "declaration" : "bottoming";
-        it(`at the ${window}: the live window, the entry and its rebuild read one spot and one vector`, () => {
-            const state = liveWindow({ botStarts: false, bottomCount });
+        it(`at the ${window} after ${mulligansTaken} mulligans: the live window, the entry and its rebuild read one spot and one vector`, () => {
+            const state = liveWindow({
+                botStarts: false,
+                bottomCount,
+                mulligansTaken,
+            });
             const spot = mulliganSpotOfState(state, BOT, DECK_KNOWLEDGE);
             expect(spot).toEqual({
                 hand: HAND,
                 deck: DECK,
                 onThePlay: false,
                 bottomCount: bottomCount ?? 0,
+                mulligansTaken,
             });
             if (!spot) throw new Error("unreachable");
 
@@ -237,6 +248,7 @@ describe("the mulligan position round-trips through the question and the entry (
             deck: DECK,
             onThePlay: true,
             bottomCount: 0,
+            mulligansTaken: 0,
         });
         // Keep changes nothing; a mulligan changes the board.
         expect(decl.candidates[0]).toEqual(decl.position);
@@ -246,6 +258,7 @@ describe("the mulligan position round-trips through the question and the entry (
             deck: DECK,
             onThePlay: true,
             bottomCount: 1,
+            mulligansTaken: 1,
         });
         // Every bottoming sends a card away. (Two may read alike: the vector
         // reads a card's characteristics, and two basic lands can share
@@ -270,5 +283,95 @@ describe("the mulligan position round-trips through the question and the entry (
                 deckKnowledge: DECK_KNOWLEDGE,
             })
         ).toBeNull();
+    });
+});
+
+describe("likeness reads the situation of the hand, not the hand alone (issue #12138)", () => {
+    const DECLARATION: MulliganSpot = {
+        hand: HAND,
+        deck: DECK,
+        onThePlay: true,
+        bottomCount: 0,
+        mulligansTaken: 0,
+    };
+    const count = (
+        vector: readonly (readonly [string, number])[],
+        column: string
+    ) => vector.find(([name]) => name === column)?.[1] ?? 0;
+
+    it("one hand on the play and on the draw reads two position vectors (CR 103.1)", () => {
+        const play = mulliganVectors(DECLARATION).position;
+        const draw = mulliganVectors({
+            ...DECLARATION,
+            onThePlay: false,
+        }).position;
+        expect(draw).not.toEqual(play);
+        const turnHolder = (vector: typeof play) =>
+            vector
+                .map(([name]) => name)
+                .filter((name) => name.startsWith("step."))
+                .map((name) => name.split(".").pop());
+        expect(turnHolder(play)).toEqual(["self"]);
+        expect(turnHolder(draw)).toEqual(["opp"]);
+    });
+
+    it("one hand after no, one and two mulligans reads three position vectors, and the position records the count (CR 103.5)", () => {
+        const spots = [0, 1, 2].map((mulligansTaken) => ({
+            ...DECLARATION,
+            mulligansTaken,
+        }));
+        const vectors = spots.map((spot) => mulliganVectors(spot).position);
+        expect(vectors.map((v) => count(v, "mulligans.self"))).toEqual([
+            0, 1, 2,
+        ]);
+        // The count is the only thing that separates them.
+        for (const vector of vectors) {
+            expect(
+                vector.filter(([name]) => name !== "mulligans.self")
+            ).toEqual(vectors[0]);
+        }
+        expect(
+            spots.map((spot) => mulliganPosition(spot).spec.mulligansTaken)
+        ).toEqual([undefined, { me: 1 }, { me: 2 }]);
+    });
+
+    it("the mulligan candidate's after-state has taken one more; keeping takes none (CR 103.5)", () => {
+        const { candidates } = mulliganVectors({
+            ...DECLARATION,
+            mulligansTaken: 1,
+        });
+        expect(candidates.map((v) => count(v, "mulligans.self"))).toEqual([
+            1, 2,
+        ]);
+        // Bottoming settles the mulligans taken; it takes none.
+        const bottoms = mulliganVectors({
+            ...DECLARATION,
+            bottomCount: 2,
+            mulligansTaken: 2,
+        }).candidates;
+        for (const after of bottoms) {
+            expect(count(after, "mulligans.self")).toBe(2);
+        }
+    });
+
+    it("an entry stored before the count was recorded rebuilds: none taken at the declaration, the bottomed cards at the bottoming", () => {
+        for (const bottomCount of [0, 2]) {
+            const spot: MulliganSpot = {
+                ...DECLARATION,
+                bottomCount,
+                mulligansTaken: bottomCount,
+            };
+            const lowered = playbookEntryOf(verdictOf(spot, 1), {
+                source: { id: "owner", kind: "owner" },
+                catalogueVersion: "test",
+            });
+            if (!("entry" in lowered)) throw new Error(lowered.refused);
+            const { mulligansTaken: _, ...spec } = lowered.entry.position.spec;
+            const stored = {
+                ...lowered.entry,
+                position: { ...lowered.entry.position, spec },
+            };
+            expect(rebuildEntryVectors(stored)).toEqual(mulliganVectors(spot));
+        }
     });
 });

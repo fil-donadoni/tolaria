@@ -2742,6 +2742,14 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.number()),
         })
     ),
+    // CR 103.5 — mulligans the seat has taken, a fact of an OPENING-HAND
+    // question (`gre/ai/playbook/mulligan.ts`). See the type's own note.
+    mulligansTaken: v.optional(
+        v.object({
+            me: v.optional(v.number()),
+            opp: v.optional(v.number()),
+        })
+    ),
     // Revolt, an ability word (CR 207.2c — ability words have no rules meaning
     // of their own and no Comprehensive Rules entry of their own): true when a
     // permanent this seat controlled left the battlefield this turn
@@ -4586,6 +4594,13 @@ export type ScenarioSpec = {
      *  explicitly, like `life`: the builder does NOT clear it, so an absence
      *  would inherit the loaded game's count. */
     turnsTaken?: { me?: number; opp?: number };
+    /** CR 103.5 — mulligans this seat had taken when it decided on its opening
+     *  hand. A RECORD for the mulligan question, whose hand and deck are the
+     *  same cards whatever was thrown back before them; the Playbook's
+     *  mulligan path reads it (`mulliganSpotOf`). The builder does not: it
+     *  opens no mulligan window, so a loaded scenario is a game already begun
+     *  and nothing in one reads the count. Omitted means none was recorded. */
+    mulligansTaken?: { me?: number; opp?: number };
     /** Revolt, an ability word (CR 207.2c) — a permanent this seat controlled
      *  left the battlefield this turn
      *  (`PlayerState.permanentYouControlledLeftThisTurn`). Gates a cost and a
@@ -8283,6 +8298,12 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         set(pair, "me", pickNumber(raw.turnsTaken.me));
         set(pair, "opp", pickNumber(raw.turnsTaken.opp));
         spec.turnsTaken = pair;
+    }
+    if (isRecord(raw.mulligansTaken)) {
+        const pair: { me?: number; opp?: number } = {};
+        set(pair, "me", pickNumber(raw.mulligansTaken.me));
+        set(pair, "opp", pickNumber(raw.mulligansTaken.opp));
+        spec.mulligansTaken = pair;
     }
     const turnHistory = normalizeTurnHistory(raw.turnHistory);
     if (turnHistory) spec.turnHistory = turnHistory;
