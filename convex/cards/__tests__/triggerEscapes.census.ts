@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 2;
+export const TRIGGER_ESCAPE_COUNT = 1;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -22,7 +22,4 @@ export const TRIGGER_ESCAPE_COUNT = 2;
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     // "when the token leaves the battlefield": Dance of Many.
     12812,
-    // "Until end of turn, whenever a creature you control attacks and isn't
-    // blocked": Gaze of Pain.
-    12803,
 ];

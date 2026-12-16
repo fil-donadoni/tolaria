@@ -4172,6 +4172,10 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
                 top.splicedCardIds,
                 top.targets?.length ?? 0
             );
+            // CR 603.7a — "Until end of turn, whenever …": resolving the spell
+            // creates the delayed trigger its graveyard-zone ability stands
+            // for, and CR 603.7b — it lasts the turn (cleared at CLEANUP).
+            armUntilEndOfTurnTriggers(state, cardDef, top.controllerId);
             const resolveFn = splicedEffects
                 ? compileEffectScript(splicedEffects)
                 : getResolveFn(cardDef);
@@ -4194,6 +4198,22 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
     removeResolvingItem(state, top);
     finalizeSpellResolution(state, top);
     return top;
+}
+
+/** CR 603.7a / 603.7b — a spell whose definition carries an
+ *  `untilEndOfTurn` triggered ability creates it as it resolves: record that
+ *  `playerId` has the delayed trigger this turn. The ability's `matches` reads
+ *  the entry; idempotent; cleared at CLEANUP (`phases.ts`). */
+function armUntilEndOfTurnTriggers(
+    state: GameState,
+    def: { triggeredAbilities?: readonly { untilEndOfTurn?: true }[] },
+    playerId: string
+): void {
+    if (def.triggeredAbilities?.some((a) => a.untilEndOfTurn === true) !== true)
+        return;
+    const list = state.turnScopedTriggerGrants ?? [];
+    if (!list.includes(playerId)) list.push(playerId);
+    state.turnScopedTriggerGrants = list;
 }
 
 /** CR 614.1c + 110.5b — returns true when `entering` enters the battlefield
@@ -20772,16 +20792,6 @@ export function buildSpellContext(
                 list.push({ playerId, toPermanentId });
             }
             state.combatDamageRedirectToPermanent = list;
-        },
-
-        grantTurnScopedTrigger(playerId: string): void {
-            // ICE Gaze of Pain — "until end of turn" turn-scoped floating
-            // trigger (CR 603.7a). Records that `playerId` has an active rider;
-            // the card's graveyard-zone trigger reads this flag. Idempotent;
-            // cleared at CLEANUP.
-            const list = state.turnScopedTriggerGrants ?? [];
-            if (!list.includes(playerId)) list.push(playerId);
-            state.turnScopedTriggerGrants = list;
         },
 
         addLandManaRider(rider: {
