@@ -3247,7 +3247,6 @@ function lowerSentenceBody(
             // its power is `$source.power` (live, or its last known power once
             // it has left). A spell has no permanent source to read.
             if (
-                sentence.sourceIsPronoun !== true &&
                 sentence.sourceIsActedOn === undefined &&
                 sentence.amount.kind === "sacrificed-source-characteristic" &&
                 sentence.amount.characteristic === "power" &&
