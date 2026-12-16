@@ -24,13 +24,41 @@ export default function PlayerSpeed({
             label={`${label} (raised once on each of your turns when an opponent loses life)`}
             trigger={
                 <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center type-secondary font-semibold leading-none text-accent-strong`}
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-0.5 type-secondary font-semibold leading-none text-accent-strong`}
                     aria-label={label}
                     data-testid="player-speed"
                 >
-                    <span className="tabular-nums">{label}</span>
+                    <SpeedGlyph />
+                    <span className="tabular-nums">{speed}</span>
                 </div>
             }
         />
+    );
+}
+
+/** The speed glyph — a gauge needle over an arc. `currentColor`. */
+function SpeedGlyph() {
+    return (
+        <svg
+            viewBox="0 0 16 16"
+            width="11"
+            height="11"
+            role="img"
+            aria-hidden="true"
+            fill="none"
+        >
+            <path
+                d="M2.5 12a5.5 5.5 0 1 1 11 0"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+            />
+            <path
+                d="M8 12 11 6.5"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+            />
+        </svg>
     );
 }
