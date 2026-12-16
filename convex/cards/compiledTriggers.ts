@@ -1218,6 +1218,13 @@ export type TriggerHead =
            *  (`SpellCastEvent.spellCastFromZone`), tested once as the spell
            *  is cast; an event with no zone fails closed. */
           readonly castFromZone?: CastFromZone;
+          /** CR 202.3e + 603.2 — "whenever a player casts a spell with mana
+           *  value equal to the number of charge counters on this artifact":
+           *  the counter kind whose tally on the SOURCE the cast spell's mana
+           *  value (`SpellCastEvent.spellManaValue`, X included) must equal.
+           *  Tested once as the spell is cast, never re-checked; an absent
+           *  tally reads as zero, an event with no mana value fails closed. */
+          readonly manaValueEqualsSourceCounters?: string;
       }
     /** CR 121.1 / 120.3 — "whenever [you / a player / an opponent] draws a
      *  card": one firing per card drawn (`drawTrigger`). */
@@ -2981,12 +2988,15 @@ function resolveTriggerHead(
                 ...spellOrdinalGate(
                     head.nthSpellThisTurn,
                     head.filter,
-                    castFromZoneGate(
-                        head.castFromZone,
-                        duringYourTurnGate(
-                            head.duringYourTurn,
-                            (gating as { condition?: SpellCastCondition })
-                                .condition
+                    manaValueEqualsCountersGate(
+                        head.manaValueEqualsSourceCounters,
+                        castFromZoneGate(
+                            head.castFromZone,
+                            duringYourTurnGate(
+                                head.duringYourTurn,
+                                (gating as { condition?: SpellCastCondition })
+                                    .condition
+                            )
                         )
                     )
                 ),
@@ -3478,6 +3488,25 @@ function castFromZoneGate(
         ? fromZone
         : (event, self, state) =>
               fromZone(event, self, state) && printed(event, self, state);
+}
+
+/** CR 202.3e + 603.2 — the head's mana-value-equals-counters gate, on top of
+ *  any printed condition: the cast spell's stack mana value against the
+ *  source's tally of `kind` counters (an absent tally is zero), deciding
+ *  whether the ability triggers and never re-checked. An event with no mana
+ *  value fails closed. */
+function manaValueEqualsCountersGate(
+    kind: string | undefined,
+    printed: SpellCastCondition | undefined
+): SpellCastCondition | undefined {
+    if (kind === undefined) return printed;
+    const equalsCounters: SpellCastCondition = (event, self) =>
+        event.spellManaValue !== undefined &&
+        event.spellManaValue === (self.counters?.[kind] ?? 0);
+    return printed === undefined
+        ? equalsCounters
+        : (event, self, state) =>
+              equalsCounters(event, self, state) && printed(event, self, state);
 }
 
 type DrawCondition = NonNullable<DrawTriggerArgs["condition"]>;

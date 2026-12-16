@@ -1418,6 +1418,48 @@ describe("Trigger Descriptor vocabulary for batch 02 (issue #12697)", () => {
         expect(def.triggeredAbilities![0].interveningIf).toBeUndefined();
     });
 
+    // CR 603.2 + 202.3e — "whenever a player casts a spell with mana value
+    // equal to the number of charge counters on this artifact" (issue #12798):
+    // the spell's stack mana value against the source's own tally, tested once
+    // as the spell is cast.
+    it("spell-cast manaValueEqualsSourceCounters: only a spell whose mana value equals the counters fires it (CR 603.2, 202.3e)", () => {
+        const def = watcher({
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                manaValueEqualsSourceCounters: "charge",
+            },
+            effects: DRAW,
+        });
+        const cast = (spellManaValue?: number): GameEvent => ({
+            type: "SPELL_CAST",
+            casterId: "p2",
+            spellInstanceId: "bolt",
+            spellCardId: BOLT_ID,
+            spellTypes: ["Instant"],
+            spellSubtypes: [],
+            spellColors: ["R"],
+            ...(spellManaValue !== undefined ? { spellManaValue } : {}),
+        });
+        const withCharge = (charge?: number) => () =>
+            onBattlefield(charge === undefined ? {} : { counters: { charge } });
+        expect(firings(def, withCharge(2), [cast(2)])).toBe(1);
+        expect(firings(def, withCharge(2), [cast(1)])).toBe(0);
+        // An absent tally is zero: a mana value 0 spell matches (X = 0).
+        expect(firings(def, withCharge(), [cast(0)])).toBe(1);
+        expect(firings(def, withCharge(), [cast(2)])).toBe(0);
+        // Another kind of counter is not the named tally.
+        expect(
+            firings(def, () => onBattlefield({ counters: { time: 2 } }), [
+                cast(2),
+            ])
+        ).toBe(0);
+        // An event that cannot supply its mana value fails closed.
+        expect(firings(def, withCharge(), [cast()])).toBe(0);
+        // The trigger event, not an intervening "if" (CR 603.4).
+        expect(def.triggeredAbilities![0].interveningIf).toBeUndefined();
+    });
+
     // CR 603.2 — "whenever one or more cards are put into exile from
     // graveyards and/or the battlefield during your turn" (issue #12793).
     it("cards-exiled duringYourTurn: only an exile on your turn fires it (CR 603.2)", () => {
