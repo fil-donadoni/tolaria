@@ -25,7 +25,4 @@ export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
     12811,
     // "when the token leaves the battlefield": Dance of Many.
     12812,
-    // "Until end of turn, whenever a creature you control attacks and isn't
-    // blocked": Gaze of Pain.
-    12803,
 ];
