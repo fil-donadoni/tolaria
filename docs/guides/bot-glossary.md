@@ -522,7 +522,9 @@ against the seat's own decklist (its Deck Knowledge): how many steps the
 position is from what the deck's cards require of each other (the Urza lands
 waiting for the other two; once its row is admitted, a card waiting for a
 [Capability](#capability-derived) another one provides, met when a provider is
-in the zone the waiting card reads), and whether a search in hand or in play can fetch
+in the zone the waiting card reads — or, for land cards in the graveyard, when
+a land card lies there, the cards that put it there only setting how far it
+is), and whether a search in hand or in play can fetch
 a missing piece and be paid for now. With no Deck Knowledge it is zero. One
 column, `mulligans.self`, counts the mulligans the seat has taken while its
 opening hand is still being decided, so a first seven and the same seven after
