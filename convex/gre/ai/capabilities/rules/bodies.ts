@@ -1,30 +1,30 @@
 // The Bodies cluster (Capability Registry): `go-wide` and
-// `sacrifice-fodder`. Both providers are token makers; the magnitude is the
+// `sacrifice-fodder`. Both enablers are token makers; the magnitude is the
 // number of tokens made (ADR 0192, Decision 3) — "two or more" is the
 // reader's to weigh, never a threshold written here.
 //
-// `go-wide` — PROVIDES: a script that makes creature tokens (CR 111.1). One
+// `go-wide` — ENABLER: a script that makes creature tokens (CR 111.1). One
 // creature card is a body of its own and nothing more: the row reads the
-// cards that add bodies beyond themselves. REQUIRES: a card that counts the
+// cards that add bodies beyond themselves. PAYOFF: a card that counts the
 // creatures its controller controls — an amount, a board-sized
 // mana ability (Gaea's Cradle), a script walking them (a team pump) — or
 // pays with them (convoke, CR 702.51).
 //
-// `sacrifice-fodder` — PROVIDES: a script that makes tokens of any kind — a
-// Treasure or a Clue is as expendable as a Spirit. REQUIRES: a card its
+// `sacrifice-fodder` — ENABLER: a script that makes tokens of any kind — a
+// Treasure or a Clue is as expendable as a Spirit. PAYOFF: a card its
 // controller feeds its OWN other permanents to (CR 701.21): a sacrifice cost
 // of an ability or of the spell, or a script whose controller chooses what
 // to sacrifice. A cost of lands only is `lands-in-graveyard`'s.
 //
 // A token count computed in play (X, a count of something) is reported
-// unread: the card provides the row, the magnitude counts only what the
+// unread: the card enables the row, the magnitude counts only what the
 // script states.
 
 import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
+    MeetsReading,
+    NeedsReading,
     UnreadShape,
 } from "../types";
 import {
@@ -44,10 +44,10 @@ import { scriptedSitesOf } from "./sites";
 const DYNAMIC_COUNT =
     "a token count computed in play: the magnitude does not count it";
 
-function tokenProvides(
+function tokenMeets(
     def: ExpandedCardDefinition,
     counts: (made: TokensMade) => boolean
-): ProvidesReading {
+): MeetsReading {
     let fires = false;
     let magnitude = 0;
     const unread: UnreadShape[] = [];
@@ -72,13 +72,11 @@ function namesCreatures(filter: unknown): boolean {
     return (namedTypes(filter) ?? []).includes("Creature");
 }
 
-function goWideProvides(def: ExpandedCardDefinition): ProvidesReading {
-    return tokenProvides(def, (made) =>
-        (made.types ?? []).includes("Creature")
-    );
+function goWideMeets(def: ExpandedCardDefinition): MeetsReading {
+    return tokenMeets(def, (made) => (made.types ?? []).includes("Creature"));
 }
 
-function goWideRequires(def: ExpandedCardDefinition): RequiresReading {
+function goWideNeeds(def: ExpandedCardDefinition): NeedsReading {
     const unread: UnreadShape[] = [];
     if (hasKeyword(def, "convoke")) {
         return {
@@ -115,11 +113,11 @@ function goWideRequires(def: ExpandedCardDefinition): RequiresReading {
     return { fires: false, unread };
 }
 
-function fodderProvides(def: ExpandedCardDefinition): ProvidesReading {
-    return tokenProvides(def, () => true);
+function fodderMeets(def: ExpandedCardDefinition): MeetsReading {
+    return tokenMeets(def, () => true);
 }
 
-function fodderRequires(def: ExpandedCardDefinition): RequiresReading {
+function fodderNeeds(def: ExpandedCardDefinition): NeedsReading {
     const unread: UnreadShape[] = [];
     const sacrifice = ownSacrificesOf(def, scriptedSitesOf(def)).find(
         (s) => !filtersLands(s.filter)
@@ -134,19 +132,19 @@ function fodderRequires(def: ExpandedCardDefinition): RequiresReading {
 }
 
 export const GO_WIDE_RULES: readonly CapabilityRule[] = [
-    { capability: "go-wide", relation: "provides", read: goWideProvides },
-    { capability: "go-wide", relation: "requires", read: goWideRequires },
+    { capability: "go-wide", role: "meets", read: goWideMeets },
+    { capability: "go-wide", role: "needs", read: goWideNeeds },
 ];
 
 export const SACRIFICE_FODDER_RULES: readonly CapabilityRule[] = [
     {
         capability: "sacrifice-fodder",
-        relation: "provides",
-        read: fodderProvides,
+        role: "meets",
+        read: fodderMeets,
     },
     {
         capability: "sacrifice-fodder",
-        relation: "requires",
-        read: fodderRequires,
+        role: "needs",
+        read: fodderNeeds,
     },
 ];

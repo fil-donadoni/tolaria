@@ -25,17 +25,18 @@
 //   * an Effect Script `if` whose predicate compares a `count` of the
 //     controller's battlefield with a literal — "if you control three or more
 //     artifacts".
-//   * a required CAPABILITY (ADR 0192, Decision 4) — "one card of the list
-//     that provides it", in the zone the requirer reads (`CapabilityAsk`): a
-//     reanimation spell's provider in the graveyard, a landfall payoff's
-//     where that provider works from (an extra land drop in play, a ramp
-//     sorcery in hand: it never reaches the battlefield). A row whose goal is
-//     a KIND OF CARD in the graveyard (`GRAVEYARD_GOALS`: a land card) is met
-//     by such a card lying there, whoever put it there, and its providers —
-//     the enablers — only set the distance (Amendment I, point 7). One
-//     provider is asked for, so two meet the Need once. Read only while BOTH
-//     sides of the registry row are admitted: without the provides side
-//     nothing could say how far it is. No row is admitted today, so this
+//   * a needed CAPABILITY (ADR 0192, Decision 4) — "one card of the list
+//     that meets it", on the other side of the row, in the zone the needing
+//     card reads (`CapabilityAsk`): a reanimation spell's payoff in the
+//     graveyard, a landfall payoff's enabler where it works from (an extra
+//     land drop in play, a ramp sorcery in hand: it never reaches the
+//     battlefield). A row whose goal is a KIND OF CARD in the graveyard
+//     (`GRAVEYARD_GOALS`: a land card) is met by such a card lying there,
+//     whoever put it there, and its enablers only set the distance
+//     (Amendment I, point 7). One meeting card is asked for, so two meet the
+//     Need once. Read only while BOTH sides of the registry row are
+//     admitted: without the side that meets it nothing could say how far it
+//     is. No row is admitted today, so this
 //     shape adds nothing to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
@@ -49,7 +50,7 @@
 // used once, slots in declaration order. A copy costs the zone moves between
 // where it is and where it functions: a permanent piece is 0 on the seat's
 // battlefield, 1 in hand, 2 in the library; a spell requirer is 0 in hand and
-// 1 in the library; a provider read in the graveyard is 0 there, 1 in hand or
+// 1 in the library; a meeting card read in the graveyard is 0 there, 1 in hand or
 // on the battlefield, 2 in the library. An enabler of a graveyard goal costs
 // the same, except in the graveyard: spent there, it serves nothing, unless it
 // still works from there (1). "Each copy used once" holds for it too: the
@@ -103,14 +104,14 @@ import { scriptedSitesOf } from "../capabilities/rules/sites";
 import {
     WHERE_IT_WORKS,
     type CapabilityAsk,
-    type RequirerHome,
+    type NeedHome,
     type SupplyZone,
 } from "../capabilities/types";
 import { childOpArrays } from "../effectOpChildren";
 import { columnLayout, type NeedMeasure } from "./columns";
 
 /** Where a requirer functions from. */
-type Home = RequirerHome;
+type Home = NeedHome;
 
 /** "`copies` cards whose id is in `accepts`, in zone `zone`." */
 type Slot = {
@@ -400,10 +401,10 @@ function idsMatching(
 }
 
 /** The rows whose goal is a kind of card in the graveyard, with the filter
- *  that kind passes (ADR 0192, Amendment I, point 7). Their providers are
- *  enablers: cards that put such a card there, not the card itself. A row
- *  absent from here is met by its provider (`reanimatable`: the creature card
- *  IS the provider). */
+ *  that kind passes (ADR 0192, Amendment I, point 7). The cards meeting them
+ *  are enablers: cards that put such a card there, not the card itself. A
+ *  row absent from here is met by the card meeting it (`reanimatable`: the
+ *  creature card IS its payoff). */
 const GRAVEYARD_GOALS: ReadonlyMap<
     string,
     (def: ExpandedCardDefinition) => boolean
@@ -440,7 +441,7 @@ function worksFromGraveyard(
         activatedAbilities: abilities,
     };
     return (
-        capabilitiesOf(alone).provides.includes(capability) ||
+        capabilitiesOf(alone).meets.includes(capability) ||
         scriptedSitesOf(alone).some((site) =>
             site.ops.some(
                 (op) =>
@@ -456,20 +457,20 @@ function worksFromGraveyard(
  *  a new object whenever that changes. */
 type Admitted = ReadonlyMap<string, number>;
 
-/** What `def` asks of each Capability it requires, for the rows admitted on
+/** What `def` asks of each Capability it needs, for the rows admitted on
  *  both sides. */
 function capabilityAsks(
     def: ExpandedCardDefinition,
     admitted: Admitted
 ): (CapabilityAsk & { capability: string })[] {
     if (admitted.size === 0) return [];
-    const { requires, asks } = capabilitiesOf(def);
+    const { needs, asks } = capabilitiesOf(def);
     const out: (CapabilityAsk & { capability: string })[] = [];
-    for (let i = 0; i < requires.length; i++) {
-        const capability = requires[i];
+    for (let i = 0; i < needs.length; i++) {
+        const capability = needs[i];
         if (
-            admitted.has(capabilityRuleKey(capability, "requires")) &&
-            admitted.has(capabilityRuleKey(capability, "provides"))
+            admitted.has(capabilityRuleKey(capability, "enabler")) &&
+            admitted.has(capabilityRuleKey(capability, "payoff"))
         ) {
             out.push({ capability, ...asks[i] });
         }
@@ -568,7 +569,7 @@ function deriveRequirements(
         for (let i = 0; i < asks.length; i++) {
             const { capability, from, suppliedIn } = asks[i];
             const accepts = idsMatching(distinct, defs, (d) =>
-                capabilitiesOf(d).provides.includes(capability)
+                capabilitiesOf(d).meets.includes(capability)
             );
             const isGoalCard = GRAVEYARD_GOALS.get(capability);
             out.push({
@@ -580,7 +581,7 @@ function deriveRequirements(
                         copies: 1,
                         zone:
                             suppliedIn === WHERE_IT_WORKS
-                                ? providerHomes(accepts, defs, capability)
+                                ? meetingHomes(accepts, defs, capability)
                                 : suppliedIn,
                         ...(isGoalCard && suppliedIn === "graveyard"
                             ? {
@@ -609,16 +610,16 @@ function deriveRequirements(
     return out;
 }
 
-/** Where each provider of `capability` supplies it from. */
-function providerHomes(
+/** Where each card meeting `capability` supplies it from. */
+function meetingHomes(
     ids: readonly string[],
     defs: ReadonlyMap<string, ExpandedCardDefinition>,
     capability: string
 ): Map<string, SupplyZone> {
     const out = new Map<string, SupplyZone>();
     for (let i = 0; i < ids.length; i++) {
-        const { provides, homes } = capabilitiesOf(defs.get(ids[i])!);
-        const home = homes[provides.indexOf(capability)];
+        const { meets, homes } = capabilitiesOf(defs.get(ids[i])!);
+        const home = homes[meets.indexOf(capability)];
         out.set(ids[i], home ?? "battlefield");
     }
     return out;

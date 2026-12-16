@@ -14,7 +14,7 @@
 //   score = baseRating                      -- DB/seed Pick Rating, else
 //                                              heuristicAsRating(quality)
 //         + archetypeFit     × contextScale -- the Pool's accumulated plan
-//         + capabilityFit    × contextScale -- provides/requires matching
+//         + capabilityFit    × contextScale -- enabler/payoff matching
 //         + comboEdge        × contextScale -- authored two-card loops
 //         + colourCommitment × contextScale -- pip-weighted colour fit (below)
 //         + castability      × contextScale -- can the Pool's sources pay it

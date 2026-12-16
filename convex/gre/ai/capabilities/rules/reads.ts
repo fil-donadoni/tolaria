@@ -15,7 +15,7 @@ import type {
     TargetRequirement,
 } from "../../../../cards/types";
 import { LAND_TYPES, manaValue } from "../../../constants";
-import type { RequirerHome, UnreadShape } from "../types";
+import type { NeedHome, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
 import { flattenOps, type ScriptedSite } from "./sites";
 
@@ -539,7 +539,7 @@ function sacrificeLeg(cost: unknown): unknown {
  *  itself: where, and what the cost accepts. */
 export interface OwnSacrifice {
     readonly site: string;
-    readonly home: RequirerHome;
+    readonly home: NeedHome;
     readonly filter: unknown;
 }
 

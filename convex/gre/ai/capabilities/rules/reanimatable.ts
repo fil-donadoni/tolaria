@@ -1,26 +1,22 @@
 // `reanimatable` (Capability Registry, Reanimator / graveyard cluster).
 //
-// The fact a requirer's own filter checks is "a creature card in a
+// The fact a enabler's own filter checks is "a creature card in a
 // graveyard" (Reanimate, Animate Dead, Exhume): so that is what each side
 // states (ADR 0192, Decision 3). How worth reanimating a creature is rides
 // the magnitude, its mana value — never a size threshold here.
 //
-// PROVIDES — a creature card that STAYS in the graveyard: one with a
+// PAYOFF — a creature card that STAYS in the graveyard: one with a
 // triggered ability functioning from the graveyard that moves the card itself
 // out again (Worldspine Wurm, Emrakul, the Aeons Torn shuffle themselves into
 // their library) is never there when a reanimation spell looks.
 //
-// REQUIRES — a script that puts onto the battlefield a card it picked in a
+// ENABLER — a script that puts onto the battlefield a card it picked in a
 // graveyard, by a choice or a target whose filter a creature card passes. A
 // ceiling on the pick (a mana-value bound) narrows which creatures; the card
 // still asks for one (the bounded rows are the draft Bot's, ADR 0192).
 
 import type { ExpandedCardDefinition } from "../../../../cards/types";
-import type {
-    CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
-} from "../types";
+import type { CapabilityRule, MeetsReading, NeedsReading } from "../types";
 import {
     actsOnSource,
     hasType,
@@ -59,7 +55,7 @@ function leavesGraveyardByItself(def: ExpandedCardDefinition): boolean {
     });
 }
 
-function readProvides(def: ExpandedCardDefinition): ProvidesReading {
+function readMeets(def: ExpandedCardDefinition): MeetsReading {
     if (!hasType(def, "Creature")) return { fires: false, unread: [] };
     if (def.shuffleFromAnywhere || leavesGraveyardByItself(def)) {
         return { fires: false, unread: [] };
@@ -67,7 +63,7 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
     return { fires: true, magnitude: manaValueOf(def), unread: [] };
 }
 
-function readRequires(def: ExpandedCardDefinition): RequiresReading {
+function readNeeds(def: ExpandedCardDefinition): NeedsReading {
     const siteList = scriptedSitesOf(def);
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];
@@ -86,6 +82,6 @@ function readRequires(def: ExpandedCardDefinition): RequiresReading {
 }
 
 export const REANIMATABLE_RULES: readonly CapabilityRule[] = [
-    { capability: CAPABILITY, relation: "provides", read: readProvides },
-    { capability: CAPABILITY, relation: "requires", read: readRequires },
+    { capability: CAPABILITY, role: "meets", read: readMeets },
+    { capability: CAPABILITY, role: "needs", read: readNeeds },
 ];

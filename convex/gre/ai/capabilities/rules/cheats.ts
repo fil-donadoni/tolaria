@@ -1,33 +1,33 @@
 // The Cheat into play cluster (Capability Registry): `cheat-target`,
-// `value-on-etb`, `value-on-attack` and `value-on-death`. Their requirers are
+// `value-on-etb`, `value-on-attack` and `value-on-death`. Their enablers are
 // read off ONE shape — a script that puts onto the battlefield a card it
 // picked in hand or library — split by what the script does with the card
-// afterwards (ADR 0192, Decision 3: each side states what the requirer's own
+// afterwards (ADR 0192, Decision 3: each side states what the enabler's own
 // text checks).
 //
-// `cheat-target` — REQUIRES: the card stays (Show and Tell, Natural Order):
+// `cheat-target` — ENABLER: the card stays (Show and Tell, Natural Order):
 // no later sacrifice, exile or return of it in the same script, and a pick a
 // nonland permanent passes. A pick of lands only is `land-enters`'s; of
-// artifacts only, `big-artifact`'s. PROVIDES: a nonland permanent card (CR
+// artifacts only, `big-artifact`'s. PAYOFF: a nonland permanent card (CR
 // 110.4) — a land has no mana cost to cheat (CR 202.1b) — with its mana value
 // as the magnitude.
 //
-// `value-on-etb` — REQUIRES: the card is put in and taken away again (Sneak
+// `value-on-etb` — ENABLER: the card is put in and taken away again (Sneak
 // Attack, Flash), or a permanent is exiled and returned by the same script (a
-// flicker, CR 603.6a: it re-enters). PROVIDES: a permanent card with a
+// flicker, CR 603.6a: it re-enters). PAYOFF: a permanent card with a
 // triggered ability on its own arrival.
 //
-// `value-on-attack` — REQUIRES: the card is put in for a moment and given
+// `value-on-attack` — ENABLER: the card is put in for a moment and given
 // haste (CR 702.10), so it attacks once before it goes — the Sneak Attack
-// shape. PROVIDES: a creature card with a triggered ability on its own
+// shape. PAYOFF: a creature card with a triggered ability on its own
 // attack (CR 508.3a; annihilator, CR 702.86).
 //
-// `value-on-death` — REQUIRES: the controller sacrifices its own other
+// `value-on-death` — ENABLER: the controller sacrifices its own other
 // permanents (an outlet, a sacrifice cost, CR 701.21), or a cheat takes the
-// card away again. PROVIDES: a permanent card with a triggered ability on
+// card away again. PAYOFF: a permanent card with a triggered ability on
 // its own death or departure to a graveyard (CR 603.6c).
 //
-// A trigger on the event a provider reads that carries no Trigger Head keeps
+// A trigger on the event a payoff reads that carries no Trigger Head keeps
 // its subject in a closure: it is reported unread, never guessed.
 
 import type {
@@ -37,8 +37,8 @@ import type {
 import type {
     CapabilityAsk,
     CapabilityRule,
-    ProvidesReading,
-    RequiresReading,
+    MeetsReading,
+    NeedsReading,
     SupplyZone,
     UnreadShape,
 } from "../types";
@@ -105,7 +105,7 @@ function isPermanentCard(def: ExpandedCardDefinition): boolean {
     );
 }
 
-function fires(asks: CapabilityAsk | undefined): RequiresReading {
+function fires(asks: CapabilityAsk | undefined): NeedsReading {
     return asks
         ? { fires: true, asks, unread: [] }
         : { fires: false, unread: [] };
@@ -132,14 +132,14 @@ function headlessOn(
 
 // --- cheat-target -----------------------------------------------------------
 
-function cheatTargetProvides(def: ExpandedCardDefinition): ProvidesReading {
+function cheatTargetMeets(def: ExpandedCardDefinition): MeetsReading {
     const nonland = NONLAND_PERMANENT_TYPES.some((t) => hasType(def, t));
     return nonland
         ? { fires: true, magnitude: manaValueOf(def), unread: [] }
         : { fires: false, unread: [] };
 }
 
-function cheatTargetRequires(def: ExpandedCardDefinition): RequiresReading {
+function cheatTargetNeeds(def: ExpandedCardDefinition): NeedsReading {
     const cheat = cheatsOf(def).find(
         (c) => !c.temporary && !onlyType(c.filter, "Artifact")
     );
@@ -163,7 +163,7 @@ function onOwnArrival(ability: TriggeredAbility): boolean {
     return ARRIVAL_KINDS.has(head.kind);
 }
 
-function etbProvides(def: ExpandedCardDefinition): ProvidesReading {
+function etbMeets(def: ExpandedCardDefinition): MeetsReading {
     if (!isPermanentCard(def)) return { fires: false, unread: [] };
     const unread = headlessOn(
         def,
@@ -177,7 +177,7 @@ function etbProvides(def: ExpandedCardDefinition): ProvidesReading {
     };
 }
 
-function etbRequires(def: ExpandedCardDefinition): RequiresReading {
+function etbNeeds(def: ExpandedCardDefinition): NeedsReading {
     const cheat = cheatsOf(def).find((c) => c.temporary);
     if (cheat) {
         return fires({ from: cheat.site.home, suppliedIn: cheat.from });
@@ -211,7 +211,7 @@ function onOwnAttack(ability: TriggeredAbility): boolean {
     }
 }
 
-function attackProvides(def: ExpandedCardDefinition): ProvidesReading {
+function attackMeets(def: ExpandedCardDefinition): MeetsReading {
     if (!hasType(def, "Creature")) return { fires: false, unread: [] };
     return {
         fires: (def.triggeredAbilities ?? []).some(onOwnAttack),
@@ -223,7 +223,7 @@ function attackProvides(def: ExpandedCardDefinition): ProvidesReading {
     };
 }
 
-function attackRequires(def: ExpandedCardDefinition): RequiresReading {
+function attackNeeds(def: ExpandedCardDefinition): NeedsReading {
     const cheat = cheatsOf(def).find((c) => c.temporary && c.hasted);
     return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
 }
@@ -252,7 +252,7 @@ function onOwnDeath(ability: TriggeredAbility): boolean {
     }
 }
 
-function deathProvides(def: ExpandedCardDefinition): ProvidesReading {
+function deathMeets(def: ExpandedCardDefinition): MeetsReading {
     if (!isPermanentCard(def)) return { fires: false, unread: [] };
     return {
         fires: (def.triggeredAbilities ?? []).some(onOwnDeath),
@@ -264,7 +264,7 @@ function deathProvides(def: ExpandedCardDefinition): ProvidesReading {
     };
 }
 
-function deathRequires(def: ExpandedCardDefinition): RequiresReading {
+function deathNeeds(def: ExpandedCardDefinition): NeedsReading {
     const sacrifice = ownSacrificesOf(def, scriptedSitesOf(def)).find(
         (s) => !filtersLands(s.filter)
     );
@@ -278,35 +278,35 @@ function deathRequires(def: ExpandedCardDefinition): RequiresReading {
 export const CHEAT_TARGET_RULES: readonly CapabilityRule[] = [
     {
         capability: "cheat-target",
-        relation: "provides",
-        read: cheatTargetProvides,
+        role: "meets",
+        read: cheatTargetMeets,
     },
     {
         capability: "cheat-target",
-        relation: "requires",
-        read: cheatTargetRequires,
+        role: "needs",
+        read: cheatTargetNeeds,
     },
 ];
 
 export const VALUE_ON_ETB_RULES: readonly CapabilityRule[] = [
-    { capability: "value-on-etb", relation: "provides", read: etbProvides },
-    { capability: "value-on-etb", relation: "requires", read: etbRequires },
+    { capability: "value-on-etb", role: "meets", read: etbMeets },
+    { capability: "value-on-etb", role: "needs", read: etbNeeds },
 ];
 
 export const VALUE_ON_ATTACK_RULES: readonly CapabilityRule[] = [
     {
         capability: "value-on-attack",
-        relation: "provides",
-        read: attackProvides,
+        role: "meets",
+        read: attackMeets,
     },
     {
         capability: "value-on-attack",
-        relation: "requires",
-        read: attackRequires,
+        role: "needs",
+        read: attackNeeds,
     },
 ];
 
 export const VALUE_ON_DEATH_RULES: readonly CapabilityRule[] = [
-    { capability: "value-on-death", relation: "provides", read: deathProvides },
-    { capability: "value-on-death", relation: "requires", read: deathRequires },
+    { capability: "value-on-death", role: "meets", read: deathMeets },
+    { capability: "value-on-death", role: "needs", read: deathNeeds },
 ];
