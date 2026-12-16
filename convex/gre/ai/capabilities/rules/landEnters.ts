@@ -21,10 +21,12 @@
 // target in a graveyard picked under a filter naming lands, every land card
 // of the graveyard, what a look or a reveal of the library found, the card
 // itself when it is a land (an ability of it in hand or graveyard), a land
-// token (CR 111.1) — or the same in
+// token (CR 111.1), a permanent it exiles and returns — or the same in
 // an ability of a token it makes, or in a triggered ability it grants to
 // permanents. A land handed to another player
-// supplies nothing; one each player puts in is left to the owner's judgement.
+// supplies nothing. By ADR 0192 Amendment I the goal is the entry, whatever
+// the means: "a permanent card" a land can be counts as a land does (Sun
+// Titan), and so does a card each player puts in (Show and Tell).
 
 import type { ExpandedCardDefinition, EffectOp } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
@@ -44,6 +46,7 @@ import {
     fields,
     filtersLands,
     hasType,
+    landCanAnswer,
     namesLand,
     refOf,
 } from "./reads";
@@ -139,20 +142,67 @@ function sweepsGraveyardLands(op: EffectOp): boolean {
     );
 }
 
+/** Whether a `forEach` over cards the script set aside puts those a land can
+ *  be among onto the battlefield (Deep Space 9). */
+function putsBoundInPlay(op: EffectOp): boolean {
+    const f = fields(op);
+    if (f.op !== "forEach") return false;
+    const select = fields(f.select);
+    return (
+        select.set === "bound" &&
+        select.filter !== undefined &&
+        landCanAnswer(select.filter) &&
+        childOpArrays(op).some((body) =>
+            body.some(
+                (inner) =>
+                    inner.op === "moveZone" &&
+                    inner.to === "battlefield" &&
+                    refOf(fields(inner).target) === "$each"
+            )
+        )
+    );
+}
+
 /** Whether what a site does makes one more land enter under its
  *  controller's control. `putsItself`: the card is a land, so moving itself
- *  onto the battlefield is one. */
+ *  onto the battlefield is one. A pick or a target "a permanent card" can
+ *  answer with a land counts (ADR 0192 Amendment I): the goal is the entry. */
 function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
     const landPicks = new Set<string>();
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
-        if (f.op !== "choice" || f.player !== "controller") continue;
+        // A permanent exiled and named: it may come back (a flicker).
+        if (f.op === "exile" && typeof f.bind === "string") {
+            const index = fields(f.target).target;
+            const target =
+                typeof index === "number" ? site.targets[index] : undefined;
+            if (
+                target !== undefined &&
+                target.controller !== "opponent" &&
+                landCanAnswer(target)
+            ) {
+                landPicks.add(f.bind);
+            }
+            continue;
+        }
+        const chooser =
+            f.player === "controller" || refOf(f.player) === "$each";
+        if (f.op !== "choice" || !chooser || f.zone === "battlefield") continue;
         const picksLand =
-            namesLand(f.filter) ||
-            asList(f.categories as unknown).some((c) =>
-                namesLand(fields(c).filter)
-            );
+            f.categories === undefined
+                ? landCanAnswer(f.filter)
+                : asList(f.categories as unknown).some((c) =>
+                      namesLand(fields(c).filter)
+                  );
         if (picksLand && typeof f.bind === "string") landPicks.add(f.bind);
+    }
+    // What a delayed trigger captured keeps the name it was captured under.
+    for (let i = 0; i < site.ops.length; i++) {
+        const capture = fields(fields(site.ops[i]).capture);
+        Object.keys(capture).forEach((name) => {
+            const from = refOf(capture[name]);
+            if (from !== null && landPicks.has(from)) landPicks.add(name);
+        });
     }
     return site.ops.some((op) => {
         const f = fields(op);
@@ -163,24 +213,30 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
                 return (
                     f.player === "controller" &&
                     f.keepTo === "battlefield" &&
-                    namesLand(f.filter)
+                    f.filter !== undefined &&
+                    landCanAnswer(f.filter)
                 );
             case "revealUntilMatch":
                 return (
                     f.player === "controller" &&
                     f.match === "battlefield" &&
-                    namesLand(f.filter)
+                    f.filter !== undefined &&
+                    landCanAnswer(f.filter)
                 );
             case "revealTopAndRoute":
                 return (
                     f.player === "controller" &&
                     asList(f.routes as unknown).some((route) => {
                         const r = fields(route);
-                        return r.to === "battlefield" && namesLand(r.filter);
+                        return (
+                            r.to === "battlefield" &&
+                            r.filter !== undefined &&
+                            landCanAnswer(r.filter)
+                        );
                     })
                 );
             case "forEach":
-                return sweepsGraveyardLands(op);
+                return sweepsGraveyardLands(op) || putsBoundInPlay(op);
             case "createToken":
                 return (
                     f.controller === "controller" &&
@@ -191,13 +247,17 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
                 );
             case "moveZone": {
                 if (f.to !== "battlefield") return false;
-                const picked = refOf(f.cards);
-                if (picked !== null) return landPicks.has(picked);
+                const picked = refOf(f.cards) ?? refOf(f.target);
+                if (picked !== null && landPicks.has(picked)) return true;
                 if (putsItself && actsOnSource(op)) return true;
                 const index = fields(f.target).target;
                 if (typeof index !== "number") return false;
                 const target = site.targets[index];
-                return target?.zone === "graveyard" && namesLand(target);
+                return (
+                    target?.zone === "graveyard" &&
+                    target.controller !== "opponent" &&
+                    landCanAnswer(target)
+                );
             }
             default:
                 return false;

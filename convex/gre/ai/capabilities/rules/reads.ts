@@ -125,6 +125,39 @@ export function namesLand(filter: unknown): boolean {
     );
 }
 
+/** The filter keys that never keep a land out: a card type, the source
+ *  aside, a nontoken, where it is, whose it is, how many, and a ceiling on
+ *  mana value (a land's is 0, CR 202.3). */
+const LAND_NEUTRAL_KEYS: ReadonlySet<string> = new Set([
+    "type",
+    "types",
+    "excludeType",
+    "excludeTypes",
+    "excludeSource",
+    "isToken",
+    "zone",
+    "controller",
+    "count",
+    "manaValueAtMost",
+    "mvFilter",
+]);
+
+/** Whether a land can be the card or permanent `filter` asks for: the filter
+ *  names lands, or is "a card" / "a permanent" with nothing narrower (Claws of
+ *  Gix, Sun Titan, a discard of any card). A colour, a subtype, a name, a
+ *  token or a floor on mana value asked for keeps lands out. */
+export function landCanAnswer(filter: unknown): boolean {
+    if (filter === undefined || namesLand(filter)) return true;
+    const f = fields(filter);
+    return (
+        Object.keys(f).every((key) => LAND_NEUTRAL_KEYS.has(key)) &&
+        f.isToken !== true &&
+        fields(f.mvFilter).min === undefined &&
+        fields(f.mvFilter).equals === undefined &&
+        passesType(filter, "Land")
+    );
+}
+
 /** CR 110.4 — the card types a permanent can have; a land among them has no
  *  mana cost to cheat (CR 202.1b). */
 export const NONLAND_PERMANENT_TYPES: readonly string[] = [
@@ -711,70 +744,210 @@ export function sweepsOwnLands(ops: readonly EffectOp[]): boolean {
     });
 }
 
-/** Whether a static effect of `def` makes players pay with lands of theirs:
- *  an attack tax of one land per taxed creature (Flooded Woodlands), or an
- *  additional cost to cast or activate whose sacrifice names lands (Drought). */
-export function staticSacrificesLand(def: CardDefinition): boolean {
-    return (def.staticEffects ?? []).some((effect) => {
-        const f = fields(effect);
+/** The filter of each sacrifice that is the cost of an activated ability
+ *  `def` grants to a permanent (CR 613.1f — Lunarch Mantle). */
+export function grantedSacrificeCostsOf(def: CardDefinition): unknown[] {
+    return (def.grantTemplates ?? [])
+        .map(({ cost }) => cost.sacrificeFilter)
+        .filter((filter) => filter !== undefined);
+}
+
+/** The filter of each optional sacrifice a site offers to the controller of a
+ *  permanent it targets, when that can be its own controller: they pick a
+ *  permanent of theirs and take the offer (Chain of Vapor). */
+export function offeredSacrificesOf(site: ScriptedSite): unknown[] {
+    const bound = new Set<string>();
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        const index = targetIndexOf(f.target);
+        const target = index === null ? undefined : site.targets[index];
+        const mayBeOwn =
+            target !== undefined && target.controller === undefined;
+        if (mayBeOwn && typeof f.bind === "string") bound.add(f.bind);
+    }
+    const out: unknown[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        if (f.op !== "mayPay") continue;
+        const player = fields(f.player).ref;
+        if (typeof player !== "string" || !player.endsWith(".controller")) {
+            continue;
+        }
+        const filter = sacrificeLeg(f.cost);
+        if (filter !== undefined && bound.has(refOf(f.player) ?? "")) {
+            out.push(filter);
+        }
+    }
+    return out;
+}
+
+/** Whether a script destroys lands its controller chose on the battlefield
+ *  ("choose a land of each basic land type, then destroy those lands"). Lands
+ *  it TARGETS are aimed at an opponent, and are not read here. */
+export function destroysChosenLands(ops: readonly EffectOp[]): boolean {
+    const chosen = new Set<string>();
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        if (
+            f.op === "choice" &&
+            f.player === "controller" &&
+            f.zone === "battlefield" &&
+            typeof f.bind === "string" &&
+            filtersLands(f.filter)
+        ) {
+            chosen.add(f.bind);
+        }
+    }
+    return ops.some((op) => {
+        if (op.op !== "forEach" || op.select.set !== "bound") return false;
         return (
-            f.kind === "attack-sacrifice-tax" ||
-            (f.kind === "additional-cost" && namesLand(f.sacrificeFilter))
+            chosen.has(op.select.ref) &&
+            op.effects.some(
+                (inner) =>
+                    inner.op === "destroy" &&
+                    refOf(fields(inner).target) === "$each"
+            )
         );
     });
 }
 
 /** The filters of a cost leg that discards cards from hand (`hand: { action:
- *  "discard" }`). */
+ *  "discard" }`); `{}` for a requirement of any card. */
 function discardLeg(cost: unknown): unknown[] {
     const hand = fields(fields(cost).hand);
     if (hand.action !== "discard") return [];
-    return asList(hand.requirements as unknown).map((r) => fields(r).filter);
+    return asList(hand.requirements as unknown).map(
+        (r) => fields(r).filter ?? {}
+    );
 }
 
-/** What each discard of the controller's own OTHER cards accepts: an
- *  activation cost, an additional or alternative cost to cast the card, a
- *  choice as it enters, a "you may" payment, or a script whose controller
- *  chooses what to discard. */
+/** What each discard of the controller's own OTHER cards accepts, `{}` for
+ *  any card: an activation cost, an additional or alternative cost to cast
+ *  the card, a choice as it enters, a "you may" payment, a script whose
+ *  controller chooses what to discard or discards their whole hand — or one
+ *  that asks it of every player, its controller among them. */
 export function ownDiscardsOf(
     def: CardDefinition,
     sites: readonly ScriptedSite[]
 ): unknown[] {
     const out: unknown[] = [];
-    (def.activatedAbilities ?? []).forEach((ability) => {
-        out.push(fields(ability.cost.discardFilter).filter);
-    });
-    out.push(fields(fields(def.additionalCosts).discard).filter);
+    // A cost: a card of its controller's choice, one at random, the last
+    // drawn. On an ability of its own or one it grants (CR 613.1f).
+    const costDiscards = (cost: unknown): void => {
+        const c = fields(cost);
+        if (c.discardFilter !== undefined) {
+            out.push(fields(c.discardFilter).filter ?? {});
+        }
+        if (c.discardAtRandom !== undefined || c.discardLastDrawn === true) {
+            out.push({});
+        }
+        if (c.discard !== undefined) out.push(fields(c.discard).filter ?? {});
+    };
+    (def.activatedAbilities ?? []).forEach(({ cost }) => costDiscards(cost));
+    (def.grantTemplates ?? []).forEach(({ cost }) => costDiscards(cost));
+    // An additional cost, alone or one of a choice; a flashback cost.
+    const additional = fields(def.additionalCosts);
+    costDiscards(additional);
+    asList(additional.oneOf as unknown).forEach(costDiscards);
+    costDiscards(def.flashback);
     (def.alternativeCosts ?? []).forEach((cost) => {
         out.push(...discardLeg(cost));
     });
     (def.entersWith?.asEnters ?? []).forEach((entry) => {
         const f = fields(entry);
-        if (f.kind === "discard") out.push(f.filter);
+        if (f.kind === "discard") out.push(f.filter ?? {});
     });
+    const own = (player: unknown): boolean =>
+        player === "controller" || refOf(player) === "$each";
     for (let s = 0; s < sites.length; s++) {
         const ops = sites[s].ops;
         const discarded = new Set<string>();
         for (let i = 0; i < ops.length; i++) {
             const f = fields(ops[i]);
-            const ref = f.op === "discard" ? refOf(f.cards) : null;
+            // Whose hand: a card chosen from another player's is theirs.
+            const ref =
+                f.op === "discard" && own(f.player) ? refOf(f.cards) : null;
             if (ref !== null) discarded.add(ref);
         }
         for (let i = 0; i < ops.length; i++) {
             const f = fields(ops[i]);
-            if (f.player !== "controller") continue;
+            if (!own(f.player)) continue;
             if (f.op === "mayPay") out.push(...discardLeg(f.cost));
+            // A discard that names no cards takes the whole hand; one at
+            // random can take any card of it.
+            if (
+                (f.op === "discard" && f.cards === undefined) ||
+                f.op === "discardAtRandom"
+            ) {
+                out.push(f.filter ?? {});
+            }
             if (
                 f.op === "choice" &&
                 f.zone === "hand" &&
                 typeof f.bind === "string" &&
                 discarded.has(f.bind)
             ) {
-                out.push(f.filter);
+                out.push(f.filter ?? {});
             }
         }
     }
-    return out.filter((filter) => filter !== undefined);
+    return out;
+}
+
+/** What each search of its controller's library accepts when the card found
+ *  goes to the graveyard (Entomb); `{}` for any card. */
+export function graveyardSearchesOf(sites: readonly ScriptedSite[]): unknown[] {
+    const out: unknown[] = [];
+    for (let s = 0; s < sites.length; s++) {
+        const ops = sites[s].ops;
+        for (let i = 0; i < ops.length; i++) {
+            const f = fields(ops[i]);
+            if (
+                f.op !== "choice" ||
+                f.zone !== "library" ||
+                f.player !== "controller" ||
+                typeof f.bind !== "string"
+            ) {
+                continue;
+            }
+            const buried = ops.some((op) => {
+                const moved = fields(op);
+                return (
+                    moved.op === "moveZone" &&
+                    moved.to === "graveyard" &&
+                    refOf(moved.cards) === f.bind
+                );
+            });
+            if (buried) out.push(f.filter ?? {});
+        }
+    }
+    return out;
+}
+
+/** Whether a site puts unchosen cards from the top of its controller's
+ *  library into their graveyard (CR 701.17a): their own library, every
+ *  player's, or a target player's when they may be the target. */
+export function millsOwnLibrary(site: ScriptedSite): boolean {
+    return site.ops.some((op) => {
+        const f = fields(op);
+        // A look whose rest goes to the graveyard leaves there what was not
+        // kept (Satyr Wayfinder).
+        const mills =
+            f.op === "mill" ||
+            (f.op === "revealUntilMatch" && f.rest === "graveyard") ||
+            (f.op === "lookDistribute" && f.destination === "graveyard");
+        if (!mills) return false;
+        if (f.player === "controller" || refOf(f.player) === "$each") {
+            return true;
+        }
+        const index = targetIndexOf(f.player);
+        const target = index === null ? undefined : site.targets[index];
+        return (
+            target !== undefined &&
+            asList(target.type as string | string[]).includes("player") &&
+            target.controller === undefined
+        );
+    });
 }
 
 /** Whether a land puts itself into its owner's graveyard through an ability

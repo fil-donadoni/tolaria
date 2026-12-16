@@ -47,7 +47,8 @@
         "340c5799-4964-44dd-8c48-8f3f3aba5211": {
             "provides": ["value-on-etb"],
             "requires": [],
-            "reviewed": false
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
         },
         "62090c97-7e3e-4854-bc44-c4a900133ec5": {
             "provides": ["value-on-etb"],
@@ -220,10 +221,10 @@
             "rationale": "rubric+oracle: instant at mana value 2, the cheap-spell PROVIDES clause"
         },
         "5bb3cb5c-8d66-4f5e-a9a9-917e6045f024": {
-            "provides": ["value-on-etb"],
+            "provides": ["value-on-etb", "land-enters"],
             "requires": ["value-on-etb"],
-            "reviewed": false,
-            "rationale": "oracle: its own enters trigger exiles a permanent and returns it at the next end step, re-buying that permanent's enters trigger"
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
         },
         "b4e3d844-d3b4-41d8-921d-c1cb3af343f8": {
             "provides": ["self-mills", "land-enters", "lands-in-graveyard"],
@@ -784,13 +785,13 @@
             "provides": ["self-mills", "lands-in-graveyard", "land-enters"],
             "requires": [],
             "reviewed": true,
-            "judged": ["land-enters.provides"]
+            "judged": ["land-enters.provides", "lands-in-graveyard.provides"]
         },
         "cdad38f7-9dfa-4f1b-9fac-41ab2b253f53": {
             "provides": ["self-mills", "lands-in-graveyard"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: the fetch land sacrifices itself, a land card into the graveyard (lands-in-graveyard)"
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
         },
         "543d55cb-3a6b-4620-af25-10ae74ed32c4": {
             "provides": ["value-on-death", "cheat-target", "go-wide"],
@@ -1561,7 +1562,7 @@
             "provides": ["land-enters", "lands-in-graveyard"],
             "requires": ["self-mills", "lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.requires"]
+            "judged": ["land-enters.provides", "lands-in-graveyard.requires"]
         },
         "18ee486e-dc25-4de7-a71f-f11fdf100176": {
             "provides": ["value-on-etb"],
@@ -1581,10 +1582,10 @@
             "judged": ["lands-in-graveyard.requires"]
         },
         "a15570c0-4210-4959-8584-987ec85f8283": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": ["self-mills", "discard-outlet", "sacrifice-fodder"],
-            "reviewed": false,
-            "rationale": "oracle: tap and sacrifice another creature to put a land from library onto the battlefield"
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
         },
         "7f80a11b-188b-464c-b00d-c9d1cfb8ddee": {
             "provides": [],
@@ -2278,7 +2279,7 @@
             "rationale": "oracle: a seven-drop living-weapon Equipment making a 5/5 indestructible haste germ; an artifact worth having for good without paying its cost; a seven-drop artifact, a Tinker target (big-artifact)"
         },
         "4b851c17-55ed-4671-b471-dc7b34944432": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": ["cheat-target"],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -2437,7 +2438,7 @@
             "provides": ["land-enters", "lands-in-graveyard"],
             "requires": [],
             "reviewed": true,
-            "judged": ["land-enters.provides", "lands-in-graveyard.provides"]
+            "judged": ["lands-in-graveyard.provides", "land-enters.provides"]
         },
         "113f48b9-a972-4e2c-af95-05ab078e01f2": {
             "provides": ["land-enters", "lands-in-graveyard"],
@@ -2539,7 +2540,7 @@
             "provides": [],
             "requires": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.requires"]
+            "judged": ["land-enters.provides", "lands-in-graveyard.requires"]
         },
         "37bce60d-2cb0-4772-9f5c-122a7ed426a0": {
             "provides": [],
@@ -2638,10 +2639,10 @@
             "judged": ["lands-in-graveyard.requires"]
         },
         "661fc907-7003-45c6-820c-9616e9a71c30": {
-            "provides": ["lands-in-graveyard"],
+            "provides": ["land-enters", "lands-in-graveyard"],
             "requires": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.provides"]
+            "judged": ["land-enters.provides", "lands-in-graveyard.provides"]
         },
         "66fa6995-4857-466d-8068-508f2904805b": {
             "provides": [],
@@ -2797,7 +2798,7 @@
             "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
-            "judged": ["land-enters.requires", "land-enters.provides"]
+            "judged": ["land-enters.provides", "land-enters.requires"]
         },
         "a5b5b7d2-acb8-4aca-b9e7-67e59aeb384b": {
             "provides": [],
@@ -3034,6 +3035,492 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "fa7a883f-e180-48ce-b7d4-cded2f74c323": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "01d6ba55-7bc0-41c6-84be-8cd528e46a05": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "03324b45-dd69-45d2-a1c0-e3cc4cf1eaf5": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "0458b733-d689-4cb5-8970-3b675c67fc4d": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "0669285c-5560-4f49-8d0a-44b8c33e23d0": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "086a5620-704b-47a9-9a5d-73e28631d6f8": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "1afb6e29-058e-44c5-a3fa-56c462f070a0": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "1b622b2f-84ad-4203-97fa-35af09e1c370": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "1d7c6801-2c75-435c-a16b-a30b8c3a6be2": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "2100844c-6a41-40f5-b7f8-9b426d5a6945": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "254437f7-7a8a-4b11-9cea-e8e7ea23c59e": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "28b08596-f6c7-4366-a4ed-21a11fbc901a": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "29d02950-cd50-4662-97af-3106598dc3c4": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "2fc3e03e-29bd-4d69-b1c1-438183f39eb5": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "30f6b4a2-5780-46e9-b239-459d2cf37743": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "33bf9c60-4e58-48a4-8e53-abef7ab3b671": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "35f55af0-5a46-4900-b3d0-ca796b710e07": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "360f4759-c178-4ac2-b561-c81e13f67740": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "3e4bd552-e629-41a4-868f-d656187317b7": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "4250caec-0e37-41be-9ec4-8938deb5f0d0": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "44bdbed8-5d21-4bf5-8a32-9623b1139c85": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "45a02d67-5931-49ae-a28e-57aa6f9c7f83": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "4945031e-1158-474c-9e50-1ec817acc767": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "564d6ff1-2be1-42f1-a919-fe8c2e148c3f": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "569739b2-f212-4cc9-84db-1be17b3f90fb": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "5ccd67d4-1a22-4378-804d-6e2c93dc4938": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "5fb553f3-b1f6-47e7-94c1-8c09410c7163": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "6063b7ee-94ae-4a5b-9902-6aa0335af593": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "659be746-bd31-4a70-8cec-7798da78b0b5": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "65f5efac-ef98-4be2-abcc-1aa38bf66b06": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "69db0298-f6d5-450f-add3-a28c0a43f33f": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "6b81db51-ae7e-4f4b-9071-afabc72f61c0": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "6b913e79-a9f6-44d4-bb37-c4f6f66b8151": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "6d964876-194b-49f1-8e74-cfe9269f2c62": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "6efdf190-970d-4751-b214-cd962f7f2ca8": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "74b5e00a-fef0-4711-9112-2fd067321890": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "75b03c30-c2b8-4207-b675-26c59c40a7e5": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "76b039c5-e0a1-410a-954b-52f304e31f7f": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "78372366-8c4c-46ac-bd7c-a735c2b24b5d": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "7ac2a5aa-71c3-482b-9431-5f0b228cf64d": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "7c77a6b1-ef06-4da5-8e86-a5204216cb77": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "7e1dc36f-3fdd-42cf-9d3a-695f4bf60c68": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "7e68f4df-88ce-4e09-a03c-7edf40bff167": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "7fe593eb-df3c-43e5-97a6-418f91e87cb3": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "8407b02f-66b3-4cfa-a3c4-105f314fd037": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "84bca9e1-c0b7-4dce-9ee4-370db2c322b6": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "8ab16152-4617-4deb-b995-195e21f8f485": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "8f4fe11d-c404-489a-b17f-34f33b1597e8": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "91e3117a-0955-47fc-81c0-7a662c8c487f": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "926916ed-2f22-4ba9-9427-194886ad6c1e": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "97736696-3de3-416d-94cf-4fac792f23f0": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "991397cf-5c7d-4e8a-8f46-8e2e0ed29eff": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "a0931eb3-b403-4b1a-ad46-a7b0a51bb9a4": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "a8af6ded-de96-4095-8a5b-9f1c79adea1a": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "ada14bc8-4549-4a73-8cbb-9a43698deb36": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "aee806ce-effa-4244-9659-43246e944d80": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "b4dcb59f-2a47-4461-9831-204ad15696b5": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "b7320233-1c83-4f61-8c08-cc8361867256": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "b7f1fb90-5c85-46a5-802d-248cc0250921": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "b846ba99-81ba-424a-98eb-f9f69c40f984": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "bdf3b2be-d0cd-4a3c-a10e-82d32c12d3bd": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "c21e413b-96ed-4ded-b567-f1647074ce5f": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "c8026d80-2e91-46f9-ae97-1f137848236c": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "ca041d5e-c65f-4e7e-ae4f-9c748a069aa3": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "cc4e5234-fb41-48f7-91f4-039710542bc3": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "ce33c84e-008c-48d8-a8e8-77cd19cc4f1f": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "d2000219-0a57-48e6-ab0f-d5ad0fb7bcf6": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "d38bae3e-95f3-413a-bb4d-6a0814112a7a": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "d8316804-6f8b-423e-a2c3-fa476c095544": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "d8db2b8e-dce9-49b7-833f-381ee55288cb": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "d8f81e8a-e309-4bac-81de-326756cd8901": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "ded4e5c2-4f03-47c1-9843-b98c239ccfea": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "e28c871f-a96a-4e7d-a159-2e93aeb276d4": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "ec79e35f-9e78-462d-8b71-4f044e2eff90": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "ee05211e-cf08-4dea-9740-ed06f8682153": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "f16df768-06de-43a0-b548-44fb0887490b": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["lands-in-graveyard.provides"]
+        },
+        "f222fe90-ac92-4ba9-b060-9b64075bf139": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "f55e7ec5-6488-483f-8020-b48e1a951f09": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "fd2dcfe8-ced4-44f2-8268-68035a4d4d58": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "fea89ca0-8070-4f28-9851-994314f9d248": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "233f4a05-057b-48f4-8f56-8d4a060a40e4": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true,
+            "judged": ["land-enters.provides"]
+        },
+        "fa259096-b24f-414c-af59-301bed4b4627": {
             "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,

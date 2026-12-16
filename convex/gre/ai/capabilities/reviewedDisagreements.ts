@@ -32,4 +32,10 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             rule: "lands-in-graveyard.requires",
             reason: "its trigger answers only a land an opponent's spell or ability put there, so no card of its own deck feeds it",
         },
+        {
+            // Lich
+            cardId: "4250caec-0e37-41be-9ec4-8938deb5f0d0",
+            rule: "lands-in-graveyard.provides",
+            reason: "the trigger that sacrifices its controller's permanents is a closure with no script beside it: no rule can read it",
+        },
     ];
