@@ -65,6 +65,7 @@ import { destroysEveryLand } from "./lowerEffects";
 import { lowerChapterAbility } from "./lowerChapter";
 import { lowerTriggeredAbility } from "./lowerTriggered";
 import { captureLinkedExile, linkExileAndReturn } from "./linkExile";
+import { linkedTokenRefusal } from "./linkToken";
 import { sortKeys } from "./gates";
 import { readManaCost } from "./manaCost";
 import { manaValue } from "../gre/constants";
@@ -1767,6 +1768,15 @@ export function lowerCard(
     );
     if (!capture.ok)
         return { ok: false, reason: capture.reason, fragment: card.oracleText };
+    // CR 603.10a — "the token" of a departure head names what ONE enters
+    // ability of this card creates.
+    const unlinkedToken = linkedTokenRefusal(
+        acc.triggerDescriptors,
+        acc.triggeredGrantTemplates,
+        [acc.chapterAbilities, acc.activatedAbilities, acc.grantTemplates]
+    );
+    if (unlinkedToken !== null)
+        return { ok: false, reason: unlinkedToken, fragment: card.oracleText };
     // CR 610.3 + 610.3c — the second one-shot effect: when this permanent
     // leaves, what it exiled returns under its owner's control. Gated on a
     // bundle being held, because the effect exists only if the exile did.

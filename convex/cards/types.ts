@@ -9872,8 +9872,9 @@ export interface PermanentView {
     isToken?: boolean;
     /** Copy-token leave-linkage anchor (CR 603.10). Instance id of the token
      *  this permanent is bound to (Dance of Many). Mirrors the
-     *  `CardInstanceState` field; read by the "when the token leaves, sacrifice
-     *  this" trigger condition to identify the exact token by id. */
+     *  `CardInstanceState` field; read by the `left` head's `linked-token`
+     *  scope ("when the token leaves the battlefield") to identify the exact
+     *  token by id. */
     linkedTokenId?: string;
     /** Cast-time modal choice (CR 700.2c). Present on modal permanents so
      *  static-effect and trigger predicates can read the chosen mode (Jihad's

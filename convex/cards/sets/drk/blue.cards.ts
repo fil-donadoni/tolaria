@@ -748,8 +748,8 @@ export const waterWurm = defineCard(() => ({
 //     `createdBy` provenance and exiled (CR 603.10). A token in any zone but
 //     the battlefield ceases to exist (CR 111.7 SBA), so exile is permanent.
 //
-//   • Token-leaves → sacrifice enchantment (a `left` head, scope any, narrowed
-//     on `linkedTokenId`) — the leaving permanent's id is matched
+//   • Token-leaves → sacrifice enchantment (a `left` head, scope
+//     `linked-token`) — the leaving permanent's id is matched
 //     against the enchantment's stored `linkedTokenId` (the `PermanentLeftEvent`
 //     does not carry `createdBy`, and the token has already left), then the
 //     enchantment is sacrificed (CR 701.21).
@@ -839,17 +839,10 @@ export const danceOfMany = defineCard(() => ({
             id: "dance-of-many-sacrifice-self",
             oracleText:
                 "When the token leaves the battlefield, sacrifice this enchantment.",
-            // CR 603.6c + CR 603.10a — a permanent leaving the battlefield,
-            // whoever controls it: the tightest head holding "the token".
-            head: { kind: "left", scope: "any" },
-            // Fire only for THIS enchantment's token. The token has already
-            // left, so it is identified by the `linkedTokenId` stored on the
-            // enchantment when the token was created.
-            // compiler-gap: When the token leaves the battlefield (#12812)
-            narrow: (event, self) =>
-                event.type === "PERMANENT_LEFT" &&
-                self.linkedTokenId !== undefined &&
-                event.instanceId === self.linkedTokenId,
+            // CR 603.6c + CR 603.10a — THIS enchantment's token, whoever
+            // controls it, known by the `linkedTokenId` stored as it was
+            // created.
+            head: { kind: "left", scope: "linked-token" },
             // Sacrifice the implicit $source (CR 701.21a).
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
