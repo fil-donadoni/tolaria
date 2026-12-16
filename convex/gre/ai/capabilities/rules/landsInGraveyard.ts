@@ -6,8 +6,9 @@
 // a card that can put a land card into its controller's graveyard.
 //
 //   * From the battlefield: a land that spends itself to an ability of its own
-//     (a fetch land, Wasteland: CR 701.21; a cycling or channel land,
-//     CR 702.29a), or a sacrifice a land can answer — its filter names lands,
+//     (a fetch land that sacrifices itself, CR 701.21; a cycling
+//     land, CR 702.29a), or one a land can answer —
+//     a sacrifice whose filter names lands,
 //     alone or among other types, or is "a permanent" (Claws of Gix). A cost of
 //     an ability, its own or one it grants, or of the spell, a kicker, a
 //     flashback or retrace cost (CR 702.81a), a cumulative upkeep, a choice as
