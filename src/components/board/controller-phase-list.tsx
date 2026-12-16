@@ -1,4 +1,5 @@
 // surface-form: dialog
+import { Button } from "~/components/ui/button";
 import { CloseButton } from "~/components/ui/close-button";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useSkipPhasePreferences } from "~/hooks/useSkipPhasePreferences";
@@ -14,7 +15,10 @@ import ControllerPhaseRow from "./controller-phase-row";
 export default function ControllerPhaseList({
     onClose,
     showCompactDecoder = false,
+    maxHeight = "calc(100dvh - 24px)",
 }: {
+    /** Upper bound of the dialog's height; the body scrolls past it. */
+    maxHeight?: string;
     onClose: () => void;
     /** Forwarded to every {@link ControllerPhaseRow} — see its doc comment.
      *  Defaults off (the desktop pod's panel, and any other bare mount of
@@ -23,7 +27,7 @@ export default function ControllerPhaseList({
     showCompactDecoder?: boolean;
 }) {
     const { phase, turn, extraCombatsThisTurn } = useGameContext();
-    const { prefs, toggle } = useSkipPhasePreferences();
+    const { prefs, toggle, reset } = useSkipPhasePreferences();
 
     const order = PHASE_GROUPS.flatMap((g) => g.steps).map((s) => s.id);
     const currentIdx = order.indexOf(phase);
@@ -50,14 +54,30 @@ export default function ControllerPhaseList({
             role="dialog"
             aria-label="Turn phases"
             className="flex w-[248px] flex-col overflow-hidden rounded-panel border border-[var(--hairline)] bg-surface shadow-2xl backdrop-blur-md"
-            style={{ maxHeight: "calc(100dvh - 24px)" }}
+            style={{ maxHeight }}
         >
             <div className="flex items-center justify-between border-b border-[var(--hairline)] px-3 py-2">
                 <span className="type-label font-semibold leading-none text-text-muted">
-                    Turn {turn} — Phases{combatMarker}
+                    {`Stops · Turn ${turn}${combatMarker}`}
                 </span>
-                <CloseButton aria-label="Close phase list" onClick={onClose} />
+                <div className="flex items-center gap-1">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="small"
+                        onClick={reset}
+                    >
+                        Defaults
+                    </Button>
+                    <CloseButton
+                        aria-label="Close phase list"
+                        onClick={onClose}
+                    />
+                </div>
             </div>
+            <p className="px-3 pt-2 type-label text-text-muted">
+                Steps where you always get priority — saved for every game.
+            </p>
 
             {/* Column heads aligned to the rows below: a YOU head over the
              *  left stop column, the centered "Stop on" caption over the phase
@@ -65,9 +85,9 @@ export default function ControllerPhaseList({
              *  `gap-2 px-3` + `w-6` gutters as ControllerPhaseRow so the heads
              *  sit directly above their dots. */}
             <div className="flex items-center gap-2 px-3 py-1 type-label text-text-disabled">
-                <span className="w-6 text-center">You</span>
+                <span className="w-10 text-center">You</span>
                 <span className="flex-1 text-center">Stop on</span>
-                <span className="w-6 text-center">Opp</span>
+                <span className="w-10 text-center">Opp</span>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto pb-2">

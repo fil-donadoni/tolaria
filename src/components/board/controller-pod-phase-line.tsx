@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { Phase } from "@convex/gre/types";
 import { Button } from "~/components/ui/button";
 import { phaseLabel } from "~/lib/phase-labels";
+import { SHOW_PHASE_STOP_COUNT } from "~/lib/phase-stop-count";
 
 /** The pod's middle line (issue #11645): whose turn it is, the step the game
  *  is in — pressing it opens the stop panel — and the service buttons. */
@@ -13,6 +14,7 @@ export default function ControllerPodPhaseLine({
     expanded,
     onToggle,
     services,
+    stopCount,
 }: {
     phase: Phase;
     turn: number;
@@ -20,6 +22,8 @@ export default function ControllerPodPhaseLine({
     expanded: boolean;
     onToggle: () => void;
     services: ReactNode;
+    /** Active stops (issue #11654); shown only while `SHOW_PHASE_STOP_COUNT`. */
+    stopCount: number;
 }) {
     return (
         <div className="flex h-13 shrink-0 items-center gap-1 px-1.5">
@@ -45,6 +49,14 @@ export default function ControllerPodPhaseLine({
                     </span>
                     <span className="truncate type-body font-semibold text-text">
                         {phaseLabel(phase)}
+                        {SHOW_PHASE_STOP_COUNT && (
+                            <span
+                                data-stop-count={stopCount}
+                                className="ml-1.5 type-label font-normal text-text-muted"
+                            >
+                                {stopCount} {stopCount === 1 ? "stop" : "stops"}
+                            </span>
+                        )}
                     </span>
                 </span>
                 <ChevronRight

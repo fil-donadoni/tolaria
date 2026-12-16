@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import ControllerPhaseList from "./controller-phase-list";
-import { BESIDE_CONTROLLER_STRIP } from "~/lib/controller-bar-metrics";
+import {
+    BESIDE_CONTROLLER_STRIP,
+    PHASE_PANEL_FREE_HEIGHT_EXPR,
+} from "~/lib/controller-bar-metrics";
 
 /** Every controller surface that OWNS this panel's open/close toggle. A
  *  pointerdown inside one of them is left alone so the surface's own CTA
@@ -25,8 +28,9 @@ const TOGGLE_OWNER_SELECTOR =
  *  panel's historical `right-3` whenever no strip is mounted.
  *
  *  `insidePod`: the desktop pod renders it as its own child, over its content.
- *  It grows UP from the pod's bottom edge (issue #11645): centred on a pod
- *  this short, it ran off the bottom of the screen. */
+ *  It opens ABOVE the pod, anchored to its top edge, and is bounded by the
+ *  free height above it (issue #11654): centred on the pod it overflowed the
+ *  viewport and hid Pass. */
 export default function ControllerPhasePanel({
     onClose,
     insidePod = false,
@@ -62,11 +66,14 @@ export default function ControllerPhasePanel({
             ref={listRef}
             className={
                 insidePod
-                    ? "absolute bottom-0 right-3 z-sheet"
+                    ? "absolute bottom-full right-0 z-sheet mb-2"
                     : `fixed top-1/2 z-sheet -translate-y-1/2 ${BESIDE_CONTROLLER_STRIP}`
             }
         >
-            <ControllerPhaseList onClose={onClose} />
+            <ControllerPhaseList
+                onClose={onClose}
+                maxHeight={insidePod ? PHASE_PANEL_FREE_HEIGHT_EXPR : undefined}
+            />
         </div>
     );
 }
