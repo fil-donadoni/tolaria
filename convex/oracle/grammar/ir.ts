@@ -294,6 +294,9 @@ export type SlotIR =
           /** CR 603.2h — "Do this only once each turn.": the body's one
            *  optional instruction is taken at most once each turn. */
           readonly oncePerTurnAction?: true;
+          /** CR 603.7a / 603.7b — "Until end of turn, whenever …": printed on
+           *  a spell, whose resolution creates the ability for that turn. */
+          readonly untilEndOfTurn?: true;
           readonly effects: readonly EffectSentenceIR[];
       }
     /**

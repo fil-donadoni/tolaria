@@ -907,16 +907,13 @@ export const gangrenousZombies = defineCard(() => ({
 // Gaze of Pain — {1}{B} Sorcery. "Until end of turn, whenever a creature you
 // control attacks and isn't blocked, you may choose to have it deal damage
 // equal to its power to a target creature. If you do, it assigns no combat
-// damage this turn." Modelled as a turn-scoped floating trigger (CR 603.7a):
-// the spell records an active rider for its controller
-// (`grantTurnScopedTrigger`, cleared at CLEANUP so it lasts "until end of turn"),
-// and a GRAVEYARD-zone triggered ability fires on each ATTACKER_UNBLOCKED by a
-// creature that controller controls while the flag is set. protocol card: the
-// trigger reads the event's attacker and installs the "assigns no combat
-// damage" combat seam — the DSL cannot reference the trigger event's attacker
-// (`$event.<field>`, gap #865), the same reason the twin Farrel's Zealot stays
-// a resolve() trigger; the "until end of turn" wrapper is a combat-state seam,
-// not a one-shot Op.
+// damage this turn." The spell's resolution creates a delayed triggered
+// ability with a stated duration (CR 603.7a / 603.7b): `untilEndOfTurn` on the
+// descriptor — it functions from the graveyard the sorcery lands in and fires
+// only the turn it resolved. protocol card: the trigger reads the event's
+// attacker and installs the "assigns no combat damage" combat seam — the DSL
+// cannot reference the trigger event's attacker (`$event.<field>`, gap #865),
+// the same reason the twin Farrel's Zealot stays a resolve() trigger.
 export const gazeOfPain = defineCard(() => ({
     id: "48401643-ec4b-444a-8f9a-1a5ea471ff4a",
     name: "Gaze of Pain",
@@ -925,28 +922,18 @@ export const gazeOfPain = defineCard(() => ({
         "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
     manaCost: { X: 1, B: 1 },
     types: ["Sorcery"],
-    resolve: (ctx: SpellContext) => {
-        // "Until end of turn, whenever a creature you control attacks and
-        // isn't blocked, …" — arm the rider for this turn.
-        ctx.grantTurnScopedTrigger(ctx.controller);
-    },
     triggerDescriptors: [
         {
             id: "gaze-of-pain-unblocked",
             zone: "graveyard",
             oracleText:
-                "Whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+                "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
             // CR 509.1h / 508.3f — "a creature you control attacks and isn't
             // blocked".
             head: { kind: "attacks-unblocked", scope: "yours" },
-            // CR 603.7a / 603.7b — "until end of turn": the delayed trigger
-            // this spell's own resolution armed (`grantTurnScopedTrigger`),
-            // read as the event occurs. Not a property of the attacker, so no
-            // head filter says it.
-            // compiler-gap: Until end of turn, whenever a creature you control attacks and isn't blocked (#12803)
-            narrow: (_event, self, state) =>
-                state?.turnScopedTriggerGrants?.includes(self.controllerId) ??
-                false,
+            // CR 603.7a / 603.7b — "Until end of turn": this spell's own
+            // resolution creates the ability, for the turn it resolved.
+            untilEndOfTurn: true,
             resolve: (ctx: SpellContext, event) => {
                 if (event?.type !== "ATTACKER_UNBLOCKED") return;
                 const attacker = {

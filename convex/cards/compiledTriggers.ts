@@ -1467,6 +1467,16 @@ export interface TriggerDescriptor {
      * `effectiveTriggeredAbilities`).
      */
     readonly retainedThroughCopy?: true;
+    /**
+     * CR 603.7a / 603.7b — "Until end of turn, whenever …": the SPELL's own
+     * resolution creates this ability (a delayed triggered ability with a
+     * stated duration), so it functions from the graveyard the spell lands in
+     * (`zone: "graveyard"`, required beside it) and fires only during the turn
+     * that resolution happened. The engine arms it as the spell resolves
+     * (`GameState.turnScopedTriggerGrants`, cleared at cleanup) and
+     * `matches` reads the grant, so a later turn's event never fires it.
+     */
+    readonly untilEndOfTurn?: true;
 }
 
 /** ADR 0182 §4 — a firing test a declared escape holds: the shape of
@@ -2367,13 +2377,42 @@ function expandDescriptor(
             : {}),
     };
     const twin = descriptor.additionalCostTwin;
-    if (twin === undefined) return ability;
+    if (twin === undefined) return withUntilEndOfTurn(ability, descriptor);
     const condition = descriptor.condition;
     if (condition?.kind !== "kicker-paid" || condition.kickerId !== twin.costId)
         throw new Error(
             `compiled trigger ${descriptor.id}: an additional-cost twin is gated on its own cost being paid (CR 702.175b)`
         );
-    return withAdditionalCostTwin(ability, twin);
+    return withUntilEndOfTurn(
+        withAdditionalCostTwin(ability, twin),
+        descriptor
+    );
+}
+
+/**
+ * CR 603.7a / 603.7b — "until end of turn": the delayed trigger a spell's
+ * resolution created exists for the rest of that turn only. The ability reads
+ * its controller's grant (armed as the spell resolves, cleared at cleanup) as
+ * part of the trigger event, so it is tested once, when the event occurs.
+ */
+function withUntilEndOfTurn(
+    ability: TriggeredAbility,
+    descriptor: TriggerDescriptor
+): TriggeredAbility {
+    if (descriptor.untilEndOfTurn !== true) return ability;
+    if (descriptor.zone !== "graveyard")
+        throw new Error(
+            `compiled trigger ${descriptor.id}: an until-end-of-turn trigger is created by a spell and functions from its graveyard (CR 603.7a)`
+        );
+    const derived = ability.matches;
+    return {
+        ...ability,
+        untilEndOfTurn: true,
+        matches: (event, self, state) =>
+            derived(event, self, state) &&
+            (state?.turnScopedTriggerGrants?.includes(self.controllerId) ??
+                false),
+    };
 }
 
 /**

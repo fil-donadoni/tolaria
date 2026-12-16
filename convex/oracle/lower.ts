@@ -522,6 +522,11 @@ function lowerQuotedAbility(
                 ok: false,
                 reason: 'a granted "this or another" head has no printed source to check',
             };
+        if (ir.untilEndOfTurn === true)
+            return {
+                ok: false,
+                reason: 'a granted "Until end of turn, whenever …" has no spell to create it',
+            };
         censusGrantedKeywords(ir.effects, acc);
         const lowered = lowerTriggeredAbility({
             id: quoted.id,
@@ -710,6 +715,17 @@ function lowerLine(
                     ? `${slugify(card.name)}-trigger`
                     : `${slugify(card.name)}-trigger-${index + 1}`;
             censusGrantedKeywords(ir.effects, acc);
+            // CR 603.7a — "Until end of turn, whenever …" is created by a
+            // spell's resolution; a permanent's line would never be armed.
+            if (ir.untilEndOfTurn === true) {
+                const printed = readTypeLine(card.typeLine);
+                if (!printed.ok) return printed.reason;
+                if (
+                    !printed.parsed.types.includes("Instant") &&
+                    !printed.parsed.types.includes("Sorcery")
+                )
+                    return '"Until end of turn, whenever …" on a permanent: only a spell\'s resolution creates the delayed trigger (CR 603.7a)';
+            }
             const lowered = lowerTriggeredAbility({
                 id,
                 oracleText: parsed.line,
@@ -727,6 +743,9 @@ function lowerLine(
                     : {}),
                 ...(ir.unlessSourceCameUnderControlThisTurn === true
                     ? { unlessSourceCameUnderControlThisTurn: true as const }
+                    : {}),
+                ...(ir.untilEndOfTurn === true
+                    ? { untilEndOfTurn: true as const }
                     : {}),
                 effects: ir.effects,
                 ...linkedCostKickers(acc),
