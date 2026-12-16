@@ -8,9 +8,9 @@ interface CardProfileSampleVerdictProps {
 }
 
 /** The derivator's answer for the open card of a Capability Sample (ADR
- *  0192, Decision 6): what it said, and how the owner answers — the
- *  Capability's own checkbox on the sample's side, then "Mark reviewed &
- *  next". */
+ *  0192, Decision 6): the one thing the owner compares their own answer to,
+ *  so it is the largest text of the dialog. How to answer lives in the
+ *  footer's key hint, not here. */
 export default function CardProfileSampleVerdict({
     sample,
     cardId,
@@ -21,13 +21,23 @@ export default function CardProfileSampleVerdict({
         <Panel
             density="compact"
             data-capability-sample-verdict={cardId}
-            className="flex flex-col gap-0.5 px-3 py-2 text-sm leading-snug text-text"
+            className="flex items-baseline gap-3 px-4 py-3"
         >
-            <span className="text-label">
-                Capability Sample · {sample.capability} ({sample.relation})
+            <span className="text-2xl font-semibold text-text">
+                Derivator says{" "}
+                <span
+                    className={
+                        text.answer === "YES"
+                            ? "text-success-strong"
+                            : "text-danger-strong"
+                    }
+                >
+                    {text.answer}
+                </span>
             </span>
-            <span>{text.derived}</span>
-            <span className="text-xs text-text-muted">{text.howTo}</span>
+            {text.detail !== null && (
+                <span className="text-sm text-text-muted">{text.detail}</span>
+            )}
         </Panel>
     );
 }
