@@ -43715,6 +43715,7 @@
         {"id":"701.17a","line":"// within one `millCards` call, and CR 701.17a's \"top `amount`","sites":1,"status":"baseline"},
         {"id":"205.3i","line":"describe(\"Urza's Saga — printed characteristics (CR 205.3h / 205.3i, ADR 0078 §4)\", () => {","sites":1,"status":"baseline"},
         {"id":"701.21a","line":"// source's counter-threshold sacrifice (CR 701.21a, CR 122.1) — Decree of","sites":1,"status":"confirmed","ruleHash":"9c1c1c256c5f768a"},
+        {"id":"608.2h","line":"describe(\"source power damage (CR 608.2h)\", () => {","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"601.2f","line":"// CR 601.2f — under can't-spend-mana every coloured + hybrid pip MUST be","sites":1,"status":"baseline"},
         {"id":"603.3c","line":"/** CR 603.3c / 700.2b (issue #2461) — a MODAL triggered ability (\"When this","sites":1,"status":"baseline"},
         {"id":"702.8a","line":"// FLASH AMBUSH reachability (CR 702.8a, CR 508.1, CR 509.1, issue #4280).","sites":1,"status":"confirmed","ruleHash":"ddb0bdc146a0de6a"},
