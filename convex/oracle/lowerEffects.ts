@@ -298,6 +298,18 @@ export interface SiteAntecedents {
      */
     readonly creatureController?: EffectPlayerRef;
     /**
+     * CR 603.10a + CR 608.2h — "that creature's toughness / power" and "that
+     * creature's controller" behind a head whose subject is a creature that
+     * DIED ("when enchanted creature dies"): what the death event recorded of
+     * it as it left the battlefield, so an Aura or Equipment gone by
+     * resolution still reads them. Absent = the head names no dead creature.
+     */
+    readonly diedCreature?: {
+        readonly controller: EffectPlayerRef;
+        readonly power: EffectValue;
+        readonly toughness: EffectValue;
+    };
+    /**
      * CR 608.2h — the number of target slots announced BEFORE `creature` was
      * named. Set when the referent is a creature an earlier sentence put onto
      * the battlefield (`SentenceWalk.introduced`): targets announced before
@@ -486,7 +498,8 @@ function lowerAmount(
         amount.kind === "counted" ||
         amount.kind === "counted-difference" ||
         amount.kind === "printed-less-counted" ||
-        amount.kind === "acted-on-characteristic"
+        amount.kind === "acted-on-characteristic" ||
+        amount.kind === "head-creature-characteristic"
     )
         return unlowerable(
             `a ${amount.kind} amount is read only at a life-change site`
@@ -731,6 +744,19 @@ function lowerLifeAmount(
             amount.characteristic,
             walk
         );
+    // CR 603.10a + CR 608.2h — "that creature's toughness" is the dead
+    // creature the head named, and only while nothing earlier announced or
+    // acted on another creature it could mean.
+    if (amount.kind === "head-creature-characteristic") {
+        const died = site.antecedents?.diedCreature;
+        return died !== undefined &&
+            walk.targets.requirements().length === 0 &&
+            walk.actedOn === null
+            ? lowered(died[amount.characteristic])
+            : unlowerable(
+                  `"that creature's ${amount.characteristic}" names no creature that died at this site (CR 608.2h)`
+              );
+    }
     return lowerAmount(amount, site);
 }
 
@@ -8875,6 +8901,11 @@ function lowerThatCreatureController(
     // one the head's event named (`creatureController`) when it names one,
     // else read off the `$host` snapshot.
     const creature = site.antecedents?.creature;
+    // CR 603.10a — behind "when enchanted creature dies" the creature is gone
+    // by resolution: its controller is the one the death event recorded.
+    const died = site.antecedents?.diedCreature;
+    if (announced.length === 0 && walk.actedOn === null && died !== undefined)
+        return lowered({ player: died.controller });
     if (
         announced.length === 0 &&
         walk.actedOn === null &&

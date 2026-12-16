@@ -2242,6 +2242,32 @@ function eventSubjectFor(
 const EVENT_DAMAGE_SOURCE_ID = "gen-damage-source";
 const EVENT_DAMAGE_RECIPIENT_ID = "gen-damage-recipient";
 
+/** The event types whose player builder is verified to seed the smoke amount
+ *  in its number fields too, so ONE event answers a player read and an amount
+ *  read. Opt-in: a damage event's player builder is deliberately not here. */
+const EVENT_TYPES_ANSWERING_PLAYER_AND_AMOUNT: ReadonlySet<string> = new Set([
+    "CREATURE_DIED",
+]);
+
+/** A `CREATURE_DIED` the scenario seeds: a creature on no board, controlled by
+ *  `controllerId`, whose last-known power and toughness are as given. */
+function creatureDiedEvent(
+    controllerId: string,
+    power: number,
+    toughness: number
+): GameEvent {
+    return {
+        type: "CREATURE_DIED",
+        creatureInstanceId: EVENT_DAMAGE_RECIPIENT_ID,
+        creatureControllerId: controllerId,
+        creatureOwnerId: controllerId,
+        creatureTypes: ["Creature"],
+        creaturePower: power,
+        creatureToughness: toughness,
+        damagedBySources: [],
+    } as GameEvent;
+}
+
 /**
  * The firing events the canned scenario can build to carry a NUMBER
  * `$event.<field>` (ADR 0049), per event type and field: each puts `amount`
@@ -2280,6 +2306,13 @@ const EVENT_AMOUNT_BUILDERS: Partial<
             spellColors: [],
             spellManaValue: amount,
         }),
+    },
+    // CR 603.10a — "that creature's toughness / power": the last-known value
+    // the death event recorded.
+    CREATURE_DIED: {
+        power: (amount) => creatureDiedEvent(CASTER_ID, amount, amount),
+        toughness: (amount) =>
+            creatureDiedEvent(CASTER_ID, SMOKE_EVENT_AMOUNT, amount),
     },
     // CR 119.3 — "whenever you gain life, … that much": the life the event
     // gained, gained by the source's controller.
@@ -2383,6 +2416,13 @@ const EVENT_PLAYER_BUILDERS: Partial<
             amount: SMOKE_EVENT_AMOUNT,
             isCombat: true,
         }),
+    },
+    // CR 603.10a — "that creature's controller": the player who controlled
+    // the creature as it died. Power and toughness carry the smoke amount, so
+    // a script that also reads one of them runs on this same event.
+    CREATURE_DIED: {
+        controllerId: (playerId) =>
+            creatureDiedEvent(playerId, SMOKE_EVENT_AMOUNT, SMOKE_EVENT_AMOUNT),
     },
     // CR 603.2b / 503.1a — "at the beginning of each player's upkeep, … that
     // player": the active player of the step that began. The step is read by
@@ -7030,7 +7070,24 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     }
     const eventPlayer = req.eventPlayer;
     const otherEventRead = eventSubject ?? eventAmount;
-    if (eventPlayer !== undefined && otherEventRead !== undefined) {
+    // One firing event can carry a player AND an amount when the player's
+    // builder seeds the smoke amount in the amount's field too (a death's
+    // controller and toughness): the same event answers both reads.
+    const oneEventForBoth =
+        eventPlayer !== undefined &&
+        eventAmount !== undefined &&
+        eventSubject === undefined &&
+        eventPlayer.event.type === eventAmount.event.type &&
+        EVENT_TYPES_ANSWERING_PLAYER_AND_AMOUNT.has(eventPlayer.event.type) &&
+        getEventFieldRow(
+            eventPlayer.event.type,
+            eventAmount.ref.slice("$event.".length)
+        )?.resolve(eventPlayer.event) === String(SMOKE_EVENT_AMOUNT);
+    if (
+        eventPlayer !== undefined &&
+        otherEventRead !== undefined &&
+        !oneEventForBoth
+    ) {
         return {
             skip: [
                 {
@@ -11458,6 +11515,12 @@ function flattenNestedSacrificeGates(
  * script, so the interpreter's own `if` takes the branch the body's
  * assertions describe. Any other `if` is left for the ordinary analysis to
  * skip.
+ *
+ * "Unless it came under your control this turn" is the same shape over
+ * `controlledSinceTurnStart: true` (with or without `lastKnown`, which reads
+ * the live source while it stays on the battlefield): the canned source
+ * carries no `enteredOnTurn` stamp and the state no control-change ledger, so
+ * its controller has held it since the turn began and the gate always holds.
  */
 function flattenSourceKindGates(
     effects: readonly EffectOp[],
@@ -11471,8 +11534,17 @@ function flattenSourceKindGates(
         const p = op.predicate;
         if (
             !("objectMatchesFilter" in p) ||
+            !isSourceRef(p.objectMatchesFilter)
+        )
+            return [op];
+        if (
+            holdsOnlyKeys(p, ["objectMatchesFilter", "filter", "lastKnown"]) &&
+            holdsOnlyKeys(p.filter, ["controlledSinceTurnStart"]) &&
+            p.filter.controlledSinceTurnStart === true
+        )
+            return op.then;
+        if (
             !holdsOnlyKeys(p, ["objectMatchesFilter", "filter"]) ||
-            !isSourceRef(p.objectMatchesFilter) ||
             !holdsOnlyKeys(p.filter, ["excludeType"]) ||
             p.filter.excludeType === undefined
         )

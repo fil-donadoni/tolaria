@@ -68,6 +68,32 @@ const ELEPHANT_GUIDE = register(
     })
 );
 
+const CREATURE_BOND = register(
+    "test-12789-creature-bond",
+    oracleCard({
+        name: "Creature Bond",
+        manaCost: "{X}{U}",
+        typeLine: "Enchantment — Aura",
+        oracleText:
+            "Enchant creature\nWhen enchanted creature dies, this Aura deals damage equal to that creature's toughness to the creature's controller.",
+        power: undefined,
+        toughness: undefined,
+    })
+);
+
+/** A 1/5, so "that creature's toughness" (5) is told from its power (1) and
+ *  from the 2/2 default. */
+const WALL = register(
+    "test-12789-wall",
+    oracleCard({
+        name: "Test Wall",
+        typeLine: "Creature — Wall",
+        oracleText: "",
+        power: "1",
+        toughness: "5",
+    })
+);
+
 const BEAR = register(
     "test-9785-bear",
     oracleCard({ name: "Test Bear", oracleText: "" })
@@ -160,6 +186,39 @@ describe("compiled host-dies head — an Aura (CR 303.4b, CR 700.4, CR 704.5m)",
         const state = board(ELEPHANT_GUIDE);
         attach(state, "bear2");
         kill(state, "bear1");
+        expect(state.stack).toHaveLength(0);
+    });
+});
+
+describe("compiled host-dies head — the dead creature's last-known P/T (CR 603.10a, issue #12789)", () => {
+    function bondBoard(): GameState {
+        const state = board(CREATURE_BOND);
+        state.players[1]!.battlefield.push(
+            makeInstance(WALL.id, {
+                id: "wall",
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        attach(state, "wall");
+        return state;
+    }
+
+    it("deals the dead host's toughness to the host's controller, the Aura already in the graveyard", () => {
+        const state = bondBoard();
+        kill(state, "wall");
+        expect(state.players[0]!.graveyard.some((c) => c.id === "src")).toBe(
+            true
+        );
+        expect(state.stack).toHaveLength(1);
+        while (state.stack.length > 0) resolveTopOfStack(state);
+        expect(state.players[1]!.life).toBe(15);
+        expect(state.players[0]!.life).toBe(20);
+    });
+
+    it("does not fire when a creature it does not enchant dies", () => {
+        const state = bondBoard();
+        kill(state, "bear2");
         expect(state.stack).toHaveLength(0);
     });
 });
