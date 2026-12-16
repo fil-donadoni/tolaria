@@ -11,12 +11,11 @@ import { render, fireEvent, cleanup } from "@testing-library/react";
 import type { Player } from "~/types/game";
 import type { ViewportMode } from "~/hooks/useViewportMode";
 import { GameContext } from "~/hooks/useGameContext";
-import { PORTRAIT_VIEWER_NAMEPLATE_BOTTOM } from "~/lib/portrait-board-bands";
+import { PORTRAIT_VIEWER_CHROME_BOTTOM } from "~/lib/portrait-board-bands";
 import {
     PendingChoiceBufferContext,
     type PendingChoiceBuffer,
 } from "~/hooks/usePendingChoiceBuffer";
-import { PlayerInteractionProvider } from "~/hooks/usePlayerInteractionContext";
 
 // Capture the selectTarget mutation so we can compare classic vs spatial args.
 const selectTargetSpy = vi.fn();
@@ -140,19 +139,12 @@ describe("seat anchoring — nothing under the portrait bottom bar (#1759, #1814
         return (container.firstElementChild as HTMLElement).className;
     }
 
-    it("portrait anchors the VIEWER's chrome bottom-center, clear of the bar's fixed edge", () => {
+    it("portrait keeps the VIEWER's floating chrome on the hand band's top edge, clear of the bar", () => {
         portrait = true;
+        viewportHolder.mode = "portrait";
         const className = anchorClass("bottom");
         expect(className).not.toContain("bottom-1");
-        // #1814: mirrors the opponent's top-center placement onto the bottom
-        // edge — same horizontal centering utility, anchored at the hand
-        // band's own top edge (derived from the bar's measured clearance,
-        // never a hardcoded offset) so it can never land on the interactive
-        // hand fan below it.
-        expect(className).toContain(PORTRAIT_VIEWER_NAMEPLATE_BOTTOM);
-        expect(className).toContain("play-area-center-x");
-        expect(className).toContain("-translate-x-1/2");
-        expect(className).not.toContain("left-2");
+        expect(className).toContain(PORTRAIT_VIEWER_CHROME_BOTTOM);
     });
 
     it("landscape/desktop keep the classic bottom-edge anchor", () => {
@@ -160,257 +152,21 @@ describe("seat anchoring — nothing under the portrait bottom bar (#1759, #1814
         expect(anchorClass("bottom")).toContain("bottom-1");
     });
 
-    it("the opponent's chrome stays on the top edge either way", () => {
+    it("desktop pins the opponent's plaque to the top edge", () => {
         // `\btop-1\b(?!\/)` and NOT `toContain("top-1")`: the substring also
-        // matches a `top-1/2`-style midline anchor, so a regression that
-        // swapped the opponent onto the midline would still pass.
-        portrait = true;
+        // matches a `top-1/2`-style midline anchor. The phone anchors are
+        // `phone-seat-ring.test.tsx`'s.
         expect(anchorClass("top")).toMatch(TOP_EDGE_ANCHOR);
-        cleanup();
-        portrait = false;
-        expect(anchorClass("top")).toMatch(TOP_EDGE_ANCHOR);
-    });
-
-    it("portrait: both seats' anchors differ ONLY in which edge they pin to — a true mirror", () => {
-        // #1814 acceptance: "symmetric anchors" / "same horizontal alignment
-        // ... as the opponent's". Tests (1) and (3) above already assert each
-        // anchor string CONTAINS the centering classes individually — this
-        // assertion is deliberately distinct (and can fail on its own): strip
-        // each anchor's vertical-anchor tokens and compare what's LEFT, so a
-        // regression that gives one seat extra/different horizontal classes
-        // (not just a missing centering class) is caught too.
-        portrait = true;
-        const stripVerticalAnchor = (className: string) =>
-            className
-                .replace(TOP_EDGE_ANCHOR, "")
-                .replace(PORTRAIT_VIEWER_NAMEPLATE_BOTTOM, "")
-                .split(/\s+/)
-                .filter(Boolean)
-                .sort()
-                .join(" ");
-        const top = stripVerticalAnchor(anchorClass("top"));
-        const bottom = stripVerticalAnchor(anchorClass("bottom"));
-        expect(top).toBe(bottom);
-        expect(top).toContain("play-area-center-x");
-        expect(top).toContain("-translate-x-1/2");
     });
 });
 
-describe("compact nameplate variant follows the portrait seam (#1814 round-3 fixup)", () => {
-    // `BoardPlayer` passes `compact={isPortrait}` straight through to
-    // `PlayerNameplate` (board-player.tsx), which is what shrinks the box
-    // `PORTRAIT_NAMEPLATE_BAND_H` reserves a band for
-    // (`portrait-board-bands.ts`). The exact class strings pinned here —
-    // `py-0.5` / `border` (nameplate box) and `text-lg` (life total) — are
-    // what `PORTRAIT_NAMEPLATE_PADDING_PX` / `PORTRAIT_NAMEPLATE_BORDER_PX` /
-    // `PORTRAIT_NAMEPLATE_ROW_PX` derive from (see the comment at their use
-    // site in `player-nameplate.tsx`); pinning the literal strings here — not
-    // just "a compact variant renders" — is the mechanical link a class
-    // rename would trip, since the numeric constants can't catch that on
-    // their own. Mutation check: dropping `compact={isPortrait}` from
-    // `board-player.tsx` makes both tests below fail.
-    it("portrait renders the compact box (py-0.5, border, text-lg life total)", () => {
-        portrait = true;
-        const { container } = renderSpatial(
-            makePlayer("p2", { life: 20 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const plate = container.querySelector<HTMLElement>(
-            '[data-arrow-anchor-player="p2"]'
-        )!;
-        expect(plate.className).toContain("py-0.5");
-        expect(plate.className).toContain("border");
-        const lifeNode = plate.querySelector(".font-bold.tabular-nums")!;
-        expect(lifeNode.className).toContain("text-lg");
-    });
-
-    it("compact box trims horizontal padding and clips overflow (issue #2589 round-2 fixup finding 7)", () => {
-        // Landscape-compact's seat rail (`LANDSCAPE_SIDE_GUTTER`, 4rem) gives
-        // this box a ~48px max-width; the old `px-3` (24px) + border (2px)
-        // left only ~22px for life + name + poison/energy, so the badges had
-        // nowhere to go but past the box's own edge — into the battlefield
-        // band, contradicting the rail's own "chrome can never overlap a
-        // card" invariant. `px-1.5` buys back width at zero budget cost (it
-        // only changes how the SAME gutter is spent); `overflow-hidden` is
-        // what makes the invariant true BY CONSTRUCTION even for content the
-        // narrowed padding still can't fit (e.g. both poison AND energy
-        // counters live at once).
-        portrait = true;
-        const { container } = renderSpatial(
-            makePlayer("p2", { life: 20 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const plate = container.querySelector<HTMLElement>(
-            '[data-arrow-anchor-player="p2"]'
-        )!;
-        expect(plate.className).toContain("overflow-hidden");
-        expect(plate.className).toContain("px-1.5");
-        expect(plate.className).not.toContain("px-3");
-    });
-
-    it("landscape/desktop renders the full box (py-2, display-step life total)", () => {
-        portrait = false;
-        const { container } = renderSpatial(
-            makePlayer("p2", { life: 20 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const plate = container.querySelector<HTMLElement>(
-            '[data-arrow-anchor-player="p2"]'
-        )!;
-        expect(plate.className).toContain("py-2");
-        expect(plate.className).not.toContain("py-0.5");
-        const lifeNode = plate.querySelector(
-            "[data-seat-medallion] .type-display"
-        )!;
-        expect(lifeNode.textContent).toBe("20");
-    });
-});
-
-describe("landscape-compact nameplate never clips the life total (round-3 review finding 1)", () => {
-    // Round-2's `overflow-hidden` fix for finding 7 made "chrome can never
-    // overlap a card" true by construction — but the compact row it clips
-    // used `justify-center`, which overflows UNSAFELY at BOTH ends. At the
-    // landscape-compact seat rail's ~34px content box, a poison OR energy
-    // badge alone pushes the row past that width, and centering clipped the
-    // LEADING edge — the life total, always the row's first child (a life
-    // of 20 rendered as `0`). The fix: `justify-start` (life is then never
-    // the clipped end) + dropping the name span in landscape-compact, where
-    // it already renders unreadable (~8px after `truncate`) the moment a
-    // badge is live. Portrait's box is unconstrained, so it keeps the name.
-    // Matches BOTH compact variants: portrait keeps `flex-nowrap` (its band
-    // height is reserved for exactly one row), landscape-compact switched to
-    // `flex-wrap` in issue #1969 (see the wrap test below), so the selector
-    // must not name either.
-    function findCompactRow(container: HTMLElement) {
-        return container.querySelector<HTMLElement>(
-            ".flex.items-center.justify-start"
-        )!;
-    }
-
-    it("landscape-compact: the row is justify-start, never justify-center", () => {
-        viewportHolder.mode = "landscape-compact";
-        portrait = false;
-        const { container } = renderSpatial(
-            makePlayer("p2", { life: 20, poisonCounters: 3 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const row = findCompactRow(container);
-        expect(row.className).toContain("justify-start");
-        expect(row.className).not.toContain("justify-center");
-    });
-
-    // MEASURED, issue #1969 review round 1 finding 4. With all three badges
-    // live (poison + energy + experience) the one-row landscape-compact form
-    // overflowed its 48px box by 86px at 844x390: hand-driven CDP reported the
-    // poison badge at visibleFrac 0.553 and BOTH the energy and experience
-    // badges at visibleFrac 0 — rendered, hit-testing to nothing, invisible.
-    // Nothing in the repo could see it: `game-board` is declared in
-    // `UNWALKED_SURFACES` (`scripts/ui-gate/floors.ts`), and happy-dom (this
-    // very file) has no layout engine. So this test pins the CLASS CONTRACT
-    // the fix rests on, which is the part happy-dom CAN see; the pixel proof
-    // lives in the PR body.
-    //
-    // The two variants must differ here and the assertion says so in both
-    // directions: landscape's box is width-capped
-    // (`calc(var(--landscape-side-gutter)-1rem)`) but has no reserved height —
-    // it is absolutely positioned inside the 4rem rail every band is already
-    // inset by, so wrapping grows into rail space no card can occupy.
-    // Portrait is the mirror: unconstrained width, and a height budget
-    // (`PORTRAIT_NAMEPLATE_BAND_H`) that a second row would blow.
-    it("landscape-compact WRAPS the row so a third badge cannot be clipped away; portrait still does not", () => {
-        viewportHolder.mode = "landscape-compact";
-        portrait = false;
-        const landscape = renderSpatial(
-            makePlayer("p2", {
-                life: 20,
-                poisonCounters: 9,
-                energyCounters: 12,
-                experienceCounters: 13,
-            }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const landscapeRow = findCompactRow(landscape.container);
-        expect(landscapeRow.className).toContain("flex-wrap");
-        expect(landscapeRow.className).not.toContain("flex-nowrap");
-        // All three badges are still IN the row — wrapping moves them, it
-        // never drops one.
-        for (const label of [
-            "9 poison counters",
-            "12 energy counters",
-            "13 experience counters",
-        ]) {
-            expect(
-                landscapeRow.querySelector(`[aria-label="${label}"]`)
-            ).not.toBeNull();
-        }
-        landscape.unmount();
-
-        viewportHolder.mode = "desktop";
-        portrait = true;
-        const { container } = renderSpatial(
-            makePlayer("p2", {
-                life: 20,
-                poisonCounters: 9,
-                energyCounters: 12,
-                experienceCounters: 13,
-            }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const portraitRow = findCompactRow(container);
-        expect(portraitRow.className).toContain("flex-nowrap");
-        expect(portraitRow.className).not.toContain("flex-wrap");
-    });
-
-    it("landscape-compact: drops the name span entirely — no room for it once a badge is live", () => {
-        viewportHolder.mode = "landscape-compact";
-        portrait = false;
-        const { container, queryByText } = renderSpatial(
-            makePlayer("p2", { name: "Urza", life: 20, poisonCounters: 3 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        expect(queryByText("Urza")).toBeNull();
-        // The life total and the poison badge still render — only the name
-        // is cut, not the whole row.
-        const plate = container.querySelector<HTMLElement>(
-            '[data-arrow-anchor-player="p2"]'
-        )!;
-        expect(plate.querySelector(".font-bold.tabular-nums")).not.toBeNull();
-        expect(plate.textContent).toContain("3");
-    });
-
-    it("landscape-compact: the life total is the row's FIRST child (never clipped by justify-start + overflow-hidden)", () => {
-        viewportHolder.mode = "landscape-compact";
-        portrait = false;
-        const { container } = renderSpatial(
-            makePlayer("p2", {
-                life: 20,
-                poisonCounters: 3,
-                energyCounters: 2,
-            }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const row = findCompactRow(container);
-        const firstChild = row.firstElementChild!;
-        expect(
-            firstChild.querySelector(".font-bold.tabular-nums")
-        ).not.toBeNull();
-    });
-
+describe("the full plaque passes its counters (desktop)", () => {
     // CR 122.1 (issue #1969) — the nameplate must actually PASS
     // `player.experienceCounters` down to the badge. The badge's own unit test
     // proves it renders a count it is handed; only a test through the
     // nameplate proves the count reaches it (the "server-side correct, dead in
     // the UI" class `.claude/rules/gre-development.md` § Frontend wiring
-    // analysis names). Asserted in BOTH nameplate variants, since each passes
-    // its badges separately.
+    // analysis names).
     it("surfaces a player's experience counters in the full nameplate (CR 122.1)", () => {
         viewportHolder.mode = "desktop";
         portrait = false;
@@ -424,85 +180,6 @@ describe("landscape-compact nameplate never clips the life total (round-3 review
         )!;
         expect(
             plate.querySelector('[aria-label="7 experience counters"]')
-        ).not.toBeNull();
-    });
-
-    it("surfaces a player's experience counters in the COMPACT nameplate row (CR 122.1)", () => {
-        viewportHolder.mode = "landscape-compact";
-        portrait = false;
-        const { container } = renderSpatial(
-            makePlayer("p2", { life: 20, experienceCounters: 2 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        const row = findCompactRow(container);
-        expect(
-            row.querySelector('[aria-label="2 experience counters"]')
-        ).not.toBeNull();
-    });
-
-    it("portrait-compact: keeps the name span (its box is unconstrained — dropping it would cost nothing back)", () => {
-        viewportHolder.mode = "desktop";
-        portrait = true;
-        const { queryByText } = renderSpatial(
-            makePlayer("p2", { name: "Urza", life: 20, poisonCounters: 3 }),
-            { playerId: "p2" },
-            "bottom"
-        );
-        expect(queryByText("Urza")).not.toBeNull();
-    });
-
-    it("Manual Board (lifeStepButton −/+ affordances live too): the life total STILL renders as the row's first child, not pushed out by the steppers", () => {
-        // Manual Board injects `onLifeStep` via `PlayerInteractionProvider`
-        // (PRD #2162 / issue #2169) — the shape the review flagged as
-        // "worse" than the plain badge case, since `lifeRow` then wraps the
-        // life total between two extra buttons. `justify-start` protects
-        // the row's first CHILD (the whole lifeRow span), which is what
-        // keeps it flush against the box's left edge instead of centered
-        // and clipped from both sides.
-        viewportHolder.mode = "landscape-compact";
-        portrait = false;
-        // Not a React hook — mirrors `makeManualPlayerInteraction`
-        // (`~/lib/manual-player-interaction.ts`), the real Manual Board
-        // interaction value, which also calls no hooks.
-        const injectedHook =
-            (): import("~/hooks/usePlayerInteraction").PlayerInteraction => ({
-                isMe: true,
-                hasPriority: false,
-                isTargetable: false,
-                isDamageTargetPickable: false,
-                isPlayerPicked: false,
-                isDivideTarget: false,
-                divideAssigned: 0,
-                divideCanPlus: false,
-                incDivide: () => {},
-                decDivide: () => {},
-                handleClick: () => {},
-                onLifeStep: vi.fn(),
-            });
-        const { container } = render(
-            <GameContext value={makeContext({ playerId: "p2" })}>
-                <PendingChoiceBufferContext value={makeBuffer()}>
-                    <PlayerInteractionProvider value={injectedHook}>
-                        <BoardPlayer
-                            player={makePlayer("p2", {
-                                life: 20,
-                                poisonCounters: 3,
-                            })}
-                            side="bottom"
-                        />
-                    </PlayerInteractionProvider>
-                </PendingChoiceBufferContext>
-            </GameContext>
-        );
-        const row = findCompactRow(container);
-        expect(row.className).toContain("justify-start");
-        const firstChild = row.firstElementChild!;
-        expect(
-            firstChild.querySelector(".font-bold.tabular-nums")
-        ).not.toBeNull();
-        expect(
-            firstChild.querySelector('[data-life-step="p2:-"]')
         ).not.toBeNull();
     });
 });

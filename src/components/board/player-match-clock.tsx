@@ -3,6 +3,7 @@ import { liveRemainingMs } from "@convex/matchClock";
 import { useGameContext } from "~/hooks/useGameContext";
 import { formatClock, MATCH_CLOCK_URGENT_MS } from "~/lib/matchClockFormat";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { matchClockSentence } from "~/lib/seat-counter-rows";
 
 /** How often a RUNNING clock re-renders: the display has one-second
  *  resolution, so a faster tick would only repaint the same digits. */
@@ -40,9 +41,7 @@ export default function PlayerMatchClock({
 
     const remainingMs = liveRemainingMs(matchClock, playerId, now);
     const urgent = remainingMs <= MATCH_CLOCK_URGENT_MS;
-    const label = `Match clock: ${formatClock(remainingMs)} left${
-        running ? ", running" : ""
-    }`;
+    const label = matchClockSentence(remainingMs, running);
 
     return (
         <ControlTooltip

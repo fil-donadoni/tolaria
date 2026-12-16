@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { energyCounterSentence } from "~/lib/seat-counter-rows";
 import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Energy counters badge shown under the player name in {@link PlayerNameplate}.
  *  CR 122.1 — energy is a player-owned resource counter (a player "gets {E}"
  *  and "pays {E}"). Rendered only when the count is greater than zero. Uses the
@@ -23,7 +24,7 @@ export default function PlayerEnergyCounters({
 
     return (
         <ControlTooltip
-            label={`${count} energy counter${count === 1 ? "" : "s"}`}
+            label={energyCounterSentence(count)}
             trigger={
                 <Badge
                     variant="count"

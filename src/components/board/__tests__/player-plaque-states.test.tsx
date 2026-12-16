@@ -9,11 +9,9 @@
 // a distinguishable ring. Drop the `underAttack` prop from `board-player.tsx`
 // and the attacked case below goes red.
 //
-// It also pins the one thing the portrait band budget cares about: the seat
-// medallion (issue #11676) belongs to the FULL plaque only. The compact plaque's box height
-// is mirrored as `PORTRAIT_NAMEPLATE_MAX_H` in `portrait-board-bands.ts`, and a
-// 64px medallion inside a 24px box would blow it — the bands are the contract, the
-// skin fits inside them.
+// It also pins that the 64px seat medallion (issue #11676) belongs to the
+// FULL plaque only: a phone draws the seat as a 44px ring instead
+// (`phone-seat-ring.tsx`, issue #13112).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import type { Combat, Player } from "~/types/game";
@@ -244,16 +242,16 @@ describe("the seat medallion (issue #11676)", () => {
         expect(one).toMatch(/(^| )h-\d/);
     });
 
-    it("the portrait compact plaque does NOT carry it — its box is 24px by contract", () => {
+    it("a portrait phone draws no plaque for the viewer on the board — their ring is in the bar", () => {
         ho.portrait = true;
-        const plate = renderPlaque(makePlayer("me"));
-        expect(medallionOf(plate)).toBeNull();
-        expect(plate.className).toContain("py-0.5");
+        viewportHolder.mode = "portrait";
+        expect(renderPlaque(makePlayer("me"))).toBeNull();
     });
 
-    it("the landscape-compact plaque does NOT either", () => {
+    it("a landscape phone draws the ring, not the medallion plaque", () => {
         viewportHolder.mode = "landscape-compact";
         const plate = renderPlaque(makePlayer("me"));
+        expect(plate?.getAttribute("data-seat-ring")).toBe("me");
         expect(medallionOf(plate)).toBeNull();
     });
 });

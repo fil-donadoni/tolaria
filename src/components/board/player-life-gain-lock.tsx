@@ -4,6 +4,7 @@ import {
 } from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { lifeGainLockSentence } from "~/lib/seat-counter-rows";
 
 /** "Can't gain life" badge shown beside the life total in
  *  {@link PlayerNameplate} — CR 119.7 / 611.2a: the player is under a
@@ -37,11 +38,7 @@ export default function PlayerLifeGainLock({
 
     return (
         <ControlTooltip
-            label={
-                gameLong
-                    ? "Can't gain life for the rest of the game"
-                    : "Can't gain life this turn"
-            }
+            label={lifeGainLockSentence(gameLong)}
             trigger={
                 <div
                     className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}

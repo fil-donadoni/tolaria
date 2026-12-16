@@ -18,15 +18,14 @@ import {
     PORTRAIT_HAND_BAND_VAR,
     PORTRAIT_HAND_CARD_W_MAX,
     PORTRAIT_MIDLINE_VAR,
-    PORTRAIT_NAMEPLATE_BAND_H,
-    PORTRAIT_NAMEPLATE_BAND_VAR,
-    PORTRAIT_NAMEPLATE_BOTTOM_VAR,
-    PORTRAIT_NAMEPLATE_MAX_H,
-    PORTRAIT_NAMEPLATE_SAFETY_PX,
     PORTRAIT_OPP_HAND_BAND_H,
     PORTRAIT_OPP_HAND_BAND_VAR,
     PORTRAIT_OPPONENT_BF_BOTTOM_VAR,
+    PORTRAIT_OPPONENT_HAND_BAND,
+    PORTRAIT_OPPONENT_SEAT_ANCHOR,
+    PORTRAIT_OPPONENT_SEAT_W,
     PORTRAIT_VIEWER_BF_BOTTOM_VAR,
+    PORTRAIT_VIEWER_CHROME_BOTTOM_VAR,
     portraitBandVars,
     portraitHandMetrics,
 } from "~/lib/portrait-board-bands";
@@ -111,10 +110,6 @@ function resolve(value: string, board: Board): number {
             new RegExp(`var\\(${PORTRAIT_OPP_HAND_BAND_VAR}\\)`, "g"),
             vars[PORTRAIT_OPP_HAND_BAND_VAR] as string
         )
-        .replace(
-            new RegExp(`var\\(${PORTRAIT_NAMEPLATE_BAND_VAR}\\)`, "g"),
-            vars[PORTRAIT_NAMEPLATE_BAND_VAR] as string
-        )
         .replace(/calc/g, "");
     return evaluate(tokenize(substituted), board.height);
 }
@@ -133,10 +128,6 @@ function bandBoxes(board: Board) {
         vars[PORTRAIT_VIEWER_BF_BOTTOM_VAR] as string,
         board
     );
-    const nameplateBottom = resolve(
-        vars[PORTRAIT_NAMEPLATE_BOTTOM_VAR] as string,
-        board
-    );
     const clearance = resolve(`calc${CONTROLLER_BAR_CLEARANCE_EXPR}`, board);
     return {
         // The opponent's strip is its OWN, smaller band since #1875 —
@@ -149,13 +140,6 @@ function bandBoxes(board: Board) {
         viewerBattlefield: {
             top: midline,
             bottom: board.height - viewerBfBottom,
-        },
-        // The reserved nameplate band (#1814 fixup): the battlefield stops at
-        // its top edge, the hand band starts at its bottom edge — its own
-        // territory, carved out of what used to be the battlefield's inset.
-        viewerNameplate: {
-            top: board.height - viewerBfBottom,
-            bottom: board.height - nameplateBottom,
         },
         viewerHand: {
             top: board.height - clearance - handH,
@@ -175,24 +159,13 @@ const PHONE: Board[] = [
 
 describe("portrait band budget tiles without overlap (#1760)", () => {
     it.each(PHONE)(
-        "viewer battlefield stops at the top of the reserved nameplate band (h=$height bar=$barHeight)",
+        "viewer battlefield stops flush at the top of the hand strip (h=$height bar=$barHeight)",
         (board) => {
-            const b = bandBoxes(board);
             // THE #1760 regression: the battlefield used to end ~140px below
-            // the hand strip's top. THE #1814 fixup regression: the
-            // nameplate band now sits BETWEEN the battlefield and the hand —
-            // the battlefield must stop at the nameplate band's top, not
-            // reach all the way to the hand strip anymore.
-            expect(b.viewerBattlefield.bottom).toBeCloseTo(
-                b.viewerNameplate.top,
-                5
-            );
-            expect(b.viewerBattlefield.bottom).toBeLessThanOrEqual(
-                b.viewerNameplate.top
-            );
-            // The nameplate band itself still tiles flush with the hand strip
-            // below it — no gap, no overlap.
-            expect(b.viewerNameplate.bottom).toBeCloseTo(b.viewerHand.top, 5);
+            // the hand strip's top. No seat chrome is reserved between them
+            // since the phone seat became a ring (issue #13112).
+            const b = bandBoxes(board);
+            expect(b.viewerBattlefield.bottom).toBeCloseTo(b.viewerHand.top, 5);
         }
     );
 
@@ -204,7 +177,6 @@ describe("portrait band budget tiles without overlap (#1760)", () => {
                 b.opponentHand,
                 b.opponentBattlefield,
                 b.viewerBattlefield,
-                b.viewerNameplate,
                 b.viewerHand,
                 b.bar,
             ];
@@ -250,31 +222,6 @@ describe("portrait band budget tiles without overlap (#1760)", () => {
         }
     });
 
-    it("the reserved nameplate band never intersects the back row (#1814 fixup — the bug this reservation exists to catch)", () => {
-        // The portrait equivalent of
-        // `board-landscape-bands.test.tsx`'s "moves both nameplates off the
-        // cards": the nameplate used to grow UPWARD from the battlefield's
-        // OWN bottom edge, straight into the zone the back row (lands)
-        // centres at (0.74 of the battlefield band) whenever one side is
-        // empty — i.e. from turn 1. Now the battlefield stops a whole band
-        // above that, so the back row's deepest point can never reach the
-        // nameplate's own territory.
-        const BACK_ROW_CENTER_Y_FRAC = 0.74;
-        for (const board of PHONE) {
-            const b = bandBoxes(board);
-            const bfHeight =
-                b.viewerBattlefield.bottom - b.viewerBattlefield.top;
-            const backRowCenter =
-                b.viewerBattlefield.top + BACK_ROW_CENTER_Y_FRAC * bfHeight;
-            expect(backRowCenter).toBeLessThan(b.viewerNameplate.top);
-            // The reserved band itself is non-degenerate (a real gap, not a
-            // zero-height boundary that would make the check above vacuous).
-            expect(
-                b.viewerNameplate.bottom - b.viewerNameplate.top
-            ).toBeGreaterThan(0);
-        }
-    });
-
     // #1814 round-2 review, finding 4: the original version of this check
     // filtered the 667px board out of the ">80px" sweep with a bare
     // `PHONE.filter(...)` and gave the excluded board a loose window — a
@@ -292,32 +239,6 @@ describe("portrait band budget tiles without overlap (#1760)", () => {
             expect(rowHeight).toBeGreaterThan(80);
         }
     );
-
-    it("the reserved band is at least the compact nameplate's OWN worst-case box, not merely self-consistent with the battlefield inset (#1814 round-2 review, finding 3)", () => {
-        // The bug this closes: the OLD version of this suite defined
-        // `viewerNameplate`'s box straight off the SAME `calc()` expression
-        // the reservation itself publishes (battlefield bottom = nameplate
-        // top, nameplate bottom = hand top), so every assertion about the
-        // nameplate box reduced to comparing the reservation against
-        // itself — it passed even with a 1px band. Nothing tied the
-        // reservation's SIZE to what `PlayerNameplate`'s `compact` variant
-        // actually renders. `PORTRAIT_NAMEPLATE_MAX_H` is that independent
-        // tie: built from named sub-constants that mirror the component's
-        // real classes (border width, `py-0.5` padding, the one content
-        // row's `leading-none` line-height) — never derived from
-        // `portraitBandVars()` or `bandBoxes()` at all.
-        const bandHeightPx = parseFloat(PORTRAIT_NAMEPLATE_BAND_H) * 16;
-        expect(bandHeightPx).toBeGreaterThanOrEqual(
-            PORTRAIT_NAMEPLATE_MAX_H + PORTRAIT_NAMEPLATE_SAFETY_PX
-        );
-        // And the reservation isn't padded far beyond that real box either —
-        // an oversized reservation would silently re-eat the card-width
-        // headroom the compaction (this same review round) exists to win
-        // back. Generous but not open-ended: at most a few px of slack.
-        expect(bandHeightPx).toBeLessThan(
-            PORTRAIT_NAMEPLATE_MAX_H + PORTRAIT_NAMEPLATE_SAFETY_PX + 4
-        );
-    });
 });
 
 describe("battlefield card width stays tappable (#1814 round-2 review — hard constraint)", () => {
@@ -342,16 +263,51 @@ describe("battlefield card width stays tappable (#1814 round-2 review — hard c
     );
 });
 
+describe("the opponent's seat ring by their hand (issue #13112)", () => {
+    // Tailwind spacing: `right-N` = N × 0.25rem; the piles column sits at
+    // `right-2` with 44px chips, the ring is 44px (`size-11`).
+    const rem = (value: string) => parseFloat(value);
+    const RING_PX = 44;
+    const PILES_RIGHT_PX = 8;
+    const PILE_CHIP_PX = 44;
+
+    it("the hand strip ends PORTRAIT_OPPONENT_SEAT_W short of the right edge", () => {
+        expect(PORTRAIT_OPPONENT_HAND_BAND).toContain(
+            `right-[${PORTRAIT_OPPONENT_SEAT_W}]`
+        );
+        expect(PORTRAIT_OPPONENT_HAND_BAND).not.toMatch(/\bright-0\b/);
+    });
+
+    it("the ring sits clear of the piles column and inside the room the strip gave up", () => {
+        const right = PORTRAIT_OPPONENT_SEAT_ANCHOR.match(/\bright-(\d+)\b/);
+        expect(right).not.toBeNull();
+        const ringRightPx = Number(right![1]) * 4;
+        // Clear of the piles column (its left edge is 52px from the edge)…
+        expect(ringRightPx).toBeGreaterThanOrEqual(
+            PILES_RIGHT_PX + PILE_CHIP_PX
+        );
+        // …and its left edge inside the strip's give-up, so no card is
+        // covered.
+        expect(ringRightPx + RING_PX).toBeLessThanOrEqual(
+            rem(PORTRAIT_OPPONENT_SEAT_W) * 16
+        );
+        // Vertically centred in the opponent's hand band.
+        expect(PORTRAIT_OPPONENT_SEAT_ANCHOR).toContain(
+            "top-[calc(var(--portrait-opp-hand-h)/2)]"
+        );
+        expect(PORTRAIT_OPPONENT_SEAT_ANCHOR).toContain("-translate-y-1/2");
+    });
+});
+
 describe("band budget is derived, not hand-tuned", () => {
-    it("reserves the hand band, the reserved nameplate band, and the measured bar in the battlefield inset", () => {
+    it("reserves the hand band and the measured bar in the battlefield inset", () => {
         const vars = portraitBandVars() as Record<string, string>;
         const inset = vars[PORTRAIT_VIEWER_BF_BOTTOM_VAR] as string;
-        // All three inputs must appear via their named vars — a literal px
+        // Both inputs must appear via their named vars — a literal px
         // reservation spliced in directly (rather than composed through
         // `var(...)`) is the bug this sweep exists to catch.
         expect(inset).toContain("var(--controller-bar-h");
         expect(inset).toContain(`var(${PORTRAIT_HAND_BAND_VAR})`);
-        expect(inset).toContain(`var(${PORTRAIT_NAMEPLATE_BAND_VAR})`);
         expect(inset).not.toMatch(/\d+px/);
     });
 
@@ -370,7 +326,7 @@ describe("band budget is derived, not hand-tuned", () => {
     });
 
     it("folds the hand-band difference into the midline split, so both battlefields stay equal (#1875)", () => {
-        // Same shape as the nameplate-band fold below: the viewer's inset
+        // The viewer's inset
         // alone carries the full (taller) viewer hand band, so the midline
         // must absorb half the DIFFERENCE between the two hand bands or the
         // viewer battlefield ends up shorter than the opponent's.
@@ -381,39 +337,11 @@ describe("band budget is derived, not hand-tuned", () => {
         expect(midline).toContain("/ 2");
     });
 
-    it("publishes the nameplate band height as its own named constant, not re-typed inline (#1814 fixup)", () => {
-        // The sibling check for the hand band above, applied to the new
-        // reservation: the published var must be the SAME constant the
-        // module exports (`PORTRAIT_NAMEPLATE_BAND_H`), not a second literal
-        // that could silently drift from it.
+    it("the viewer's floating seat chrome anchors at the hand band's top edge", () => {
         const vars = portraitBandVars() as Record<string, string>;
-        expect(vars[PORTRAIT_NAMEPLATE_BAND_VAR]).toBe(
-            PORTRAIT_NAMEPLATE_BAND_H
-        );
-        expect(PORTRAIT_NAMEPLATE_BAND_H).not.toMatch(/\d+px/);
-    });
-
-    it("folds the nameplate band into the midline split too, so both battlefields stay equal (#1814 fixup)", () => {
-        // Mirrors the existing bar-clearance behaviour: the viewer's inset
-        // alone carries the FULL nameplate reservation, so the midline must
-        // absorb HALF of it (alongside half the bar clearance) or the
-        // viewer's battlefield would end up shorter than the opponent's —
-        // reopening the #1760 height-parity bug this same module already
-        // fixed once, from a different cause.
-        const vars = portraitBandVars() as Record<string, string>;
-        const midline = vars[PORTRAIT_MIDLINE_VAR] as string;
-        expect(midline).toContain(`var(${PORTRAIT_NAMEPLATE_BAND_VAR})`);
-        expect(midline).toContain("/ 2");
-    });
-
-    it("the nameplate's own anchor point is the hand band's top edge, unaffected by its own reservation", () => {
-        const vars = portraitBandVars() as Record<string, string>;
-        const bottom = vars[PORTRAIT_NAMEPLATE_BOTTOM_VAR] as string;
+        const bottom = vars[PORTRAIT_VIEWER_CHROME_BOTTOM_VAR] as string;
         expect(bottom).toContain("var(--controller-bar-h");
         expect(bottom).toContain(`var(${PORTRAIT_HAND_BAND_VAR})`);
-        // The nameplate's OWN anchor must not fold in its own band height —
-        // it anchors at the band's bottom edge and grows upward INTO it.
-        expect(bottom).not.toContain(PORTRAIT_NAMEPLATE_BAND_VAR);
     });
 
     it("pins the composable clearance to the class spelling (#1759 seam)", () => {
@@ -488,20 +416,9 @@ describe("short-viewport wrap combo (#1770 follow-up from #1790)", () => {
     // shortest phone this budget targets) combined with the bar's WRAPPED
     // two-line state (150px, e.g. mid DECLARE_ATTACKERS). Tiling still holds
     // — the bands are arithmetically FORCED to, whatever the absolute sizes
-    // — but the battlefield row shrinks to ~79px (since #1875; ~67px
-    // before), just under the ~80px legibility floor the PHONE combos clear.
-    //
-    // Properly restoring the floor here means shrinking the hand band below
-    // its flat `PORTRAIT_HAND_BAND_H` fraction for this one state, which in
-    // turn requires the hand CARD (`portraitHandMetrics`, boardHeight-only by
-    // design) to also know the bar's MEASURED height — a value this codebase
-    // deliberately keeps CSS-only (`--controller-bar-h`, see
-    // controller-bar-metrics.ts) so the hand strip never re-renders on every
-    // bar-height tick. Threading it into JS would cross that boundary for one
-    // rare, transient state (a two-line bar on the shortest supported phone).
-    // Accepted and documented here rather than widening this sweep into that
-    // coupling — same "accept + document" disposition the #1802 review used
-    // for the landscape 320px card-footprint hit-target note.
+    // — and the row now clears the ~80px legibility floor too (~79px while a
+    // nameplate band was reserved, ~67px before #1875).
+
     const SHORT_WRAPPED: Board = { height: 667, barHeight: 150 };
 
     it("still tiles without overlap", () => {
@@ -510,7 +427,6 @@ describe("short-viewport wrap combo (#1770 follow-up from #1790)", () => {
             b.opponentHand,
             b.opponentBattlefield,
             b.viewerBattlefield,
-            b.viewerNameplate,
             b.viewerHand,
             b.bar,
         ];
@@ -523,18 +439,15 @@ describe("short-viewport wrap combo (#1770 follow-up from #1790)", () => {
         expect(order.at(-1)!.bottom).toBeCloseTo(SHORT_WRAPPED.height, 5);
     });
 
-    it("documents the accepted floor shortfall — battlefield rows still dip below 80px", () => {
-        // The reserved nameplate band (`PORTRAIT_NAMEPLATE_BAND_H`) stacks on
-        // top of the wrapped-bar shortfall this combo already accepted. The
-        // #1875 hand-band reclaim lifted the row from ~67px to ~79px — a
-        // hair under the ~80px floor every PHONE combo now clears. A
-        // regression that pushed this back toward near-zero (or negative)
-        // should still fail here.
+    it("clears the ~80px legibility floor since no seat band is reserved (issue #13112)", () => {
+        // The reserved nameplate band used to stack on top of this combo's
+        // wrapped-bar shortfall, leaving the row at ~79px. With the phone
+        // seat a ring (in the bar / at the end of the opponent's hand
+        // strip), half its ~26px returns to each battlefield.
         const b = bandBoxes(SHORT_WRAPPED);
         const rowHeight =
             (b.viewerBattlefield.bottom - b.viewerBattlefield.top) / 2;
-        expect(rowHeight).toBeGreaterThan(40);
-        expect(rowHeight).toBeLessThan(80);
+        expect(rowHeight).toBeGreaterThan(80);
     });
 
     it("clears the 44px card floor even on this combo since #1875 (previously the one documented ~38px shortfall)", () => {

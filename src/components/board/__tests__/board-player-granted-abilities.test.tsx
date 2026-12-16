@@ -361,12 +361,10 @@ describe("player-level granted abilities on the board (issue #2691, CR 605.3a)",
     //  (a) the stale `absolute left-full` box the deleted `PlayerSideRow` gave
     //      this component anchored it OUTSIDE the seat chrome's right edge —
     //      off-screen at phone portrait (390x844);
-    //  (b) the seat wrapper's IN-FLOW height must stay the nameplate's, because
-    //      `PORTRAIT_NAMEPLATE_BAND_H` reserves exactly that box plus a 2px
-    //      rounding margin. An in-flow control above the bottom-pinned
-    //      nameplate grows the wrapper straight past that reservation into the
-    //      battlefield's back row — the #1814 bug class. Hence the `h-0`
-    //      ancestor with an `absolute` stack inside it.
+    //  (b) the seat wrapper's IN-FLOW height must stay the plaque's (or
+    //      ring's): an in-flow control above the edge-pinned plaque grows the
+    //      wrapper into the battlefield's rows. Hence the `h-0` ancestor with
+    //      an `absolute` stack inside it.
     it("floats above the plate from a ZERO-HEIGHT box, never in the seat's in-flow height", () => {
         const { container } = renderSeat(projectChannelSeat("p1", "p1"));
         const controls = container.querySelector<HTMLElement>(
