@@ -895,8 +895,10 @@ function pronounAntecedent(head: TriggerHeadIR): {
  * player, the attacking source controller's one opponent: the same collapse
  * {@link headAntecedents} makes for the body's "defending player".
  */
-const CONTROLS_SUBJECT: Record<ControlsSubjectIR, ControlsSubject> = {
-    you: "you",
+const CONTROLS_SUBJECT: Record<
+    Exclude<ControlsSubjectIR, "you">,
+    ControlsSubject
+> = {
     "defending-player": "opponent",
     "a-player": "any-player",
     // CR 614.12a — the player the source chose as it entered.
@@ -956,9 +958,13 @@ function lowerCondition(
                 headAntecedents(head).defendingPlayer === undefined
             )
                 return '"defending player" in the condition names no player the head introduced';
+            // CR 109.5 — "you" is the count's unnamed player, the shape every
+            // other "you control" condition lowers to.
             return {
                 kind: "controls",
-                player: CONTROLS_SUBJECT[condition.player],
+                ...(condition.player === "you"
+                    ? {}
+                    : { player: CONTROLS_SUBJECT[condition.player] }),
                 filter: condition.filter,
                 atMost: condition.atMost,
             };

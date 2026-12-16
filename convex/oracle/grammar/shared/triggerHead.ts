@@ -627,8 +627,8 @@ export type TriggerHeadIR =
     | { readonly kind: "power-reached"; readonly atLeast: number }
     /**
      * CR 603.8 — "when the chosen player controls no nontoken permanents of
-     * the chosen color": a STATE trigger whose state is a `controls` count,
-     * or a comparison of the chosen player's colour tallies ("when the chosen
+     * the chosen color", "when you control no Islands": a STATE trigger whose
+     * state is a `controls` count, or a comparison of the chosen player's colour tallies ("when the chosen
      * color isn't the most common color among …").
      * The state IS the trigger, so the head carries it and lowering installs
      * it as the descriptor's condition.
@@ -2138,12 +2138,13 @@ function readHeadConjunction(span: string): TriggerHeadIR | null {
 }
 
 /**
- * CR 603.8 — "when <player> controls no <descriptor>": a state head. Only the
- * chosen player's count has a fixture behind it; "when you control no
- * Islands" and the other subjects are neighbours that stay refused here
- * (issue #13018).
+ * CR 603.8 — "when <player> controls no <descriptor>": a state head over the
+ * ability controller's own permanents ("you", CR 109.5) or the chosen
+ * player's. "When your opponents control no creatures" stays refused: it asks
+ * the count of EVERY opponent, and the engine's `opponent` subject holds when
+ * some opponent meets it.
  */
-const STATE_HEAD = /^when (the chosen player controls no .+)$/i;
+const STATE_HEAD = /^when ((?:you control|the chosen player controls) no .+)$/i;
 
 /** CR 603.8 — "when the chosen color isn't the most common color among …": a
  *  state head comparing the chosen player's colour tallies. */

@@ -131,10 +131,4 @@ describe("refusals", () => {
     it("a colour-and-opponent choice nothing on the card reads", () => {
         expect(state(CHOOSE)).toBe("unparsed");
     });
-
-    it("another subject behind the state head has no fixture here and stays refused", () => {
-        expect(
-            state("When you control no Islands, sacrifice this enchantment.")
-        ).toBe("unparsed");
-    });
 });
