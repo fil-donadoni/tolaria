@@ -36,9 +36,11 @@ import type { GameEndReason } from "../../src/lib/ai/selfplay/playGame";
 
 /** Search budget for one smoke seat. Fixed ITERATIONS, never wall-clock — a
  *  receipt pasted in a PR has to reproduce on another machine (decision #1895
- *  §2). Well under the ladder's 400: liveness does not improve with depth, and
- *  the matrix is 15 full games. */
-export const SMOKE_ITERATIONS = 60;
+ *  §2). Far under the ladder's 400: liveness does not improve with depth, and
+ *  the matrix is 15 full games. 60 until issue #12997: an iteration had grown
+ *  dearer since that was set, and on a hosted runner eight games that were
+ *  advancing normally outlived {@link SMOKE_TIMEOUT_SECONDS}. */
+export const SMOKE_ITERATIONS = 20;
 
 /** Base seed of the standard run. A smoke quoted in a PR comes from this. */
 export const SMOKE_BASE_SEED = 27190;
@@ -60,8 +62,16 @@ export const SMOKE_BASE_SEED = 27190;
  * (the game is degenerate, or the budget is wrong) and never a pass. Every
  * other row remains bit-reproducible — the kill is in the parent, not in the
  * game.
+ *
+ * 900 until issue #12997, which found it was the budget that was wrong: on a
+ * hosted runner, about half as fast per core as a developer laptop, six games
+ * were killed at T16–T43 with 415–898 plies, every one advancing at the usual
+ * rate. A killed row now carries the turn and ply it reached, so the two
+ * readings stay apart; this ceiling only has to stop a game that has stopped
+ * moving, and still lets the fifteen games finish inside the job's two hours
+ * on four workers.
  */
-export const SMOKE_TIMEOUT_SECONDS = 900;
+export const SMOKE_TIMEOUT_SECONDS = 2700;
 
 /**
  * Why a game ended, as ONE exhaustive table rather than a list of the bad ones.
@@ -182,6 +192,35 @@ export interface SmokeResult extends SmokePair {
     /** Message of the throw, for `crash` only. */
     readonly error?: string;
     readonly seconds: number;
+}
+
+/** Where a game stands, as its child reports it at every decision (issue
+ *  #12997). A killed game never prints a result, and a row reading `T0 0p`
+ *  cannot tell a slow game from one looping inside a turn. Its `plies` counts
+ *  the searched decisions, the resolution nodes left out: a lower bound on the
+ *  harness's own ply count, close enough to read a loop by. */
+export interface SmokeProgress {
+    readonly turns: number;
+    readonly plies: number;
+}
+
+export function progressLine(turns: number, plies: number): string {
+    return JSON.stringify({ turns, plies }) + "\n";
+}
+
+/** The last whole progress line of a child's output. The kill can land in the
+ *  middle of a write, so an unparseable tail is skipped. */
+export function lastProgress(out: string): SmokeProgress {
+    const lines = out.split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+        try {
+            const { turns, plies } = JSON.parse(lines[i]) as SmokeProgress;
+            return { turns, plies };
+        } catch {
+            continue;
+        }
+    }
+    return { turns: 0, plies: 0 };
 }
 
 /** One receipt row. Fixed-width so a matrix of them reads as a table. */

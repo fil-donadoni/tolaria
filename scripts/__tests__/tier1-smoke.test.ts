@@ -15,6 +15,8 @@ import {
     CRASH_REASON,
     filterPairs,
     isFreeze,
+    lastProgress,
+    progressLine,
     REASON_IS_FREEZE,
     smokePairs,
     smokeRow,
@@ -185,5 +187,21 @@ describe("the receipt", () => {
         expect(verdict).toContain("timeout=1");
         expect(verdict).toContain("stall=1");
         expect(verdict).toContain("iterations=60, baseSeed=27190");
+    });
+});
+
+describe("lastProgress — where a killed game stood (issue #12997)", () => {
+    it("reads the latest decision the child reported", () => {
+        const out = progressLine(3, 41) + progressLine(17, 480);
+        expect(lastProgress(out)).toEqual({ turns: 17, plies: 480 });
+    });
+
+    it("skips a line the kill cut in half", () => {
+        const out = progressLine(17, 480) + progressLine(18, 481).slice(0, 12);
+        expect(lastProgress(out)).toEqual({ turns: 17, plies: 480 });
+    });
+
+    it("is zero for a game that never reached a decision", () => {
+        expect(lastProgress("")).toEqual({ turns: 0, plies: 0 });
     });
 });
