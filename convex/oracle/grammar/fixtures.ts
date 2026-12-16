@@ -19461,6 +19461,53 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2h + CR 208.1 — the same source-power read aimed at a target
+    // OPPONENT: a player target the canned smoke scenario stages differently.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "9ae33bde-ccc9-40e2-9957-05cd9725f8cf",
+            name: "Sif's Spearmaster",
+            manaCost: "{2}{R}",
+            typeLine: "Creature — God Warrior Hero",
+            oracleText:
+                "{T}: This creature deals damage equal to its power to target opponent.",
+            layout: "normal",
+            power: "1",
+            toughness: "4",
+        },
+        expected: {
+            name: "Sif's Spearmaster",
+            types: ["Creature"],
+            subtypes: ["God", "Warrior", "Hero"],
+            manaCost: { X: 2, R: 1 },
+            power: 1,
+            toughness: 4,
+            oracleText:
+                "{T}: This creature deals damage equal to its power to target opponent.",
+            activatedAbilities: [
+                {
+                    id: "sif-s-spearmaster-ability",
+                    oracleText:
+                        "{T}: This creature deals damage equal to its power to target opponent.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$source.power" },
+                            to: { player: { target: 0 } },
+                        },
+                    ],
+                    targetRequirement: {
+                        type: "player",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                },
+            ],
+        },
+    },
     {
         rule: "effect clause",
         card: {
