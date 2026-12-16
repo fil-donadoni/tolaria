@@ -82,7 +82,7 @@ export interface PhaseHead {
 }
 
 /**
- * CR 603.6a — the scope and step of a "at the beginning of [your / each
+ * CR 603.2b — the scope and step of a "at the beginning of [your / each
  * player's] <step>" ability, or `undefined` when it is not one. The head
  * decides; an ability a card file built by hand through `phaseTrigger` has no
  * head and is read off the arguments its factory was given (`factoryHead`,
