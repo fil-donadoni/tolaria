@@ -5,19 +5,23 @@
 // checked-in layer and fails on any disagreement not in
 // `KNOWN_REVIEWED_DISAGREEMENTS`.
 //
-// Only rows with a rule are compared: a Capability the derivator has no rule
-// for derives nothing and asserts nothing. And a judged card answers only the
-// questions its row lists as `judged`, each one side of one Capability: what
-// else the row carries, or leaves out, the owner was never asked. The list
-// outlives the sample that asked, so a sample drawn again keeps the earlier
-// answers as fixtures.
+// The layer stores the draft Bot's registry row ids; the derivator speaks of
+// goals (ADR 0192 Amendment I, point 4). A row's answer on a goal is whether
+// it carries the registry row that goal is stored as (`storedRowOfGoal`:
+// `in-graveyard.land` is `lands-in-graveyard`), so only goals a stored row
+// maps to are compared: a variant new with its family has no layer answer.
+// And a judged card answers only the questions its row lists as `judged`,
+// each one side of one goal: what else the row carries, or leaves out, the
+// owner was never asked. The list outlives the sample that asked, so a sample
+// drawn again keeps the earlier answers as fixtures.
 //
 // The row shape is the layer's own fields, typed here so the play Bot never
 // imports from `convex/limited/` (ADR 0192, Consequences).
 
+import { storedRowOfGoal } from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
-import { CAPABILITY_RULES, capabilityRuleKey } from "./derive";
-import { ruleSide, type CapabilityRule } from "./types";
+import { CAPABILITY_RULES, capabilityRuleKey, familyGoalKeys } from "./derive";
+import { ruleGoalsOn, ruleSide, type CapabilityRule } from "./types";
 
 /** One Card Capabilities row, as the layer stores it. */
 export interface CapabilityLayerRow {
@@ -29,15 +33,26 @@ export interface CapabilityLayerRow {
     readonly judged?: readonly string[];
 }
 
+/** What a layer row answers on `goal`'s `relation` side: whether it carries
+ *  the registry row the goal is stored as — null for a goal no row maps to. */
+export function layerCarries(
+    row: Pick<CapabilityLayerRow, "enabler" | "payoff">,
+    goal: string,
+    relation: "enabler" | "payoff"
+): boolean | null {
+    const stored = storedRowOfGoal(goal);
+    return stored === null ? null : row[relation].includes(stored);
+}
+
 /** Whether the owner answered `rule`'s question on this row's card. */
 export function rowAnswers(row: CapabilityLayerRow, rule: string): boolean {
     return row.reviewed && (row.judged ?? []).includes(rule);
 }
 
-/** One ruled Capability on which a reviewed row and the derivator differ. */
+/** One ruled goal on which a reviewed row and the derivator differ. */
 export interface ReviewedDisagreement {
     readonly cardId: string;
-    /** `<capability>.<relation>` (`capabilityRuleKey`). */
+    /** `<goal>.<relation>` (`capabilityRuleKey`). */
     readonly rule: string;
     /** What the rule reads off the definition. */
     readonly derived: boolean;
@@ -45,10 +60,10 @@ export interface ReviewedDisagreement {
     readonly reviewed: boolean;
 }
 
-/** One ruled Capability on which a layer row and the derivator differ. */
+/** One ruled goal on which a layer row and the derivator differ. */
 export interface LayerDisagreement {
     readonly cardId: string;
-    /** `<capability>.<relation>` (`capabilityRuleKey`). */
+    /** `<goal>.<relation>` (`capabilityRuleKey`). */
     readonly rule: string;
     /** What the rule reads off the definition. */
     readonly derived: boolean;
@@ -57,7 +72,7 @@ export interface LayerDisagreement {
 }
 
 /** Every disagreement between `rows` — reviewed or not — and `rules`, in
- *  row order then rule order. A row whose card has no definition is skipped
+ *  row order then rule order, a family's goals in declaration order. A row whose card has no definition is skipped
  *  (`definitionOf` returns `null`): nothing can be derived for it. */
 export function layerDisagreements(
     rows: readonly CapabilityLayerRow[],
@@ -71,16 +86,21 @@ export function layerDisagreements(
         if (def === null) continue;
         for (let k = 0; k < rules.length; k++) {
             const rule = rules[k];
-            const derived = rule.read(def).fires;
             const relation = ruleSide(rule);
-            const layer = row[relation].includes(rule.capability);
-            if (derived !== layer) {
-                out.push({
-                    cardId: row.cardId,
-                    rule: capabilityRuleKey(rule.capability, relation),
-                    derived,
-                    layer,
-                });
+            const tagged = ruleGoalsOn(rule, def);
+            const goals = familyGoalKeys(rule.family);
+            for (let g = 0; g < goals.length; g++) {
+                const layer = layerCarries(row, goals[g], relation);
+                if (layer === null) continue;
+                const derived = tagged.includes(goals[g]);
+                if (derived !== layer) {
+                    out.push({
+                        cardId: row.cardId,
+                        rule: capabilityRuleKey(goals[g], relation),
+                        derived,
+                        layer,
+                    });
+                }
             }
         }
     }

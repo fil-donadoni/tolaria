@@ -18,7 +18,7 @@
 import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
-    CapabilityRule,
+    RowRule,
     MeetsReading,
     NeedsReading,
     SupplyZone,
@@ -110,7 +110,7 @@ function bigArtifactNeeds(def: ExpandedCardDefinition): NeedsReading {
     return { fires: false, unread: [] };
 }
 
-export const CHEAP_ARTIFACT_RULES: readonly CapabilityRule[] = [
+export const CHEAP_ARTIFACT_RULES: readonly RowRule[] = [
     {
         capability: "cheap-artifact",
         role: "meets",
@@ -123,7 +123,7 @@ export const CHEAP_ARTIFACT_RULES: readonly CapabilityRule[] = [
     },
 ];
 
-export const BIG_ARTIFACT_RULES: readonly CapabilityRule[] = [
+export const BIG_ARTIFACT_RULES: readonly RowRule[] = [
     {
         capability: "big-artifact",
         role: "meets",

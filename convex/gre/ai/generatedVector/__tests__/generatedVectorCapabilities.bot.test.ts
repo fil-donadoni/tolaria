@@ -12,8 +12,8 @@ import { generatedVector } from "../generate";
 import { namedEntries, sortedNamedEntries } from "../vector";
 
 const LAND_ENTERS = [
-    { capability: "land-enters", relation: "enabler" },
-    { capability: "land-enters", relation: "payoff" },
+    { goal: "land-enters", relation: "enabler" },
+    { goal: "land-enters", relation: "payoff" },
 ] as const;
 
 /** Each seat holds a landfall payoff and sources of extra lands across its
@@ -131,10 +131,10 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         expect(generatedColumns()).toEqual(before);
     });
 
-    it("refuses to admit a row no derivation rule reads", () => {
+    it("refuses to admit a goal no derivation rule reads (a retired row's id is none)", () => {
         expect(() =>
             withAdmittedCapabilities(
-                [{ capability: "reanimatable-mv-2", relation: "enabler" }],
+                [{ goal: "reanimatable-mv-2", relation: "enabler" }],
                 () => generatedColumns()
             )
         ).toThrow(/reanimatable-mv-2\.enabler/);
@@ -159,15 +159,15 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         );
         const me = state.players[0].id;
         const counted = withAdmittedCapabilities(
-            [{ capability: "reanimatable", relation: "payoff" }],
+            [{ goal: "cheat.reanimatable", relation: "payoff" }],
             () => Object.fromEntries(capEntries(state, me))
         );
         expect(counted).toEqual({
-            "cap.reanimatable.payoff.graveyard.self": 2,
+            "cap.cheat.reanimatable.payoff.graveyard.self": 2,
             // Griselbrand's 8 and Lotus Cobra's 2 (CR 202.3).
-            "cap.reanimatable.payoff.mana-value.graveyard.self": 10,
+            "cap.cheat.reanimatable.payoff.mana-value.graveyard.self": 10,
         });
-        // A row that declares no magnitude has no such column.
+        // A goal whose family declares no magnitude has no such column.
         expect(
             withAdmittedCapabilities(LAND_ENTERS, () =>
                 generatedColumns().filter((n) => n.startsWith("cap."))

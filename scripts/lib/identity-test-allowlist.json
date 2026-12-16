@@ -1113,5 +1113,15 @@
         "file": "scripts/__tests__/health-guards.test.ts",
         "test": "HEALTH_GUARD_STEPS > type-checks the whole tree, test files included",
         "reason": "Pins the split of ADR 0191 §2: check:ts is health's alone, absent from the gate's admission table."
+    },
+    {
+        "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
+        "test": "Capability rule coverage (ADR 0192 Amendment I) > every family has exactly one rule per role, and every rule reads a family",
+        "reason": "Census: relates the registry's family table to the derivator's rule list, two independently written lists."
+    },
+    {
+        "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
+        "test": "Capability rule coverage (ADR 0192 Amendment I) > a row agrees with its family on who states the goal and on its magnitude",
+        "reason": "Census: relates each registry row to the family its goal names, across two independently written tables."
     }
 ]

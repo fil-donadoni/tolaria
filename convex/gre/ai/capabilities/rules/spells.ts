@@ -20,7 +20,7 @@ import type {
 } from "../../../../cards/types";
 import type {
     CapabilityAsk,
-    CapabilityRule,
+    RowRule,
     MeetsReading,
     NeedsReading,
     UnreadShape,
@@ -134,12 +134,12 @@ function cheapSpellNeeds(def: ExpandedCardDefinition): NeedsReading {
     return { fires: false, unread };
 }
 
-export const VALUE_ON_CAST_RULES: readonly CapabilityRule[] = [
+export const VALUE_ON_CAST_RULES: readonly RowRule[] = [
     { capability: "value-on-cast", role: "meets", read: castMeets },
     { capability: "value-on-cast", role: "needs", read: castNeeds },
 ];
 
-export const CHEAP_SPELL_RULES: readonly CapabilityRule[] = [
+export const CHEAP_SPELL_RULES: readonly RowRule[] = [
     {
         capability: "cheap-spell",
         role: "meets",

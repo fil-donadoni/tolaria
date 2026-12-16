@@ -551,10 +551,17 @@ arm fits is written to a weight the Bot reads. Code:
 <a id="capability-derived"></a>**Derived Capability** — a named property from
 the Capability Registry (`convex/cards/capabilityRegistry.ts`) that a card
 enables or pays off among the cards around it, tagged by a program instead
-of by hand (ADR 0192). The derivator reads a card's structured definition —
-its types, its Effect Script Ops, its Trigger Heads — never its name or text:
-a landfall trigger is the payoff of `land-enters`, a card that makes a land enter
-beyond the turn's land drop its enabler (a basic land does not). A trigger with no head is reported as
+of by hand (ADR 0192). A Capability is a goal; goals come in families whose
+variants are filters on the card the goal is about (Amendment I, point 4:
+`in-graveyard` has `any`, `land` and `creature`), and a tag names the goal
+as `<family>` or `<family>.<variant>` (`in-graveyard.land`). One rule per
+family reads them all. The registry's older rows stay the draft Bot's stored
+vocabulary, each mapped to the goal it is read as (`lands-in-graveyard` is
+`in-graveyard.land`) or retired with its reason. The derivator reads a card's
+structured definition — its types, its Effect Script Ops, its Trigger Heads —
+never its name or text: a landfall trigger is the payoff of `land-enters`, a
+card that makes a land enter beyond the turn's land drop its enabler (a basic
+land does not). A trigger with no head is reported as
 an unread shape, never guessed. It runs in memory once per definition, so the
 Bot needs no table. `bun run capabilities:derive` writes the review file:
 every tagged card, each rule's firing count, every unread shape. A row is

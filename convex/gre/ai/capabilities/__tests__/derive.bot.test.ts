@@ -73,10 +73,10 @@ describe("Capability derivator — land-enters (CR 603.6a)", () => {
         const derived = capabilitiesOf(headless);
         expect(derived.needs).not.toContain("land-enters");
         expect(
-            derived.unread.filter((u) => u.capability === "land-enters")
+            derived.unread.filter((u) => u.family === "land-enters")
         ).toEqual([
             {
-                capability: "land-enters",
+                family: "land-enters",
                 relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",

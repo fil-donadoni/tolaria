@@ -36,7 +36,7 @@ import type {
 } from "../../../../cards/types";
 import type {
     CapabilityAsk,
-    CapabilityRule,
+    RowRule,
     MeetsReading,
     NeedsReading,
     SupplyZone,
@@ -275,7 +275,7 @@ function deathNeeds(def: ExpandedCardDefinition): NeedsReading {
     return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
 }
 
-export const CHEAT_TARGET_RULES: readonly CapabilityRule[] = [
+export const CHEAT_TARGET_RULES: readonly RowRule[] = [
     {
         capability: "cheat-target",
         role: "meets",
@@ -288,12 +288,12 @@ export const CHEAT_TARGET_RULES: readonly CapabilityRule[] = [
     },
 ];
 
-export const VALUE_ON_ETB_RULES: readonly CapabilityRule[] = [
+export const VALUE_ON_ETB_RULES: readonly RowRule[] = [
     { capability: "value-on-etb", role: "meets", read: etbMeets },
     { capability: "value-on-etb", role: "needs", read: etbNeeds },
 ];
 
-export const VALUE_ON_ATTACK_RULES: readonly CapabilityRule[] = [
+export const VALUE_ON_ATTACK_RULES: readonly RowRule[] = [
     {
         capability: "value-on-attack",
         role: "meets",
@@ -306,7 +306,7 @@ export const VALUE_ON_ATTACK_RULES: readonly CapabilityRule[] = [
     },
 ];
 
-export const VALUE_ON_DEATH_RULES: readonly CapabilityRule[] = [
+export const VALUE_ON_DEATH_RULES: readonly RowRule[] = [
     { capability: "value-on-death", role: "meets", read: deathMeets },
     { capability: "value-on-death", role: "needs", read: deathNeeds },
 ];

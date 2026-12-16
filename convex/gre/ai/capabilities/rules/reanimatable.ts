@@ -16,7 +16,7 @@
 // still asks for one (the bounded rows are the draft Bot's, ADR 0192).
 
 import type { ExpandedCardDefinition } from "../../../../cards/types";
-import type { CapabilityRule, MeetsReading, NeedsReading } from "../types";
+import type { RowRule, MeetsReading, NeedsReading } from "../types";
 import {
     actsOnSource,
     hasType,
@@ -81,7 +81,7 @@ function readNeeds(def: ExpandedCardDefinition): NeedsReading {
     return { fires: false, unread: [] };
 }
 
-export const REANIMATABLE_RULES: readonly CapabilityRule[] = [
+export const REANIMATABLE_RULES: readonly RowRule[] = [
     { capability: CAPABILITY, role: "meets", read: readMeets },
     { capability: CAPABILITY, role: "needs", read: readNeeds },
 ];

@@ -6,7 +6,7 @@
 // and both are read whole:
 //
 //   * the Capability derivator (`convex/gre/ai/capabilities/derive.ts`) — a
-//     Capability the card NEEDS (on the side its row is stated on), met when
+//     Capability the card NEEDS (on the side its family is stated on), met when
 //     another card of the deck sits on the other side of it. Every rule is read, admitted or not: the report is how a
 //     row earns its admission;
 //   * the Deck Needs census (`requirementShapes`, `generatedVector/
@@ -45,8 +45,10 @@
 // `--target` names.
 
 import {
-    meetingSide,
-    needingSide,
+    capabilityGoal,
+    familyGoals,
+    goalMeetingSide,
+    goalNeedingSide,
 } from "../../convex/cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../convex/cards/types";
 import {
@@ -118,22 +120,28 @@ function evidenceOf(def: ExpandedCardDefinition, shape: UnreadShape): Evidence {
     };
 }
 
+/** The family a goal key belongs to (a family id is its own). */
+function familyOfGoal(goal: string): string {
+    return capabilityGoal(goal)?.family.id ?? goal;
+}
+
 function causeOf(evidence: readonly Evidence[]): UncoveredCause {
     if (evidence.some((e) => e.trigger)) return "unmigrated-trigger";
     return evidence.length > 0 ? "unread-shape" : "uncovered";
 }
 
-/** What could hide a card meeting `capability` in the deck: each card's
- *  unread shapes on that row's meeting side, each body no rule reads, each
- *  card outside the catalogue. */
+/** What could hide a card meeting goal `capability` in the deck: each
+ *  card's unread shapes on its family's meeting side, each body no rule
+ *  reads, each card outside the catalogue. */
 function meetingBlindSpots(deck: CoverageDeck, capability: string): Evidence[] {
     const out: Evidence[] = [];
+    const family = familyOfGoal(capability);
     for (const def of deck.cards) {
         const derived = capabilitiesOf(def);
         for (const shape of derived.unread) {
             if (
-                shape.capability === capability &&
-                shape.relation === meetingSide(capability)
+                shape.family === family &&
+                shape.relation === goalMeetingSide(capability)
             )
                 out.push(evidenceOf(def, shape));
         }
@@ -150,7 +158,7 @@ function isReadShape(shape: RequirementShape): boolean {
 }
 
 /** Every requirement of `deck` that no card of it meets, with its cause.
- *  Order: cards in deck order; per card, needed Capabilities in rule order,
+ *  Order: cards in deck order; per card, needed goals in rule order,
  *  then unread needing shapes, then Deck Needs shapes. */
 export function deckCoverage(deck: CoverageDeck): DeckCoverage {
     const met = new Set<string>();
@@ -181,16 +189,18 @@ export function deckCoverage(deck: CoverageDeck): DeckCoverage {
             if (!met.has(capability))
                 push(def.name, capability, blindSpotsOf(capability));
         }
-        // A requirement the rule could not read on the card itself: named
-        // when no card of the deck meets the row it may be asking for.
+        // A requirement the rule could not read on the card itself: named,
+        // by its family, when no card of the deck meets a goal of that
+        // family it may be asking for.
         const unreadAsks = new Map<string, UnreadCapabilityShape[]>();
         for (const shape of derived.unread) {
-            if (shape.relation !== needingSide(shape.capability)) continue;
-            if (met.has(shape.capability)) continue;
-            if (derived.needs.includes(shape.capability)) continue;
-            const shapes = unreadAsks.get(shape.capability) ?? [];
+            if (shape.relation !== goalNeedingSide(shape.family)) continue;
+            const goals = familyGoals(shape.family).map((goal) => goal.key);
+            if (goals.some((goal) => met.has(goal))) continue;
+            if (goals.some((goal) => derived.needs.includes(goal))) continue;
+            const shapes = unreadAsks.get(shape.family) ?? [];
             shapes.push(shape);
-            unreadAsks.set(shape.capability, shapes);
+            unreadAsks.set(shape.family, shapes);
         }
         for (const [capability, shapes] of unreadAsks)
             push(

@@ -52,7 +52,10 @@ import {
     type StackItem,
 } from "../../state";
 import { capabilitiesOf, capabilityMagnitudeKey } from "../capabilities/derive";
-import { meetingSide, needingSide } from "../../../cards/capabilityRegistry";
+import {
+    goalMeetingSide,
+    goalNeedingSide,
+} from "../../../cards/capabilityRegistry";
 import {
     CAPABILITY_ZONES,
     COUNT_ZONES,
@@ -743,15 +746,17 @@ function addCapabilities(
             const def = definitionOf(card);
             if (!def) continue;
             const derived = capabilitiesOf(def);
-            // Each Capability is counted on its side: what the card meets
-            // sits on the side its row is not stated on, what it needs on
-            // the other (`meetingSide` / `needingSide`).
+            // Each goal is counted on its side: what the card meets sits on
+            // the side its family is not stated on, what it needs on the
+            // other (`goalMeetingSide` / `goalNeedingSide`).
             const roles = [derived.meets, derived.needs] as const;
             for (let r = 0; r < roles.length; r++) {
                 const ids = roles[r];
                 for (let k = 0; k < ids.length; k++) {
                     const relation =
-                        r === 0 ? meetingSide(ids[k]) : needingSide(ids[k]);
+                        r === 0
+                            ? goalMeetingSide(ids[k])
+                            : goalNeedingSide(ids[k]);
                     const row = index.get(`${ids[k]}.${relation}`);
                     if (row === undefined) continue;
                     add(
