@@ -12,6 +12,7 @@ import {
 import { plaqueShadow, plaqueState } from "~/lib/board-chrome-v4";
 import AnimatedLifeTotal from "./animated-life-total";
 import SeatMedallion from "./seat-medallion";
+import { useSeatAvatar } from "~/hooks/useSeatAvatar";
 import PlayerPoisonCounters from "./player-poison-counters";
 import PlayerSpeed from "./player-speed";
 import PlayerEnergyCounters from "./player-energy-counters";
@@ -71,6 +72,7 @@ export default function PlayerNameplate({
     // them — each attacker, each spell targeting them. No-op without the
     // board's highlight provider (classic chrome).
     const nodeHover = useArrowNodeHover(player.id);
+    const avatar = useSeatAvatar(player.id);
 
     // Manual Board life editing (PRD #2162 / issue #2169). Both affordances
     // are OPT-IN through fields the GRE `usePlayerInteraction` never sets, so
@@ -209,6 +211,7 @@ export default function PlayerNameplate({
                     name={player.name}
                     life={lifeRow()}
                     ring={medallionRing}
+                    avatar={avatar}
                 />
                 {/* Issue #11677 — ONE fixed, non-wrapping pill row, so six
                  *  live pills do not move the plaque. */}
