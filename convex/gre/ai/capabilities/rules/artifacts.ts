@@ -1,11 +1,13 @@
-// The `artifact-count` family's reading (Capability Registry row
-// `cheap-artifact`). Its needing card's filter checks "an artifact" (Tolarian
+// `artifact-count` (a family of ADR 0192 Amendment I, point 4, with no
+// variants; the Capability Registry row `cheap-artifact`, renamed — its
+// bounded `cheap-artifact-mv-1` stays the draft Bot's and maps through it).
+// Its needing card's filter checks "an artifact" (Tolarian
 // Academy counts them), so its meeting side states that fact, an artifact
 // card, with its mana value as the magnitude: how cheap is the reader's to
 // weigh (ADR 0192, Decision 3), never a ceiling written here. An artifact
 // cheated onto the battlefield is the `cheat` family's (`rules/cheats.ts`).
 //
-// `cheap-artifact` — PAYOFF: a card that counts the artifacts its
+// PAYOFF: a card that counts the artifacts its
 // controller controls — an amount, a board-sized mana ability, a
 // script walking them — or pays with them (affinity for artifacts, CR
 // 702.41; improvise, CR 702.126).
@@ -13,9 +15,9 @@
 import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
-    RowRule,
-    MeetsReading,
-    NeedsReading,
+    CapabilityRule,
+    FamilyMeetsReading,
+    FamilyNeedsReading,
 } from "../types";
 import {
     countsIn,
@@ -29,10 +31,10 @@ import {
 } from "./reads";
 import { scriptedSitesOf } from "./sites";
 
-function artifactMeets(def: ExpandedCardDefinition): MeetsReading {
+function artifactMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     return hasType(def, "Artifact")
-        ? { fires: true, magnitude: manaValueOf(def), unread: [] }
-        : { fires: false, unread: [] };
+        ? { variants: [null], magnitude: manaValueOf(def), unread: [] }
+        : { variants: [], unread: [] };
 }
 
 /** A filter that names artifacts among what it accepts. */
@@ -65,22 +67,12 @@ function countAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
     return null;
 }
 
-function cheapArtifactNeeds(def: ExpandedCardDefinition): NeedsReading {
+function artifactCountNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const asks = countAsk(def);
-    return asks
-        ? { fires: true, asks, unread: [] }
-        : { fires: false, unread: [] };
+    return { needs: asks ? [{ variant: null, asks }] : [], unread: [] };
 }
 
-export const CHEAP_ARTIFACT_RULES: readonly RowRule[] = [
-    {
-        capability: "cheap-artifact",
-        role: "meets",
-        read: artifactMeets,
-    },
-    {
-        capability: "cheap-artifact",
-        role: "needs",
-        read: cheapArtifactNeeds,
-    },
+export const ARTIFACT_COUNT_RULES: readonly CapabilityRule[] = [
+    { family: "artifact-count", role: "meets", read: artifactMeets },
+    { family: "artifact-count", role: "needs", read: artifactCountNeeds },
 ];
