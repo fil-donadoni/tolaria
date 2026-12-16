@@ -11,12 +11,17 @@ import PlayerCastLock from "../player-cast-lock";
 
 function renderBadges(
     locked: string[],
-    kind: "cantCastSpells" | "cantGainLife"
+    kind: "cantCastSpells" | "cantGainLife",
+    duration?: "turn"
 ) {
     const state = makeState({
         players: [makePlayer("me"), makePlayer("opp")],
     });
-    state.playerRestrictions = locked.map((playerId) => ({ playerId, kind }));
+    state.playerRestrictions = locked.map((playerId) => ({
+        playerId,
+        kind,
+        ...(duration === undefined ? {} : { duration }),
+    }));
     const projected = projectPublicState(state, 1, "me");
     const value = {
         gameId: "game-id" as never,
@@ -56,5 +61,28 @@ describe("PlayerCastLock (CR 702.50b can't-cast-spells badge)", () => {
         renderBadges(["me", "opp"], "cantGainLife");
         expect(screen.queryByTestId("cast-lock-me")).toBeNull();
         expect(screen.queryByTestId("cast-lock-opp")).toBeNull();
+    });
+
+    // Issue #11677 — the tooltip states how long the lock lasts, and the
+    // duration reaches the badge through the real public projection.
+    it("states the game-long duration (CR 611.2a)", () => {
+        renderBadges(["opp"], "cantCastSpells");
+        expect(
+            screen.getByTestId("cast-lock-opp").getAttribute("aria-description")
+        ).toBe("Can't cast spells for the rest of the game");
+    });
+
+    it("states a this-turn duration (CR 514.2)", () => {
+        renderBadges(["opp"], "cantCastSpells", "turn");
+        expect(
+            screen.getByTestId("cast-lock-opp").getAttribute("aria-description")
+        ).toBe("Can't cast spells this turn");
+    });
+
+    it("draws a different icon from the life-gain lock", () => {
+        renderBadges(["opp"], "cantCastSpells");
+        expect(
+            screen.getByTestId("cast-lock-opp").querySelector("rect")
+        ).not.toBeNull();
     });
 });

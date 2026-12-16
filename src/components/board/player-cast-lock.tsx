@@ -1,4 +1,7 @@
-import { playerHasRestriction } from "@convex/gre/playerRestrictions";
+import {
+    playerHasRestriction,
+    playerRestrictionIsGameLong,
+} from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
@@ -25,10 +28,20 @@ export default function PlayerCastLock({
         )
     )
         return null;
+    // CR 611.2a / CR 514.2 — the tooltip states how long the lock lasts.
+    const gameLong = playerRestrictionIsGameLong(
+        { playerRestrictions },
+        playerId,
+        "cantCastSpells"
+    );
 
     return (
         <ControlTooltip
-            label="Can't cast spells for the rest of the game"
+            label={
+                gameLong
+                    ? "Can't cast spells for the rest of the game"
+                    : "Can't cast spells this turn"
+            }
             trigger={
                 <div
                     className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
