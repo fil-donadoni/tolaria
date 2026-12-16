@@ -18,7 +18,10 @@ import {
     type HotkeyScope,
 } from "~/lib/hotkeys";
 import type { ControllerRequest } from "~/lib/controller-request-copy";
+import { useManaTapOtherRequest } from "~/lib/mana-tap-other-request";
 import { describePaymentRequest } from "~/lib/payment-request";
+import { describeTargetSource } from "~/lib/target-source";
+import { formatModeTargetProvenance } from "~/lib/mode-target-provenance";
 import { describeTargetRequest } from "~/lib/target-request";
 import { useDivideBuffer, divideKindLabels } from "~/hooks/useDivideBuffer";
 import {
@@ -141,6 +144,7 @@ export function useControllerActions(): ControllerState {
         continuousEffects,
         cantAttackThisTurn,
         stackCount,
+        stackItems,
     } = useGameContext();
 
     const cancelCast = useMutation(api.game.cancelCast);
@@ -160,6 +164,8 @@ export function useControllerActions(): ControllerState {
     const confirmTargets = useMutation(api.game.confirmTargets);
     const cancelTarget = useMutation(api.game.cancelTarget);
     const divide = useDivideBuffer();
+    // The client-local tap-other mana pick (CR 605.3c), published by the board.
+    const tapOther = useManaTapOtherRequest();
     const endTurn = useMutation(api.game.endTurn);
     const passUntilActionMutation = useMutation(api.game.passUntilAction);
     const cancelAutoPass = useMutation(api.game.cancelAutoPass);
@@ -816,7 +822,18 @@ export function useControllerActions(): ControllerState {
         onClick: togglePassUntilAction,
     };
 
-    if (isPayingCast) {
+    if (tapOther) {
+        // Nothing is committed server-side until the last pick, so backing
+        // out is always free (CR 601.2: the player chose to activate).
+        actions.push({
+            key: "cancel-tap-other",
+            description: "Back out of this mana ability",
+            label: "Cancel",
+            tone: "destructive",
+            disabled: false,
+            onClick: tapOther.cancel,
+        });
+    } else if (isPayingCast) {
         if (payment?.manaOwed) {
             actions.push({
                 key: "auto-tap",
@@ -1202,29 +1219,31 @@ export function useControllerActions(): ControllerState {
     // the game is BLOCKED on the viewer, which the pod paints amber. Payments
     // and an open choice come before the declaration they interrupt.
     const isSequencingAttack = isSelectingAttackers && attackSequence.active;
-    const request: ControllerRequest | undefined = isPayingCast
-        ? "pay-cast"
-        : isPayingActivation
-          ? "pay-activation"
-          : isPayingAttackTax
-            ? "pay-attack-tax"
-            : pendingChoiceAction
-              ? "choice"
-              : isChoosingTargets
-                ? "targets"
-                : attackSacrifice
-                  ? "sacrifice"
-                  : isSequencingAttack
-                    ? "attack-target"
-                    : isSelectingAttackers
-                      ? "attackers"
-                      : isSelectingBlockers
-                        ? "blockers"
-                        : isAssigningDamage
-                          ? "damage"
-                          : isDeclaringMulligan
-                            ? "mulligan"
-                            : undefined;
+    const request: ControllerRequest | undefined = tapOther
+        ? "tap-other"
+        : isPayingCast
+          ? "pay-cast"
+          : isPayingActivation
+            ? "pay-activation"
+            : isPayingAttackTax
+              ? "pay-attack-tax"
+              : pendingChoiceAction
+                ? "choice"
+                : isChoosingTargets
+                  ? "targets"
+                  : attackSacrifice
+                    ? "sacrifice"
+                    : isSequencingAttack
+                      ? "attack-target"
+                      : isSelectingAttackers
+                        ? "attackers"
+                        : isSelectingBlockers
+                          ? "blockers"
+                          : isAssigningDamage
+                            ? "damage"
+                            : isDeclaringMulligan
+                              ? "mulligan"
+                              : undefined;
     const targetView =
         request === "targets" && pendingTarget
             ? describeTargetRequest(pendingTarget)
@@ -1234,19 +1253,33 @@ export function useControllerActions(): ControllerState {
             ? `${attackSequence.index + 1} of ${attackSequence.order.length}`
             : request === "sacrifice" && attackSacrifice
               ? `${attackSacrifice.picked.length} of ${attackSacrifice.requirements.reduce((n, r) => n + r.count, 0)}`
-              : targetView?.progress;
+              : request === "tap-other"
+                ? tapOther?.progress
+                : targetView?.progress;
     const attackTaxTotal = Object.values(
         combat?.pendingAttackManaTax?.cost ?? {}
     ).reduce<number>((n, v) => n + (typeof v === "number" ? v : 0), 0);
     let requestDetail: string | undefined;
-    if (payment) {
+    if (tapOther) {
+        requestDetail = tapOther.detail;
+    } else if (payment) {
         requestDetail = `${payment.cardName}: ${payment.subtitle}`;
     } else if (request === "pay-attack-tax") {
         requestDetail = `Pay ${attackTaxTotal} to attack, or cancel`;
     } else if (request === "targets" && targetView) {
-        requestDetail = divide.active
-            ? `Divide ${divideKindLabels(divide.kind).budget}: ${divide.remaining} left`
-            : targetView.hint;
+        const { cardName, provenance } = describeTargetSource(
+            pendingTarget!,
+            viewerPlayer,
+            stackItems
+        );
+        const source = provenance
+            ? `${cardName} — ${formatModeTargetProvenance(provenance)}`
+            : cardName;
+        requestDetail = `${source}: ${
+            divide.active
+                ? `divide ${divideKindLabels(divide.kind).budget}, ${divide.remaining} left`
+                : targetView.hint
+        }`;
     } else if (request === "sacrifice" && attackSacrifice) {
         requestDetail = `${describeSacrificeChoice(attackSacrifice)} to attack`;
     }
