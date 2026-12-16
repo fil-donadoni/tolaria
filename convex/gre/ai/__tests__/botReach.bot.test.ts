@@ -209,7 +209,8 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — core verdict classes and determin
         });
     });
 
-    // A card that DOES something (costs its caster life) is weighed by the
+    // A card that DOES something (costs its caster life, gives the opponent
+    // life — a difference dominance cannot forgive) is weighed by the
     // search and passed over: the trace names the chosen move first, the
     // card's move second, and carries the terms behind both — at the sweep's
     // fixed iteration budget, identical on a replay (`playTwice`).

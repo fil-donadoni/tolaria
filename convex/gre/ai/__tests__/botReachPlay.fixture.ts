@@ -22,16 +22,20 @@ export const NO_OP_SORCERY: CardDefinition = {
     effects: [],
 };
 
-/** CR 119.3 — a spell whose only effect is that its caster loses life: it
- *  changes the position (so dominance cannot prune it) and never for the
- *  better, so the search weighs it and passes it over (issue #4179). */
+/** CR 119.3 — a spell whose caster loses life and whose opponent gains it:
+ *  never for the better, so the search weighs it and passes it over (issue
+ *  #4179). The opponent's gain is what keeps it a search decision — dominance
+ *  forgives a loss that is the mover's own and nothing else, and prunes it. */
 export const SELF_DRAIN_SORCERY: CardDefinition = {
     id: "bot-reach-test:self-drain",
     name: "Bot Reach Self Drain",
     rarity: "common",
     manaCost: { B: 1 },
     types: ["Sorcery"],
-    effects: [{ op: "loseLife", player: "controller", amount: 15 }],
+    effects: [
+        { op: "loseLife", player: "controller", amount: 15 },
+        { op: "gainLife", player: "opponent", amount: 5 },
+    ],
 };
 
 /** CR 115.1 / 601.2c — a targeted spell with no legal target in the
