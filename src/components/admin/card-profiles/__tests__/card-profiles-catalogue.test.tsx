@@ -133,8 +133,8 @@ describe("CardProfilesResidue", () => {
             />
         );
         expect(screen.getByText("graveyard-card-types")).toBeTruthy();
-        expect(screen.getByText(/Providers:/).textContent).toContain(
-            "Providers: "
+        expect(screen.getByText(/Enablers:/).textContent).toContain(
+            "Enablers: "
         );
         expect(screen.getByText(/cube-writeup/)).toBeTruthy();
         expect(screen.queryByRole("button")).toBeNull();

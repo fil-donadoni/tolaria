@@ -55,7 +55,7 @@ describe("DraftLabProfileBadge (issue #1612)", () => {
             <DraftLabProfileBadge
                 profile={{
                     ...reviewedProfile,
-                    enabler: [],
+                    payoff: [],
                     capabilitiesReviewed: false,
                 }}
             />

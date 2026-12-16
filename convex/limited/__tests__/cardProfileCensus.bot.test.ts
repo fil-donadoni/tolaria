@@ -45,7 +45,10 @@ import {
     type ScopeCard,
     type GetDbRating,
 } from "../cardRatingsCore";
-import { isRegisteredCapability } from "../../cards/capabilityRegistry";
+import {
+    capabilityNeeds,
+    isRegisteredCapability,
+} from "../../cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED_IDS } from "../archetypeCatalogueCore";
 import { CUBE_SOURCE_KEY } from "../cube";
 import {
@@ -176,13 +179,13 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
         expect(griselbrand.payoff).not.toContain("value-on-attack");
     });
 
-    it("Sneak Attack requires one-combat value; Show and Tell — which puts its target in PERMANENTLY — requires a cheat-target", () => {
+    it("Sneak Attack enables one-combat value; Show and Tell — which puts its target in PERMANENTLY — needs a cheat-target", () => {
         const sneak = censusProfile("Sneak Attack");
         expect(sneak.enabler).toEqual(
             expect.arrayContaining(["value-on-etb", "value-on-attack"])
         );
         expect(sneak.enabler).not.toContain("cheat-target");
-        expect(censusProfile("Show and Tell").enabler).toEqual([
+        expect(capabilityNeeds(censusProfile("Show and Tell"))).toEqual([
             "cheat-target",
         ]);
     });

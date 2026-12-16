@@ -1668,14 +1668,11 @@ describe("plans as soft weights: mixed plans (issue #9356)", () => {
 // card's Profile, never a list.
 
 /** A Capability-only profile (no Archetype). */
-function capabilityProfile(
-    provides: string[],
-    requires: string[]
-): CardProfile {
+function capabilityProfile(enabler: string[], payoff: string[]): CardProfile {
     return {
         archetypes: [],
-        provides,
-        requires,
+        enabler,
+        payoff,
         archetypesReviewed: true,
         capabilitiesReviewed: true,
     };
@@ -1704,20 +1701,20 @@ describe("land drop: a fatty plays only beside its enabler (issue #9978)", () =>
     const exhume = spellWithPips(metaOf("Exhume"), { R: 1 });
     const emrakul = metaOf("Emrakul, the Aeons Torn");
     const profiles = profilesById([
-        ["Blightsteel Colossus", capabilityProfile(["big-artifact"], [])],
-        ["Tinker", capabilityProfile([], ["big-artifact"])],
+        ["Blightsteel Colossus", capabilityProfile([], ["big-artifact"])],
+        ["Tinker", capabilityProfile(["big-artifact"], [])],
         [
             "Emrakul, the Aeons Torn",
             capabilityProfile(
-                ["value-on-attack", "value-on-cast", "cheat-target"],
-                []
+                ["value-on-cast"],
+                ["value-on-attack", "cheat-target"]
             ),
         ],
         [
             "Exhume",
             capabilityProfile(
-                ["cheap-spell"],
-                ["reanimatable", "discard-outlet", "self-mills"]
+                ["reanimatable", "cheap-spell"],
+                ["discard-outlet", "self-mills"]
             ),
         ],
     ]);
