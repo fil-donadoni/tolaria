@@ -3232,6 +3232,16 @@ function lowerSentenceBody(
             // creature the sentence is refused, not silently re-pointed at the
             // source — which would be a card dealing its damage from the wrong
             // object.
+            // CR 608.2h + CR 208.1 — "(have) it deal damage equal to its
+            // power" behind a trigger head: the creature the head named deals
+            // its own power, which no cost sacrificed.
+            if (
+                sentence.sourceIsPronoun === true &&
+                sentence.amount.kind === "sacrificed-source-characteristic" &&
+                sentence.amount.characteristic === "power" &&
+                site.sourceSacrificed !== true
+            )
+                return lowerHeadNamedDealerPower(sentence.to, slots, site);
             if (sentence.sourceIsPronoun === true && !pronounIsSource(site))
                 return unlowerable(
                     '"it deals damage" names a dealer that is not this ability\'s source (CR 120.1)'
@@ -4548,10 +4558,16 @@ function lowerSentenceBody(
             // answer alone.
             let paid = inner.value;
             let then: EffectOp[] = [];
-            if (sentence.then !== undefined && searchesAZone(inner.value)) {
+            if (
+                sentence.then !== undefined &&
+                (searchesAZone(inner.value) || isLoneDamage(inner.value))
+            ) {
                 // CR 118.12b — after an optional search, "If you do" checks
                 // whether the player chose to search, not whether any card
                 // was found or moved: the gate is the answer itself.
+                // CR 118.12 — so after an optional damage ("you may have it
+                // deal damage …"): dealing damage is always begun once
+                // chosen, "regardless of what events actually occurred".
                 const gated =
                     sentence.reflexive === undefined
                         ? gatedSentence(sentence.then, walk, site)
@@ -6367,11 +6383,25 @@ function lowerSentenceBody(
                     player: "controller",
                 },
             ]);
-        case "assigns-no-combat-damage":
+        case "assigns-no-combat-damage": {
             // CR 510.1c — the source itself assigns nothing this turn.
-            return lowered([
-                { op: "markAssignsNoCombatDamage", target: { ref: "$source" } },
-            ]);
+            if (sentence.subjectIsPronoun !== true)
+                return lowered([
+                    {
+                        op: "markAssignsNoCombatDamage",
+                        target: { ref: "$source" },
+                    },
+                ]);
+            // CR 608.2h — "it": the creature the trigger head named.
+            const object = headNamedCreature(site);
+            return object === null
+                ? unlowerable(
+                      '"it assigns no combat damage" names no creature the head named (CR 608.2h)'
+                  )
+                : lowered([
+                      { op: "markAssignsNoCombatDamage", target: object },
+                  ]);
+        }
         case "effect-and-assigns-no-combat-damage": {
             const head = lowerSentence(sentence.effect, walk, site);
             if (!head.ok) return head;
@@ -8449,6 +8479,64 @@ function graveyardExileCost(
  * CR 118.12b — whether an optional action is a search of a zone: its "If you
  * do" reads the choice to search, so it needs no evidence Op.
  */
+/** CR 118.12 — the optional action is ONE damage event, which nothing can
+ *  stop the player from beginning once chosen (a prevented or zero damage is
+ *  still the action done): "If you do" reads the answer. */
+function isLoneDamage(ops: readonly EffectOp[]): boolean {
+    return ops.length === 1 && ops[0]!.op === "dealDamage";
+}
+
+/**
+ * CR 608.2h — the creature a trigger head named, as the "it" of its body:
+ * the source itself, or the one attacker a per-creature firing names
+ * (`$event.combatant`, CR 508.3a). `null` when the site named neither.
+ */
+function headNamedCreature(site: SiteOptions): EffectObjectSelector | null {
+    const object = site.antecedents?.object;
+    if (object === undefined || !("ref" in object)) return null;
+    const ref = (object as { ref?: unknown }).ref;
+    return ref === "$source" || ref === "$event.combatant" ? object : null;
+}
+
+/**
+ * CR 608.2h + CR 208.1 + CR 120.1 — "(have) it deal damage equal to its power
+ * to <recipient>": the creature the head named deals damage equal to its own
+ * power as the ability resolves. Behind the source's own head the source
+ * deals it (`$source.power`, its last known power if it left); behind a
+ * per-creature head the event's creature is the dealer, named on the Op so
+ * deathtouch, lifelink and "a source deals damage" key off it, and its power
+ * is the event's `combatantPower` row.
+ */
+function lowerHeadNamedDealerPower(
+    recipient: SubjectIR,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const dealer = headNamedCreature(site);
+    if (dealer === null)
+        return unlowerable(
+            '"it deals damage equal to its power" names no creature the head named (CR 608.2h)'
+        );
+    const to = damageTarget(recipient, slots, site);
+    if (!to.ok) return to;
+    const fromSource =
+        "ref" in dealer && (dealer as { ref?: unknown }).ref === "$source";
+    return lowered([
+        fromSource
+            ? {
+                  op: "dealDamage",
+                  amount: { ref: "$source.power" },
+                  to: to.value,
+              }
+            : {
+                  op: "dealDamage",
+                  amount: { ref: "$event.combatantPower" },
+                  to: to.value,
+                  source: dealer,
+              },
+    ]);
+}
+
 function searchesAZone(ops: readonly EffectOp[]): boolean {
     return ops.some((op) => op.op === "choice" && op.kind === "search-library");
 }

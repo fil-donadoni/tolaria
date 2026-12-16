@@ -19568,4 +19568,156 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2h + CR 208.1 + CR 118.12 + CR 510.1c (issue #13028) — "you may
+    // (choose to) have it deal damage equal to its power to target creature.
+    // If you do, it assigns no combat damage this turn": the dealer is the
+    // creature the head named and its power is read as the ability resolves —
+    // the event's unblocked attacker (`$event.combatantPower`, Gaze of Pain)
+    // or the source (`$source.power`, Dwarven Vigilantes) — runtime values the
+    // canned smoke scenario cannot stage, as is the mark on that creature.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b3a479d4-3e36-496b-abf8-b83231628d76",
+            name: "Gaze of Pain",
+            manaCost: "{1}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Gaze of Pain",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 1,
+                B: 1,
+            },
+            oracleText:
+                "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+            triggerDescriptors: [
+                {
+                    id: "gaze-of-pain-trigger",
+                    oracleText:
+                        "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+                    head: {
+                        kind: "attacks-unblocked",
+                        scope: "yours",
+                    },
+                    zone: "graveyard",
+                    untilEndOfTurn: true,
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Choose to have it deal damage equal to its power to a target creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$may1",
+                            },
+                            then: [
+                                {
+                                    op: "dealDamage",
+                                    amount: {
+                                        ref: "$event.combatantPower",
+                                    },
+                                    to: {
+                                        target: 0,
+                                    },
+                                    source: {
+                                        ref: "$event.combatant",
+                                    },
+                                },
+                                {
+                                    op: "markAssignsNoCombatDamage",
+                                    target: {
+                                        ref: "$event.combatant",
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b49baf80-237c-41ee-8a22-2b6a68a313e7",
+            name: "Dwarven Vigilantes",
+            manaCost: "{2}{R}",
+            typeLine: "Creature — Dwarf",
+            oracleText:
+                "Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.",
+            layout: "normal",
+            power: "2",
+            toughness: "2",
+        },
+        expected: {
+            name: "Dwarven Vigilantes",
+            types: ["Creature"],
+            subtypes: ["Dwarf"],
+            manaCost: {
+                X: 2,
+                R: 1,
+            },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.",
+            triggerDescriptors: [
+                {
+                    id: "dwarven-vigilantes-trigger",
+                    oracleText:
+                        "Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.",
+                    head: {
+                        kind: "attacks-unblocked",
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Have it deal damage equal to its power to target creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$may1",
+                            },
+                            then: [
+                                {
+                                    op: "dealDamage",
+                                    amount: {
+                                        ref: "$source.power",
+                                    },
+                                    to: {
+                                        target: 0,
+                                    },
+                                },
+                                {
+                                    op: "markAssignsNoCombatDamage",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

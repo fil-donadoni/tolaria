@@ -169,6 +169,26 @@ export const EVENT_FIELD_REGISTRY: Record<
                 e.type === "BLOCKER_DECLARED" ? e.blockerId : undefined,
         },
     },
+    // CR 509.1h + CR 508.3a — an attacker that is unblocked, once per
+    // creature. `combatant` names it ("whenever a creature you control
+    // attacks and isn't blocked, … it …"), the twin of the `ATTACKER_BLOCKED`
+    // row; `combatantPower` is its power as the ability resolves (CR 208.1),
+    // undefined once it has left (CR 608.2b — the reading Op skips).
+    ATTACKER_UNBLOCKED: {
+        combatant: {
+            family: "object",
+            resolve: (e) =>
+                e.type === "ATTACKER_UNBLOCKED" ? e.attackerId : undefined,
+        },
+        combatantPower: {
+            family: "number",
+            resolve: (e, _sourceInstanceId, readLivePower) => {
+                if (e.type !== "ATTACKER_UNBLOCKED") return undefined;
+                const power = readLivePower?.(e.attackerId);
+                return power === undefined ? undefined : String(power);
+            },
+        },
+    },
     // CR 509.3c — an attacker that became blocked, once per creature. The
     // event carries exactly one, so `combatant` names it, the twin of the
     // `BLOCKER_DECLARED` row: "whenever a creature you control blocks or

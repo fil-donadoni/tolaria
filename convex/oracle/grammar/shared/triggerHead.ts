@@ -1775,9 +1775,12 @@ export function headPronounReferent(
         case "enters-or-upkeep":
         case "combat-damage-to-player":
             return "source";
-        // CR 509.1h — scoped, the head names an attacker, never the source.
+        // CR 509.1h — the source's own attack names the source; "a creature
+        // you control" names the one unblocked attacker the firing is about
+        // (`$event.combatant`, CR 508.3a). The opponents' scope names a set.
         case "attacks-unblocked":
-            return head.scope === undefined ? "source" : null;
+            if (head.scope === undefined) return "source";
+            return head.scope === "yours" ? "combatant" : null;
         // CR 509.3 — the creature the head names: the source under `self`,
         // the host under `host`; else the one blocking or blocked creature a
         // per-creature firing names (`$event.combatant`). A per-pair firing

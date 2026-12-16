@@ -1045,13 +1045,6 @@
     },
     {
         "class": "ability",
-        "cardId": "48401643-ec4b-444a-8f9a-1a5ea471ff4a",
-        "name": "Gaze of Pain",
-        "abilityId": "gaze-of-pain-unblocked",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "6a4f5a28-0bd2-4cc4-b67f-324e89193caa",
         "name": "General Jarkeld",
         "abilityId": "general-jarkeld-reassign-blockers",
