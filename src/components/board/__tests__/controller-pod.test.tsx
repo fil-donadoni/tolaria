@@ -646,6 +646,17 @@ describe("ControllerPod status band (issue #11645)", () => {
     });
 });
 
+// Issue #11654: the count of active stops beside the phase name, behind ONE
+// switch (`SHOW_PHASE_STOP_COUNT`).
+describe("ControllerPod stop count", () => {
+    it("shows the active-stop count beside the phase name", () => {
+        const { container } = renderPod();
+        const el = container.querySelector("[data-stop-count]");
+        expect(el).not.toBeNull();
+        expect(Number(el!.getAttribute("data-stop-count"))).toBeGreaterThan(0);
+    });
+});
+
 // Issue #9835 widened the pod; the board's right gutter (#334) must reserve
 // its whole footprint or the viewer's back row slides under it.
 describe("ControllerPod footprint vs the board's right gutter", () => {

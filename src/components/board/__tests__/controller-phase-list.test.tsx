@@ -54,7 +54,8 @@ type CtxOverrides = Partial<React.ContextType<typeof GameContext>>;
 function renderWith(
     node: React.ReactNode,
     ctx: CtxOverrides = {},
-    toggle: (phase: Phase, side: Side) => void = () => {}
+    toggle: (phase: Phase, side: Side) => void = () => {},
+    reset: () => void = () => {}
 ) {
     const value = {
         gameId: "game-id",
@@ -74,7 +75,7 @@ function renderWith(
     return render(
         <GameContext value={value}>
             <SkipPhasePrefsContext
-                value={{ prefs: DEFAULT_SKIP_PREFS, toggle, reset: () => {} }}
+                value={{ prefs: DEFAULT_SKIP_PREFS, toggle, reset }}
             >
                 {node}
             </SkipPhasePrefsContext>
@@ -241,7 +242,7 @@ describe("ControllerPhaseList — extra combat marker (CR 500.8, issue #2886)", 
         renderAtProjectedCombat("DECLARE_ATTACKERS", 1);
         const dialog = screen.getByRole("dialog", { name: "Turn phases" });
         expect(
-            within(dialog).getByText("Turn 6 — Phases · Combat 2")
+            within(dialog).getByText("Stops · Turn 6 · Combat 2")
         ).toBeTruthy();
     });
 
@@ -249,23 +250,72 @@ describe("ControllerPhaseList — extra combat marker (CR 500.8, issue #2886)", 
         renderAtProjectedCombat("DECLARE_ATTACKERS", 2);
         const dialog = screen.getByRole("dialog", { name: "Turn phases" });
         expect(
-            within(dialog).getByText("Turn 6 — Phases · Combat 3")
+            within(dialog).getByText("Stops · Turn 6 · Combat 3")
         ).toBeTruthy();
     });
 
     it("is absent on an ordinary turn's single combat", () => {
         renderAtProjectedCombat("DECLARE_ATTACKERS", undefined);
         const dialog = screen.getByRole("dialog", { name: "Turn phases" });
-        expect(within(dialog).getByText("Turn 6 — Phases")).toBeTruthy();
+        expect(within(dialog).getByText("Stops · Turn 6")).toBeTruthy();
     });
 
     it("is absent outside a combat phase — it states the CURRENT position", () => {
         renderAtProjectedCombat("POSTCOMBAT_MAIN", 1);
         const dialog = screen.getByRole("dialog", { name: "Turn phases" });
-        expect(within(dialog).getByText("Turn 6 — Phases")).toBeTruthy();
+        expect(within(dialog).getByText("Stops · Turn 6")).toBeTruthy();
     });
 });
 
 beforeEach(() => {
     vi.clearAllMocks();
+});
+
+// Issue #11654: the panel opens ABOVE the pod, bounded by the free height; its
+// title says the stops are lasting; the current step is marked; one Defaults.
+describe("ControllerPhasePanel — above the pod, never off-screen (issue #11654)", () => {
+    it("inside the pod it anchors to the pod's top edge, not its bottom", () => {
+        const { container } = renderWith(
+            <ControllerPhasePanel insidePod onClose={() => {}} />
+        );
+        const cls = (container.firstElementChild as HTMLElement).className;
+        expect(cls.split(/\s+/)).toContain("bottom-full");
+        expect(cls.split(/\s+/)).not.toContain("bottom-0");
+    });
+
+    it("bounds its height by the free space above the pod", () => {
+        renderWith(<ControllerPhasePanel insidePod onClose={() => {}} />);
+        const dialog = screen.getByRole("dialog", { name: "Turn phases" });
+        expect(dialog.style.maxHeight).toContain("--controller-pod-h");
+    });
+});
+
+describe("ControllerPhaseList — titled as lasting stops (issue #11654)", () => {
+    it("says these are stops where the player always gets priority, saved for every game", () => {
+        renderWith(<ControllerPhaseList onClose={() => {}} />);
+        expect(screen.getByText(/Stops/)).toBeTruthy();
+        expect(
+            screen.getByText(/always get priority.*saved for every game/i)
+        ).toBeTruthy();
+    });
+
+    it("marks the current step", () => {
+        renderWith(<ControllerPhaseList onClose={() => {}} />);
+        const current = document.querySelectorAll('[aria-current="step"]');
+        expect(current).toHaveLength(1);
+        expect(current[0]!.textContent).toContain("Main Phase 1");
+    });
+
+    it("offers one Defaults action that resets, and no Clear all", () => {
+        const reset = vi.fn();
+        renderWith(
+            <ControllerPhaseList onClose={() => {}} />,
+            {},
+            () => {},
+            reset
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Defaults" }));
+        expect(reset).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText(/clear all/i)).toBeNull();
+    });
 });

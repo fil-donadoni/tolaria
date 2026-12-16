@@ -144,3 +144,9 @@ export const CONTROLLER_POD_GAP_REM = 0.5;
  *  parenthesised CSS sum so it composes inside a `calc()`. With no pod mounted
  *  (variable absent) it falls back to the bare bottom inset. */
 export const ABOVE_CONTROLLER_POD_EXPR = `(${CONTROLLER_POD_BOTTOM_REM}rem + var(${CONTROLLER_POD_HEIGHT_VAR}, 0px) + ${CONTROLLER_POD_GAP_REM}rem)`;
+
+/** Height the stop panel may use when it opens above the pod (issue #11654):
+ *  the viewport minus everything from the bottom up to the pod's top and its
+ *  gap, minus a top margin — so the panel never leaves the viewport and scrolls
+ *  inside instead. */
+export const PHASE_PANEL_FREE_HEIGHT_EXPR = `calc(100dvh - ${ABOVE_CONTROLLER_POD_EXPR} - 0.5rem)`;

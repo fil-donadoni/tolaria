@@ -132,6 +132,7 @@ export default function ControllerPodSpecimens() {
                                     isMyTurn={isMyTurn}
                                     expanded={false}
                                     onToggle={() => {}}
+                                    stopCount={6}
                                     services={[Bug, Keyboard, Menu].map(
                                         (Icon, i) => (
                                             <Button

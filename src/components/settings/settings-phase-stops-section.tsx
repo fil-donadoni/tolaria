@@ -39,9 +39,9 @@ export default function SettingsPhaseStopsSection() {
             />
             <PanelBody className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 px-3 py-1 type-label text-text-disabled">
-                    <span className="w-6 text-center">You</span>
+                    <span className="w-10 text-center">You</span>
                     <span className="flex-1 text-center">Stop on</span>
-                    <span className="w-6 text-center">Opp</span>
+                    <span className="w-10 text-center">Opp</span>
                 </div>
                 <div className="rounded-md border border-border-subtle">
                     {PHASE_GROUPS.map((group) => (

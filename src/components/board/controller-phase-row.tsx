@@ -71,11 +71,12 @@ export default function ControllerPhaseRow({
     return (
         <div
             data-current={isCurrent || undefined}
-            className={`flex items-center gap-2 px-3 py-1 ${
-                isCurrent ? "bg-accent-soft/15" : ""
+            aria-current={isCurrent ? "step" : undefined}
+            className={`flex items-center gap-2 px-3 ${
+                isCurrent ? "bg-accent-soft/30" : ""
             }`}
         >
-            <span className="grid h-6 w-6 place-items-center shrink-0">
+            <span className="grid h-8 w-10 place-items-center shrink-0">
                 {skippable && (
                     <PhaseStopDot
                         active={selfStop}
@@ -114,7 +115,7 @@ export default function ControllerPhaseRow({
                     </span>
                 }
             />
-            <span className="grid h-6 w-6 place-items-center shrink-0">
+            <span className="grid h-8 w-10 place-items-center shrink-0">
                 {skippable && (
                     <PhaseStopDot
                         active={opponentStop}
