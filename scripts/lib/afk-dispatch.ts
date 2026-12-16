@@ -34,6 +34,7 @@ import {
 import { claimFate, type JudgedClaim, type PickResult } from "./picker";
 import type { PassRunState } from "./claim-verdict";
 import type { HealthMarker, RepairItem } from "./queue-plan";
+import type { HostLoadReport } from "./host-load";
 import { CLAIM_LABEL, HAND_BACK_LABEL, releaseEditArgs } from "./claim-labels";
 import { FAILED_LABEL, READY_LABEL } from "./land-labels";
 import { lineageBlocks, type Lineage } from "./health-verdict-store";
@@ -654,6 +655,8 @@ export interface AfkDispatchConfig {
     redMaxAgeHours: number;
     /** Health issues whose reds are known and left out of the pile. */
     knownRedIssues: number[];
+    /** The host load budget (ADR 0156 Amendment X, issue #12060). */
+    hostBudget: HostBudgetConfig;
 }
 
 export const DEFAULT_REPAIR_AGE_HOURS = 4;
@@ -674,6 +677,57 @@ export const DEFAULT_RED_MAX_AGE_HOURS = 48;
 
 const positive = (v: unknown, fallback: number): number =>
     typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback;
+
+/** `afkDispatch.hostBudget` (ADR 0156 Amendment X, issue #12060): what one
+ *  host may carry beside the owner's hand-run sessions. */
+export interface HostBudgetConfig {
+    /** Check-weight units per host; a host not named here carries its core
+     *  count (`HostLoadReport.ncpu`). */
+    units: Record<string, number>;
+    /** Units one owner `claude` session reserves. */
+    manualReserve: number;
+    /** Units reserved while any hand-run gate / `check:ui` is in flight. */
+    heavyReserve: number;
+    /** Swap use (percent) at or past which the host admits no pass. */
+    swapBrakePct: number;
+}
+
+/** Initial values, calibrated after a week of reports (issue #12060). */
+export const DEFAULT_HOST_BUDGET: HostBudgetConfig = {
+    units: { macbook: 4 },
+    manualReserve: 2,
+    heavyReserve: 2,
+    swapBrakePct: 80,
+};
+
+/** Linux PSI `some avg60` (percent) at or past which a host brakes: the
+ *  counterpart of macOS's warn level. */
+export const PSI_BRAKE_PCT = 10;
+
+export function parseHostBudget(raw: unknown): HostBudgetConfig {
+    const b = raw as Record<string, unknown> | null | undefined;
+    const units: Record<string, number> = {};
+    const u = b?.units;
+    if (u && typeof u === "object")
+        for (const [h, n] of Object.entries(u as Record<string, unknown>))
+            if (typeof n === "number" && Number.isFinite(n) && n > 0)
+                units[h] = n;
+    return {
+        units: Object.keys(units).length ? units : DEFAULT_HOST_BUDGET.units,
+        manualReserve: positive(
+            b?.manualReserve,
+            DEFAULT_HOST_BUDGET.manualReserve
+        ),
+        heavyReserve: positive(
+            b?.heavyReserve,
+            DEFAULT_HOST_BUDGET.heavyReserve
+        ),
+        swapBrakePct: positive(
+            b?.swapBrakePct,
+            DEFAULT_HOST_BUDGET.swapBrakePct
+        ),
+    };
+}
 
 export function parseAfkDispatchConfig(raw: unknown): AfkDispatchConfig {
     const block = (raw as { afkDispatch?: Record<string, unknown> } | null)
@@ -697,6 +751,9 @@ export function parseAfkDispatchConfig(raw: unknown): AfkDispatchConfig {
                   (n): n is number => Number.isInteger(n) && n > 0
               )
             : [],
+        hostBudget: parseHostBudget(
+            (block as { hostBudget?: unknown } | undefined)?.hostBudget
+        ),
     };
 }
 
@@ -1390,6 +1447,99 @@ export function passSlots(
     };
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Admission by host load (ADR 0156 Amendment X, issue #12060)
+// ─────────────────────────────────────────────────────────────────────────
+
+/** A host's Host Load Report, or `"stale"` (missing, unparsable, old). */
+export type HostLoadReading = HostLoadReport | "stale";
+
+export interface HostVerdict {
+    admit: boolean;
+    /** Units in use: running passes + the owner's reserves. */
+    used: number;
+    units: number;
+    manual: number;
+    heavy: boolean;
+    /** Why the candidate is not admitted; absent when it is. */
+    why?: "brake" | "stale" | "budget";
+}
+
+/**
+ * Whether ONE more pass of `candidateWeight` fits on a host. Pure.
+ *
+ * - **Brake**: memory pressure warn/critical (PSI at `PSI_BRAKE_PCT`), or swap
+ *   at `swapBrakePct` → nothing is admitted.
+ * - **Budget**: running weights + `manualSessions × manualReserve` + the heavy
+ *   reserve (any hand-run gate) + the candidate ≤ the host's units.
+ * - **Stale / missing report**: at most ONE running pass — never 0 (a dead
+ *   heartbeat must not stop AFK), never the whole host (it must not starve
+ *   the owner).
+ */
+export function hostAdmission(
+    report: HostLoadReading | null,
+    runningWeights: readonly number[],
+    candidateWeight: number,
+    config: HostBudgetConfig,
+    host = ""
+): HostVerdict {
+    const running = runningWeights.reduce((a, b) => a + b, 0);
+    if (report === null || report === "stale") {
+        const units = config.units[host] ?? 1;
+        return {
+            admit: runningWeights.length < 1,
+            used: running,
+            units,
+            manual: 0,
+            heavy: false,
+            ...(runningWeights.length < 1 ? {} : { why: "stale" as const }),
+        };
+    }
+    const units = config.units[host] ?? report.ncpu;
+    const heavy = report.manualHeavy > 0;
+    const used =
+        running +
+        report.manualSessions * config.manualReserve +
+        (heavy ? config.heavyReserve : 0);
+    const base = { used, units, manual: report.manualSessions, heavy };
+    const p = report.pressure;
+    const pressed =
+        p.source === "level" ? p.level !== "normal" : p.some60 >= PSI_BRAKE_PCT;
+    if (pressed || report.swapUsedPct >= config.swapBrakePct)
+        return { ...base, admit: false, why: "brake" };
+    const fits = used + candidateWeight <= units;
+    return fits
+        ? { ...base, admit: true }
+        : { ...base, admit: false, why: "budget" };
+}
+
+/** The log line for a candidate a host did not admit. */
+export function hostNotAdmittedLine(
+    host: string,
+    v: HostVerdict,
+    issue: number,
+    weight: number
+): string {
+    const why =
+        v.why === "brake"
+            ? " (memory brake)"
+            : v.why === "stale"
+              ? " (no fresh report)"
+              : "";
+    return `host ${host}: load ${v.used}/${v.units} (manual ${v.manual}, heavy ${v.heavy ? "y" : "n"}), #${issue} weight ${weight} — not admitted${why}`;
+}
+
+/** What `planDispatch` needs to admit by load. */
+export interface HostLoadInput {
+    config: HostBudgetConfig;
+    /** Per host; a host absent here reads as stale. */
+    reports: Readonly<Record<string, HostLoadReading>>;
+    /** Running passes with a known host: their check weights. */
+    running: readonly { host: string; weight: number }[];
+    /** A resume's / repair's weight (a fresh pick carries its own). */
+    weightOf: (issue: number) => number;
+}
+
 export interface Dispatch {
     issue: number;
     model: string;
@@ -1411,6 +1561,10 @@ export interface DispatchPlan {
     /** Resumes and fresh picks the queue's depth did not admit
      *  (`queueAdmission`); a later run reads the depth again. */
     held: number[];
+    /** Candidates no free host's load admitted (a hold, not a failure). */
+    loadHeld: number[];
+    /** One line per candidate × free host refused (`hostNotAdmittedLine`). */
+    loadLines: string[];
 }
 
 /**
@@ -1433,17 +1587,59 @@ export function planDispatch(
     repairs: readonly RepairItem[] = [],
     admission: Admission = OPEN_ADMISSION,
     /** Issues health filed: the only fresh picks a `red` admission lets by. */
-    healthIssues: ReadonlySet<number> = new Set()
+    healthIssues: ReadonlySet<number> = new Set(),
+    /** Admission by host load (issue #12060); absent = slots alone. */
+    load?: HostLoadInput
 ): DispatchPlan {
     const free = [...slots.free];
+    const running = (load?.running ?? []).map((r) => ({ ...r }));
+    const loadHeld: number[] = [];
+    const loadLines: string[] = [];
     // The host a dispatch names: the one asked for, else — under a
     // quarantine (`slots.pinned`) — the host of the slot it took; `undefined`
     // = no slot.
-    const take = (host: string | null): string | null | undefined => {
-        const i = host === null ? 0 : free.indexOf(host);
-        if (i === -1 || free.length === 0) return undefined;
-        const got = free.splice(i, 1)[0];
-        return host ?? (slots.pinned ? got : null);
+    const take = (
+        host: string | null,
+        issue: number,
+        weight: () => number
+    ): string | null | undefined => {
+        const candidates =
+            host === null
+                ? [...new Set(free)]
+                : free.includes(host)
+                  ? [host]
+                  : [];
+        if (candidates.length === 0) return undefined;
+        let slot: string | undefined;
+        if (!load) slot = candidates[0];
+        else {
+            const w = weight();
+            const refused: string[] = [];
+            for (const h of candidates) {
+                const v = hostAdmission(
+                    load.reports[h] ?? "stale",
+                    running.filter((r) => r.host === h).map((r) => r.weight),
+                    w,
+                    load.config,
+                    h
+                );
+                if (v.admit) {
+                    slot = h;
+                    running.push({ host: h, weight: w });
+                    break;
+                }
+                refused.push(hostNotAdmittedLine(h, v, issue, w));
+            }
+            if (slot === undefined) {
+                loadHeld.push(issue);
+                loadLines.push(...refused);
+                return undefined;
+            }
+        }
+        free.splice(free.indexOf(slot as string), 1);
+        // Under load admission the pass MUST go to the host that admitted it:
+        // an unpinned `runs-on: pass` could land on a braked host's idle runner.
+        return host ?? (load || slots.pinned ? (slot as string) : null);
     };
     const dispatch: Dispatch[] = [];
     const waiting: number[] = [];
@@ -1455,7 +1651,9 @@ export function planDispatch(
         }
         const last = hostOf(r.number);
         const host = take(
-            last !== null && slots.online.includes(last) ? last : null
+            last !== null && slots.online.includes(last) ? last : null,
+            r.number,
+            () => load!.weightOf(r.number)
         );
         if (host !== undefined)
             dispatch.push({
@@ -1475,8 +1673,11 @@ export function planDispatch(
     );
     for (const r of repairs) {
         if (seen.has(r.number)) continue;
-        const host = take(null);
-        if (host === undefined) break;
+        const host = take(null, r.number, () => load!.weightOf(r.number));
+        if (host === undefined) {
+            if (free.length === 0) break;
+            continue;
+        }
         seen.add(r.number);
         dispatch.push({
             issue: r.number,
@@ -1494,8 +1695,11 @@ export function planDispatch(
             held.push(p.number);
             continue;
         }
-        const host = take(null);
-        if (host === undefined) break;
+        const host = take(null, p.number, () => p.checkCost.weight);
+        if (host === undefined) {
+            if (free.length === 0) break;
+            continue;
+        }
         dispatch.push({
             issue: p.number,
             model: p.model,
@@ -1510,6 +1714,8 @@ export function planDispatch(
         release: [...picked.release],
         waiting,
         held: held.filter((n) => !dispatched.has(n)),
+        loadHeld: loadHeld.filter((n) => !dispatched.has(n)),
+        loadLines,
     };
 }
 
