@@ -1493,6 +1493,39 @@
         "turn": 6,
         "libraryCount": 20
     },
+    "decision-cost mana: converts two creatures into a lethal Lava Axe (#3990)": {
+        "cards": [
+            {
+                "name": "Ashnod's Altar",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2,
+                "summoningSick": true
+            },
+            {
+                "name": "Lava Axe",
+                "owner": "me",
+                "zone": "hand"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "opp": 5
+        }
+    },
     "decking: casts the storm kill that recurs its own Black Lotus": {
         "cards": [
             {
