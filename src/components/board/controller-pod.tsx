@@ -11,6 +11,8 @@ import ControllerPodActionList from "./controller-pod-action-list";
 import ControllerPodBand from "./controller-pod-band";
 import ControllerPodPhaseLine from "./controller-pod-phase-line";
 import ControllerPodCommandRow from "./controller-pod-command-row";
+import { useSkipPhasePreferences } from "~/hooks/useSkipPhasePreferences";
+import { countActiveStops } from "~/lib/phase-stop-count";
 import ControllerPhasePanel from "./controller-phase-panel";
 import HotkeysLegend from "./hotkeys-legend";
 import PauseMenuButton from "./pause-menu-button";
@@ -32,6 +34,7 @@ export default function ControllerPod({
     onOpenMenu: () => void;
 }) {
     const { phase, turn, activePlayerId, playerId } = useGameContext();
+    const { prefs } = useSkipPhasePreferences();
     // Injected descriptor source (#2167): defaults to `useControllerActions`
     // absent a provider. One call, at a stable position — the pod is the ONE
     // controller layout `controller.tsx` mounted this render.
@@ -75,6 +78,7 @@ export default function ControllerPod({
                 isMyTurn={activePlayerId === playerId}
                 expanded={expanded}
                 onToggle={() => setExpanded((v) => !v)}
+                stopCount={countActiveStops(prefs)}
                 services={
                     <>
                         <BugReportButton
