@@ -100,5 +100,67 @@ a NO. A row now lists the questions answered on it (`judged`), and the reader,
 the editor's queue and the regression guard read only those. A sample drawn
 again keeps the earlier answers.
 
+## The second reading, and the change of principle (2026-12-16)
+
+Read against the owner's export of the seed-8 samples, with three answers given
+in session (Witherbloom Charm yes; Drought, Flooded Woodlands and Reclamation
+no; Cycle of Renewal and Roiling Regrowth yes):
+
+| row                           | precision (wrong / drawn) | recall (missed / drawn) | outcome |
+| ----------------------------- | ------------------------- | ----------------------- | ------- |
+| `land-enters` provides        | 0 / 30                    | 1 / 22                  | pass    |
+| `lands-in-graveyard` provides | 1 / 30                    | 14 / 16                 | miss    |
+
+The miss was one form: "sacrifice a permanent", which the owner answered yes on
+thirteen cards. Reading it raised the wider question, and the owner ruled it
+(ADR 0192 Amendment I): a Capability is a goal, as wide as the check of the
+card that reads it, and any means that can make it true enables it. So neither
+row is admitted on this reading.
+
+The two provides rules now read:
+
+- `lands-in-graveyard`: besides a sacrifice a land can answer, a discard (a
+  card its controller chooses, their whole hand, one at random; as an effect or
+  as a cost, its own or one it grants), a search into the graveyard, and cards
+  off the top of their own library, a look whose rest goes there among them.
+  Not a tax paid in lands, by the owner's answer on Drought.
+- `land-enters`: "a permanent card" put onto the battlefield from a graveyard,
+  a library or each player's hand, and a permanent exiled and returned.
+
+Tags, at efe9b9ff6: `lands-in-graveyard` provides 346 to 892, `land-enters`
+provides 201 to 217.
+
+**How far the wider row dilutes**, on the 20 lists of
+`data/modern-metagame-decks.json` and `data/modern-preset-decks.json`: copies
+that enable `lands-in-graveyard`, before and after.
+
+| List                    | Before | After | Payoff copies |
+| ----------------------- | ------ | ----- | ------------- |
+| Mono-Green Amulet Titan | 10     | 11    | 2             |
+| Titan Shift             | 15     | 17    | 5             |
+| Esper Goryo             | 11     | 19    | 0             |
+| Rakdos Aggro            | 9      | 17    | 0             |
+| Izzet Affinity          | 4      | 10    | 0             |
+| Indomitable Creativity  | 13     | 13    | 4             |
+| the other 14            | 1–15   | 1–17  | 0             |
+
+No list goes past 19 copies of 60, and most of each count is fetch lands, as it
+was before. `land-enters` moves on two lists only (Esper Blink 9 to 12, Eldrazi
+Tron 3 to 7).
+
+**Answers that turn.** Fourteen cards the owner answered no for `land-enters`
+provides are yes under the ruling, each a permanent that can be a land:
+Balance of Terror, Felidar Guardian, Flicker, Flickerwisp, Glimmerpoint Stag,
+Obzedat's Aid, Planar Bridge, Profound Journey, Shepherd of the Cosmos, Show
+and Tell, Skybind, Squall, SeeD Mercenary, Sun Titan, Wargate. The seed carries
+them as yes; the owner re-reads this list. No answer turns on
+`lands-in-graveyard`.
+
+**Third draw, seed 9**, 30 tagged and 30 nominees on each provides row.
+Nominees come from the Oracle text of the untagged cards. Known to be unread
+before the draw: a closure body (Lich, Recall, Mind Bomb, Occult Epiphany), the
+pile sent to the graveyard (Fact or Fiction), a target player who draws and
+discards (Dack Fayden).
+
 **No row is admitted yet.** Admitting one changes the shape of every stored
 vector, so the rows are admitted together, with one rebuild.
