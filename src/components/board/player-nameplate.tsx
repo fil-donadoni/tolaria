@@ -189,48 +189,45 @@ export default function PlayerNameplate({
             onClick={interaction.handleClick}
             onWheel={onLifeWheel ? (e) => onLifeWheel(e.deltaY) : undefined}
             style={{ boxShadow }}
-            // v4 skin (ADR 0103 §5): a HAIRLINE frame — 1px `--hairline`
-            // (ivory/12) on the panel corner over a translucent graphite fill,
-            // no corner brackets. No clip: a clip would cut the medallion
-            // ring's lit halo.
-            className={`relative shrink-0 rounded-panel border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md inset-shadow-bevel transition-shadow duration-200 px-3 py-2 ${interactive ? "cursor-pointer" : ""} ${className}`}
+            // Issue #13134: no panel — no frame, fill or blur; the wrapper keeps
+            // the arrow anchor and the state shadows only. No clip: a clip
+            // would cut the medallion ring's lit halo.
+            className={`relative shrink-0 rounded-panel text-center transition-shadow duration-200 ${interactive ? "cursor-pointer" : ""} ${className}`}
         >
             {/* key by player.id so a solo-mode viewer swap (different player
              *  rendered at the same seat position) remounts the animator with a
              *  fresh baseline instead of animating a phantom life delta — the
              *  swap is only a change of view, not a real life change. */}
-            {/* FULL plaque (desktop / classic chrome): the seat medallion
-             *  (issue #11676) — the ring with the initial, the eyebrow NAME
-             *  over the display-step life total, which is the read order a
-             *  player actually wants (they scan for the number and only
-             *  then check whose it is). Counters sit under the medallion
-             *  rather than stacking their own full-width rows, so the
-             *  plaque stays one compact block whatever is live on it. */}
-            <div className="flex flex-col items-start gap-1">
-                <SeatMedallion
-                    name={player.name}
-                    life={lifeRow()}
-                    ring={medallionRing}
-                    avatar={avatar}
-                />
-                {/* Issue #11677 — ONE fixed, non-wrapping pill row, so six
-                 *  live pills do not move the plaque. */}
-                <span
-                    data-counter-pills
-                    className="flex h-6 w-52 flex-nowrap items-center gap-1 overflow-hidden"
-                >
-                    <PlayerPoisonCounters count={player.poisonCounters} />
-                    <PlayerSpeed speed={player.speed} />
-                    <PlayerEnergyCounters count={player.energyCounters} />
-                    <PlayerExperienceCounters
-                        count={player.experienceCounters}
-                    />
-                    <PlayerLifeGainLock playerId={player.id} />
-                    <PlayerCastLock playerId={player.id} />
-                    <PlayerMatchClock playerId={player.id} />
-                    <ViewerRoundDeadline playerId={player.id} />
-                </span>
-            </div>
+            {/* FULL seat (desktop / classic chrome): the seat medallion
+             *  (issues #11676, #13134) — no panel, the ring with the life on
+             *  a pill over its lower edge, the name and the counter pills to
+             *  its right. The wrapper keeps only the state shadows (attacked,
+             *  targetable, priority) and the arrow anchor. */}
+            <SeatMedallion
+                name={player.name}
+                life={lifeRow()}
+                ring={medallionRing}
+                avatar={avatar}
+                counters={
+                    // Issue #11677 — ONE fixed, non-wrapping pill row, so six
+                    // live pills do not move the seat.
+                    <span
+                        data-counter-pills
+                        className="flex h-6 w-44 flex-nowrap items-center gap-1 overflow-hidden"
+                    >
+                        <PlayerPoisonCounters count={player.poisonCounters} />
+                        <PlayerSpeed speed={player.speed} />
+                        <PlayerEnergyCounters count={player.energyCounters} />
+                        <PlayerExperienceCounters
+                            count={player.experienceCounters}
+                        />
+                        <PlayerLifeGainLock playerId={player.id} />
+                        <PlayerCastLock playerId={player.id} />
+                        <PlayerMatchClock playerId={player.id} />
+                        <ViewerRoundDeadline playerId={player.id} />
+                    </span>
+                }
+            />
             {/* The Monarch designation moved off the nameplate to a marker-card
              *  tile beside the piles (`player-monarch-tile.tsx`, #1305). */}
             {/* CR 601.2d — a divide-target player keeps its candidate ring (via
