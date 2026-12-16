@@ -1077,9 +1077,9 @@ function lowerCondition(
         case "departed-not-token":
             // CR 603.4 + CR 700.4 — "it" is the creature a "dies" head
             // introduced; that death's event carries the token status the
-            // condition reads. "One or more" names no single "it", and an
-            // enchanted creature's death fires on the departure event, which
-            // carries none.
+            // condition reads. "One or more" names no single "it"; an
+            // enchanted creature's death stays unread here (no card prints
+            // the pair, so the host head is not widened to it).
             return head.kind === "dies" &&
                 head.scope !== "host" &&
                 head.oneOrMore !== true

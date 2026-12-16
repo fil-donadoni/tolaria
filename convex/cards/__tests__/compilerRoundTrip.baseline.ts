@@ -240,7 +240,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Courser of Kruphix",
     "Craterhoof Behemoth",
     "Craw Giant",
-    "Creature Bond",
     "Crested Sunmare",
     "Crimson Acolyte",
     "Crown of the Ages",
