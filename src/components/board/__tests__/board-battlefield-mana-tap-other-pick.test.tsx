@@ -32,6 +32,11 @@ const MUTATIONS: Record<string, ReturnType<typeof vi.fn>> = {
     activateManaAbility,
 };
 
+// The banner serves the layouts with no controller pod (issue #11647): these
+// tests drive it, so they run in the portrait layout.
+vi.mock("~/hooks/useViewportMode", () => ({
+    useViewportMode: () => "portrait",
+}));
 vi.mock("convex/react", () => ({
     useMutation: (ref: { _name: string }) => MUTATIONS[ref._name] ?? noop,
     useQuery: () => undefined,
