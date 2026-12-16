@@ -324,8 +324,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
         case "power-reached":
             return { kind: "power-reached", atLeast: head.atLeast };
         // CR 603.8 — the state itself rides the descriptor's `condition`
-        // (`lowerTriggeredAbility`), read at every state check and again as
-        // the ability resolves.
+        // (`lowerTriggeredAbility`), read at every state check and never
+        // again as the ability resolves.
         case "state":
             return { kind: "state" };
         case "class-level-gained":

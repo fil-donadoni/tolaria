@@ -1383,7 +1383,7 @@ export type TriggerHead =
     /** CR 603.8 — a state trigger over any state the descriptor's
      *  `condition` names ("when there are no ice counters on this
      *  permanent"): the condition IS the trigger, read at every state check
-     *  and again as the ability resolves (`stateTrigger`). */
+     *  and never again as the ability resolves (`stateTrigger`). */
     | { readonly kind: "state" }
     /**
      * CR 603.2 — "when this creature enters or dies": ONE Oracle line whose
@@ -1418,7 +1418,8 @@ export interface TriggerDescriptor {
     readonly id: string;
     readonly oracleText: string;
     readonly head: TriggerHead;
-    /** CR 603.4 — re-checked at resolution; the trigger fizzles when false. */
+    /** CR 603.4 — re-checked at resolution; the trigger fizzles when false.
+     *  Under a `state` head it is the state itself (CR 603.8), never re-checked. */
     readonly condition?: TriggerCondition;
     /**
      * CR 603.2h — the ability triggers at most this many times each turn per
@@ -3063,9 +3064,9 @@ function resolveTriggerHead(
                 effects: common.effects,
             });
         case "power-reached": {
-            // CR 603.8 — the predicate is the trigger; `stateTrigger` wires the
-            // resolve-time re-check. A state trigger takes no intervening-if
-            // or other gate of its own.
+            // CR 603.8 — the predicate is the trigger, read as it triggers and
+            // never again as it resolves. A state trigger takes no
+            // intervening-if or other gate of its own.
             if (descriptor.condition !== undefined)
                 throw new Error(
                     `compiled trigger ${descriptor.id}: a state trigger takes no condition`
@@ -3250,8 +3251,7 @@ function resolveTriggerHead(
             });
         case "state": {
             // CR 603.8 — the descriptor's condition IS the state: read at
-            // every state check, and `stateTrigger` re-checks it as the
-            // ability resolves.
+            // every state check, never again as the ability resolves.
             const stateCondition = descriptor.condition;
             if (stateCondition === undefined)
                 throw new Error(

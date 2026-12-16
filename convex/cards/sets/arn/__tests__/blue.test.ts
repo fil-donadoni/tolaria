@@ -20,6 +20,7 @@ import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../../gre/rules";
 import { checkStateBasedActions } from "../../../../gre/sba";
 import { validateBlockerEligibility } from "../../../../gre/combat";
 import { resolveTopOfStack, type StackItem } from "../../../../gre/state";
+import { collectStateTriggers } from "../../../../gre/triggers";
 import { resolveTrigger, answerChoice, upkeepEvent } from "./set.helper";
 import { getDefinition } from "../../../index";
 
@@ -157,7 +158,7 @@ describe("Dandân (can't attack unless defender has Island; no Islands → sac)"
         } as StackItem["triggerEvent"]);
         expect(state.players[0].battlefield).toHaveLength(0);
     });
-    it("survives the state-trigger while it controls an Island", () => {
+    it("does not trigger while it controls an Island (CR 603.8)", () => {
         const dd = makeInstance(dandan.id, { id: "dd" });
         const isl = makeInstance(island.id, { id: "isl" });
         const state = makeState({
@@ -166,13 +167,13 @@ describe("Dandân (can't attack unless defender has Island; no Islands → sac)"
                 makePlayer("p2"),
             ],
         });
-        // Intervening-if re-check fizzles the trigger: Dandân stays.
-        resolveTrigger(state, dd, "dandan-no-islands", {
-            type: "STATE_CHECK",
-        } as StackItem["triggerEvent"]);
+        // CR 603.8 — the state is checked as it would trigger: with an
+        // Island in play the sacrifice never goes on the stack.
         expect(
-            state.players[0].battlefield.find((c) => c.id === "dd")
-        ).toBeDefined();
+            collectStateTriggers(state).filter(
+                (t) => t.triggeredAbilityId === "dandan-no-islands"
+            )
+        ).toHaveLength(0);
     });
 });
 

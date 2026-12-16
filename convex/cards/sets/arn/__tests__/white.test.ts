@@ -26,6 +26,7 @@ import {
 } from "../../../../gre/state";
 import type { Color } from "../../../types";
 import { resolveTrigger } from "./set.helper";
+import { collectStateTriggers } from "../../../../gre/triggers";
 import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
 import { buildStateView } from "../../../../gre/replacements";
 import { getDefinition } from "../../../index";
@@ -501,18 +502,17 @@ describe("Jihad (#188) — white anthem while chosen player controls the chosen 
         ).toBeUndefined();
     });
 
-    it("survives the state-trigger while the opponent controls the chosen color (intervening-if)", () => {
+    it("does not trigger while the opponent controls the chosen color (CR 603.8)", () => {
         const redPermanent = makeInstance(mijaeDjinn.id, {
             id: "red-perm",
             controllerId: "p2",
         });
-        const { state, jihadInst } = withJihad("R", [redPermanent]);
-        resolveTrigger(state, jihadInst, "jihad-sacrifice", {
-            type: "STATE_CHECK",
-        } as StackItem["triggerEvent"]);
+        const { state } = withJihad("R", [redPermanent]);
         expect(
-            state.players[0].battlefield.find((c) => c.id === "jihad")
-        ).toBeDefined();
+            collectStateTriggers(state).filter(
+                (t) => t.triggeredAbilityId === "jihad-sacrifice"
+            )
+        ).toHaveLength(0);
     });
 
     it("the conditional anthem survives the wire projection (mandatory)", () => {

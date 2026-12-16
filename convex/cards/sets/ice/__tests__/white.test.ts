@@ -3185,9 +3185,9 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         expect(firesOn(withCall("B", [black1, blue1]).state)).toBe(true);
     });
 
-    it("the state head's re-check: a chosen colour back in front as the trigger resolves keeps it", () => {
-        // Every `stateTrigger` is re-checked as it resolves. CR 603.8 does not
-        // say so: by the rules this one still sacrifices (issue #13035).
+    it("a chosen colour back in front as the trigger resolves still sacrifices it (CR 603.8)", () => {
+        // CR 603.8 — a state trigger is not re-checked as it resolves: once
+        // on the stack, it sacrifices even though the state stopped holding.
         const black1 = makeInstance(knightOfStromgald.id, {
             id: "b1",
             controllerId: "p2",
@@ -3197,7 +3197,7 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
             type: "STATE_CHECK",
         } as StackItem["triggerEvent"]);
         expect(state.players[0].battlefield.some((c) => c.id === "call")).toBe(
-            true
+            false
         );
     });
 

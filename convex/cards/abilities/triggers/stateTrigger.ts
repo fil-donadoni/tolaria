@@ -6,17 +6,16 @@
 // synthetic `STATE_CHECK` event emitted at every stable checkpoint where a
 // player would gain priority (see `convex/gre/triggers.ts:collectStateTriggers`).
 //
-// The factory bakes two CR 603.8 invariants so card authors never reimplement
-// them:
+// The `matches` callback narrows to `STATE_CHECK` and delegates to the
+// author's `condition(self, state)` — no event-type checks at the call site,
+// no scope/filter (the condition does all the work).
 //
-//  1. The `matches` callback narrows to `STATE_CHECK` and delegates to the
-//     author's `condition(self, state)` — no event-type checks at the call
-//     site, no scope/filter (the condition does all the work).
-//  2. `interveningIf` is set to the same predicate so the trigger fizzles
-//     automatically at resolution if the persistent condition is no longer
-//     met (CR 603.8 — "the ability triggers again the next time the
-//     condition is true"; if it's false at resolve, the queued copy must
-//     not apply).
+// CR 603.8 says when a state trigger triggers and when it may trigger again;
+// it never re-checks the state as the ability resolves. Only an "if" right
+// after the trigger condition is re-checked then (CR 603.4), and a state
+// trigger has none: once on the stack, it resolves even if the state has
+// stopped holding (Sea Serpent is still sacrificed after an Island arrives).
+// So the factory sets no `interveningIf`.
 //
 // The anti-loop guard ("does not trigger again while a copy is on the stack")
 // lives in the engine's `stateTriggerAlreadyOnStack` (CR 603.8 last sentence)
@@ -37,9 +36,9 @@ export interface StateTriggerArgs {
     id: string;
     /** Oracle text rendered on the stack and in context menus. */
     oracleText: string;
-    /** Persistent-state predicate. Evaluated at every `STATE_CHECK` probe
-     *  AND re-evaluated at resolve time (CR 603.8). Receives the source
-     *  permanent view and a read-only window over the live game state. */
+    /** Persistent-state predicate. Evaluated at every `STATE_CHECK` probe,
+     *  never at resolve time (CR 603.8). Receives the source permanent view
+     *  and a read-only window over the live game state. */
     condition: (self: PermanentView, state: TriggerStateView) => boolean;
     /** Effect run when the trigger resolves from the stack. Mutually
      *  exclusive with `effects`. */
@@ -53,7 +52,7 @@ export interface StateTriggerArgs {
 }
 
 /** Builds a CR 603.8 state-triggered ability. The factory wires up the
- *  `STATE_CHECK` event narrowing and the resolve-time re-check; card authors
+ *  `STATE_CHECK` event narrowing; card authors
  *  declare only the predicate and the effect (imperative `resolve` or a
  *  declarative `effects[]` script — mutually exclusive). */
 export function stateTrigger(args: StateTriggerArgs): TriggeredAbility {
@@ -68,14 +67,6 @@ export function stateTrigger(args: StateTriggerArgs): TriggeredAbility {
             event: "STATE_CHECK",
             matches: (event: GameEvent, self, state) => {
                 if (event.type !== "STATE_CHECK") return false;
-                if (!state) return false;
-                return condition(self, state);
-            },
-            // CR 603.8 — the predicate is re-checked at resolution. If the
-            // persistent state has changed since the trigger went on the stack,
-            // the engine fizzles the trigger without invoking `resolve`/`effects`
-            // and emits a `TRIGGER_FIZZLED` event for downstream observers.
-            interveningIf: (_event, self, state) => {
                 if (!state) return false;
                 return condition(self, state);
             },
