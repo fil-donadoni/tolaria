@@ -113,13 +113,36 @@ export const CRASH_REASON = "crash";
  *  the same reason `crash` is not: the game never ended. */
 export const TIMEOUT_REASON = "timeout";
 
+/** A game killed by {@link SMOKE_TIMEOUT_SECONDS} while it was still advancing
+ *  turn by turn (issue #13090): the machine was slow, the Bot was not stuck. */
+export const SLOW_REASON = "slow";
+
 export type SmokeReason =
     | GameEndReason
     | typeof CRASH_REASON
-    | typeof TIMEOUT_REASON;
+    | typeof TIMEOUT_REASON
+    | typeof SLOW_REASON;
+
+/** Plies per turn past which a killed game reads as a loop, not a slow game.
+ *  Real games run ~25-50 plies a turn (issue #13090: 30-40 in the four killed
+ *  rows); a Bot that never leaves an optional loop piles hundreds into one
+ *  turn (issue #3590). */
+export const SLOW_MAX_PLIES_PER_TURN = 100;
+
+/** Classify a game the wall clock killed from the last progress its child
+ *  reported. `timeout` (a freeze) unless the game had reached a decision AND
+ *  its turns were advancing at the usual rate. */
+export function timeoutReason(
+    p: SmokeProgress
+): typeof TIMEOUT_REASON | typeof SLOW_REASON {
+    return p.turns > 0 && p.plies <= p.turns * SLOW_MAX_PLIES_PER_TURN
+        ? SLOW_REASON
+        : TIMEOUT_REASON;
+}
 
 export function isFreeze(reason: SmokeReason): boolean {
     if (reason === CRASH_REASON || reason === TIMEOUT_REASON) return true;
+    if (reason === SLOW_REASON) return false;
     return REASON_IS_FREEZE[reason];
 }
 
@@ -233,7 +256,7 @@ export function smokeRow(r: SmokeResult): string {
               ? `  expectedInput=${r.unhandledExpectedInput}`
               : "";
     return (
-        `${isFreeze(r.reason) ? "FREEZE" : "  ok  "} ` +
+        `${r.reason === SLOW_REASON ? " slow " : isFreeze(r.reason) ? "FREEZE" : "  ok  "} ` +
         `${matchup.padEnd(38)}${r.reason.padEnd(17)}` +
         `${`T${r.turns}`.padStart(5)}${`${r.plies}p`.padStart(7)}` +
         `${`${r.seconds.toFixed(0)}s`.padStart(6)}${detail}`
@@ -249,10 +272,16 @@ export interface SmokeSummary {
 export function summarize(results: readonly SmokeResult[]): SmokeSummary {
     const byReason: Record<string, number> = {};
     let freezes = 0;
+    let slow = 0;
     for (const r of results) {
         byReason[r.reason] = (byReason[r.reason] ?? 0) + 1;
-        if (isFreeze(r.reason)) freezes += 1;
+        if (r.reason === SLOW_REASON) slow += 1;
+        else if (isFreeze(r.reason)) freezes += 1;
     }
+    // A run where most games were only killed on the clock proves nothing about
+    // liveness: it passes on the games that finished, so those must be a
+    // majority — else every slow game counts as a freeze.
+    if (slow * 2 > results.length) freezes += slow;
     return { games: results.length, freezes, byReason };
 }
 

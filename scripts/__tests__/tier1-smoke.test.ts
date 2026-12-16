@@ -21,8 +21,10 @@ import {
     smokePairs,
     smokeRow,
     smokeSeed,
+    SLOW_REASON,
     smokeVerdict,
     summarize,
+    timeoutReason,
     TIMEOUT_REASON,
     type SmokeResult,
 } from "../lib/tier1-smoke";
@@ -203,5 +205,41 @@ describe("lastProgress — where a killed game stood (issue #12997)", () => {
 
     it("is zero for a game that never reached a decision", () => {
         expect(lastProgress("")).toEqual({ turns: 0, plies: 0 });
+    });
+});
+
+describe("timeoutReason — slow is not stuck (issue #13090)", () => {
+    it("a killed game still advancing turn by turn is SLOW, not a freeze", () => {
+        // The four rows of issue #13090: T22-T36 at 30-40 plies a turn, killed
+        // by a hosted runner's clock while the game was moving normally.
+        expect(timeoutReason({ turns: 29, plies: 1001 })).toBe(SLOW_REASON);
+        expect(timeoutReason({ turns: 36, plies: 1086 })).toBe(SLOW_REASON);
+        expect(isFreeze(SLOW_REASON)).toBe(false);
+    });
+
+    it("plies piling up inside one turn stay a freeze (issue #3590)", () => {
+        expect(timeoutReason({ turns: 3, plies: 900 })).toBe(TIMEOUT_REASON);
+    });
+
+    it("a game that never reached a decision stays a freeze (issue #12997)", () => {
+        expect(timeoutReason({ turns: 0, plies: 0 })).toBe(TIMEOUT_REASON);
+    });
+
+    it("a run where most games only got killed does not pass", () => {
+        const slow = (index: number) =>
+            result({ index, reason: SLOW_REASON, winner: null });
+        const mostlySlow = summarize([result(), slow(1), slow(2)]);
+        expect(mostlySlow.freezes).toBe(2);
+        const mostlyFinished = summarize([
+            result(),
+            result({ index: 1 }),
+            slow(2),
+        ]);
+        expect(mostlyFinished.freezes).toBe(0);
+        expect(smokeVerdict(mostlyFinished, 20, 27190)).toContain("slow=1");
+    });
+
+    it("marks a slow row slow, never ok", () => {
+        expect(smokeRow(result({ reason: SLOW_REASON }))).toMatch(/^ slow /);
     });
 });
