@@ -105,8 +105,8 @@ export function usePromptBannerPosition(
             // `BoardPortraitChips`), the opened stack PANEL (`--z-stack`,
             // `GameStack`'s `elevated` prop — BELOW this banner since #1885:
             // a choice surface always wins over the default-open stack) and a
-            // real blocking modal (`--z-modal` — trigger-order-prompt,
-            // mana-choice-picker, the reveal overlays). This banner must WIN
+            // real blocking modal (`--z-modal` — trigger-order-prompt, the
+            // reveal overlays). This banner must WIN
             // over the panel, but lose to the chip (which stays reachable
             // while the banner is open — the outer container is
             // `pointer-events-none` regardless, so it never eats taps) and to

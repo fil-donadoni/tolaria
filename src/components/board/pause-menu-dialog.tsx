@@ -14,6 +14,7 @@ import ClearYieldsButton from "./clear-yields-button";
 import ManageYieldsButton from "./manage-yields-button";
 import DecklistView from "./decklist-view";
 import BattlefieldGroupingOptions from "./battlefield-grouping-options";
+import OneClickAbilityOption from "./one-click-ability-option";
 import { useLeaveToLobby } from "~/hooks/useLeaveToLobby";
 
 type Step = "menu" | "decklist" | "confirm-concede" | "confirm-forfeit";
@@ -258,6 +259,8 @@ export default function PauseMenuDialog({
                 {/* Issue #7429 — the board's Stacked / Separate layout,
                     also under Settings → Board. */}
                 <BattlefieldGroupingOptions />
+                {/* A Manual Game has verbs, never an activation to fire. */}
+                {!isManualGame && <OneClickAbilityOption />}
                 {/* Issue #3419 — the bug report's in-game home on the portrait
                     bar, whose four tabs are already at their touch-target
                     budget. The menu closes first: the dialog belongs to the

@@ -14,9 +14,7 @@ const VIEWPORT_MARGIN = 8;
  *  otherwise grow the popup past the bottom edge with no way to reach the
  *  lower rows. Pure layout, CR-agnostic.
  *
- *  Shared by every anchored popover in the board, `ManaChoicePicker`
- *  (`board/mana-choice-picker.tsx`) included since issue #2920 folded its
- *  bespoke shell into this one. */
+ *  Shared by every anchored popover in the board. */
 // oxlint-disable-next-line react/only-export-components
 export function clampToViewport(
     anchor: AnchorPoint,
@@ -143,9 +141,8 @@ export type AnchoredPickerProps = {
  *  is shared.
  *
  *  Every picker now shows the `modal-scrim` backdrop (previously only
- *  Phyrexian's and `ManaChoicePicker`'s did — mode/alt-cost/additional-cost
- *  had a fully transparent click-catcher, the same class of bug
- *  `modal-scrim.guard.test.ts` already fixed for the other two: without the
+ *  Phyrexian's did — mode/alt-cost/additional-cost had a fully transparent
+ *  click-catcher, the class of bug `modal-scrim.guard.test.ts` covers: without the
  *  blur the live board bleeds through an open picker). */
 export default function AnchoredPicker({
     position,

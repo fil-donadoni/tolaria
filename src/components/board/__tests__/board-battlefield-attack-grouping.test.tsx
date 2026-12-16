@@ -20,7 +20,7 @@ vi.mock("~/hooks/useBattlefieldInteractionContext", () => ({
         }),
         canInteract: () => false,
         handleClick: () => {},
-        handleClickWithEvent: () => {},
+        getClickPlan: () => ({ kind: "today" }),
         getActivatable: () => [],
         handleActivateAbility: () => {},
         isSelectingOnThisBoard: false,

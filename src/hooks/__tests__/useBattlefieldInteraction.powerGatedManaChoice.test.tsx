@@ -193,7 +193,7 @@ describe("the hooks read a power gate through the board's layer input (CR 613.4)
         act(() => handle.current.handleClick(board.source));
 
         expect(tapUntap).not.toHaveBeenCalled();
-        expect(document.querySelectorAll("button")).toHaveLength(2);
+        expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(2);
     });
 
     it("the same click taps directly with no creature at power 4", () => {
@@ -203,7 +203,7 @@ describe("the hooks read a power gate through the board's layer input (CR 613.4)
         act(() => handle.current.handleClick(board.source));
 
         expect(tapUntap).toHaveBeenCalledTimes(1);
-        expect(document.querySelectorAll("button")).toHaveLength(0);
+        expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(0);
     });
 
     it("a board-gated chooser stays clickable while paying a cost (CR 605.3a)", () => {

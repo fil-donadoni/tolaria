@@ -222,7 +222,7 @@ export function withManaLayers<P extends LayerPlayersInput[number]>(
     return players.map((p) => ({ ...p, layers }));
 }
 
-function toManaBattlefields(
+export function toManaBattlefields(
     players: ReadonlyArray<ManaGatePlayer>
 ): ManaBattlefield[] {
     return players.map((p) => ({

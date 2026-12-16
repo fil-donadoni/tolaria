@@ -115,11 +115,9 @@ const DEFAULT_ROW_CLASSIFIER: BattlefieldRowClassifier = {
  *  (the real {@link useBattlefieldInteraction} absent a provider) and calls it
  *  ONCE, unconditionally, right here — and hands each permanent its
  *  {@link CardVisualState} (combat rings, tap, marked damage, legal-target
- *  highlight) plus its click handler to {@link BoardBattlefieldCard}. The
- *  click handler dispatches the SAME mutations as the classic board for tap /
- *  in-payment tap / mana-choice pick (#272); the hook's `overlays` node (the
- *  mana-choice picker + validation toast) is mounted here so the spatial board
- *  surfaces them. Isolating the hook CALL in this component (rather than
+ *  highlight) plus its click handler and click plan to
+ *  {@link BoardBattlefieldCard}. The hook's `overlays` node (the activation
+ *  dialogs, and a mana choice no card click opened) is mounted here. Isolating the hook CALL in this component (rather than
  *  inside `BoardSurface`'s item builder, which mounts each seat behind its own
  *  `{opponent && …}` / `{me && …}` conditional) keeps the rules-of-hooks
  *  contract clean — the hook runs unconditionally per mounted battlefield
@@ -198,8 +196,8 @@ export default function BoardBattlefield({
     const {
         getVisualState,
         handleClick,
-        handleClickWithEvent,
         getActivatable,
+        getClickPlan,
         handleActivateAbility,
         isSelectingOnThisBoard,
         overlays,
@@ -302,14 +300,16 @@ export default function BoardBattlefield({
                 vs={getVisualState(card)}
                 // Issue #3616 — no handler while the viewer owes no input, so
                 // the permanent carries no pointer cursor either.
-                onClick={
-                    clicksInert
-                        ? undefined
-                        : (e) => handleClickWithEvent(card, e)
-                }
+                onClick={clicksInert ? undefined : () => handleClick(card)}
                 activatableAbilities={getActivatable(card)}
-                onActivateAbility={(abilityId, keepPriority) =>
-                    handleActivateAbility(card.id, abilityId, keepPriority)
+                clickPlan={() => getClickPlan(card)}
+                onActivateAbility={(abilityId, keepPriority, option) =>
+                    handleActivateAbility(
+                        card.id,
+                        abilityId,
+                        keepPriority,
+                        option
+                    )
                 }
                 clickActsWithAbilities={clickActsWithAbilities}
                 compactCardHeight={compact?.cardHeight}

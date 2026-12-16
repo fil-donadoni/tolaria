@@ -8,6 +8,7 @@ const OVERLAY_SELECTORS = [
     '[data-slot="dialog-content"]',
     '[data-slot="popover-content"]',
     '[data-slot="context-menu-content"]',
+    '[data-slot="card-menu-content"]',
     '[data-slot="sheet-content"]',
 ].join(",");
 

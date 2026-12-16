@@ -17,7 +17,7 @@
 //
 // Scope: every real `100vh` height-cap site in `src/` (`.ts`/`.tsx`/`.css`)
 // PLUS the top-level `index.html` was converted to `100dvh` (issue #2594) —
-// `game-dialog.tsx`, `controller-phase-list.tsx`, `mana-choice-picker.tsx`,
+// `game-dialog.tsx`, `controller-phase-list.tsx`,
 // `phyrexian-picker.tsx`, `mode-picker.tsx`, `card-preview-anchored.tsx`,
 // `additional-cost-picker.tsx`, `alt-cost-picker.tsx`, `dev-panel-rail.tsx`.
 // This guard is what keeps the next one from landing unnoticed — the scan

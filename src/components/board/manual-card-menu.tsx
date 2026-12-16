@@ -1,7 +1,7 @@
 import type { CardInstance } from "~/types/game";
-import { useAbilityCardClick } from "~/hooks/useAbilityCardClick";
+import { useCardMenu } from "~/hooks/useCardMenu";
+import { planFromVerbs } from "~/lib/card-click-plan";
 import { useManualCardInteraction } from "~/lib/manual-card-verbs";
-import ActivatableAbilityMenu from "./activatable-ability-menu";
 
 /**
  * Wraps a card rendered OUTSIDE the battlefield and the hand — a pile browse
@@ -28,32 +28,24 @@ export default function ManualCardMenu({
     children: React.ReactNode;
 }) {
     const interaction = useManualCardInteraction();
-    const abilities = interaction?.getVerbs(card) ?? [];
-    const activate = (abilityId: string, keepPriority: boolean) => {
-        // Manual verbs never pay a cost — `keepPriority` exists only to match
-        // `useAbilityCardClick`'s shared contract with the board cards.
-        void keepPriority;
-        interaction?.activate(card, abilityId);
-    };
-    const click = useAbilityCardClick(abilities, activate);
+    const verbs = interaction?.getVerbs(card) ?? [];
+    const { menu, ...handlers } = useCardMenu({
+        plan: () => planFromVerbs(verbs),
+        onActivate: (verbId) => interaction?.activate(card, verbId),
+    });
 
-    if (abilities.length === 0) return <>{children}</>;
+    if (verbs.length === 0) return <>{children}</>;
 
     return (
-        <ActivatableAbilityMenu
-            abilities={abilities}
-            onActivate={activate}
-            sheetOpen={click.sheetOpen}
-            onSheetClose={click.onSheetClose}
-        >
+        <>
             <div
                 data-manual-card-menu={card.id}
                 className="h-full w-full cursor-pointer"
-                onClick={click.onClick}
-                onTouchStart={click.onTouchStart}
+                {...handlers}
             >
                 {children}
             </div>
-        </ActivatableAbilityMenu>
+            {menu}
+        </>
     );
 }

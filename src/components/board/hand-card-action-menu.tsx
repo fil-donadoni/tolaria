@@ -22,7 +22,7 @@ export type HandCardPrimaryAction = {
 
 /** Left-click / touch affordance for a card in the viewer's OWN hand that has a
  *  hand-activatable ability (today only Cycling — "{cost}, Discard this card:
- *  Draw a card", CR 702.29a). Mirrors {@link ActivatableAbilityMenu} for the
+ *  Draw a card", CR 702.29a). Mirrors {@link PermanentCardMenu} for the
  *  battlefield, but the hand card's menu ALSO lists its primary play/cast action
  *  so a single left-click surfaces every legal choice for that card (the user's
  *  requested UX). The old bottom-anchored "Cycle" button was clipped below the

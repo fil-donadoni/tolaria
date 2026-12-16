@@ -5,9 +5,9 @@
 // out by OMISSION: the real `useBattlefieldInteraction` never sets the field, so
 // the whole GRE side rests on one destructuring default
 // (`clickActsWithAbilities = false`, board-battlefield-card.tsx). That default
-// re-states `useAbilityCardClick`'s documented policy — "a permanent that has
+// re-states `useCardMenu`'s documented policy — "a permanent that has
 // both a tap and an ability is never tapped by a stray click"
-// (useAbilityCardClick.tsx:18-20) — and flipping it silently inverts the
+// — and flipping it silently inverts the
 // behaviour of EVERY permanent with abilities on the GRE board.
 //
 // Nothing detected that: the review flipped this default (plus the two in

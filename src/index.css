@@ -1794,7 +1794,7 @@
            nesting. Round 1 put the portrait stack chip / opened stack panel
            at `--z-modal-top` so they'd out-rank the centered pending-choice
            banner (both were `--z-modal`) — but `--z-modal-top` also out-ranks
-           every BLOCKING modal (`trigger-order-prompt`, `mana-choice-picker`,
+           every BLOCKING modal (`trigger-order-prompt`, the cast pickers,
            `random-reveal-overlay`, `reveal-notification-overlay`, the
            library/pile-division pickers), none of which are portalled or
            `inert`-guarded. The chip ended up tappable THROUGH those modals'

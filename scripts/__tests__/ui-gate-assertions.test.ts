@@ -339,8 +339,8 @@ describe("check:ui surface table — Named Assertions", () => {
     it("the board-dialog specimens and the pregame gate promise their entry points", () => {
         expectPromised({
             "dlg-activatable-ability": [
-                "visible [data-action-sheet]",
-                "reachable role=button name=Sacrifice this creature: Draw a card.",
+                'visible [data-slot="card-menu-content"]',
+                "reachable role=menuitem name=Sacrifice this creature: Draw a card.",
             ],
             "dlg-attack-all": [
                 "visible role=dialog name=Attack with all",
@@ -387,8 +387,8 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable role=button name=Cast Lightning Bolt",
             ],
             "dlg-mana-choice": [
-                'visible [data-slot="dialog-content"]',
-                'contrast [data-slot="dialog-content"]',
+                'visible [data-slot="card-menu-content"]',
+                "reachable role=menuitem name=Blue, 1 damage to you",
             ],
             "dlg-mana-loss": [
                 "visible role=dialog name=Unspent mana",

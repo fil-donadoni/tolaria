@@ -324,7 +324,7 @@ describe("board battlefield tap/pay parity with the classic board (#272)", () =>
     it("(c) a mana-choice pick dispatches the SAME tapUntap(index) args on both boards", () => {
         const me = makePlayer([manaChoiceSource("birds1")]);
 
-        // Click opens the mana picker → pick the 4th color (R, index 3).
+        // Click opens the Card Menu's symbols → pick the 4th color (R, index 3).
         const spatial = renderSpatial(me);
         fireEvent.click(
             spatial.container.querySelector(
@@ -335,7 +335,7 @@ describe("board battlefield tap/pay parity with the classic board (#272)", () =>
         // ("Red") is what identifies it.
         const spatialPick = within(
             spatial.container.ownerDocument.body
-        ).getByRole("button", { name: "Red" });
+        ).getByRole("menuitem", { name: "Red" });
         fireEvent.click(spatialPick);
         const spatialArgs = tapUntap.mock.calls[0][0];
 

@@ -31,7 +31,7 @@ function openers(root: HTMLElement): HTMLElement[] {
 }
 
 const LAYER =
-    '[role="dialog"], [data-action-sheet], [data-slot="dialog-content"]';
+    '[role="dialog"], [data-action-sheet], [data-slot="dialog-content"], [data-slot="card-menu-content"]';
 
 beforeEach(cleanup);
 afterEach(cleanup);

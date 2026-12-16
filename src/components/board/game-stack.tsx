@@ -71,8 +71,8 @@ type GameStackProps = {
      *  rendered BEHIND the open stack (#1885). The chip ROW keeps `z-chip`
      *  (above the banner — collapsing/opening the stack stays reachable
      *  under any prompt), and everything here stays strictly BELOW
-     *  `z-modal`, so a real blocking modal (trigger-order-prompt,
-     *  mana-choice-picker, the reveal overlays) still owns the screen
+     *  `z-modal`, so a real blocking modal (trigger-order-prompt, the
+     *  cast pickers, the reveal overlays) still owns the screen
      *  outright. Set only by the portrait toggle path; desktop's always-on
      *  mount leaves this unset (unchanged `z-modal` — no chip, no banner
      *  collision to fix there). */

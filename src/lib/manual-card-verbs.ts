@@ -2,8 +2,8 @@
 //
 // Every per-card manual action is expressed as a synthetic
 // {@link ActivatableAbility} — `{ id, oracleText }` — so it rides the board's
-// EXISTING `ActivatableAbilityMenu`: the desktop left-click context menu and,
-// on touch, the action sheet Manual Mode never had before the swap. The verb id
+// EXISTING Card Menu (`useCardMenu`): bars beside the card and, on touch, the
+// action sheet. The verb id
 // is the whole payload: {@link dispatchManualCardVerb} parses it back and calls
 // the matching manual mutation. No new UI, no new menu component.
 //
@@ -48,8 +48,7 @@ import {
  *  `board-hand-card.tsx` never needs to know that manual-only shape. */
 export type ManualCardInteraction = {
     /** The verb list for one card, wherever it is. An unknown card, or one in
-     *  a zone with no verbs, yields `[]` — the same fail-closed default
-     *  `ActivatableAbilityMenu` already applies to an empty list.
+     *  a zone with no verbs, yields `[]`: the card then opens no menu.
      *
      *  Takes the CARD, not its id: a card the projected state does not index
      *  — a library card listed in the peek dialog, which the projection

@@ -1,3 +1,5 @@
+import type { ManaCost } from "~/types/cards";
+
 // Board view types — the per-permanent visual state the battlefield
 // renderers (`board-battlefield-card.tsx`, the manual board) compute, and an
 // activated ability the on-card menu offers.
@@ -30,3 +32,46 @@ export type ActivatableAbility = {
     id: string;
     oracleText: string;
 };
+
+/** One way to make mana from a permanent: a pip group in the Card Menu. */
+export type MenuManaOption = {
+    /** The engine's `manaChoiceIndex` for this option. Two index spaces exist,
+     *  named by {@link route}. */
+    index: number;
+    mana: ManaCost;
+    /** Which mutation resolves {@link index}: the tap (`tapUntap` and the
+     *  payment taps) or the ability activation (`activateManaAbility`). */
+    route: "tap" | "activate";
+    /** What THIS option costs beyond the tap ("Pay 1 life"), null when free
+     *  (CR 605.3a): two options may make the same mana at different prices. */
+    costLabel: string | null;
+};
+
+/** One row of the Card Menu: an ability with its whole text, `{…}` tokens
+ *  included. */
+export type MenuAbility = ActivatableAbility & {
+    /** The mana choices this ability offers now, drawn as symbols. */
+    mana?: MenuManaOption[];
+    /** A fixed-output mana ability beside another one: no choice of its own,
+     *  but the tap still has to name it among the source's options. */
+    fixedMana?: MenuManaOption;
+    /** The cost as written ("{1}, {T}, Sacrifice this artifact"), set when the
+     *  ability spends more than its own tap: what a menu that shows only the
+     *  symbols still has to say. */
+    costText?: string;
+};
+
+/** What a left click on a permanent does (PRD #11621 §B). */
+export type ClickPlan =
+    /** Nothing to choose: the click acts as a plain click (tap, pick, pay). */
+    | { kind: "today" }
+    /** One ability whose cost is recoverable: its bar, or at once when the
+     *  player prefers it. */
+    | { kind: "direct"; ability: MenuAbility }
+    /** Something to choose: the Card Menu. */
+    | {
+          kind: "menu";
+          items: MenuAbility[];
+          /** The choice pays a cost being paid now; it dies with the payment. */
+          paying?: true;
+      };

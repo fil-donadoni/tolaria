@@ -41,6 +41,7 @@ describe("usePauseMenuHotkey", () => {
         "dialog-content",
         "popover-content",
         "context-menu-content",
+        "card-menu-content",
         "sheet-content",
     ])("stays out of the way of an open %s overlay on either board", (slot) => {
         const onOpen = vi.fn();

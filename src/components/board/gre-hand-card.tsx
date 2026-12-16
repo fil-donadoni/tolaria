@@ -435,8 +435,7 @@ export default function GreHandCard({
     const gestureEnabled =
         commitEnabled && primaryActions.length - specialActions.length <= 1;
 
-    // Touch-vs-desktop tap detection for the menu (mirrors
-    // `useAbilityCardClick` on the battlefield): touchstart flags the next
+    // Touch-vs-desktop tap detection for the menu: touchstart flags the next
     // click as a tap so it opens the action-sheet, while a desktop left click
     // falls through to the ContextMenuTrigger which synthesizes the menu.
     const [sheetOpen, setSheetOpen] = useState(false);
