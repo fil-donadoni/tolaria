@@ -2,7 +2,7 @@
 // state trigger over the controller's own battlefield (CR 109.5; ADR 0182 §3).
 //
 //  1. GOLDEN — one real corpus card per accepted form, the WHOLE Compiled
-//     Definition: a land subtype, a card type, "other" (the source left out,
+//     Definition: a land subtype, a card type, "other" (the source left out)
 //     and "of the chosen color" (CR 614.12a).
 //  2. REFUSALS — the neighbours this head must not read, each with the reason
 //     it is not a state the engine can answer today.

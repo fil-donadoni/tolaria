@@ -7398,6 +7398,16 @@
         "source": "compiled"
     },
     {
+        "name": "Barbarian Outcast",
+        "scryfallId": "b9d67b5c-ab20-456e-8ff5-7521be8273b2",
+        "oracleId": "49d44e89-b94e-43f7-a996-f50651df9264",
+        "firstSet": "tor",
+        "firstPrintId": "b9d67b5c-ab20-456e-8ff5-7521be8273b2",
+        "firstPrintSet": "tor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Barbarian Riftcutter",
         "scryfallId": "152f4cfa-4f03-404d-a6f7-24c27505906f",
         "oracleId": "e9612e4c-1527-4255-9f2f-b8d8cee65cc6",
@@ -11364,6 +11374,16 @@
         "firstSet": "drk",
         "firstPrintId": "d64c9153-bc6d-4a64-885f-c039a5487a31",
         "firstPrintSet": "drk"
+    },
+    {
+        "name": "Bog Serpent",
+        "scryfallId": "2958de76-a5ec-4e14-a025-4fe0e84c8b4b",
+        "oracleId": "9a9877b5-9f75-4c83-b11b-f006aecb075b",
+        "firstSet": "plc",
+        "firstPrintId": "2958de76-a5ec-4e14-a025-4fe0e84c8b4b",
+        "firstPrintSet": "plc",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Bog Smugglers",
@@ -20492,6 +20512,16 @@
         "firstSet": "c18",
         "firstPrintId": "f83ed433-fae3-4fa5-acad-bb8a5b535ce3",
         "firstPrintSet": "c18"
+    },
+    {
+        "name": "Covetous Dragon",
+        "scryfallId": "c5f37e36-c004-4b89-a668-5cd984c59019",
+        "oracleId": "bf7710cb-70cb-42fb-b840-cc4f385daa7a",
+        "firstSet": "uds",
+        "firstPrintId": "c5f37e36-c004-4b89-a668-5cd984c59019",
+        "firstPrintSet": "uds",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Cowl Prowler",
@@ -31296,6 +31326,16 @@
         "firstSet": "tmp",
         "firstPrintId": "a870e48a-41ae-4d9f-b181-074deb067d40",
         "firstPrintSet": "tmp",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Emperor Crocodile",
+        "scryfallId": "9ccba208-1e24-45bb-a556-a3eb936efb10",
+        "oracleId": "26eb7ee3-c0b6-4be0-bc80-92952f55a6f9",
+        "firstSet": "uds",
+        "firstPrintId": "9ccba208-1e24-45bb-a556-a3eb936efb10",
+        "firstPrintSet": "uds",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -57106,6 +57146,16 @@
         "source": "compiled"
     },
     {
+        "name": "Kukemssa Serpent",
+        "scryfallId": "9099eacf-1898-493c-ae87-d5ff4a3646a2",
+        "oracleId": "49e3ac82-7c22-4dec-b61a-b581148c0419",
+        "firstSet": "mir",
+        "firstPrintId": "9099eacf-1898-493c-ae87-d5ff4a3646a2",
+        "firstPrintSet": "mir",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Kuldotha Forgemaster",
         "scryfallId": "ad590bea-b872-4af7-a612-c8e8759d59df",
         "oracleId": "b0f99367-4313-4bb1-a9fd-7711bc4ce40e",
@@ -60741,6 +60791,16 @@
         "firstSet": "lea",
         "firstPrintId": "2a87b26e-0431-42e9-b44f-94ba8546111a",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Lurebound Scarecrow",
+        "scryfallId": "89503bf6-d720-4fd5-b2cf-fc1197bf0f16",
+        "oracleId": "8353f834-678a-4fa1-857a-8bfdfb8d6378",
+        "firstSet": "shm",
+        "firstPrintId": "89503bf6-d720-4fd5-b2cf-fc1197bf0f16",
+        "firstPrintSet": "shm",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Lurker",
@@ -94499,6 +94559,16 @@
         "source": "compiled"
     },
     {
+        "name": "Slipstream Serpent",
+        "scryfallId": "b8dc6ee4-4b8a-4746-9d3f-4f66b3809670",
+        "oracleId": "aa1152cb-255f-43fa-81f5-430304ce4d98",
+        "firstSet": "tsp",
+        "firstPrintId": "b8dc6ee4-4b8a-4746-9d3f-4f66b3809670",
+        "firstPrintSet": "tsp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Sliptide Serpent",
         "scryfallId": "f8647649-5669-46c4-8840-9ff967fabd99",
         "oracleId": "25ae99c5-83b7-428d-b049-8ad40e250696",
@@ -103083,6 +103153,16 @@
         "source": "compiled"
     },
     {
+        "name": "Synod Centurion",
+        "scryfallId": "a16ef3b5-31ad-45f8-bac1-3b0a08964888",
+        "oracleId": "fe6337dc-df02-4baa-9fe0-b14e8d34186a",
+        "firstSet": "5dn",
+        "firstPrintId": "a16ef3b5-31ad-45f8-bac1-3b0a08964888",
+        "firstPrintSet": "5dn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Syphon Fuel",
         "scryfallId": "4af17ae0-1035-4cb2-8974-98b377bfaa48",
         "oracleId": "8696eae4-3dc9-4572-aab9-aa4f7e8f53af",
@@ -105140,6 +105220,16 @@
         "firstPrintId": "a5424859-628a-4c19-acd0-0c63c21c8338",
         "firstPrintSet": "one",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Tethered Griffin",
+        "scryfallId": "2bed19fa-e497-48de-8459-030e60fdc9a8",
+        "oracleId": "909e1bff-237a-4259-9c0f-419185681782",
+        "firstSet": "uds",
+        "firstPrintId": "2bed19fa-e497-48de-8459-030e60fdc9a8",
+        "firstPrintSet": "uds",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
