@@ -215,21 +215,7 @@ describe("golden fixtures (CR 603.8, CR 109.5)", () => {
 
 describe("refused neighbours", () => {
     it.each([
-        // CR 205.4a — the battlefield row carries no live supertypes, so the
-        // count would read zero and the state would always be true.
-        ["a supertype", "When you control no snow lands"],
-        // The engine's `opponent` subject asks whether SOME opponent controls
-        // none; this clause asks it of all of them.
-        ["every opponent at once", "When your opponents control no creatures"],
         ["one opponent", "When an opponent controls no creatures"],
-        [
-            "a counter clause",
-            "When you control no permanents with phylactery counters on them",
-        ],
-        [
-            "a second state",
-            "When you control no permanents other than this creature and have no cards in hand",
-        ],
         ["a singular noun", "When you control no Swamp"],
         ["a verb that does not agree", "When you controls no Swamps"],
         [

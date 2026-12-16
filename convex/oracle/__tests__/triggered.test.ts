@@ -460,18 +460,20 @@ describe("the ready gates read the REBUILT ability, not the descriptor", () => {
 });
 
 describe("the condition refuses what it cannot DECIDE", () => {
-    // CR 205.4a — a supertype clause reads a value the live
-    // `TriggerStateView` row does not carry, so `matchesPermanentFilter` would
-    // fall through to `[]` and the condition would match nothing. The card
-    // would compile `ready` and then never fire: playable-looking, plays
-    // wrong. Refusing is the whole contract (ADR 0105).
-    it("refuses a supertype condition rather than compiling one that never fires", () => {
+    // CR 205.4a — the comparison's reader is shared with the resolution-time
+    // site, whose count resolves no live supertypes: a supertype clause there
+    // would match nothing, so the card would compile `ready` and never fire.
+    // Refusing is the whole contract (ADR 0105).
+    it("refuses a supertype comparison rather than compiling one that never fires", () => {
         expect(
-            conditionRule.run("if you control a legendary creature", ctx).ok
+            conditionRule.run(
+                "if an opponent controls more snow lands than you",
+                ctx
+            ).ok
         ).toBe(false);
         expect(
             refusalReason(
-                "At the beginning of your upkeep, if you control a legendary creature, draw a card."
+                "At the beginning of your upkeep, if an opponent controls more snow lands than you, draw a card."
             )
         ).toMatch(/no slot consumed the line/);
     });
