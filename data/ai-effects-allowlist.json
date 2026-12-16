@@ -187,12 +187,6 @@
     },
     {
         "class": "card",
-        "cardId": "48401643-ec4b-444a-8f9a-1a5ea471ff4a",
-        "name": "Gaze of Pain",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "995486ce-58bb-4753-a812-0ca73ef1a235",
         "name": "Gitaxian Probe",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
