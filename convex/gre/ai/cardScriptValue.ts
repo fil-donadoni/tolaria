@@ -1568,7 +1568,7 @@ function reachesForeignPermanent(
     );
 }
 
-/** Issue #5574 — a standing each-step engine's CR 603.4 gate, asked for
+/** A standing each-step engine's CR 603.4 gate (issue #5574), asked for
  *  one player's step (`StepGate`): its `interveningIf` given the PHASE_BEGIN
  *  event of that player's step. The event's `phase` is the board's own — the
  *  `phaseTrigger` wrapper narrows its predicate on the event type alone,
@@ -1579,16 +1579,16 @@ function reachesForeignPermanent(
  *  intervening-if passes ONE predicate as both (`resolveCompiledTrigger`,
  *  CR 603.4 checks it twice), so its `interveningIf` decides it.
  *
- *  Issue #5578 — a source's tapped state is a FUTURE one on another
+ *  A source's tapped state is a FUTURE one on another
  *  player's step. An intervening-if declared as data on it
  *  (`sourceTapCondition`) is read off the declaration, against the tapped
  *  state the source will have at the beginning of that player's next
  *  phase step (`phaseHeadOf`, `tappedOnNextStepOf`): a Howling Mine tapped on its
  *  controller's turn misses the opponent's next draw step. Every other gate
- *  reads the source UNTAPPED, as issue #5164 did: the engine is a recurrence,
+ *  reads the source UNTAPPED: the engine is a recurrence,
  *  and its controller's untap step untaps it (CR 502.3).
  *
- *  Issue #5627 — CR 603.3d: a PLAYER target the trigger announces is a gate
+ *  CR 603.3d: a PLAYER target the trigger announces is a gate
  *  too. With no legal target on that player's step the ability is removed
  *  from the stack and does nothing (Oath of Druids' "target player who
  *  controls more creatures than they do", `stepTargetHolds`). Composed with

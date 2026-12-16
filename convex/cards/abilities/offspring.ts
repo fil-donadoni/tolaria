@@ -60,7 +60,7 @@
 //      taken when the trigger was built.
 //
 // Step 2 is deliberately NOT a declared `interveningIf`. Blink is NOT the
-// reason — that story is retired (issue #2042): `removePermanentTo` stamps a
+// reason — that story is retired: `removePermanentTo` stamps a
 // departure-time LKI snapshot (`StackItem.sourceLki`) onto every stack item
 // sourced from the departing instance and `resolveTopOfStackInner`
 // (`gre/state.ts`) prefers it over the live permanent, so a declared
@@ -82,12 +82,12 @@
 //
 // One already-exercised Op. `createTokenCopy` with `source: { ref: "$source" }`
 // plus CR 707.2's "except" clause as `except: { basePower: 1, baseToughness: 1 }`
-// (issue #2076) — "a copy of it, except it's 1/1" is the same `CopyEffectOptions`
+// — "a copy of it, except it's 1/1" is the same `CopyEffectOptions`
 // path Eternalize's "except it's a 4/4 black Zombie" already rides, so no new
 // execution path.
 //
-// CR 608.2h / 111.12: the source is read through the LKI store (ADR 0086,
-// issue #2075) when the permanent is no longer on the battlefield, so a
+// CR 608.2h / 111.12: the source is read through the LKI store (ADR 0086)
+// when the permanent is no longer on the battlefield, so a
 // creature killed in RESPONSE to the trigger still produces the token, built
 // from the copiable values it last had there. CR 111.12's "no token is created"
 // applies to a nonexistent object, explicitly NOT to one the effect uses last
