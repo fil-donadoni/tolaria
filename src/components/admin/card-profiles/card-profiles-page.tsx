@@ -45,6 +45,7 @@ import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
 import {
     capabilitySampleId,
     sampleCardIds,
+    type CapabilitySampleFile,
 } from "@convex/gre/ai/capabilities/sample";
 
 const TAB_OPTIONS = [
@@ -195,7 +196,10 @@ export default function CardProfilesPage() {
     function saveToLayer(
         layer: ProfileTab,
         card: ScopeCardProfile,
-        save: LayerSave
+        save: LayerSave,
+        /** The sample whose question this save answers; `null` for a save made
+         *  outside its queue. */
+        answers: CapabilitySampleFile | null
     ) {
         if (layer === "capabilities") {
             // In a sample's queue the card on screen says "reviewed" for that
@@ -208,9 +212,9 @@ export default function CardProfilesPage() {
                 provides: save.provides,
                 requires: save.requires,
                 comboEdges: effectiveProfile(card)?.comboEdges,
-                ...(sample === null
+                ...(answers === null
                     ? { reviewed: save.reviewed }
-                    : sampleSave(stored ?? card, sample, save.reviewed)),
+                    : sampleSave(stored ?? card, answers, save.reviewed)),
             });
         }
         if (activeScope === undefined) {
@@ -234,11 +238,12 @@ export default function CardProfilesPage() {
         return clearArchetypes({ scope: activeScope, cardId: card.cardId });
     }
 
-    /** The sweep board writes the layer of the row it sweeps. */
+    /** The sweep board writes the layer of the row it sweeps. It confirms tags
+     *  over the whole cube, so it answers no sample's question. */
     function saveProfile(cardId: string, profile: EditableCardProfile) {
         const card = cards?.find((entry) => entry.cardId === cardId);
         if (card === undefined || sweep === null) return Promise.resolve(null);
-        return saveToLayer(sweepTab(sweep.kind), card, profile);
+        return saveToLayer(sweepTab(sweep.kind), card, profile, null);
     }
 
     const sweepDescription =
@@ -396,7 +401,7 @@ export default function CardProfilesPage() {
                 scopeCards={cards ?? []}
                 archetypeCatalogue={archetypeCatalogue}
                 sample={sample}
-                onSave={(card, save) => saveToLayer(tab, card, save)}
+                onSave={(card, save) => saveToLayer(tab, card, save, sample)}
                 onClear={clearLayer}
                 onPrev={walk !== null && walk.index > 0 ? () => step(-1) : null}
                 onNext={() => step(1)}

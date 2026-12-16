@@ -1255,8 +1255,9 @@ export const infernalDenizen = defineCard(() => ({
             // Op selector, so the card stays on resolve() until the Oracle compiler
             // covers its text (ADR 0114 retires the hand-written twin).
             // The sketch the Bot and the Capability derivator read; never
-            // executed. It leaves out the creature an opponent may take, for
-            // the reason above.
+            // executed. It holds the sacrifice alone: the creature an opponent
+            // may take is not expressible, and the tap by itself would read as
+            // a benefit.
             aiEffects: [
                 {
                     op: "mayPay",
@@ -1270,17 +1271,6 @@ export const infernalDenizen = defineCard(() => ({
                     },
                     prompt: "Sacrifice two Swamps?",
                     bind: "$paid",
-                },
-                {
-                    op: "if",
-                    predicate: { not: { binding: "$paid" } },
-                    then: [
-                        {
-                            op: "tapUntap",
-                            action: "tap",
-                            target: { ref: "$source" },
-                        },
-                    ],
                 },
             ],
             resolve: (ctx) => {

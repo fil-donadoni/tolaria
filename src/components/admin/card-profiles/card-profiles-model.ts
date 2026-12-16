@@ -327,20 +327,22 @@ export function sampleView(
 
 /** What a save made in `sample`'s queue writes beside the toggles: the
  *  question added to the card's answered ones, or withdrawn, and the row's own
- *  review flag, which an answer to another question keeps. `card` is the row
- *  as stored, not `sampleView`'s. */
+ *  review flag, which an answer to another question keeps. The answers of a row
+ *  no longer reviewed were withdrawn with it, so they are dropped. `card` is
+ *  the row as stored, not `sampleView`'s. */
 export function sampleSave(
     card: ScopeCardProfile,
     sample: CapabilitySampleFile,
     answered: boolean
 ): { reviewed: boolean; judged: string[] } {
     const question = capabilitySampleId(sample);
-    const before = effectiveProfile(card)?.judged ?? [];
+    const rowReviewed = layerReviewed(card, "capabilities") === true;
+    const before = rowReviewed ? (effectiveProfile(card)?.judged ?? []) : [];
     const others = before.filter((entry) => entry !== question);
     if (answered) return { reviewed: true, judged: [...others, question] };
     const reviewed = before.includes(question)
         ? others.length > 0
-        : layerReviewed(card, "capabilities") === true;
+        : rowReviewed;
     return { reviewed, judged: others };
 }
 

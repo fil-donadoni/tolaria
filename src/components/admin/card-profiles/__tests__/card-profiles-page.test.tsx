@@ -1422,6 +1422,45 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         });
     });
 
+    it("a sweep-board save answers no sample question, even with a sample chosen", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        fireEvent.click(
+            screen.getByRole("button", { name: "Sweep Provides reanimatable" })
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: /^Confirm all proposed/ })
+        );
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        for (const [, saved] of onSave.mock.calls) {
+            expect(saved.judged).toBeUndefined();
+        }
+    });
+
+    it("an answer withdrawn by unreviewing the row does not come back with another sample's answer", () => {
+        const [forest] = buildScopeCardProfiles(
+            CUBE_SOURCE_KEY,
+            listCardsByIds([cardId("Forest")]),
+            {
+                ...EMPTY_PROFILE_LAYERS,
+                getCapabilities: () => ({
+                    provides: [],
+                    requires: [],
+                    reviewed: false,
+                    judged: ["land-enters.requires"],
+                }),
+            }
+        );
+        expect(sampleSave(forest, landEntersSample(), true)).toEqual({
+            reviewed: true,
+            judged: ["land-enters.provides"],
+        });
+    });
+
     it("withdrawing the only answer unreviews the row; an override without a list keeps the seed's", () => {
         const sample = landEntersSample();
         const stored = {

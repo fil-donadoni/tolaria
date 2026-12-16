@@ -471,7 +471,8 @@ export const psychicAllergy = defineCard(() => ({
             // `EffectCardFilter` (to parametrize a count filter by a stored
             // modal choice) — a genuine Op-vocabulary gap.
             // The sketch the Bot reads; never executed. Three stands in for X,
-            // which no filter can count.
+            // which no filter can count: the controller names the colour with
+            // the board in view, so an opponent has a few such permanents.
             aiEffects: [
                 {
                     op: "dealDamage",
