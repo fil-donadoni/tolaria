@@ -12576,7 +12576,6 @@
     {"id":"daa1ba0c-cb89-4bb2-8a35-6a4a4eecccf7","name":"Jester's Mask","site":"activatedAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"34f7bad2-d28f-42d2-9246-fe3545ef49a7","name":"Jeweled Amulet","site":"activatedAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"34f7bad2-d28f-42d2-9246-fe3545ef49a7","name":"Jeweled Amulet","site":"activatedAbilities[1]","reason":"an imperative body with no Effect Script: what it does is a closure"},
-    {"id":"b6c7705a-2987-4ef1-92b1-2c55d989ec6f","name":"Jihad","site":"triggeredAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"64a22e88-f7b1-48c8-a199-e57edcd50654","name":"Johtull Wurm","site":"triggeredAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"9a6e0c8d-0fc1-4f52-8357-e550b0ac579a","name":"Justice","site":"triggeredAbilities[1]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"7dd9b214-d9fe-4c2e-b45b-7145ad98c408","name":"Karplusan Yeti","site":"activatedAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
