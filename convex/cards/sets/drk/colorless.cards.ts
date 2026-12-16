@@ -559,17 +559,26 @@ export const safeHaven = defineCard(() => ({
             oracleText:
                 "At the beginning of your upkeep, you may sacrifice this land. If you do, return each card exiled with this land to the battlefield under its owner's control.",
             head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // CR 608.2d — "you may sacrifice"; on yes, the bundled cards return
-            // (CR 110.2 — under each owner's control) and the land is
-            // sacrificed. The bundle is keyed to this land, so it is read
-            // before the land leaves.
-            effects: [
-                {
-                    op: "mayPay",
-                    player: "controller",
+            // protocol card: the smoke sweep cannot sequence the exile that
+            // arms this land's bundle before the return, so the body stays an
+            // imperative `resolve` (ADR 0182 §4).
+            resolve: (ctx) => {
+                // CR 608.2d — "you may sacrifice"; on yes, sacrifice and return
+                // the bundled cards (CR 110.2 — under each owner's control).
+                const doIt = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: `safe-haven-${ctx.sourceInstanceId}`,
                     prompt: "Sacrifice Safe Haven to return the exiled creatures?",
-                    bind: "$sacrificed",
-                },
+                });
+                if (doIt === undefined) return; // suspended
+                if (!doIt) return;
+                ctx.returnExiledForSource(ctx.sourceInstanceId);
+                ctx.sacrifice(ctx.sourceInstanceId);
+            },
+            // What the body does, as the script the Bot and the Capability
+            // derivator read: an optional sacrifice of the land itself.
+            aiEffects: [
+                { op: "mayPay", player: "controller", bind: "$sacrificed" },
                 {
                     op: "if",
                     predicate: { binding: "$sacrificed" },

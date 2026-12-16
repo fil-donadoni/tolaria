@@ -48,7 +48,8 @@ of every untagged card found:
 ## What changed after it
 
 The two provides rules now read a granted trigger and a sacrifice asked of every
-player, and Safe Haven's trigger is data. `land-enters` provides went from 198
+player, and Safe Haven's trigger carries a
+script beside its closure. `land-enters` provides went from 198
 tagged cards to 199, `lands-in-graveyard` provides from 314 to 327.
 
 Still unread for `lands-in-graveyard` provides: bodies that are closures (Pox,
