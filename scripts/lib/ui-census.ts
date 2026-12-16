@@ -80,6 +80,7 @@ import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-staff-routes";
 /** JSX tags that paint an independent layer. See the boundary note above. */
 export const OVERLAY_PRIMITIVES = [
     "GameDialog",
+    "FocusedChoice",
     "DialogContent",
     "SheetContent",
     "ActionSheet",
@@ -98,6 +99,7 @@ const ROLE_DIALOG_RE = /role=["']dialog["']/;
  */
 export const OVERLAY_PRIMITIVE_MODULES = new Set([
     "src/components/ui/game-dialog.tsx",
+    "src/components/ui/focused-choice.tsx",
     "src/components/ui/dialog.tsx",
     "src/components/ui/sheet.tsx",
     "src/components/ui/action-sheet.tsx",

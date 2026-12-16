@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
     fitTileWidth,
+    FOCUSED_CHOICE_PHONE_CHROME_X,
     modalChromePaddingX,
     MOBILE_BREAKPOINT_PX,
 } from "../reorder-strip-width";
@@ -115,21 +116,22 @@ describe("fitTileWidth (issue #1765)", () => {
     // 390px a 3-card scry's worst-case footprint (all 3 kept, none bottomed
     // yet — `computeLayout`'s "reserve one card for the empty second zone"
     // shape) must now fit at MIN_CARD_W without falling back to scroll. Under
-    // the OLD fixed 128px chrome this never happened for any real scry.
+    // the OLD fixed 128px chrome this never happened for any real scry. The
+    // Focused Choice container (issue #11648) leaves 380px.
     it("a 3-card scry's floor footprint now fits a 390px viewport (review finding: was previously inert)", () => {
         const MIN_CARD_W = 72;
         const CARD_W_NATURAL = 116;
         // Mirrors `computeLayout(0, 3, true, false, false, w).stripW` for the
         // library-bottom picker's default (nothing dragged yet) 3-card scry.
         const stripWidthAt = (w: number) => 3 * w + 158;
-        const availableWidth = 390 - modalChromePaddingX(390);
+        const availableWidth = 390 - FOCUSED_CHOICE_PHONE_CHROME_X;
         const fitted = fitTileWidth({
             stripWidthAt,
             naturalTileW: CARD_W_NATURAL,
             minTileW: MIN_CARD_W,
             availableWidth,
         });
-        expect(fitted).toBe(MIN_CARD_W);
+        expect(fitted).toBeGreaterThanOrEqual(MIN_CARD_W);
         expect(stripWidthAt(fitted)).toBeLessThanOrEqual(availableWidth);
     });
 });

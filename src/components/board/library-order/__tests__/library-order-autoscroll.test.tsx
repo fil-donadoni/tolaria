@@ -3,7 +3,10 @@ import { render, fireEvent, act } from "@testing-library/react";
 import type { ReactElement } from "react";
 import LibraryOrderPicker from "../library-order-picker";
 import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
-import { fitTileWidth, modalChromePaddingX } from "~/lib/reorder-strip-width";
+import {
+    fitTileWidth,
+    FOCUSED_CHOICE_PHONE_CHROME_X,
+} from "~/lib/reorder-strip-width";
 import { computeLayout } from "../layout";
 import { CARD_W as CARD_W_NATURAL, MIN_CARD_W } from "../constants";
 
@@ -145,7 +148,7 @@ describe("LibraryOrderPicker — large reorders (issue #9813)", () => {
                 computeLayout(0, 22, false, false, false, w).stripW,
             naturalTileW: CARD_W_NATURAL,
             minTileW: MIN_CARD_W,
-            availableWidth: 390 - modalChromePaddingX(390),
+            availableWidth: 390 - FOCUSED_CHOICE_PHONE_CHROME_X,
         });
         expect(expected).toBe(MIN_CARD_W);
         const { baseElement } = renderGraveyard22();

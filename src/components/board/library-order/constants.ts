@@ -43,3 +43,14 @@ export const DECK_STEP = 16;
 export function deckWidthFor(cardW: number): number {
     return cardW + DECK_STEP * (DECK_BACKS - 1);
 }
+
+/** Everything a landscape phone spends around a card's height: the Focused
+ *  Choice box's header and footer, the zone labels and the drag lift. */
+const SHORT_VIEWPORT_CHROME_Y = 250;
+
+/** The tile width a viewport HEIGHT leaves room for: `CARD_W`, less where a
+ *  phone held sideways would crop the card, never under `MIN_CARD_W`. */
+export function naturalTileWidthAt(viewportH: number): number {
+    const fitted = Math.floor((viewportH - SHORT_VIEWPORT_CHROME_Y) / 1.4);
+    return Math.min(CARD_W, Math.max(MIN_CARD_W, fitted));
+}

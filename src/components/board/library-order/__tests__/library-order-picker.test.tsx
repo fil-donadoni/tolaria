@@ -3,7 +3,10 @@ import { render, fireEvent } from "@testing-library/react";
 import type { ReactElement } from "react";
 import LibraryOrderPicker from "../library-order-picker";
 import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
-import { fitTileWidth, modalChromePaddingX } from "~/lib/reorder-strip-width";
+import {
+    fitTileWidth,
+    FOCUSED_CHOICE_PHONE_CHROME_X,
+} from "~/lib/reorder-strip-width";
 import { computeLayout, insertionIndex } from "../layout";
 import { CARD_W as CARD_W_NATURAL, MIN_CARD_W } from "../constants";
 
@@ -411,7 +414,7 @@ describe("LibraryOrderPicker", () => {
                 computeLayout(0, 5, true, false, false, w).stripW,
             naturalTileW: CARD_W_NATURAL,
             minTileW: MIN_CARD_W,
-            availableWidth: 390 - modalChromePaddingX(390),
+            availableWidth: 390 - FOCUSED_CHOICE_PHONE_CHROME_X,
         });
         expect(expectedCardW).toBeLessThan(CARD_W_NATURAL);
 
@@ -458,7 +461,7 @@ describe("LibraryOrderPicker", () => {
                 computeLayout(0, 3, true, false, false, w).stripW,
             naturalTileW: CARD_W_NATURAL,
             minTileW: MIN_CARD_W,
-            availableWidth: 390 - modalChromePaddingX(390),
+            availableWidth: 390 - FOCUSED_CHOICE_PHONE_CHROME_X,
         });
         expect(fittedCardW).toBeLessThan(CARD_W_NATURAL);
 
@@ -521,11 +524,57 @@ describe("LibraryOrderPicker", () => {
         expect(onConfirm).toHaveBeenCalledWith(expectedTop, []);
     });
 
-    // #1770 mobile QA sweep touch-target audit: the minimize button rendered
-    // at `h-8 w-8` (32px) — under the 44px floor, and safe to grow here since
-    // it owns its own row.
-    it("sizes the minimize button to the 44px touch-target floor", () => {
-        const { getByLabelText } = renderPicker(
+    // Issue #11648 — the picker asks inside the Focused Choice container.
+    it("collapses from the footer and keeps the arrangement through a look at the board", () => {
+        const minimize = vi.fn();
+        const picker = (isMinimized: boolean) => (
+            <MinimizedChoiceContext
+                value={{ isMinimized, minimize, restore: () => {} }}
+            >
+                <LibraryOrderPicker
+                    lookedAt={looked}
+                    destination="library-bottom"
+                    prompt="Scry — drag cards to keep on top"
+                    submitting={false}
+                    onConfirm={onConfirm}
+                />
+            </MinimizedChoiceContext>
+        );
+        const onConfirm = vi.fn();
+        const { getByRole, getAllByRole, queryByRole, rerender } = render(
+            picker(false)
+        );
+        expect(getByRole("dialog", { name: "Scry" })).toBeTruthy();
+        // Send one card to the bottom, then look at the board and come back.
+        fireEvent.keyDown(
+            getAllByRole("button", { name: /Top of library/ })[0],
+            {
+                key: "Enter",
+            }
+        );
+        fireEvent.click(getByRole("button", { name: "Look at the board" }));
+        expect(minimize).toHaveBeenCalledTimes(1);
+        rerender(picker(true));
+        expect(queryByRole("dialog")).toBeNull();
+        rerender(picker(false));
+        fireEvent.click(getByRole("button", { name: "Done" }));
+        expect(onConfirm.mock.calls[0][1]).toHaveLength(1);
+    });
+
+    it("counts the picks where a number is asked for, and only there", () => {
+        const pool = renderPicker(
+            <LibraryOrderPicker
+                lookedAt={looked}
+                destination="none"
+                prompt="Put two cards back"
+                submitting={false}
+                putBack={{ keep: 2 }}
+                onConfirm={vi.fn()}
+            />
+        );
+        expect(pool.getByText("0 of 2")).toBeTruthy();
+        pool.unmount();
+        const scry = renderPicker(
             <LibraryOrderPicker
                 lookedAt={looked}
                 destination="library-bottom"
@@ -534,10 +583,7 @@ describe("LibraryOrderPicker", () => {
                 onConfirm={vi.fn()}
             />
         );
-        const btn = getByLabelText("Minimize choice dialog");
-        // The shared icon button's `--touch-min` floor (issue #11627).
-        expect(btn.className).toContain("min-h-[var(--touch-min)]");
-        expect(btn.className).toContain("min-w-[var(--touch-min)]");
+        expect(scry.queryByText(/\d of \d/)).toBeNull();
     });
 
     // CR 404.3 (issue #9554) — the graveyard arrangement mode: one "Top of

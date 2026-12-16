@@ -259,11 +259,7 @@ export function isStackChoiceCandidate(
  *  sacrifice/discard-only may-pay), has nothing on the mid-board to cover, so
  *  it's safe to vertically center on portrait like any other non-targeting
  *  prompt. Called from `pending-choice-prompt.tsx` to pick its `pinned`
- *  branch. `minimized-choice-indicator.tsx` does NOT call this predicate — its
- *  collapsed badge is ALWAYS `pinned: true` regardless of `choice.kind`
- *  (review fixup #1823): minimizing exists specifically to clear the
- *  mid-board, so a centered badge would defeat that for every choice, not
- *  just the ones this predicate would pin anyway. */
+ *  branch. */
 export function pendingChoiceRequiresBoardTap(choice: PendingChoice): boolean {
     return (
         pendingChoiceRoutesToBattlefield(choice) ||

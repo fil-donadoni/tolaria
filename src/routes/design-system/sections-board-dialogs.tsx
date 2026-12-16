@@ -49,6 +49,7 @@ import ExileCostDialog from "~/components/board/exile-cost-dialog";
 import GameOverDialog from "~/components/board/game-over-dialog";
 import GraveyardTargetDialog from "~/components/board/graveyard-target-dialog";
 import HarmonizeCreatureDialog from "~/components/board/harmonize-creature-dialog";
+import LibraryOrderPicker from "~/components/board/library-order/library-order-picker";
 import ManaSpendChoiceDialog from "~/components/board/mana-spend-choice-dialog";
 import RestrictedXSplitDialog from "~/components/board/restricted-x-split-dialog";
 import AssistPlayerDialog from "~/components/board/assist-player-dialog";
@@ -57,6 +58,7 @@ import ManualVerbPopover from "~/components/board/manual-verb-popover";
 import PauseMenuDialog from "~/components/board/pause-menu-dialog";
 import PlaybookCaptureNotice from "~/components/board/playbook-capture-notice";
 import RandomRevealOverlay from "~/components/board/random-reveal-overlay";
+import FocusedChoiceSpecimen from "./focused-choice-specimen";
 import { CLASH } from "./random-reveal-rounds-fixture";
 import RandomRevealRoundsSpecimen from "./random-reveal-rounds-specimen";
 import SeatCountersSheet from "~/components/board/seat-counters-sheet";
@@ -67,7 +69,14 @@ import {
     SPECIMEN_SIDEBOARD,
 } from "./sideboarding-fixture-deck";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
-import { GAME_CONTEXT, GAME_ID, ME, OPP, PLAYERS } from "./specimen-fixtures";
+import {
+    GAME_CONTEXT,
+    GAME_ID,
+    ME,
+    OPP,
+    PLAYERS,
+    PRINT,
+} from "./specimen-fixtures";
 
 /* ── Fixtures ─────────────────────────────────────────────────────────── */
 
@@ -105,6 +114,11 @@ function match(status: PublicMatch["status"], bestOf: 1 | 3): PublicMatch {
         ],
     };
 }
+
+const SCRY_CARDS = [PRINT.bolt, PRINT.goblin, PRINT.hillGiant].map((defId) => ({
+    instanceId: `scry-${defId}`,
+    defId,
+}));
 
 const PENDING_TARGET: PendingTarget = {
     playerId: ME,
@@ -316,6 +330,22 @@ const SPECIMENS: OverlaySpecimen[] = [
                 lifeSeries={GAME_OVER_LIFE_SERIES}
                 finalTurn={GAME_OVER_FINAL_TURN}
             />
+        ),
+    },
+    {
+        slug: "focused-choice",
+        label: "Focused Choice (scry)",
+        file: "board/library-order/library-order-picker.tsx",
+        render: (close) => (
+            <FocusedChoiceSpecimen>
+                <LibraryOrderPicker
+                    lookedAt={SCRY_CARDS}
+                    destination="library-bottom"
+                    prompt="Scry — drag cards to keep on top or send to the bottom, then order the top."
+                    submitting={false}
+                    onConfirm={close}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {

@@ -51,6 +51,14 @@ describe("usePauseMenuHotkey", () => {
         expect(onOpen).not.toHaveBeenCalled();
     });
 
+    it("opens over a collapsed Focused Choice, mounted but hidden (issue #11648)", () => {
+        const onOpen = vi.fn();
+        mountOverlay("data-slot", "dialog-content").hidden = true;
+        renderHook(() => usePauseMenuHotkey({ enabled: true, onOpen }));
+        pressEscape();
+        expect(onOpen).toHaveBeenCalledOnce();
+    });
+
     it("honours a board's extra blockers, and only that board's", () => {
         const onOpen = vi.fn();
         mountOverlay("data-phase-sheet");

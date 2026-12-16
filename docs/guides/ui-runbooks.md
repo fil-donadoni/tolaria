@@ -343,6 +343,7 @@ for it is `dlg-<slug>`:
 | `discard-cost`           | `role=dialog` Discard a card           | `discard-cost-dialog.tsx`               |
 | `exile-cost`             | `role=dialog` Exile from a graveyard   | `exile-cost-dialog.tsx`                 |
 | `game-over`              | `role=dialog` Game Over                | `game-over-dialog.tsx`                  |
+| `focused-choice`         | `role=dialog` Scry                     | `library-order/library-order-picker.tsx` |
 | `graveyard-target`       | `role=dialog` Lightning Bolt           | `graveyard-target-dialog.tsx`           |
 | `hand-card-actions`      | `[data-action-sheet]`                  | `card-choice-menu.tsx`                  |
 | `mana-choice`            | `[data-slot="card-menu-content"]`      | `card-choice-menu.tsx`                  |

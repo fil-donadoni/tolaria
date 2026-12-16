@@ -100,7 +100,6 @@ import RevealNotificationOverlay from "./reveal-notification-overlay";
 import FeedbackEventPlayer from "./feedback-event-player";
 import PutBackPicker from "./put-back-picker";
 import GraveyardOrderPicker from "./graveyard-order-picker";
-import MinimizedChoiceIndicator from "./minimized-choice-indicator";
 import OpeningHandScene from "./opening-hand-scene";
 import BoardNotices from "./board-notices";
 import {
@@ -1006,19 +1005,17 @@ export default function Board({
                                                             />
                                                         )}
                                                     {/* `mulligan-bottom` (CR 103.5) is
-                                    asked inside the opening-hand scene. */}
+                                    asked inside the opening-hand scene. A
+                                    collapsed choice's way back is the
+                                    controller's "Back to the choice". */}
                                                     {promptChoice &&
                                                         promptChoice.kind !==
                                                             "mulligan-bottom" &&
-                                                        (minimizedChoice.isMinimized &&
-                                                        promptChoice.playerId ===
-                                                            viewerId ? (
-                                                            <MinimizedChoiceIndicator
-                                                                choice={
-                                                                    promptChoice
-                                                                }
-                                                            />
-                                                        ) : (
+                                                        !(
+                                                            minimizedChoice.isMinimized &&
+                                                            promptChoice.playerId ===
+                                                                viewerId
+                                                        ) && (
                                                             <PendingChoicePrompt
                                                                 choice={
                                                                     promptChoice
@@ -1028,7 +1025,7 @@ export default function Board({
                                                                 }
                                                                 gameId={gameId}
                                                             />
-                                                        ))}
+                                                        )}
                                                     {/* Fact or Fiction (ADR 0053) — the divider's
                                     3-zone drag stage / the chooser's face-up
                                     two-pile pick. Owns the surface for the

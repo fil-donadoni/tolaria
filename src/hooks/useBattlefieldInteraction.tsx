@@ -3,6 +3,7 @@ import type { CardInstance, Player } from "~/types/game";
 import type { AbilityMode, ModeSelection } from "@convex/cards/types";
 import { useGameContext } from "~/hooks/useGameContext";
 import { viewerOwesInput } from "~/lib/expected-input";
+import { isBoardLookOnly } from "~/lib/focused-choice";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useAttackSequence } from "~/hooks/useAttackSequence";
 import {
@@ -181,7 +182,12 @@ export function useBattlefieldInteraction(player: Player) {
     // combat-damage assigner still counts and the solo seat follows the one
     // the viewer is acting for.
     // A seat another player controls owes nothing itself (CR 723.5).
-    const viewerOwes = !actingLocked && viewerOwesInput(game, playerId);
+    // Under a Focused Choice the board is look-only: the choice is owed, but no
+    // permanent is part of its answer (issue #11648).
+    const viewerOwes =
+        !actingLocked &&
+        viewerOwesInput(game, playerId) &&
+        !isBoardLookOnly(game.pendingChoices, playerId);
     // Melee (#669) — under `blocksDeclaredByAttacker` the attacking (active) player declares
     // blocks; otherwise the defending (non-active) player does.
     const blockDeclarerId = blocksDeclaredByAttacker
