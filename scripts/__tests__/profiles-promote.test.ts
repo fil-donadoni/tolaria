@@ -187,7 +187,7 @@ describe("profiles:promote refuses an invalid export and writes nothing (issue #
                     },
                 },
             },
-            /judged on "land-enters", not a <capability>/,
+            /judged on "land-enters", not a <goal>/,
         ],
         [
             "an unknown card",

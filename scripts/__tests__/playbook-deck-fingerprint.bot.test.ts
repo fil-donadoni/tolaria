@@ -97,8 +97,8 @@ describe("a deck's fingerprint (PRD issue #12502)", () => {
         ]);
         const admitted = withAdmittedCapabilities(
             [
-                { capability: "land-enters", relation: "enabler" },
-                { capability: "land-enters", relation: "payoff" },
+                { goal: "land-enters", relation: "enabler" },
+                { goal: "land-enters", relation: "payoff" },
             ],
             () => deckFingerprintOf(landfall)
         );

@@ -25,18 +25,18 @@
 //   * an Effect Script `if` whose predicate compares a `count` of the
 //     controller's battlefield with a literal — "if you control three or more
 //     artifacts".
-//   * a needed CAPABILITY (ADR 0192, Decision 4) — "one card of the list
-//     that meets it", on the other side of the row, in the zone the needing
-//     card reads (`CapabilityAsk`): a reanimation spell's payoff in the
-//     graveyard, a landfall payoff's enabler where it works from (an extra
-//     land drop in play, a ramp sorcery in hand: it never reaches the
-//     battlefield). A row whose goal is a KIND OF CARD in the graveyard
-//     (`GRAVEYARD_GOALS`: a land card) is met by such a card lying there,
-//     whoever put it there, and its enablers only set the distance
-//     (Amendment I, point 7). One meeting card is asked for, so two meet the
-//     Need once. Read only while BOTH sides of the registry row are
-//     admitted: without the side that meets it nothing could say how far it
-//     is. No row is admitted today, so this
+//   * a needed CAPABILITY goal (ADR 0192, Decision 4; a family or a variant
+//     of one, Amendment I) — "one card of the list that meets it", on the
+//     other side of the goal, in the zone the needing card reads
+//     (`CapabilityAsk`): a reanimation spell's payoff in the graveyard, a
+//     landfall payoff's enabler where it works from (an extra land drop in
+//     play, a ramp sorcery in hand: it never reaches the battlefield). A goal
+//     that is a KIND OF CARD in the graveyard (`GRAVEYARD_GOALS`: a land card,
+//     a creature card) is met by such a card lying there, whoever put it
+//     there, and its enablers only set the distance (Amendment I, point 7).
+//     One meeting card is asked for, so two meet the Need once. Read only
+//     while BOTH sides of the goal are admitted: without the side that meets
+//     it nothing could say how far it is. No goal is admitted today, so this
 //     shape adds nothing to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
@@ -98,6 +98,7 @@ import { isFaceDownExile } from "../../faceDown";
 import { canPayCost, type ManaUnits } from "../../manaAvailability";
 import { RETRACE_KEYWORD } from "../../retrace";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
+import { familyGoals } from "../../../cards/capabilityRegistry";
 import { capabilitiesOf, capabilityRuleKey } from "../capabilities/derive";
 import { actsOnSource } from "../capabilities/rules/reads";
 import { scriptedSitesOf } from "../capabilities/rules/sites";
@@ -400,15 +401,30 @@ function idsMatching(
     return out;
 }
 
-/** The rows whose goal is a kind of card in the graveyard, with the filter
- *  that kind passes (ADR 0192, Amendment I, point 7). The cards meeting them
- *  are enablers: cards that put such a card there, not the card itself. A
- *  row absent from here is met by the card meeting it (`reanimatable`: the
- *  creature card IS its payoff). */
+/** The goals that are a kind of card in the graveyard, with the filter that
+ *  kind passes (ADR 0192, Amendment I, point 7): the `in-graveyard` variants
+ *  whose registry filter names card types — land cards, creature cards. The
+ *  cards meeting them are enablers: cards that put such a card there, not the
+ *  card itself. The any-card variant is absent: its payoff counts many cards
+ *  (delve, threshold's seven), so one card lying there says nothing, and its
+ *  enablers meet it. A goal absent from here is met by the card meeting it
+ *  (`cheat.reanimatable`: the creature card IS its payoff). */
 const GRAVEYARD_GOALS: ReadonlyMap<
     string,
     (def: ExpandedCardDefinition) => boolean
-> = new Map([["lands-in-graveyard", (def) => def.types.includes("Land")]]);
+> = new Map(
+    familyGoals("in-graveyard").flatMap((goal) => {
+        const types = goal.variant?.filter.cardTypes;
+        if (types === undefined) return [];
+        return [
+            [
+                goal.key,
+                (def: ExpandedCardDefinition) =>
+                    types.some((type) => def.types.includes(type as never)),
+            ] as const,
+        ];
+    })
+);
 
 /** Whether an enabler of `capability` lying in its owner's graveyard can
  *  still be used from there by its own text. It is cast again:

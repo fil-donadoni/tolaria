@@ -2576,10 +2576,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": [
-                "in-graveyard.land.payoff",
-                "in-graveyard.land.enabler"
-            ]
+            "judged": ["in-graveyard.land.payoff", "in-graveyard.land.enabler"]
         },
         "4b2d6c41-7d82-4062-a783-37d88536279c": {
             "enabler": ["lands-in-graveyard"],

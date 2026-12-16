@@ -1,11 +1,12 @@
-// Every Capability rule on real catalogue definitions (ADR 0192): per
-// registry row and side, cards it tags and cards it does not, named — and
+// Every Capability rule on real catalogue definitions (ADR 0192): per goal
+// (a family, or one of its variants, Amendment I) and side, cards it tags and
+// cards it does not, named — and
 // what a tagged card asks, the magnitude it carries, and the shapes a rule
 // reports unread.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
-import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
+import { CAPABILITY_FAMILIES } from "../../../../cards/capabilityRegistry";
 import { expandCompiledStatics } from "../../../../cards/compiledStatics";
 import type {
     EffectCardFilter,
@@ -15,98 +16,139 @@ import type {
 import {
     CAPABILITY_RULES,
     capabilitiesOf,
-    capabilityRuleKey,
-    ruleSide,
+    capabilityRuleKeys,
+    ruleGoalsOn,
 } from "../derive";
 
 /** The definition the engine plays, Trigger Descriptors expanded. */
 const card = (name: string): ExpandedCardDefinition =>
     getDefinition(getCardByName(name).id);
 
-/** Per rule: cards it tags, cards it does not. */
+/** Per goal and side (`<goal>.<enabler|payoff>`): cards its family's rule
+ *  tags with it, cards it does not. */
 const CASES: Record<string, { tags: string[]; not: string[] }> = {
-    "reanimatable.payoff": {
+    "cheat.reanimatable.payoff": {
         tags: ["Griselbrand"],
         // Both shuffle themselves out of the graveyard; a spell is no creature.
         not: ["Worldspine Wurm", "Emrakul, the Aeons Torn", "Lightning Bolt"],
     },
-    "reanimatable.enabler": {
+    "cheat.reanimatable.enabler": {
         tags: ["Reanimate", "Animate Dead", "Exhume"],
         not: ["Show and Tell"],
     },
-    "self-mills.enabler": {
-        tags: ["Thought Scour", "Hermit Druid"],
-        not: ["Faithless Looting"],
+    "in-graveyard.any.enabler": {
+        tags: [
+            // Cards off the top, unchosen (CR 701.17a); a reveal whose rest
+            // goes to the graveyard.
+            "Thought Scour",
+            "Hermit Druid",
+            // A discard, a search into the graveyard, a land that spends
+            // itself, a creature sacrificed as a cost of its own.
+            "Faithless Looting",
+            "Entomb",
+            "Wasteland",
+            "Sakura-Tribe Elder",
+            // A discard of creature cards only: a creature card is a card.
+            "Survival of the Fittest",
+        ],
+        // It draws; an Aura sacrificed only when its creature leaves.
+        not: ["Ancestral Recall", "Animate Dead"],
     },
-    "self-mills.payoff": {
-        tags: ["Treasure Cruise", "Abhorrent Oculus"],
-        not: ["Ancestral Recall"],
+    "in-graveyard.any.payoff": {
+        tags: [
+            // Delve (CR 702.66a), a cost exiling cards from the graveyard.
+            "Treasure Cruise",
+            "Abhorrent Oculus",
+            // Threshold: a static condition counting every card.
+            "Werebear",
+        ],
+        // It draws; it counts land cards only.
+        not: ["Ancestral Recall", "Knight of the Reliquary"],
     },
-    "discard-outlet.enabler": {
+    "in-graveyard.creature.enabler": {
+        tags: [
+            "Survival of the Fittest",
+            "Faithless Looting",
+            "Thought Scour",
+            "Entomb",
+            // A creature sacrificed as a cost: its own, or another.
+            "Sakura-Tribe Elder",
+            "Carrion Feeder",
+        ],
+        // Lands only: one that sacrifices itself, a cost of two Mountains,
+        // every land destroyed.
+        not: ["Wasteland", "Fireblast", "Armageddon"],
+    },
+    "in-graveyard.creature.payoff": {
+        // A static amount counting creature cards in graveyards.
+        tags: ["Mortivore"],
+        not: ["Werebear", "Knight of the Reliquary", "Treasure Cruise"],
+    },
+    "discard.enabler": {
         tags: ["Faithless Looting", "Entomb"],
         not: ["Thought Scour"],
     },
-    "discard-outlet.payoff": {
+    "discard.payoff": {
         tags: ["Treasure Cruise"],
         not: ["Lightning Bolt"],
     },
-    "cheat-target.payoff": {
+    "cheat.cheat-target.payoff": {
         tags: ["Griselbrand", "Emrakul, the Aeons Torn"],
         not: ["Forest", "Lightning Bolt"],
     },
-    "cheat-target.enabler": {
+    "cheat.cheat-target.enabler": {
         tags: ["Show and Tell", "Natural Order"],
         // A cheat that sacrifices its card; a cheat of artifacts only.
         not: ["Sneak Attack", "Tinker"],
     },
-    "value-on-etb.payoff": {
+    "trigger.enters.payoff": {
         tags: ["Craterhoof Behemoth", "Flickerwisp"],
         not: ["Griselbrand"],
     },
-    "value-on-etb.enabler": {
+    "trigger.enters.enabler": {
         tags: ["Sneak Attack", "Flash", "Ephemerate"],
         not: ["Show and Tell"],
     },
-    "value-on-attack.payoff": {
+    "trigger.attacks.payoff": {
         tags: ["Emrakul, the Aeons Torn"],
         not: ["Griselbrand"],
     },
-    "value-on-attack.enabler": {
+    "trigger.attacks.enabler": {
         tags: ["Sneak Attack"],
         // Its creature never gains haste: it cannot attack before it goes.
         not: ["Flash"],
     },
-    "value-on-death.payoff": {
+    "trigger.dies.payoff": {
         tags: ["Worldspine Wurm"],
         not: ["Griselbrand"],
     },
-    "value-on-death.enabler": {
+    "trigger.dies.enabler": {
         tags: ["Goblin Bombardment", "Flash"],
         not: ["Show and Tell"],
     },
-    "value-on-cast.enabler": {
+    "spells-cast.enabler": {
         tags: ["Lightning Bolt", "Griselbrand"],
         not: ["Forest"],
     },
-    "value-on-cast.payoff": {
+    "spells-cast.payoff": {
         tags: ["Tendrils of Agony", "Beast Whisperer"],
         // A noncreature cast trigger is cheap-spell's; a trigger on ANY
         // player's spell asks nothing of its own deck.
         not: ["Monastery Swiftspear", "Chalice of the Void"],
     },
-    "cheap-artifact.enabler": {
+    "artifact-count.enabler": {
         tags: ["Mox Pearl"],
         not: ["Lightning Bolt"],
     },
-    "cheap-artifact.payoff": {
+    "artifact-count.payoff": {
         tags: ["Tolarian Academy", "Frogmite"],
         not: ["Tinker"],
     },
-    "big-artifact.payoff": {
+    "cheat.big-artifact.payoff": {
         tags: ["Blightsteel Colossus"],
         not: ["Griselbrand"],
     },
-    "big-artifact.enabler": {
+    "cheat.big-artifact.enabler": {
         tags: ["Tinker", "Goblin Welder"],
         not: ["Show and Tell"],
     },
@@ -217,7 +259,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Bog Down",
         ],
     },
-    "lands-in-graveyard.enabler": {
+    "in-graveyard.land.enabler": {
         tags: [
             "Wasteland",
             "Polluted Delta",
@@ -359,7 +401,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Golgari Rot Farm",
         ],
     },
-    "lands-in-graveyard.payoff": {
+    "in-graveyard.land.payoff": {
         tags: [
             "Crucible of Worlds",
             "Ramunap Excavator",
@@ -390,32 +432,31 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
 };
 
 const fired = (key: string, name: string): boolean => {
-    const rule = CAPABILITY_RULES.find(
-        (r) => capabilityRuleKey(r.capability, ruleSide(r)) === key
+    const dot = key.lastIndexOf(".");
+    const goal = key.slice(0, dot);
+    const rule = CAPABILITY_RULES.find((r) =>
+        capabilityRuleKeys([r]).includes(key)
     );
     if (!rule) throw new Error(`no rule ${key}`);
-    return rule.read(card(name)).fires;
+    return ruleGoalsOn(rule, card(name)).includes(goal);
 };
 
 describe("Capability rules on real catalogue cards (ADR 0192)", () => {
-    it("every rule has a named case, and every case a rule", () => {
-        expect(
-            CAPABILITY_RULES.map((r) =>
-                capabilityRuleKey(r.capability, ruleSide(r))
-            ).sort()
-        ).toEqual(Object.keys(CASES).sort());
+    it("every goal of every rule has a named case, and every case a rule", () => {
+        expect(capabilityRuleKeys(CAPABILITY_RULES).sort()).toEqual(
+            Object.keys(CASES).sort()
+        );
     });
 
-    it("a card tagged on the meeting side carries a magnitude exactly when its registry row declares one", () => {
+    it("a card tagged on the meeting side carries a magnitude exactly when its family declares one", () => {
         const wrong = CAPABILITY_RULES.filter(
             (r) => r.role === "meets"
         ).flatMap((rule) => {
             const declared =
-                CAPABILITY_REGISTRY.find((row) => row.id === rule.capability)
+                CAPABILITY_FAMILIES.find((family) => family.id === rule.family)
                     ?.magnitude ?? null;
-            return CASES[
-                capabilityRuleKey(rule.capability, ruleSide(rule))
-            ].tags
+            return capabilityRuleKeys([rule])
+                .flatMap((key) => CASES[key].tags)
                 .filter((name) => {
                     const reading = rule.read(card(name)) as {
                         magnitude?: number;
@@ -423,7 +464,7 @@ describe("Capability rules on real catalogue cards (ADR 0192)", () => {
                     const carries = reading.magnitude !== undefined;
                     return carries !== (declared !== null);
                 })
-                .map((name) => `${rule.capability}: ${name}`);
+                .map((name) => `${rule.family}: ${name}`);
         });
         expect(wrong).toEqual([]);
     });
@@ -442,9 +483,9 @@ describe("what a tagged card carries", () => {
             const derived = capabilitiesOf(card(name));
             return derived.magnitudes[derived.meets.indexOf(capability)];
         };
-        expect(of("Griselbrand", "reanimatable")).toBe(8);
-        expect(of("Blightsteel Colossus", "big-artifact")).toBe(12);
-        expect(of("Mox Pearl", "cheap-artifact")).toBe(0);
+        expect(of("Griselbrand", "cheat.reanimatable")).toBe(8);
+        expect(of("Blightsteel Colossus", "cheat.big-artifact")).toBe(12);
+        expect(of("Mox Pearl", "artifact-count")).toBe(0);
         expect(of("Lightning Bolt", "cheap-spell")).toBe(1);
         expect(of("Lingering Souls", "go-wide")).toBe(2);
         expect(of("Tireless Tracker", "sacrifice-fodder")).toBe(1);
@@ -457,19 +498,19 @@ describe("what a tagged card carries", () => {
             const derived = capabilitiesOf(card(name));
             return derived.asks[derived.needs.indexOf(capability)];
         };
-        expect(asks("Reanimate", "reanimatable")).toEqual({
+        expect(asks("Reanimate", "cheat.reanimatable")).toEqual({
             from: "hand",
             suppliedIn: "graveyard",
         });
-        expect(asks("Natural Order", "cheat-target")).toEqual({
+        expect(asks("Natural Order", "cheat.cheat-target")).toEqual({
             from: "hand",
             suppliedIn: "library",
         });
-        expect(asks("Sneak Attack", "value-on-attack")).toEqual({
+        expect(asks("Sneak Attack", "trigger.attacks")).toEqual({
             from: "battlefield",
             suppliedIn: "hand",
         });
-        expect(asks("Goblin Welder", "big-artifact")).toEqual({
+        expect(asks("Goblin Welder", "cheat.big-artifact")).toEqual({
             from: "battlefield",
             suppliedIn: "graveyard",
         });
@@ -481,7 +522,7 @@ describe("what a tagged card carries", () => {
 });
 
 describe("a graveyard play grant", () => {
-    it("is a payoff of lands-in-graveyard only while it lets lands be played", () => {
+    it("is a payoff of in-graveyard.land only while it lets lands be played", () => {
         const will = card("Yawgmoth's Will");
         const castOnly: ExpandedCardDefinition = {
             ...will,
@@ -491,9 +532,9 @@ describe("a graveyard play grant", () => {
                     : op
             ),
         };
-        expect(capabilitiesOf(will).needs).toContain("lands-in-graveyard");
+        expect(capabilitiesOf(will).needs).toContain("in-graveyard.land");
         expect(capabilitiesOf(castOnly).needs).not.toContain(
-            "lands-in-graveyard"
+            "in-graveyard.land"
         );
     });
 });
@@ -520,15 +561,13 @@ describe("where a met Capability works from", () => {
     });
 
     it("a row read by zone alone carries none", () => {
-        expect(home("Griselbrand", "reanimatable")).toBeNull();
+        expect(home("Griselbrand", "cheat.reanimatable")).toBeNull();
     });
 });
 
 describe("what a rule cannot read is named, never guessed", () => {
     const graveyardLandsUnread = (def: ExpandedCardDefinition) =>
-        capabilitiesOf(def).unread.filter(
-            (u) => u.capability === "lands-in-graveyard"
-        );
+        capabilitiesOf(def).unread.filter((u) => u.family === "in-graveyard");
 
     it("a static effect whose amount or condition is a closure is unread (CR 611.3a)", () => {
         const threshold: ExpandedCardDefinition = {
@@ -545,14 +584,14 @@ describe("what a rule cannot read is named, never guessed", () => {
         };
         expect(graveyardLandsUnread(threshold)).toEqual([
             {
-                capability: "lands-in-graveyard",
+                family: "in-graveyard",
                 relation: "payoff",
                 site: "staticEffects[0]",
                 reason: "a static effect whose amount or condition is a closure: what it counts is not data",
             },
         ]);
         expect(capabilitiesOf(threshold).needs).not.toContain(
-            "lands-in-graveyard"
+            "in-graveyard.land"
         );
     });
 
@@ -570,10 +609,10 @@ describe("what a rule cannot read is named, never guessed", () => {
                 ],
             }) as ExpandedCardDefinition;
         expect(capabilitiesOf(counting(["Land"])).needs).toContain(
-            "lands-in-graveyard"
+            "in-graveyard.land"
         );
         expect(capabilitiesOf(counting(["Creature"])).needs).not.toContain(
-            "lands-in-graveyard"
+            "in-graveyard.land"
         );
         // Read, and it counts no land: nothing is unread either way.
         expect(graveyardLandsUnread(counting(["Creature"]))).toEqual([]);
@@ -599,7 +638,7 @@ describe("what a rule cannot read is named, never guessed", () => {
                 ],
             }) as ExpandedCardDefinition;
         const paysOff = (types?: readonly ("Land" | "Creature")[]) =>
-            capabilitiesOf(gated(types)).needs.includes("lands-in-graveyard");
+            capabilitiesOf(gated(types)).needs.includes("in-graveyard.land");
         expect(paysOff(["Land"])).toBe(true);
         expect(paysOff(["Creature"])).toBe(false);
         // Threshold counts every card: no land is asked for.
@@ -626,7 +665,7 @@ describe("what a rule cannot read is named, never guessed", () => {
         });
         const enables = (filter?: EffectCardFilter) =>
             capabilitiesOf(sweeping(filter)).meets.includes(
-                "lands-in-graveyard"
+                "in-graveyard.land"
             );
         expect(enables()).toBe(true);
         expect(enables({ type: "Land" })).toBe(true);
@@ -654,7 +693,7 @@ describe("what a rule cannot read is named, never guessed", () => {
                         effects: [{ op, target: { ref: "$each" } }],
                     },
                 ] as EffectOp[],
-            }).meets.includes("lands-in-graveyard");
+            }).meets.includes("in-graveyard.land");
         expect(enables({})).toBe(true);
         expect(enables({ controller: "controller" })).toBe(true);
         expect(enables({ controller: "opponent" })).toBe(false);
@@ -671,12 +710,10 @@ describe("what a rule cannot read is named, never guessed", () => {
             ),
         };
         const derived = capabilitiesOf(headless);
-        expect(derived.meets).not.toContain("value-on-death");
-        expect(
-            derived.unread.filter((u) => u.capability === "value-on-death")
-        ).toEqual([
+        expect(derived.meets).not.toContain("trigger.dies");
+        expect(derived.unread.filter((u) => u.family === "trigger")).toEqual([
             {
-                capability: "value-on-death",
+                family: "trigger",
                 relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a CREATURE_DIED trigger with no Trigger Head: who died is decided by a closure",
@@ -693,10 +730,10 @@ describe("what a rule cannot read is named, never guessed", () => {
             ),
         };
         const derived = capabilitiesOf(headless);
-        expect(derived.meets).toContain("value-on-etb");
-        expect(
-            derived.unread.filter((u) => u.capability === "value-on-etb")
-        ).toEqual([]);
+        expect(derived.meets).toContain("trigger.enters");
+        expect(derived.unread.filter((u) => u.family === "trigger")).toEqual(
+            []
+        );
         const unscoped: ExpandedCardDefinition = {
             ...headless,
             triggeredAbilities: (headless.triggeredAbilities ?? []).map(
@@ -705,11 +742,11 @@ describe("what a rule cannot read is named, never guessed", () => {
         };
         expect(
             capabilitiesOf(unscoped).unread.filter(
-                (u) => u.capability === "value-on-etb"
+                (u) => u.family === "trigger"
             )
         ).toEqual([
             {
-                capability: "value-on-etb",
+                family: "trigger",
                 relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
@@ -729,11 +766,9 @@ describe("what a rule cannot read is named, never guessed", () => {
         const derived = capabilitiesOf(dynamic);
         expect(derived.meets).toContain("go-wide");
         expect(derived.magnitudes[derived.meets.indexOf("go-wide")]).toBe(0);
-        expect(
-            derived.unread.filter((u) => u.capability === "go-wide")
-        ).toEqual([
+        expect(derived.unread.filter((u) => u.family === "go-wide")).toEqual([
             {
-                capability: "go-wide",
+                family: "go-wide",
                 relation: "enabler",
                 site: "spell",
                 reason: "a token count computed in play: the magnitude does not count it",

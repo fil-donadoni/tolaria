@@ -18,9 +18,9 @@ import { requirementShapes } from "../deckNeeds";
 import { generatedVector } from "../generate";
 import { countOf, namedEntries } from "../vector";
 
-const bothSides = (capability: string): AdmittedCapabilityRow[] => [
-    { capability, relation: "enabler" },
-    { capability, relation: "payoff" },
+const bothSides = (goal: string): AdmittedCapabilityRow[] => [
+    { goal, relation: "enabler" },
+    { goal, relation: "payoff" },
 ];
 const LAND_ENTERS = bothSides("land-enters");
 
@@ -207,28 +207,37 @@ describe("deck needs — a required Capability (ADR 0192): land-enters", () => {
 });
 
 describe("deck needs — a required Capability read in the graveyard", () => {
-    // The registry's reanimation row has no derivation rule yet (issue
-    // #3609); these two stand in for it, on the cards they are about.
+    // Stand-ins for the cheat family's reanimation reading, on the cards
+    // these tests are about.
     const REANIMATABLE: CapabilityRule[] = [
         {
-            capability: "reanimatable",
+            family: "cheat",
             role: "meets",
             read: (def) => ({
-                fires: def.types.includes("Creature"),
+                variants: def.types.includes("Creature")
+                    ? ["reanimatable"]
+                    : [],
                 unread: [],
             }),
         },
         {
-            capability: "reanimatable",
+            family: "cheat",
             role: "needs",
-            read: (def) =>
-                def.name === "Reanimate"
-                    ? {
-                          fires: true,
-                          asks: { from: "hand", suppliedIn: "graveyard" },
-                          unread: [],
-                      }
-                    : { fires: false, unread: [] },
+            read: (def) => ({
+                needs:
+                    def.name === "Reanimate"
+                        ? [
+                              {
+                                  variant: "reanimatable",
+                                  asks: {
+                                      from: "hand",
+                                      suppliedIn: "graveyard",
+                                  },
+                              },
+                          ]
+                        : [],
+                unread: [],
+            }),
         },
     ];
     const LIST = deck({
@@ -241,7 +250,7 @@ describe("deck needs — a required Capability read in the graveyard", () => {
 
     it("Faithless Looting meets Reanimate's need on the discard of Griselbrand, not before", () => {
         withCapabilityRules(REANIMATABLE, () =>
-            withAdmittedCapabilities(bothSides("reanimatable"), () => {
+            withAdmittedCapabilities(bothSides("cheat.reanimatable"), () => {
                 const state = position(
                     [
                         ["Reanimate", "hand"],
@@ -294,8 +303,8 @@ describe("deck needs — a required Capability read in the graveyard", () => {
     });
 });
 
-describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7): lands-in-graveyard", () => {
-    const LANDS_IN_GRAVEYARD = bothSides("lands-in-graveyard");
+describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7): in-graveyard.land", () => {
+    const LANDS_IN_GRAVEYARD = bothSides("in-graveyard.land");
     const KNIGHT: Placed = ["Knight of the Reliquary", "battlefield"];
     // Crop Rotation sacrifices a land: an enabler that is no land card.
     const LIST = deck({
@@ -398,6 +407,30 @@ describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7
             // Finds an instant; finds a basic land.
             expect(fetchable("Mystical Tutor")).toBe(1);
             expect(fetchable("Lay of the Land")).toBe(0);
+        });
+    });
+});
+
+describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7): in-graveyard.creature", () => {
+    const CREATURES_IN_GRAVEYARD = bothSides("in-graveyard.creature");
+    // Mortivore counts creature cards in graveyards; Griselbrand puts no
+    // card anywhere, so it is no enabler.
+    const MORTIVORE: Placed = ["Mortivore", "battlefield"];
+    const LIST = deck({ Mortivore: 1, Griselbrand: 1, Swamp: 4 });
+
+    it("is met by a creature card lying in the graveyard, whoever put it there", () => {
+        withAdmittedCapabilities(CREATURES_IN_GRAVEYARD, () => {
+            const state = position([MORTIVORE, ["Griselbrand", "graveyard"]]);
+            expect(measure(state, LIST, "requirements")).toBe(1);
+            expect(measure(state, LIST, "met")).toBe(1);
+        });
+    });
+
+    it("is not met by a card of another kind lying there", () => {
+        withAdmittedCapabilities(CREATURES_IN_GRAVEYARD, () => {
+            const state = position([MORTIVORE, ["Swamp", "graveyard"]]);
+            expect(measure(state, LIST, "requirements")).toBe(1);
+            expect(measure(state, LIST, "met")).toBe(0);
         });
     });
 });

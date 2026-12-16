@@ -616,7 +616,7 @@ export interface CapabilityGoal {
 
 /** Every goal, family by family, variants in declaration order. */
 export const CAPABILITY_GOALS: readonly CapabilityGoal[] =
-    CAPABILITY_FAMILIES.flatMap((family) =>
+    CAPABILITY_FAMILIES.flatMap<CapabilityGoal>((family) =>
         family.variants.length === 0
             ? [{ key: family.id, family, variant: null }]
             : family.variants.map((variant) => ({
@@ -655,10 +655,28 @@ export function goalMeetingSide(key: string): CapabilitySide {
     return goalNeedingSide(key) === "enabler" ? "payoff" : "enabler";
 }
 
+/** The variants of `family`, each as its id and its filter, in declaration
+ *  order. */
+export function familyVariantFilters(
+    family: string
+): readonly (readonly [string, CapabilityVariantFilter])[] {
+    return (
+        CAPABILITY_FAMILIES.find((f) => f.id === family)?.variants ?? []
+    ).map((variant) => [variant.id, variant.filter] as const);
+}
+
+/** Where registry row `rowId` went (`CapabilityRow.goal`), or undefined for a
+ *  name outside the registry. */
+export function capabilityRowGoal(
+    rowId: string
+): CapabilityRowGoal | undefined {
+    return CAPABILITY_REGISTRY.find((row) => row.id === rowId)?.goal;
+}
+
 /** The goal key a registry row is read as, or null for a retired row (or a
  *  name outside the registry). */
 export function goalOfRow(rowId: string): string | null {
-    const goal = CAPABILITY_REGISTRY.find((row) => row.id === rowId)?.goal;
+    const goal = capabilityRowGoal(rowId);
     if (goal === undefined || "retired" in goal) return null;
     return capabilityGoalKey(goal.family, goal.variant);
 }

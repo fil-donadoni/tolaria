@@ -10,9 +10,10 @@
 // cards the creature variant (and the any-card one: a creature card is a
 // card), a land that sacrifices itself the land variant.
 //
-//   * From the battlefield: a card that spends itself to an ability of its
-//     own (a fetch land that sacrifices itself, CR 701.21; cycling,
-//     CR 702.29a) — its own card types pass — or a sacrifice of its
+//   * From the battlefield: a card that spends itself as the cost of an
+//     ability of its own (a fetch land that sacrifices itself, CR 701.21;
+//     cycling, CR 702.29a; a land also by its script) — its own card types
+//     pass — or a sacrifice of its
 //     controller's permanents whose filter lets the kind through ("a
 //     permanent": Claws of Gix). A cost of an ability, its own or one it
 //     grants, or of the spell, a kicker, a flashback or retrace cost
@@ -57,7 +58,7 @@
 // says what it counts.
 
 import {
-    familyGoals,
+    familyVariantFilters,
     type CapabilityVariantFilter,
 } from "../../../../cards/capabilityRegistry";
 import type { CompiledStaticEffect } from "../../../../cards/compiledStatics";
@@ -71,6 +72,7 @@ import type {
 } from "../types";
 import {
     cardCanAnswer,
+    costSpendsItself,
     countsIn,
     countsOwn,
     destroysChosenLands,
@@ -80,6 +82,7 @@ import {
     graveyardPicks,
     graveyardSearchesOf,
     hasKeyword,
+    hasType,
     landCanAnswer,
     millsOwnLibrary,
     namesLand,
@@ -88,7 +91,7 @@ import {
     ownDiscardsOf,
     ownSacrificesOf,
     sharedSacrificesOf,
-    spendsItself,
+    scriptSpendsItself,
     staticReadsOf,
     sweepsOwnLands,
     typeCanAnswer,
@@ -97,8 +100,8 @@ import { scriptedSitesOf, type ScriptedSite } from "./sites";
 
 const FAMILY = "in-graveyard";
 
-/** The family's variants, as the registry declares them. */
-const VARIANTS = familyGoals(FAMILY).map((goal) => goal.variant!);
+/** The family's variants, as the registry declares them: id and filter. */
+const VARIANTS = familyVariantFilters(FAMILY);
 
 /** A land card: what a land-only means moves. */
 const LAND_CARD = { type: "Land" };
@@ -111,9 +114,13 @@ const ANY_CARD = {};
 function graveyardMovesOf(def: ExpandedCardDefinition): unknown[] {
     const sites = scriptedSitesOf(def);
     const out: unknown[] = [];
-    if (def.types.length > 0 && spendsItself(def, sites)) {
-        out.push({ type: [...def.types] });
-    }
+    // A land spends itself whenever its own text says so; any other card
+    // only as a cost its controller chooses to pay — a trigger sacrificing
+    // it (an Aura whose creature left, an end-step sacrifice) is a drawback.
+    const spends = hasType(def, "Land")
+        ? costSpendsItself(def) || scriptSpendsItself(sites)
+        : costSpendsItself(def);
+    if (def.types.length > 0 && spends) out.push({ type: [...def.types] });
     if (
         hasKeyword(def, "retrace") ||
         def.grantsRetraceToOwnGraveyard !== undefined
@@ -148,9 +155,9 @@ function variantPasses(
 
 function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const moves = graveyardMovesOf(def);
-    const variants = VARIANTS.filter((variant) =>
-        moves.some((filter) => variantPasses(variant.filter, filter))
-    ).map((variant) => variant.id);
+    const variants = VARIANTS.filter(([, variant]) =>
+        moves.some((filter) => variantPasses(variant, filter))
+    ).map(([variant]) => variant);
     return { variants, unread: [] };
 }
 
@@ -159,16 +166,15 @@ function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
  *  card (an artifact-card count is fed by whatever lets artifacts through). */
 function variantChecking(filter: unknown): string {
     for (let i = 0; i < VARIANTS.length; i++) {
-        const types = VARIANTS[i].filter.cardTypes;
-        if (types === undefined || types.length !== 1) continue;
+        const [variant, { cardTypes }] = VARIANTS[i];
+        if (cardTypes === undefined || cardTypes.length !== 1) continue;
         const only =
-            types[0] === "Land"
+            cardTypes[0] === "Land"
                 ? filtersLands(filter)
-                : onlyType(filter, types[0]);
-        if (only) return VARIANTS[i].id;
+                : onlyType(filter, cardTypes[0]);
+        if (only) return variant;
     }
-    return VARIANTS.find((variant) => variant.filter.cardTypes === undefined)!
-        .id;
+    return VARIANTS.find(([, { cardTypes }]) => cardTypes === undefined)![0];
 }
 
 const ON_BATTLEFIELD: CapabilityAsk = {
@@ -356,8 +362,8 @@ function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
         const [variant, asks] = counted[i];
         if (!found.has(variant)) found.set(variant, asks);
     }
-    const needs = VARIANTS.filter((variant) => found.has(variant.id)).map(
-        (variant) => ({ variant: variant.id, asks: found.get(variant.id)! })
+    const needs = VARIANTS.filter(([variant]) => found.has(variant)).map(
+        ([variant]) => ({ variant, asks: found.get(variant)! })
     );
     const unread: readonly UnreadShape[] =
         needs.length === 0 ? statics.unread : [];

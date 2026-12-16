@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     CAPABILITY_CLUSTERS,
     CAPABILITY_REGISTRY,
-    meetingSide,
 } from "@convex/cards/capabilityRegistry";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
 import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
@@ -22,6 +21,7 @@ import {
     layerReviewed,
     profileStatus,
     relatedCards,
+    sampleRegistryRow,
     type LayerSave,
     type ProfileTab,
 } from "./card-profiles-model";
@@ -101,15 +101,7 @@ export default function CardProfileFocusEditor({
     // sample's Capability on its side, not the whole registry.
     const sampleRow =
         tab === "capabilities" && sample !== null
-            ? CAPABILITY_REGISTRY.find(
-                  (row) =>
-                      row.id === sample.capability &&
-                      // A derived row is never set by hand: no checkbox to judge.
-                      !(
-                          row.bound !== null &&
-                          sample.relation === meetingSide(row.id)
-                      )
-              )
+            ? sampleRegistryRow(sample)
             : undefined;
     const catalogueIds = useMemo(
         () => new Set(archetypeCatalogue.map((row) => row.id)),

@@ -4,7 +4,7 @@
 // role. A row whose goal is in another family, or retired, is refused at
 // module load: the mapping is the registry's, never this file's.
 
-import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
+import { capabilityRowGoal } from "../../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityRule,
@@ -19,7 +19,7 @@ import type {
 
 /** The variant of `family` a registry row is read as. */
 function variantOfRow(family: string, rowId: string): string | null {
-    const goal = CAPABILITY_REGISTRY.find((row) => row.id === rowId)?.goal;
+    const goal = capabilityRowGoal(rowId);
     if (goal === undefined || "retired" in goal || goal.family !== family) {
         throw new Error(
             `capability rules: row ${rowId} is not read as a goal of ${family}`

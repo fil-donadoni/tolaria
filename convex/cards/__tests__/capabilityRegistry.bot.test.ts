@@ -419,13 +419,29 @@ describe("the two sides are named by meaning (ADR 0192 Amendment I, point 2)", (
             sidesFromLegacy({ provides: ["value-on-etb"], requires: [] })
         ).toEqual({ enabler: [], payoff: ["value-on-etb"] });
         expect(judgedFromLegacy("reanimatable.requires")).toBe(
-            "reanimatable.enabler"
+            "cheat.reanimatable.enabler"
         );
         expect(judgedFromLegacy("land-enters.provides")).toBe(
             "land-enters.enabler"
         );
         expect(judgedFromLegacy("land-enters.payoff")).toBe(
             "land-enters.payoff"
+        );
+    });
+
+    it("a question keyed by a registry row reads as the goal the row maps to (Amendment I, point 4)", () => {
+        expect(judgedFromLegacy("lands-in-graveyard.enabler")).toBe(
+            "in-graveyard.land.enabler"
+        );
+        expect(judgedFromLegacy("lands-in-graveyard.requires")).toBe(
+            "in-graveyard.land.payoff"
+        );
+        // Already a goal, or a retired row: unchanged.
+        expect(judgedFromLegacy("in-graveyard.land.payoff")).toBe(
+            "in-graveyard.land.payoff"
+        );
+        expect(judgedFromLegacy("reanimatable-mv-2.enabler")).toBe(
+            "reanimatable-mv-2.enabler"
         );
     });
 });

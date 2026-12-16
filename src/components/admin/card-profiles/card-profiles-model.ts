@@ -10,6 +10,12 @@ import {
 } from "@convex/limited/archetypeCatalogueCore";
 import type { Color } from "@convex/cards/types";
 import {
+    CAPABILITY_REGISTRY,
+    meetingSide,
+    storedRowOfGoal,
+    type CapabilityRow,
+} from "@convex/cards/capabilityRegistry";
+import {
     capabilitySampleId,
     derivedAnswer,
     sampleCardIds,
@@ -284,6 +290,21 @@ export const BLANK_CATALOGUE_ROW: ArchetypeCatalogueRow = {
     gloss: { when: "", not: "" },
     example: "",
 };
+
+/** The registry row a sample's question is judged on: the row its goal is
+ *  stored as (`storedRowOfGoal`: `in-graveyard.land` is `lands-in-graveyard`,
+ *  ADR 0192 Amendment I) — undefined for a goal no row stores, or a derived
+ *  row on the side no card is set on by hand (no checkbox to judge). */
+export function sampleRegistryRow(
+    sample: CapabilitySampleFile
+): CapabilityRow | undefined {
+    const stored = storedRowOfGoal(sample.capability);
+    return CAPABILITY_REGISTRY.find(
+        (row) =>
+            row.id === stored &&
+            !(row.bound !== null && sample.relation === meetingSide(row.id))
+    );
+}
 
 /** The Sample filter's options: one per drawn Capability Sample. */
 export function sampleOptions(
