@@ -4424,8 +4424,7 @@ type PickOutcome = "exile" | "graveyard" | "hand";
 /**
  * "Target opponent exiles a creature they control", "sacrifice any number of
  * lands" (CR 608.2d — the affected player chooses while the effect applies):
- * a `choice(kind: "choose-permanents")` — or `"sacrifice-permanents"`, in a
- * script that then asks what was sacrificed (`askedPick`) — over the chooser's
+ * a `choice(kind: "choose-permanents")` or `"sacrifice-permanents"` over the chooser's
  * own battlefield (no `allControllers`) for a literal count or range (`literalPickCount`),
  * unfiltered or filtered to one permanent type (`permanentPickType`), whose
  * picks one `forEach` over the binding then exiles, destroys or returns to
@@ -4446,8 +4445,7 @@ function permanentPickCount(op: ChoiceOp, req: Requirements): number | null {
     const count = literalPickCount(op.count);
     const modelled =
         (op.kind === "choose-permanents" ||
-            (op.kind === "sacrifice-permanents" &&
-                req.askedPick !== undefined)) &&
+            op.kind === "sacrifice-permanents") &&
         op.zone === "battlefield" &&
         count !== null &&
         permanentPickType(op.filter) !== undefined &&

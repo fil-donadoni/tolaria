@@ -6,20 +6,17 @@
 // `KNOWN_REVIEWED_DISAGREEMENTS`.
 //
 // Only rows with a rule are compared: a Capability the derivator has no rule
-// for derives nothing and asserts nothing. And a judged card answers one
-// question, the rule of the sample that drew it: what else its row carries,
-// or leaves out, the owner was never asked.
+// for derives nothing and asserts nothing. And a judged card answers only the
+// questions its row lists as `judged`, each one side of one Capability: what
+// else the row carries, or leaves out, the owner was never asked. The list
+// outlives the sample that asked, so a sample drawn again keeps the earlier
+// answers as fixtures.
 //
 // The row shape is the layer's own fields, typed here so the play Bot never
 // imports from `convex/limited/` (ADR 0192, Consequences).
 
 import type { ExpandedCardDefinition } from "../../../cards/types";
 import { CAPABILITY_RULES, capabilityRuleKey } from "./derive";
-import {
-    capabilitySampleId,
-    sampleCardIds,
-    type CapabilitySampleFile,
-} from "./sample";
 import type { CapabilityRule } from "./types";
 
 /** One Card Capabilities row, as the layer stores it. */
@@ -28,6 +25,13 @@ export interface CapabilityLayerRow {
     readonly provides: readonly string[];
     readonly requires: readonly string[];
     readonly reviewed: boolean;
+    /** The questions answered, each a rule's key (`capabilityRuleKey`). */
+    readonly judged?: readonly string[];
+}
+
+/** Whether the owner answered `rule`'s question on this row's card. */
+export function rowAnswers(row: CapabilityLayerRow, rule: string): boolean {
+    return row.reviewed && (row.judged ?? []).includes(rule);
 }
 
 /** One ruled Capability on which a reviewed row and the derivator differ. */
@@ -85,28 +89,19 @@ export function layerDisagreements(
 }
 
 /** Every disagreement between what the owner answered and what the rules
- *  read, in row order then rule order. The owner answers one question per
- *  drawn card — the rule of the sample that drew it — so a reviewed row is
- *  compared on the rules whose `samples` drew its card, and on no other. */
+ *  read, in row order then rule order: a row is compared on the questions it
+ *  lists as judged, and on no other. */
 export function reviewedRowDisagreements(
     rows: readonly CapabilityLayerRow[],
     definitionOf: (cardId: string) => ExpandedCardDefinition | null,
-    samples: readonly CapabilitySampleFile[],
     rules: readonly CapabilityRule[] = CAPABILITY_RULES
 ): ReviewedDisagreement[] {
-    const asked = new Set<string>();
-    for (let s = 0; s < samples.length; s++) {
-        const cardIds = sampleCardIds(samples[s]);
-        const rule = capabilitySampleId(samples[s]);
-        for (let c = 0; c < cardIds.length; c++) {
-            asked.add(`${cardIds[c]} ${rule}`);
-        }
-    }
+    const byCard = new Map(rows.map((row) => [row.cardId, row]));
     return layerDisagreements(
         rows.filter((row) => row.reviewed),
         definitionOf,
         rules
     )
-        .filter(({ cardId, rule }) => asked.has(`${cardId} ${rule}`))
+        .filter(({ cardId, rule }) => rowAnswers(byCard.get(cardId)!, rule))
         .map(({ layer, ...rest }) => ({ ...rest, reviewed: layer }));
 }

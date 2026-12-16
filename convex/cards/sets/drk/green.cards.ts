@@ -16,7 +16,7 @@ import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
 // "as a sorcery" timing (CR 605.3b is for mana abilities; this is the
 // sorcery-speed gate: own main phase, empty stack, `controllerTurnOnly` +
 // `activationPhaseRestriction`) and `oncePerTurn`; CR 400.7 hand → battlefield
-// via `putFromHandOntoBattlefield`. The second is a mana ability with a
+// via `moveZone`. The second is a mana ability with a
 // sacrifice cost, CR 605.1a.)
 export const gaeasTouch = defineCard(() => ({
     id: "0e1ae3d6-6d96-4db6-bbc4-cee91bae6cf7",
@@ -38,33 +38,30 @@ export const gaeasTouch = defineCard(() => ({
             controllerTurnOnly: true,
             activationPhaseRestriction: ["PRECOMBAT_MAIN", "POSTCOMBAT_MAIN"],
             oncePerTurn: true,
-            resolve: (ctx: SpellContext) => {
-                // CR 205.4a / 305.6 — restrict the optional pick to basic Forest
-                // cards currently in the controller's hand.
-                const candidateIds = ctx
-                    .getHandCards(ctx.controller)
-                    .filter(
-                        (c) =>
-                            c.supertypes.includes("Basic") &&
-                            c.subtypes.includes("Forest")
-                    )
-                    .map((c) => c.id);
-                if (candidateIds.length === 0) return;
-                const picks = ctx.requestChoice({
-                    playerId: ctx.controller,
-                    choiceId: "gaeas-touch-forest",
+            effects: [
+                {
+                    op: "choice",
                     kind: "choose-hand-card",
+                    player: "controller",
                     zone: "hand",
-                    candidateIds,
+                    filter: {
+                        type: "Land",
+                        supertype: "Basic",
+                        subtype: "Forest",
+                    },
                     // "You MAY put" (CR 608.2d) — an optional 0-or-1 pick.
                     count: { min: 0, max: 1 },
                     prompt: "You may put a basic Forest from your hand onto the battlefield.",
-                });
-                if (picks === undefined) return; // suspended
-                const id = picks[0];
-                if (!id) return; // declined
-                ctx.putFromHandOntoBattlefield(ctx.controller, id);
-            },
+                    bind: "$forest",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$forest" },
+                    player: "controller",
+                    from: "hand",
+                    to: "battlefield",
+                },
+            ],
         },
         {
             id: "gaeas-touch-sacrifice-mana",

@@ -10,14 +10,17 @@
 // shuffle of its id-sorted population: the same seed over the same
 // population draws the same cards.
 //
-// READ. A judged card is one whose Card Capabilities row is `reviewed:
-// true`; its answer is whether the row carries the Capability on the
-// sample's side. Precision counts the tagged cards the owner said NO to,
+// READ. A judged card is one whose Card Capabilities row lists the sample's
+// question as `judged`; its answer is whether the row carries the Capability
+// on the sample's side. A card judged only on another question is unjudged. Precision counts the tagged cards the owner said NO to,
 // recall the untagged cards the owner said YES to. A half of fewer than 30
 // cards is held to the same rate, rounded down: 3 wrong in 30, 6 missed in
 // 30.
 import { makeRng } from "../../convex/gre/rng";
-import type { CapabilityLayerRow } from "../../convex/gre/ai/capabilities/agreement";
+import {
+    rowAnswers,
+    type CapabilityLayerRow,
+} from "../../convex/gre/ai/capabilities/agreement";
 import { CAPABILITY_RELATIONS } from "../../convex/gre/ai/capabilities/types";
 import type { CapabilityRelation } from "../../convex/gre/ai/capabilities/types";
 import {
@@ -208,7 +211,10 @@ function readHalf(
     const disagreeing: CapabilitySampleCard[] = [];
     for (const card of cards) {
         const row = rows.get(card.cardId);
-        if (row === undefined || !row.reviewed) {
+        if (
+            row === undefined ||
+            !rowAnswers(row, `${capability}.${relation}`)
+        ) {
             unjudged.push(card);
             continue;
         }
@@ -392,7 +398,12 @@ export function parseCapabilitySampleArgs(
 export function layerRowsOf(file: {
     capabilities: Record<
         string,
-        { provides: string[]; requires: string[]; reviewed: boolean }
+        {
+            provides: string[];
+            requires: string[];
+            reviewed: boolean;
+            judged?: string[];
+        }
     >;
 }): CapabilityLayerRow[] {
     return Object.entries(file.capabilities).map(([cardId, row]) => ({
@@ -400,5 +411,6 @@ export function layerRowsOf(file: {
         provides: row.provides,
         requires: row.requires,
         reviewed: row.reviewed,
+        ...(row.judged === undefined ? {} : { judged: row.judged }),
     }));
 }

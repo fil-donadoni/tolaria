@@ -177,12 +177,14 @@ function judged(
             provides: ["land-enters"],
             requires: [],
             reviewed: true,
+            judged: ["land-enters.provides"],
         })),
         ...no.map((cardId) => ({
             cardId,
             provides: [],
             requires: [],
             reviewed: true,
+            judged: ["land-enters.provides"],
         })),
     ];
 }
@@ -247,6 +249,19 @@ describe("capability:sample — reading a judged sample (ADR 0192)", () => {
         });
         expect(ids(outcome.precision.unjudged)).toEqual(["p-29"]);
         expect(outcome.verdict).toBe("incomplete");
+    });
+
+    it("a card judged only on another question is still to be judged here", () => {
+        const rows = judged(range("p", 0, 30), range("r", 0, 30));
+        // Reviewed in another sample: its silence on this side is no answer.
+        rows[29] = {
+            ...rows[29],
+            provides: [],
+            judged: ["land-enters.requires"],
+        };
+        const { precision } = readCapabilitySample(sampleFixture(), rows);
+        expect(precision).toMatchObject({ judged: 29, errors: 0 });
+        expect(ids(precision.unjudged)).toEqual(["p-29"]);
     });
 
     it("a half under 30 cards is held to the same rate, rounded down", () => {

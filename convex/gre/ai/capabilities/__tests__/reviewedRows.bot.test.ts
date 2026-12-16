@@ -4,8 +4,8 @@
 // load-bearing while the layer holds none, so a rule changed to disagree
 // with a judgement reds here.
 //
-// A judged card answers ONE question: the rule of the sample that drew it.
-// The rest of its row was never asked, so it is not compared.
+// A judged card answers only the questions its row lists as `judged`: the
+// rest of the row was never asked, so it is not compared.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, tryGetDefinition } from "../../../../cards";
@@ -15,32 +15,9 @@ import {
     type CapabilityLayerRow,
 } from "../agreement";
 import { KNOWN_REVIEWED_DISAGREEMENTS } from "../reviewedDisagreements";
-import type { CapabilitySampleFile } from "../sample";
-import type { CapabilityRelation } from "../types";
-import { checkedInSamples } from "./samples.helper";
 
 const definitionOf = (cardId: string) => tryGetDefinition(cardId);
 const idOf = (name: string) => getCardByName(name).id;
-
-/** A sample that drew `names`, the derivator having tagged each. */
-const drew = (
-    capability: string,
-    relation: CapabilityRelation,
-    names: string[]
-): CapabilitySampleFile => ({
-    capability,
-    relation,
-    seed: 1,
-    fires: names.length,
-    precision: names.map((name) => ({ cardId: idOf(name), name })),
-    recall: [],
-});
-
-const PROVIDES = drew("land-enters", "provides", [
-    "Rampant Growth",
-    "Tireless Tracker",
-]);
-const REQUIRES = drew("land-enters", "requires", ["Tireless Tracker"]);
 
 /** Judged rows as the editor saves them: the sampled Capability answered,
  *  the rest left as it was. Neither row names `value-on-cast` or
@@ -50,12 +27,14 @@ const GROWTH: CapabilityLayerRow = {
     provides: ["land-enters"],
     requires: [],
     reviewed: true,
+    judged: ["land-enters.provides"],
 };
 const TRACKER: CapabilityLayerRow = {
     cardId: idOf("Tireless Tracker"),
     provides: [],
     requires: ["land-enters"],
     reviewed: true,
+    judged: ["land-enters.requires"],
 };
 
 function layerRows(): CapabilityLayerRow[] {
@@ -67,23 +46,15 @@ function layerRows(): CapabilityLayerRow[] {
 const keyOf = (d: { cardId: string; rule: string }) => `${d.cardId} ${d.rule}`;
 
 describe("Capability Sample — reviewed rows are regression fixtures", () => {
-    it("a judged row is compared on the rule its sample asked, and on no other", () => {
+    it("a judged row is compared on the questions it lists, and on no other", () => {
         expect(
-            reviewedRowDisagreements([GROWTH, TRACKER], definitionOf, [
-                PROVIDES,
-                REQUIRES,
-            ])
+            reviewedRowDisagreements([GROWTH, TRACKER], definitionOf)
         ).toEqual([]);
     });
 
     it("a judgement the derivator does not reproduce is named, under the rule that asked", () => {
         const refused = { ...TRACKER, requires: [] };
-        expect(
-            reviewedRowDisagreements([refused], definitionOf, [
-                PROVIDES,
-                REQUIRES,
-            ])
-        ).toEqual([
+        expect(reviewedRowDisagreements([refused], definitionOf)).toEqual([
             {
                 cardId: TRACKER.cardId,
                 rule: "land-enters.requires",
@@ -91,45 +62,21 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
                 reviewed: false,
             },
         ]);
-        // Not reviewed, or drawn by no sample of that rule: nothing asked.
-        expect(
-            reviewedRowDisagreements(
-                [{ ...refused, reviewed: false }],
-                definitionOf,
-                [REQUIRES]
-            )
-        ).toEqual([]);
-        expect(
-            reviewedRowDisagreements([refused], definitionOf, [PROVIDES])
-        ).toEqual([]);
-    });
-
-    it("a card of the recall half is asked too", () => {
-        const recall: CapabilitySampleFile = {
-            ...drew("land-enters", "provides", []),
-            recall: [
-                {
-                    cardId: GROWTH.cardId,
-                    name: "Rampant Growth",
-                    nominatedBy: ["model"],
-                },
-            ],
-        };
-        expect(
-            reviewedRowDisagreements(
-                [{ ...GROWTH, provides: [] }],
-                definitionOf,
-                [recall]
-            ).map(keyOf)
-        ).toEqual([`${GROWTH.cardId} land-enters.provides`]);
+        // Not reviewed, judged on another question, or on none: nothing asked.
+        const silent: CapabilityLayerRow[] = [
+            { ...refused, reviewed: false },
+            { ...refused, judged: ["land-enters.provides"] },
+            { ...refused, judged: undefined },
+        ];
+        for (const row of silent) {
+            expect(reviewedRowDisagreements([row], definitionOf)).toEqual([]);
+        }
     });
 
     it("the checked-in layer's reviewed rows disagree only where written down", () => {
-        const found = reviewedRowDisagreements(
-            layerRows(),
-            definitionOf,
-            checkedInSamples()
-        ).map(keyOf);
+        const found = reviewedRowDisagreements(layerRows(), definitionOf).map(
+            keyOf
+        );
         const known = KNOWN_REVIEWED_DISAGREEMENTS.map(keyOf);
         // A new disagreement: a rule now contradicts a judgement.
         expect(found.filter((key) => !known.includes(key))).toEqual([]);
