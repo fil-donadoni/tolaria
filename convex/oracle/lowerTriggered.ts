@@ -29,9 +29,10 @@ import type {
     KickerCost,
     TargetRequirement,
 } from "../cards/types";
-import type {
-    ControlsSubjectIR,
-    TriggerConditionIR,
+import {
+    conditionNamesSource,
+    type ControlsSubjectIR,
+    type TriggerConditionIR,
 } from "./grammar/shared/condition";
 import type { EffectSentenceIR } from "./grammar/shared/effectClause";
 import {
@@ -1064,6 +1065,11 @@ function lowerCondition(
                 head.oneOrMore !== true
                 ? { kind: "departed-not-token" }
                 : '"if it isn\'t a token" needs a head that introduced the creature that died';
+        case "self-did-not-attack-this-turn":
+            // CR 603.4 — the source's own `hasAttackedThisTurn` marker, kept
+            // through the cleanup step: a fact about the turn so far that
+            // every head can ask after.
+            return { kind: "self-did-not-attack-this-turn" };
         case "self-attacked-or-blocked-this-combat":
             // CR 511.2 + CR 603.4 — "this combat" is the one whose end of
             // combat step fires the head; behind any other head the source's
@@ -1148,6 +1154,8 @@ export function lowerTriggeredAbility(input: {
     readonly maxTriggersPerTurn?: number;
     /** CR 603.2h — "Do this only once each turn." */
     readonly oncePerTurnAction?: true;
+    /** CR 608.2c — "… unless it came under your control this turn." */
+    readonly unlessSourceCameUnderControlThisTurn?: true;
     readonly effects: readonly EffectSentenceIR[];
     /** CR 702.33e — the card's kicker costs, for a sentence that reads them. */
     readonly kickers?: readonly KickerCost[];
@@ -1277,7 +1285,13 @@ export function lowerTriggeredAbility(input: {
             ? lowerCondition(input.condition, input.head, input.kickers ?? [])
             : undefined;
     if (typeof condition === "string") return { ok: false, reason: condition };
-    const headAntecedentsRead = headAntecedents(input.head);
+    const headRead = headAntecedents(input.head);
+    // CR 608.2h — a source-subject intervening-if gives "it" its referent when
+    // the head names none.
+    const headAntecedentsRead: SiteAntecedents =
+        headRead.object === undefined && conditionNamesSource(input.condition)
+            ? { ...headRead, object: { ref: "$source" } }
+            : headRead;
     // CR 608.2c — a head whose subject is not the source names a creature a
     // later "that creature" may mean, beside any target the body announces.
     const antecedents: SiteAntecedents = headHalves(input.head).some(
@@ -1374,6 +1388,34 @@ export function lowerTriggeredAbility(input: {
         oncePerTurnAction = decisions[0]!.bind;
     }
 
+    // CR 608.2c + CR 608.2h — "unless it came under your control this turn":
+    // the body runs only if the source has been under its controller's control
+    // since the turn began, read as the source last existed (a blink in
+    // response must not launder it). A body that announces targets or binds
+    // a pick is refused: the branch would re-run its suspending Ops.
+    let exempted: EffectOp[] | undefined;
+    if (input.unlessSourceCameUnderControlThisTurn === true) {
+        if (
+            walk.targets.requirements().length > 0 ||
+            ops.some((op) => op.op === "choice" || op.op === "mayPay")
+        )
+            return {
+                ok: false,
+                reason: '"unless it came under your control this turn" behind a body that targets or asks a choice is not read',
+            };
+        exempted = [
+            {
+                op: "if",
+                predicate: {
+                    objectMatchesFilter: { ref: "$source" },
+                    filter: { controlledSinceTurnStart: true },
+                    lastKnown: true,
+                },
+                then: ops,
+            },
+        ];
+    }
+
     return {
         ok: true,
         ability: {
@@ -1421,7 +1463,7 @@ export function lowerTriggeredAbility(input: {
                               then: ops,
                           },
                       ]
-                    : ops,
+                    : (exempted ?? ops),
         },
     };
 }

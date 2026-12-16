@@ -56,6 +56,7 @@ import {
     type Rule,
 } from "../../rule";
 import {
+    conditionNamesSource,
     conditionRule,
     kickedTriggerConditionRule,
     type TriggerConditionIR,
@@ -154,8 +155,11 @@ const conditionalTailNoPronoun: Rule<TailIR> = rule(
         // CR 603.4 — "if <player> controls no <things>, it …": a zero count
         // names no object, so the pronoun has no nearer antecedent either.
         const condition = parsed.ok ? parsed.value.condition : undefined;
+        // CR 608.2h — "if this creature didn't attack this turn, it …": the
+        // condition's subject IS the source, which the pronoun then names.
         const namesNoObject =
             condition?.kind === "kicked-permanent" ||
+            conditionNamesSource(condition) ||
             (condition?.kind === "controls" &&
                 "atMost" in condition &&
                 condition.atMost === 0);
@@ -247,7 +251,8 @@ const triggeredBody: Rule<SlotIR> = rule("triggered body", (span, ctx) => {
     // stays unread rather than pumping the wrong object.
     if (
         parsed.value.tail.boundPronoun &&
-        headPronounReferent(parsed.value.head) === null
+        headPronounReferent(parsed.value.head) === null &&
+        !conditionNamesSource(parsed.value.tail.condition)
     )
         return fail(
             '"it" opens the effect but the trigger\'s head names no object',
@@ -346,6 +351,32 @@ const modalTriggeredBody: Rule<SlotIR> = rule(
 );
 
 /** CR 113.3c — the ability's own full stop closes the line. */
+/** CR 608.2c — the exemption an effect may end on. */
+const UNLESS_CAME_UNDER_CONTROL =
+    /^(.+) unless it came under your control this turn$/;
+
+/**
+ * "<trigger>, <effect> unless it came under your control this turn" — the
+ * exemption is read off the end of the body and set on the ability; lowering
+ * wraps the effect in the continuity test. "it" is the source, so a trigger
+ * whose body is not otherwise a plain triggered body refuses.
+ */
+const exemptedTriggeredBody: Rule<SlotIR> = rule(
+    "triggered body with a came-under-your-control exemption",
+    (span, ctx) => {
+        const match = span.match(UNLESS_CAME_UNDER_CONTROL);
+        if (match === null) return triggeredBody.run(span, ctx);
+        const body = triggeredBody.run(match[1]!, ctx);
+        if (!body.ok) return body;
+        if (body.value.kind !== "triggered")
+            return fail("an exemption behind a non-triggered body", span);
+        return ok({
+            ...body.value,
+            unlessSourceCameUnderControlThisTurn: true as const,
+        });
+    }
+);
+
 /** CR 603.2 — the per-turn limit sentence a trigger may end on, with the
  *  count its words print ("once" / "twice"). */
 const TRIGGER_LIMIT_SENTENCE =
@@ -362,8 +393,8 @@ const countLimitedTriggeredBody: Rule<SlotIR> = rule(
     "triggered body with a per-turn limit",
     (span, ctx) => {
         const match = span.match(TRIGGER_LIMIT_SENTENCE);
-        if (match === null) return triggeredBody.run(span, ctx);
-        const body = triggeredBody.run(match[1]!, ctx);
+        if (match === null) return exemptedTriggeredBody.run(span, ctx);
+        const body = exemptedTriggeredBody.run(match[1]!, ctx);
         if (!body.ok) return body;
         if (body.value.kind !== "triggered")
             return fail("a per-turn limit behind a non-triggered body", span);

@@ -329,7 +329,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Energy Tap",
     "Ephemerate",
     "Equinox",
-    "Erg Raiders",
     "Erhnam Djinn",
     "Erode",
     "Erosion",
