@@ -97,7 +97,6 @@ describe("goldens — one corpus card per accepted form (CR 110.5, CR 603.4)", (
                         head: { kind: "attacks" },
                         condition: {
                             kind: "controls",
-                            player: "you",
                             filter: { types: ["Land"], tapped: false },
                             atMost: 0,
                         },
@@ -136,7 +135,6 @@ describe("goldens — one corpus card per accepted form (CR 110.5, CR 603.4)", (
                         head: { kind: "entered", scope: "self" },
                         condition: {
                             kind: "controls",
-                            player: "you",
                             filter: { types: ["Land"], tapped: true },
                             atMost: 0,
                         },
