@@ -24,6 +24,7 @@ export default function FocusedChoiceSpecimen({
             {isMinimized && (
                 <Button
                     type="button"
+                    variant="pending"
                     size="large"
                     keycap={HOTKEYS.collapsePrompt}
                     onClick={restore}

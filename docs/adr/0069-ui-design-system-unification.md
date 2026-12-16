@@ -12,7 +12,7 @@ Amended by ADR 0101, ADR 0103 (index Status, issue #8699; see `docs/research/adr
 
 1. **Card Menu**: a question about ONE card, anchored to it, opened by a left click.
 2. **Board Guidance**: a question answered by acting on the board; the request lives in the controller, nothing covers the board.
-3. **Focused Choice**: a question that needs its own space. One container, `FocusedChoice` (`src/components/ui/focused-choice.tsx`): one fixed box per viewport, a title and subtitle, a free body within the design system, and one fixed footer ("Look at the board" on the left; Cancel, the counter and Confirm on the right). It collapses into the controller, which offers "Back to the choice"; open or collapsed, the board is look-only.
+3. **Focused Choice**: a question that needs its own space. One container, `FocusedChoice` (`src/components/ui/focused-choice.tsx`): no frame — title, body and footer sit straight on the blurred board (owner ruling on issue #11648) — over one fixed invisible layout box per viewport, a title and subtitle, a free body within the design system, and one fixed footer ("Look at the board" on the left; Cancel, the counter and Confirm on the right). It collapses into the controller, which offers "Back to the choice" on an amber plate (the `pending` button tone, the colour of "the game waits for you"); open or collapsed, the board is look-only.
 4. **Dialog outside the game**: `GameDialog`, as decided below.
 
 All four keep the Panel frame, the scrim token and the one Button. Terms: GLOSSARY.md. Which surface takes which form: `docs/guides/design-system-catalogue.md`. Scry and its siblings on the library-order strip are the first choices on the container; the rest migrate under their own issues.

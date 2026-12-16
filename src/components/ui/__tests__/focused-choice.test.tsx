@@ -106,6 +106,19 @@ describe("FocusedChoice — the footer", () => {
     });
 });
 
+describe("FocusedChoice — the surface", () => {
+    it("draws no frame: the choice sits on the blurred board", () => {
+        render(choice());
+        const popup = screen.getByRole("dialog");
+        expect(popup.querySelector(".panel-physical")).toBeNull();
+        expect(popup.classList.contains("bg-transparent")).toBe(true);
+        expect(popup.classList.contains("bg-popover")).toBe(false);
+        expect(
+            document.querySelector('[data-slot="dialog-overlay"]')?.classList
+        ).toContain("modal-scrim");
+    });
+});
+
 describe("FocusedChoice — collapse and restore", () => {
     it("leaves the screen while collapsed and comes back with its body's state", () => {
         const body = <CountingBody />;

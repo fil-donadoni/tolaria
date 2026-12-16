@@ -1,4 +1,4 @@
-import { FastForward, Hand } from "lucide-react";
+import { FastForward, Hand, Maximize2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { Keycap } from "~/components/ui/keycap";
@@ -26,6 +26,36 @@ export default function ControllerPodCommandRow({ view }: { view: PodView }) {
     // A click landing just as the button morphs is dropped (issue #10973).
     const guardClick = usePrimaryClickGuard(action?.key);
 
+    const primaryButton = (
+        <Button
+            type="button"
+            data-controller-primary={primary.mark}
+            onClick={guardClick(action?.onClick)}
+            disabled={!action || action.disabled}
+            aria-keyshortcuts={keyShortcuts(action)}
+            variant={isCta && action ? action.tone : "secondary"}
+            size="large"
+            className="min-w-0 flex-1 px-3 py-0"
+        >
+            {primary.icon === "back" && (
+                <Maximize2 className="size-4" aria-hidden />
+            )}
+            <span className="flex min-w-0 flex-col items-center leading-tight">
+                <span className="max-w-full truncate">{primary.label}</span>
+                {/* Keeps the two lines apart in the name. */}{" "}
+                {primary.sub && (
+                    <span
+                        data-controller-primary-sub
+                        className="max-w-full truncate type-secondary font-normal"
+                    >
+                        {primary.sub}
+                    </span>
+                )}
+            </span>
+            {isCta && action?.shortcut && <Keycap hotkey={action.shortcut} />}
+        </Button>
+    );
+
     return (
         <div
             data-controller-pod-row
@@ -36,41 +66,16 @@ export default function ControllerPodCommandRow({ view }: { view: PodView }) {
                 value says whether the screen is offering a move. A status
                 stays CLICKABLE when the engine gave it a handler
                 ("Auto-passing… (cancel)"). */}
-            <ControlTooltip
-                label={primary.tooltip.label}
-                description={primary.tooltip.description}
-                iconOnly
-                trigger={
-                    <Button
-                        type="button"
-                        data-controller-primary={primary.mark}
-                        onClick={guardClick(action?.onClick)}
-                        disabled={!action || action.disabled}
-                        aria-keyshortcuts={keyShortcuts(action)}
-                        variant={isCta && action ? action.tone : "secondary"}
-                        size="large"
-                        className="min-w-0 flex-1 px-3 py-0"
-                    >
-                        <span className="flex min-w-0 flex-col items-center leading-tight">
-                            <span className="max-w-full truncate">
-                                {primary.label}
-                            </span>
-                            {/* Keeps the two lines apart in the name. */}{" "}
-                            {primary.sub && (
-                                <span
-                                    data-controller-primary-sub
-                                    className="max-w-full truncate type-secondary font-normal"
-                                >
-                                    {primary.sub}
-                                </span>
-                            )}
-                        </span>
-                        {isCta && action?.shortcut && (
-                            <Keycap hotkey={action.shortcut} />
-                        )}
-                    </Button>
-                }
-            />
+            {primary.tooltip ? (
+                <ControlTooltip
+                    label={primary.tooltip.label}
+                    description={primary.tooltip.description}
+                    iconOnly
+                    trigger={primaryButton}
+                />
+            ) : (
+                primaryButton
+            )}
 
             {secondary.map(({ action: other, label }) => (
                 <ControlTooltip

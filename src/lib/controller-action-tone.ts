@@ -9,7 +9,8 @@ import type { Button } from "~/components/ui/button";
  *  The morphing primary call-to-action takes the descriptor's tone as is:
  *  `primary` is the ivory plate, `destructive` the quieter danger edge (a
  *  Cancel / Pass Turn that wins the slot never reads as the recommended
- *  move). `danger*` is reserved for anything that ends the player's turn or
+ *  move), `pending` the amber plate that reopens a collapsed choice.
+ *  `danger*` is reserved for anything that ends the player's turn or
  *  cancels their own spell. */
 type ButtonVariant = NonNullable<
     React.ComponentProps<typeof Button>["variant"]

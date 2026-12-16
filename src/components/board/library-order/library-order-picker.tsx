@@ -830,7 +830,7 @@ export default function LibraryOrderPicker({
                     `stripW` (never past either strip edge), so a drag never
                     fights the scroll. Horizontal padding gives the scaled edge
                     cards + their drop-shadow room to breathe; on a phone the
-                    strip bleeds to the box's edge instead.
+                    strip runs to the box's edge instead.
                     `justify-center-safe` (not `justify-center`, review fix):
                     plain `justify-center` on an overflowing flex child clamps
                     `scrollLeft` at 0 the moment the centered content is wider
@@ -842,7 +842,7 @@ export default function LibraryOrderPicker({
                 <div
                     ref={scrollerRef}
                     onScroll={refreshDragPointer}
-                    className="flex justify-center-safe overflow-x-auto overflow-y-hidden -mx-[var(--panel-pad)] px-0 py-8 sm:mx-0 sm:px-10 short-viewport:pt-0 short-viewport:pb-2"
+                    className="flex justify-center-safe overflow-x-auto overflow-y-hidden px-0 pb-8 pt-2 sm:px-10 short-viewport:pt-0 short-viewport:pb-2"
                 >
                     <div
                         ref={containerRef}

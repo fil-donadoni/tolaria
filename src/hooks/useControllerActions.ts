@@ -45,7 +45,8 @@ import {
  *  exclusive states the player reads at a glance. */
 export type ControllerCue = "mine" | "opponent" | "waiting" | "auto-passing";
 
-export type ControllerActionTone = "primary" | "destructive";
+/** `pending` — amber: the way back to a choice the game is blocked on. */
+export type ControllerActionTone = "primary" | "destructive" | "pending";
 
 /** A single action button the pod (or any controller surface) renders. The
  *  `onClick`/`disabled`/`shortcut` are the SAME wiring the old ActionBar used,

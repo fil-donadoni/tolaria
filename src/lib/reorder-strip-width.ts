@@ -96,12 +96,11 @@ export function modalChromePaddingX(viewportW: number): number {
 }
 
 /** What surrounds a strip inside the Focused Choice container on a PHONE (both
- *  sides combined): the box's 0.25rem gap to the viewport and the Panel's 1px
- *  border. The strip bleeds over the Panel's own padding there
- *  (`-mx-[var(--panel-pad)]`), so a 3-card scry still fits 390px at the
+ *  sides combined): the layout box's 0.25rem gap to the viewport and the
+ *  body's 0.2rem focus inset, so a 3-card scry still fits 390px at the
  *  readability floor. From the `sm` breakpoint up no tile shrinks
  *  (`libraryStripShrinksAt`), so no number is needed. */
-export const FOCUSED_CHOICE_PHONE_CHROME_X = (4 + 1) * 2;
+export const FOCUSED_CHOICE_PHONE_CHROME_X = Math.ceil((4 + 3.2) * 2);
 
 /** Whether the library-order strip (`LibraryOrderPicker`) still SHRINKS its
  *  tiles to fit the viewport (issue #9813). Only below the mobile breakpoint:

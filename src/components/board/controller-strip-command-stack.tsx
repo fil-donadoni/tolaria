@@ -48,7 +48,8 @@ export default function ControllerStripCommandStack({
             >
                 <span className="flex min-w-0 flex-col items-center leading-tight">
                     {/* Two lines, not a cut: a collapsed choice's only way
-                        back reads "Back to the choice" (issue #11648). */}
+                        back reads "Back to the choice" (issue #11648). No icon
+                        here: the column is too narrow for both. */}
                     <span className="line-clamp-2 max-w-full text-center whitespace-normal">
                         {withSymbols(primary.label)}
                     </span>

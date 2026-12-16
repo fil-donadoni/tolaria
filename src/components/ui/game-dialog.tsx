@@ -19,16 +19,8 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
  *  underneath; the dialog is modal). `--panel-pad` resolves on the portalled
  *  popup from the `<html>` density, with a 24px (roomy) fallback. For
  *  a body that lays out its own scrolling regions and its own action dock
- *  (Sideboarding) instead of growing with its content.
- *
- *  `focused` (issue #11648): the Focused Choice container's box, one fixed
- *  size per viewport whatever the body holds, so its footer never moves.
- *  Reached through `FocusedChoice` only. */
-type GameDialogSize = "default" | "wide" | "sheet" | "focused";
-
-/** The sizes whose box is fixed: the Panel fills it and the body takes the
- *  room the header and the footer leave. */
-const FIXED_SIZES: ReadonlySet<GameDialogSize> = new Set(["sheet", "focused"]);
+ *  (Sideboarding) instead of growing with its content. */
+type GameDialogSize = "default" | "wide" | "sheet";
 
 /** Header alignment. `start` (the default) is the v3 engraved-header language:
  *  title left, rule beneath, body left. `center` is for the terminal/waiting
@@ -56,9 +48,6 @@ type GameDialogProps = {
      *  placement (beside the title when `start`, above it when `center`). */
     align?: GameDialogAlign;
     dismissable?: boolean;
-    /** Keeps the closed dialog mounted and hidden, so its body's state
-     *  survives a close and a reopen (`FocusedChoice`). */
-    keepMounted?: boolean;
     showCloseButton?: boolean;
     /** Minimize affordance (issue #315). When provided, a minimize control is
      *  shown in the top-right; clicking it invokes this callback. Used by the
@@ -98,8 +87,6 @@ const sizeClasses: Record<GameDialogSize, string> = {
     default:
         "w-max max-w-[min(28rem,calc(100vw-var(--right-piles-w,0px)-2rem))]",
     wide: "w-max max-w-[min(90vw,calc(100vw-var(--right-piles-w,0px)-2rem))]",
-    focused:
-        "h-[min(44rem,calc(100dvh-0.5rem))] w-[min(72rem,calc(100vw-var(--right-piles-w,0px)-0.5rem))] max-h-none max-w-none sm:h-[min(44rem,calc(100dvh-1rem))] sm:w-[min(72rem,calc(100vw-var(--right-piles-w,0px)-1rem))]",
     sheet: "left-0! right-0! h-[calc(100dvh-2*var(--panel-pad,24px))] w-[calc(100vw-2*var(--panel-pad,24px))] max-h-none max-w-none",
 };
 
@@ -125,7 +112,6 @@ export default function GameDialog({
     size = "default",
     align = "start",
     dismissable = true,
-    keepMounted = false,
     showCloseButton = false,
     onMinimize,
     density,
@@ -148,7 +134,6 @@ export default function GameDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 showCloseButton={false}
-                keepMounted={keepMounted}
                 ref={popupRef}
                 // Initial focus on the (non-tabbable) title: opening lights no
                 // button, Enter cannot fire the primary action by accident.
@@ -196,7 +181,9 @@ export default function GameDialog({
                     // consumer, not a second constraint on this one.
                     className={cn(
                         "flex max-h-[calc(100dvh-2rem)] max-w-full min-w-64 flex-col overflow-hidden sm:min-w-80",
-                        FIXED_SIZES.has(size) && "h-full max-h-full"
+                        // A sheet fills its fixed Popup; its body lays out
+                        // its own scrolling regions.
+                        size === "sheet" && "h-full max-h-full"
                     )}
                 >
                     {/* ONE full-width column. The icon used to be a sibling
@@ -223,7 +210,7 @@ export default function GameDialog({
                         data-slot="game-dialog-column"
                         className={cn(
                             "flex min-h-0 w-full min-w-0 flex-col",
-                            FIXED_SIZES.has(size) && "flex-1"
+                            size === "sheet" && "flex-1"
                         )}
                     >
                         {/* Header row: icon BESIDE the title when the body is
@@ -315,15 +302,8 @@ export default function GameDialog({
                             aria-label={bodyScrollLabel}
                             className={cn(
                                 "mt-3 min-h-0 p-[0.2rem]",
-                                FIXED_SIZES.has(size) && "flex flex-1 flex-col",
-                                // Full-bleed, so a strip can run to the
-                                // box's edge and still start on its grid.
-                                size === "focused" &&
-                                    "-mx-[var(--panel-pad)] px-[var(--panel-pad)]",
-                                // A sheet's body lays out its own scrolling
-                                // regions.
                                 size === "sheet"
-                                    ? "overflow-hidden"
+                                    ? "flex flex-1 flex-col overflow-hidden"
                                     : "overflow-auto"
                             )}
                         >

@@ -50,7 +50,7 @@ describe("go — the viewer's priority", () => {
             primary: { mark: "action", label: "Pass", sub: "To combat" },
             secondary: [],
         });
-        expect(v.primary.tooltip.label).toBe("Pass priority");
+        expect(v.primary.tooltip?.label).toBe("Pass priority");
         expect(v.passes).toEqual({ turn: TURN, untilAction: UNTIL });
     });
 
@@ -164,7 +164,13 @@ describe("collapsed — a minimised choice", () => {
             mode: "collapsed",
             tone: "blocked",
             message: "Scry: your choice is waiting",
-            primary: { mark: "action", label: "Back to the choice" },
+            // The state's own amber, never the ivory of a pass (issue #11648).
+            primary: {
+                mark: "action",
+                label: "Back to the choice",
+                icon: "back",
+                action: { tone: "pending" },
+            },
             secondary: [],
         });
         expect(v.primary.action?.onClick).toBe(restore);

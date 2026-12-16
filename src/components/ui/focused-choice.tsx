@@ -1,7 +1,13 @@
 import * as React from "react";
 import { Button } from "~/components/ui/button";
-import GameDialog from "~/components/ui/game-dialog";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from "~/components/ui/dialog";
 import { HOTKEYS } from "~/lib/hotkeys";
+import { withSymbols } from "~/lib/oracle-text";
 
 export type FocusedChoiceAction = {
     label: string;
@@ -16,19 +22,21 @@ function keepPressKeys(e: React.KeyboardEvent) {
 }
 
 /** The **Focused Choice** container (PRD issue #11621 § B, issue #11648): the
- *  one dialog for every choice that takes the player's focus off the board.
+ *  one surface for every choice that takes the player's focus off the board.
  *
- *  The box has ONE size per viewport and the footer has ONE layout — "Look at
- *  the board" on the left; Cancel, the counter and Confirm on the right, each
- *  in a slot that is mounted whether or not the choice uses it — so no control
- *  moves from one choice to the next. Anything else a choice offers belongs in
- *  its body.
+ *  It has NO frame (owner ruling on issue #11648): title, body and footer sit
+ *  straight on the blurred board, as the opening-hand scene does. The layout
+ *  box behind them is invisible but fixed, ONE size per viewport, and the
+ *  footer has ONE layout — "Look at the board" on the left; Cancel, the
+ *  counter and Confirm on the right, each in a slot that is mounted whether or
+ *  not the choice uses it — so no control moves from one choice to the next.
+ *  Anything else a choice offers belongs in its body.
  *
- *  Collapsing hides the box without unmounting it: a half-made order survives
- *  the look at the board. The caller owns the flag (`useMinimizedChoice` on
- *  the board, where the controller pod carries the way back), and neither
- *  Escape nor a click outside answers or collapses a choice the game is
- *  waiting for. */
+ *  Collapsing hides the surface without unmounting it: a half-made order
+ *  survives the look at the board. The caller owns the flag
+ *  (`useMinimizedChoice` on the board, where the controller carries the way
+ *  back), and neither Escape nor a click outside answers or collapses a choice
+ *  the game is waiting for. */
 export default function FocusedChoice({
     collapsed,
     onCollapse,
@@ -50,78 +58,110 @@ export default function FocusedChoice({
     confirm: FocusedChoiceAction;
     children: React.ReactNode;
 }) {
+    const titleRef = React.useRef<HTMLHeadingElement>(null);
     return (
-        <GameDialog
-            open={!collapsed}
-            keepMounted
-            dismissable={false}
-            size="focused"
-            density="comfortable"
-            title={title}
-            subtitle={subtitle}
-            footer={
+        <Dialog open={!collapsed}>
+            <DialogContent
+                keepMounted
+                showCloseButton={false}
+                // On the (non-tabbable) title: opening lights no button.
+                initialFocus={titleRef}
+                className="flex h-[calc(100dvh-1rem)] max-h-none w-[calc(100vw-var(--right-piles-w,0px)-0.5rem)] max-w-6xl flex-col gap-0 rounded-none bg-transparent p-0 ring-0 sm:h-[min(36rem,calc(100dvh-1.5rem))]"
+            >
+                <div
+                    data-slot="focused-choice-body"
+                    onKeyDown={keepPressKeys}
+                    className="flex min-h-0 flex-1 flex-col overflow-auto p-[0.2rem]"
+                >
+                    {/* The heading centres WITH the content, so it sits right
+                        above the cards and only the footer is pinned.
+                        `my-auto`, not a centring parent: content taller than
+                        the body stays reachable from its top. */}
+                    <div className="my-auto flex w-full min-w-0 flex-col gap-8 short-viewport:gap-3">
+                        <div className="flex flex-col items-center gap-1 px-4 text-center">
+                            <DialogTitle
+                                ref={titleRef}
+                                tabIndex={-1}
+                                style={{ outline: "none" }}
+                                className="text-xl font-semibold text-parchment sm:text-2xl"
+                            >
+                                {withSymbols(title)}
+                            </DialogTitle>
+                            <DialogDescription
+                                className={
+                                    subtitle ? "text-text-muted" : "sr-only"
+                                }
+                            >
+                                {withSymbols(subtitle ?? title)}
+                            </DialogDescription>
+                        </div>
+                        {children}
+                    </div>
+                </div>
+
+                {/* Phone: two equal columns, the answer under the right thumb,
+                    Cancel and the counter in a row of their own above. */}
                 <div
                     data-focused-choice-footer
                     onKeyDown={keepPressKeys}
-                    className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between"
+                    className="mx-auto grid w-full max-w-2xl shrink-0 grid-cols-2 items-center gap-2 px-4 pb-2 sm:flex"
                 >
-                    <div data-slot-name="look" className="flex">
+                    <div
+                        data-slot-name="look"
+                        className="order-3 flex sm:order-none sm:mr-auto"
+                    >
                         <Button
                             type="button"
                             variant="secondary"
                             size="large"
                             keycap={HOTKEYS.collapsePrompt}
                             onClick={onCollapse}
-                            className="w-full"
+                            className="w-full px-2 sm:px-4"
                         >
                             Look at the board
                         </Button>
                     </div>
-                    <div className="flex items-center justify-end gap-2">
-                        <div data-slot-name="cancel" className="flex">
-                            {cancel && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="large"
-                                    onClick={cancel.onClick}
-                                    disabled={cancel.disabled}
-                                >
-                                    {cancel.label}
-                                </Button>
-                            )}
-                        </div>
-                        <div
-                            data-slot-name="counter"
-                            aria-live="polite"
-                            className="min-w-16 text-center type-secondary tabular-nums text-text-muted"
-                        >
-                            {counter}
-                        </div>
-                        <div data-slot-name="confirm" className="flex">
+                    <div
+                        data-slot-name="cancel"
+                        className="order-1 flex min-h-11 sm:order-none sm:min-h-0"
+                    >
+                        {cancel && (
                             <Button
                                 type="button"
-                                variant="primary"
+                                variant="ghost"
                                 size="large"
-                                onClick={confirm.onClick}
-                                disabled={confirm.disabled}
-                                className="min-w-32"
+                                onClick={cancel.onClick}
+                                disabled={cancel.disabled}
+                                className="w-full"
                             >
-                                {confirm.label}
+                                {cancel.label}
                             </Button>
-                        </div>
+                        )}
+                    </div>
+                    <div
+                        data-slot-name="counter"
+                        aria-live="polite"
+                        className="order-2 min-w-16 text-center type-secondary tabular-nums text-text-muted sm:order-none"
+                    >
+                        {counter}
+                    </div>
+                    <div
+                        data-slot-name="confirm"
+                        className="order-4 flex sm:order-none"
+                    >
+                        <Button
+                            type="button"
+                            variant="primary"
+                            size="large"
+                            onClick={confirm.onClick}
+                            disabled={confirm.disabled}
+                            className="w-full sm:min-w-32"
+                        >
+                            {confirm.label}
+                        </Button>
                     </div>
                 </div>
-            }
-        >
-            {/* `my-auto`, not a centring parent: content taller than the body
-                stays reachable from its top. */}
-            <div
-                onKeyDown={keepPressKeys}
-                className="my-auto flex w-full min-w-0 flex-col gap-4"
-            >
-                {children}
-            </div>
-        </GameDialog>
+            </DialogContent>
+        </Dialog>
     );
 }

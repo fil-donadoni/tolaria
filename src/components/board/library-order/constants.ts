@@ -45,7 +45,7 @@ export function deckWidthFor(cardW: number): number {
 }
 
 /** Everything a landscape phone spends around a card's height: the Focused
- *  Choice box's header and footer, the zone labels and the drag lift. */
+ *  Choice's header and footer, the zone labels and the drag lift. */
 const SHORT_VIEWPORT_CHROME_Y = 250;
 
 /** The tile width a viewport HEIGHT leaves room for: `CARD_W`, less where a

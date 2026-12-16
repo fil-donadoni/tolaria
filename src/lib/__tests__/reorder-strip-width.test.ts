@@ -117,7 +117,7 @@ describe("fitTileWidth (issue #1765)", () => {
     // yet — `computeLayout`'s "reserve one card for the empty second zone"
     // shape) must now fit at MIN_CARD_W without falling back to scroll. Under
     // the OLD fixed 128px chrome this never happened for any real scry. The
-    // Focused Choice container (issue #11648) leaves 380px.
+    // Focused Choice container (issue #11648) leaves 375px.
     it("a 3-card scry's floor footprint now fits a 390px viewport (review finding: was previously inert)", () => {
         const MIN_CARD_W = 72;
         const CARD_W_NATURAL = 116;
