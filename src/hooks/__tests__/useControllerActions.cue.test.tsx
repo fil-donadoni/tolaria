@@ -29,6 +29,8 @@ vi.mock("@convex/_generated/api", () => {
         "cancelAutoPass",
         "confirmTargets",
         "cancelTarget",
+        "finishAssistCasterMana",
+        "declineGenericSubstitution",
     ];
     const game: Record<string, string> = {};
     for (const n of names) game[n] = n;
@@ -183,5 +185,70 @@ describe("useControllerActions — target request (issue #11647)", () => {
         expect(result.current.requestProgress).toBe("1 of 2");
         expect(result.current.requestDetail).toContain("to attack");
         expect(result.current.actions).toEqual([]);
+    });
+});
+
+describe("useControllerActions — payment request (issue #11647)", () => {
+    const me = {
+        id: "me",
+        hand: [{ id: "c1", card: { id: "x" } }],
+        battlefield: [],
+        graveyard: [],
+        manaPool: {},
+    };
+    const cast = (over: Record<string, unknown> = {}) =>
+        renderCue({
+            allPlayers: [me],
+            pendingCast: {
+                playerId: "me",
+                cardInstanceId: "c1",
+                manaCost: { generic: 2 },
+                ...over,
+            },
+        }).result.current;
+
+    it("offers Auto-tap ahead of Cancel while mana is owed", () => {
+        const state = cast();
+        expect(state.request).toBe("pay-cast");
+        expect(state.actions.map((a) => a.key)).toEqual([
+            "auto-tap",
+            "cancel-cast",
+        ]);
+        expect(state.requestDetail).toBe("T: pay the casting costs");
+    });
+
+    it("Auto-tap dispatches the payment mutation", async () => {
+        calls.length = 0;
+        cast().actions[0].onClick();
+        await Promise.resolve();
+        expect(calls.map((c) => c.ref)).toEqual(["autoTapForPayment"]);
+    });
+
+    it("offers the assist hand-off once the caster may finish", () => {
+        const state = cast({
+            manaCost: {},
+            assistChoice: { stage: "caster-mana" },
+        });
+        expect(state.actions.map((a) => a.key)).toEqual([
+            "finish-assist-mana",
+            "cancel-cast",
+        ]);
+    });
+
+    it("pays an attack tax with Auto-tap or drops the attack", () => {
+        const { result } = renderCue({
+            combat: {
+                attackerIds: ["a"],
+                pendingAttackManaTax: {
+                    playerId: "me",
+                    cost: { generic: 2 },
+                },
+            },
+        });
+        expect(result.current.actions.map((a) => a.key)).toEqual([
+            "auto-tap",
+            "cancel-attack-tax",
+        ]);
+        expect(result.current.requestDetail).toBe("Pay 2 to attack, or cancel");
     });
 });

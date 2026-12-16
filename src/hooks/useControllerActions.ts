@@ -18,6 +18,7 @@ import {
     type HotkeyScope,
 } from "~/lib/hotkeys";
 import type { ControllerRequest } from "~/lib/controller-request-copy";
+import { describePaymentRequest } from "~/lib/payment-request";
 import { describeTargetRequest } from "~/lib/target-request";
 import { useDivideBuffer, divideKindLabels } from "~/hooks/useDivideBuffer";
 import {
@@ -155,6 +156,7 @@ export function useControllerActions(): ControllerState {
     );
     const autoTapForAttackTax = useMutation(api.game.autoTapForAttackTax);
     const cancelAttackTax = useMutation(api.game.cancelAttackTax);
+    const finishAssistMana = useMutation(api.game.finishAssistCasterMana);
     const confirmTargets = useMutation(api.game.confirmTargets);
     const cancelTarget = useMutation(api.game.cancelTarget);
     const divide = useDivideBuffer();
@@ -764,6 +766,23 @@ export function useControllerActions(): ControllerState {
 
     const actions: ControllerAction[] = [];
 
+    // What the open payment still asks (issue #11647): the pod's band words it
+    // and its action row carries the answers the mobile banner's buttons give.
+    const payment =
+        isPayingCast && pendingCast
+            ? describePaymentRequest({
+                  kind: "cast",
+                  pendingCast,
+                  me: viewerPlayer,
+              })
+            : isPayingActivation && pendingActivation
+              ? describePaymentRequest({
+                    kind: "activation",
+                    pendingActivation,
+                    me: viewerPlayer,
+                })
+              : undefined;
+
     const runBusy = (fn: () => Promise<unknown>) => async () => {
         if (isBusy) return;
         setIsBusy(true);
@@ -798,6 +817,40 @@ export function useControllerActions(): ControllerState {
     };
 
     if (isPayingCast) {
+        if (payment?.manaOwed) {
+            actions.push({
+                key: "auto-tap",
+                description: "Tap lands for the cost",
+                label: "Auto-tap",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.autoTap,
+                onClick: runBusy(() => autoTap({ gameId, playerId })),
+            });
+        }
+        if (payment?.awaitingAssistHandoff) {
+            actions.push({
+                key: "finish-assist-mana",
+                description: "Let the assisting player pay",
+                label: "Done, let them pay",
+                tone: "primary",
+                disabled: isBusy,
+                onClick: runBusy(() => finishAssistMana({ gameId, playerId })),
+            });
+        }
+        if (payment?.substitutionOffered) {
+            actions.push({
+                key: "decline-substitution",
+                description: "Pay with mana instead",
+                label: "Pay with mana",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.passPriority,
+                onClick: runBusy(() =>
+                    declineSubstitution({ gameId, playerId })
+                ),
+            });
+        }
         actions.push({
             key: "cancel-cast",
             description: "Back out of casting this spell",
@@ -808,6 +861,40 @@ export function useControllerActions(): ControllerState {
             onClick: runBusy(() => cancelCast({ gameId, playerId })),
         });
     } else if (isPayingActivation) {
+        if (payment?.manaOwed) {
+            actions.push({
+                key: "auto-tap",
+                description: "Tap lands for the cost",
+                label: "Auto-tap",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.autoTap,
+                onClick: runBusy(() => autoTap({ gameId, playerId })),
+            });
+        }
+        if (payment?.awaitingAssistHandoff) {
+            actions.push({
+                key: "finish-assist-mana",
+                description: "Let the assisting player pay",
+                label: "Done, let them pay",
+                tone: "primary",
+                disabled: isBusy,
+                onClick: runBusy(() => finishAssistMana({ gameId, playerId })),
+            });
+        }
+        if (payment?.substitutionOffered) {
+            actions.push({
+                key: "decline-substitution",
+                description: "Pay with mana instead",
+                label: "Pay with mana",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.passPriority,
+                onClick: runBusy(() =>
+                    declineSubstitution({ gameId, playerId })
+                ),
+            });
+        }
         actions.push({
             key: "cancel-activation",
             description: "Back out of activating this ability",
@@ -822,6 +909,15 @@ export function useControllerActions(): ControllerState {
         // Auto-tap affordance lives on AttackManaTaxBanner). Must precede
         // isSelectingAttackers so the pod does not offer a doomed
         // "Confirm Attackers" while the engine waits on tax input.
+        actions.push({
+            key: "auto-tap",
+            description: "Tap lands for the attack tax",
+            label: "Auto-tap",
+            tone: "primary",
+            disabled: isBusy,
+            shortcut: HOTKEYS.autoTap,
+            onClick: runBusy(() => autoTapForAttackTax({ gameId, playerId })),
+        });
         actions.push({
             key: "cancel-attack-tax",
             description: "Drop the attack that owes this cost",
@@ -1139,14 +1235,21 @@ export function useControllerActions(): ControllerState {
             : request === "sacrifice" && attackSacrifice
               ? `${attackSacrifice.picked.length} of ${attackSacrifice.requirements.reduce((n, r) => n + r.count, 0)}`
               : targetView?.progress;
-    const requestDetail =
-        request === "targets" && targetView
-            ? divide.active
-                ? `Divide ${divideKindLabels(divide.kind).budget}: ${divide.remaining} left`
-                : targetView.hint
-            : request === "sacrifice" && attackSacrifice
-              ? `${describeSacrificeChoice(attackSacrifice)} to attack`
-              : undefined;
+    const attackTaxTotal = Object.values(
+        combat?.pendingAttackManaTax?.cost ?? {}
+    ).reduce<number>((n, v) => n + (typeof v === "number" ? v : 0), 0);
+    let requestDetail: string | undefined;
+    if (payment) {
+        requestDetail = `${payment.cardName}: ${payment.subtitle}`;
+    } else if (request === "pay-attack-tax") {
+        requestDetail = `Pay ${attackTaxTotal} to attack, or cancel`;
+    } else if (request === "targets" && targetView) {
+        requestDetail = divide.active
+            ? `Divide ${divideKindLabels(divide.kind).budget}: ${divide.remaining} left`
+            : targetView.hint;
+    } else if (request === "sacrifice" && attackSacrifice) {
+        requestDetail = `${describeSacrificeChoice(attackSacrifice)} to attack`;
+    }
     // An owed input beats a standing pass: the server halts the pass for it
     // and keeps the intent armed, so nothing moves until the viewer answers.
     let cue: ControllerCue;
