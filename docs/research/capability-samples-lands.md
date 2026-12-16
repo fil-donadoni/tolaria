@@ -1,0 +1,61 @@
+# Capability Samples of the Lands cluster (ADR 0192, first wave)
+
+Read on 2026-12-16. Samples drawn at 7af0cd0c5 with seed 7 (PR #12989), judged
+by the owner in the Card Profile editor.
+
+## The question
+
+Which of the four Lands rows may enter the Generated Vector? A row passes with
+at most 3 wrong of 30 tagged cards (precision) and at most 6 missed of 30
+untagged ones (recall); a smaller half is held to the same rate, rounded down.
+
+## Result
+
+131 questions on 127 cards, all answered.
+
+| row                           | precision (wrong / drawn) | recall (missed / drawn) | outcome |
+| ----------------------------- | ------------------------- | ----------------------- | ------- |
+| `land-enters` provides        | 0 / 30                    | 1 / 4                   | miss    |
+| `land-enters` requires        | 1 / 30                    | 0 / 2                   | pass    |
+| `lands-in-graveyard` provides | 0 / 30                    | 3 / 3                   | miss    |
+| `lands-in-graveyard` requires | 1 / 30                    | 0 / 2                   | pass    |
+
+- **`land-enters` provides** missed Nadu, Winged Wisdom: the rule did not read
+  a triggered ability the card grants to other permanents.
+- **`lands-in-graveyard` provides** missed Mana Vortex (each player sacrifices
+  a land), Safe Haven (its optional sacrifice was a closure) and Demonic Hordes.
+- **Wrong tags**: Fastbond (its trigger is the price of the land plays it
+  gives) and Sacred Ground (it answers only an opponent's effect).
+
+## A judgement the owner changed after the reading
+
+Demonic Hordes was first judged a provider. Asked whether a land lost as a
+penalty counts, the owner ruled that only a land its controller can choose to
+put there does, and the judgement became NO. The outcome of the row is the same
+either way: 2 missed of 3 is still a miss.
+
+## How far the recall halves can be trusted
+
+They are small because few cards were nominated, and the nominations were read
+from Oracle texts cut at about 200 characters. A second scan over the full text
+of every untagged card found:
+
+- nothing more for the two requires rows;
+- nothing more than Nadu for `land-enters` provides;
+- for `lands-in-graveyard` provides, a whole family the sample had not shown:
+  cards that make every player sacrifice a land.
+
+## What changed after it
+
+The two provides rules now read a granted trigger and a sacrifice asked of every
+player, and Safe Haven's trigger carries a
+script beside its closure. `land-enters` provides went from 198
+tagged cards to 199, `lands-in-graveyard` provides from 314 to 327.
+
+Still unread for `lands-in-graveyard` provides: bodies that are closures (Pox,
+Psychic Allergy, Worms of the Earth, Infernal Denizen, Earthlink) and a static
+cost that sacrifices lands (Drought, Flooded Woodlands, Reclamation). They are
+to be read before the two provides rows are sampled again.
+
+**No row is admitted yet.** Admitting one changes the shape of every stored
+vector, so the rows are admitted together, with one rebuild.

@@ -56,11 +56,18 @@ import {
 } from "../botDrafter";
 import type { DraftPackCard, LimitedPoolCard } from "../eventTypes";
 import { tryGetCardByName } from "../../cards";
+import { sampleCardIds } from "../../gre/ai/capabilities/sample";
+import { checkedInSamples } from "../../gre/ai/capabilities/__tests__/samples.helper";
 import { getCardColorIdentity, getPipCountsFromCost } from "../../cards/colors";
 import { getDefinitionProducibleColors, manaValue } from "../../gre/constants";
 
 const CUBE_ARCHETYPES = getCardArchetypeFile(CUBE_SOURCE_KEY);
 const CAPABILITIES = getCardCapabilityFile();
+
+/** Every card a checked-in Capability Sample asks the owner about. */
+function sampledCardIds(): Set<string> {
+    return new Set(checkedInSamples().flatMap(sampleCardIds));
+}
 
 /** Canonical `CardDefinition.id` for a cube card, by name — the census is
  *  keyed by id, so every assertion below resolves through the real registry
@@ -139,9 +146,10 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
         }
     });
 
-    it("every generated row lands unreviewed, in both layers (ADR 0072: LLM-seeded, human-reviewed)", () => {
+    it("every generated row lands unreviewed, in both layers (ADR 0072: LLM-seeded, human-reviewed); a reviewed Capability row is one a Capability Sample asked the owner about", () => {
+        const asked = sampledCardIds();
         for (const [id, row] of Object.entries(CAPABILITIES.capabilities)) {
-            expect(row.reviewed, id).toBe(false);
+            if (!asked.has(id)) expect(row.reviewed, id).toBe(false);
         }
         for (const [id, row] of Object.entries(CUBE_ARCHETYPES!.archetypes)) {
             expect(row.reviewed, id).toBe(false);
@@ -460,14 +468,16 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
         expect(rows).toHaveLength(cards.length);
         // Every census row is reachable from the editor listing (a profiled
         // card the editor can't show is a row no human can ever review). The
-        // Capability census is the cube's today, so the cube editor lists
-        // every one of its cards too.
+        // Capability census is the cube's, so the cube editor lists its cards
+        // too; a card a Capability Sample drew from outside the cube is listed
+        // by the editor's sample queue instead.
         const listed = new Set(rows.map((row) => row.cardId));
-        for (const id of [
-            ...Object.keys(CUBE_ARCHETYPES!.archetypes),
-            ...Object.keys(CAPABILITIES.capabilities),
-        ]) {
+        const sampled = sampledCardIds();
+        for (const id of Object.keys(CUBE_ARCHETYPES!.archetypes)) {
             expect(listed.has(id), id).toBe(true);
+        }
+        for (const id of Object.keys(CAPABILITIES.capabilities)) {
+            expect(listed.has(id) || sampled.has(id), id).toBe(true);
         }
     });
 });
