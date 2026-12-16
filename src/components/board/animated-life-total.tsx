@@ -22,11 +22,8 @@ export default function AnimatedLifeTotal({
     compact = false,
 }: {
     life: number;
-    /** Portrait compact nameplate (#1814 round-2 fixup): a smaller,
-     *  `leading-none` line-height EXACTLY `1.125rem` (18px) — see
-     *  `PORTRAIT_NAMEPLATE_ROW_PX` in `portrait-board-bands.ts`, whose value
-     *  this class must stay in lockstep with (that constant documents the
-     *  full box-height derivation the reserved band is sized from). */
+    /** The phone seat ring's step (`phone-seat-ring.tsx`): `text-lg`,
+     *  `leading-none`, so the number fits inside a 44px ring. */
     compact?: boolean;
 }) {
     const { delta, tick } = useLifeDelta(life);

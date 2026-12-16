@@ -15,9 +15,7 @@ import type { Combat } from "~/types/game";
  *  template), which is the same contract `portrait-board-bands.ts` /
  *  `landscape-board-bands.ts` already rely on for their band classes. Nothing
  *  here sets a WIDTH or a HEIGHT that a band budget reads: ADR 0101's bands are
- *  the contract and the skin fits inside them (see
- *  `PORTRAIT_NAMEPLATE_MAX_H` — the compact plaque's box math is mirrored in
- *  `portrait-board-bands.ts` and must not move).
+ *  the contract and the skin fits inside them.
  *
  *  This module is NOT a component and holds no React: it is imported by board
  *  chrome the way `controller-action-tone.ts` is. */
@@ -170,4 +168,75 @@ export function seatMedallionRing(
 ): "self" | "opponent" | null {
     if (!activePlayerId || activePlayerId !== seatId) return null;
     return seatId === viewerId ? "self" : "opponent";
+}
+
+/** The box-shadow a seat's plaque or phone ring wears, by interaction state,
+ *  semantic tokens only (ADR 0103 §3). Precedence: an actionable targeting /
+ *  damage-assignment state (accent-strong ivory, matching the target arrows)
+ *  wins over every ambient plaque state, because it is the only one the player
+ *  can act on; below it the three ambient states rank attacked → low life →
+ *  active ({@link plaqueState}). */
+export function plaqueShadow(
+    state: PlaqueState,
+    isTargetable: boolean,
+    isDamagePickable: boolean,
+    isPlayerPicked: boolean
+): string | undefined {
+    const STRONG = "var(--color-accent-strong)";
+    if (isTargetable) {
+        return `0 0 0 2px ${STRONG}, 0 0 16px 1px color-mix(in oklab, ${STRONG} 45%, transparent)`;
+    }
+    if (isDamagePickable) {
+        return isPlayerPicked
+            ? `0 0 0 3px ${STRONG}, 0 0 20px 2px color-mix(in oklab, ${STRONG} 55%, transparent)`
+            : `0 0 0 2px ${STRONG}, 0 0 16px 1px color-mix(in oklab, ${STRONG} 45%, transparent)`;
+    }
+    if (state === "attacked") {
+        // The same hue the incoming attack arrows and the warm mid-board line
+        // use, so "an attack is aimed at this seat" reads as one signal.
+        const ring = "var(--color-signal-opponent)";
+        return `0 0 0 2px ${ring}, 0 0 18px 1px color-mix(in oklab, ${ring} 45%, transparent)`;
+    }
+    if (state === "low") {
+        const ring = "var(--color-danger)";
+        return `0 0 0 2px ${ring}, 0 0 18px 1px color-mix(in oklab, ${ring} 40%, transparent)`;
+    }
+    if (state === "active") {
+        // Teal for both seats: v4's ivory accent would be indistinguishable
+        // from the targeting ring above.
+        const ring = "var(--color-secondary-accent)";
+        return `0 0 0 2px ${ring}, 0 0 18px 1px color-mix(in oklab, ${ring} 40%, transparent)`;
+    }
+    return undefined;
+}
+
+/** The ring's lit hue, by seat — the seat-coloured signal tokens (ADR 0103
+ *  §3: here, "it is this seat's turn"). */
+const SEAT_RING_HUE = {
+    self: "var(--color-signal-self)",
+    opponent: "var(--color-signal-opponent)",
+} as const;
+
+/** The seat medallion ring's border + glow for one lit state
+ *  ({@link seatMedallionRing}), shared by the desktop plaque and the phone
+ *  ring. Dark: the strong hairline and no glow. Lit: the seat's hue and a soft
+ *  halo in it. The one top-lit bevel is spelled inline because an inline
+ *  `box-shadow` replaces the `inset-shadow-bevel` class's whole value; an
+ *  `outer` shadow (the phone ring's plaque state) is appended after it. Both
+ *  move on `--motion-light`, which collapses to 1ms under reduced motion. */
+export function seatRingStyle(
+    ring: "self" | "opponent" | null,
+    outer?: string
+): { borderColor: string; boxShadow: string; transition: string } {
+    const transition =
+        "border-color var(--motion-light) var(--motion-ease-standard), box-shadow var(--motion-light) var(--motion-ease-standard)";
+    const base = "var(--inset-shadow-bevel), var(--shadow-resting)";
+    const glow = ring
+        ? `, 0 0 14px 1px color-mix(in oklab, ${SEAT_RING_HUE[ring]} 45%, transparent)`
+        : "";
+    return {
+        borderColor: ring ? SEAT_RING_HUE[ring] : "var(--hairline-strong)",
+        boxShadow: `${base}${glow}${outer ? `, ${outer}` : ""}`,
+        transition,
+    };
 }

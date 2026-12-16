@@ -17,8 +17,8 @@ import ManaLossConfirmDialog from "./mana-loss-confirm-dialog";
 /** Portrait controller (#335), redesigned as variant D "Refined fusion"
  *  (#1758/#1759, user-approved from the `prototype/mobile-bottom-bar` audit).
  *
- *  An app tab bar owns the bottom edge — **You** (own life, opponent's as a
- *  `vs N` subline) · **Zones** (the viewer's GY/LIB/EXL chips, inline) ·
+ *  An app tab bar owns the bottom edge — **You** (the viewer's seat ring,
+ *  life inside, issue #13112) · **Zones** (the viewer's GY/LIB/EXL chips, inline) ·
  *  **Phase** · **Menu** — with a floating command row above it. The three
  *  complaints the audit raised are structural, not cosmetic, so the layout
  *  answers each one directly:
@@ -138,7 +138,6 @@ export default function ControllerBottomBar({
 
     // Same derivation the board uses; the context's `playerId` IS the viewer.
     const me = allPlayers.find((p) => p.id === playerId);
-    const opponent = allPlayers.find((p) => p.id !== playerId);
     const isMyTurn = activePlayerId === playerId;
 
     return (
@@ -179,15 +178,7 @@ export default function ControllerBottomBar({
                 >
                     {/* A missing viewer seat is not a real game state, but the
                         placeholder keeps the grid at 6 columns regardless. */}
-                    {me ? (
-                        <ControllerLifeTab
-                            me={me}
-                            opponent={opponent}
-                            isMyTurn={isMyTurn}
-                        />
-                    ) : (
-                        <span />
-                    )}
+                    {me ? <ControllerLifeTab me={me} /> : <span />}
 
                     {/* The viewer's zone chips, inline (#1815 review fixup —
                         see the module doc comment). Always mounted, always
