@@ -18,7 +18,9 @@ import {
 } from "../repetition";
 import { buildPositionFromSpec } from "../blade/build";
 import { enumerateMoves } from "../../moves";
-import { moveKey, searchWithTrace } from "../../search";
+import { moveKey, rollout, searchWithTrace } from "../../search";
+import { DEFAULT_EVAL_WEIGHTS } from "../../ai/evalWeights";
+import { makeRng } from "../../rng";
 import { cloneGameState } from "../../clone";
 import type { Move } from "../../moves";
 import { resolveTopOfStack, type GameState } from "../../state";
@@ -550,5 +552,53 @@ describe("the may-pay shape of an optional loop (issue #3657)", () => {
         expect(
             Object.keys(recordRepetition(undefined, state, seat, NO).chosen)
         ).toEqual([]);
+    });
+});
+
+describe("a playout leaves an optional loop too (issue #12997)", () => {
+    // The root's memory says nothing to a rollout: without one of its own, a
+    // playout that meets a free loop runs it to the ply cap and is scored in
+    // the middle of a step, 300 plies later and never at its horizon.
+    // Two of them, so that each can refill the other.
+    const WAVE_POSITION: ScenarioSpec = {
+        cards: [
+            { name: "Opalescence", owner: "me", zone: "battlefield" },
+            {
+                name: "Parallax Wave",
+                owner: "me",
+                zone: "battlefield",
+                count: 2,
+                counters: { fade: 5 },
+            },
+            { name: "Plains", owner: "me", zone: "battlefield", count: 4 },
+            { name: "Goblin Matron", owner: "opp", zone: "battlefield" },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 6,
+        libraryCount: 20,
+    };
+
+    function playoutsShortOfTheHorizon(spec: ScenarioSpec): number[] {
+        const short: number[] = [];
+        for (let seed = 1; seed <= 12; seed++) {
+            const state = buildPositionFromSpec(spec);
+            const bot = state.activePlayerId;
+            const rootTurn = state.turn;
+            rollout(state, bot, makeRng(seed), DEFAULT_EVAL_WEIGHTS);
+            // ADR 0015: the horizon is the Bot's next precombat main phase.
+            const reached =
+                state.gameOver !== undefined ||
+                (state.turn > rootTurn && state.activePlayerId === bot);
+            if (!reached) short.push(seed);
+        }
+        return short;
+    }
+
+    it("an activated-ability loop: every playout reaches its horizon", () => {
+        expect(playoutsShortOfTheHorizon(WAVE_POSITION)).toEqual([]);
+    });
+
+    it("a free-cast loop: every playout reaches its horizon", () => {
+        expect(playoutsShortOfTheHorizon(HARPY_POSITION)).toEqual([]);
     });
 });

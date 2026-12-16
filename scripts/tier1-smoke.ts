@@ -18,12 +18,10 @@
  * whole pool, not a per-diff check — the same posture `ladder` takes. `land`
  * asks for nothing here; the PR's receipt is the enforcement.
  *
- * STANDING RED, and it is meant to stay red until it is fixed: three of the
- * fifteen games do not terminate because the Bot never leaves an optional loop
- * (issue #3590 — Parallax Wave under Opalescence, Aluren). That is a real
- * finding this matrix exists to surface, not a tolerance to encode: nothing
- * here allowlists those three, and the run exits non-zero until they end as
- * MTG.
+ * A `timeout` row carries the turn and the ply the game had reached: plies
+ * piling up inside one turn are a Bot that never leaves an optional loop (issue
+ * #3590), turns advancing at the usual rate are a game that was only slow
+ * (issue #12997).
  *
  * Determinism: the plan, the seeds and the iteration budget are all fixed
  * (`SMOKE_ITERATIONS` / `SMOKE_BASE_SEED`), so the same command prints the same
@@ -34,7 +32,7 @@
  *   bun run smoke:tier1
  *   bun run smoke:tier1 --workers 4          # default: min(ncpu - 1, 4)
  *   bun run smoke:tier1 --decks goblin,aluren   # only pairs naming these
- *   bun run smoke:tier1 --iterations 20         # dev shakeout, not a receipt
+ *   bun run smoke:tier1 --iterations 5          # dev shakeout, not a receipt
  *   bun run smoke:tier1 --timeout 300           # per-game wall-clock kill
  *
  * Parallelism is one OS PROCESS per game — never same-process concurrency. The
@@ -47,12 +45,12 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeSync } from "node:fs";
 import { cpus } from "node:os";
 import { dirname, join } from "node:path";
 
 import { tryGetCardByName } from "../convex/cards/index";
-import { createInitialGameState } from "../convex/gre";
+import { createInitialGameState, search } from "../convex/gre";
 import { deckToPlayerInput } from "../src/lib/ai/selfplay/decks";
 import { runHeadlessGame } from "../src/lib/ai/selfplay/playGame";
 import { buildPresetPayload } from "./lib/preset-deck-seed";
@@ -61,6 +59,8 @@ import {
     CRASH_REASON,
     filterPairs,
     isFreeze,
+    lastProgress,
+    progressLine,
     smokePairs,
     smokeRow,
     smokeSeed,
@@ -148,11 +148,19 @@ function playOne(pair: SmokePair): SmokeResult {
             ],
             seed
         );
+        // `writeSync`: the loop below never yields, so a stream write would sit
+        // in the child until the kill threw it away.
+        let decisions = 0;
+        const reportingSearch: typeof search = (root, ...rest) => {
+            writeSync(1, progressLine(root.turn, decisions++));
+            return search(root, ...rest);
+        };
         const result = runHeadlessGame(
             state,
             { id: "S0", budget: { iterations } },
             { id: "S1", budget: { iterations } },
-            seed
+            seed,
+            reportingSearch
         );
         return {
             ...pair,
@@ -279,8 +287,7 @@ function runChild(pair: SmokePair): Promise<SmokeResult> {
                 resolve({
                     ...pair,
                     reason: TIMEOUT_REASON,
-                    turns: 0,
-                    plies: 0,
+                    ...lastProgress(out),
                     winner: null,
                     error: `no result in ${timeoutSeconds}s`,
                     seconds: (Date.now() - started) / 1000,
