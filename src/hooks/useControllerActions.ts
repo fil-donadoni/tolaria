@@ -18,6 +18,12 @@ import {
     type HotkeyScope,
 } from "~/lib/hotkeys";
 import type { ControllerRequest } from "~/lib/controller-request-copy";
+import { describeTargetRequest } from "~/lib/target-request";
+import { useDivideBuffer, divideKindLabels } from "~/hooks/useDivideBuffer";
+import {
+    describeSacrificeChoice,
+    isSacrificeComplete,
+} from "~/lib/sacrifice-selection";
 import { eligibleAttackerIds } from "~/lib/attacker-eligibility";
 import { isPlaneswalker } from "~/lib/card-utils";
 import { anyAttackerOffersEnlist } from "~/lib/enlist-offer";
@@ -83,6 +89,9 @@ export type ControllerState = {
     request?: ControllerRequest;
     /** How far along that request is, "1 of 3", when it counts. */
     requestProgress?: string;
+    /** The request's own instruction ("select a creature"), when it has one
+     *  more specific than the kind's stock line (issue #11647). */
+    requestDetail?: string;
     /** The action buttons for the current step, in display order. */
     actions: ControllerAction[];
     isAutoPass: boolean;
@@ -146,6 +155,9 @@ export function useControllerActions(): ControllerState {
     );
     const autoTapForAttackTax = useMutation(api.game.autoTapForAttackTax);
     const cancelAttackTax = useMutation(api.game.cancelAttackTax);
+    const confirmTargets = useMutation(api.game.confirmTargets);
+    const cancelTarget = useMutation(api.game.cancelTarget);
+    const divide = useDivideBuffer();
     const endTurn = useMutation(api.game.endTurn);
     const passUntilActionMutation = useMutation(api.game.passUntilAction);
     const cancelAutoPass = useMutation(api.game.cancelAutoPass);
@@ -198,6 +210,17 @@ export function useControllerActions(): ControllerState {
     const isPayingAttackTax =
         !!combat?.pendingAttackManaTax &&
         combat.pendingAttackManaTax.playerId === playerId;
+    // Issue #9980 — inputs the viewer owes that hold no priority: target
+    // selection (CR 601.2c) and the Keep / Mulligan declaration (CR 103.5).
+    const isChoosingTargets = pendingTarget?.playerId === playerId;
+    // CR 508.1c/1g / 701.21a — the attack-declaration land tax parks the
+    // declaration on a sacrifice pick the viewer owes (issue #11647).
+    const attackSacrifice =
+        combat?.pendingAttackSacrifice &&
+        combat.pendingAttackSacrifice.playerId === playerId &&
+        !isSacrificeComplete(combat.pendingAttackSacrifice)
+            ? combat.pendingAttackSacrifice
+            : undefined;
     const isSelectingAttackers = isSelectingAttackersFn(priorityCtx);
     const isSelectingBlockers = isSelectingBlockersFn(priorityCtx);
     const isAssigningDamage = isAssigningDamageFn(priorityCtx);
@@ -808,6 +831,43 @@ export function useControllerActions(): ControllerState {
             disabled: isBusy,
             onClick: runBusy(() => cancelAttackTax({ gameId, playerId })),
         });
+    } else if (isChoosingTargets && pendingTarget) {
+        // CR 601.2c (issue #11647): Done and Cancel live in the pod's action
+        // row; the board highlights what can be picked.
+        const view = describeTargetRequest(pendingTarget);
+        if (divide.active) {
+            actions.push({
+                key: "confirm-targets",
+                description: "Finish dividing and confirm the targets",
+                label: divideKindLabels(divide.kind).submit,
+                tone: "primary",
+                disabled: isBusy || divide.isPending || !divide.canSubmit,
+                onClick: () => void divide.submit(),
+            });
+        } else if (view.done.shown) {
+            actions.push({
+                key: "confirm-targets",
+                description: "Confirm the targets you picked",
+                label: "Done",
+                tone: "primary",
+                disabled: isBusy || !view.done.enabled,
+                onClick: runBusy(() => confirmTargets({ gameId, playerId })),
+            });
+        }
+        actions.push({
+            key: "cancel-targets",
+            description:
+                view.cancelLabel === "Cancel"
+                    ? "Back out of choosing targets"
+                    : "Keep the targets as they are",
+            label: view.cancelLabel,
+            tone: "destructive",
+            disabled: isBusy,
+            onClick: runBusy(() => cancelTarget({ gameId, playerId })),
+        });
+    } else if (attackSacrifice) {
+        // The cost is mandatory once attackers are confirmed: nothing to
+        // confirm or cancel, only the board's highlighted permanents to click.
     } else if (isSelectingAttackers && attackSequence.active) {
         // "Attack with all" destination sequence (design 2026-07-23): the
         // current attacker needs its target chosen explicitly (CR 508.1b) — a
@@ -1037,9 +1097,6 @@ export function useControllerActions(): ControllerState {
         });
     }
 
-    // Issue #9980 — inputs the viewer owes that hold no priority: target
-    // selection (CR 601.2c) and the Keep / Mulligan declaration (CR 103.5).
-    const isChoosingTargets = pendingTarget?.playerId === playerId;
     const isDeclaringMulligan =
         phase === "MULLIGAN" &&
         !!mulligan &&
@@ -1059,21 +1116,37 @@ export function useControllerActions(): ControllerState {
               ? "choice"
               : isChoosingTargets
                 ? "targets"
-                : isSequencingAttack
-                  ? "attack-target"
-                  : isSelectingAttackers
-                    ? "attackers"
-                    : isSelectingBlockers
-                      ? "blockers"
-                      : isAssigningDamage
-                        ? "damage"
-                        : isDeclaringMulligan
-                          ? "mulligan"
-                          : undefined;
+                : attackSacrifice
+                  ? "sacrifice"
+                  : isSequencingAttack
+                    ? "attack-target"
+                    : isSelectingAttackers
+                      ? "attackers"
+                      : isSelectingBlockers
+                        ? "blockers"
+                        : isAssigningDamage
+                          ? "damage"
+                          : isDeclaringMulligan
+                            ? "mulligan"
+                            : undefined;
+    const targetView =
+        request === "targets" && pendingTarget
+            ? describeTargetRequest(pendingTarget)
+            : undefined;
     const requestProgress =
         request === "attack-target"
             ? `${attackSequence.index + 1} of ${attackSequence.order.length}`
-            : undefined;
+            : request === "sacrifice" && attackSacrifice
+              ? `${attackSacrifice.picked.length} of ${attackSacrifice.requirements.reduce((n, r) => n + r.count, 0)}`
+              : targetView?.progress;
+    const requestDetail =
+        request === "targets" && targetView
+            ? divide.active
+                ? `Divide ${divideKindLabels(divide.kind).budget}: ${divide.remaining} left`
+                : targetView.hint
+            : request === "sacrifice" && attackSacrifice
+              ? `${describeSacrificeChoice(attackSacrifice)} to attack`
+              : undefined;
     // An owed input beats a standing pass: the server halts the pass for it
     // and keeps the intent armed, so nothing moves until the viewer answers.
     let cue: ControllerCue;
@@ -1110,6 +1183,7 @@ export function useControllerActions(): ControllerState {
         cue,
         request,
         requestProgress,
+        requestDetail,
         actions,
         isAutoPass,
         isQueuedEndTurn,

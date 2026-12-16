@@ -183,3 +183,49 @@ it("controlling another player is said in every mode, above the message", () => 
         expect(v.message).not.toContain("Bob");
     }
 });
+
+describe("request detail and answers (issue #11647)", () => {
+    const DONE = action("confirm-targets", "Done");
+    const CANCEL = action("cancel-targets", "Cancel", {
+        tone: "destructive",
+    });
+
+    it("a request's own instruction replaces the stock line", () => {
+        const v = view({
+            request: "targets",
+            detail: "select a creature",
+            progress: "0 of 1",
+            actions: [CANCEL],
+        });
+        expect(v.message).toBe("select a creature");
+        expect(v.progress).toBe("0 of 1");
+    });
+
+    it("Done is the primary, Cancel sits beside it", () => {
+        const v = view({
+            request: "targets",
+            progress: "1 of 3",
+            actions: [DONE, CANCEL],
+        });
+        expect(v.primary.action).toBe(DONE);
+        expect(v.secondary.map((s) => s.action)).toEqual([CANCEL]);
+    });
+
+    it("a disabled Done stays the primary", () => {
+        const off = { ...DONE, disabled: true };
+        const v = view({ request: "targets", actions: [off, CANCEL] });
+        expect(v.primary.action).toBe(off);
+    });
+
+    it("an uncancellable request offers no Cancel", () => {
+        const v = view({
+            request: "sacrifice",
+            detail: "sacrifice a land to attack",
+            progress: "0 of 1",
+            actions: [],
+        });
+        expect(v.message).toBe("sacrifice a land to attack");
+        expect(v.secondary).toEqual([]);
+        expect(v.primary.label).toBe("Waiting for you");
+    });
+});

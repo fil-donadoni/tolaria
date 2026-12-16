@@ -28,6 +28,8 @@ export type PodViewInput = {
     request: ControllerRequest | undefined;
     /** How far along the request is, "1 of 3". */
     progress?: string;
+    /** The request's own instruction, replacing its stock line. */
+    detail?: string;
     actions: ControllerAction[];
     /** The standing pass armed for the viewer, which an owed input halts
      *  without clearing. */
@@ -205,7 +207,7 @@ export function controllerPodView(input: PodViewInput): PodView {
             mode === "waiting"
                 ? waitingMessage(input, status)
                 : input.request
-                  ? CONTROLLER_REQUEST_COPY[input.request]
+                  ? (input.detail ?? CONTROLLER_REQUEST_COPY[input.request])
                   : "Your priority",
         progress: mode === "request" ? input.progress : undefined,
         primary,
