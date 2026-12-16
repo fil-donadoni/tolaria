@@ -2,12 +2,12 @@
 // sacrifice Jihad" — a `state` head whose `controls` count reads the player and
 // the colour the source chose as it entered (ADR 0182 §3).
 //
-// CR 603.8 — a state trigger: it triggers whenever the state holds and is
-// re-checked as it resolves. The count reads the chosen player's battlefield
+// CR 603.8 — a state trigger: it triggers whenever the state holds, and
+// nothing re-checks that state as it resolves. The count reads the chosen player's battlefield
 // (`chosenPlayerId`, CR 614.12a) and a filter matching the chosen colour
 // (`chosenModeId`, CR 105.4); "nontoken" is the filter's `isToken: false`
 // (CR 111.1). Each case drives the printed card: `collectStateTriggers` probes
-// the expanded descriptor, `resolveTopOfStack` re-checks it.
+// the expanded descriptor, `resolveTopOfStack` resolves it.
 
 import { describe, expect, it } from "vitest";
 import { collectStateTriggers } from "../../gre/triggers";
@@ -88,12 +88,12 @@ describe("chosen player controls no nontoken permanents of the chosen color (CR 
         expect(fires(board([], { chosen: null }))).toBe(0);
     });
 
-    it("re-checks the state as the ability resolves (CR 603.8)", () => {
+    it("resolves even when the state stopped holding on the stack (CR 603.8)", () => {
         const state = board([]);
         state.stack.push(...collectStateTriggers(state));
         expect(state.stack).toHaveLength(1);
         state.players[1].battlefield.push(red("late-red"));
         resolveTopOfStack(state);
-        expect(jihadSurvives(state)).toBe(true);
+        expect(jihadSurvives(state)).toBe(false);
     });
 });

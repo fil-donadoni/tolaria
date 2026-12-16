@@ -438,7 +438,7 @@ export const goblinsOfTheFlarg = defineCard(() => ({
             id: "goblins-flarg-dwarf-sac",
             oracleText: "When you control a Dwarf, sacrifice this creature.",
             // CR 603.8 — a state trigger: controlling a Dwarf IS the trigger,
-            // re-checked as the ability resolves.
+            // read as it triggers and never again as it resolves.
             head: { kind: "state" },
             condition: {
                 kind: "controls",

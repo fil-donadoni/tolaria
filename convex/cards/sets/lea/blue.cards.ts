@@ -916,8 +916,8 @@ export const seaSerpent = defineCard(() => ({
         {
             id: "sea-serpent-no-islands-sacrifice",
             oracleText: "When you control no Islands, sacrifice Sea Serpent.",
-            // CR 603.8 — state-triggered ability. The state is re-checked as
-            // the ability resolves, so the sacrifice does nothing if the
+            // CR 603.8 — state-triggered ability. The state is not re-checked
+            // as the ability resolves, so the sacrifice still happens if the
             // controller has gained an Island in between.
             head: { kind: "state" },
             condition: {

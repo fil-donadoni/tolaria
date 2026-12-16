@@ -66,7 +66,7 @@ function tideSheddingTrigger(id: string): TriggerDescriptor {
         oracleText:
             "Whenever there are four or more tide counters on this permanent, remove all tide counters from it.",
         // CR 603.8 — a state trigger: four or more tide counters on the source
-        // IS the trigger, re-checked as the ability resolves.
+        // IS the trigger, read as it triggers and never again as it resolves.
         head: { kind: "state" },
         condition: {
             kind: "has-counters",
@@ -435,7 +435,7 @@ export const vodalianKnights = defineCard(() => ({
             id: "vodalian-knights-no-islands",
             oracleText: "When you control no Islands, sacrifice this creature.",
             // CR 603.8 — a state trigger: controlling no Islands IS the
-            // trigger, re-checked as the ability resolves.
+            // trigger, read as it triggers and never again as it resolves.
             head: { kind: "state" },
             condition: {
                 kind: "controls",
@@ -556,7 +556,7 @@ export const seasinger = defineCard(() => ({
             id: "seasinger-no-islands",
             oracleText: "When you control no Islands, sacrifice this creature.",
             // CR 603.8 — a state trigger: controlling no Islands IS the
-            // trigger, re-checked as the ability resolves.
+            // trigger, read as it triggers and never again as it resolves.
             head: { kind: "state" },
             condition: {
                 kind: "controls",

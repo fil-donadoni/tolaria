@@ -1022,7 +1022,7 @@ describe("Trigger Descriptor vocabulary for batch 06 (issue #12701)", () => {
 });
 
 describe("Trigger Descriptor vocabulary for batch 13 (issue #12708)", () => {
-    it("has-counters with a counter type and a threshold: a state trigger fires at that many counters of that kind, and re-checks as it resolves (CR 122.1, CR 603.8)", () => {
+    it("has-counters with a counter type and a threshold: a state trigger fires at that many counters of that kind, and is not re-checked as it resolves (CR 122.1, CR 603.8)", () => {
         const def = watcher({
             head: { kind: "state" },
             condition: {
@@ -1043,25 +1043,9 @@ describe("Trigger Descriptor vocabulary for batch 13 (issue #12708)", () => {
         expect(
             firings(def, withCounters({ spore: 4, tide: 1 }), [stateCheck])
         ).toBe(0);
-        const ability = def.triggeredAbilities![0];
-        withTemporaryDefinition(def, () => {
-            const self = card(WATCHER_ID, SOURCE, { counters: { tide: 4 } });
-            expect(
-                ability.interveningIf!(
-                    stateCheck,
-                    self,
-                    withCounters({ tide: 4 })()
-                )
-            ).toBe(true);
-            const shed = card(WATCHER_ID, SOURCE, { counters: { tide: 0 } });
-            expect(
-                ability.interveningIf!(
-                    stateCheck,
-                    shed,
-                    withCounters({ tide: 0 })()
-                )
-            ).toBe(false);
-        });
+        // CR 603.8 — the state is read as the ability triggers, never again
+        // as it resolves: no CR 603.4 resolution check rides the ability.
+        expect(def.triggeredAbilities![0].interveningIf).toBeUndefined();
     });
 
     it("has-counters without a counter type keeps its reading: any counter of any kind (CR 122.1)", () => {

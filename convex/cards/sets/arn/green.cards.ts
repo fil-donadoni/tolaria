@@ -392,8 +392,8 @@ export const dropOfHoney = defineCard(() => ({
         // Migrated resolve()→effects[] (ADR 0045): a single clause,
         // `sacrifice` (issue #807) targeting `$source` — the same
         // self-sacrifice shape as Underworld Breach (thb/red.cards.ts). No
-        // resolution-time choice or filter beyond the state condition, which
-        // the state head re-checks as the ability resolves (CR 603.8).
+        // resolution-time choice or filter: the state condition is read as it
+        // triggers, never again as it resolves (CR 603.8).
         {
             id: "drop-of-honey-sacrifice",
             oracleText:

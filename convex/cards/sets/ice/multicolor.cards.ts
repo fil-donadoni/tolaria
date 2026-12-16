@@ -1027,7 +1027,7 @@ export const reclamation = defineCard(() => ({
 }));
 // Skeleton Ship — legendary 0/3 with a state-triggered "no Islands → sacrifice"
 // guard (CR 603.8) and "{T}: Put a -1/-1 counter on target creature" (CR 122,
-// layer 7d). The state trigger fizzles at resolve if an Island reappears.
+// layer 7d). The state trigger still resolves if an Island reappears.
 export const skeletonShip = defineCard(() => ({
     id: "271c8a7c-0f71-4f9d-ab0e-ca7c8c4aca50",
     name: "Skeleton Ship",
@@ -1045,7 +1045,7 @@ export const skeletonShip = defineCard(() => ({
             id: "skeleton-ship-no-islands",
             oracleText: "When you control no Islands, sacrifice Skeleton Ship.",
             // CR 603.8 — a state trigger: controlling no Islands IS the
-            // trigger, re-checked as the ability resolves.
+            // trigger, read as it triggers and never again as it resolves.
             head: { kind: "state" },
             condition: {
                 kind: "controls",

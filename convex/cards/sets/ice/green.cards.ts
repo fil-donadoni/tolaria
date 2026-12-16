@@ -774,14 +774,14 @@ export const gorillaPack = defineCard(() => ({
     ],
     triggerDescriptors: [
         // CR 603.8 — state-triggered sacrifice; `stateTrigger` wires the
-        // STATE_CHECK narrowing and resolve-time re-check (intervening-if) so it
-        // fizzles if a Forest reappears before resolution.
+        // STATE_CHECK narrowing. Nothing re-checks the state as it resolves, so
+        // it still sacrifices if a Forest reappears before resolution.
         {
             id: "gorilla-pack-no-forest-sacrifice",
             oracleText: "When you control no Forests, sacrifice Gorilla Pack.",
             head: { kind: "state" },
             // CR 603.8 — "when you control no Forests": the condition IS the
-            // trigger, read at every state check and again as it resolves.
+            // trigger, read at every state check and never again as it resolves.
             condition: {
                 kind: "controls",
                 filter: { subtypes: ["Forest"] },
