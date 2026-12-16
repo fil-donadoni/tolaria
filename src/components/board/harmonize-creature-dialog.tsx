@@ -1,3 +1,4 @@
+// surface-form: focused-choice
 import type { CardInstance } from "~/types/game";
 import { getDefinition } from "@convex/cards";
 import GameDialog from "~/components/ui/game-dialog";

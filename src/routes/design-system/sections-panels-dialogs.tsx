@@ -1,3 +1,4 @@
+// surface-form: dialog
 // Panels & dialogs: the universal frame, chrome atoms, and the modal languages.
 // Frame census refreshed for identity v4 (ADR 0103 §5, issue #2723).
 import { useState } from "react";

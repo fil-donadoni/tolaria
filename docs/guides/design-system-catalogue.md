@@ -16,8 +16,8 @@ every surface that asks the player something declares one of four
 [surface forms](#g-surface-form); every non-admin page renders through the
 [page models](#g-page-model). The [engagement guard](#g-engagement-guard)
 counts every [off-catalogue construct](#g-off-catalogue-construct) per entity
-per file and holds the count against the recorded
-[baseline](#g-baseline): a count may only fall.
+per file; any construct outside the [exception](#g-exception) list reds. The
+migration is closed (issue #11634): the guard is a rule, not a ratchet.
 
 ## The four surface forms
 
@@ -115,8 +115,8 @@ label at 11 px; the card corner is not a radius token (it stays
 The primitives the app lacked (select, switch, slider, radio, dropdown menu,
 tabs, alert dialog, separator, skeleton, progress, spinner) shipped with issue
 #11623, each with a specimen in the design-system page's sections 20 and 21;
-a raw construct a caller still hand-builds is counted in the
-[baseline](#g-baseline) until its migration slice moves it, never excused.
+a raw construct a caller hand-builds is an offender unless it is a listed
+[exception](#g-exception).
 
 ## What the guard counts
 
@@ -142,16 +142,11 @@ construction: what a predicate does not see is said beside it.
 
 ## When the guard reds
 
-Every failure line is the fix. Three cases:
+Every failure line is the fix. Two cases:
 
-- **Above the [baseline](#g-baseline)** — `src/x.tsx: rawButton 4 > baseline 3 —
-use the shared Button …`. You added an
-  [off-catalogue construct](#g-off-catalogue-construct). Use the catalogue
-  entity named. Never raise the baseline for new code.
-- **Below the [baseline](#g-baseline)** — `… 2 < baseline 3 — set
-baseline.rawButton["src/x.tsx"] to 2 …` (or `delete …` at zero). You paid
-  debt: lower the row in `scripts/lib/ui-catalogue-baseline.json` exactly as
-  printed. This is the [ratchet](#g-ratchet).
+- **An offender** — `src/x.tsx: rawButton 4 — use the shared Button …`. You
+  added an [off-catalogue construct](#g-off-catalogue-construct). Use the
+  catalogue entity named. Never grow the exception list for new code.
 - **A stale or unreasoned [exception](#g-exception)** — remove the entry the
   line names, or give it its reason.
 
@@ -162,21 +157,34 @@ the `exceptions` array of `scripts/lib/ui-catalogue-baseline.json` with
 exception excuses every construct of its entity in its file; one that excuses
 nothing reds as stale.
 
+## The final exceptions
+
+The `exceptions` array of `scripts/lib/ui-catalogue-baseline.json` is the whole
+list (each entry with its `reason`). They
+fall in these families (a few lobby tiles, the auth text buttons and one
+lobby `iconSize` are single reasoned entries):
+
+| Family                | Entities                                                                                       | Why it may keep the construct                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Shared primitives     | `rawButton`, `rawFormControl`, `arbitraryRadius`, `arbitraryTextSize`, `handRolledFrame`, …    | the module that wraps the native element or writes the raw value for every caller (`Panel`, `Textarea`, `SegmentedControl`, …)   |
+| Design-system specimens | every entity                                                                                 | the page shows the off-catalogue recipe or raw value beside the entity on purpose                                                |
+| Staff surfaces        | `rawButton`, `arbitraryTextSize`, `handRolledFrame`, `arbitraryRadius`                         | admin, debug, draft-lab and editing tools: dense, not player-facing, outside the page models; a row that is itself the hit target |
+| Board chrome          | `rawButton`, `arbitraryTextSize`, `arbitraryRadius`, `arbitraryShadow`, `handRolledFrame`, `glyphIcon` | art tiles (the button is the card face), zone call-to-actions, the pod's own controls, whole-row targets (CR 601.2c)             |
+| Immersive routes      | `pageOutsideModel`                                                              | the route owns the whole viewport (board, draft room, deckbuilders)                                                              |
+
+An exception that stops excusing anything reds as stale: delete it. A new one
+needs a reason an owner can argue with, never "legacy".
+
 **Lane and cost.** The guard is a vitest file admitted by any `src/**` diff
 (`scripts/lib/census-tests.ts`), so it runs in the cheap lane on the diff that
 adds an offender; it never runs in `check:ui` and opens no browser.
 
 ## Glossary
 
-### <a id="g-baseline"></a>Baseline
-
-The recorded count per entity per file in `scripts/lib/ui-catalogue-baseline.json`
-— the shape HEAD had when the guard shipped, lowered by every migration since.
-
 ### <a id="g-engagement-guard"></a>Engagement guard
 
 The static, offline test that counts off-catalogue constructs and refuses any
-count different from the baseline; the second half of the UI census
+construct outside an exception; the second half of the UI census
 (`scripts/lib/ui-census.ts`).
 
 ### <a id="g-entity-catalogue"></a>Entity catalogue
@@ -199,11 +207,6 @@ a native tooltip, an arbitrary size, a hand-made frame.
 
 One of the five shared page patterns (container and header, tabs, choice
 group, tiles, states) every non-admin page is built from.
-
-### <a id="g-ratchet"></a>Ratchet
-
-The rule that a count below its baseline also reds until the baseline is
-lowered, so paid debt cannot silently grow back.
 
 ### <a id="g-surface"></a>Surface
 

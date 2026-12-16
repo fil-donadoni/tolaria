@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { useCallback, useRef, useState } from "react";
 import { FORMAT_RULES, type FormatId } from "@convex/formats";
 import { Banner } from "~/components/ui/banner";

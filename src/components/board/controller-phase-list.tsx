@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { CloseButton } from "~/components/ui/close-button";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useSkipPhasePreferences } from "~/hooks/useSkipPhasePreferences";

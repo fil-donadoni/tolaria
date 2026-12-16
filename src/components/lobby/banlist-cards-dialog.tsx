@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { type BanlistFormatId } from "@convex/formats";

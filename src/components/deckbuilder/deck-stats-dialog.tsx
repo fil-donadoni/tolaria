@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { useMemo } from "react";
 import GameDialog from "~/components/ui/game-dialog";
 import { computeDeckStats } from "~/lib/deckStats";

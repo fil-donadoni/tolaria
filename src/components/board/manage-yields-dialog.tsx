@@ -1,3 +1,4 @@
+// surface-form: dialog
 import GameDialog from "~/components/ui/game-dialog";
 import { useSeatYields } from "~/hooks/useYieldPreferences";
 import { V4_EYEBROW } from "~/lib/board-chrome-v4";

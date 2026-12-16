@@ -359,10 +359,10 @@ export function debtFault(file: string, reason: string): string | null {
  * arbitrary `text-[…]` size, a hand-rolled frame, a surface that declares no
  * form, a page outside the page model — and the guard
  * (`scripts/__tests__/ui-census.test.ts`) holds each count against the
- * recorded baseline in `ui-catalogue-baseline.json`: above reds (a new
- * offender), below reds until the baseline is lowered (a ratchet, so paid
- * debt cannot silently come back). Same walk, same purity, same offline
- * budget as the coverage census: no browser, no deployment.
+ * exception list in `ui-catalogue-baseline.json`: any construct outside
+ * an exception reds (a rule, no longer a ratchet: the migration is closed,
+ * issue #11634). Same walk, same purity, same offline budget as the
+ * coverage census: no browser, no deployment.
  *
  * The reference text every failure points to is
  * `docs/guides/design-system-catalogue.md`.
@@ -829,7 +829,6 @@ export interface CatalogueException {
 
 export interface CatalogueBaselineFile {
     exceptions: CatalogueException[];
-    baseline: CatalogueCounts;
 }
 
 /** The baseline's file name; the guard reads it beside this module. */
@@ -872,58 +871,36 @@ export function applyCatalogueExceptions(
     return { counts: out, unmatched };
 }
 
-export interface CatalogueDrift {
+export interface CatalogueOffender {
     entity: CatalogueEntity;
     file: string;
     count: number;
-    baseline: number;
     /** The one-line fix. */
     fix: string;
 }
 
 /**
- * Hold `counts` against `baseline`. ABOVE: a new offender — the fix is the
- * catalogue entity, never a higher number. BELOW: debt was paid — the fix is
- * lowering the recorded row so it cannot grow back.
+ * Every construct left once the exceptions are applied: each is an offender,
+ * and the fix is the catalogue entity, never a longer exception list.
  */
-export function compareCatalogueBaseline(
-    counts: CatalogueCounts,
-    baseline: CatalogueCounts
-): { above: CatalogueDrift[]; below: CatalogueDrift[] } {
-    const above: CatalogueDrift[] = [];
-    const below: CatalogueDrift[] = [];
+export function catalogueOffenders(
+    counts: CatalogueCounts
+): CatalogueOffender[] {
+    const out: CatalogueOffender[] = [];
     for (const entity of CATALOGUE_ENTITIES) {
-        const now = counts[entity] ?? {};
-        const was = baseline[entity] ?? {};
-        const files = [
-            ...new Set([...Object.keys(now), ...Object.keys(was)]),
-        ].sort();
-        for (const file of files) {
-            const count = now[file] ?? 0;
-            const base = was[file] ?? 0;
-            if (count > base) {
-                above.push({
-                    entity,
-                    file,
-                    count,
-                    baseline: base,
-                    fix: `${file}: ${entity} ${count} > baseline ${base} — ${CATALOGUE_FIX[entity]} (docs/guides/design-system-catalogue.md); a construct that must stay takes an exception with its reason`,
-                });
-            } else if (count < base) {
-                below.push({
-                    entity,
-                    file,
-                    count,
-                    baseline: base,
-                    fix:
-                        count === 0
-                            ? `${file}: ${entity} 0 < baseline ${base} — delete baseline.${entity}["${file}"] in scripts/lib/${CATALOGUE_BASELINE_FILE}`
-                            : `${file}: ${entity} ${count} < baseline ${base} — set baseline.${entity}["${file}"] to ${count} in scripts/lib/${CATALOGUE_BASELINE_FILE}`,
-                });
-            }
+        const rows = counts[entity] ?? {};
+        for (const file of Object.keys(rows).sort()) {
+            const count = rows[file];
+            if (count <= 0) continue;
+            out.push({
+                entity,
+                file,
+                count,
+                fix: `${file}: ${entity} ${count} — ${CATALOGUE_FIX[entity]} (docs/guides/design-system-catalogue.md); a construct that must stay takes an exception with its reason in scripts/lib/${CATALOGUE_BASELINE_FILE}`,
+            });
         }
     }
-    return { above, below };
+    return out;
 }
 
 /** Every inadmissible `surface-form:` declaration under `src/`. */

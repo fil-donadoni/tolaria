@@ -1,3 +1,4 @@
+// surface-form: focused-choice
 import { useState } from "react";
 import type { Color, ModeOption } from "@convex/cards/types";
 import GameDialog from "~/components/ui/game-dialog";

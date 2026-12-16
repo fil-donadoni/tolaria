@@ -1,3 +1,4 @@
+// surface-form: dialog
 import GameDialog from "~/components/ui/game-dialog";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";

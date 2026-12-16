@@ -367,6 +367,13 @@ const STICKY_SITES: Record<
         },
         why: "The scenario form's head group (title + label + Save/Update) pins to the DEBUG SHEET's own body — `[data-debug-sheet-body]`, `overflow-y-auto` inside the portaled sheet popup — never to `<main>` (issue #3494). `DebugSheet` renders `<DebugPanel` inside that port and `DebugPanel` renders this form; the pin is OPT-IN (`pinnedHead`) and only that path passes it, because `/admin/scenarios` mounts the same form in a `PanelBody` in normal page flow, where a sticky WOULD pin against the shell scroller.",
     },
+    "components/admin/card-profiles/card-profile-focus-editor.tsx": {
+        ownedBy: {
+            rel: "components/ui/game-dialog.tsx",
+            usage: "{children}",
+        },
+        why: "The focus editor's action footer pins to the portaled GameDialog's own body (`data-slot=\"game-dialog-body\"`, `overflow-auto`) that `CardProfileFocusDialog` renders it into — never to `<main>`.",
+    },
     "components/cards/card-preview-mode-toggle.tsx": {
         ownedBy: {
             rel: "components/cards/card-preview-dock.tsx",
