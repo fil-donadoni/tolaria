@@ -9,7 +9,13 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
  * root (`BugReportFloatingButton`) and inline inside the desktop pod and the
  * landscape strip, each in that host's own control register.
  */
-export default function BugReportButton({ className }: { className: string }) {
+export default function BugReportButton({
+    className,
+    iconClassName = "size-4",
+}: {
+    className: string;
+    iconClassName?: string;
+}) {
     return (
         <ControlTooltip
             label="Report a bug"
@@ -20,7 +26,7 @@ export default function BugReportButton({ className }: { className: string }) {
                     onClick={() => requestBugReport()}
                     className={className}
                 >
-                    <Bug className="size-4" aria-hidden />
+                    <Bug className={iconClassName} aria-hidden />
                 </button>
             }
         />

@@ -4,11 +4,15 @@
 // controller is acting for two seats, and the controlled player is watching a
 // board whose every affordance is locked — which otherwise reads as a frozen
 // game. Calm information, never a control: the same quiet HUD chip as
-// `BotThinkingIndicator`, one row below it.
+// `BotThinkingIndicator`, one row below it. Phone layouts only: on desktop the
+// controller pod's status band says it (issue #11645).
 import { cn } from "~/lib/utils";
 import { V4_PLATE } from "~/lib/board-chrome-v4";
 import { useGameContext } from "~/hooks/useGameContext";
-import type { TurnControlNotice as Notice } from "~/lib/turn-control";
+import {
+    turnControlText,
+    type TurnControlNotice as Notice,
+} from "~/lib/turn-control";
 
 export default function TurnControlNotice({
     notice,
@@ -17,12 +21,7 @@ export default function TurnControlNotice({
 }) {
     const { allPlayers } = useGameContext();
     if (!notice) return null;
-    const nameOf = (id: string) =>
-        allPlayers.find((p) => p.id === id)?.name ?? "your opponent";
-    const text =
-        notice.kind === "controlled"
-            ? `${nameOf(notice.byId)} controls you this turn`
-            : `You control ${nameOf(notice.seatId)} this turn`;
+    const text = turnControlText(notice, allPlayers);
 
     return (
         <div

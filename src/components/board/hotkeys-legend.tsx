@@ -1,4 +1,6 @@
 import { Keyboard } from "lucide-react";
+import { buttonVariants } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { Keycap } from "~/components/ui/keycap";
 import {
     Popover,
@@ -21,12 +23,20 @@ export default function HotkeysLegend({
     const rows = hotkeysForScope(scope);
     return (
         <Popover>
-            <PopoverTrigger
-                className="hidden rounded-sm border border-border-strong bg-surface-elevated p-2 text-sm text-text-muted shadow-lg transition-colors hover:text-text md:inline-flex"
-                aria-label="Show hotkeys"
-            >
-                <Keyboard className="size-4" />
-            </PopoverTrigger>
+            <ControlTooltip
+                label="Keyboard shortcuts"
+                trigger={
+                    <PopoverTrigger
+                        className={buttonVariants({
+                            variant: "ghost",
+                            size: "icon-large",
+                        })}
+                        aria-label="Show hotkeys"
+                    >
+                        <Keyboard className="size-5" />
+                    </PopoverTrigger>
+                }
+            />
             <PopoverContent>
                 <div className="mb-2 type-label font-semibold leading-none text-text-muted">
                     Hotkeys

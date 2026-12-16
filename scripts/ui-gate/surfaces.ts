@@ -1769,10 +1769,9 @@ const BLOCK_DECLARATION_CTA = 'button:has-text("No Blockers")';
  *  same reason as above, and a bare `:has-text("Pass")` would also match the
  *  `Pass Turn` side pill — which ends the TURN, not the priority round, and
  *  would walk straight past the resolution this surface exists to reach. The
- *  accessible name is the whole label, so role+name is exact at every
- *  viewport. */
+ *  desktop pod reads `Resolve` over a stack (issue #11645). */
 const PASS_PRIORITY_CTA =
-    'button:text-is("Pass"), button:has(> span:text-is("Pass"))';
+    'button:text-is("Pass"), button:has(span:text-is("Pass")), button:has(span:text-is("Resolve"))';
 /** The modal card picker a mid-resolution choice opens (`CardsPile` inside a
  *  `GameDialog`, issue #3708). The column is the dialog's own scroll port; the
  *  tiles are the candidates, each carrying its instance id. */
@@ -4199,6 +4198,24 @@ export const SURFACES: readonly Surface[] = [
             ) {
                 throw new Unreachable(
                     "/admin/design-system did not render the census heading"
+                );
+            }
+            // The controller pod never changes size between states (issue
+            // #11645): its specimens, one per state, must share one box.
+            const boxes: string[] = [];
+            for (const pod of await page
+                .locator("[data-controller-pod-specimen]")
+                .all()) {
+                const box = await pod.boundingBox();
+                boxes.push(
+                    box
+                        ? `${box.width.toFixed(1)}x${box.height.toFixed(1)}`
+                        : "no box"
+                );
+            }
+            if (boxes.length < 4 || new Set(boxes).size !== 1) {
+                throw new Unreachable(
+                    `the controller pod's states differ in size: ${boxes.join(", ") || "no specimen rendered"}`
                 );
             }
         },

@@ -6,6 +6,7 @@ import type { ContinuousEffect } from "@convex/gre/continuousEffects";
 import type { TargetPreventionShield } from "@convex/gre/state/declarations";
 import type { PlayerRestriction } from "@convex/gre/state";
 import type { TickClock } from "@convex/matchClock";
+import type { TurnControlNotice } from "~/lib/turn-control";
 import type { FeedbackSnapshot } from "~/lib/feedback-sequence";
 import type {
     CardInstance,
@@ -61,6 +62,12 @@ type GameContext = {
      *  caption under its documented 7-character budget, and there is no
      *  player-visible event log (ADR 0080/0111). */
     extraCombatsThisTurn?: number;
+    /** CR 500.8 — an additional combat phase is owed after this one
+     *  (`GameState.extraPhases`): where a pass out of combat leads. */
+    extraCombatOwed?: boolean;
+    /** CR 723 — the local player controls, or is controlled by, another this
+     *  turn. `null`/absent on an ordinary board. */
+    turnControl?: TurnControlNotice | null;
     stackCount: number;
     /** The stack itself (CR 405), projected. Needed wherever a pending
      *  target's SOURCE is an on-stack object rather than a hand card or a

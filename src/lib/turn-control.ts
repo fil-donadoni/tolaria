@@ -146,6 +146,18 @@ export function turnControlNotice(
         : null;
 }
 
+/** The notice in words, naming the other player. */
+export function turnControlText(
+    notice: TurnControlNotice,
+    players: readonly { id: string; name: string }[]
+): string {
+    const nameOf = (id: string) =>
+        players.find((p) => p.id === id)?.name ?? "your opponent";
+    return notice.kind === "controlled"
+        ? `${nameOf(notice.byId)} controls you this turn`
+        : `You control ${nameOf(notice.seatId)} this turn`;
+}
+
 /** The projected fields the viewer selectors read (`SoloViewerCtx`), as the
  *  wire carries them: `priorityPlayerId` may be absent before the first
  *  priority window, the player list is `players`. */

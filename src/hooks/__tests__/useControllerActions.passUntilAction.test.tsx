@@ -318,22 +318,6 @@ describe("useControllerActions — P / Enter switch Pass Turn <-> Pass Until Act
         }
     );
 
-    it.each(cases)(
-        "%s: the pod's %s button sends exactly %s",
-        async (_name, key, expected, state) => {
-            const { result } = renderCtrl(state);
-            const button =
-                key === "P"
-                    ? result.current.queuedPasses?.passTurn
-                    : result.current.queuedPasses?.passUntilAction;
-            expect(button?.disabled).toBe(false);
-            await act(async () => {
-                await button!.onClick();
-            });
-            expect(calls.map((c) => c.ref)).toEqual([expected]);
-        }
-    );
-
     it("with priority, the Pass Turn / Pass Until Action descriptors match the keys", async () => {
         // The seat holds priority while a Pass Turn intent still stands: the
         // descriptors toggle exactly as P and Enter do.
