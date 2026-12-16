@@ -162,5 +162,44 @@ before the draw: a closure body (Lich, Recall, Mind Bomb, Occult Epiphany), the
 pile sent to the graveyard (Fact or Fiction), a target player who draws and
 discards (Dack Fayden).
 
+## The third reading: all four rows pass (2026-12-16)
+
+The seed-9 samples, judged by the owner in the production editor, read at
+b034e407f:
+
+| row                           | precision (wrong / drawn) | recall (missed / drawn) | outcome |
+| ----------------------------- | ------------------------- | ----------------------- | ------- |
+| `land-enters` provides        | 1 / 30                    | 2 / 30                  | pass    |
+| `land-enters` requires        | 1 / 30                    | 0 / 2                   | pass    |
+| `lands-in-graveyard` provides | 0 / 30                    | 5 / 30                  | pass    |
+| `lands-in-graveyard` requires | 1 / 30                    | 0 / 2                   | pass    |
+
+The two requires rows are the first reading's, unchanged.
+
+- **Wrong tag**: Winds of Abandon (the land goes to an opponent).
+- **Missed, `land-enters`**: Season of the Burrow (a mode's target) and
+  Sevinne's Reclamation (a closure).
+- **Missed, `lands-in-graveyard`**: Dack Fayden (a target player loots),
+  Evanescent Intellect (a mill an ability it grants does), Fast // Furious (a
+  split half), Recall (a closure), Tamiyo, Collector of Tales.
+
+Each is a line of `reviewedDisagreements.ts` with its reason.
+
+**Three answers the owner settled in session.** Magus of the Will and Serra
+Paragon were answered yes for `land-enters`: they let lands be played from the
+graveyard, which spends the turn's land drop, and the ruling of 2026-12-15
+stands, so both are no. Divining Duelist was answered no for
+`lands-in-graveyard` by mistake: one mode draws and discards, so it is yes.
+
+**Thirteen answers the export carried stale.** The production database still
+held the morning's no on twelve of the fourteen turned `land-enters` answers,
+and on Witherbloom Charm: none is in a seed-9 sample, so the editor never
+showed them again. The owner's answers on the same shapes in this sample are
+yes (Sevinne's Reclamation, Season of the Burrow), so the seed keeps yes.
+
+**Admission waits for one change.** `lands-in-graveyard` is met today by an
+enabler lying in the graveyard, not by a land card there (issue #13071). The
+four rows are admitted together once it lands, with one rebuild.
+
 **No row is admitted yet.** Admitting one changes the shape of every stored
 vector, so the rows are admitted together, with one rebuild.

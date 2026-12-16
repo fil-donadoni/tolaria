@@ -135,6 +135,9 @@ cards require, derived from card structure, and priced inside the
    First reading (2026-12-16): both requires rows passed, both provides rows
    missed their recall (`docs/research/capability-samples-lands.md`).
 
+   Third reading (2026-12-16, after Amendment I): all four rows pass. None is
+   admitted until a graveyard goal is met by the cards there (issue #13071).
+
 7. **A trigger closure is reported as unread, never guessed.** The derivator
    reads a **Trigger Head** where one exists and names the shape it could not
    read otherwise. This work starts after PRD issue #9771 ([ADR 0182][adr-0182])
