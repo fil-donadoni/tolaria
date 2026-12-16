@@ -6,8 +6,8 @@
 // information: the compiler lowers it to the `sacrificed` value, which the
 // engine reads off the snapshot the activation stamps on the stack item
 // (`sacrificeSourceSnapshot`, `gre/sacrificeChoice.ts`). Only a site whose cost
-// sacrificed the source can bind it — anywhere else "its power" is a live value
-// of an object still in play, which the value grammar cannot read.
+// sacrificed the source can bind it — anywhere else "its power" is the power of
+// the object the site names, read by another rule (`haveItDealPower.test.ts`).
 //
 // Two layers:
 //
@@ -116,13 +116,17 @@ describe("sacrificed source's power — refusals (fail-closed)", () => {
         expect(outcome.state).toBe("unparsed");
     });
 
-    it("refuses at a triggered site — nothing was sacrificed as a cost", () => {
+    it("a triggered site never reads the sacrificed snapshot — nothing was sacrificed as a cost", () => {
+        // CR 608.2h — behind the source's own head "its power" is the
+        // source's, as last known if it died (`$source.power`, issue #13028,
+        // `haveItDealPower.test.ts`); never the `sacrificed` value.
         const outcome = compileCard(
             creature(
                 "When this creature dies, it deals damage equal to its power to target creature."
             )
         );
-        expect(outcome.state).toBe("unparsed");
+        expect(outcome.state).not.toBe("unparsed");
+        expect(JSON.stringify(outcome)).not.toContain('"sacrificed"');
     });
 
     it("refuses the characteristics no card prints at a damage site", () => {

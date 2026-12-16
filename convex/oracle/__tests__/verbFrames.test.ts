@@ -1657,11 +1657,48 @@ const horror = (name: string, oracleText: string) =>
 
 describe("sacrifice frame — the object argument (CR 701.21a)", () => {
     it("the imperative edict, 'Sacrifice a creature': the controller's own pick — Accursed Centaur, whole", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (row) => row.card.name === "Accursed Centaur"
-        )!;
-        expect(sortKeys(compiledDefinition(fixture.card))).toEqual(
-            sortKeys(fixture.expected)
+        const oracleText = "When this creature enters, sacrifice a creature.";
+        const card = oracleCard({
+            name: "Accursed Centaur",
+            manaCost: "{B}",
+            typeLine: "Creature — Zombie Centaur",
+            oracleText,
+            power: "2",
+            toughness: "2",
+        });
+        expect(sortKeys(compiledDefinition(card))).toEqual(
+            sortKeys({
+                name: "Accursed Centaur",
+                types: ["Creature"],
+                subtypes: ["Zombie", "Centaur"],
+                manaCost: { B: 1 },
+                power: 2,
+                toughness: 2,
+                oracleText,
+                triggerDescriptors: [
+                    {
+                        id: "accursed-centaur-trigger",
+                        oracleText,
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            {
+                                op: "choice",
+                                kind: "sacrifice-permanents",
+                                player: "controller",
+                                zone: "battlefield",
+                                filter: { type: "Creature" },
+                                count: 1,
+                                prompt: "Sacrifice a creature.",
+                                bind: "$sacrifice1",
+                            },
+                            {
+                                op: "sacrifice",
+                                permanents: { ref: "$sacrifice1" },
+                            },
+                        ],
+                    },
+                ],
+            })
         );
     });
 

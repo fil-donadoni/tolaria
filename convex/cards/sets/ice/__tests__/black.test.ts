@@ -2714,7 +2714,10 @@ describe("Gaze of Pain — turn-scoped unblocked rider (CR 603.7a)", () => {
         attackerSubtypes: [] as string[],
     };
 
-    it("fires on an unblocked creature you control while armed; deals power and marks assign-none", () => {
+    /** The armed board: a 2/2 attacker of p1, a 2/2 victim of p2, Gaze of
+     *  Pain in p1's graveyard, and the trigger on the stack targeting the
+     *  victim (CR 603.3d — the target is chosen as it is put on the stack). */
+    function armedTrigger() {
         const gaze = makeInstance(gazeOfPain.id, {
             id: "gaze",
             controllerId: "p1",
@@ -2742,18 +2745,29 @@ describe("Gaze of Pain — turn-scoped unblocked rider (CR 603.7a)", () => {
             ],
             turnScopedTriggerGrants: ["p1"],
         });
-        const triggers = collectTriggers(state, [unblockedEvent]);
-        const trig = triggers.find(
+        const trig = collectTriggers(state, [unblockedEvent]).find(
             (t) => t.triggeredAbilityId === "gaze-of-pain-unblocked"
         );
         expect(trig).toBeDefined();
-        state.stack.push(trig!);
+        state.stack.push({
+            ...trig!,
+            targets: [{ type: "permanent", id: "victim" }],
+        });
         resolveTopOfStack(state);
-        // Suspends on the target-creature choice; pick the victim.
-        submitChoice(state, ["victim"]);
+        return state;
+    }
+
+    function answerMayPay(state: GameState, accept: boolean): void {
+        const head = state.pendingChoices![0];
+        applyMayPaySubmit(state, { playerId: head.playerId, accept });
+    }
+
+    it("fires on an unblocked creature you control while armed; the attacker deals its power and assigns none (CR 208.1, 510.1c)", () => {
+        const state = armedTrigger();
+        answerMayPay(state, true);
         checkStateBasedActions(state);
-        // 2 damage (attacker power) is lethal to the 2/2 victim (CR 704.5g),
-        // which is destroyed — proving the power-based damage landed.
+        // 2 damage (the attacker's power) is lethal to the 2/2 victim (CR
+        // 704.5g) — proving the attacker's power, not the sorcery's, landed.
         expect(
             state.players[1].battlefield.some((c) => c.id === "victim")
         ).toBe(false);
@@ -2761,6 +2775,18 @@ describe("Gaze of Pain — turn-scoped unblocked rider (CR 603.7a)", () => {
             true
         );
         expect(sourcePreventionShieldApplies(state, "atk", true)).toBe(true);
+    });
+
+    it("declining deals nothing and leaves the attacker's combat damage alone (CR 118.12)", () => {
+        const state = armedTrigger();
+        answerMayPay(state, false);
+        checkStateBasedActions(state);
+        const victim = state.players[1].battlefield.find(
+            (c) => c.id === "victim"
+        );
+        expect(victim).toBeDefined();
+        expect(victim?.damageMarked ?? 0).toBe(0);
+        expect(sourcePreventionShieldApplies(state, "atk", true)).toBe(false);
     });
 
     it("does NOT fire when the rider is not armed this turn", () => {

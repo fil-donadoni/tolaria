@@ -3060,6 +3060,34 @@ describe("$event object subjects — the object a trigger's firing event names (
         }
     );
 
+    // CR 509.1h + CR 208.1 + CR 120.1 — "whenever a creature you control
+    // attacks and isn't blocked, … have it deal damage equal to its power":
+    // the event's creature is the dealer and its live power the amount
+    // (`ATTACKER_UNBLOCKED.combatantPower`), one firing event for both reads.
+    it("an unblocked trigger's damage from the event's creature, equal to its power, executes and holds", () => {
+        const bite: EffectOp[] = [
+            {
+                op: "dealDamage",
+                amount: { ref: "$event.combatantPower" },
+                to: { target: 0 },
+                source: { ref: "$event.combatant" },
+            },
+        ];
+        const plan = planSmokeTest(bite, triggeredOn("ATTACKER_UNBLOCKED"));
+        expect(plan.kind === "skip" ? plan.skips : []).toEqual([]);
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.eventSubject?.permanentId).toBe(
+            EVENT_SUBJECT_PERMANENT_ID
+        );
+        expect(plan.scenario.eventAmount).toEqual({
+            ref: "$event.combatantPower",
+            amount: FILLER_CARD_DEFINITION.power,
+        });
+        expect(failedAssertions(plan)).not.toEqual([]);
+        resolveAsTrigger(plan, bite, "gen-test-event-unblocked-bite");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
     it.each<[string, ReturnType<typeof abilityHost>]>([
         // An activated ability's item carries no firing event to read.
         [
