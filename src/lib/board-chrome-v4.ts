@@ -156,3 +156,18 @@ export function turnLightSide(
     if (!activePlayerId) return null;
     return activePlayerId === viewerId ? "viewer" : "opponent";
 }
+
+/** Which hue the seat medallion's ring is lit in (PRD #11670, issue #11676):
+ *  the seat whose turn it is lights its ring in its own seat hue — `self` for
+ *  the viewer's seat, `opponent` for the other — and every other ring stays
+ *  dark (`null`). Derived from the projected `activePlayerId` alone, like the
+ *  turn light ({@link turnLightSide}): never from priority, which moves within
+ *  a turn. An empty id (no game yet) lights no ring. */
+export function seatMedallionRing(
+    activePlayerId: string,
+    viewerId: string,
+    seatId: string
+): "self" | "opponent" | null {
+    if (!activePlayerId || activePlayerId !== seatId) return null;
+    return seatId === viewerId ? "self" : "opponent";
+}

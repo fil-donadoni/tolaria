@@ -11,6 +11,7 @@ import {
     isCombatLineHot,
     isUnderAttack,
     plaqueState,
+    seatMedallionRing,
 } from "~/lib/board-chrome-v4";
 
 function makeCombat(overrides: Partial<Combat> = {}): Combat {
@@ -110,5 +111,25 @@ describe("isCombatLineHot (CR 508 — the declare-attackers window)", () => {
 
     it("is cold outside combat entirely", () => {
         expect(isCombatLineHot(undefined)).toBe(false);
+    });
+});
+
+describe("seatMedallionRing — the seat medallion's ring lights on its seat's turn (issue #11676)", () => {
+    it("lights the viewer's ring in the self hue on the viewer's turn", () => {
+        expect(seatMedallionRing("me", "me", "me")).toBe("self");
+    });
+
+    it("lights the opponent's ring in the opponent hue on the opponent's turn", () => {
+        expect(seatMedallionRing("opp", "me", "opp")).toBe("opponent");
+    });
+
+    it("leaves the other seat's ring dark — one ring is lit at a time", () => {
+        expect(seatMedallionRing("opp", "me", "me")).toBeNull();
+        expect(seatMedallionRing("me", "me", "opp")).toBeNull();
+    });
+
+    it("lights no ring before the game has an active player", () => {
+        expect(seatMedallionRing("", "me", "me")).toBeNull();
+        expect(seatMedallionRing("", "me", "opp")).toBeNull();
     });
 });

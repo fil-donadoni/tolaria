@@ -9,13 +9,9 @@ import {
     ContextMenuItem,
     ContextMenuTrigger,
 } from "~/components/ui/context-menu";
-import {
-    V4_EYEBROW,
-    plaqueState,
-    type PlaqueState,
-} from "~/lib/board-chrome-v4";
+import { plaqueState, type PlaqueState } from "~/lib/board-chrome-v4";
 import AnimatedLifeTotal from "./animated-life-total";
-import PlayerSeatPlate from "./player-seat-plate";
+import SeatMedallion from "./seat-medallion";
 import PlayerPoisonCounters from "./player-poison-counters";
 import PlayerSpeed from "./player-speed";
 import PlayerEnergyCounters from "./player-energy-counters";
@@ -55,6 +51,12 @@ type PlayerNameplateProps = {
      *  a game provider — the classic `player-life.tsx` chrome simply omits it
      *  and gets the resting plaque. */
     underAttack?: boolean;
+    /** Which hue the FULL plaque's seat medallion ring is lit in — the seat
+     *  whose turn it is (`seatMedallionRing`, `~/lib/board-chrome-v4`, issue
+     *  #11676). Derived by the caller from the projected turn state, for the
+     *  same reason as `underAttack`; the provider-free classic chrome omits it
+     *  and gets a dark ring. */
+    medallionRing?: "self" | "opponent" | null;
 };
 
 /** Box-shadow ring/glow for the nameplate, by interaction state, using only
@@ -136,6 +138,7 @@ export default function PlayerNameplate({
     compact = false,
     landscapeCompact = false,
     underAttack = false,
+    medallionRing = null,
 }: PlayerNameplateProps) {
     const { hasPriority, isTargetable, isDamageTargetPickable } = interaction;
     // Hover seed (issue #9500): pointing at a player lights every arrow into
@@ -314,7 +317,9 @@ export default function PlayerNameplate({
             // content, matching the rest of this module's own philosophy
             // (`landscape-board-bands.ts`'s "make the overlap arithmetically
             // impossible" framing) instead of resting on a budget
-            // calculation that a future badge could invalidate again.
+            // calculation that a future badge could invalidate again. The
+            // FULL plaque does not clip (issue #11676): it has no width cap,
+            // and a clip would cut the medallion ring's lit halo.
             //
             // Round-2 REGRESSED by this same `overflow-hidden`: the compact
             // row below used `justify-center`, which overflows UNSAFELY at
@@ -336,8 +341,8 @@ export default function PlayerNameplate({
             // `py-0.5` (`PORTRAIT_NAMEPLATE_PADDING_PX`), and the filigree was
             // an `absolute` overlay that never contributed height in the first
             // place.
-            className={`relative shrink-0 overflow-hidden rounded-panel border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md inset-shadow-bevel transition-shadow duration-200 ${
-                compact ? "px-1.5 py-0.5" : "px-3 py-2"
+            className={`relative shrink-0 rounded-panel border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md inset-shadow-bevel transition-shadow duration-200 ${
+                compact ? "overflow-hidden px-1.5 py-0.5" : "px-3 py-2"
             } ${interactive ? "cursor-pointer" : ""} ${className}`}
         >
             {/* key by player.id so a solo-mode viewer swap (different player
@@ -417,46 +422,36 @@ export default function PlayerNameplate({
                     <ViewerRoundDeadline playerId={player.id} />
                 </div>
             ) : (
-                // FULL plaque (desktop / classic chrome), v4 shape (ADR 0103
-                // §1/§4): a 44px seat plate, then an eyebrow NAME over the
-                // display-face life total — name small and quiet above, number
-                // large and bright below, which is the read order a player
-                // actually wants (they scan for the number and only then check
-                // whose it is). Counters sit under the life total rather than
-                // stacking their own full-width rows, so the plaque stays one
-                // compact block whatever is live on it.
+                // FULL plaque (desktop / classic chrome): the seat medallion
+                // (issue #11676) — the ring with the initial, the eyebrow NAME
+                // over the display-step life total, which is the read order a
+                // player actually wants (they scan for the number and only
+                // then check whose it is). Counters sit under the medallion
+                // rather than stacking their own full-width rows, so the
+                // plaque stays one compact block whatever is live on it.
                 //
                 // No band reads this variant's height: portrait and
                 // landscape-compact both render the `compact` branch above,
                 // and desktop's chrome is corner-anchored with no reservation
                 // to blow.
-                <div className="flex items-center gap-3">
-                    <PlayerSeatPlate name={player.name} />
-                    <div className="flex min-w-0 flex-col items-start gap-1">
-                        <span
-                            className={`max-w-32 truncate ${V4_EYEBROW}`}
-                            data-plaque-name
-                        >
-                            {player.name}
-                        </span>
-                        {lifeRow(false)}
-                        <span className="flex flex-wrap items-center gap-1">
-                            <PlayerPoisonCounters
-                                count={player.poisonCounters}
-                            />
-                            <PlayerSpeed speed={player.speed} />
-                            <PlayerEnergyCounters
-                                count={player.energyCounters}
-                            />
-                            <PlayerExperienceCounters
-                                count={player.experienceCounters}
-                            />
-                            <PlayerLifeGainLock playerId={player.id} />
-                            <PlayerCastLock playerId={player.id} />
-                            <PlayerMatchClock playerId={player.id} />
-                            <ViewerRoundDeadline playerId={player.id} />
-                        </span>
-                    </div>
+                <div className="flex flex-col items-start gap-1">
+                    <SeatMedallion
+                        name={player.name}
+                        life={lifeRow(false)}
+                        ring={medallionRing}
+                    />
+                    <span className="flex max-w-48 flex-wrap items-center gap-1">
+                        <PlayerPoisonCounters count={player.poisonCounters} />
+                        <PlayerSpeed speed={player.speed} />
+                        <PlayerEnergyCounters count={player.energyCounters} />
+                        <PlayerExperienceCounters
+                            count={player.experienceCounters}
+                        />
+                        <PlayerLifeGainLock playerId={player.id} />
+                        <PlayerCastLock playerId={player.id} />
+                        <PlayerMatchClock playerId={player.id} />
+                        <ViewerRoundDeadline playerId={player.id} />
+                    </span>
                 </div>
             )}
             {/* The Monarch designation moved off the nameplate to a marker-card
