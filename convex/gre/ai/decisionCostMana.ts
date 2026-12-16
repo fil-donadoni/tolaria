@@ -239,18 +239,40 @@ export function applyDecisionCostManaInSearch(
     if (!player) return false;
     const found = decisionOptionFor(state, player, move);
     if (!found) return false;
-    const { perm, option } = found;
+    return payAndCredit(
+        state,
+        player,
+        found.perm,
+        found.option,
+        move.costPicks,
+        true
+    );
+}
+
+/** Pays `option`'s cost with `picks` and credits its mana. `payDiscards` is
+ *  `false` only for the spender probe, which must not throw away the very card
+ *  it is asking about (a discard leg's cheapest pick may be the spender). */
+function payAndCredit(
+    state: GameState,
+    player: PlayerState,
+    perm: CardInstanceState,
+    option: DecisionOption,
+    picks: ActivationCostPicks | undefined,
+    payDiscards: boolean
+): boolean {
     const { ability } = option;
     const payment = activationSacrificePayment(
         state,
         player,
         perm,
         ability,
-        move.costPicks
+        picks
     );
     if (payment && !isSacrificeSelectionComplete(payment)) return false;
-    const discardIds = move.costPicks?.discardIds ?? [];
-    const discardCount = ability.cost.discardFilter?.count ?? 0;
+    const discardIds = payDiscards ? (picks?.discardIds ?? []) : [];
+    const discardCount = payDiscards
+        ? (ability.cost.discardFilter?.count ?? 0)
+        : 0;
     if (
         discardIds.length !== discardCount ||
         !discardIds.every((id) => player.hand.some((c) => c.id === id))
@@ -263,7 +285,7 @@ export function applyDecisionCostManaInSearch(
         discardToGraveyard(state, player.id, discardIds[i], { kind: "cost" });
     }
     const credited = Object.entries(
-        replaceProducedManaColor(state, playerId, option.mana)
+        replaceProducedManaColor(state, player.id, option.mana)
     );
     for (let i = 0; i < credited.length; i++) {
         const [color, count] = credited[i];
@@ -329,37 +351,47 @@ function spendKeys(moves: readonly Move[]): Set<string> {
 }
 
 /** The option activated as often as its fodder allows (default picks each
- *  time), on a clone. `null` when not even the first activation applies. */
+ *  time), on a clone. A discard leg is budgeted, never paid: the hand keeps at
+ *  least one card, so the probe can still find a spender in it. `null` when not
+ *  even the first activation applies. */
 function floodedWith(
     state: GameState,
     playerId: string,
     option: DecisionOption
 ): GameState | null {
     const probe = cloneGameState(state);
+    const discardCount = option.ability.cost.discardFilter?.count ?? 0;
+    let discardBudget =
+        (probe.players.find((p) => p.id === playerId)?.hand.length ?? 0) - 1;
     let applied = 0;
     for (let i = 0; i < MAX_PROBE_ACTIVATIONS; i++) {
         const player = probe.players.find((p) => p.id === playerId);
-        const perm = player?.battlefield.find(
-            (c) => c.id === option.cardInstanceId
-        );
-        if (!player || !perm) break;
-        const picks = planActivationCostPicks(
-            probe,
-            player,
-            perm,
-            option.ability
-        );
-        if (picks === null) break;
-        const move: DecisionCostManaMove = {
+        if (!player) break;
+        const found = decisionOptionFor(probe, player, {
             kind: "activate-mana-ability",
             cardInstanceId: option.cardInstanceId,
             abilityId: option.ability.id,
             ...(option.manaChoiceIndex !== undefined
                 ? { manaChoiceIndex: option.manaChoiceIndex }
                 : {}),
-            ...(picks ? { costPicks: picks } : {}),
-        };
-        if (!applyDecisionCostManaInSearch(probe, playerId, move)) break;
+        });
+        if (!found) break;
+        if (discardCount > 0) {
+            if (discardBudget < discardCount) break;
+            discardBudget -= discardCount;
+        }
+        const picks = planActivationCostPicks(
+            probe,
+            player,
+            found.perm,
+            found.option.ability
+        );
+        if (picks === null) break;
+        if (
+            !payAndCredit(probe, player, found.perm, found.option, picks, false)
+        ) {
+            break;
+        }
         applied++;
         checkStateBasedActions(probe);
     }
@@ -415,7 +447,9 @@ export function enumerateDecisionCostManaMoves(
                 ...(option.manaChoiceIndex !== undefined
                     ? { manaChoiceIndex: option.manaChoiceIndex }
                     : {}),
-                ...(picks ? { costPicks: picks } : {}),
+                ...(picks && Object.keys(picks).length > 0
+                    ? { costPicks: picks }
+                    : {}),
             });
         }
     }
