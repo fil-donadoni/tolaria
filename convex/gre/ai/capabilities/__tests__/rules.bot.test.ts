@@ -12,7 +12,12 @@ import type {
     EffectOp,
     ExpandedCardDefinition,
 } from "../../../../cards/types";
-import { CAPABILITY_RULES, capabilitiesOf, capabilityRuleKey } from "../derive";
+import {
+    CAPABILITY_RULES,
+    capabilitiesOf,
+    capabilityRuleKey,
+    ruleSide,
+} from "../derive";
 
 /** The definition the engine plays, Trigger Descriptors expanded. */
 const card = (name: string): ExpandedCardDefinition =>
@@ -20,118 +25,118 @@ const card = (name: string): ExpandedCardDefinition =>
 
 /** Per rule: cards it tags, cards it does not. */
 const CASES: Record<string, { tags: string[]; not: string[] }> = {
-    "reanimatable.provides": {
+    "reanimatable.payoff": {
         tags: ["Griselbrand"],
         // Both shuffle themselves out of the graveyard; a spell is no creature.
         not: ["Worldspine Wurm", "Emrakul, the Aeons Torn", "Lightning Bolt"],
     },
-    "reanimatable.requires": {
+    "reanimatable.enabler": {
         tags: ["Reanimate", "Animate Dead", "Exhume"],
         not: ["Show and Tell"],
     },
-    "self-mills.provides": {
+    "self-mills.enabler": {
         tags: ["Thought Scour", "Hermit Druid"],
         not: ["Faithless Looting"],
     },
-    "self-mills.requires": {
+    "self-mills.payoff": {
         tags: ["Treasure Cruise", "Abhorrent Oculus"],
         not: ["Ancestral Recall"],
     },
-    "discard-outlet.provides": {
+    "discard-outlet.enabler": {
         tags: ["Faithless Looting", "Entomb"],
         not: ["Thought Scour"],
     },
-    "discard-outlet.requires": {
+    "discard-outlet.payoff": {
         tags: ["Treasure Cruise"],
         not: ["Lightning Bolt"],
     },
-    "cheat-target.provides": {
+    "cheat-target.payoff": {
         tags: ["Griselbrand", "Emrakul, the Aeons Torn"],
         not: ["Forest", "Lightning Bolt"],
     },
-    "cheat-target.requires": {
+    "cheat-target.enabler": {
         tags: ["Show and Tell", "Natural Order"],
         // A cheat that sacrifices its card; a cheat of artifacts only.
         not: ["Sneak Attack", "Tinker"],
     },
-    "value-on-etb.provides": {
+    "value-on-etb.payoff": {
         tags: ["Craterhoof Behemoth", "Flickerwisp"],
         not: ["Griselbrand"],
     },
-    "value-on-etb.requires": {
+    "value-on-etb.enabler": {
         tags: ["Sneak Attack", "Flash", "Ephemerate"],
         not: ["Show and Tell"],
     },
-    "value-on-attack.provides": {
+    "value-on-attack.payoff": {
         tags: ["Emrakul, the Aeons Torn"],
         not: ["Griselbrand"],
     },
-    "value-on-attack.requires": {
+    "value-on-attack.enabler": {
         tags: ["Sneak Attack"],
         // Its creature never gains haste: it cannot attack before it goes.
         not: ["Flash"],
     },
-    "value-on-death.provides": {
+    "value-on-death.payoff": {
         tags: ["Worldspine Wurm"],
         not: ["Griselbrand"],
     },
-    "value-on-death.requires": {
+    "value-on-death.enabler": {
         tags: ["Goblin Bombardment", "Flash"],
         not: ["Show and Tell"],
     },
-    "value-on-cast.provides": {
+    "value-on-cast.enabler": {
         tags: ["Lightning Bolt", "Griselbrand"],
         not: ["Forest"],
     },
-    "value-on-cast.requires": {
+    "value-on-cast.payoff": {
         tags: ["Tendrils of Agony", "Beast Whisperer"],
         // A noncreature cast trigger is cheap-spell's; a trigger on ANY
         // player's spell asks nothing of its own deck.
         not: ["Monastery Swiftspear", "Chalice of the Void"],
     },
-    "cheap-artifact.provides": {
+    "cheap-artifact.enabler": {
         tags: ["Mox Pearl"],
         not: ["Lightning Bolt"],
     },
-    "cheap-artifact.requires": {
+    "cheap-artifact.payoff": {
         tags: ["Tolarian Academy", "Frogmite"],
         not: ["Tinker"],
     },
-    "big-artifact.provides": {
+    "big-artifact.payoff": {
         tags: ["Blightsteel Colossus"],
         not: ["Griselbrand"],
     },
-    "big-artifact.requires": {
+    "big-artifact.enabler": {
         tags: ["Tinker", "Goblin Welder"],
         not: ["Show and Tell"],
     },
-    "cheap-spell.provides": {
+    "cheap-spell.enabler": {
         tags: ["Lightning Bolt"],
         not: ["Griselbrand"],
     },
-    "cheap-spell.requires": {
+    "cheap-spell.payoff": {
         tags: ["Monastery Swiftspear", "Snapcaster Mage", "Young Pyromancer"],
         not: ["Tendrils of Agony"],
     },
-    "go-wide.provides": {
+    "go-wide.enabler": {
         tags: ["Lingering Souls"],
         // One body of its own; a Clue is no creature.
         not: ["Griselbrand", "Tireless Tracker"],
     },
-    "go-wide.requires": {
+    "go-wide.payoff": {
         tags: ["Gaea's Cradle", "Craterhoof Behemoth", "Chord of Calling"],
         not: ["Tolarian Academy"],
     },
-    "sacrifice-fodder.provides": {
+    "sacrifice-fodder.enabler": {
         tags: ["Lingering Souls", "Tireless Tracker"],
         not: ["Griselbrand"],
     },
-    "sacrifice-fodder.requires": {
+    "sacrifice-fodder.payoff": {
         tags: ["Goblin Bombardment", "Natural Order"],
         // It sacrifices itself, never another permanent.
         not: ["Wasteland"],
     },
-    "land-enters.provides": {
+    "land-enters.enabler": {
         tags: [
             "Polluted Delta",
             "Rampant Growth",
@@ -191,7 +196,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Ancestral Recall",
         ],
     },
-    "land-enters.requires": {
+    "land-enters.payoff": {
         tags: [
             "Lotus Cobra",
             "Tireless Tracker",
@@ -212,7 +217,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Bog Down",
         ],
     },
-    "lands-in-graveyard.provides": {
+    "lands-in-graveyard.enabler": {
         tags: [
             "Wasteland",
             "Polluted Delta",
@@ -354,7 +359,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Golgari Rot Farm",
         ],
     },
-    "lands-in-graveyard.requires": {
+    "lands-in-graveyard.payoff": {
         tags: [
             "Crucible of Worlds",
             "Ramunap Excavator",
@@ -386,7 +391,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
 
 const fired = (key: string, name: string): boolean => {
     const rule = CAPABILITY_RULES.find(
-        (r) => capabilityRuleKey(r.capability, r.relation) === key
+        (r) => capabilityRuleKey(r.capability, ruleSide(r)) === key
     );
     if (!rule) throw new Error(`no rule ${key}`);
     return rule.read(card(name)).fires;
@@ -396,19 +401,21 @@ describe("Capability rules on real catalogue cards (ADR 0192)", () => {
     it("every rule has a named case, and every case a rule", () => {
         expect(
             CAPABILITY_RULES.map((r) =>
-                capabilityRuleKey(r.capability, r.relation)
+                capabilityRuleKey(r.capability, ruleSide(r))
             ).sort()
         ).toEqual(Object.keys(CASES).sort());
     });
 
-    it("a tagged provider carries a magnitude exactly when its registry row declares one", () => {
+    it("a card tagged on the meeting side carries a magnitude exactly when its registry row declares one", () => {
         const wrong = CAPABILITY_RULES.filter(
-            (r) => r.relation === "provides"
+            (r) => r.role === "meets"
         ).flatMap((rule) => {
             const declared =
                 CAPABILITY_REGISTRY.find((row) => row.id === rule.capability)
                     ?.magnitude ?? null;
-            return CASES[capabilityRuleKey(rule.capability, "provides")].tags
+            return CASES[
+                capabilityRuleKey(rule.capability, ruleSide(rule))
+            ].tags
                 .filter((name) => {
                     const reading = rule.read(card(name)) as {
                         magnitude?: number;
@@ -430,10 +437,10 @@ describe("Capability rules on real catalogue cards (ADR 0192)", () => {
 });
 
 describe("what a tagged card carries", () => {
-    it("a provided row with a magnitude carries the card's mana value (CR 202.3), or the tokens it makes", () => {
+    it("a met row with a magnitude carries the card's mana value (CR 202.3), or the tokens it makes", () => {
         const of = (name: string, capability: string): number | null => {
             const derived = capabilitiesOf(card(name));
-            return derived.magnitudes[derived.provides.indexOf(capability)];
+            return derived.magnitudes[derived.meets.indexOf(capability)];
         };
         expect(of("Griselbrand", "reanimatable")).toBe(8);
         expect(of("Blightsteel Colossus", "big-artifact")).toBe(12);
@@ -445,10 +452,10 @@ describe("what a tagged card carries", () => {
         expect(of("Exploration", "land-enters")).toBeNull();
     });
 
-    it("a requirer says where it works from and where it reads its provider", () => {
+    it("a needing card says where it works from and where it reads the card meeting it", () => {
         const asks = (name: string, capability: string) => {
             const derived = capabilitiesOf(card(name));
-            return derived.asks[derived.requires.indexOf(capability)];
+            return derived.asks[derived.needs.indexOf(capability)];
         };
         expect(asks("Reanimate", "reanimatable")).toEqual({
             from: "hand",
@@ -474,7 +481,7 @@ describe("what a tagged card carries", () => {
 });
 
 describe("a graveyard play grant", () => {
-    it("requires lands-in-graveyard only while it lets lands be played", () => {
+    it("is a payoff of lands-in-graveyard only while it lets lands be played", () => {
         const will = card("Yawgmoth's Will");
         const castOnly: ExpandedCardDefinition = {
             ...will,
@@ -484,17 +491,17 @@ describe("a graveyard play grant", () => {
                     : op
             ),
         };
-        expect(capabilitiesOf(will).requires).toContain("lands-in-graveyard");
-        expect(capabilitiesOf(castOnly).requires).not.toContain(
+        expect(capabilitiesOf(will).needs).toContain("lands-in-graveyard");
+        expect(capabilitiesOf(castOnly).needs).not.toContain(
             "lands-in-graveyard"
         );
     });
 });
 
-describe("where a provided Capability works from", () => {
+describe("where a met Capability works from", () => {
     const home = (name: string, capability: string) => {
         const derived = capabilitiesOf(card(name));
-        return derived.homes[derived.provides.indexOf(capability)];
+        return derived.homes[derived.meets.indexOf(capability)];
     };
 
     it("land-enters: in play for a static, an ability or a repeating trigger; in hand for a spell or a trigger on its own arrival", () => {
@@ -539,12 +546,12 @@ describe("what a rule cannot read is named, never guessed", () => {
         expect(graveyardLandsUnread(threshold)).toEqual([
             {
                 capability: "lands-in-graveyard",
-                relation: "requires",
+                relation: "payoff",
                 site: "staticEffects[0]",
                 reason: "a static effect whose amount or condition is a closure: what it counts is not data",
             },
         ]);
-        expect(capabilitiesOf(threshold).requires).not.toContain(
+        expect(capabilitiesOf(threshold).needs).not.toContain(
             "lands-in-graveyard"
         );
     });
@@ -562,10 +569,10 @@ describe("what a rule cannot read is named, never guessed", () => {
                     },
                 ],
             }) as ExpandedCardDefinition;
-        expect(capabilitiesOf(counting(["Land"])).requires).toContain(
+        expect(capabilitiesOf(counting(["Land"])).needs).toContain(
             "lands-in-graveyard"
         );
-        expect(capabilitiesOf(counting(["Creature"])).requires).not.toContain(
+        expect(capabilitiesOf(counting(["Creature"])).needs).not.toContain(
             "lands-in-graveyard"
         );
         // Read, and it counts no land: nothing is unread either way.
@@ -591,18 +598,16 @@ describe("what a rule cannot read is named, never guessed", () => {
                     },
                 ],
             }) as ExpandedCardDefinition;
-        const requires = (types?: readonly ("Land" | "Creature")[]) =>
-            capabilitiesOf(gated(types)).requires.includes(
-                "lands-in-graveyard"
-            );
-        expect(requires(["Land"])).toBe(true);
-        expect(requires(["Creature"])).toBe(false);
+        const paysOff = (types?: readonly ("Land" | "Creature")[]) =>
+            capabilitiesOf(gated(types)).needs.includes("lands-in-graveyard");
+        expect(paysOff(["Land"])).toBe(true);
+        expect(paysOff(["Creature"])).toBe(false);
         // Threshold counts every card: no land is asked for.
-        expect(requires()).toBe(false);
+        expect(paysOff()).toBe(false);
         expect(graveyardLandsUnread(gated())).toEqual([]);
     });
 
-    it("keeping some and sacrificing the rest provides only when a land can be among the rest", () => {
+    it("keeping some and sacrificing the rest enables only when a land can be among the rest", () => {
         const sweeping = (
             filter?: EffectCardFilter
         ): ExpandedCardDefinition => ({
@@ -619,19 +624,19 @@ describe("what a rule cannot read is named, never guessed", () => {
                 },
             ],
         });
-        const provides = (filter?: EffectCardFilter) =>
-            capabilitiesOf(sweeping(filter)).provides.includes(
+        const enables = (filter?: EffectCardFilter) =>
+            capabilitiesOf(sweeping(filter)).meets.includes(
                 "lands-in-graveyard"
             );
-        expect(provides()).toBe(true);
-        expect(provides({ type: "Land" })).toBe(true);
-        expect(provides({ excludeType: "Land" })).toBe(false);
-        expect(provides({ type: "Creature" })).toBe(false);
+        expect(enables()).toBe(true);
+        expect(enables({ type: "Land" })).toBe(true);
+        expect(enables({ excludeType: "Land" })).toBe(false);
+        expect(enables({ type: "Creature" })).toBe(false);
     });
 
-    it("a sweep of every land provides only over its controller's lands, whole", () => {
+    it("a sweep of every land enables only over its controller's lands, whole", () => {
         type Select = Extract<EffectOp, { op: "forEach" }>["select"];
-        const provides = (
+        const enables = (
             narrowed: Partial<Extract<Select, { set: "permanents" }>>,
             op: "destroy" | "tap" = "destroy"
         ) =>
@@ -649,12 +654,12 @@ describe("what a rule cannot read is named, never guessed", () => {
                         effects: [{ op, target: { ref: "$each" } }],
                     },
                 ] as EffectOp[],
-            }).provides.includes("lands-in-graveyard");
-        expect(provides({})).toBe(true);
-        expect(provides({ controller: "controller" })).toBe(true);
-        expect(provides({ controller: "opponent" })).toBe(false);
-        expect(provides({ damagedBySourceThisGame: true })).toBe(false);
-        expect(provides({}, "tap")).toBe(false);
+            }).meets.includes("lands-in-graveyard");
+        expect(enables({})).toBe(true);
+        expect(enables({ controller: "controller" })).toBe(true);
+        expect(enables({ controller: "opponent" })).toBe(false);
+        expect(enables({ damagedBySourceThisGame: true })).toBe(false);
+        expect(enables({}, "tap")).toBe(false);
     });
 
     it("a death trigger with no Trigger Head is unread and tags nothing", () => {
@@ -666,13 +671,13 @@ describe("what a rule cannot read is named, never guessed", () => {
             ),
         };
         const derived = capabilitiesOf(headless);
-        expect(derived.provides).not.toContain("value-on-death");
+        expect(derived.meets).not.toContain("value-on-death");
         expect(
             derived.unread.filter((u) => u.capability === "value-on-death")
         ).toEqual([
             {
                 capability: "value-on-death",
-                relation: "provides",
+                relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a CREATURE_DIED trigger with no Trigger Head: who died is decided by a closure",
             },
@@ -688,7 +693,7 @@ describe("what a rule cannot read is named, never guessed", () => {
             ),
         };
         const derived = capabilitiesOf(headless);
-        expect(derived.provides).toContain("value-on-etb");
+        expect(derived.meets).toContain("value-on-etb");
         expect(
             derived.unread.filter((u) => u.capability === "value-on-etb")
         ).toEqual([]);
@@ -705,7 +710,7 @@ describe("what a rule cannot read is named, never guessed", () => {
         ).toEqual([
             {
                 capability: "value-on-etb",
-                relation: "provides",
+                relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
             },
@@ -722,14 +727,14 @@ describe("what a rule cannot read is named, never guessed", () => {
             })) as ExpandedCardDefinition["effects"],
         };
         const derived = capabilitiesOf(dynamic);
-        expect(derived.provides).toContain("go-wide");
-        expect(derived.magnitudes[derived.provides.indexOf("go-wide")]).toBe(0);
+        expect(derived.meets).toContain("go-wide");
+        expect(derived.magnitudes[derived.meets.indexOf("go-wide")]).toBe(0);
         expect(
             derived.unread.filter((u) => u.capability === "go-wide")
         ).toEqual([
             {
                 capability: "go-wide",
-                relation: "provides",
+                relation: "enabler",
                 site: "spell",
                 reason: "a token count computed in play: the magnitude does not count it",
             },

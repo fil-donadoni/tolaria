@@ -134,12 +134,9 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
         });
     });
 
-    it("every provides/requires string is a registry row (the check, spelled out per row)", () => {
+    it("every enabler/payoff string is a registry row (the check, spelled out per row)", () => {
         for (const [id, profile] of Object.entries(CAPABILITIES.capabilities)) {
-            for (const capability of [
-                ...profile.provides,
-                ...profile.requires,
-            ]) {
+            for (const capability of [...profile.enabler, ...profile.payoff]) {
                 expect(
                     isRegisteredCapability(capability),
                     `${id} -> ${capability}`
@@ -164,37 +161,37 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
         // graveyard for a reanimation effect to find, however confidently an
         // LLM asserts it is a graveyard fatty.
         const wurm = censusProfile("Worldspine Wurm");
-        expect(wurm.provides).toContain("value-on-death");
-        expect(wurm.provides).not.toContain("reanimatable");
+        expect(wurm.payoff).toContain("value-on-death");
+        expect(wurm.payoff).not.toContain("reanimatable");
     });
 
     it("Blightsteel Colossus: the same shuffle-out clause, the same verdict", () => {
         const colossus = censusProfile("Blightsteel Colossus");
-        expect(colossus.provides).not.toContain("reanimatable");
+        expect(colossus.payoff).not.toContain("reanimatable");
     });
 
     it("Griselbrand: reanimatable, but NOT value-on-attack (its ability is not gated on attacking)", () => {
         const griselbrand = censusProfile("Griselbrand");
-        expect(griselbrand.provides).toContain("reanimatable");
-        expect(griselbrand.provides).not.toContain("value-on-attack");
+        expect(griselbrand.payoff).toContain("reanimatable");
+        expect(griselbrand.payoff).not.toContain("value-on-attack");
     });
 
     it("Sneak Attack requires one-combat value; Show and Tell — which puts its target in PERMANENTLY — requires a cheat-target", () => {
         const sneak = censusProfile("Sneak Attack");
-        expect(sneak.requires).toEqual(
+        expect(sneak.enabler).toEqual(
             expect.arrayContaining(["value-on-etb", "value-on-attack"])
         );
-        expect(sneak.requires).not.toContain("cheat-target");
-        expect(censusProfile("Show and Tell").requires).toEqual([
+        expect(sneak.enabler).not.toContain("cheat-target");
+        expect(censusProfile("Show and Tell").enabler).toEqual([
             "cheat-target",
         ]);
     });
 
     it("cheat-target splits from reanimatable on Emrakul: a cheat from hand or library, never a graveyard", () => {
         const emrakul = censusProfile("Emrakul, the Aeons Torn");
-        expect(emrakul.provides).toContain("cheat-target");
-        expect(emrakul.provides).not.toContain("reanimatable");
-        expect(censusProfile("Griselbrand").provides).toContain("cheat-target");
+        expect(emrakul.payoff).toContain("cheat-target");
+        expect(emrakul.payoff).not.toContain("reanimatable");
+        expect(censusProfile("Griselbrand").payoff).toContain("cheat-target");
     });
 
     it("Phlage/Uro escape rather than reanimate — 'sacrifice it unless it escaped'", () => {
@@ -203,16 +200,14 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
             "Uro, Titan of Nature's Wrath",
         ]) {
             const profile = censusProfile(name);
-            expect(profile.provides, name).not.toContain("reanimatable");
-            expect(profile.provides, name).toContain("value-on-etb");
+            expect(profile.payoff, name).not.toContain("reanimatable");
+            expect(profile.payoff, name).toContain("value-on-etb");
         }
     });
 
     it("Animate Dead / Reanimate require a reanimatable target and a way to get it there", () => {
         for (const name of ["Animate Dead", "Reanimate", "Exhume"]) {
-            expect(censusProfile(name).requires, name).toContain(
-                "reanimatable"
-            );
+            expect(censusProfile(name).enabler, name).toContain("reanimatable");
         }
     });
 });
@@ -223,8 +218,8 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
 
 const EMPTY: CardProfileSave = {
     archetypes: [],
-    provides: [],
-    requires: [],
+    enabler: [],
+    payoff: [],
     reviewed: false,
 };
 
@@ -235,24 +230,24 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
                 cardId("Reanimate"),
                 {
                     ...EMPTY,
-                    provides: ["dies-value"],
+                    enabler: ["dies-value"],
                 },
                 ARCHETYPE_CATALOGUE_SEED_IDS
             )
         ).toEqual([
-            `"${cardId("Reanimate")}" provides unregistered Capability "dies-value"`,
+            `"${cardId("Reanimate")}" is an enabler of unregistered Capability "dies-value"`,
         ]);
         expect(
             cardProfileWriteErrors(
                 cardId("Reanimate"),
                 {
                     ...EMPTY,
-                    requires: ["graveyard-scaling"],
+                    payoff: ["graveyard-scaling"],
                 },
                 ARCHETYPE_CATALOGUE_SEED_IDS
             )
         ).toEqual([
-            `"${cardId("Reanimate")}" requires unregistered Capability "graveyard-scaling"`,
+            `"${cardId("Reanimate")}" is a payoff of unregistered Capability "graveyard-scaling"`,
         ]);
     });
 
@@ -289,8 +284,8 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
                 cardId("Griselbrand"),
                 {
                     archetypes: ["reanimator"],
-                    provides: ["reanimatable"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["reanimatable"],
                     reviewed: true,
                 },
                 ARCHETYPE_CATALOGUE_SEED_IDS
@@ -310,15 +305,15 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
             cardId("Griselbrand"),
             {
                 archetypes: ["Reanimator"],
-                provides: ["reanimatable", "reanimatable"],
-                requires: [],
+                enabler: [],
+                payoff: ["reanimatable", "reanimatable"],
                 reviewed: true,
             }
         );
         expect(rows.capabilities).toEqual({
             cardId: cardId("Griselbrand"),
-            provides: ["reanimatable"],
-            requires: [],
+            enabler: [],
+            payoff: ["reanimatable"],
             reviewed: true,
         });
         expect(rows.archetypes).toEqual({
@@ -363,7 +358,7 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
         expect(row.dbProfile!.archetypes).toEqual(["control"]);
         expect(row.dbProfile!.archetypesReviewed).toBe(true);
         expect(row.dbProfile!.capabilitiesReviewed).toBe(true);
-        expect(row.seedProfile!.provides).toContain("reanimatable");
+        expect(row.seedProfile!.payoff).toContain("reanimatable");
         expect(row.seedProfile!.capabilitiesReviewed).toBe(false);
     });
 
@@ -394,7 +389,7 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
             })
         );
         expect(row.dbProfile!.archetypes).toEqual(["control"]);
-        expect(row.dbProfile!.provides).toEqual(row.seedProfile!.provides);
+        expect(row.dbProfile!.payoff).toEqual(row.seedProfile!.payoff);
         // each layer keeps its OWN flag (ADR 0167, issue #8904): the
         // reviewed Archetype override never marks the seed Capability half
         expect(row.dbProfile!.archetypesReviewed).toBe(true);
@@ -407,8 +402,8 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
             capabilities: [
                 {
                     cardId: id,
-                    provides: ["reanimatable"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["reanimatable"],
                     reviewed: false,
                     rationale: "oracle: a fatty worth reanimating",
                 },
@@ -505,8 +500,8 @@ describe("scope isolation (ADR 0167): cube Archetypes never reach a lea event; C
             [CUBE_SOURCE_KEY],
             EMPTY_PROFILE_LAYERS
         )(wurmId)!;
-        expect(inLea.provides).toEqual(inCube.provides);
-        expect(inLea.provides).toContain("value-on-death");
+        expect(inLea.payoff).toEqual(inCube.payoff);
+        expect(inLea.payoff).toContain("value-on-death");
         expect(inCube.archetypes.length).toBeGreaterThan(0);
         expect(inLea.archetypes).toEqual([]);
     });
@@ -517,13 +512,13 @@ describe("scope isolation (ADR 0167): cube Archetypes never reach a lea event; C
             buildCardProfileRows(CUBE_SOURCE_KEY, id, {
                 ...EMPTY,
                 archetypes: ["control"],
-                provides: ["value-on-etb"],
+                payoff: ["value-on-etb"],
                 reviewed: true,
             })
         );
         const inLea = resolveEventCardProfile(["lea"], db)(id)!;
         expect(inLea.archetypes).toEqual([]);
-        expect(inLea.provides).toEqual(["value-on-etb"]);
+        expect(inLea.payoff).toEqual(["value-on-etb"]);
         expect(
             resolveEventCardProfile([CUBE_SOURCE_KEY], db)(id)!.archetypes
         ).toEqual(["control"]);
@@ -627,7 +622,7 @@ describe("a Card Profile edit takes effect on the bot's next pick (issue #1614 a
     const poolMeta = poolMetaOf(["Griselbrand"]);
     const poolCards = poolCardsOf(["Griselbrand"]);
 
-    it("the checked-in census already pairs Reanimate's `requires` with Griselbrand's `provides`", () => {
+    it("the checked-in census already pairs Reanimate's `enabler` with Griselbrand's `payoff`", () => {
         const seeded = resolveEventCardProfile(
             [CUBE_SOURCE_KEY],
             EMPTY_PROFILE_LAYERS
@@ -639,12 +634,12 @@ describe("a Card Profile edit takes effect on the bot's next pick (issue #1614 a
 
     it("an Admin edit that STRIPS the pool card's Capability removes the match on the very next pick", () => {
         // The exact correction the review flag exists to make possible: a
-        // human decides the census over-claimed, clears `provides`, and the
+        // human decides the census over-claimed, clears `payoff`, and the
         // bot stops seeing a synergy that was never there.
         const corrected = buildCardProfileRows(
             CUBE_SOURCE_KEY,
             cardId("Griselbrand"),
-            { ...censusProfile("Griselbrand"), provides: [], reviewed: true }
+            { ...censusProfile("Griselbrand"), payoff: [], reviewed: true }
         );
         const edited = resolveEventCardProfile(
             [CUBE_SOURCE_KEY],

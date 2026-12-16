@@ -508,7 +508,7 @@ object on the stack targets and which of its modes were chosen (`aim.*`,
 in each pool (`mana.pool.*`) and the counters on permanents
 (`counter.permanent.*`). The `cap.*` family counts the derived
 [Capabilities](#capability-derived) each card provides or requires
-(`cap.land-enters.requires.battlefield.self`), per zone and per side: the
+(`cap.land-enters.payoff.battlefield.self`), per zone and per side: the
 seat's own hand, library, battlefield, graveyard and exile, the other side's
 battlefield, graveyard and exile only. It has a column only for a row the
 owner has admitted (`convex/gre/ai/capabilities/admitted.ts`, ADR 0192); the

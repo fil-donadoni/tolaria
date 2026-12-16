@@ -156,7 +156,7 @@ async function eventDoc(stub: Stub, id = EVENT_ID) {
 }
 
 /** An Admin's Card Profile review: every card the Bot left in its
- *  Sideboard now provides AND requires one shared Capability, so they score
+ *  Sideboard is now the enabler AND the payoff of one shared Capability, so they score
  *  each other up in Auto-Build's Capability pass (ADR 0072). */
 function reviewSideboardProfiles(stub: Stub, deck: AutoBuiltDeck) {
     for (const card of deck.sideboard) {
@@ -164,8 +164,8 @@ function reviewSideboardProfiles(stub: Stub, deck: AutoBuiltDeck) {
         if (!meta) continue;
         stub.insert("cardCapabilities", {
             cardId: meta.cardId,
-            provides: ["frozen-deck-test"],
-            requires: ["frozen-deck-test"],
+            enabler: ["frozen-deck-test"],
+            payoff: ["frozen-deck-test"],
             reviewed: true,
         });
     }

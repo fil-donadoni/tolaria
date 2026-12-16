@@ -17,28 +17,28 @@ import {
 const id = (prefix: string, i: number) =>
     `${prefix}-${String(i).padStart(2, "0")}`;
 
-/** 40 cards tagged `land-enters.provides`, 5 tagged `.requires`, and 20
+/** 40 cards tagged `land-enters.enabler`, 5 tagged `.payoff`, and 20
  *  untagged cards the catalogue knows. */
 function generatedFixture(): CapabilitiesFile {
-    const providers = Array.from({ length: 40 }, (_, i) => ({
+    const enablers = Array.from({ length: 40 }, (_, i) => ({
         id: id("prov", i),
         name: `Provider ${id("", i)}`,
-        provides: ["land-enters"],
-        requires: [],
+        enabler: ["land-enters"],
+        payoff: [],
     }));
-    const requirers = Array.from({ length: 5 }, (_, i) => ({
+    const payoffs = Array.from({ length: 5 }, (_, i) => ({
         id: id("req", i),
         name: `Requirer ${id("", i)}`,
-        provides: [],
-        requires: ["land-enters"],
+        enabler: [],
+        payoff: ["land-enters"],
     }));
     return {
         cardsRead: 65,
         rules: [
-            { rule: "land-enters.provides", fires: 40, unread: 0 },
-            { rule: "land-enters.requires", fires: 5, unread: 0 },
+            { rule: "land-enters.enabler", fires: 40, unread: 0 },
+            { rule: "land-enters.payoff", fires: 5, unread: 0 },
         ],
-        cards: [...providers, ...requirers],
+        cards: [...enablers, ...payoffs],
         unread: [],
     };
 }
@@ -57,7 +57,7 @@ function draw(
     return drawCapabilitySample({
         file: generatedFixture(),
         capability: "land-enters",
-        relation: "provides",
+        relation: "enabler",
         seed: 7,
         layer: [],
         modelNominations: [],
@@ -84,7 +84,7 @@ describe("capability:sample — drawing (ADR 0192)", () => {
     });
 
     it("a rule firing on fewer than 30 cards yields all of them", () => {
-        const sample = draw({ relation: "requires" });
+        const sample = draw({ relation: "payoff" });
         expect(ids(sample.precision).sort()).toEqual(
             Array.from({ length: 5 }, (_, i) => id("req", i))
         );
@@ -95,27 +95,27 @@ describe("capability:sample — drawing (ADR 0192)", () => {
             // Tagged by the derivator already: not a recall nominee.
             {
                 cardId: "prov-00",
-                provides: ["land-enters"],
-                requires: [],
+                enabler: ["land-enters"],
+                payoff: [],
                 reviewed: false,
             },
             {
                 cardId: "plain-01",
-                provides: ["land-enters"],
-                requires: [],
+                enabler: ["land-enters"],
+                payoff: [],
                 reviewed: false,
             },
             {
                 cardId: "plain-02",
-                provides: ["land-enters"],
-                requires: [],
+                enabler: ["land-enters"],
+                payoff: [],
                 reviewed: false,
             },
-            // The other side: no nominee for `provides`.
+            // The other side: no nominee for `enabler`.
             {
                 cardId: "plain-03",
-                provides: [],
-                requires: ["land-enters"],
+                enabler: [],
+                payoff: ["land-enters"],
                 reviewed: false,
             },
         ];
@@ -141,7 +141,7 @@ describe("capability:sample — drawing (ADR 0192)", () => {
 
     it("refuses a Capability with no rule and a nomination the catalogue lacks", () => {
         expect(() => draw({ capability: "go-wide" })).toThrow(
-            /no derivator rule for go-wide.provides/
+            /no derivator rule for go-wide.enabler/
         );
         expect(() => draw({ modelNominations: ["nope"] })).toThrow(
             /nope is not a catalogue card/
@@ -155,7 +155,7 @@ function sampleFixture(): CapabilitySampleFile {
     const card = (cardId: string) => ({ cardId, name: `Card ${cardId}` });
     return {
         capability: "land-enters",
-        relation: "provides",
+        relation: "enabler",
         seed: 1,
         fires: 30,
         precision: Array.from({ length: 30 }, (_, i) => card(id("p", i))),
@@ -166,7 +166,7 @@ function sampleFixture(): CapabilitySampleFile {
     };
 }
 
-/** Reviewed rows: `yes` cards carry `land-enters` on the provides side. */
+/** Reviewed rows: `yes` cards carry `land-enters` on the enabler side. */
 function judged(
     yes: readonly string[],
     no: readonly string[]
@@ -174,17 +174,17 @@ function judged(
     return [
         ...yes.map((cardId) => ({
             cardId,
-            provides: ["land-enters"],
-            requires: [],
+            enabler: ["land-enters"],
+            payoff: [],
             reviewed: true,
-            judged: ["land-enters.provides"],
+            judged: ["land-enters.enabler"],
         })),
         ...no.map((cardId) => ({
             cardId,
-            provides: [],
-            requires: [],
+            enabler: [],
+            payoff: [],
             reviewed: true,
-            judged: ["land-enters.provides"],
+            judged: ["land-enters.enabler"],
         })),
     ];
 }
@@ -238,8 +238,8 @@ describe("capability:sample — reading a judged sample (ADR 0192)", () => {
         const rows = judged(range("p", 0, 29), range("r", 0, 30));
         rows.push({
             cardId: "p-29",
-            provides: ["land-enters"],
-            requires: [],
+            enabler: ["land-enters"],
+            payoff: [],
             reviewed: false,
         });
         const outcome = readCapabilitySample(sampleFixture(), rows);
@@ -256,8 +256,8 @@ describe("capability:sample — reading a judged sample (ADR 0192)", () => {
         // Reviewed in another sample: its silence on this side is no answer.
         rows[29] = {
             ...rows[29],
-            provides: [],
-            judged: ["land-enters.requires"],
+            enabler: [],
+            judged: ["land-enters.payoff"],
         };
         const { precision } = readCapabilitySample(sampleFixture(), rows);
         expect(precision).toMatchObject({ judged: 29, errors: 0 });
@@ -289,12 +289,12 @@ describe("capability:sample — reading a judged sample (ADR 0192)", () => {
         const text = formatSampleOutcome(
             readCapabilitySample(sampleFixture(), rows)
         );
-        expect(text).toContain("land-enters.provides — pass");
+        expect(text).toContain("land-enters.enabler — pass");
         expect(text).toContain(
-            `{ cardId: "p-29", rule: "land-enters.provides", reason: "" }`
+            `{ cardId: "p-29", rule: "land-enters.enabler", reason: "" }`
         );
         expect(text).toContain(
-            `{ cardId: "r-00", rule: "land-enters.provides", reason: "" }`
+            `{ cardId: "r-00", rule: "land-enters.enabler", reason: "" }`
         );
     });
 });
@@ -307,14 +307,14 @@ describe("capability:sample — flags", () => {
                 "--capability",
                 "land-enters",
                 "--relation",
-                "requires",
+                "payoff",
                 "--seed",
                 "3",
             ])
         ).toMatchObject({
             command: "draw",
             capability: "land-enters",
-            relation: "requires",
+            relation: "payoff",
             seed: 3,
         });
         expect(

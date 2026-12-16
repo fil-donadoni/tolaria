@@ -218,8 +218,8 @@ describe("Draft Signal read — fold invariants", () => {
         const profiles: GetCardProfile = () =>
             ({
                 archetypes: ["control"],
-                provides: [],
-                requires: [],
+                enabler: [],
+                payoff: [],
                 archetypesReviewed: true,
                 capabilitiesReviewed: true,
             }) satisfies CardProfile;

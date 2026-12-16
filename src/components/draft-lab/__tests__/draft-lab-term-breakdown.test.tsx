@@ -82,7 +82,7 @@ describe("DraftLabTermBreakdown (issue #1612)", () => {
         // breakdown renders ANY term it's handed, so that term appears with
         // zero Draft Lab code change once it ships (issue #1612's
         // generic-rendering requirement, and the issue's own worked example:
-        // "capabilityFit +0.8 ← provides value-on-death; required by Flash
+        // "capabilityFit +0.8 ← the payoff of value-on-death; enabled by Flash
         // (pick 4)").
         const terms = [
             {
@@ -90,9 +90,9 @@ describe("DraftLabTermBreakdown (issue #1612)", () => {
                 value: 0.8,
                 rawValue: 0.8,
                 sources: [
-                    { cardId: "flash", reason: "requires value-on-death" },
+                    { cardId: "flash", reason: "enables value-on-death" },
                 ],
-                note: "provides value-on-death; required by Flash (pick 4)",
+                note: "the payoff of value-on-death; enabled by Flash (pick 4)",
             },
         ] as unknown as PickTerm[];
         render(<DraftLabTermBreakdown terms={terms} />);
@@ -100,11 +100,11 @@ describe("DraftLabTermBreakdown (issue #1612)", () => {
         expect(screen.getByText("+0.80")).not.toBeNull();
         expect(
             screen.getByText(
-                /provides value-on-death; required by Flash \(pick 4\)/
+                /the payoff of value-on-death; enabled by Flash \(pick 4\)/
             )
         ).not.toBeNull();
         expect(
-            screen.getByText(/flash \(requires value-on-death\)/)
+            screen.getByText(/flash \(enables value-on-death\)/)
         ).not.toBeNull();
     });
 });

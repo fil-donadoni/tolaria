@@ -108,11 +108,11 @@ describe("census residue schema", () => {
 
     it("refuses a one-sided candidate and an unresolved card", () => {
         expect(
-            validateCensusResidue(withCandidate({ requirers: [] })).errors
-        ).toEqual([expect.stringMatching(/lists no requirers/)]);
+            validateCensusResidue(withCandidate({ payoffs: [] })).errors
+        ).toEqual([expect.stringMatching(/lists no payoffs/)]);
         expect(
             validateCensusResidue(
-                withCandidate({ providers: [ARID_MESA, "not-a-card"] })
+                withCandidate({ enablers: [ARID_MESA, "not-a-card"] })
             ).errors
         ).toEqual([expect.stringMatching(/"not-a-card" does not resolve/)]);
     });
@@ -166,14 +166,14 @@ describe("census write: the checked-in seeds", () => {
 
 describe("census write never touches a reviewed row", () => {
     const reviewed = capabilities({
-        [ARID_MESA]: { provides: ["self-mills"], requires: [], reviewed: true },
+        [ARID_MESA]: { enabler: ["self-mills"], payoff: [], reviewed: true },
     });
 
     it("refuses a write onto a reviewed row", () => {
         const after = capabilities({
             [ARID_MESA]: {
-                provides: ["self-mills", "discard-outlet"],
-                requires: [],
+                enabler: ["self-mills", "discard-outlet"],
+                payoff: [],
                 reviewed: false,
                 rationale: RATIONALE,
             },
@@ -200,8 +200,8 @@ describe("census write never touches a reviewed row", () => {
     it("refuses writing reviewed: true", () => {
         const after = capabilities({
             [BLOODSTAINED_MIRE]: {
-                provides: ["self-mills"],
-                requires: [],
+                enabler: ["self-mills"],
+                payoff: [],
                 reviewed: true,
                 rationale: RATIONALE,
             },
@@ -216,8 +216,8 @@ describe("census write refuses unregistered ids and bare rows", () => {
     it("refuses an unregistered Capability", () => {
         const after = capabilities({
             [ARID_MESA]: {
-                provides: ["graveyard-card-types"],
-                requires: [],
+                enabler: ["graveyard-card-types"],
+                payoff: [],
                 reviewed: false,
                 rationale: RATIONALE,
             },
@@ -251,8 +251,8 @@ describe("census write refuses unregistered ids and bare rows", () => {
     it("refuses a written row with no rationale", () => {
         const after = capabilities({
             [ARID_MESA]: {
-                provides: ["self-mills"],
-                requires: [],
+                enabler: ["self-mills"],
+                payoff: [],
                 reviewed: false,
             },
         });
@@ -264,8 +264,8 @@ describe("census write refuses unregistered ids and bare rows", () => {
     it("refuses a Combo Edge", () => {
         const after = capabilities({
             [ANIMATE_DEAD]: {
-                provides: [],
-                requires: ["reanimatable"],
+                enabler: ["reanimatable"],
+                payoff: [],
                 comboEdges: [{ cardId: BARROWGOYF, weight: 1 }],
                 reviewed: false,
                 rationale: RATIONALE,
@@ -279,8 +279,8 @@ describe("census write refuses unregistered ids and bare rows", () => {
     it("accepts a legal unreviewed row with its rationale", () => {
         const after = capabilities({
             [ARID_MESA]: {
-                provides: ["self-mills"],
-                requires: [],
+                enabler: ["self-mills"],
+                payoff: [],
                 reviewed: false,
                 rationale: RATIONALE,
             },

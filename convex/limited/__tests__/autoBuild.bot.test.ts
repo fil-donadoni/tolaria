@@ -464,15 +464,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["value-on-death"],
+                    enabler: ["value-on-death"],
+                    payoff: [],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
@@ -509,13 +509,13 @@ describe("Capability-aware spell selection (issue #1615)", () => {
 
         const requiresValueOnDeath = {
             archetypes: [],
-            provides: [],
-            requires: ["value-on-death"],
+            enabler: ["value-on-death"],
+            payoff: [],
         };
         const providesValueOnDeath = {
             archetypes: [],
-            provides: ["value-on-death"],
-            requires: [],
+            enabler: [],
+            payoff: ["value-on-death"],
         };
         const profiled = poolProfiles(
             [flash, wurm],
@@ -575,15 +575,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["value-on-death"],
+                    enabler: ["value-on-death"],
+                    payoff: [],
                     archetypesReviewed: false,
                     capabilitiesReviewed: false,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: false,
                     capabilitiesReviewed: false,
                 },
@@ -600,15 +600,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["reanimatable"],
+                    enabler: ["reanimatable"],
+                    payoff: [],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
@@ -623,15 +623,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
-                    provides: [],
-                    requires: ["value-on-death"],
+                    enabler: ["value-on-death"],
+                    payoff: [],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
                 [wurm.cardId]: {
                     archetypes: [],
-                    provides: ["value-on-death"],
-                    requires: [],
+                    enabler: [],
+                    payoff: ["value-on-death"],
                     archetypesReviewed: true,
                     capabilitiesReviewed: true,
                 },
@@ -683,15 +683,15 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         const getCardProfile = profileLookup({
             [enabler.cardId]: {
                 archetypes: [],
-                provides: [],
-                requires: ["value-on-death"],
+                enabler: ["value-on-death"],
+                payoff: [],
                 archetypesReviewed: true,
                 capabilitiesReviewed: true,
             },
             [payoff.cardId]: {
                 archetypes: [],
-                provides: ["value-on-death"],
-                requires: [],
+                enabler: [],
+                payoff: ["value-on-death"],
                 archetypesReviewed: true,
                 capabilitiesReviewed: true,
             },
@@ -1286,8 +1286,8 @@ function archetypeProfile(
 ): CardProfile {
     return {
         archetypes,
-        provides: [],
-        requires: [],
+        enabler: [],
+        payoff: [],
         archetypesReviewed,
         capabilitiesReviewed: true,
     };

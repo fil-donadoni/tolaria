@@ -24,7 +24,11 @@ import {
 } from "@convex/limited/cardProfilesCore";
 import { listScopeCards } from "@convex/limited/cardRatingsCore";
 import { CUBE_SOURCE_KEY } from "@convex/limited/cube";
-import { CAPABILITY_REGISTRY } from "@convex/cards/capabilityRegistry";
+import {
+    CAPABILITY_REGISTRY,
+    meetingSide,
+    needingSide,
+} from "@convex/cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED } from "@convex/limited/archetypeCatalogueCore";
 import { tryGetCardByName } from "@convex/cards";
 import { TooltipProvider } from "~/components/ui/tooltip";
@@ -44,7 +48,7 @@ import {
 // projection and the page is driven exactly as the route drives it.
 // Every write names its LAYER as the first field of the recorded profile:
 // `{ layer: "archetypes", archetypes, reviewed }` (scope stripped) or
-// `{ layer: "capabilities", provides, requires, comboEdges, reviewed }`.
+// `{ layer: "capabilities", enabler, payoff, comboEdges, reviewed }`.
 const page = vi.hoisted(() => ({
     cards: undefined as unknown,
     onSave: undefined as unknown as (
@@ -292,8 +296,8 @@ function reviewedBoth(name: string) {
     const effective = cubeRows().find((row) => row.name === name)!.seedProfile!;
     return buildCardProfileRows(CUBE_SOURCE_KEY, cardId(name), {
         archetypes: effective.archetypes,
-        provides: effective.provides,
-        requires: effective.requires,
+        enabler: effective.enabler,
+        payoff: effective.payoff,
         reviewed: true,
     });
 }
@@ -353,21 +357,24 @@ describe("CardProfilesPage (issue #1614)", () => {
         expect(screen.queryByText("Reanimate")).toBeNull();
     });
 
-    it("only offers Capability names from the closed registry; a derived row has no Provides toggle", () => {
+    it("only offers Capability names from the closed registry; a derived row has no toggle on the side that meets it", () => {
         renderPageOnCapabilities();
         openRow();
+        const label = { enabler: "Enabler", payoff: "Payoff" } as const;
         for (const row of CAPABILITY_REGISTRY) {
             expect(
-                screen.getByLabelText(`Requires ${row.id} for Griselbrand`),
+                screen.getByLabelText(
+                    `${label[needingSide(row.id)]} ${row.id} for Griselbrand`
+                ),
                 row.id
             ).toBeTruthy();
-            const provides = screen.queryByLabelText(
-                `Provides ${row.id} for Griselbrand`
+            const meeting = screen.queryByLabelText(
+                `${label[meetingSide(row.id)]} ${row.id} for Griselbrand`
             );
             if (row.bound === null) {
-                expect(provides, row.id).toBeTruthy();
+                expect(meeting, row.id).toBeTruthy();
             } else {
-                expect(provides, row.id).toBeNull();
+                expect(meeting, row.id).toBeNull();
                 expect(
                     document.querySelector(
                         `[data-derived-capability="${row.id}"]`
@@ -399,13 +406,13 @@ describe("CardProfilesPage (issue #1614)", () => {
         });
     });
 
-    it("the Capabilities tab saves the Capability layer only — provides, requires, the review flag", async () => {
+    it("the Capabilities tab saves the Capability layer only — enabler, payoff, the review flag", async () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
         openRow();
         fireEvent.click(
-            screen.getByLabelText("Requires value-on-etb for Griselbrand")
+            screen.getByLabelText("Enabler value-on-etb for Griselbrand")
         );
         fireEvent.click(screen.getByLabelText("Reviewed for Griselbrand"));
         fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -413,8 +420,8 @@ describe("CardProfilesPage (issue #1614)", () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         expect(onSave).toHaveBeenCalledWith(cardId("Griselbrand"), {
             layer: "capabilities",
-            provides: ["reanimatable", "cheat-target"],
-            requires: ["value-on-etb"],
+            enabler: ["value-on-etb"],
+            payoff: ["reanimatable", "cheat-target"],
             comboEdges: undefined,
             reviewed: true,
         });
@@ -505,11 +512,12 @@ describe("CardProfilesPage — shaped for the review pass (issue #3597)", () => 
         expect(screen.queryByText(/Pay 7 life/)).toBeNull();
     });
 
-    it("states the provides/requires distinction, and that an empty Requires is normal", () => {
+    it("states the enabler/payoff distinction", () => {
         renderPage(cubeRows(), vi.fn(), vi.fn());
-        expect(screen.getByText(/what a card OFFERS a partner/)).toBeTruthy();
-        expect(screen.getByText(/what it NEEDS from one/)).toBeTruthy();
-        expect(screen.getByText(/An empty Requires is the norm/)).toBeTruthy();
+        expect(
+            screen.getByText(/the card that can make a goal true/)
+        ).toBeTruthy();
+        expect(screen.getByText(/the card paid when it is/)).toBeTruthy();
     });
 
     it("'Mark reviewed & next' saves the card reviewed and opens the following card", async () => {
@@ -579,8 +587,8 @@ describe("CardProfilesPage — review findings (issue #3597)", () => {
             cardId("Griselbrand"),
             {
                 archetypes: ["cheat-into-play"],
-                provides: ["reanimatable"],
-                requires: [],
+                enabler: [],
+                payoff: ["reanimatable"],
                 reviewed: false,
             }
         );
@@ -611,8 +619,8 @@ describe("CardProfilesPage — review findings (issue #3597)", () => {
             cardId("Griselbrand"),
             {
                 archetypes: ["kicker"],
-                provides: [],
-                requires: [],
+                enabler: [],
+                payoff: [],
                 reviewed: false,
             }
         );
@@ -712,8 +720,8 @@ describe("CardProfilesPage — the focus dialog (issue #8904)", () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
         expect(onSave.mock.calls[1][1]).toEqual({
             layer: "capabilities",
-            provides: ["reanimatable", "cheat-target"],
-            requires: [],
+            enabler: [],
+            payoff: ["reanimatable", "cheat-target"],
             comboEdges: undefined,
             reviewed: true,
         });
@@ -754,12 +762,12 @@ describe("CardProfilesPage — the focus dialog (issue #8904)", () => {
         const line = document.querySelector(
             '[data-profile-line="reanimatable"]'
         ) as HTMLElement;
-        expect(line.textContent).toContain(row.gloss.provides);
+        expect(line.textContent).toContain(row.gloss[meetingSide(row.id)]);
 
-        const [provides, requires] = descriptionHalves(
+        const [enabler, payoff] = descriptionHalves(
             row.description,
-            "PROVIDES:",
-            "REQUIRES:"
+            "ENABLER:",
+            "PAYOFF:"
         );
         hover(
             within(line).getByRole("button", {
@@ -771,11 +779,11 @@ describe("CardProfilesPage — the focus dialog (issue #8904)", () => {
             expect(found.length).toBe(2);
             return found;
         });
-        expect(halves[0].textContent).toContain(provides);
-        expect(halves[0].textContent).toContain(row.example.provider!);
-        expect(halves[1].textContent).toContain(requires);
-        expect(halves[1].textContent).toContain(row.example.requirer);
-        expect(provides).not.toContain("REQUIRES:");
+        expect(halves[0].textContent).toContain(enabler);
+        expect(halves[0].textContent).toContain(row.example.enabler!);
+        expect(halves[1].textContent).toContain(payoff);
+        expect(halves[1].textContent).toContain(row.example.payoff!);
+        expect(enabler).not.toContain("PAYOFF:");
     });
 
     it("an Archetype line's ? splits TAG WHEN / NOT and names the catalogue example", async () => {
@@ -867,7 +875,7 @@ describe("CardProfilesPage — the desktop tool (issue #8903)", () => {
 
     it("sorts on every column of the tab, and a second click reverses", () => {
         renderPageOnCapabilities();
-        for (const label of ["Status", "Provides", "Requires"]) {
+        for (const label of ["Status", "Enabler", "Payoff"]) {
             const head = screen.getByRole("columnheader", { name: label });
             expect(head.getAttribute("aria-sort"), label).toBe("none");
         }
@@ -879,28 +887,28 @@ describe("CardProfilesPage — the desktop tool (issue #8903)", () => {
             [...cardOrder()].sort((a, b) => b.localeCompare(a))
         );
 
-        const provides = screen.getByRole("columnheader", {
-            name: "Provides",
+        const enabler = screen.getByRole("columnheader", {
+            name: "Enabler",
         });
-        fireEvent.click(within(provides).getByRole("button"));
-        expect(provides.getAttribute("aria-sort")).toBe("ascending");
+        fireEvent.click(within(enabler).getByRole("button"));
+        expect(enabler.getAttribute("aria-sort")).toBe("ascending");
         expect(card().getAttribute("aria-sort")).toBe("none");
     });
 
-    it("the Archetypes tab shows the Archetypes column only, the Capabilities tab Provides and Requires", () => {
+    it("the Archetypes tab shows the Archetypes column only, the Capabilities tab Enabler and Payoff", () => {
         renderPage(cubeRows(), vi.fn(), vi.fn());
         expect(
             screen.getByRole("columnheader", { name: "Archetypes" })
         ).toBeTruthy();
         expect(
-            screen.queryByRole("columnheader", { name: "Provides" })
+            screen.queryByRole("columnheader", { name: "Enabler" })
         ).toBeNull();
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
         expect(
-            screen.getByRole("columnheader", { name: "Provides" })
+            screen.getByRole("columnheader", { name: "Enabler" })
         ).toBeTruthy();
         expect(
-            screen.getByRole("columnheader", { name: "Requires" })
+            screen.getByRole("columnheader", { name: "Payoff" })
         ).toBeTruthy();
         expect(
             screen.queryByRole("columnheader", { name: "Archetypes" })
@@ -1007,8 +1015,8 @@ describe("CardProfilesPage — the sweep board (issue #8905)", () => {
             cardId("Griselbrand"),
             {
                 archetypes: ["reanimator"],
-                provides: ["reanimatable"],
-                requires: [],
+                enabler: [],
+                payoff: ["reanimatable"],
                 reviewed: true,
             }
         );
@@ -1094,8 +1102,8 @@ describe("CardProfilesPage — the sweep board (issue #8905)", () => {
             };
             return buildCardProfileRows(CUBE_SOURCE_KEY, id as string, {
                 archetypes,
-                provides: seed?.provides ?? [],
-                requires: seed?.requires ?? [],
+                enabler: seed?.enabler ?? [],
+                payoff: seed?.payoff ?? [],
                 reviewed,
             });
         });
@@ -1118,22 +1126,22 @@ describe("CardProfilesPage — the sweep board (issue #8905)", () => {
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
         expect(screen.queryByLabelText("Scope rail")).toBeNull();
         fireEvent.click(
-            screen.getByRole("button", { name: "Sweep Provides reanimatable" })
+            screen.getByRole("button", { name: "Sweep Payoff reanimatable" })
         );
         expect(laneCards("Proposed by the census")).toContain("Griselbrand");
         fireEvent.click(
             screen.getByRole("checkbox", {
-                name: "Provides reanimatable for Griselbrand",
+                name: "Payoff reanimatable for Griselbrand",
             })
         );
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         const [id, profile] = onSave.mock.calls[0] as [
             string,
-            { layer: string; provides: string[]; archetypes?: string[] },
+            { layer: string; payoff: string[]; archetypes?: string[] },
         ];
         expect(id).toBe(cardId("Griselbrand"));
         expect(profile.layer).toBe("capabilities");
-        expect(profile.provides).not.toContain("reanimatable");
+        expect(profile.payoff).not.toContain("reanimatable");
         // A Capability sweep never touches the Archetype layer.
         expect(profile.archetypes).toBeUndefined();
     });
@@ -1174,13 +1182,13 @@ describe("CardProfilesPage — the sweep board (issue #8905)", () => {
 });
 
 describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
-    /** A drawn sample of `land-enters` on the provides side: two cards the
+    /** A drawn sample of `land-enters` on the enabler side: two cards the
      *  derivator tagged, one a model nominated that it did not. */
     function landEntersSample(): CapabilitySampleFile {
         const card = (name: string) => ({ cardId: cardId(name), name });
         return {
             capability: "land-enters",
-            relation: "provides",
+            relation: "enabler",
             seed: 1,
             fires: 2,
             precision: [card("Forest"), card("Rampant Growth")],
@@ -1213,10 +1221,10 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         expect(page.idsAsked.every((ids) => ids === undefined)).toBe(true);
         expect(await optionLabels(sampleSelect())).toEqual([
             "No sample",
-            "land-enters · provides (3 cards)",
+            "land-enters · enabler (3 cards)",
         ]);
 
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         expect(page.idsAsked.at(-1)).toEqual(
             ["Forest", "Rampant Growth", "Ancestral Recall"].map(cardId)
         );
@@ -1239,7 +1247,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
 
         // Name-sorted: Ancestral Recall, the model's nominee, opens first.
         openRow();
@@ -1252,7 +1260,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
 
         // The owner says YES: the derivator missed it.
         fireEvent.click(
-            screen.getByLabelText("Provides land-enters for Ancestral Recall")
+            screen.getByLabelText("Enabler land-enters for Ancestral Recall")
         );
         fireEvent.click(
             screen.getByRole("button", { name: "Mark reviewed & next" })
@@ -1260,11 +1268,11 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         expect(onSave).toHaveBeenCalledWith(cardId("Ancestral Recall"), {
             layer: "capabilities",
-            provides: expect.arrayContaining(["land-enters"]),
-            requires: expect.any(Array),
+            enabler: expect.arrayContaining(["land-enters"]),
+            payoff: expect.any(Array),
             comboEdges: undefined,
             reviewed: true,
-            judged: ["land-enters.provides"],
+            judged: ["land-enters.enabler"],
         });
 
         // The walk stays in the sample: Forest, which the derivator tagged.
@@ -1280,16 +1288,16 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         openRow();
         const recall = editor("Ancestral Recall")!;
 
         // One question, not the registry: no other Capability line, no
-        // Requires toggle, no cluster headings.
+        // Payoff toggle, no cluster headings.
         expect(recall.querySelectorAll("[data-profile-line]").length).toBe(0);
         expect(
             within(recall).queryByLabelText(
-                "Requires land-enters for Ancestral Recall"
+                "Payoff land-enters for Ancestral Recall"
             )
         ).toBeNull();
         expect(recall.querySelector("[data-capability-cluster]")).toBeNull();
@@ -1297,14 +1305,14 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         expect(focus.getAttribute("data-sample-focus")).toBe("land-enters");
         expect(
             within(focus as HTMLElement).getByLabelText(
-                "Provides land-enters for Ancestral Recall"
+                "Enabler land-enters for Ancestral Recall"
             )
         ).toBeTruthy();
         // The registry's own words for THIS side, in full.
         expect(focus.textContent).toContain("makes MORE land entries");
 
         fireEvent.click(
-            screen.getByLabelText("Provides land-enters for Ancestral Recall")
+            screen.getByLabelText("Enabler land-enters for Ancestral Recall")
         );
         fireEvent.click(
             screen.getByRole("button", { name: "Mark reviewed & next" })
@@ -1312,8 +1320,8 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         expect(onSave.mock.calls[0][1]).toMatchObject({
             // The card's other tags ride along untouched.
-            provides: expect.arrayContaining(["land-enters", "cheap-spell"]),
-            requires: [],
+            enabler: expect.arrayContaining(["land-enters", "cheap-spell"]),
+            payoff: [],
             reviewed: true,
         });
     });
@@ -1324,11 +1332,11 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         openRow();
         const box = () =>
             screen.getByLabelText(
-                "Provides land-enters for Ancestral Recall"
+                "Enabler land-enters for Ancestral Recall"
             ) as HTMLElement;
         expect(box().getAttribute("aria-checked")).toBe("false");
 
@@ -1341,7 +1349,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         fireEvent.keyDown(editor("Ancestral Recall")!, { key: "Enter" });
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         expect(onSave.mock.calls[0][1]).toMatchObject({
-            provides: expect.arrayContaining(["land-enters"]),
+            enabler: expect.arrayContaining(["land-enters"]),
             reviewed: true,
         });
         await waitFor(() => expect(editor("Forest")).toBeTruthy());
@@ -1353,7 +1361,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         openRow();
         const root = editor("Ancestral Recall")!;
         fireEvent.keyDown(root, { key: " ", repeat: true });
@@ -1361,7 +1369,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         expect(onSave).not.toHaveBeenCalled();
         expect(
             screen
-                .getByLabelText("Provides land-enters for Ancestral Recall")
+                .getByLabelText("Enabler land-enters for Ancestral Recall")
                 .getAttribute("aria-checked")
         ).toBe("false");
     });
@@ -1372,7 +1380,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         openRow();
         const skip = screen.getByRole("button", { name: /Skip/ });
         fireEvent.keyDown(skip, { key: " " });
@@ -1380,7 +1388,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         expect(onSave).not.toHaveBeenCalled();
         expect(
             screen
-                .getByLabelText("Provides land-enters for Ancestral Recall")
+                .getByLabelText("Enabler land-enters for Ancestral Recall")
                 .getAttribute("aria-checked")
         ).toBe("false");
     });
@@ -1391,17 +1399,17 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
             dbAfterSaves(
                 buildCardProfileRows(CUBE_SOURCE_KEY, cardId("Forest"), {
                     archetypes: [],
-                    provides: [],
-                    requires: [],
+                    enabler: [],
+                    payoff: [],
                     reviewed: true,
-                    judged: ["land-enters.requires"],
+                    judged: ["land-enters.payoff"],
                 })
             )
         );
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         expect(screen.getByText("0 of 3 (0%)")).toBeTruthy();
 
         openRow(1); // name-sorted: Forest is second
@@ -1410,7 +1418,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
         expect(onSave.mock.calls[0][1]).toMatchObject({
             reviewed: true,
-            judged: ["land-enters.requires"],
+            judged: ["land-enters.payoff"],
         });
         fireEvent.click(
             screen.getByRole("button", { name: "Mark reviewed & next" })
@@ -1418,7 +1426,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
         expect(onSave.mock.calls[1][1]).toMatchObject({
             reviewed: true,
-            judged: ["land-enters.requires", "land-enters.provides"],
+            judged: ["land-enters.payoff", "land-enters.enabler"],
         });
     });
 
@@ -1428,9 +1436,9 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const onSave = vi.fn().mockResolvedValue(null);
         renderPage(cubeRows(), onSave, vi.fn());
         fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
-        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
         fireEvent.click(
-            screen.getByRole("button", { name: "Sweep Provides reanimatable" })
+            screen.getByRole("button", { name: "Sweep Payoff reanimatable" })
         );
         fireEvent.click(
             screen.getByRole("button", { name: /^Confirm all proposed/ })
@@ -1448,24 +1456,24 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
             {
                 ...EMPTY_PROFILE_LAYERS,
                 getCapabilities: () => ({
-                    provides: [],
-                    requires: [],
+                    enabler: [],
+                    payoff: [],
                     reviewed: false,
-                    judged: ["land-enters.requires"],
+                    judged: ["land-enters.payoff"],
                 }),
             }
         );
         expect(sampleSave(forest, landEntersSample(), true)).toEqual({
             reviewed: true,
-            judged: ["land-enters.provides"],
+            judged: ["land-enters.enabler"],
         });
     });
 
     it("withdrawing the only answer unreviews the row; an override without a list keeps the seed's", () => {
         const sample = landEntersSample();
         const stored = {
-            provides: ["land-enters"],
-            requires: [],
+            enabler: ["land-enters"],
+            payoff: [],
             reviewed: true,
         };
         const [forest] = buildScopeCardProfiles(
@@ -1479,11 +1487,11 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
                 ...EMPTY_PROFILE_LAYERS,
                 getCapabilities: () => ({
                     ...stored,
-                    judged: ["land-enters.provides"],
+                    judged: ["land-enters.enabler"],
                 }),
             }
         );
-        expect(forest.dbProfile?.judged).toEqual(["land-enters.provides"]);
+        expect(forest.dbProfile?.judged).toEqual(["land-enters.enabler"]);
         expect(sampleSave(forest, sample, false)).toEqual({
             reviewed: false,
             judged: [],
@@ -1497,17 +1505,17 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
             cardId("Forest"),
             {
                 archetypes: [],
-                provides: ["land-enters"],
-                requires: [],
+                enabler: ["land-enters"],
+                payoff: [],
                 reviewed: true,
-                judged: ["land-enters.provides"],
+                judged: ["land-enters.enabler"],
             }
         );
         page.byIds = byIdsRows(dbAfterSaves(judgedForest));
         renderPageOnCapabilities();
         return chooseOption(
             sampleSelect(),
-            "land-enters · provides (3 cards)"
+            "land-enters · enabler (3 cards)"
         ).then(() => {
             expect(screen.getByText("1 of 3 (33%)")).toBeTruthy();
             expect(tableNames()).toHaveLength(3);

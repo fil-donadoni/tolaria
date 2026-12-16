@@ -1,15 +1,15 @@
 // Every UNBOUNDED Capability Registry row has a derivation rule on both
 // sides (ADR 0192, Decision 3); a BOUNDED row (`reanimatable-mv-2` and its
-// kin) has none, for the reason written below. Whether a tagged provider
-// carries its row's magnitude is `rules.bot.test.ts`'s.
+// kin) has none, for the reason written below. Whether a card tagged on the
+// meeting side carries its row's magnitude is `rules.bot.test.ts`'s.
 
 import { describe, expect, it } from "vitest";
 import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
-import { CAPABILITY_RULES, capabilityRuleKey } from "../derive";
+import { CAPABILITY_RULES, capabilityRuleKey, ruleSide } from "../derive";
 import { CAPABILITY_RELATIONS } from "../types";
 
 const ruled = new Set(
-    CAPABILITY_RULES.map((r) => capabilityRuleKey(r.capability, r.relation))
+    CAPABILITY_RULES.map((r) => capabilityRuleKey(r.capability, ruleSide(r)))
 );
 
 /** The rule key of a row on each side. */
@@ -24,7 +24,7 @@ describe("Capability rule coverage (ADR 0192)", () => {
         expect(missing).toEqual([]);
     });
 
-    // A bounded row is a mana-value ceiling on its base row's requirer, read by
+    // A bounded row is a mana-value ceiling on its base row's needing side, read by
     // the draft Bot's matcher (`capabilitySatisfiedBy`); the play Bot reads the
     // base row and its magnitude instead, so a ceiling written as a rule would
     // be the threshold ADR 0192 Decision 3 forbids.
@@ -41,7 +41,7 @@ describe("Capability rule coverage (ADR 0192)", () => {
         const ids = new Set(CAPABILITY_REGISTRY.map((row) => row.id));
         expect(
             CAPABILITY_RULES.filter((r) => !ids.has(r.capability)).map((r) =>
-                capabilityRuleKey(r.capability, r.relation)
+                capabilityRuleKey(r.capability, ruleSide(r))
             )
         ).toEqual([]);
     });

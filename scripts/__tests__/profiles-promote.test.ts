@@ -57,22 +57,22 @@ describe("export -> profiles:promote round-trip (issue #8907)", () => {
         const exported = buildCapabilityExportFile(seedCapabilities, [
             {
                 cardId: firstCapabilityCard,
-                provides: ["reanimatable"],
-                requires: [],
+                enabler: [],
+                payoff: ["reanimatable"],
                 reviewed: true,
                 rationale: "human review",
             },
             {
                 cardId: capabilityNewcomer,
-                provides: [],
-                requires: ["self-mills"],
+                enabler: [],
+                payoff: ["self-mills"],
                 comboEdges: [{ cardId: firstCapabilityCard, weight: 0.5 }],
                 reviewed: true,
             },
         ]);
         expect(exported.capabilities[firstCapabilityCard]).toEqual({
-            provides: ["reanimatable"],
-            requires: [],
+            enabler: [],
+            payoff: ["reanimatable"],
             reviewed: true,
             rationale: "human review",
         });
@@ -93,24 +93,24 @@ describe("export -> profiles:promote round-trip (issue #8907)", () => {
         const seed = {
             capabilities: {
                 [firstCapabilityCard]: {
-                    provides: ["land-enters"],
-                    requires: [],
+                    enabler: ["land-enters"],
+                    payoff: [],
                     reviewed: true,
-                    judged: ["land-enters.provides"],
+                    judged: ["land-enters.enabler"],
                 },
             },
         };
         const override = {
             cardId: firstCapabilityCard,
-            provides: [],
-            requires: [],
+            enabler: [],
+            payoff: [],
             reviewed: true,
         };
         const judgedOf = (row: typeof override & { judged?: string[] }) =>
             buildCapabilityExportFile(seed, [row]).capabilities[
                 firstCapabilityCard
             ].judged;
-        expect(judgedOf(override)).toEqual(["land-enters.provides"]);
+        expect(judgedOf(override)).toEqual(["land-enters.enabler"]);
         expect(judgedOf({ ...override, judged: [] })).toEqual([]);
     });
 
@@ -163,9 +163,9 @@ describe("export -> profiles:promote round-trip (issue #8907)", () => {
 });
 
 describe("profiles:promote refuses an invalid export and writes nothing (issue #8907)", () => {
-    const capabilityRow = (provides: string[]) => ({
+    const capabilityRow = (enabler: string[]) => ({
         capabilities: {
-            [firstCapabilityCard]: { provides, requires: [], reviewed: true },
+            [firstCapabilityCard]: { enabler, payoff: [], reviewed: true },
         },
     });
 
@@ -180,8 +180,8 @@ describe("profiles:promote refuses an invalid export and writes nothing (issue #
             {
                 capabilities: {
                     [firstCapabilityCard]: {
-                        provides: [],
-                        requires: [],
+                        enabler: [],
+                        payoff: [],
                         reviewed: true,
                         judged: ["land-enters"],
                     },
@@ -194,8 +194,8 @@ describe("profiles:promote refuses an invalid export and writes nothing (issue #
             {
                 capabilities: {
                     "no-such-card": {
-                        provides: [],
-                        requires: [],
+                        enabler: [],
+                        payoff: [],
                         reviewed: true,
                     },
                 },

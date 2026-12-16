@@ -65,18 +65,16 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
         );
         expect(file.cardsRead).toBe(4);
         expect(file.rules).toEqual([
-            { rule: "land-enters.provides", fires: 1, unread: 0 },
-            { rule: "land-enters.requires", fires: 1, unread: 1 },
+            { rule: "land-enters.enabler", fires: 1, unread: 0 },
+            { rule: "land-enters.payoff", fires: 1, unread: 1 },
         ]);
-        expect(file.cards.map((c) => [c.name, c.provides, c.requires])).toEqual(
-            [
-                ["Exploration", ["land-enters"], []],
-                ["Lotus Cobra", [], ["land-enters"]],
-            ]
-        );
+        expect(file.cards.map((c) => [c.name, c.enabler, c.payoff])).toEqual([
+            ["Exploration", ["land-enters"], []],
+            ["Lotus Cobra", [], ["land-enters"]],
+        ]);
         expect(file.unread).toEqual([
             {
-                rule: "land-enters.requires",
+                rule: "land-enters.payoff",
                 id: "headless-landfall",
                 name: "Lotus Cobra",
                 site: "triggeredAbilities[0]",
@@ -92,19 +90,19 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
             deriveCapabilitiesFile(
                 [exploration, probe],
                 [
-                    // The layer says the card provides nothing: the rule says
+                    // The layer says the card enables nothing: the rule says
                     // it does.
                     {
                         cardId: exploration.id,
-                        provides: [],
-                        requires: [],
+                        enabler: [],
+                        payoff: [],
                         reviewed: false,
                     },
                     // A row with no definition is skipped.
                     {
                         cardId: "not-a-card",
-                        provides: ["land-enters"],
-                        requires: [],
+                        enabler: ["land-enters"],
+                        payoff: [],
                         reviewed: false,
                     },
                 ]
@@ -120,7 +118,7 @@ describe("the generated file of derived Capabilities (ADR 0192)", () => {
         ]);
         expect(file.layer).toEqual([
             {
-                rule: "land-enters.provides",
+                rule: "land-enters.enabler",
                 id: exploration.id,
                 name: "Exploration",
                 derived: true,

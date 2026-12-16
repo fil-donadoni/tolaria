@@ -32,8 +32,8 @@ function card(
         colours: ["R"],
         dbProfile: null,
         seedProfile: {
-            provides: [],
-            requires: [],
+            enabler: [],
+            payoff: [],
             archetypes,
             capabilitiesReviewed: reviewed,
             archetypesReviewed: reviewed,

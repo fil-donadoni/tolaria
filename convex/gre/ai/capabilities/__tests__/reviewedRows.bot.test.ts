@@ -24,17 +24,17 @@ const idOf = (name: string) => getCardByName(name).id;
  *  `reanimatable`, which the derivator reads on both cards. */
 const GROWTH: CapabilityLayerRow = {
     cardId: idOf("Rampant Growth"),
-    provides: ["land-enters"],
-    requires: [],
+    enabler: ["land-enters"],
+    payoff: [],
     reviewed: true,
-    judged: ["land-enters.provides"],
+    judged: ["land-enters.enabler"],
 };
 const TRACKER: CapabilityLayerRow = {
     cardId: idOf("Tireless Tracker"),
-    provides: [],
-    requires: ["land-enters"],
+    enabler: [],
+    payoff: ["land-enters"],
     reviewed: true,
-    judged: ["land-enters.requires"],
+    judged: ["land-enters.payoff"],
 };
 
 function layerRows(): CapabilityLayerRow[] {
@@ -53,11 +53,11 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
     });
 
     it("a judgement the derivator does not reproduce is named, under the rule that asked", () => {
-        const refused = { ...TRACKER, requires: [] };
+        const refused = { ...TRACKER, payoff: [] };
         expect(reviewedRowDisagreements([refused], definitionOf)).toEqual([
             {
                 cardId: TRACKER.cardId,
-                rule: "land-enters.requires",
+                rule: "land-enters.payoff",
                 derived: true,
                 reviewed: false,
             },
@@ -65,7 +65,7 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
         // Not reviewed, judged on another question, or on none: nothing asked.
         const silent: CapabilityLayerRow[] = [
             { ...refused, reviewed: false },
-            { ...refused, judged: ["land-enters.provides"] },
+            { ...refused, judged: ["land-enters.enabler"] },
             { ...refused, judged: undefined },
         ];
         for (const row of silent) {
