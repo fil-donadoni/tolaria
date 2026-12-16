@@ -6,6 +6,9 @@
 // clears the instant the bot acts. Trivial immediate passes never trip it, so
 // it only appears on windows the bot actually deliberates over.
 //
+// Phone layouts only: on desktop the controller pod's status band says it
+// (issue #11645).
+//
 // v4 (ADR 0103 §3/§5, issue #2730): a quiet HUD chip — hairline plate, a
 // STATIC muted dot — replacing the bespoke `bg-black/70` pill (a raw colour,
 // not a design token) with its pulsing `signal-pending` dot. The prototype's

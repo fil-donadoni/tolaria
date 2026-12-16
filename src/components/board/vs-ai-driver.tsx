@@ -8,10 +8,13 @@
 // and pondering (issue #10472): the Worker grows that tree while the human
 // decides.
 
+import { useEffect } from "react";
 import type { Id } from "@convex/_generated/dataModel";
 import { useVsAiDriver } from "~/hooks/useVsAiDriver";
 import { useConsultPathCapture } from "~/hooks/useConsultPathCapture";
 import { useBrainPonder } from "~/hooks/useBrainPonder";
+import { useViewportMode } from "~/hooks/useViewportMode";
+import { setBotThinking } from "~/lib/bot-thinking-store";
 import BotThinkingIndicator from "./bot-thinking-indicator";
 import BotStuckNotice from "./bot-stuck-notice";
 import BotConnectionNotice from "./bot-connection-notice";
@@ -31,9 +34,16 @@ export default function VsAiDriver({
     useConsultPathCapture(gameId, botId, botId ? humanId : null);
     // Issue #10472 — the Worker ponders the human's decisions.
     useBrainPonder(gameId, botId);
+    // The desktop pod's status band says "Opponent is thinking" (issue
+    // #11645); the phone layouts keep the chip.
+    const isDesktop = useViewportMode() === "desktop";
+    useEffect(() => {
+        setBotThinking(thinking);
+        return () => setBotThinking(false);
+    }, [thinking]);
     return (
         <>
-            <BotThinkingIndicator thinking={thinking} />
+            <BotThinkingIndicator thinking={thinking && !isDesktop} />
             {/* issue #9003 — rung 5: the ladder found no legal automatic exit,
                 so the server advanced the window and filed the fault. A
                 transient notice, never a control. */}

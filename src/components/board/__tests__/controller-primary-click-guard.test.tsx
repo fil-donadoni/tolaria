@@ -10,10 +10,8 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import type { ControllerAction } from "~/hooks/useControllerActions";
 import { PRIMARY_ARMING_WINDOW_MS } from "~/hooks/usePrimaryClickGuard";
-import {
-    selectCommandSlots,
-    selectPodCommandSlots,
-} from "~/lib/controller-action-slots";
+import { selectCommandSlots } from "~/lib/controller-action-slots";
+import { controllerPodView } from "~/lib/controller-pod-view";
 import ControllerPodCommandRow from "../controller-pod-command-row";
 import ControllerCommandRow from "../controller-command-row";
 import ControllerStripCommandStack from "../controller-strip-command-stack";
@@ -35,11 +33,14 @@ const SURFACES: {
         name: "desktop pod",
         draw: (actions) => (
             <ControllerPodCommandRow
-                slots={selectPodCommandSlots(actions, {
-                    label: "Opponent to act",
-                    description: "They hold priority",
+                view={controllerPodView({
+                    cue: "mine",
+                    request: undefined,
+                    actions,
+                    stackCount: 0,
+                    destination: undefined,
+                    botThinking: false,
                 })}
-                cueBadge={<div role="status">cue</div>}
             />
         ),
     },

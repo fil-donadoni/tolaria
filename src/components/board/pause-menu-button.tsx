@@ -12,12 +12,12 @@ export default function PauseMenuButton({ onOpen }: { onOpen: () => void }) {
             hotkey={HOTKEYS.pauseMenu}
             trigger={
                 <Button
-                    variant="secondary"
-                    size="icon-regular"
+                    variant="ghost"
+                    size="icon-large"
                     onClick={onOpen}
                     aria-label="Open game menu"
                 >
-                    <Menu className="size-4" />
+                    <Menu className="size-5" />
                 </Button>
             }
         />

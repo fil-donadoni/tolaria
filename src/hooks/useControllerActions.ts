@@ -17,6 +17,7 @@ import {
     type Hotkey,
     type HotkeyScope,
 } from "~/lib/hotkeys";
+import type { ControllerRequest } from "~/lib/controller-request-copy";
 import { eligibleAttackerIds } from "~/lib/attacker-eligibility";
 import { isPlaneswalker } from "~/lib/card-utils";
 import { anyAttackerOffersEnlist } from "~/lib/enlist-offer";
@@ -76,10 +77,12 @@ export type AttackAllConfirm = {
 export type ControllerState = {
     /** Plain priority cue for the collapsed pod header. */
     cue: ControllerCue;
-    /** Under the `mine` cue: the viewer owes an input (prompt, target,
-     *  payment, declaration) rather than holding plain priority — the game is
-     *  blocked on them (issue #11686). */
-    owesInput: boolean;
+    /** The input the viewer owes (prompt, target, payment, declaration),
+     *  absent on plain priority: the game is blocked on them (issue #11686),
+     *  and the desktop pod's band names it (issue #11645). */
+    request?: ControllerRequest;
+    /** How far along that request is, "1 of 3", when it counts. */
+    requestProgress?: string;
     /** The action buttons for the current step, in display order. */
     actions: ControllerAction[];
     isAutoPass: boolean;
@@ -96,16 +99,6 @@ export type ControllerState = {
     /** Which bindings are live behind this controller — the scope the pod's
      *  hotkeys legend lists. Absent = the GRE board's. */
     hotkeyScope?: HotkeyScope;
-    /** Pass Turn and Pass Until Action as QUEUED intents (issue #9835): the
-     *  server accepts both without priority and fires them when priority
-     *  returns, the same intents the P and Enter hotkeys reach. Present when the viewer has nothing of their
-     *  own to do, so `actions` offers neither; disabled while a pass intent
-     *  already runs. The desktop pod's always-mounted icon buttons fall back
-     *  to these. */
-    queuedPasses?: {
-        passTurn: ControllerAction;
-        passUntilAction: ControllerAction;
-    };
 };
 
 /** Hook holding ALL of the controller's mutations, derived priority state,
@@ -1053,61 +1046,44 @@ export function useControllerActions(): ControllerState {
         !mulligan.bottoming &&
         mulligan.declaringPlayerId === playerId;
     // An owed input, as opposed to a plain priority window (issue #11686):
-    // the game is BLOCKED on the viewer, which the pod paints amber.
-    const owesInput =
-        isPayingCast ||
-        isPayingActivation ||
-        isPayingAttackTax ||
-        isSelectingAttackers ||
-        isSelectingBlockers ||
-        isAssigningDamage ||
-        isChoosingTargets ||
-        isDeclaringMulligan ||
-        !!pendingChoiceAction;
+    // the game is BLOCKED on the viewer, which the pod paints amber. Payments
+    // and an open choice come before the declaration they interrupt.
+    const isSequencingAttack = isSelectingAttackers && attackSequence.active;
+    const request: ControllerRequest | undefined = isPayingCast
+        ? "pay-cast"
+        : isPayingActivation
+          ? "pay-activation"
+          : isPayingAttackTax
+            ? "pay-attack-tax"
+            : pendingChoiceAction
+              ? "choice"
+              : isChoosingTargets
+                ? "targets"
+                : isSequencingAttack
+                  ? "attack-target"
+                  : isSelectingAttackers
+                    ? "attackers"
+                    : isSelectingBlockers
+                      ? "blockers"
+                      : isAssigningDamage
+                        ? "damage"
+                        : isDeclaringMulligan
+                          ? "mulligan"
+                          : undefined;
+    const requestProgress =
+        request === "attack-target"
+            ? `${attackSequence.index + 1} of ${attackSequence.order.length}`
+            : undefined;
     let cue: ControllerCue;
     if (hasPassIntent) {
         cue = "auto-passing";
-    } else if (hasPriority || owesInput) {
+    } else if (hasPriority || request) {
         cue = "mine";
     } else if (waitingOnOpponent) {
         cue = "waiting";
     } else {
         cue = "opponent";
     }
-
-    // Queued passes (issue #9835): with nothing of the viewer's own to do,
-    // `actions` offers neither Pass Turn nor Pass Until Action, yet the server
-    // takes both as an intent that fires when priority returns — the P and
-    // Enter hotkeys already reach it. The pod's icon buttons dispatch the same
-    // toggles as the keys: a button cancels its own running intent and
-    // switches the other kind's to its own (issue #10457).
-    const queuedPasses: ControllerState["queuedPasses"] =
-        cue === "mine"
-            ? undefined
-            : {
-                  passTurn: {
-                      key: "queue-pass-turn",
-                      label: "Pass Turn",
-                      description: hasPassTurnIntent
-                          ? "Stop passing the turn"
-                          : "Queued — fires when priority returns",
-                      tone: "destructive",
-                      disabled: isBusy,
-                      shortcut: HOTKEYS.passTurn,
-                      onClick: togglePassTurn,
-                  },
-                  passUntilAction: {
-                      key: "queue-pass-until-action",
-                      label: "Pass Until Action",
-                      description: hasPassUntilActionIntent
-                          ? "Stop passing until action"
-                          : "Queued — fires when priority returns",
-                      tone: "destructive",
-                      disabled: isBusy,
-                      shortcut: HOTKEYS.passUntilAction,
-                      onClick: togglePassUntilAction,
-                  },
-              };
 
     // The dialog is only meaningful while attackers are being declared with
     // something able to attack — a phase change or the last eligible creature
@@ -1128,7 +1104,8 @@ export function useControllerActions(): ControllerState {
 
     return {
         cue,
-        owesInput,
+        request,
+        requestProgress,
         actions,
         isAutoPass,
         isQueuedEndTurn,
@@ -1136,6 +1113,5 @@ export function useControllerActions(): ControllerState {
         isQueuedPassUntilAction,
         attackAllConfirm,
         manaLossConfirm,
-        queuedPasses,
     };
 }

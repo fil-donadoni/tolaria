@@ -5,12 +5,15 @@
 //   2. Render-level beats: the plain-language phase label, the priority cue,
 //      and that each rendered action button dispatches the SAME mutation as the
 //      old action bar, with the SAME args.
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
+import { setBotThinking } from "~/lib/bot-thinking-store";
 import {
     makeTestPlayer,
     noopPendingChoiceBuffer,
     renderWithBoardContext,
+    withBoardContext,
     type GameContextValue,
 } from "~/lib/testing/board-context";
 import type { PendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
@@ -71,6 +74,11 @@ function renderPod(
         skipPhaseToggle: () => {},
         minimizedChoice: false,
     });
+}
+
+/** The pod's root, which wears the state the CSS reads. */
+function pod(): HTMLElement {
+    return document.querySelector<HTMLElement>("[data-controller-pod]")!;
 }
 
 function pressSpace() {
@@ -302,8 +310,10 @@ describe("ControllerPod render beats", () => {
     it("shows the plain-language phase label and a 'mine' cue in a main phase", () => {
         renderPod();
         expect(screen.getByText("Main Phase 1")).toBeTruthy();
-        const cue = screen.getByRole("status");
-        expect(cue.getAttribute("data-cue")).toBe("mine");
+        expect(pod().dataset.cue).toBe("mine");
+        expect(screen.getByRole("status").textContent).toContain(
+            "Your priority"
+        );
         // Pass dispatches passPriority with the viewer's seat.
         fireEvent.click(screen.getByText(/^Pass$/));
         const pass = calls.find((c) => c.ref === "passPriority");
@@ -325,9 +335,7 @@ describe("ControllerPod render beats", () => {
             combat: { attackerIds: ["a1"], confirmed: false } as never,
         });
         expect(screen.getByText("Declare Attackers")).toBeTruthy();
-        expect(screen.getByRole("status").getAttribute("data-cue")).toBe(
-            "mine"
-        );
+        expect(pod().dataset.cue).toBe("mine");
         fireEvent.click(screen.getByText(/Confirm Attackers/));
         const confirm = calls.find((c) => c.ref === "confirmAttackers");
         expect(confirm?.args).toMatchObject({
@@ -423,7 +431,7 @@ describe("ControllerPod render beats", () => {
             phase: "DECLARE_BLOCKERS",
             activePlayerId: "me",
             priorityPlayerId: "opp",
-            combat: { blockersConfirmed: false } as never,
+            combat: { attackerIds: ["a1"], blockersConfirmed: false } as never,
         });
         expect(
             waiting.container
@@ -449,7 +457,7 @@ describe("ControllerPod render beats", () => {
             phase: "DECLARE_BLOCKERS",
             activePlayerId: "me",
             priorityPlayerId: "opp",
-            combat: { blockersConfirmed: false } as never,
+            combat: { attackerIds: ["a1"], blockersConfirmed: false } as never,
         });
         expect(tone(waiting.container)).toBe("waiting");
     });
@@ -459,19 +467,15 @@ describe("ControllerPod render beats", () => {
             phase: "DECLARE_BLOCKERS",
             activePlayerId: "me",
             priorityPlayerId: "opp",
-            combat: { blockersConfirmed: false } as never,
+            combat: { attackerIds: ["a1"], blockersConfirmed: false } as never,
         });
-        expect(screen.getByRole("status").getAttribute("data-cue")).toBe(
-            "waiting"
-        );
+        expect(pod().dataset.cue).toBe("waiting");
         expect(screen.getByText(/Opponent declaring blockers/)).toBeTruthy();
     });
 
     it("auto-passing: cue is 'auto-passing' and the cancel pill dispatches cancelAutoPass", () => {
         renderPod({ autoPassPlayers: ["me"], priorityPlayerId: "opp" });
-        expect(screen.getByRole("status").getAttribute("data-cue")).toBe(
-            "auto-passing"
-        );
+        expect(pod().dataset.cue).toBe("auto-passing");
         fireEvent.click(screen.getByText(/Auto-passing\.\.\. \(cancel\)/));
         expect(calls.map((c) => c.ref)).toContain("cancelAutoPass");
     });
@@ -481,7 +485,7 @@ describe("ControllerPod render beats", () => {
 // the pod's third trailing control, beside the hotkeys legend and the
 // game-menu button, in their register (34px box: `p-2` around a 16px icon).
 describe("ControllerPod bug-report trigger (issue #3419)", () => {
-    it("hosts the trigger on the trailing row, beside the game-menu button", () => {
+    it("hosts the trigger on the phase line, beside the legend and the game menu, with a larger icon", () => {
         const { container } = renderPod();
         const row = container.querySelector(
             "[data-controller-pod-controls]"
@@ -489,78 +493,127 @@ describe("ControllerPod bug-report trigger (issue #3419)", () => {
         const trigger = row.querySelector(
             'button[aria-label="Report a bug"]'
         ) as HTMLElement;
-        expect(trigger).not.toBeNull();
         expect(trigger.parentElement).toBe(row);
         // Legend and menu button are mocked; the row still holds all three.
         expect(row.children.length).toBe(3);
-        expect(trigger.className.split(/\s+/)).toEqual(
-            expect.arrayContaining(["p-2", "border", "rounded-sm"])
-        );
         expect(trigger.className).not.toMatch(/\bfixed\b/);
         expect(trigger.querySelector("svg")?.getAttribute("class")).toContain(
-            "size-4"
+            "size-5"
         );
     });
 });
 
-// Pass Turn and Pass Until Action are always-mounted icon buttons; without
-// priority they queue the pass intent the server already accepts and fires
-// when priority returns — the same intent the P and Enter hotkeys reach.
-describe("ControllerPod queued passes (issue #9835)", () => {
-    const NO_PRIORITY = { activePlayerId: "opp", priorityPlayerId: "opp" };
+// Issue #11645: the two standing passes show on the viewer's own priority
+// only; without it the P and Enter hotkeys still queue them.
+describe("ControllerPod standing passes (issue #11645)", () => {
+    const passes = () =>
+        [
+            ...pod().querySelectorAll<HTMLElement>(
+                "[data-controller-pod-pass]"
+            ),
+        ].map((b) => b.dataset.controllerPodPass);
 
-    it("Pass Turn without priority dispatches endTurn (the queued intent)", () => {
-        renderPod(NO_PRIORITY);
-        const button = screen.getByRole("button", { name: "Pass Turn" });
-        expect((button as HTMLButtonElement).disabled).toBe(false);
-        fireEvent.click(button);
-        expect(calls.find((c) => c.ref === "endTurn")?.args).toMatchObject({
-            gameId: "game-id",
-            playerId: "me",
-        });
-    });
-
-    it("Pass Until Action without priority dispatches passUntilAction", () => {
-        renderPod(NO_PRIORITY);
+    it("shows both on the viewer's priority, each dispatching its own mutation", () => {
+        renderPod();
+        expect(passes()).toEqual(["turn", "until-action"]);
         fireEvent.click(
             screen.getByRole("button", { name: "Pass Until Action" })
         );
-        expect(
-            calls.find((c) => c.ref === "passUntilAction")?.args
-        ).toMatchObject({ gameId: "game-id", playerId: "me" });
+        expect(calls.map((c) => c.ref)).toEqual(["passUntilAction"]);
     });
 
-    it.each<[string, Partial<GameContextValue>]>([
-        ["auto-passing", { autoPassPlayers: ["me"] }],
-        ["a queued Pass Turn", { queuedEndTurn: ["me"] }],
-    ])("while %s runs, Pass Turn cancels it (issue #10457)", (_, intent) => {
-        renderPod({ ...NO_PRIORITY, ...intent });
-        fireEvent.click(screen.getByRole("button", { name: "Pass Turn" }));
+    it.each<[string, CtxOverrides]>([
+        [
+            "without priority",
+            { activePlayerId: "opp", priorityPlayerId: "opp" },
+        ],
+        [
+            "while a declaration is owed",
+            {
+                phase: "DECLARE_ATTACKERS",
+                combat: { attackerIds: ["a1"], confirmed: false } as never,
+            },
+        ],
+    ])("hides both %s", (_, ctx) => {
+        renderPod(ctx);
+        expect(passes()).toEqual([]);
+    });
+
+    it("P without priority still queues a Pass Turn, and the pod offers its cancel", () => {
+        const noPriority = { activePlayerId: "opp", priorityPlayerId: "opp" };
+        const first = renderPod(noPriority);
+        fireEvent.keyDown(window, { key: "p" });
+        expect(calls.map((c) => c.ref)).toEqual(["endTurn"]);
+        first.unmount();
+        calls.length = 0;
+        renderPod({ ...noPriority, queuedEndTurn: ["me"] });
+        fireEvent.click(screen.getByText("Pass Turn queued (cancel)"));
         expect(calls.map((c) => c.ref)).toEqual(["cancelAutoPass"]);
     });
+});
 
-    it.each<[string, Partial<GameContextValue>]>([
-        ["auto-passing", { autoPassPlayers: ["me"] }],
-        ["a queued Pass Turn", { queuedEndTurn: ["me"] }],
-    ])(
-        "while %s runs, Pass Until Action replaces it in one call (issue #10457)",
-        (_, intent) => {
-            renderPod({ ...NO_PRIORITY, ...intent });
-            fireEvent.click(
-                screen.getByRole("button", { name: "Pass Until Action" })
-            );
-            expect(calls.map((c) => c.ref)).toEqual(["passUntilAction"]);
-        }
-    );
+// Issue #11645: what the band says comes from the live board state.
+describe("ControllerPod status band (issue #11645)", () => {
+    const NO_PRIORITY = { activePlayerId: "opp", priorityPlayerId: "opp" };
+    const CHOICE = {
+        stackItemId: "stk",
+        step: 0,
+        choiceId: "me",
+        playerId: "me",
+        kind: "order-top",
+        zone: "library",
+        count: { min: 0, max: 3 },
+        prompt: "Scry 3.",
+    } as never;
 
-    it("without priority the pill is the bare cue, never a call to action", () => {
-        const { container } = renderPod(NO_PRIORITY);
-        const pill = container.querySelector<HTMLButtonElement>(
-            "[data-controller-primary]"
+    afterEach(() => act(() => setBotThinking(false)));
+
+    it("says the opponent is thinking for as long as the Bot searches", () => {
+        renderPod(NO_PRIORITY);
+        const band = screen.getByRole("status");
+        expect(band.textContent).toContain("Opponent to act");
+        act(() => setBotThinking(true));
+        expect(band.textContent).toContain("Opponent is thinking…");
+        act(() => setBotThinking(false));
+        expect(band.textContent).not.toContain("thinking");
+    });
+
+    it("names the player who controls this seat's turn (CR 723)", () => {
+        renderPod({
+            ...NO_PRIORITY,
+            turnControl: { kind: "controlled", byId: "opp" },
+            allPlayers: [
+                makeTestPlayer(),
+                makeTestPlayer({ id: "opp", name: "Alice" }),
+            ],
+        });
+        expect(screen.getByRole("status").textContent).toContain(
+            "Alice controls you this turn"
         );
-        expect(pill?.dataset.controllerPrimary).toBe("status");
-        expect(pill?.textContent).toBe("Opponent to act");
-        expect(pill?.disabled).toBe(true);
+    });
+
+    it("a minimised choice of the viewer's offers the way back to it", () => {
+        const restore = vi.fn();
+        const tree = withBoardContext(
+            <MinimizedChoiceContext
+                value={{ isMinimized: true, minimize: () => {}, restore }}
+            >
+                <ControllerPod onOpenMenu={() => {}} />
+            </MinimizedChoiceContext>,
+            { ctx: { pendingChoices: [CHOICE] }, skipPhaseToggle: () => {} }
+        );
+        render(tree);
+        expect(pod().dataset.mode).toBe("collapsed");
+        expect(pod().dataset.tone).toBe("blocked");
+        fireEvent.click(screen.getByText("Back to the choice"));
+        expect(restore).toHaveBeenCalledTimes(1);
+    });
+
+    it("the phase button opens the stop panel", () => {
+        renderPod();
+        expect(screen.queryByTestId("phase-panel")).toBeNull();
+        fireEvent.click(screen.getByLabelText("Toggle phase list"));
+        expect(screen.getByTestId("phase-panel")).toBeTruthy();
     });
 });
 
@@ -569,11 +622,11 @@ describe("ControllerPod queued passes (issue #9835)", () => {
 describe("ControllerPod footprint vs the board's right gutter", () => {
     it("the pod's width is the constant the gutter reserves, plus its right-4 offset", () => {
         const { container } = renderPod();
-        const pod = container.querySelector<HTMLElement>(
+        const root = container.querySelector<HTMLElement>(
             "[data-controller-pod]"
         );
-        expect(pod?.style.width).toBe(`${CONTROLLER_POD_WIDTH}px`);
-        expect(pod?.className.split(/\s+/)).toContain("right-4");
+        expect(root?.style.width).toBe(`${CONTROLLER_POD_WIDTH}px`);
+        expect(root?.className.split(/\s+/)).toContain("right-4");
         expect(RIGHT_GUTTER).toBe(CONTROLLER_POD_WIDTH + 16);
     });
 });

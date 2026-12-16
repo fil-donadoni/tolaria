@@ -53,7 +53,6 @@ const STUB_LABEL = "Provider-injected action";
 function stubState(): ControllerState {
     return {
         cue: "mine",
-        owesInput: false,
         actions: [
             {
                 key: "stub",

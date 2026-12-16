@@ -120,13 +120,15 @@ const LOAD_THRESHOLD =
 const CONSOLE_LINES = 20;
 
 /** The Pass Turn control (`controller-command-row.tsx`): icon-only, named by
- *  its aria-label, always mounted, disabled when it cannot pass. */
+ *  its aria-label. The desktop pod mounts it on the player's own priority
+ *  only; a phone layout keeps it, disabled when it cannot pass. */
 const PASS_TURN = 'button[aria-label="Pass Turn"]:not([disabled])';
 /** One priority pass: the controller's primary pill, in every layout,
- *  while it reads `Pass` (a keycap may follow the label; Pass Turn and Pass
- *  Until Action are other controls). */
+ *  while it reads `Pass` — or `Resolve`, the desktop pod's word for a pass
+ *  over a stack (a sub-line or keycap may follow the label; Pass Turn and
+ *  Pass Until Action are other controls). */
 const PRIMARY_ACTION = '[data-controller-primary="action"]:not([disabled])';
-const PASS_LABEL = /^\s*Pass(?!\s*(?:Turn|Until))/;
+const PASS_LABEL = /^\s*(?:Pass(?!\s*(?:Turn|Until))|Resolve)/;
 /** The deck both seats play (the Bot's seat on Mirror, the flow's default):
  *  the freeform burn preset — no card in it asks its opponent for a choice,
  *  so nothing but a priority pass is ever owed by the player. The smoke's
