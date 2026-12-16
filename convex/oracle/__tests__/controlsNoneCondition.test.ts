@@ -196,7 +196,6 @@ describe("compiled whole, one card per subject (CR 603.4)", () => {
         });
         expect(trigger.condition).toEqual({
             kind: "controls",
-            player: "you",
             filter: { subtypes: ["Snake"] },
             atMost: 0,
         });

@@ -686,7 +686,11 @@ function readsPlural(descriptor: DescriptorIR): boolean {
 function readControlsNone(
     match: RegExpMatchArray,
     span: string,
-    ctx: RuleContext
+    ctx: RuleContext,
+    /** `excludeSource: true` — "no OTHER creatures": only a state head opts
+     *  in, where "other" can only mean the ability's source. Behind an
+     *  intervening "if" it may mean the object the head introduced. */
+    allow: { readonly excludeSource?: true } = {}
 ): RuleResult<ControlsAtMostIR> {
     const subject = CONTROLS_NONE_SUBJECTS.get(match[1]!)!;
     if (match[2] !== subject.verb)
@@ -699,7 +703,10 @@ function readControlsNone(
     if (!descriptor.ok) return descriptor;
     if (!readsPlural(descriptor.value))
         return fail('"no" introduces a plural descriptor', span);
-    const filter = controlledFilter(descriptor.value, span, { tapped: true });
+    const filter = controlledFilter(descriptor.value, span, {
+        tapped: true,
+        ...allow,
+    });
     if (!filter.ok) return filter;
     // CR 105.4 — "of the chosen color" beside a printed colour would ask for
     // a permanent of both, a phrase no card prints: refuse it.
@@ -716,9 +723,11 @@ function readControlsNone(
 }
 
 /**
- * CR 603.8 — the same zero count as a STATE trigger's state ("when the chosen
- * player controls no …"): the clause without the "if" opener, read by
- * {@link readControlsNone} so the head and the intervening "if" agree.
+ * CR 603.8 — the same zero count as a STATE trigger's state ("when you control
+ * no …", "when the chosen player controls no …"): the clause without the "if"
+ * opener, read by {@link readControlsNone} so the head and the intervening
+ * "if" agree. "No other …" is read for "you" alone: the source is one of the
+ * controller's own permanents, the only count it can be left out of.
  */
 export function readControlsNoneClause(
     clause: string,
@@ -726,7 +735,12 @@ export function readControlsNoneClause(
 ): RuleResult<ControlsAtMostIR> {
     const match = clause.match(CONTROLS_NONE);
     if (match === null) return fail('not a "controls no" clause', clause);
-    return readControlsNone(match, clause, ctx);
+    return readControlsNone(
+        match,
+        clause,
+        ctx,
+        match[1] === "you" ? { excludeSource: true } : {}
+    );
 }
 
 /** CR 603.8 — both halves are required: without "or is tied for most common"

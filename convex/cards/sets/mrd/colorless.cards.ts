@@ -298,7 +298,6 @@ export const frogmite = defineCard(() => ({
 // an absent tally is zero (Chalice cast for X=0 counters {0}-value spells).
 // The counter itself is the shared `$event.spell` stack-object Op shape
 // (Decree of Silence, scg/blue.cards.ts).
-// hand-tail: Whenever a player casts a spell with mana value equal to the number of charge counters on this artifact, counter that spell. (#8851)
 export const chaliceOfTheVoid = defineCard(() => ({
     id: "1a02ca71-5e39-4a5f-aaba-a1e3e10a6a3e",
     name: "Chalice of the Void",
