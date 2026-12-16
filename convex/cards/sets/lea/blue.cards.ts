@@ -251,9 +251,9 @@ export const counterspell = defineCard(() => ({
 // Creature Bond — "Enchant creature. When enchanted creature dies, this Aura
 // deals damage equal to that creature's toughness to the creature's
 // controller." (CR 303.4 aura attachment, 603.2 death trigger, 603.10 last
-// known information for the host's toughness). The trigger fires before SBA
-// orphan-aura cleanup so `self.attachedTo` is still set when matched; the
-// resolve reads the host's toughness from the event snapshot.
+// known information for the host's toughness). The death event carries the
+// host's toughness and controller, and the head matches on its last-known
+// attachments, so the Aura SBA clearing `attachedTo` first changes nothing.
 export const creatureBond = defineCard(() => ({
     id: "ee4bd7d1-77e5-46e5-a594-c24469e88c4c",
     rarity: "common",
@@ -269,26 +269,19 @@ export const creatureBond = defineCard(() => ({
             id: "creature-bond-death",
             oracleText:
                 "When enchanted creature dies, Creature Bond deals damage equal to that creature's toughness to the creature's controller.",
-            head: { kind: "died", scope: "any" },
-            // CR 603.10a — the attachment as it was when the host died: the
-            // Aura SBA (CR 704.5m) may already have binned this Aura in the
-            // same sweep, clearing `attachedTo` (issue #5784). The died-host
-            // head fires on a departure that carries no toughness, so the
-            // host test is a declared narrowing predicate on the death.
-            // compiler-gap: When enchanted creature dies, this Aura deals damage equal to that creature's toughness (#12789)
-            narrow: (event, self) =>
-                event.type === "CREATURE_DIED" &&
-                (event.attachmentsBeforeLeave?.includes(self.id) ?? false),
-            // protocol card: the damage is the dead creature's last-known
-            // toughness, dealt to its last controller (CR 603.10a), read off
-            // the death event.
-            resolve: (ctx, event) => {
-                if (event.type !== "CREATURE_DIED") return;
-                ctx.dealDamage(
-                    { type: "player", id: event.creatureControllerId },
-                    event.creatureToughness
-                );
-            },
+            // CR 700.4 + CR 603.10a — the Aura's host dying; the head reads
+            // the host's last-known attachments off the death, so the Aura
+            // SBA (CR 704.5m) clearing `attachedTo` first changes nothing.
+            head: { kind: "died", scope: "host" },
+            // CR 603.10a — the damage is the dead creature's last-known
+            // toughness, dealt to its last controller.
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: { ref: "$event.toughness" },
+                    to: { player: { ref: "$event.controllerId" } },
+                },
+            ],
         },
     ],
 }));

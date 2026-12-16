@@ -10,7 +10,7 @@
  * this number; a Grammar Rule that lets a site drop one lowers it. Either way
  * the diff shows it.
  */
-export const TRIGGER_ESCAPE_COUNT = 6;
+export const TRIGGER_ESCAPE_COUNT = 5;
 
 /**
  * The open Grammar Gap issues an escape marker may name: one per missing
@@ -20,9 +20,6 @@ export const TRIGGER_ESCAPE_COUNT = 6;
  * this list is the record it reads.
  */
 export const TRIGGER_ESCAPE_OPEN_ISSUES: readonly number[] = [
-    // "when enchanted creature dies … that creature's toughness": Creature
-    // Bond.
-    12789,
     // "a spell with mana value equal to the number of charge counters on
     // this": Chalice of the Void.
     12798,

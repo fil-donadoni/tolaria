@@ -738,6 +738,19 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         head.scope === "host"
             ? { creature: { ref: "$host" } }
             : {}),
+        // CR 603.10a + CR 608.2h — "that creature's toughness / power / controller"
+        // behind the Aura host's death is what the `CREATURE_DIED` event
+        // recorded as it left: the host and the Aura may both be gone by
+        // resolution, so nothing is read live.
+        ...(head.kind === "dies" && head.scope === "host"
+            ? {
+                  diedCreature: {
+                      controller: { ref: "$event.controllerId" },
+                      power: { ref: "$event.power" },
+                      toughness: { ref: "$event.toughness" },
+                  },
+              }
+            : {}),
         // CR 701.26a + CR 608.2h — "that creature's controller" behind the
         // host's tap is the controller the tap event names
         // (`PERMANENT_TAPPED.controllerId`), not the live host's: the host
@@ -1064,9 +1077,9 @@ function lowerCondition(
         case "departed-not-token":
             // CR 603.4 + CR 700.4 — "it" is the creature a "dies" head
             // introduced; that death's event carries the token status the
-            // condition reads. "One or more" names no single "it", and an
-            // enchanted creature's death fires on the departure event, which
-            // carries none.
+            // condition reads. "One or more" names no single "it"; an
+            // enchanted creature's death stays unread here (no card prints
+            // the pair, so the host head is not widened to it).
             return head.kind === "dies" &&
                 head.scope !== "host" &&
                 head.oneOrMore !== true

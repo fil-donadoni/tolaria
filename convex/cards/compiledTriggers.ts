@@ -104,7 +104,6 @@ import {
     leftTrigger,
     type LeftScope,
     type LeftZone,
-    wasAttachedToLeaver,
     wasSacrificed,
 } from "./abilities/triggers/leftTrigger";
 import { entersOrLeavesTrigger } from "./abilities/triggers/entersOrLeavesTrigger";
@@ -2476,8 +2475,11 @@ function resolveTriggerHead(
                 // state-based action that follows (CR 704.5m for an Aura,
                 // CR 704.5n for an Equipment) detaches the source before the
                 // trigger is collected, so `self.attachedTo` names nothing by
-                // then: the departure's last-known attachments decide it, as
-                // for Skullclamp's hand-written head (`wasAttachedToLeaver`).
+                // then: the death's last-known attachments decide it, as for
+                // Skullclamp's hand-written head (`wasAttachedToLeaver`). The
+                // ability listens to `CREATURE_DIED` rather than
+                // `PERMANENT_LEFT`: only the death event carries the dead
+                // creature's power and toughness (issue #12789).
                 const inherited = (
                     gating as {
                         condition?: (
@@ -2487,18 +2489,17 @@ function resolveTriggerHead(
                         ) => boolean;
                     }
                 ).condition;
-                return leftTrigger({
+                return diedTrigger({
                     ...common,
                     condition: (event, self, state) =>
-                        wasAttachedToLeaver(event, self) &&
+                        (event.attachmentsBeforeLeave?.includes(self.id) ??
+                            false) &&
                         (inherited === undefined ||
                             inherited(event, self, state)),
-                    scope: "any-other",
-                    toZone: "graveyard",
-                    filter: {
-                        ...head.filter,
-                        types: ["Creature"],
-                    },
+                    scope: "any",
+                    ...(head.filter !== undefined
+                        ? { filter: head.filter }
+                        : {}),
                 });
             }
             return diedTrigger({
