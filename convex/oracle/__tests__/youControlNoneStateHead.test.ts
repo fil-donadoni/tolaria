@@ -3,7 +3,7 @@
 //
 //  1. GOLDEN — one real corpus card per accepted form, the WHOLE Compiled
 //     Definition: a land subtype, a card type, "other" (the source left out,
-//     CR 109.1) and "of the chosen color" (CR 614.12a).
+//     and "of the chosen color" (CR 614.12a).
 //  2. REFUSALS — the neighbours this head must not read, each with the reason
 //     it is not a state the engine can answer today.
 //  3. ENGINE — the compiled condition through the trigger scan's own reader:
@@ -148,7 +148,7 @@ describe("golden fixtures (CR 603.8, CR 109.5)", () => {
         );
     });
 
-    it('"other" leaves the source out (CR 109.1) — Emperor Crocodile', () => {
+    it('"other" leaves the source out — Emperor Crocodile', () => {
         expect(sortKeys(compiled(EMPEROR_CROCODILE))).toEqual(
             sortKeys({
                 name: "Emperor Crocodile",
