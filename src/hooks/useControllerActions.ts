@@ -774,8 +774,14 @@ export function useControllerActions(): ControllerState {
 
     // What the open payment still asks (issue #11647): the pod's band words it
     // and its action row carries the answers the mobile banner's buttons give.
+    // CR 702.132a — while the assisting player answers, the caster owes
+    // nothing and holds no priority: no payment to state (the board hides the
+    // banner in the same two stages), and Auto-tap would be refused.
+    const assistantAnswering =
+        pendingCast?.assistChoice?.stage === "assistant-mana" ||
+        pendingCast?.assistChoice?.stage === "assistant-pay";
     const payment =
-        isPayingCast && pendingCast
+        isPayingCast && pendingCast && !assistantAnswering
             ? describePaymentRequest({
                   kind: "cast",
                   pendingCast,

@@ -54,7 +54,7 @@ export type PaymentRequestView = {
     subtitle: string;
     /** Whether the mana leg still owes anything (gates Auto-tap). */
     manaOwed: boolean;
-    /** CR 702.132a — the caster must say they finished tapping mana. */
+    /** CR 702.132a — the caster must say they finished activating mana abilities. */
     awaitingAssistHandoff: boolean;
     /** CR 701.67a — the player may keep the mana pool by tapping instead. */
     substitutionOffered: boolean;

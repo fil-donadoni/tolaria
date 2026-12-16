@@ -235,6 +235,12 @@ describe("useControllerActions — payment request (issue #11647)", () => {
         ]);
     });
 
+    it("offers the caster no Auto-tap while the assisting player answers", () => {
+        const state = cast({ assistChoice: { stage: "assistant-pay" } });
+        expect(state.actions.map((a) => a.key)).toEqual(["cancel-cast"]);
+        expect(state.requestDetail).toBeUndefined();
+    });
+
     it("pays an attack tax with Auto-tap or drops the attack", () => {
         const { result } = renderCue({
             combat: {
