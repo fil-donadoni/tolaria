@@ -8,6 +8,7 @@ import {
     withCapabilityRules,
     type CapabilityRule,
 } from "../../convex/gre/ai/capabilities/derive";
+import { withAdmittedCapabilities } from "../../convex/gre/ai/generatedVector/columns";
 import {
     UNCOVERED_CAUSES,
     candidateRows,
@@ -85,8 +86,14 @@ const deck = (
     outside: string[] = []
 ): CoverageDeck => ({ id: "fixture", cards, outside });
 
+/** Runs `fn` under the fixture's rules alone, with no goal admitted into the
+ *  Generated Vector: an admitted goal owes a committed rule the fixture
+ *  replaces. */
+const withFixtureRules = <T>(fn: () => T): T =>
+    withAdmittedCapabilities([], () => withCapabilityRules(RULES, fn));
+
 const read = (d: CoverageDeck) =>
-    withCapabilityRules(RULES, () =>
+    withFixtureRules(() =>
         deckCoverage(d).uncovered.map((r) => ({
             requirer: r.requirer,
             need: r.need,
@@ -213,8 +220,7 @@ describe("capability:coverage — a deck's uncovered requirements and their caus
     });
 
     it("no requirement is left without a cause, and evidence is empty exactly for the uncovered", () => {
-        const all = withCapabilityRules(
-            RULES,
+        const all = withFixtureRules(
             () =>
                 deckCoverage(
                     deck(

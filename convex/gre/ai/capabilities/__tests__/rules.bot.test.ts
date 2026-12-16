@@ -204,8 +204,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Escape Routes",
         ],
         // A cheat whose card stays; a return from a graveyard; a bounce of
-        // lands only.
-        not: ["Show and Tell", "Raise Dead", "Hallowed Ground"],
+        // lands only; a bounce of any player's creature.
+        not: ["Show and Tell", "Raise Dead", "Hallowed Ground", "Unsummon"],
     },
     "trigger.dies.payoff": {
         tags: ["Worldspine Wurm", "Thalakos Seer", "Arcbound Ravager"],
