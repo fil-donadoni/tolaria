@@ -782,7 +782,7 @@ export type Move =
           /** The tap mutations' index into the source's mana option list —
            *  present exactly when they require one (`needIndex`). */
           manaChoiceIndex?: number;
-          /** CR 605.1a / 118.3 (issue #3990) — present on a DECISION-COST
+          /** CR 605.1a (issue #3990) — present on a DECISION-COST
            *  activation (`ai/decisionCostMana.ts`): a mana ability whose cost
            *  gives up a chosen permanent or card ("Sacrifice a creature: Add
            *  {C}{C}."), which the planner never spends. Names the ability the
@@ -5819,7 +5819,7 @@ function enumerateAbilityMoves(
         }
         // Only abilities that use the stack are macro-moves here; mana abilities
         // are funded on demand by the cast planner. The one exception, a mana
-        // ability whose cost gives up a chosen permanent or card (CR 118.3),
+        // ability whose cost gives up a chosen permanent or card (CR 118.1),
         // is its own window: `enumerateDecisionCostManaMoves`.
         if (!ability.useStack) continue;
         // CR 602.5 (issue #3441) — the ability's own printed restriction
@@ -7656,7 +7656,7 @@ function enumerateMovesInScope(
                 enumerateMoves,
                 forcedChoiceAnswer
             ),
-            // CR 605.1a / 118.3 (issue #3990) — a mana ability whose cost gives
+            // CR 605.1a (issue #3990) — a mana ability whose cost gives
             // up a chosen permanent or card, which the planner never spends:
             // offered as a play of its own when its mana has a spender the
             // moves above lack.

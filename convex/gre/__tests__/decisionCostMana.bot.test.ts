@@ -4,7 +4,7 @@
 // CR 605.1a — "Sacrifice a creature: Add {C}{C}." is a mana ability: no
 // target, it adds mana. CR 605.3a / 605.3b — it may be activated whenever its
 // controller holds priority and resolves at once, off the stack. Its cost gives
-// up a CHOSEN creature (CR 118.3), so the planner never spends it on the
+// up a CHOSEN creature (CR 701.21a), so the planner never spends it on the
 // player's behalf; the enumerator proposes the activation as a play of its own,
 // carrying the victim, whenever the mana it adds has a spender.
 import { describe, expect, it } from "vitest";
@@ -68,7 +68,7 @@ function standalone(moves: Move[]) {
 const ALTAR = getCardByName("Ashnod's Altar");
 const ALTAR_MANA = ALTAR.activatedAbilities![0].id;
 
-describe("decision-cost mana — enumeration (CR 605.1a / 605.3a / 118.3)", () => {
+describe("decision-cost mana — enumeration (CR 605.1a / 605.3a)", () => {
     it("Ashnod's Altar beside creatures and a spell only its mana reaches: the activation is a move", () => {
         const state = build(LETHAL_LABEL);
         const moves = standalone(enumerateMoves(state, me(state).id));
@@ -163,7 +163,7 @@ describe("decision-cost mana — enumeration (CR 605.1a / 605.3a / 118.3)", () =
             expect(hand.some((c) => c.id === m.costPicks!.discardIds![0])).toBe(
                 true
             );
-            // CR 118.3 — the search pays the discard it names and adds {B}.
+            // CR 701.9a — the search discards the card it names and adds {B}.
             const discarded = m.costPicks!.discardIds![0];
             const next = me(applyMoveForSearch(state, me(state).id, m));
             expect(next.hand.some((c) => c.id === discarded)).toBe(false);

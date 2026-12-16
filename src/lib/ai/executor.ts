@@ -873,7 +873,7 @@ export async function executeMove(
                     ? { manaChoiceIndex: move.manaChoiceIndex }
                     : {}),
             });
-            // CR 605.1a / 118.3 (issue #3990) — a decision-cost activation:
+            // CR 605.1a (issue #3990) — a decision-cost activation:
             // `tapUntap` parked it on the cost-pick window
             // (`beginNonStackFilterCostActivation`), and the victims / discards
             // the search chose answer it, one sacrifice per call, the discard

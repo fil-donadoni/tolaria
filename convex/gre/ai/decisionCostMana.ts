@@ -79,7 +79,7 @@ export type DecisionCostEnumerator = (
 ) => Move[];
 
 /** The cost legs this module pays in the search: the source's own {T} and the
- *  filtered give-up legs (CR 118.3 / 701.21). Any other leg — a mana cost, a
+ *  filtered give-up legs (CR 701.21a / 701.9a). Any other leg — a mana cost, a
  *  life payment, a counter — fails the ability closed. */
 const PAID_LEGS: ReadonlySet<string> = new Set([
     "tap",
@@ -90,7 +90,7 @@ const PAID_LEGS: ReadonlySet<string> = new Set([
     "discardFilter",
 ]);
 
-/** CR 605.1a / 118.3 — a non-stack (mana) ability whose cost carries a
+/** CR 605.1a — a non-stack (mana) ability whose cost carries a
  *  filtered give-up leg, every leg of which this module pays. */
 export function isDecisionCostManaAbility(ability: ActivatedAbility): boolean {
     if (ability.useStack) return false;
@@ -112,7 +112,7 @@ type DecisionOption = {
     mana: ManaCost;
 };
 
-/** CR 602.5 / 602.5b — the timing and restriction gates the mutation's park
+/** CR 602.5 — the timing and restriction gates the mutation's park
  *  (`beginNonStackFilterCostActivation`) runs before cost lock, read through
  *  the same authorities so this window never offers what the server refuses. */
 function activationIsLegalNow(

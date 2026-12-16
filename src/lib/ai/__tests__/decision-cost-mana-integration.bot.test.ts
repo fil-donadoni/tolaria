@@ -147,7 +147,7 @@ function footprint(state: GameState) {
     };
 }
 
-describe("the Bot activates a decision-cost mana ability through the real mutations (CR 605.1a / 605.3b / 118.3, issue #3990)", () => {
+describe("the Bot activates a decision-cost mana ability through the real mutations (CR 605.1a / 605.3b, issue #3990)", () => {
     it("the server lands on the position the search scored, and the floated mana casts Lava Axe", async () => {
         let state = position();
         let rows = [gameStateSeed(state)];
