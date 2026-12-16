@@ -623,8 +623,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // the untap path's own: each is written once by a tap and read once by that
     // tap's reversal, and a REBUILT position has no tap to reverse. What the
     // reversal gives back is a resource this position never took — the produced
-    // mana above all. (Issue #3451 stated that second half as "the mana pool is
-    // the one thing `specFromState` cannot lower"; issue #3460 lowered it, and
+    // mana above all. (The pool itself IS lowered, into the spec's `manaPool`;
     // the conclusion does not move — a captured pool is placed as captured, and
     // the ABSENCE of an undo ledger beside it is what keeps a rebuilt untap from
     // handing back mana no tap in this position ever produced.)
