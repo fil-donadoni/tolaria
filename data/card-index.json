@@ -7654,6 +7654,16 @@
         "source": "compiled"
     },
     {
+        "name": "Barren Glory",
+        "scryfallId": "12220d53-3356-4541-aa43-a0de6ed3f7d0",
+        "oracleId": "e0523435-bf0b-4568-879c-cb5dce5e0bc1",
+        "firstSet": "fut",
+        "firstPrintId": "12220d53-3356-4541-aa43-a0de6ed3f7d0",
+        "firstPrintSet": "fut",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Barren Moor",
         "scryfallId": "45be3811-a223-4c45-9b24-0317f2d53c60",
         "oracleId": "326ba371-124c-4949-a048-3a0c8962e567",
@@ -55383,6 +55393,16 @@
         "firstPrintId": "970ee9a3-a862-46a7-9aa5-7b6fc4ffa1ab",
         "firstPrintSet": "gtc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Kezzerdrix",
+        "scryfallId": "23b95d3a-bb19-474d-9939-8817038fe9fc",
+        "oracleId": "1523671c-0cf4-442c-a5f8-c74ae31016e6",
+        "firstSet": "tmp",
+        "firstPrintId": "23b95d3a-bb19-474d-9939-8817038fe9fc",
+        "firstPrintSet": "tmp",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -105578,6 +105598,16 @@
         "firstPrintId": "1d54d596-f7aa-4b05-ab13-19b246698c04",
         "firstPrintSet": "mkm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "The Cheese Stands Alone",
+        "scryfallId": "d01a114f-3349-4a62-bfad-0dc33b78a53f",
+        "oracleId": "f38b9fbc-1cb9-450a-93e8-a6b8139956ae",
+        "firstSet": "ugl",
+        "firstPrintId": "d01a114f-3349-4a62-bfad-0dc33b78a53f",
+        "firstPrintSet": "ugl",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
