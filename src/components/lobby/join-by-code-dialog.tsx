@@ -1,3 +1,4 @@
+// surface-form: dialog
 // "Join by code" code-entry step (issue #2649, ADR 0101 §10 Arena action set).
 //
 // The lobby's other three Arena actions fire their mutation on click; this one

@@ -1,3 +1,4 @@
+// surface-form: dialog
 import GameDialog from "@/components/ui/game-dialog";
 import { LEGAL_PARAGRAPHS, LEGAL_TITLE } from "@/lib/legal";
 

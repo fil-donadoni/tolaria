@@ -1,3 +1,4 @@
+// surface-form: dialog
 // Strict decklist import dialog for steps 4 and 5 (PRD #5334 stories 41–48,
 // issue #5343): a name, a Format when the Match Format is Freeform, and a
 // pasted list. Refused as a whole — with every problem listed — rather than

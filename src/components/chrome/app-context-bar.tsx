@@ -1,3 +1,4 @@
+// surface-form: dialog
 // The Immersive-mode contextual bar (issue #2582, ADR 0101, PRD #2405 user
 // story 7: "an immersive surface with an explicit Exit and an overflow menu,
 // so that nav never steals space or taps").

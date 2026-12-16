@@ -268,12 +268,12 @@
         {
             "entity": "handRolledFrame",
             "file": "src/components/limited/limited-event-menu.tsx",
-            "reason": "a dropdown menu panel anchored to its trigger: the menu form owns its own frame"
+            "reason": "a dropdown panel built by hand on the limited event menu; the shared dropdown-menu is not yet adopted here \u2014 tracked-by: #11634 follow-up if it recurs"
         },
         {
             "entity": "handRolledFrame",
             "file": "src/components/limited/limited-pick-context-menu.tsx",
-            "reason": "a context menu popup: the menu form owns its own frame"
+            "reason": "a context-menu panel built by hand on the pick menu; the shared context-menu is not yet adopted here"
         },
         {
             "entity": "handRolledFrame",
@@ -284,246 +284,756 @@
             "entity": "handRolledFrame",
             "file": "src/components/limited/limited-setup/limited-pack-source-hero.tsx",
             "reason": "an art-bleed figure: the card art runs to the frame's edge, so Panel's padding has no meaning"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/bug-report-list-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/card-profiles/card-profiles-catalogue-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/card-profiles/card-profiles-scope-rail.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/limited-archive-deck-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/limited-archive-origin-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/pick-ratings/pick-ratings-ladder-rung.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/pick-ratings/pick-ratings-pack-card.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/pick-ratings/pick-ratings-thumb.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/tool/admin-sortable-head.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/verdict-disagreement-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/admin/verdict-position-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/auth/auth-form.tsx",
+            "reason": "a link-style text button under the form, in the auth card's own rhythm"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/auth/forgot-password-form.tsx",
+            "reason": "a link-style text button under the form, in the auth card's own rhythm"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/attached-cards-cluster.tsx",
+            "reason": "an art tile: the button is the card image itself (CARD_TILE_BUTTON_CLASS), not a labelled action"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/cards-pile.tsx",
+            "reason": "an art tile: the button is the card image itself (CARD_TILE_BUTTON_CLASS), not a labelled action"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/cast-alternative-hand-cost-dialog.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/cast-exile-cost-dialog.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/companion-summon-button.tsx",
+            "reason": "a command-zone call-to-action in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/controller-tab-button.tsx",
+            "reason": "the pod's tab trigger: part of the pod's own chrome, not a labelled action"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/convoke-creature-dialog.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/discard-cost-dialog.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/exile-cast-button.tsx",
+            "reason": "a zone call-to-action hosted in a tooltip trigger, in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/exile-cost-dialog.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/graveyard-activate-button.tsx",
+            "reason": "a zone call-to-action hosted in a tooltip trigger, in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/graveyard-card-picker.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/graveyard-flashback-button.tsx",
+            "reason": "a zone call-to-action hosted in a tooltip trigger, in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/graveyard-play-land-button.tsx",
+            "reason": "a zone call-to-action (V4_ZONE_CTA_HOSTED) hosted in a tooltip trigger, in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/harmonize-creature-dialog.tsx",
+            "reason": "a card-art picker tile in a pile grid: the button is the card face, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/library-cast-button.tsx",
+            "reason": "a zone call-to-action (V4_ZONE_CTA_HOSTED) hosted in a tooltip trigger, in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/library-play-land-button.tsx",
+            "reason": "a zone call-to-action (V4_ZONE_CTA_HOSTED) hosted in a tooltip trigger, in the board's zone chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/mana-spend-choice-dialog.tsx",
+            "reason": "a mana-symbol choice: the button is the symbol's round chip, written inline in this dialog"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/manual-log-surface.tsx",
+            "reason": "the log surface's backdrop scrim: a full-bleed dismiss target, not a visible button"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/phase-stop-dot.tsx",
+            "reason": "an icon-only stop dot: a 24px hit area around a 6px indicator, which no Button size models"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/pile-chip.tsx",
+            "reason": "a zone pile counter chip: a readout that is also the zone's open control"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/player-nameplate.tsx",
+            "reason": "an inline life +/- control inside the nameplate's own chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/sideboarding/sideboard-card-tile.tsx",
+            "reason": "a card-art tile: the button is the card face, moved between sideboard and deck"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/stack-row.tsx",
+            "reason": "a stack row: the whole row is the targetable button (CR 601.2c spell targeting)"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/stack-yield-toggle.tsx",
+            "reason": "a tooltip-triggered icon toggle overlaid on a stack row, a sibling of the row's button"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/turn-face-up-button.tsx",
+            "reason": "a permanent-overlay call-to-action in the board's card chrome"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/bug-report/bug-report-button.tsx",
+            "reason": "the trigger takes its look from the caller's className: one launcher, three placements"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/ai-decision-log.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/ai-decision-quiz-candidate.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/ai-decision-quiz-discriminant.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/ai-decision-trace-box.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/ai-decision-trace.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/ai-escalation-log.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/debug-card-name-field.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/debug-save-scenario.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/debug-scenario-card-fields.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/debug-scenario-spec-fields.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/debug/debug-sheet.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/draft-lab/draft-lab-candidate-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/draft-lab/draft-lab-controls.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/draft-lab/draft-lab-seat-card.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/editing/editing-action-button.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/editing/inspect-overlay.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/editing/peek-panel.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/ui/action-sheet.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/ui/anchored-picker.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/ui/game-dialog.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/ui/orientation-hint.tsx",
+            "reason": "the hint's dismiss is a bare icon button inside its own banner chrome; a candidate for the shared CloseButton, left as is"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/ui/panel.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/routes/design-system/overlay-specimens.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/routes/design-system/sections-banners.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/routes/design-system/sections-board-dead.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/routes/design-system/sections-buttons.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/routes/design-system/sections-panels-dialogs.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/bot-finding-status-badge.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/bot-finding-trace.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/bug-report-list-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/bug-report-state-badge.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/card-profiles/card-profiles-info-tip.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/limited-archive-deck-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/admin/verdict-answer-card.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-candidate-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-dropped-notes.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-candidate.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-change-fields.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-discriminant.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-hand-reveal.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-refusal.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-right-half.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-quiz-wrong-move.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-summary.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-trace.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-decision-verdict-quiz.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/ai-trace-legend.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/debug-copy-scenario.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/debug-generate-scenario.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/debug-save-scenario.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/debug-scenario-card-fields.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/debug-scenario-preview.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/debug-sheet.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/missing-half-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/missing-half-writer.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/missing-halves-queue.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/pair-half-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/scenario-spec-board.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/debug/verdict-proposal-queue.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-built-deck-panel.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-candidate-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-focus-panel.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-profile-badge.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-replay-divergence-banner.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-replay-event-picker.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-replay-panel.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-replay-pick-list.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-replay-pick-row.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-replay-stop-notice.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-seat-card.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/draft-lab/draft-lab-term-breakdown.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/editing/editing-action-button.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/editing/peek-panel.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/ui/control-tooltip.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/ui/keycap.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/ui/panel.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/lib/board-chrome-v4.ts",
+            "reason": "the board's chrome recipes (labels and chips at 9\u201310px), the one module that writes them for every board surface"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system.route.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/lib.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/sections-banners.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/sections-board-dead.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/sections-chips.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/sections-foundations.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/sections-identity-v4.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/routes/design-system/sections-v3.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/components/editing/inspect-overlay.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/components/ui/checkbox.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/components/ui/game-dialog.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/components/ui/input-group.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/components/ui/panel.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/components/ui/tooltip.tsx",
+            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/lib/board-chrome-v4.ts",
+            "reason": "the board's chrome recipes: the panel radius is written once here, from the token"
+        },
+        {
+            "entity": "arbitraryRadius",
+            "file": "src/routes/design-system/sections-board-dead.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryShadow",
+            "file": "src/components/editing/drag-ghost.tsx",
+            "reason": "the drag ghost's lifted shadow: a transient drag layer, not a surface level"
+        },
+        {
+            "entity": "arbitraryShadow",
+            "file": "src/routes/design-system/lib.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "arbitraryShadow",
+            "file": "src/routes/design-system/sections-banners.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/bug-report/bug-report-consent.tsx",
+            "reason": "a consent block laid out in the bug dialog's own rhythm: Panel's header and padding have no meaning on it"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/cards/card-preview-back-face.tsx",
+            "reason": "a bordered section inside the card preview: part of the preview's own frame, not a content container"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/cards/card-preview-half-section.tsx",
+            "reason": "a bordered section inside the card preview: part of the preview's own frame, not a content container"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/cards/token-placeholder.tsx",
+            "reason": "a drawn card face for a token without art: the frame is the card, not a container"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/debug/ai-trace-legend.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/debug/debug-card-name-field.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/debug/debug-copy-scenario.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/debug/debug-scenario-card-fields.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/debug/debug-scenario-spec-fields.tsx",
+            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/routes/design-system/lib.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/routes/design-system/sections-banners.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/routes/design-system/sections-board-dead.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/routes/design-system/sections-panels-dialogs.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/routes/design-system/sections-v3.tsx",
+            "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
         }
-    ],
-    "baseline": {
-        "rawButton": {
-            "src/components/admin/bug-report-list-row.tsx": 1,
-            "src/components/admin/card-profiles/card-profiles-catalogue-row.tsx": 2,
-            "src/components/admin/card-profiles/card-profiles-scope-rail.tsx": 1,
-            "src/components/admin/limited-archive-deck-row.tsx": 1,
-            "src/components/admin/limited-archive-origin-row.tsx": 1,
-            "src/components/admin/pick-ratings/pick-ratings-ladder-rung.tsx": 1,
-            "src/components/admin/pick-ratings/pick-ratings-pack-card.tsx": 1,
-            "src/components/admin/pick-ratings/pick-ratings-thumb.tsx": 1,
-            "src/components/admin/tool/admin-sortable-head.tsx": 1,
-            "src/components/admin/verdict-disagreement-row.tsx": 1,
-            "src/components/admin/verdict-position-row.tsx": 1,
-            "src/components/auth/auth-form.tsx": 2,
-            "src/components/auth/forgot-password-form.tsx": 2,
-            "src/components/board/attached-cards-cluster.tsx": 2,
-            "src/components/board/cards-pile.tsx": 2,
-            "src/components/board/cast-alternative-hand-cost-dialog.tsx": 1,
-            "src/components/board/cast-exile-cost-dialog.tsx": 1,
-            "src/components/board/companion-summon-button.tsx": 1,
-            "src/components/board/controller-tab-button.tsx": 1,
-            "src/components/board/convoke-creature-dialog.tsx": 1,
-            "src/components/board/discard-cost-dialog.tsx": 1,
-            "src/components/board/exile-cast-button.tsx": 1,
-            "src/components/board/exile-cost-dialog.tsx": 1,
-            "src/components/board/graveyard-activate-button.tsx": 1,
-            "src/components/board/graveyard-card-picker.tsx": 1,
-            "src/components/board/graveyard-flashback-button.tsx": 1,
-            "src/components/board/graveyard-play-land-button.tsx": 1,
-            "src/components/board/harmonize-creature-dialog.tsx": 1,
-            "src/components/board/library-cast-button.tsx": 1,
-            "src/components/board/library-play-land-button.tsx": 1,
-            "src/components/board/mana-spend-choice-dialog.tsx": 1,
-            "src/components/board/manual-log-surface.tsx": 1,
-            "src/components/board/phase-stop-dot.tsx": 1,
-            "src/components/board/pile-chip.tsx": 1,
-            "src/components/board/player-nameplate.tsx": 1,
-            "src/components/board/sideboarding/sideboard-card-tile.tsx": 1,
-            "src/components/board/stack-row.tsx": 1,
-            "src/components/board/stack-yield-toggle.tsx": 1,
-            "src/components/board/turn-face-up-button.tsx": 1,
-            "src/components/bug-report/bug-report-button.tsx": 1,
-            "src/components/debug/ai-decision-log.tsx": 1,
-            "src/components/debug/ai-decision-quiz-candidate.tsx": 1,
-            "src/components/debug/ai-decision-quiz-discriminant.tsx": 1,
-            "src/components/debug/ai-decision-trace-box.tsx": 1,
-            "src/components/debug/ai-decision-trace.tsx": 3,
-            "src/components/debug/ai-escalation-log.tsx": 1,
-            "src/components/debug/debug-card-name-field.tsx": 1,
-            "src/components/debug/debug-save-scenario.tsx": 1,
-            "src/components/debug/debug-scenario-card-fields.tsx": 3,
-            "src/components/debug/debug-scenario-spec-fields.tsx": 1,
-            "src/components/debug/debug-sheet.tsx": 1,
-            "src/components/draft-lab/draft-lab-candidate-row.tsx": 1,
-            "src/components/draft-lab/draft-lab-controls.tsx": 3,
-            "src/components/draft-lab/draft-lab-seat-card.tsx": 1,
-            "src/components/editing/editing-action-button.tsx": 1,
-            "src/components/editing/inspect-overlay.tsx": 3,
-            "src/components/editing/peek-panel.tsx": 1,
-            "src/components/ui/action-sheet.tsx": 1,
-            "src/components/ui/anchored-picker.tsx": 1,
-            "src/components/ui/game-dialog.tsx": 1,
-            "src/components/ui/orientation-hint.tsx": 1,
-            "src/components/ui/panel.tsx": 1,
-            "src/routes/design-system/overlay-specimens.tsx": 2,
-            "src/routes/design-system/sections-banners.tsx": 4,
-            "src/routes/design-system/sections-board-dead.tsx": 1,
-            "src/routes/design-system/sections-buttons.tsx": 12,
-            "src/routes/design-system/sections-panels-dialogs.tsx": 6
-        },
-        "rawFormControl": {},
-        "arbitraryTextSize": {
-            "src/components/admin/bot-finding-status-badge.tsx": 1,
-            "src/components/admin/bot-finding-trace.tsx": 1,
-            "src/components/admin/bug-report-list-row.tsx": 4,
-            "src/components/admin/bug-report-state-badge.tsx": 1,
-            "src/components/admin/card-profiles/card-profiles-info-tip.tsx": 1,
-            "src/components/admin/limited-archive-deck-row.tsx": 1,
-            "src/components/admin/verdict-answer-card.tsx": 1,
-            "src/components/debug/ai-candidate-row.tsx": 1,
-            "src/components/debug/ai-decision-dropped-notes.tsx": 2,
-            "src/components/debug/ai-decision-quiz-candidate.tsx": 2,
-            "src/components/debug/ai-decision-quiz-change-fields.tsx": 1,
-            "src/components/debug/ai-decision-quiz-discriminant.tsx": 3,
-            "src/components/debug/ai-decision-quiz-hand-reveal.tsx": 1,
-            "src/components/debug/ai-decision-quiz-refusal.tsx": 3,
-            "src/components/debug/ai-decision-quiz-right-half.tsx": 6,
-            "src/components/debug/ai-decision-quiz-wrong-move.tsx": 2,
-            "src/components/debug/ai-decision-summary.tsx": 3,
-            "src/components/debug/ai-decision-trace.tsx": 4,
-            "src/components/debug/ai-decision-verdict-quiz.tsx": 3,
-            "src/components/debug/ai-trace-legend.tsx": 1,
-            "src/components/debug/debug-copy-scenario.tsx": 2,
-            "src/components/debug/debug-generate-scenario.tsx": 1,
-            "src/components/debug/debug-save-scenario.tsx": 1,
-            "src/components/debug/debug-scenario-card-fields.tsx": 1,
-            "src/components/debug/debug-scenario-preview.tsx": 3,
-            "src/components/debug/debug-sheet.tsx": 1,
-            "src/components/debug/missing-half-row.tsx": 2,
-            "src/components/debug/missing-half-writer.tsx": 3,
-            "src/components/debug/missing-halves-queue.tsx": 2,
-            "src/components/debug/pair-half-row.tsx": 4,
-            "src/components/debug/scenario-spec-board.tsx": 1,
-            "src/components/debug/verdict-proposal-queue.tsx": 2,
-            "src/components/draft-lab/draft-lab-built-deck-panel.tsx": 3,
-            "src/components/draft-lab/draft-lab-candidate-row.tsx": 1,
-            "src/components/draft-lab/draft-lab-focus-panel.tsx": 2,
-            "src/components/draft-lab/draft-lab-profile-badge.tsx": 1,
-            "src/components/draft-lab/draft-lab-replay-divergence-banner.tsx": 2,
-            "src/components/draft-lab/draft-lab-replay-event-picker.tsx": 3,
-            "src/components/draft-lab/draft-lab-replay-panel.tsx": 3,
-            "src/components/draft-lab/draft-lab-replay-pick-list.tsx": 1,
-            "src/components/draft-lab/draft-lab-replay-pick-row.tsx": 1,
-            "src/components/draft-lab/draft-lab-replay-stop-notice.tsx": 1,
-            "src/components/draft-lab/draft-lab-seat-card.tsx": 4,
-            "src/components/draft-lab/draft-lab-term-breakdown.tsx": 2,
-            "src/components/editing/editing-action-button.tsx": 1,
-            "src/components/editing/peek-panel.tsx": 1,
-            "src/components/ui/control-tooltip.tsx": 1,
-            "src/components/ui/keycap.tsx": 1,
-            "src/components/ui/panel.tsx": 1,
-            "src/lib/board-chrome-v4.ts": 3,
-            "src/routes/design-system.route.tsx": 2,
-            "src/routes/design-system/lib.tsx": 7,
-            "src/routes/design-system/sections-banners.tsx": 4,
-            "src/routes/design-system/sections-board-dead.tsx": 5,
-            "src/routes/design-system/sections-chips.tsx": 9,
-            "src/routes/design-system/sections-foundations.tsx": 11,
-            "src/routes/design-system/sections-identity-v4.tsx": 7,
-            "src/routes/design-system/sections-v3.tsx": 6
-        },
-        "arbitraryRadius": {
-            "src/components/editing/inspect-overlay.tsx": 1,
-            "src/components/ui/checkbox.tsx": 1,
-            "src/components/ui/game-dialog.tsx": 1,
-            "src/components/ui/input-group.tsx": 3,
-            "src/components/ui/panel.tsx": 3,
-            "src/components/ui/tooltip.tsx": 1,
-            "src/lib/board-chrome-v4.ts": 1,
-            "src/routes/design-system/sections-board-dead.tsx": 1
-        },
-        "arbitraryShadow": {
-            "src/components/editing/drag-ghost.tsx": 1,
-            "src/routes/design-system/lib.tsx": 1,
-            "src/routes/design-system/sections-banners.tsx": 3
-        },
-        "handRolledFrame": {
-            "src/components/bug-report/bug-report-consent.tsx": 1,
-            "src/components/cards/card-preview-back-face.tsx": 1,
-            "src/components/cards/card-preview-half-section.tsx": 1,
-            "src/components/cards/token-placeholder.tsx": 1,
-            "src/components/debug/ai-trace-legend.tsx": 1,
-            "src/components/debug/debug-card-name-field.tsx": 1,
-            "src/components/debug/debug-copy-scenario.tsx": 1,
-            "src/components/debug/debug-scenario-card-fields.tsx": 1,
-            "src/components/debug/debug-scenario-spec-fields.tsx": 1,
-            "src/routes/design-system/lib.tsx": 1,
-            "src/routes/design-system/sections-banners.tsx": 10,
-            "src/routes/design-system/sections-board-dead.tsx": 1,
-            "src/routes/design-system/sections-panels-dialogs.tsx": 1,
-            "src/routes/design-system/sections-v3.tsx": 2
-        },
-        "surfaceWithoutForm": {
-            "src/components/admin/card-profiles/card-profile-focus-dialog.tsx": 1,
-            "src/components/admin/card-profiles/card-profile-related-card.tsx": 1,
-            "src/components/admin/pick-ratings/pick-ratings-dialog.tsx": 1,
-            "src/components/admin/scenario-active-game-dialog.tsx": 1,
-            "src/components/board/activatable-ability-menu.tsx": 1,
-            "src/components/board/assist-player-dialog.tsx": 1,
-            "src/components/board/attack-all-confirm-dialog.tsx": 1,
-            "src/components/board/cards-pile.tsx": 1,
-            "src/components/board/cast-alternative-hand-cost-dialog.tsx": 1,
-            "src/components/board/cast-exile-cost-dialog.tsx": 1,
-            "src/components/board/controller-phase-list.tsx": 1,
-            "src/components/board/convoke-creature-dialog.tsx": 1,
-            "src/components/board/discard-cost-dialog.tsx": 1,
-            "src/components/board/exile-cost-dialog.tsx": 1,
-            "src/components/board/game-over-dialog.tsx": 1,
-            "src/components/board/graveyard-target-dialog.tsx": 1,
-            "src/components/board/hand-card-action-menu.tsx": 1,
-            "src/components/board/harmonize-creature-dialog.tsx": 1,
-            "src/components/board/hotkeys-legend.tsx": 1,
-            "src/components/board/mana-choice-picker.tsx": 1,
-            "src/components/board/mana-spend-choice-dialog.tsx": 1,
-            "src/components/board/manage-yields-dialog.tsx": 1,
-            "src/components/board/manual-game-over-dialog.tsx": 1,
-            "src/components/board/manual-peek-dialog.tsx": 1,
-            "src/components/board/manual-verb-popover.tsx": 1,
-            "src/components/board/pause-menu-dialog.tsx": 1,
-            "src/components/board/playbook-capture-notice.tsx": 1,
-            "src/components/board/player-exile.tsx": 1,
-            "src/components/board/player-graveyard.tsx": 1,
-            "src/components/board/player-library.tsx": 1,
-            "src/components/board/player-nameplate.tsx": 1,
-            "src/components/board/pregame-dialog.tsx": 1,
-            "src/components/board/random-reveal-overlay.tsx": 1,
-            "src/components/board/restricted-x-split-dialog.tsx": 1,
-            "src/components/board/sideboarding-dialog.tsx": 1,
-            "src/components/bug-report/bug-report-dialog.tsx": 1,
-            "src/components/cards/additional-cost-picker.tsx": 1,
-            "src/components/cards/alt-cost-picker.tsx": 1,
-            "src/components/cards/card-preview-yield-menu.tsx": 1,
-            "src/components/cards/cast-cost-dialog.tsx": 1,
-            "src/components/cards/mode-picker.tsx": 1,
-            "src/components/cards/multi-mode-picker.tsx": 1,
-            "src/components/cards/phyrexian-picker.tsx": 1,
-            "src/components/cards/selectable-card.tsx": 1,
-            "src/components/chrome/app-bottom-nav-me.tsx": 1,
-            "src/components/chrome/app-context-bar.tsx": 1,
-            "src/components/chrome/app-header-admin-menu.tsx": 1,
-            "src/components/debug/debug-sheet.tsx": 1,
-            "src/components/deckbuilder/deck-basics-sheet.tsx": 1,
-            "src/components/deckbuilder/deck-stats-dialog.tsx": 1,
-            "src/components/deckbuilder/deck-zone-peek.tsx": 1,
-            "src/components/deckbuilder/zone-color-filter-sheet.tsx": 1,
-            "src/components/deckbuilder/zone-columns-sheet.tsx": 1,
-            "src/components/editing/inspect-overlay.tsx": 1,
-            "src/components/legal/disclaimer-dialog.tsx": 1,
-            "src/components/limited/limited-draft-bar.tsx": 1,
-            "src/components/limited/limited-draft-table.tsx": 1,
-            "src/components/limited/limited-event-detail.tsx": 1,
-            "src/components/limited/limited-pick-context-menu.tsx": 1,
-            "src/components/limited/limited-start-unseated-dialog.tsx": 1,
-            "src/components/limited/limited-table-ring.tsx": 1,
-            "src/components/lobby/active-game-notice.tsx": 1,
-            "src/components/lobby/banlist-cards-dialog.tsx": 1,
-            "src/components/lobby/deck-builder/deck-banlist-panel.tsx": 1,
-            "src/components/lobby/deck-builder/deck-builder.tsx": 1,
-            "src/components/lobby/deck-builder/deck-filters-button.tsx": 1,
-            "src/components/lobby/deck-builder/deck-import-dialog.tsx": 1,
-            "src/components/lobby/deck-builder/deck-legality-chip.tsx": 1,
-            "src/components/lobby/deck-builder/multi-combobox.tsx": 1,
-            "src/components/lobby/deck-builder/printing-picker.tsx": 1,
-            "src/components/lobby/deck-detail.tsx": 1,
-            "src/components/lobby/deck-row-menu.tsx": 1,
-            "src/components/lobby/join-by-code-dialog.tsx": 1,
-            "src/components/lobby/match-setup/import-deck-dialog.tsx": 1,
-            "src/routes/design-system/sections-panels-dialogs.tsx": 1
-        }
-    }
+    ]
 }

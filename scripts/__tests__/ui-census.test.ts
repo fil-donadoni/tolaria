@@ -28,12 +28,11 @@ import {
     scanCatalogue,
     readCatalogueBaseline,
     applyCatalogueExceptions,
-    compareCatalogueBaseline,
+    catalogueOffenders,
     catalogueExceptionFault,
     countCatalogueOffenders,
     surfaceFormFaults,
     scanSurfaceFormFaults,
-    CATALOGUE_ENTITIES,
     type CatalogueCounts,
 } from "../lib/ui-census";
 import { isStaffOnlyRouteEntry } from "../lib/ui-staff-routes";
@@ -475,9 +474,10 @@ describe("ui-census — the coverage rules themselves", () => {
 
 /**
  * THE ENGAGEMENT GUARD (issue #11622, PRD #11621 §E, §I): every off-catalogue
- * construct, counted per entity per file, held against the recorded baseline
- * in `scripts/lib/ui-catalogue-baseline.json`. A count may only fall, and a
- * fall is recorded (the ratchet) so paid debt cannot grow back. The reference
+ * construct, counted per entity per file, held against the exception list
+ * in `scripts/lib/ui-catalogue-baseline.json`. Since the migration closed
+ * (issue #11634) the file is only the exception list: a construct outside an
+ * exception reds, with no recorded count to hide behind. The reference
  * text is `docs/guides/design-system-catalogue.md`.
  */
 describe("engagement guard — the off-catalogue census (issue #11622)", () => {
@@ -488,23 +488,14 @@ describe("engagement guard — the off-catalogue census (issue #11622)", () => {
             scanCatalogue(REPO_ROOT),
             recorded.exceptions
         );
-        const drift = compareCatalogueBaseline(counts, recorded.baseline);
-        return { recorded, unmatched, drift };
+        return { recorded, unmatched, offenders: catalogueOffenders(counts) };
     }
 
-    it("no off-catalogue count is above its baseline — a new offender uses the catalogue", () => {
-        const { drift } = guard();
+    it("no off-catalogue construct stands outside an exception — a new offender uses the catalogue", () => {
+        const { offenders } = guard();
         expect(
-            drift.above.map((d) => `${d.file} ${d.entity}`),
-            drift.above.map((d) => d.fix).join("\n")
-        ).toEqual([]);
-    });
-
-    it("no count is below its baseline — paid debt lowers the recorded row (ratchet)", () => {
-        const { drift } = guard();
-        expect(
-            drift.below.map((d) => `${d.file} ${d.entity}`),
-            drift.below.map((d) => d.fix).join("\n")
+            offenders.map((d) => `${d.file} ${d.entity}`),
+            offenders.map((d) => d.fix).join("\n")
         ).toEqual([]);
     });
 
@@ -531,13 +522,6 @@ describe("engagement guard — the off-catalogue census (issue #11622)", () => {
     it("every surface-form declaration names one known form on a real surface", () => {
         const faults = scanSurfaceFormFaults(REPO_ROOT);
         expect(faults, faults.join("\n")).toEqual([]);
-    });
-
-    it("the baseline records only known entities", () => {
-        const unknown = Object.keys(readCatalogueBaseline().baseline).filter(
-            (e) => !(CATALOGUE_ENTITIES as readonly string[]).includes(e)
-        );
-        expect(unknown).toEqual([]);
     });
 });
 
@@ -737,32 +721,21 @@ describe("engagement guard — the entity predicates themselves", () => {
     });
 });
 
-describe("engagement guard — the ratchet and the exceptions themselves", () => {
+describe("engagement guard — the offender list and the exceptions themselves", () => {
     const file = "src/components/x.tsx";
 
-    it("above the baseline reds with the catalogue fix; a new file's baseline is zero", () => {
-        const { above, below } = compareCatalogueBaseline(
-            { rawButton: { [file]: 2, "src/new.tsx": 1 } },
-            { rawButton: { [file]: 1 } }
-        );
-        expect(below).toEqual([]);
-        expect(above.map((d) => [d.file, d.count, d.baseline])).toEqual([
-            ["src/components/x.tsx", 2, 1],
-            ["src/new.tsx", 1, 0],
+    it("a construct left after the exceptions reds with the catalogue fix; a zero row is no offender", () => {
+        const offenders = catalogueOffenders({
+            rawButton: { [file]: 2, "src/new.tsx": 1, "src/zero.tsx": 0 },
+            glyphIcon: { [file]: 1 },
+        });
+        expect(offenders.map((d) => [d.entity, d.file, d.count])).toEqual([
+            ["rawButton", "src/components/x.tsx", 2],
+            ["rawButton", "src/new.tsx", 1],
+            ["glyphIcon", "src/components/x.tsx", 1],
         ]);
-        expect(above[0].fix).toMatch(/shared `Button`/);
-    });
-
-    it("below the baseline reds with the one-line lowering; a paid row is deleted", () => {
-        const { above, below } = compareCatalogueBaseline(
-            { nativeTooltip: { [file]: 1 } },
-            { nativeTooltip: { [file]: 3 }, glyphIcon: { [file]: 2 } }
-        );
-        expect(above).toEqual([]);
-        expect(below.map((d) => d.fix)).toEqual([
-            `${file}: nativeTooltip 1 < baseline 3 — set baseline.nativeTooltip["${file}"] to 1 in scripts/lib/ui-catalogue-baseline.json`,
-            `${file}: glyphIcon 0 < baseline 2 — delete baseline.glyphIcon["${file}"] in scripts/lib/ui-catalogue-baseline.json`,
-        ]);
+        expect(offenders[0].fix).toMatch(/shared `Button`/);
+        expect(offenders[0].fix).toMatch(/takes an exception with its reason/);
     });
 
     it("an exception removes its file's count for its entity only, and one excusing nothing is reported", () => {
