@@ -21,7 +21,8 @@
 // target in a graveyard picked under a filter naming lands, every land card
 // of the graveyard, what a look or a reveal of the library found, the card
 // itself when it is a land (an ability of it in hand or graveyard) — or the same in
-// an ability of a token it makes. A land handed to another player
+// an ability of a token it makes, or in a triggered ability it grants to
+// permanents. A land handed to another player
 // supplies nothing; one each player puts in is left to the owner's judgement.
 
 import type { ExpandedCardDefinition, EffectOp } from "../../../../cards/types";
@@ -45,7 +46,12 @@ import {
     namesLand,
     refOf,
 } from "./reads";
-import { scriptedSitesOf, triggersOn, type ScriptedSite } from "./sites";
+import {
+    grantedSitesOf,
+    scriptedSitesOf,
+    triggersOn,
+    type ScriptedSite,
+} from "./sites";
 
 const CAPABILITY = "land-enters";
 
@@ -202,7 +208,11 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
         def.extraLandDrops !== undefined ||
         (def.classLevelBars ?? []).some((b) => b.extraLandDrops !== undefined);
     const isLand = hasType(def, "Land");
-    const giving = scriptedSitesOf(def).filter((s) => givesLand(s, isLand));
+    const giving = [
+        ...scriptedSitesOf(def).filter((s) => givesLand(s, isLand)),
+        // The ability moves a library card, never the permanent it was given to.
+        ...grantedSitesOf(def).filter((s) => givesLand(s, false)),
+    ];
     if (!extraDrop && giving.length === 0) return { fires: false, unread: [] };
     const inPlay =
         extraDrop || giving.some((site) => site.suppliesFrom === "battlefield");

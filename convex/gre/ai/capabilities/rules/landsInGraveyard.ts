@@ -8,7 +8,12 @@
 // controller feeds OTHER land cards to: any sacrifice or discard whose filter
 // names lands, alone or among other types — a cost of an ability or of the
 // spell, a kicker, a flashback or retrace cost (CR 702.81a), a cumulative
-// upkeep, a choice as it enters, a choice or a payment in its script.
+// upkeep, a choice as it enters, a choice or a payment in its script. Or a
+// card that makes every player sacrifice a land of their own choice, its
+// controller among them (Tremble, Mana Vortex). By the owner's ruling of
+// 2026-12-16 the line is control, not fuel: a land its controller picks is one
+// they can build around; a land an opponent picks, or one lost only for not
+// paying (Demonic Hordes, Rupture Spire), is not.
 //
 // REQUIRES — a card that counts the land cards in a graveyard (an amount of
 // its script, or the amount or condition of a static effect, as data),
@@ -39,6 +44,7 @@ import {
     namesLand,
     ownDiscardsOf,
     ownSacrificesOf,
+    sharedSacrificesOf,
     staticReadsOf,
 } from "./reads";
 import { scriptedSitesOf, type ScriptedSite } from "./sites";
@@ -51,6 +57,7 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
         landSpendsItself(def, sites) ||
         hasKeyword(def, "retrace") ||
         ownSacrificesOf(def, sites).some((s) => namesLand(s.filter)) ||
+        sharedSacrificesOf(sites).some(namesLand) ||
         ownDiscardsOf(def, sites).some(namesLand);
     return { fires, unread: [] };
 }

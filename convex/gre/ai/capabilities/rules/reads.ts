@@ -16,7 +16,8 @@ import type {
 } from "../../../../cards/types";
 import { LAND_TYPES, manaValue } from "../../../constants";
 import type { RequirerHome, UnreadShape } from "../types";
-import type { ScriptedSite } from "./sites";
+import { childOpArrays } from "../../effectOpChildren";
+import { flattenOps, type ScriptedSite } from "./sites";
 
 /** A loosely-read object: the readers walk definition data whose exact Op
  *  shape varies by Op. */
@@ -589,6 +590,15 @@ export function ownSacrificesOf(
 /** What a script's controller chooses and then sacrifices, or pays a "you
  *  may" with. */
 function scriptSacrifices(ops: readonly EffectOp[]): unknown[] {
+    return sacrificesChosenBy(ops, (player) => player === "controller");
+}
+
+/** The filter of each sacrifice in `ops` whose chooser `isChooser` accepts:
+ *  a choice of what to sacrifice, or a "may" payment of one. */
+function sacrificesChosenBy(
+    ops: readonly EffectOp[],
+    isChooser: (player: unknown) => boolean
+): unknown[] {
     const given = new Set<string>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
@@ -598,7 +608,7 @@ function scriptSacrifices(ops: readonly EffectOp[]): unknown[] {
     const out: unknown[] = [];
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
-        if (f.player !== "controller") continue;
+        if (!isChooser(f.player)) continue;
         if (f.op === "choice") {
             const sacrifices =
                 f.kind === "sacrifice-permanents" ||
@@ -611,6 +621,33 @@ function scriptSacrifices(ops: readonly EffectOp[]): unknown[] {
             if (filter !== undefined) out.push(filter);
         }
     }
+    return out;
+}
+
+/** The filter of each sacrifice a card asks of EVERY player, its controller
+ *  among them, each choosing their own permanents (CR 701.21a): a sweep of
+ *  the players ("each player sacrifices a land"), or a trigger at the
+ *  beginning of each player's step that asks that player. A sacrifice asked
+ *  of an opponent, or of whoever an event names, is not one. */
+export function sharedSacrificesOf(sites: readonly ScriptedSite[]): unknown[] {
+    const out: unknown[] = [];
+    sites.forEach(({ ops, head: siteHead }) => {
+        ops.forEach((op) => {
+            if (op.op !== "forEach" || op.select.set !== "players") return;
+            const body: EffectOp[] = [];
+            childOpArrays(op).forEach((child) => flattenOps(child, body));
+            out.push(...sacrificesChosenBy(body, (p) => refOf(p) === "$each"));
+        });
+        const head = fields(siteHead);
+        if (head.kind === "phase" && head.scope === "each") {
+            out.push(
+                ...sacrificesChosenBy(
+                    ops,
+                    (p) => fields(p).ref === "$event.activePlayerId"
+                )
+            );
+        }
+    });
     return out;
 }
 

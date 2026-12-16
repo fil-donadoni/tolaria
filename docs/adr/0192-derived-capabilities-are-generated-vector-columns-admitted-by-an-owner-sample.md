@@ -111,12 +111,20 @@ cards require, derived from card structure, and priced inside the
    `reviewedRows.bot.test.ts` keeps every judgement, with the disagreements
    a passing sample leaves listed in `reviewedDisagreements.ts`. A judgement
    answers one question: a reviewed row is compared on the rules whose
-   checked-in sample drew its card, and on no other (issue #12945). No sample
-   has been judged yet.
+   checked-in sample drew its card, and on no other (issue #12945).
 
    By the owner's ruling (2026-12-15, issue #12945), `land-enters` provides
    means a land entry BEYOND the turn's land drop: a land is no provider for
    being a land.
+
+   By the owner's ruling (2026-12-16), `lands-in-graveyard` provides means a
+   land its controller can choose to put there: a cost, an option, or an effect
+   that makes every player sacrifice a land of their own choice (Tremble, Mana
+   Vortex). A land an opponent picks, or one lost only for not paying (Demonic
+   Hordes), is no provider, though it feeds the same graveyard.
+
+   First reading (2026-12-16): both requires rows passed, both provides rows
+   missed their recall (`docs/research/capability-samples-lands.md`).
 
 7. **A trigger closure is reported as unread, never guessed.** The derivator
    reads a **Trigger Head** where one exists and names the shape it could not

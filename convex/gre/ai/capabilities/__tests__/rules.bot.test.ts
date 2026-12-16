@@ -153,6 +153,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Drownyard Temple",
             // A token whose own ability fetches.
             "Sami's Curiosity",
+            // A trigger it grants to its controller's creatures.
+            "Nadu, Winged Wisdom",
         ],
         not: [
             // The turn's own land drop, whatever zone it is played from.
@@ -222,14 +224,26 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // Sacrificed by a trigger: the land itself, then a chosen one.
             "City of Traitors",
             "Serendib Djinn",
+            // Every player sacrifices one of their own choice, its controller
+            // among them: a spell, a death trigger, each player's upkeep.
+            "Tremble",
+            "Hurloon Shaman",
+            "Mana Vortex",
+            "Destructive Flow",
+            // "You may sacrifice this land."
+            "Safe Haven",
         ],
         not: [
             "Forest",
             // Sacrificed only as the penalty for not paying.
             "Rupture Spire",
             "Crosis's Catacombs",
+            // The penalty for not paying, and the opponent chooses the land.
+            "Demonic Hordes",
             // Another player's land.
             "Chain of Vapor",
+            "Yawning Fissure",
+            "Destructive Urge",
             // Any card, no land named.
             "Faithless Looting",
             // A creature only; any permanent.

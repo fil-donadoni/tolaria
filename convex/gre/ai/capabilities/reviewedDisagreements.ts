@@ -19,4 +19,17 @@ export interface KnownReviewedDisagreement {
 }
 
 export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] =
-    [];
+    [
+        {
+            // Fastbond
+            cardId: "a575a9af-e1de-4a1d-91d8-440585377e4f",
+            rule: "land-enters.requires",
+            reason: "its trigger on a land played is the price of the extra land plays it gives: the card provides land entries and wants none from others",
+        },
+        {
+            // Sacred Ground
+            cardId: "37ae4b01-a9c1-4eec-9204-78cb2508e0df",
+            rule: "lands-in-graveyard.requires",
+            reason: "its trigger answers only a land an opponent's spell or ability put there, so no card of its own deck feeds it",
+        },
+    ];

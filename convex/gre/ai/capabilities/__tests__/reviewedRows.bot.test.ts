@@ -7,8 +7,6 @@
 // A judged card answers ONE question: the rule of the sample that drew it.
 // The rest of its row was never asked, so it is not compared.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getCardByName, tryGetDefinition } from "../../../../cards";
 import capabilityLayer from "../../../../../data/card-profiles/capabilities.json";
@@ -19,6 +17,7 @@ import {
 import { KNOWN_REVIEWED_DISAGREEMENTS } from "../reviewedDisagreements";
 import type { CapabilitySampleFile } from "../sample";
 import type { CapabilityRelation } from "../types";
+import { checkedInSamples } from "./samples.helper";
 
 const definitionOf = (cardId: string) => tryGetDefinition(cardId);
 const idOf = (name: string) => getCardByName(name).id;
@@ -58,24 +57,6 @@ const TRACKER: CapabilityLayerRow = {
     requires: ["land-enters"],
     reviewed: true,
 };
-
-const SAMPLES_DIR = join(
-    import.meta.dirname,
-    "../../../../../data/capability-samples"
-);
-
-/** Every checked-in sample; none before the first is drawn. */
-function samples(): CapabilitySampleFile[] {
-    if (!existsSync(SAMPLES_DIR)) return [];
-    return readdirSync(SAMPLES_DIR)
-        .filter((file) => file.endsWith(".json"))
-        .map(
-            (file) =>
-                JSON.parse(
-                    readFileSync(join(SAMPLES_DIR, file), "utf8")
-                ) as CapabilitySampleFile
-        );
-}
 
 function layerRows(): CapabilityLayerRow[] {
     return Object.entries(capabilityLayer.capabilities).map(
@@ -147,7 +128,7 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
         const found = reviewedRowDisagreements(
             layerRows(),
             definitionOf,
-            samples()
+            checkedInSamples()
         ).map(keyOf);
         const known = KNOWN_REVIEWED_DISAGREEMENTS.map(keyOf);
         // A new disagreement: a rule now contradicts a judgement.

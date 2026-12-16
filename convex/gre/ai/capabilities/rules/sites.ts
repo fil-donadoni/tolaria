@@ -61,9 +61,12 @@ export interface ScriptedSite {
      *  ("enters or attacks"); in the graveyard for an ability activated from
      *  it; else in hand. */
     readonly suppliesFrom: SupplyZone;
+    /** The Trigger Head of a triggered ability's site. */
+    readonly head?: TriggeredAbility["head"];
 }
 
-function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
+/** Every Op of `script` at any nesting depth, appended to `out`. */
+export function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
     for (let i = 0; i < script.length; i++) {
         out.push(script[i]);
         const children = childOpArrays(script[i]);
@@ -152,18 +155,33 @@ export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
     );
     const triggered: readonly TriggeredAbility[] = def.triggeredAbilities ?? [];
     triggered.forEach((ability, i) =>
-        sites.push(
-            scriptedSite(
+        sites.push({
+            ...scriptedSite(
                 `triggeredAbilities[${i}]`,
                 ability,
                 triggeredHome(ability),
                 REPEATING_ARRIVAL_HEADS.has(ability.head?.kind ?? "")
                     ? "battlefield"
                     : undefined
-            )
-        )
+            ),
+            head: ability.head,
+        })
     );
     return sites;
+}
+
+/** The triggered abilities `def` grants to permanents ("creatures you control
+ *  have '…'", CR 613.1f), read as sites of the card that grants them: they
+ *  work while it is in play. The script's `controller` is the recipient's. */
+export function grantedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
+    return (def.triggeredGrantTemplates ?? []).map((ability, i) => ({
+        ...scriptedSite(
+            `triggeredGrantTemplates[${i}]`,
+            ability,
+            "battlefield"
+        ),
+        head: ability.head,
+    }));
 }
 
 /** Whether a site's body is a closure with no script beside it. */
