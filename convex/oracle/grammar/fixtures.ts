@@ -19473,4 +19473,63 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.21a then CR 701.23a — "Sacrifice a land. Search your library for up
+    // to two basic land cards, put them onto the battlefield tapped, then
+    // shuffle.": the search is the script's SECOND pick, so its `$found2`
+    // moveZone is a smoke form of its own and needs its own evidence.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "65d63518-3261-40b5-87b8-19c152b29ee3",
+            name: "Roiling Regrowth",
+            manaCost: "{2}{G}",
+            typeLine: "Instant",
+            oracleText:
+                "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Roiling Regrowth",
+            types: ["Instant"],
+            manaCost: { X: 2, G: 1 },
+            oracleText:
+                "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Land" },
+                    count: 1,
+                    prompt: "Sacrifice a land.",
+                    bind: "$sacrifice1",
+                },
+                { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: { type: "Land", supertype: "Basic" },
+                    count: { min: 0, max: 2 },
+                    prompt: "Search your library for up to two basic land cards.",
+                    bind: "$found2",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found2" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                    tapped: true,
+                },
+                {
+                    op: "libraryLook",
+                    action: "shuffle",
+                    player: "controller",
+                },
+            ],
+        },
+    },
 ]);
