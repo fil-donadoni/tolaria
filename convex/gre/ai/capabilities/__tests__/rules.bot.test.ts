@@ -38,8 +38,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "in-graveyard.any.enabler": {
         tags: [
-            // Cards off the top, unchosen (CR 701.17a); a reveal whose rest
-            // goes to the graveyard.
+            // A mill of the cards off the top, unchosen (CR 701.17a); a
+            // look until a match whose rest goes to the graveyard.
             "Thought Scour",
             "Hermit Druid",
             // A discard, a search into the graveyard, a land that spends

@@ -16,9 +16,10 @@
 //     pass — or a sacrifice of its
 //     controller's permanents whose filter lets the kind through ("a
 //     permanent": Claws of Gix). A cost of an ability, its own or one it
-//     grants, or of the spell, a kicker, a flashback or retrace cost
-//     (CR 702.81a, a land card), a cumulative upkeep, a choice as it enters, a
-//     choice or a payment in its script, asked of its controller, of every
+//     grants, or of the spell, a kicker, a flashback cost, a retrace
+//     cost (retrace discards a land card, CR 702.81a), an upkeep cost
+//     that accumulates, a choice as it enters, a choice or a payment in its
+//     script, asked of its controller, of every
 //     player (Tremble) or offered to whoever controls the permanent it targets
 //     (Chain of Vapor). Or every land its controller has destroyed
 //     (Armageddon), or lands they choose (Sundering Titan).
@@ -297,9 +298,10 @@ function variantOfType(cardType: string | undefined): string {
 }
 
 /** Each variant a graveyard-spending cost or a graveyard count checks, with
- *  what it asks, in the order the card's fields are read: delve and escape
- *  spend any card (CR 702.66a, CR 702.138a), an exile-from-graveyard cost
- *  the cards of its type, a count the cards its filter passes. */
+ *  what it asks, in the order the card's fields are read: delve spends any
+ *  card (CR 702.66a), and so does escape (CR 702.138a); a cost taking cards
+ *  from the graveyard spends those of its type, a count those its filter
+ *  passes. */
 function countAsks(
     def: ExpandedCardDefinition,
     statics: readonly CompiledStaticEffect[]

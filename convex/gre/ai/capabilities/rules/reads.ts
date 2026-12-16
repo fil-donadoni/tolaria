@@ -159,8 +159,8 @@ export function landCanAnswer(filter: unknown): boolean {
 }
 
 /** Whether a nonland card of `type` can be the card or permanent `filter`
- *  asks for: the filter lets the type through, asks for a card (a token is
- *  none, CR 111.7), and is no filter of lands. */
+ *  asks for: the filter lets the type through, asks for a card (never a
+ *  token only), and is no filter of lands. */
 export function typeCanAnswer(filter: unknown, type: string): boolean {
     if (filter === undefined) return true;
     return (
