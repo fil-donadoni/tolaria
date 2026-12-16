@@ -44,6 +44,12 @@
  * a yes is keyed by the exact position it was given in, and only a return to
  * that very position denies it.
  *
+ * BELOW THE ROOT (issue #12997). A playout decides for both seats and meets the
+ * same loops, so `rollout` keeps a history of its own per seat, empty where the
+ * playout starts, and drops a repeat by the same rule (`withoutRepeats`).
+ * Without it a free loop ran to the rollout's ply cap: the playout was scored
+ * in the middle of a step, never at its horizon, and one decision cost minutes.
+ *
  * Nothing here names a card: the Parallax Wave refill under Opalescence and an
  * Aluren creature bounce are the same shape to this module.
  *
@@ -507,3 +513,33 @@ export function repeatedMoveKeys(
 }
 
 const EMPTY: ReadonlySet<string> = new Set();
+
+/** `moves` without the ones that would only run `seatId`'s lap again. The same
+ *  array when nothing is dropped, and never empty.
+ *
+ *  Only where a loop exit is on offer (`pass` at a priority node, the decline
+ *  of a may-pay, issue #3657): a mandatory choice offers no way out of a loop,
+ *  and forcing a different answer there would trade a correct answer for a
+ *  worse one without stopping anything. */
+export function withoutRepeats(
+    moves: Move[],
+    history: RepetitionHistory | undefined,
+    state: GameState,
+    seatId: string
+): Move[] {
+    if (!history || history.turn !== state.turn) return moves;
+    if (!moves.some(isLoopExit)) return moves;
+    // The seat's progress costs an evaluation, and a playout asks at every ply:
+    // read it only once a move on offer was already taken in this step.
+    const prefix = stepPrefix(state);
+    const taken = (m: Move) =>
+        !isLoopExit(m) &&
+        history.chosen[prefix + repetitionKeyAt(state, m)] !== undefined;
+    if (!moves.some(taken)) return moves;
+    const repeated = repeatedMoveKeys(history, state, seatId);
+    if (repeated.size === 0) return moves;
+    const kept = moves.filter(
+        (m) => isLoopExit(m) || !repeated.has(repetitionKeyAt(state, m))
+    );
+    return kept.length < moves.length ? kept : moves;
+}

@@ -1945,8 +1945,10 @@ timeout leaves a red step, never green. `scripts/blade-robustness-plan.ts`
 `.github/workflows/bot-smoke.yml` (issue #12439, ADR 0191 §2, §3): the full
 Bot-against-Bot liveness smoke, daily 04:10 UTC, on a GitHub-hosted runner.
 `bun run smoke:tier1 --workers 4` plays the fifteen Tier 1 matchups
-(`scripts/tier1-smoke.ts`, ~20 CPU minutes); a game that ends on a harness
-guard is a `FREEZE` row. The `smoke` job never fails on a red smoke; `report`
+(`scripts/tier1-smoke.ts`, which holds its search budget and per-game
+ceiling); a game that ends on a harness guard, or outlives the ceiling, is a
+`FREEZE` row — a killed one names the turn and ply it reached, so a game
+looping inside a turn reads apart from one that was only slow (issue #12997). The `smoke` job never fails on a red smoke; `report`
 hands the log to `bun run health:report`: one issue for the smoke (every freeze groups under the step), a `still red` comment while it persists, a close when the smoke
 passes. The matchups of issue #3590 are `KNOWN_REDS` there — they open no issue
 while that issue is open (it is closed today, so a freeze of those matchups

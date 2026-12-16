@@ -44,9 +44,9 @@
 import { findCardInAnyZone, findPermanent } from "./lookup";
 import { announcedModeFields } from "./modeSelection";
 import {
-    repeatedMoveKeys,
     isLoopExit,
-    repetitionKeyAt,
+    recordRepetition,
+    withoutRepeats,
     type RepetitionHistory,
 } from "./ai/repetition";
 import { searchCombatDamageAssignments } from "./ai/damageSplit";
@@ -2004,6 +2004,7 @@ export function rollout(
     // a settled mark made in the loop can be trusted. One inherited from the
     // caller cannot, and is dropped.
     SBA_SETTLED.delete(state);
+    const histories = new Map<string, RepetitionHistory>();
 
     for (let ply = 0; ply < MAX_ROLLOUT_PLIES; ply++) {
         if (state.gameOver) break;
@@ -2064,7 +2065,14 @@ export function rollout(
                     horizon.rootTurn
                 )
         );
-        const moves = kept.length > 0 ? kept : enumerated;
+        const playable = kept.length > 0 ? kept : enumerated;
+        // Issue #12997 — the playout's own decision history, by the root's rule
+        // (`withoutRepeats`): an optional loop that buys the seat nothing is
+        // left after one lap instead of running to the ply cap. A Line the
+        // forced guide replays is exempt: it plays what it was given.
+        const moves = line?.cursor
+            ? playable
+            : withoutRepeats(playable, histories.get(pid), state, pid);
 
         // One census per seat for the whole ply (issue #4461): `state` is only
         // read until the chosen move is applied below.
@@ -2178,6 +2186,14 @@ export function rollout(
             lineIndex >= 0 && chosen === moves[lineIndex],
             chosen
         );
+        // Only where the rule can deny: a ply that offers a loop exit, and a
+        // move that is not one.
+        if (!isLoopExit(chosen) && moves.some(isLoopExit)) {
+            histories.set(
+                pid,
+                recordRepetition(histories.get(pid), state, pid, chosen)
+            );
+        }
         applyMoveInSearch(state, pid, chosen, true);
     }
     return scoreLeaf(state, botId, weights, since);
@@ -10221,23 +10237,14 @@ function rootCandidates(
     // history is not in the state, so no weight could see it. `pass` is never
     // denied and the list is never emptied, so each no-progress repeat
     // strictly shrinks a finite set and the loop ends.
-    const repeated = repeatedMoveKeys(repetition, state, playerId);
-    // Only where a loop exit is on offer (`pass` at a priority node, the decline
-    // of a may-pay, issue #3657): a mandatory choice offers no way out of a loop,
-    // and forcing a different answer there would trade a correct answer for a
-    // worse one without stopping anything.
-    if (repeated.size > 0 && moves.some(isLoopExit)) {
-        const kept = moves.filter(
-            (m) => isLoopExit(m) || !repeated.has(repetitionKeyAt(state, m))
-        );
-        if (kept.length > 0 && kept.length < moves.length) {
-            const mList = moves;
-            for (let j = 0; j < mList.length; j++) {
-                const m = mList[j];
-                if (!kept.includes(m)) deniedAtRoot.push(m);
-            }
-            moves = kept;
+    const kept = withoutRepeats(moves, repetition, state, playerId);
+    if (kept !== moves) {
+        const mList = moves;
+        for (let j = 0; j < mList.length; j++) {
+            const m = mList[j];
+            if (!kept.includes(m)) deniedAtRoot.push(m);
         }
+        moves = kept;
     }
     return { moves, deniedAtRoot, truncations };
 }
