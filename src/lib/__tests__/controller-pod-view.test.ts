@@ -138,6 +138,13 @@ describe("waiting — not the viewer's move", () => {
         expect(v.passes).toBeUndefined();
     });
 
+    it("a cancel disabled while its mutation runs stays the button", () => {
+        const busy = { ...QUEUED, disabled: true };
+        const v = view({ cue: "auto-passing", actions: [busy] });
+        expect(v.primary.action).toBe(busy);
+        expect(v.message).toBe("Auto-passing");
+    });
+
     it("a queued pass keeps its cancel as the button, the status as the message", () => {
         const v = view({ cue: "auto-passing", actions: [WAITING, QUEUED] });
         expect(v.message).toBe("Opponent declaring blockers...");

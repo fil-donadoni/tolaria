@@ -578,6 +578,33 @@ describe("ControllerPod status band (issue #11645)", () => {
         expect(band.textContent).not.toContain("thinking");
     });
 
+    // The server halts an armed pass for a block the viewer owes and keeps the
+    // intent: the game is blocked on them, whatever is armed.
+    it("an owed block beats an armed Pass Turn, which stays cancellable", () => {
+        renderPod({
+            ...NO_PRIORITY,
+            phase: "DECLARE_BLOCKERS",
+            priorityPlayerId: "me",
+            autoPassPlayers: ["me"],
+            combat: {
+                attackerIds: ["a1"],
+                confirmed: true,
+                blockerAssignments: {},
+                blockersConfirmed: false,
+            } as never,
+        });
+        expect(pod().dataset).toMatchObject({
+            cue: "mine",
+            mode: "request",
+            tone: "blocked",
+        });
+        expect(screen.getByRole("status").textContent).toContain(
+            "Declare blockers"
+        );
+        fireEvent.click(screen.getByText("Cancel pass"));
+        expect(calls.map((c) => c.ref)).toEqual(["cancelAutoPass"]);
+    });
+
     it("names the player who controls this seat's turn (CR 723)", () => {
         renderPod({
             ...NO_PRIORITY,

@@ -1074,10 +1074,14 @@ export function useControllerActions(): ControllerState {
         request === "attack-target"
             ? `${attackSequence.index + 1} of ${attackSequence.order.length}`
             : undefined;
+    // An owed input beats a standing pass: the server halts the pass for it
+    // and keeps the intent armed, so nothing moves until the viewer answers.
     let cue: ControllerCue;
-    if (hasPassIntent) {
+    if (request) {
+        cue = "mine";
+    } else if (hasPassIntent) {
         cue = "auto-passing";
-    } else if (hasPriority || request) {
+    } else if (hasPriority) {
         cue = "mine";
     } else if (waitingOnOpponent) {
         cue = "waiting";

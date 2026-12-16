@@ -38,6 +38,11 @@ export function useControllerPodView(controller: ControllerState): PodView {
         request: controller.request,
         progress: controller.requestProgress,
         actions: controller.actions,
+        armedPass: controller.isAutoPass
+            ? "turn"
+            : controller.isPassUntilAction
+              ? "until-action"
+              : undefined,
         stackCount,
         destination: passDestination({
             phase,

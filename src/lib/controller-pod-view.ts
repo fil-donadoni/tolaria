@@ -29,6 +29,9 @@ export type PodViewInput = {
     /** How far along the request is, "1 of 3". */
     progress?: string;
     actions: ControllerAction[];
+    /** The standing pass armed for the viewer, which an owed input halts
+     *  without clearing. */
+    armedPass?: "turn" | "until-action";
     stackCount: number;
     /** Where a pass on an empty stack leads (`passDestination`). */
     destination: string | undefined;
@@ -150,8 +153,8 @@ export function controllerPodView(input: PodViewInput): PodView {
     }
 
     const slots = selectCommandSlots(input.actions);
-    // A disabled pill only informs: it is the band's message, not a button.
-    const status = slots.contextual.find((a) => a.pill && a.disabled);
+    // This one only informs: it is the band's message, not a button.
+    const status = slots.contextual.find((a) => a.key === "waiting-opponent");
     const buttons = slots.contextual.filter((a) => a !== status);
     const pill = buttons.find((a) => a.pill);
     // While a request is open every pass is refused (ADR 0047).
@@ -182,6 +185,20 @@ export function controllerPodView(input: PodViewInput): PodView {
         };
     }
 
+    const secondary = buttons
+        .filter((a) => a !== centre)
+        .map((action) => ({
+            action,
+            label: SECONDARY_LABEL[action.key] ?? action.label,
+        }));
+    // A request hides the standing passes, whose buttons cancel the armed one.
+    const armed =
+        input.armedPass === "turn"
+            ? slots.passTurn
+            : input.armedPass && slots.passUntilAction;
+    if (mode === "request" && armed && !armed.disabled)
+        secondary.push({ action: armed, label: "Cancel pass" });
+
     return {
         ...base,
         message:
@@ -192,12 +209,7 @@ export function controllerPodView(input: PodViewInput): PodView {
                   : "Your priority",
         progress: mode === "request" ? input.progress : undefined,
         primary,
-        secondary: buttons
-            .filter((a) => a !== centre)
-            .map((action) => ({
-                action,
-                label: SECONDARY_LABEL[action.key] ?? action.label,
-            })),
+        secondary,
         passes:
             mode === "go"
                 ? { turn: slots.passTurn, untilAction: slots.passUntilAction }
