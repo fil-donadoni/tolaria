@@ -127,7 +127,7 @@ The two provides rules now read:
 - `land-enters`: "a permanent card" put onto the battlefield from a graveyard,
   a library or each player's hand, and a permanent exiled and returned.
 
-Tags, at efe9b9ff6: `lands-in-graveyard` provides 346 to 892, `land-enters`
+Tags, at efe9b9ff6: `lands-in-graveyard` provides 346 to 885, `land-enters`
 provides 201 to 217.
 
 **How far the wider row dilutes**, on the 20 lists of
