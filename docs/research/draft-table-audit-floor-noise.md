@@ -135,3 +135,19 @@ The plan share and Capability pairs of each block of eight seeds, out of 64:
 - **The base sits under the Floor in one block too** (seeds 17..24, 0.699):
   0.70 was a run's own value rounded down, with no room for a redraft.
 - **The Floor moved** 0.70 → 0.69, rounded down from the seeds 1..8 run.
+
+## The owner's judged Lands rows (2026-12-16, issue #12725)
+
+Measured at e96177940 against the base at 5546e8287. The Card Capabilities layer
+gains the owner's answers on the two Lands provides samples: 81 new rows, and
+`land-enters` on 16 cards that lacked it. The branch breaks `meanPlanShare` on
+seeds 1..8 (0.705 → 0.687 < 0.69).
+
+| Tree   | Plan share (1..8) | Plan share (64) | Pairs (64) |
+| ------ | ----------------: | --------------: | ---------: |
+| Base   |             0.705 |           0.734 |      26.20 |
+| Branch |             0.687 |           0.731 |      26.11 |
+
+- **No build regression.** Over 64 seeds the share moves by 0.003 and the pairs
+  by 0.09: the new rows redraft every table, and seeds 1..8 happen to fall.
+- **Floor moved**: `meanPlanShare` 0.69 → 0.68, the seeds 1..8 run rounded down.
