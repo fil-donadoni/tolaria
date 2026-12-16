@@ -36,7 +36,7 @@ export default function PlayerSpeed({
     );
 }
 
-/** The speed glyph — a gauge needle over an arc (CR 702.179). `currentColor`. */
+/** The speed glyph — a gauge needle over an arc. `currentColor`. */
 function SpeedGlyph() {
     return (
         <svg
