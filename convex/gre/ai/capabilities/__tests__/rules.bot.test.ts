@@ -184,13 +184,43 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         // Its creature never gains haste: it cannot attack before it goes.
         not: ["Flash"],
     },
+    // Leaves holds dies: a trigger on its own departure to any zone fires on
+    // its death too, and what kills a permanent makes it leave.
+    "trigger.leaves.payoff": {
+        tags: ["Thalakos Seer", "Watcher for Tomorrow", "Sundering Titan"],
+        // Its death only; its departure to a graveyard only.
+        not: ["Worldspine Wurm", "Arcbound Ravager", "Griselbrand"],
+    },
+    "trigger.leaves.enabler": {
+        tags: [
+            // A sacrifice outlet, a cheat that sacrifices its card.
+            "Goblin Bombardment",
+            "Flash",
+            // A flicker, a cheat that exiles its card, a bounce of its
+            // controller's own permanent.
+            "Ephemerate",
+            "Goryo's Vengeance",
+            "Obelisk of Undoing",
+            "Escape Routes",
+        ],
+        // A cheat whose card stays; a return from a graveyard; a bounce of
+        // lands only; a bounce of any player's creature.
+        not: ["Show and Tell", "Raise Dead", "Hallowed Ground", "Unsummon"],
+    },
     "trigger.dies.payoff": {
-        tags: ["Worldspine Wurm"],
+        tags: ["Worldspine Wurm", "Thalakos Seer", "Arcbound Ravager"],
         not: ["Griselbrand"],
     },
     "trigger.dies.enabler": {
         tags: ["Goblin Bombardment", "Flash"],
-        not: ["Show and Tell"],
+        // A cheat whose card stays; a flicker, an exile, a bounce: the
+        // permanent leaves, it never dies (CR 700.4).
+        not: [
+            "Show and Tell",
+            "Ephemerate",
+            "Goryo's Vengeance",
+            "Obelisk of Undoing",
+        ],
     },
     "spells-cast.enabler": {
         tags: ["Lightning Bolt", "Griselbrand"],
@@ -535,6 +565,15 @@ describe("Capability rules on real catalogue cards (ADR 0192)", () => {
     }
 });
 
+describe("leaves holds dies (CR 700.4)", () => {
+    it("every card a case tags as a dies enabler enables leaves too", () => {
+        const dies = CASES["trigger.dies.enabler"].tags;
+        expect(
+            dies.filter((name) => !fired("trigger.leaves.enabler", name))
+        ).toEqual([]);
+    });
+});
+
 describe("what a tagged card carries", () => {
     it("a met row with a magnitude carries the card's mana value (CR 202.3), or the tokens it makes", () => {
         const of = (name: string, capability: string): number | null => {
@@ -771,12 +810,40 @@ describe("what a rule cannot read is named, never guessed", () => {
         };
         const derived = capabilitiesOf(headless);
         expect(derived.meets).not.toContain("trigger.dies");
+        // Its shuffle from a graveyard fires on its departure too: headless,
+        // it is unread for the leaves variant.
         expect(derived.unread.filter((u) => u.family === "trigger")).toEqual([
+            {
+                family: "trigger",
+                relation: "payoff",
+                site: "triggeredAbilities[1]",
+                reason: "a PERMANENT_LEFT trigger with no Trigger Head: what leaves is decided by a closure",
+            },
             {
                 family: "trigger",
                 relation: "payoff",
                 site: "triggeredAbilities[0]",
                 reason: "a CREATURE_DIED trigger with no Trigger Head: who died is decided by a closure",
+            },
+        ]);
+    });
+
+    it("a leaves trigger with no Trigger Head is unread and tags nothing", () => {
+        const seer = card("Thalakos Seer");
+        const headless: ExpandedCardDefinition = {
+            ...seer,
+            triggeredAbilities: (seer.triggeredAbilities ?? []).map(
+                ({ head: _head, ...ability }) => ability
+            ),
+        };
+        const derived = capabilitiesOf(headless);
+        expect(derived.meets).not.toContain("trigger.leaves");
+        expect(derived.unread.filter((u) => u.family === "trigger")).toEqual([
+            {
+                family: "trigger",
+                relation: "payoff",
+                site: "triggeredAbilities[0]",
+                reason: "a PERMANENT_LEFT trigger with no Trigger Head: what leaves is decided by a closure",
             },
         ]);
     });

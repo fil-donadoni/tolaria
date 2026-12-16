@@ -507,8 +507,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
 // is a goal of its own.
 //
 // A family whose rule is not yet rewritten keeps the reading of the rows it
-// replaces, each wrapped as one variant (the `trigger` family names its
-// after those rows until its slice).
+// replaces, each wrapped as its one goal.
 //
 // An older row is read as ONE goal. Where its family cut it finer — the
 // `cheat` rows each spanned several kinds or zones — it is read as the
@@ -522,7 +521,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
 export interface CapabilityVariantFilter {
     readonly cardTypes?: readonly string[];
     readonly from?: readonly ("hand" | "library" | "graveyard")[];
-    readonly event?: "enters" | "attacks" | "dies";
+    readonly event?: "enters" | "attacks" | "leaves" | "dies";
 }
 
 /** One variant of a family: its id and its filter. */
@@ -580,6 +579,9 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "mana-value",
         variants: cheatVariants(),
     },
+    // The event a permanent's own trigger pays on. `leaves` holds `dies`
+    // (CR 700.4: dying is leaving to a graveyard): what kills a permanent
+    // enables both, a bounce or a flicker only `leaves`.
     {
         id: "trigger",
         statedBy: "enabler",
@@ -587,6 +589,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         variants: [
             { id: "enters", filter: { event: "enters" } },
             { id: "attacks", filter: { event: "attacks" } },
+            { id: "leaves", filter: { event: "leaves" } },
             { id: "dies", filter: { event: "dies" } },
         ],
     },
