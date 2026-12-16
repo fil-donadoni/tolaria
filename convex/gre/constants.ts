@@ -3147,7 +3147,7 @@ const DEDUP_SCAN_LIMIT = 8;
  *  restriction). `""` = a free, rider-less option: an intrinsic basic-land
  *  option, or a printed "{T}: Add {G}". Two options are interchangeable only
  *  when mana AND signature match; the signature is also what the picker labels
- *  (see {@link manaTapOptionCostLabel}). A coloured-tap self-damage rider reads
+ *  (`getManaChoiceCostLabels`, src/lib/card-utils.ts). A coloured-tap self-damage rider reads
  *  the option's OWN mana: a painland's {C} is painless, its {G} is not. */
 export function manaTapOptionRiderSignature(
     card: CardInstanceState,
