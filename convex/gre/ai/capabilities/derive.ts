@@ -47,12 +47,7 @@ import {
 import type { ExpandedCardDefinition } from "../../../cards/types";
 import { CHEAP_ARTIFACT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
-import {
-    CHEAT_RULES,
-    VALUE_ON_ATTACK_RULES,
-    VALUE_ON_DEATH_RULES,
-    VALUE_ON_ETB_RULES,
-} from "./rules/cheats";
+import { CHEAT_RULES, TRIGGER_RULES } from "./rules/cheats";
 import { DISCARD_OUTLET_RULES } from "./rules/graveyardFuel";
 import { IN_GRAVEYARD_RULES } from "./rules/inGraveyard";
 import { LAND_ENTERS_RULES } from "./rules/landEnters";
@@ -116,11 +111,7 @@ export interface DerivedCapabilities {
 export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...IN_GRAVEYARD_RULES,
     ...CHEAT_RULES,
-    ...wrappedFamilyRules("trigger", [
-        ...VALUE_ON_ETB_RULES,
-        ...VALUE_ON_ATTACK_RULES,
-        ...VALUE_ON_DEATH_RULES,
-    ]),
+    ...TRIGGER_RULES,
     ...wrappedFamilyRules("discard", DISCARD_OUTLET_RULES),
     ...wrappedFamilyRules("land-enters", LAND_ENTERS_RULES),
     ...wrappedFamilyRules("spells-cast", VALUE_ON_CAST_RULES),

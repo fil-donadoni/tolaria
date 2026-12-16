@@ -383,33 +383,75 @@ export function choosesIntoGraveyard(site: ScriptedSite): boolean {
     });
 }
 
-/** Ops that take a permanent off the battlefield again. */
-const REMOVING_OPS: ReadonlySet<string> = new Set([
-    "sacrifice",
-    "exile",
-    "destroy",
-    "moveZone",
-]);
+/** How a script takes a permanent off the battlefield again: into a
+ *  graveyard — it dies (CR 700.4) — or into any other zone, where it only
+ *  leaves. */
+export type Removal = "dies" | "leaves";
 
-/** Whether the site's script later takes the placed card away again — a
- *  sacrifice at the next end step, an exile, a return to hand: it touches the
- *  battlefield for a moment, not for good. */
-export function removedAgain(
+/** The removal each Op that takes a permanent off the battlefield is. */
+function removalBy(f: Fields): Removal | null {
+    switch (f.op) {
+        case "sacrifice":
+        case "destroy":
+            return "dies";
+        case "exile":
+            return "leaves";
+        case "moveZone":
+            if (f.to === "battlefield") return null;
+            return f.to === "graveyard" ? "dies" : "leaves";
+        default:
+            return null;
+    }
+}
+
+/** How the site's script later takes the placed card away again — a
+ *  sacrifice at the next end step (it dies), an exile or a return to hand (it
+ *  leaves) — or null when it stays: it touches the battlefield for a moment,
+ *  not for good. A script that may do either is read as one that kills. */
+export function removalOf(
     site: ScriptedSite,
     placement: Placement
-): boolean {
-    if (placement.refs.size === 0) return false;
+): Removal | null {
+    if (placement.refs.size === 0) return null;
     const aliases = captureAliases(site.ops);
     const names = (ref: string): boolean =>
         placement.refs.has(ref) || placement.refs.has(aliases.get(ref) ?? "");
-    return site.ops.some((op) => {
-        const f = fields(op);
-        if (!REMOVING_OPS.has(f.op as string)) return false;
-        if (f.op === "moveZone" && f.to === "battlefield") return false;
-        return operands(op).some((v) => {
+    let found: Removal | null = null;
+    for (let i = 0; i < site.ops.length; i++) {
+        const op = site.ops[i];
+        const removal = removalBy(fields(op));
+        if (removal === null || found === "dies") continue;
+        const named = operands(op).some((v) => {
             const ref = refOf(v);
             return ref !== null && names(ref);
         });
+        if (named) found = removal;
+    }
+    return found;
+}
+
+/** The zones a bounce returns a permanent to. */
+const BOUNCE_ZONES: ReadonlySet<unknown> = new Set([
+    "hand",
+    "library",
+    "library-top",
+]);
+
+/** Whether the site's script returns a target permanent its controller
+ *  controls to a hand or a library — a bounce of its own permanent, any but
+ *  lands only. The card itself (`$source`) is no target of its own. */
+export function bouncesOwnPermanent(site: ScriptedSite): boolean {
+    return site.ops.some((op) => {
+        const f = fields(op);
+        if (f.op !== "moveZone" || !BOUNCE_ZONES.has(f.to)) return false;
+        const index = targetIndexOf(f.target);
+        const target = index === null ? undefined : site.targets[index];
+        return (
+            target !== undefined &&
+            target.controller === "you" &&
+            (target.zone === undefined || target.zone === "battlefield") &&
+            !filtersLands(target)
+        );
     });
 }
 
