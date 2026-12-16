@@ -904,7 +904,7 @@ export const gangrenousZombies = defineCard(() => ({
         },
     ],
 }));
-// Gaze of Pain — {X}{B} Sorcery. "Until end of turn, whenever a creature you
+// Gaze of Pain — {1}{B} Sorcery. "Until end of turn, whenever a creature you
 // control attacks and isn't blocked, you may choose to have it deal damage
 // equal to its power to a target creature. If you do, it assigns no combat
 // damage this turn." The spell's resolution creates a delayed triggered

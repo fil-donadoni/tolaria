@@ -28,7 +28,7 @@ function card(oracleText: string, typeLine = "Sorcery"): OracleCard {
     return {
         oracleId: "00000000-0000-4000-8000-000000012803",
         name: "Gaze of Pain",
-        manaCost: "{X}{B}",
+        manaCost: "{1}{B}",
         typeLine,
         oracleText,
         layout: "normal",
