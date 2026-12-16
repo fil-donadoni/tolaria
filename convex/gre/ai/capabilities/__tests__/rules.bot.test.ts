@@ -27,14 +27,88 @@ const card = (name: string): ExpandedCardDefinition =>
 /** Per goal and side (`<goal>.<enabler|payoff>`): cards its family's rule
  *  tags with it, cards it does not. */
 const CASES: Record<string, { tags: string[]; not: string[] }> = {
-    "cheat.reanimatable.payoff": {
+    // The cheat family: what (creature, artifact, nonland permanent card) by
+    // where from. The payoff is a card of the kind, that stays in the zone.
+    "cheat.creature-from-hand.payoff": {
+        tags: ["Griselbrand", "Emrakul, the Aeons Torn"],
+        not: ["Sol Ring", "Forest", "Lightning Bolt"],
+    },
+    "cheat.creature-from-library.payoff": {
+        // It shuffles itself away from a graveyard, never from a library.
+        tags: ["Worldspine Wurm"],
+        not: ["Sol Ring", "Forest"],
+    },
+    "cheat.creature-from-graveyard.payoff": {
         tags: ["Griselbrand"],
         // Both shuffle themselves out of the graveyard; a spell is no creature.
         not: ["Worldspine Wurm", "Emrakul, the Aeons Torn", "Lightning Bolt"],
     },
-    "cheat.reanimatable.enabler": {
+    "cheat.artifact-from-hand.payoff": {
+        tags: ["Blightsteel Colossus", "Sol Ring"],
+        not: ["Griselbrand"],
+    },
+    "cheat.artifact-from-library.payoff": {
+        tags: ["Blightsteel Colossus"],
+        not: ["Griselbrand"],
+    },
+    "cheat.artifact-from-graveyard.payoff": {
+        tags: ["Myr Battlesphere"],
+        not: ["Griselbrand", "Forest"],
+    },
+    "cheat.permanent-from-hand.payoff": {
+        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Sol Ring"],
+        // A land has no mana cost to cheat (CR 202.1b).
+        not: ["Forest", "Lightning Bolt"],
+    },
+    "cheat.permanent-from-library.payoff": {
+        tags: ["Oath of Druids", "Worldspine Wurm"],
+        not: ["Forest"],
+    },
+    "cheat.permanent-from-graveyard.payoff": {
+        tags: ["Griselbrand", "Oath of Druids"],
+        not: ["Worldspine Wurm", "Forest"],
+    },
+    // The enabler is a cheat whose card stays, read as the narrowest kind
+    // its pick lets through, from the zone it picks in.
+    "cheat.creature-from-hand.enabler": {
+        tags: ["Elvish Piper", "Quicksilver Amulet"],
+        // Any permanent; one sacrificed at end of turn.
+        not: ["Show and Tell", "Sneak Attack"],
+    },
+    "cheat.creature-from-library.enabler": {
+        tags: ["Natural Order", "Green Sun's Zenith"],
+        not: ["Tinker", "Elvish Piper"],
+    },
+    "cheat.creature-from-graveyard.enabler": {
         tags: ["Reanimate", "Animate Dead", "Exhume"],
-        not: ["Show and Tell"],
+        // From hand; exiled again at the next end step; any permanent card.
+        not: ["Show and Tell", "Goryo's Vengeance", "Sun Titan"],
+    },
+    "cheat.artifact-from-hand.enabler": {
+        tags: ["Copper Gnomes", "Master Transmuter"],
+        not: ["Elvish Piper", "Tinker"],
+    },
+    "cheat.artifact-from-library.enabler": {
+        tags: ["Tinker"],
+        not: ["Natural Order", "Goblin Welder"],
+    },
+    "cheat.artifact-from-graveyard.enabler": {
+        tags: ["Goblin Welder"],
+        not: ["Reanimate", "Tinker"],
+    },
+    "cheat.permanent-from-hand.enabler": {
+        // An artifact, creature, enchantment or land card; an Equipment.
+        tags: ["Show and Tell", "Stoneforge Mystic"],
+        not: ["Elvish Piper", "Sneak Attack"],
+    },
+    "cheat.permanent-from-library.enabler": {
+        // Enchantment cards.
+        tags: ["Enduring Ideal", "Academy Rector"],
+        not: ["Natural Order", "Tinker"],
+    },
+    "cheat.permanent-from-graveyard.enabler": {
+        tags: ["Sun Titan", "Archon of Falling Stars"],
+        not: ["Reanimate", "Goblin Welder"],
     },
     "in-graveyard.any.enabler": {
         tags: [
@@ -92,15 +166,6 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         tags: ["Treasure Cruise"],
         not: ["Lightning Bolt"],
     },
-    "cheat.cheat-target.payoff": {
-        tags: ["Griselbrand", "Emrakul, the Aeons Torn"],
-        not: ["Forest", "Lightning Bolt"],
-    },
-    "cheat.cheat-target.enabler": {
-        tags: ["Show and Tell", "Natural Order"],
-        // A cheat that sacrifices its card; a cheat of artifacts only.
-        not: ["Sneak Attack", "Tinker"],
-    },
     "trigger.enters.payoff": {
         tags: ["Craterhoof Behemoth", "Flickerwisp"],
         not: ["Griselbrand"],
@@ -114,7 +179,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Griselbrand"],
     },
     "trigger.attacks.enabler": {
-        tags: ["Sneak Attack"],
+        // From hand, or from a graveyard: hasted, then gone at end of turn.
+        tags: ["Sneak Attack", "Goryo's Vengeance"],
         // Its creature never gains haste: it cannot attack before it goes.
         not: ["Flash"],
     },
@@ -143,14 +209,6 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     "artifact-count.payoff": {
         tags: ["Tolarian Academy", "Frogmite"],
         not: ["Tinker"],
-    },
-    "cheat.big-artifact.payoff": {
-        tags: ["Blightsteel Colossus"],
-        not: ["Griselbrand"],
-    },
-    "cheat.big-artifact.enabler": {
-        tags: ["Tinker", "Goblin Welder"],
-        not: ["Show and Tell"],
     },
     "cheap-spell.enabler": {
         tags: ["Lightning Bolt"],
@@ -483,8 +541,10 @@ describe("what a tagged card carries", () => {
             const derived = capabilitiesOf(card(name));
             return derived.magnitudes[derived.meets.indexOf(capability)];
         };
-        expect(of("Griselbrand", "cheat.reanimatable")).toBe(8);
-        expect(of("Blightsteel Colossus", "cheat.big-artifact")).toBe(12);
+        expect(of("Griselbrand", "cheat.creature-from-graveyard")).toBe(8);
+        expect(of("Blightsteel Colossus", "cheat.artifact-from-library")).toBe(
+            12
+        );
         expect(of("Mox Pearl", "artifact-count")).toBe(0);
         expect(of("Lightning Bolt", "cheap-spell")).toBe(1);
         expect(of("Lingering Souls", "go-wide")).toBe(2);
@@ -498,11 +558,11 @@ describe("what a tagged card carries", () => {
             const derived = capabilitiesOf(card(name));
             return derived.asks[derived.needs.indexOf(capability)];
         };
-        expect(asks("Reanimate", "cheat.reanimatable")).toEqual({
+        expect(asks("Reanimate", "cheat.creature-from-graveyard")).toEqual({
             from: "hand",
             suppliedIn: "graveyard",
         });
-        expect(asks("Natural Order", "cheat.cheat-target")).toEqual({
+        expect(asks("Natural Order", "cheat.creature-from-library")).toEqual({
             from: "hand",
             suppliedIn: "library",
         });
@@ -510,7 +570,7 @@ describe("what a tagged card carries", () => {
             from: "battlefield",
             suppliedIn: "hand",
         });
-        expect(asks("Goblin Welder", "cheat.big-artifact")).toEqual({
+        expect(asks("Goblin Welder", "cheat.artifact-from-graveyard")).toEqual({
             from: "battlefield",
             suppliedIn: "graveyard",
         });
@@ -561,7 +621,7 @@ describe("where a met Capability works from", () => {
     });
 
     it("a row read by zone alone carries none", () => {
-        expect(home("Griselbrand", "cheat.reanimatable")).toBeNull();
+        expect(home("Griselbrand", "cheat.creature-from-graveyard")).toBeNull();
     });
 });
 

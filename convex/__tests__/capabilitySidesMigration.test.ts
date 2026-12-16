@@ -81,7 +81,7 @@ describe("cardCapabilities on its sides (ADR 0192 Amendment I)", () => {
                 ...SIDES_ANIMATE_DEAD,
                 reviewed: true,
                 judged: [
-                    "cheat.reanimatable.enabler",
+                    "cheat.creature-from-graveyard.enabler",
                     "in-graveyard.any.payoff",
                 ],
             },
@@ -101,7 +101,10 @@ describe("cardCapabilities on its sides (ADR 0192 Amendment I)", () => {
         const [animateDead, griselbrand] = db.tables.cardCapabilities;
         expect(animateDead).toMatchObject({
             ...SIDES_ANIMATE_DEAD,
-            judged: ["cheat.reanimatable.enabler", "in-graveyard.any.payoff"],
+            judged: [
+                "cheat.creature-from-graveyard.enabler",
+                "in-graveyard.any.payoff",
+            ],
         });
         expect(animateDead.provides).toBeUndefined();
         expect(animateDead.requires).toBeUndefined();

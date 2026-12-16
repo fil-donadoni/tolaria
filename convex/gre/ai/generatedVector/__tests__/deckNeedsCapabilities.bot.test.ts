@@ -223,7 +223,7 @@ describe("deck needs — a required Capability read in the graveyard", () => {
             role: "meets",
             read: (def) => ({
                 variants: def.types.includes("Creature")
-                    ? ["reanimatable"]
+                    ? ["creature-from-graveyard"]
                     : [],
                 unread: [],
             }),
@@ -236,7 +236,7 @@ describe("deck needs — a required Capability read in the graveyard", () => {
                     def.name === "Reanimate"
                         ? [
                               {
-                                  variant: "reanimatable",
+                                  variant: "creature-from-graveyard",
                                   asks: {
                                       from: "hand",
                                       suppliedIn: "graveyard",
@@ -258,55 +258,62 @@ describe("deck needs — a required Capability read in the graveyard", () => {
 
     it("Faithless Looting meets Reanimate's need on the discard of Griselbrand, not before", () => {
         withCapabilityRules(REANIMATABLE, () =>
-            withAdmittedCapabilities(bothSides("cheat.reanimatable"), () => {
-                const state = position(
-                    [
-                        ["Reanimate", "hand"],
-                        ["Griselbrand", "hand"],
-                        ["Faithless Looting", "hand"],
-                        ["Mountain", "battlefield"],
-                    ],
-                    ["Swamp", "Swamp"]
-                );
-                const me = state.players[0].id;
-                const unmet = (): void => {
-                    expect(measure(state, LIST, "requirements")).toBe(1);
-                    expect(measure(state, LIST, "met")).toBe(0);
-                    expect(measure(state, LIST, "distance1")).toBe(1);
-                };
-                unmet();
-                play(state, "cast-spell");
-                expect(state.stack).toHaveLength(1);
-                unmet();
-                // Whoever holds priority passes until Looting resolves.
-                for (let i = 0; i < 2 && !state.pendingChoices?.length; i++) {
-                    applyMoveInSearch(state, state.priorityPlayerId!, {
-                        kind: "pass",
+            withAdmittedCapabilities(
+                bothSides("cheat.creature-from-graveyard"),
+                () => {
+                    const state = position(
+                        [
+                            ["Reanimate", "hand"],
+                            ["Griselbrand", "hand"],
+                            ["Faithless Looting", "hand"],
+                            ["Mountain", "battlefield"],
+                        ],
+                        ["Swamp", "Swamp"]
+                    );
+                    const me = state.players[0].id;
+                    const unmet = (): void => {
+                        expect(measure(state, LIST, "requirements")).toBe(1);
+                        expect(measure(state, LIST, "met")).toBe(0);
+                        expect(measure(state, LIST, "distance1")).toBe(1);
+                    };
+                    unmet();
+                    play(state, "cast-spell");
+                    expect(state.stack).toHaveLength(1);
+                    unmet();
+                    // Whoever holds priority passes until Looting resolves.
+                    for (
+                        let i = 0;
+                        i < 2 && !state.pendingChoices?.length;
+                        i++
+                    ) {
+                        applyMoveInSearch(state, state.priorityPlayerId!, {
+                            kind: "pass",
+                        });
+                    }
+                    // Two cards drawn, the discard still to choose.
+                    expect(state.pendingChoices).toHaveLength(1);
+                    unmet();
+                    const griselbrand = state.players[0].hand.find(
+                        (c) => String(c.card.id) === id("Griselbrand")
+                    )!.id;
+                    const swamp = state.players[0].hand.find(
+                        (c) => String(c.card.id) === id("Swamp")
+                    )!.id;
+                    const choice = state.pendingChoices![0];
+                    applyMoveInSearch(state, me, {
+                        kind: "resolution-choice",
+                        stackItemId: choice.stackItemId,
+                        step: choice.step,
+                        choiceId: choice.choiceId,
+                        cardInstanceIds: [griselbrand, swamp],
                     });
+                    expect(
+                        state.players[0].graveyard.map((c) => c.id)
+                    ).toContain(griselbrand);
+                    expect(measure(state, LIST, "met")).toBe(1);
+                    expect(measure(state, LIST, "distance1")).toBe(0);
                 }
-                // Two cards drawn, the discard still to choose.
-                expect(state.pendingChoices).toHaveLength(1);
-                unmet();
-                const griselbrand = state.players[0].hand.find(
-                    (c) => String(c.card.id) === id("Griselbrand")
-                )!.id;
-                const swamp = state.players[0].hand.find(
-                    (c) => String(c.card.id) === id("Swamp")
-                )!.id;
-                const choice = state.pendingChoices![0];
-                applyMoveInSearch(state, me, {
-                    kind: "resolution-choice",
-                    stackItemId: choice.stackItemId,
-                    step: choice.step,
-                    choiceId: choice.choiceId,
-                    cardInstanceIds: [griselbrand, swamp],
-                });
-                expect(state.players[0].graveyard.map((c) => c.id)).toContain(
-                    griselbrand
-                );
-                expect(measure(state, LIST, "met")).toBe(1);
-                expect(measure(state, LIST, "distance1")).toBe(0);
-            })
+            )
         );
     });
 });

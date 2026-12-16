@@ -60,6 +60,8 @@
 // registry and its guard ONLY — no Card Profile row references any of
 // these names yet (zero behaviour change, issue #1608's acceptance).
 
+import { CASTABLE_PERMANENT_TYPES } from "./types";
+
 /** The clusters a row is filed under, in the order a reader walks them (the
  *  Admin editor, the Profile Census prompt, the Draft Lab). A cluster is
  *  presentation: it groups rows by the enabler family they serve and never
@@ -194,7 +196,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Reanimator / graveyard cluster ──────────────────────────────────
     {
         id: "reanimatable",
-        goal: { family: "cheat", variant: "reanimatable" },
+        goal: { family: "cheat", variant: "creature-from-graveyard" },
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
@@ -275,7 +277,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Cheat-into-play cluster (ADR 0072's motivating example) ─────────
     {
         id: "cheat-target",
-        goal: { family: "cheat", variant: "cheat-target" },
+        goal: { family: "cheat", variant: "permanent-from-hand" },
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
@@ -392,7 +394,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "big-artifact",
-        goal: { family: "cheat", variant: "big-artifact" },
+        goal: { family: "cheat", variant: "artifact-from-library" },
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
@@ -505,8 +507,14 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
 // is a goal of its own.
 //
 // A family whose rule is not yet rewritten keeps the reading of the rows it
-// replaces, each wrapped as one variant (the `cheat` and `trigger` families
-// name theirs after those rows until their slice).
+// replaces, each wrapped as one variant (the `trigger` family names its
+// after those rows until its slice).
+//
+// An older row is read as ONE goal. Where its family cut it finer — the
+// `cheat` rows each spanned several kinds or zones — it is read as the
+// variant its own example sits in (`cheat-target` as Show and Tell's
+// `permanent-from-hand`, `big-artifact` as Tinker's `artifact-from-library`):
+// the side that meets it is read the same, the enabler side on that one zone.
 
 /** What a variant asks of the card the goal is about, as data: its card types
  *  (ORed; absent = any card), the zone a cheat takes it from, the event a
@@ -533,6 +541,27 @@ export interface CapabilityFamily {
     readonly variants: readonly CapabilityVariant[];
 }
 
+/** The `cheat` family's variants (ADR 0192 Amendment I, point 4): WHAT is put
+ *  onto the battlefield — a creature card, an artifact card, any nonland
+ *  permanent card (`CASTABLE_PERMANENT_TYPES`) — by WHERE FROM, one zone
+ *  each: `creature-from-graveyard`. The narrower kinds come first: an
+ *  enabler is read as the first kind whose card types hold every type its
+ *  pick lets through. */
+function cheatVariants(): CapabilityVariant[] {
+    const kinds: [string, readonly string[]][] = [
+        ["creature", ["Creature"]],
+        ["artifact", ["Artifact"]],
+        ["permanent", CASTABLE_PERMANENT_TYPES],
+    ];
+    const zones = ["hand", "library", "graveyard"] as const;
+    return kinds.flatMap(([kind, cardTypes]) =>
+        zones.map((zone) => ({
+            id: `${kind}-from-${zone}`,
+            filter: { cardTypes, from: [zone] },
+        }))
+    );
+}
+
 /** The families the derivator reads, in the order its rules run. */
 export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
     {
@@ -549,14 +578,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         id: "cheat",
         statedBy: "enabler",
         magnitude: "mana-value",
-        variants: [
-            {
-                id: "reanimatable",
-                filter: { cardTypes: ["Creature"], from: ["graveyard"] },
-            },
-            { id: "cheat-target", filter: { from: ["hand", "library"] } },
-            { id: "big-artifact", filter: { cardTypes: ["Artifact"] } },
-        ],
+        variants: cheatVariants(),
     },
     {
         id: "trigger",
@@ -828,8 +850,10 @@ export function storedCapabilitySides(row: StoredCapabilitySides): {
 /** A judged Capability Sample question as stored before ADR 0192 Amendment I
  *  — `<row>.provides` / `<row>.requires`, or `<row>.<enabler|payoff>` keyed by
  *  a registry row — on the side and the goal it asks of
- *  (`lands-in-graveyard.requires` is `in-graveyard.land.payoff`); a question
- *  already keyed by a goal, or on a retired row, unchanged. */
+ *  (`lands-in-graveyard.requires` is `in-graveyard.land.payoff`), or keyed
+ *  by a goal named after the row its family wrapped (`cheat.reanimatable.
+ *  enabler` is `cheat.creature-from-graveyard.enabler`); a question already
+ *  keyed by a goal, or on a retired row, unchanged. */
 export function judgedFromLegacy(question: string): string {
     const dot = question.lastIndexOf(".");
     if (dot < 0) return question;
@@ -841,6 +865,20 @@ export function judgedFromLegacy(question: string): string {
             : relation === "provides"
               ? meetingSide(capability)
               : relation;
-    const goal = goalOfRow(capability) ?? capability;
+    const goal =
+        goalOfRow(capability) ?? goalOfWrappedRow(capability) ?? capability;
     return `${goal}.${side}`;
+}
+
+/** The goal a key named after a row its family once wrapped
+ *  (`cheat.reanimatable`, before the family's own rule) is read as now — or
+ *  null for any other key. */
+function goalOfWrappedRow(key: string): string | null {
+    const dot = key.indexOf(".");
+    if (dot < 0 || capabilityGoal(key) !== undefined) return null;
+    const row = capabilityRowGoal(key.slice(dot + 1));
+    if (row === undefined || "retired" in row) return null;
+    return row.family === key.slice(0, dot)
+        ? capabilityGoalKey(row.family, row.variant)
+        : null;
 }

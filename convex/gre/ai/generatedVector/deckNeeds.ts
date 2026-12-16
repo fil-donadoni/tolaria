@@ -408,7 +408,7 @@ function idsMatching(
  *  card itself. The any-card variant is absent: its payoff counts many cards
  *  (delve, threshold's seven), so one card lying there says nothing, and its
  *  enablers meet it. A goal absent from here is met by the card meeting it
- *  (`cheat.reanimatable`: the creature card IS its payoff). */
+ *  (`cheat.creature-from-graveyard`: the creature card IS its payoff). */
 const GRAVEYARD_GOALS: ReadonlyMap<
     string,
     (def: ExpandedCardDefinition) => boolean

@@ -161,13 +161,13 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         );
         const me = state.players[0].id;
         const counted = withAdmittedCapabilities(
-            [{ goal: "cheat.reanimatable", relation: "payoff" }],
+            [{ goal: "cheat.creature-from-graveyard", relation: "payoff" }],
             () => Object.fromEntries(capEntries(state, me))
         );
         expect(counted).toEqual({
-            "cap.cheat.reanimatable.payoff.graveyard.self": 2,
+            "cap.cheat.creature-from-graveyard.payoff.graveyard.self": 2,
             // Griselbrand's 8 and Lotus Cobra's 2 (CR 202.3).
-            "cap.cheat.reanimatable.payoff.mana-value.graveyard.self": 10,
+            "cap.cheat.creature-from-graveyard.payoff.mana-value.graveyard.self": 10,
         });
         // A goal whose family declares no magnitude has no such column.
         expect(
