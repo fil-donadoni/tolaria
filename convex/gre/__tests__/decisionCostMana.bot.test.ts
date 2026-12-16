@@ -205,7 +205,7 @@ describe("decision-cost mana — search application (CR 605.3b)", () => {
         }
     });
 
-    it("the activation never moves the Altar's own mana-source weight (it never taps)", () => {
+    it("the Altar stays untapped, so the evaluator's mana-source weight for it is the same on both sides of the decision", () => {
         const state = build(LETHAL_LABEL);
         const bot = me(state).id;
         const move = standalone(enumerateMoves(state, bot))[0];

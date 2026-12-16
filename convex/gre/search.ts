@@ -1400,8 +1400,9 @@ export function applyMoveInSearch(
 
         case "activate-mana-ability": {
             // CR 605.3a / 605.3b — the doomed-source float (issue #8355) or a
-            // decision-cost activation (issue #3990): the mana goes to the pool, nothing uses the stack, and priority stays
-            // with the actor (no pass is recorded, as `tapUntap` records none).
+            // decision-cost activation (issue #3990): the mana goes to the
+            // pool, nothing uses the stack, and priority stays with the actor
+            // (no pass is recorded, as `tapUntap` records none).
             if (!applyStandaloneManaInSearch(state, playerId, move)) return;
             checkStateBasedActions(state);
             return;

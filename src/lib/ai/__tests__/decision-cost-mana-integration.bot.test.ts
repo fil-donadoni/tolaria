@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import { getCardByName } from "@convex/cards";
 import {
     announceCast,
+    selectActivationDiscardCost,
     selectSacrifice,
     selectTargets,
     tapForPayment,
@@ -98,6 +99,12 @@ function serverMutations(ctx: Ctx, calls: string[]): MoveMutations {
                 ctx,
                 calls,
                 "selectSacrifice"
+            ),
+            selectActivationDiscardCost: real(
+                selectActivationDiscardCost,
+                ctx,
+                calls,
+                "selectActivationDiscardCost"
             ),
             announceCast: real(announceCast, ctx, calls, "announceCast"),
             selectTargets: real(selectTargets, ctx, calls, "selectTargets"),
@@ -201,5 +208,43 @@ describe("the Bot activates a decision-cost mana ability through the real mutati
         const calls: string[] = [];
         await execute([gameStateSeed(state)], move!, bot, calls);
         expect(calls).toEqual(["tapUntap", "selectSacrifice"]);
+    });
+
+    it("a filtered discard (Skirge Familiar) realises the Move's discard through selectActivationDiscardCost", async () => {
+        const scenario = findBladeScenario(LETHAL_LABEL)!;
+        const state = buildPositionFromSpec(
+            {
+                ...scenario.spec,
+                cards: [
+                    {
+                        name: "Skirge Familiar",
+                        owner: "me",
+                        zone: "battlefield",
+                    },
+                    { name: "Swamp", owner: "me", zone: "battlefield" },
+                    { name: "Drudge Skeletons", owner: "me", zone: "hand" },
+                    { name: "Lava Axe", owner: "me", zone: "hand" },
+                ],
+            },
+            scenario.setup,
+            "decision-cost discard"
+        );
+        const bot = state.players[0].id;
+        const axe = state.players[0].hand.find(
+            (c) => defIdOf(c) === LAVA_AXE
+        )!.id;
+        const move = enumerateMoves(state, bot).find(
+            (m) =>
+                m.kind === "activate-mana-ability" &&
+                m.costPicks?.discardIds?.[0] === axe
+        );
+        expect(move).toBeDefined();
+        const searched = footprint(applyMoveForSearch(state, bot, move!));
+        const calls: string[] = [];
+        const after = await execute([gameStateSeed(state)], move!, bot, calls);
+        expect(calls).toEqual(["tapUntap", "selectActivationDiscardCost"]);
+        expect(after.state.pendingActivation).toBeUndefined();
+        expect(footprint(after.state)).toEqual(searched);
+        expect(after.state.players[0].manaPool.B).toBe(1);
     });
 });

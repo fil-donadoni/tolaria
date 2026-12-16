@@ -141,7 +141,10 @@ function activationIsLegalNow(
         if (perm.isTapped) return false;
         if (isTapLockedBySummoningSickness(perm)) return false;
     }
-    return true;
+    // CR 601.2h via CR 602.2b — an unpayable cost can't be paid: no fodder,
+    // no option (the server's `assertPermanentGiveUpCostAffordable` /
+    // `assertDiscardFilterCostAffordable`).
+    return planActivationCostPicks(state, player, perm, ability) !== null;
 }
 
 /** CR 605.1a — every option of `perm`'s decision-cost mana abilities, indexed
@@ -169,10 +172,19 @@ function decisionOptionsOf(
     );
     if (detailed.length === 0) return [];
     // `manaTapNeedsChoice` (`convex/game.ts`): an index is read whenever 2+
-    // primary options exist or the source's first mana ability is a chooser.
+    // primary options exist or the source's first mana ability is a chooser —
+    // counted, as there, on the list read WITHOUT the per-turn replacements.
     const first = getActivatedManaAbility(perm, manaGateStateView(state));
     const needIndex =
-        primaryManaTapOptions(detailed).length >= 2 ||
+        primaryManaTapOptions(
+            getManaTapOptionsDetailed(
+                perm,
+                player.id,
+                battlefields,
+                undefined,
+                state.continuousEffects
+            )
+        ).length >= 2 ||
         !!(
             first?.manaChoices ||
             first?.getManaChoices ||
