@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CardInstance, Player } from "~/types/game";
 import type { ManaCost } from "~/types/cards";
 import type { AbilityMode, ModeSelection } from "@convex/cards/types";
@@ -74,6 +74,11 @@ import { isTapOtherTapManaAbilityCost } from "@convex/gre/constants";
 import type { ActivatableAbility } from "~/types/battlefield";
 import ManaChoicePicker from "~/components/board/mana-choice-picker";
 import ManaTapOtherBanner from "~/components/board/mana-tap-other-banner";
+import {
+    manaTapOtherRequestFor,
+    publishManaTapOtherRequest,
+} from "~/lib/mana-tap-other-request";
+import { useViewportMode } from "~/hooks/useViewportMode";
 import CastCostDialog from "~/components/cards/cast-cost-dialog";
 import ModePicker from "~/components/cards/mode-picker";
 import PhyrexianPicker from "~/components/cards/phyrexian-picker";
@@ -228,6 +233,27 @@ export function useBattlefieldInteraction(player: Player) {
     // inside one mutation call. See {@link ManaTapOtherPick}.
     const [manaTapOtherPick, setManaTapOtherPick] =
         useState<ManaTapOtherPick | null>(null);
+
+    // Issue #11647 — on desktop the controller pod states this pick (band,
+    // progress, Cancel); the banner serves the layouts with no pod.
+    const isDesktop = useViewportMode() === "desktop";
+    const tapOtherSource = manaTapOtherPick
+        ? player.battlefield.find((c) => c.id === manaTapOtherPick.sourceId)
+        : undefined;
+    const tapOtherTitle = tapOtherSource
+        ? getDefinition(displayCardId(tapOtherSource)).name
+        : "Mana ability";
+    const tapOtherPicked = manaTapOtherPick?.picked.length ?? -1;
+    useEffect(() => {
+        if (!manaTapOtherPick) return;
+        publishManaTapOtherRequest(
+            manaTapOtherRequestFor(manaTapOtherPick, tapOtherTitle, () =>
+                setManaTapOtherPick(null)
+            )
+        );
+        return () => publishManaTapOtherRequest(null);
+        // The pick object changes with every tap, `tapOtherPicked` included.
+    }, [manaTapOtherPick?.sourceId, tapOtherPicked, tapOtherTitle]);
 
     // Board-coupled visual state (combat rings, tap, damage, legal-target
     // highlight) and the interaction predicate live in the shared visual-state
@@ -1480,7 +1506,7 @@ export function useBattlefieldInteraction(player: Player) {
     // its layout needs them (classic: battlefield root; spatial: board root).
     const overlays = (
         <>
-            {manaTapOtherPick && (
+            {manaTapOtherPick && !isDesktop && (
                 <ManaTapOtherBanner
                     pick={manaTapOtherPick}
                     source={player.battlefield.find(

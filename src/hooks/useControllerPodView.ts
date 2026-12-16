@@ -37,6 +37,7 @@ export function useControllerPodView(controller: ControllerState): PodView {
         cue: controller.cue,
         request: controller.request,
         progress: controller.requestProgress,
+        detail: controller.requestDetail,
         actions: controller.actions,
         armedPass: controller.isAutoPass
             ? "turn"

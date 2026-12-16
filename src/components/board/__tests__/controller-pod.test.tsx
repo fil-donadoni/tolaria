@@ -274,6 +274,7 @@ describe("ControllerPod Enter / P / U hotkeys", () => {
             pendingCast: {
                 playerId: "me",
                 cardInstanceId: "c1",
+                manaCost: {},
             } as never,
         });
         fireEvent.keyDown(window, { key: "p" });
@@ -299,6 +300,7 @@ describe("ControllerPod Enter / P / U hotkeys", () => {
             pendingCast: {
                 playerId: "me",
                 cardInstanceId: "c1",
+                manaCost: {},
             } as never,
         });
         fireEvent.keyDown(window, { key: "u" });

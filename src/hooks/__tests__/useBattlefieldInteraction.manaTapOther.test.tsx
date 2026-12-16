@@ -16,7 +16,14 @@
 // Nothing failed, because `activation-affordability.catalogue.test.ts` skips
 // `!useStack` abilities and no test drove this hook.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, fireEvent, cleanup } from "@testing-library/react";
+import {
+    act,
+    render,
+    renderHook,
+    fireEvent,
+    cleanup,
+} from "@testing-library/react";
+import { useManaTapOtherRequest } from "~/lib/mana-tap-other-request";
 import type { ReactNode } from "react";
 import type { CardInstance, Player } from "~/types/game";
 import { GameContext } from "~/hooks/useGameContext";
@@ -36,6 +43,12 @@ const MUTATIONS: Record<string, ReturnType<typeof vi.fn>> = {
     activateAbility,
 };
 
+// The banner serves the layouts with no controller pod (issue #11647): these
+// tests drive it, so they run in the portrait layout.
+const viewport = vi.hoisted(() => ({ mode: "portrait" }));
+vi.mock("~/hooks/useViewportMode", () => ({
+    useViewportMode: () => viewport.mode,
+}));
 vi.mock("convex/react", () => ({
     useMutation: (ref: { _name: string }) => MUTATIONS[ref._name] ?? noop,
     useQuery: () => undefined,
@@ -371,6 +384,37 @@ describe("useBattlefieldInteraction — tap-another-artifact mana ability (Urza,
             abilityId: MANA_ABILITY_ID,
             tapOtherIds: ["mill1"],
         });
+    });
+
+    it("on desktop the pod states the pick and the banner is gone (issue #11647)", () => {
+        viewport.mode = "desktop";
+        try {
+            const source = urza();
+            const me = player("me", [
+                source,
+                artifact("art1"),
+                artifact("art2"),
+            ]);
+            const { handle, container } = renderInteraction(me);
+            act(() => {
+                handle.current!.handleActivateAbility(
+                    "urza1",
+                    MANA_ABILITY_ID,
+                    false
+                );
+            });
+            expect(container.textContent).not.toContain("Activation cost");
+            const { result } = renderHook(() => useManaTapOtherRequest());
+            expect(result.current).toMatchObject({
+                progress: "0 of 1",
+            });
+            expect(result.current?.detail).toContain("tap an artifact");
+            act(() => result.current!.cancel());
+            expect(result.current).toBeNull();
+            expect(handle.current!.canInteract(artifact("art1"))).toBe(false);
+        } finally {
+            viewport.mode = "portrait";
+        }
     });
 
     it("Cancel abandons the pick — nothing dispatched, the board unlocks", () => {

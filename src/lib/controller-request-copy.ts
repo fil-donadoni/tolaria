@@ -8,6 +8,8 @@ export type ControllerRequest =
     | "blockers"
     | "damage"
     | "targets"
+    | "sacrifice"
+    | "tap-other"
     | "mulligan"
     | "choice";
 
@@ -21,6 +23,8 @@ export const CONTROLLER_REQUEST_COPY: Record<ControllerRequest, string> = {
     blockers: "Declare blockers",
     damage: "Assign combat damage",
     targets: "Choose a target",
+    sacrifice: "Sacrifice to attack",
+    "tap-other": "Tap permanents to pay",
     mulligan: "Keep or mulligan",
     choice: "Answer the open prompt",
 };

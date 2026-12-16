@@ -18,6 +18,16 @@ import {
     type HotkeyScope,
 } from "~/lib/hotkeys";
 import type { ControllerRequest } from "~/lib/controller-request-copy";
+import { useManaTapOtherRequest } from "~/lib/mana-tap-other-request";
+import { describePaymentRequest } from "~/lib/payment-request";
+import { describeTargetSource } from "~/lib/target-source";
+import { formatModeTargetProvenance } from "~/lib/mode-target-provenance";
+import { describeTargetRequest } from "~/lib/target-request";
+import { useDivideBuffer, divideKindLabels } from "~/hooks/useDivideBuffer";
+import {
+    describeSacrificeChoice,
+    isSacrificeComplete,
+} from "~/lib/sacrifice-selection";
 import { eligibleAttackerIds } from "~/lib/attacker-eligibility";
 import { isPlaneswalker } from "~/lib/card-utils";
 import { anyAttackerOffersEnlist } from "~/lib/enlist-offer";
@@ -83,6 +93,9 @@ export type ControllerState = {
     request?: ControllerRequest;
     /** How far along that request is, "1 of 3", when it counts. */
     requestProgress?: string;
+    /** The request's own instruction ("select a creature"), when it has one
+     *  more specific than the kind's stock line (issue #11647). */
+    requestDetail?: string;
     /** The action buttons for the current step, in display order. */
     actions: ControllerAction[];
     isAutoPass: boolean;
@@ -131,6 +144,7 @@ export function useControllerActions(): ControllerState {
         continuousEffects,
         cantAttackThisTurn,
         stackCount,
+        stackItems,
     } = useGameContext();
 
     const cancelCast = useMutation(api.game.cancelCast);
@@ -146,6 +160,12 @@ export function useControllerActions(): ControllerState {
     );
     const autoTapForAttackTax = useMutation(api.game.autoTapForAttackTax);
     const cancelAttackTax = useMutation(api.game.cancelAttackTax);
+    const finishAssistMana = useMutation(api.game.finishAssistCasterMana);
+    const confirmTargets = useMutation(api.game.confirmTargets);
+    const cancelTarget = useMutation(api.game.cancelTarget);
+    const divide = useDivideBuffer();
+    // The client-local tap-other mana pick, published by the board.
+    const tapOther = useManaTapOtherRequest();
     const endTurn = useMutation(api.game.endTurn);
     const passUntilActionMutation = useMutation(api.game.passUntilAction);
     const cancelAutoPass = useMutation(api.game.cancelAutoPass);
@@ -198,6 +218,17 @@ export function useControllerActions(): ControllerState {
     const isPayingAttackTax =
         !!combat?.pendingAttackManaTax &&
         combat.pendingAttackManaTax.playerId === playerId;
+    // Issue #9980 — inputs the viewer owes that hold no priority: target
+    // selection (CR 601.2c) and the Keep / Mulligan declaration (CR 103.5).
+    const isChoosingTargets = pendingTarget?.playerId === playerId;
+    // CR 508.1c/1g / 701.21a — the attack-declaration land tax parks the
+    // declaration on a sacrifice pick the viewer owes (issue #11647).
+    const attackSacrifice =
+        combat?.pendingAttackSacrifice &&
+        combat.pendingAttackSacrifice.playerId === playerId &&
+        !isSacrificeComplete(combat.pendingAttackSacrifice)
+            ? combat.pendingAttackSacrifice
+            : undefined;
     const isSelectingAttackers = isSelectingAttackersFn(priorityCtx);
     const isSelectingBlockers = isSelectingBlockersFn(priorityCtx);
     const isAssigningDamage = isAssigningDamageFn(priorityCtx);
@@ -741,6 +772,29 @@ export function useControllerActions(): ControllerState {
 
     const actions: ControllerAction[] = [];
 
+    // What the open payment still asks (issue #11647): the pod's band words it
+    // and its action row carries the answers the mobile banner's buttons give.
+    // CR 702.132a — while the assisting player answers, the caster owes
+    // nothing and holds no priority: no payment to state (the board hides the
+    // banner in the same two stages), and Auto-tap would be refused.
+    const assistantAnswering =
+        pendingCast?.assistChoice?.stage === "assistant-mana" ||
+        pendingCast?.assistChoice?.stage === "assistant-pay";
+    const payment =
+        isPayingCast && pendingCast && !assistantAnswering
+            ? describePaymentRequest({
+                  kind: "cast",
+                  pendingCast,
+                  me: viewerPlayer,
+              })
+            : isPayingActivation && pendingActivation
+              ? describePaymentRequest({
+                    kind: "activation",
+                    pendingActivation,
+                    me: viewerPlayer,
+                })
+              : undefined;
+
     const runBusy = (fn: () => Promise<unknown>) => async () => {
         if (isBusy) return;
         setIsBusy(true);
@@ -774,7 +828,52 @@ export function useControllerActions(): ControllerState {
         onClick: togglePassUntilAction,
     };
 
-    if (isPayingCast) {
+    if (tapOther) {
+        // Nothing is committed server-side until the last pick, so backing
+        // out is always free.
+        actions.push({
+            key: "cancel-tap-other",
+            description: "Back out of this mana ability",
+            label: "Cancel",
+            tone: "destructive",
+            disabled: false,
+            onClick: tapOther.cancel,
+        });
+    } else if (isPayingCast) {
+        if (payment?.manaOwed) {
+            actions.push({
+                key: "auto-tap",
+                description: "Tap lands for the cost",
+                label: "Auto-tap",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.autoTap,
+                onClick: runBusy(() => autoTap({ gameId, playerId })),
+            });
+        }
+        if (payment?.awaitingAssistHandoff) {
+            actions.push({
+                key: "finish-assist-mana",
+                description: "Let the assisting player pay",
+                label: "Done, let them pay",
+                tone: "primary",
+                disabled: isBusy,
+                onClick: runBusy(() => finishAssistMana({ gameId, playerId })),
+            });
+        }
+        if (payment?.substitutionOffered) {
+            actions.push({
+                key: "decline-substitution",
+                description: "Pay with mana instead",
+                label: "Pay with mana",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.passPriority,
+                onClick: runBusy(() =>
+                    declineSubstitution({ gameId, playerId })
+                ),
+            });
+        }
         actions.push({
             key: "cancel-cast",
             description: "Back out of casting this spell",
@@ -785,6 +884,40 @@ export function useControllerActions(): ControllerState {
             onClick: runBusy(() => cancelCast({ gameId, playerId })),
         });
     } else if (isPayingActivation) {
+        if (payment?.manaOwed) {
+            actions.push({
+                key: "auto-tap",
+                description: "Tap lands for the cost",
+                label: "Auto-tap",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.autoTap,
+                onClick: runBusy(() => autoTap({ gameId, playerId })),
+            });
+        }
+        if (payment?.awaitingAssistHandoff) {
+            actions.push({
+                key: "finish-assist-mana",
+                description: "Let the assisting player pay",
+                label: "Done, let them pay",
+                tone: "primary",
+                disabled: isBusy,
+                onClick: runBusy(() => finishAssistMana({ gameId, playerId })),
+            });
+        }
+        if (payment?.substitutionOffered) {
+            actions.push({
+                key: "decline-substitution",
+                description: "Pay with mana instead",
+                label: "Pay with mana",
+                tone: "primary",
+                disabled: isBusy,
+                shortcut: HOTKEYS.passPriority,
+                onClick: runBusy(() =>
+                    declineSubstitution({ gameId, playerId })
+                ),
+            });
+        }
         actions.push({
             key: "cancel-activation",
             description: "Back out of activating this ability",
@@ -800,6 +933,15 @@ export function useControllerActions(): ControllerState {
         // isSelectingAttackers so the pod does not offer a doomed
         // "Confirm Attackers" while the engine waits on tax input.
         actions.push({
+            key: "auto-tap",
+            description: "Tap lands for the attack tax",
+            label: "Auto-tap",
+            tone: "primary",
+            disabled: isBusy,
+            shortcut: HOTKEYS.autoTap,
+            onClick: runBusy(() => autoTapForAttackTax({ gameId, playerId })),
+        });
+        actions.push({
             key: "cancel-attack-tax",
             description: "Drop the attack that owes this cost",
             shortcut: HOTKEYS.undo,
@@ -808,6 +950,43 @@ export function useControllerActions(): ControllerState {
             disabled: isBusy,
             onClick: runBusy(() => cancelAttackTax({ gameId, playerId })),
         });
+    } else if (isChoosingTargets && pendingTarget) {
+        // CR 601.2c (issue #11647): Done and Cancel live in the pod's action
+        // row; the board highlights what can be picked.
+        const view = describeTargetRequest(pendingTarget);
+        if (divide.active) {
+            actions.push({
+                key: "confirm-targets",
+                description: "Finish dividing and confirm the targets",
+                label: divideKindLabels(divide.kind).submit,
+                tone: "primary",
+                disabled: isBusy || divide.isPending || !divide.canSubmit,
+                onClick: () => void divide.submit(),
+            });
+        } else if (view.done.shown) {
+            actions.push({
+                key: "confirm-targets",
+                description: "Confirm the targets you picked",
+                label: "Done",
+                tone: "primary",
+                disabled: isBusy || !view.done.enabled,
+                onClick: runBusy(() => confirmTargets({ gameId, playerId })),
+            });
+        }
+        actions.push({
+            key: "cancel-targets",
+            description:
+                view.cancelLabel === "Cancel"
+                    ? "Back out of choosing targets"
+                    : "Keep the targets as they are",
+            label: view.cancelLabel,
+            tone: "destructive",
+            disabled: isBusy,
+            onClick: runBusy(() => cancelTarget({ gameId, playerId })),
+        });
+    } else if (attackSacrifice) {
+        // The cost is mandatory once attackers are confirmed: nothing to
+        // confirm or cancel, only the board's highlighted permanents to click.
     } else if (isSelectingAttackers && attackSequence.active) {
         // "Attack with all" destination sequence (design 2026-07-23): the
         // current attacker needs its target chosen explicitly (CR 508.1b) — a
@@ -1037,9 +1216,6 @@ export function useControllerActions(): ControllerState {
         });
     }
 
-    // Issue #9980 — inputs the viewer owes that hold no priority: target
-    // selection (CR 601.2c) and the Keep / Mulligan declaration (CR 103.5).
-    const isChoosingTargets = pendingTarget?.playerId === playerId;
     const isDeclaringMulligan =
         phase === "MULLIGAN" &&
         !!mulligan &&
@@ -1049,31 +1225,70 @@ export function useControllerActions(): ControllerState {
     // the game is BLOCKED on the viewer, which the pod paints amber. Payments
     // and an open choice come before the declaration they interrupt.
     const isSequencingAttack = isSelectingAttackers && attackSequence.active;
-    const request: ControllerRequest | undefined = isPayingCast
-        ? "pay-cast"
-        : isPayingActivation
-          ? "pay-activation"
-          : isPayingAttackTax
-            ? "pay-attack-tax"
-            : pendingChoiceAction
-              ? "choice"
-              : isChoosingTargets
-                ? "targets"
-                : isSequencingAttack
-                  ? "attack-target"
-                  : isSelectingAttackers
-                    ? "attackers"
-                    : isSelectingBlockers
-                      ? "blockers"
-                      : isAssigningDamage
-                        ? "damage"
-                        : isDeclaringMulligan
-                          ? "mulligan"
-                          : undefined;
+    const request: ControllerRequest | undefined = tapOther
+        ? "tap-other"
+        : isPayingCast
+          ? "pay-cast"
+          : isPayingActivation
+            ? "pay-activation"
+            : isPayingAttackTax
+              ? "pay-attack-tax"
+              : pendingChoiceAction
+                ? "choice"
+                : isChoosingTargets
+                  ? "targets"
+                  : attackSacrifice
+                    ? "sacrifice"
+                    : isSequencingAttack
+                      ? "attack-target"
+                      : isSelectingAttackers
+                        ? "attackers"
+                        : isSelectingBlockers
+                          ? "blockers"
+                          : isAssigningDamage
+                            ? "damage"
+                            : isDeclaringMulligan
+                              ? "mulligan"
+                              : undefined;
+    const targetView =
+        request === "targets" && pendingTarget
+            ? describeTargetRequest(pendingTarget)
+            : undefined;
     const requestProgress =
         request === "attack-target"
             ? `${attackSequence.index + 1} of ${attackSequence.order.length}`
-            : undefined;
+            : request === "sacrifice" && attackSacrifice
+              ? `${attackSacrifice.picked.length} of ${attackSacrifice.requirements.reduce((n, r) => n + r.count, 0)}`
+              : request === "tap-other"
+                ? tapOther?.progress
+                : targetView?.progress;
+    const attackTaxTotal = Object.values(
+        combat?.pendingAttackManaTax?.cost ?? {}
+    ).reduce<number>((n, v) => n + (typeof v === "number" ? v : 0), 0);
+    let requestDetail: string | undefined;
+    if (tapOther) {
+        requestDetail = tapOther.detail;
+    } else if (payment) {
+        requestDetail = `${payment.cardName}: ${payment.subtitle}`;
+    } else if (request === "pay-attack-tax") {
+        requestDetail = `Pay ${attackTaxTotal} to attack, or cancel`;
+    } else if (request === "targets" && targetView) {
+        const { cardName, provenance } = describeTargetSource(
+            pendingTarget!,
+            viewerPlayer,
+            stackItems
+        );
+        const source = provenance
+            ? `${cardName} — ${formatModeTargetProvenance(provenance)}`
+            : cardName;
+        requestDetail = `${source}: ${
+            divide.active
+                ? `divide ${divideKindLabels(divide.kind).budget}, ${divide.remaining} left`
+                : targetView.hint
+        }`;
+    } else if (request === "sacrifice" && attackSacrifice) {
+        requestDetail = `${describeSacrificeChoice(attackSacrifice)} to attack`;
+    }
     // An owed input beats a standing pass: the server halts the pass for it
     // and keeps the intent armed, so nothing moves until the viewer answers.
     let cue: ControllerCue;
@@ -1110,6 +1325,7 @@ export function useControllerActions(): ControllerState {
         cue,
         request,
         requestProgress,
+        requestDetail,
         actions,
         isAutoPass,
         isQueuedEndTurn,
