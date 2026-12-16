@@ -627,8 +627,8 @@ export type TriggerHeadIR =
     | { readonly kind: "power-reached"; readonly atLeast: number }
     /**
      * CR 603.8 — "when the chosen player controls no nontoken permanents of
-     * the chosen color": a STATE trigger whose state is a `controls` count,
-     * or a comparison of the chosen player's colour tallies ("when the chosen
+     * the chosen color", "when you control no Islands": a STATE trigger whose
+     * state is a `controls` count, or a comparison of the chosen player's colour tallies ("when the chosen
      * color isn't the most common color among …").
      * The state IS the trigger, so the head carries it and lowering installs
      * it as the descriptor's condition.
