@@ -33,7 +33,7 @@ import { childOpArrays } from "../../effectOpChildren";
 import { WHERE_IT_WORKS } from "../types";
 import type {
     CapabilityAsk,
-    CapabilityRule,
+    RowRule,
     MeetsReading,
     NeedHome,
     NeedsReading,
@@ -285,7 +285,7 @@ function readMeets(def: ExpandedCardDefinition): MeetsReading {
     };
 }
 
-export const LAND_ENTERS_RULES: readonly CapabilityRule[] = [
+export const LAND_ENTERS_RULES: readonly RowRule[] = [
     { capability: CAPABILITY, role: "meets", read: readMeets },
     { capability: CAPABILITY, role: "needs", read: readNeeds },
 ];

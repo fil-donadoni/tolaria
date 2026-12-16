@@ -11,6 +11,7 @@ export {
     capabilitiesOf,
     capabilityMagnitudeKey,
     capabilityRuleKey,
+    capabilityRuleKeys,
     capabilityRules,
     withCapabilityRules,
     type CapabilityAsk,

@@ -12,7 +12,7 @@
 /** One reviewed row's ruled Capability the derivator does not reproduce. */
 export interface KnownReviewedDisagreement {
     readonly cardId: string;
-    /** `<capability>.<relation>` (`capabilityRuleKey`). */
+    /** `<goal>.<relation>` (`capabilityRuleKey`). */
     readonly rule: string;
     /** Why the rule is left as it is. */
     readonly reason: string;
@@ -29,13 +29,13 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
         {
             // Sacred Ground
             cardId: "37ae4b01-a9c1-4eec-9204-78cb2508e0df",
-            rule: "lands-in-graveyard.payoff",
+            rule: "in-graveyard.land.payoff",
             reason: "its trigger answers only a land an opponent's spell or ability put there, so no card of its own deck feeds it",
         },
         {
             // Lich
             cardId: "4250caec-0e37-41be-9ec4-8938deb5f0d0",
-            rule: "lands-in-graveyard.enabler",
+            rule: "in-graveyard.land.enabler",
             reason: "the trigger that sacrifices its controller's permanents is a closure with no script beside it: no rule can read it",
         },
         {
@@ -59,31 +59,31 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
         {
             // Dack Fayden
             cardId: "3fcb7810-1054-4001-855c-6e17939b3d3f",
-            rule: "lands-in-graveyard.enabler",
+            rule: "in-graveyard.land.enabler",
             reason: "a target player draws and discards: the rule refuses a discard asked of a target player, though its controller may be the target",
         },
         {
             // Evanescent Intellect
             cardId: "d38cfe97-77b3-4423-95ac-88eb850cf854",
-            rule: "lands-in-graveyard.enabler",
+            rule: "in-graveyard.land.enabler",
             reason: "the mill is the effect of an ability it grants: the rule reads the costs of a granted ability, not what it does",
         },
         {
             // Fast // Furious
             cardId: "5b209759-6215-49e8-a6a0-a6c94040adb2",
-            rule: "lands-in-graveyard.enabler",
+            rule: "in-graveyard.land.enabler",
             reason: "the discard is on one half of a split card, and a half is not a site the rule reads",
         },
         {
             // Recall
             cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
-            rule: "lands-in-graveyard.enabler",
+            rule: "in-graveyard.land.enabler",
             reason: "its body is a closure with no script beside it: no rule can read it",
         },
         {
             // Tamiyo, Collector of Tales
             cardId: "76776b24-a2e1-4590-88e7-8a421baf2fc4",
-            rule: "lands-in-graveyard.enabler",
+            rule: "in-graveyard.land.enabler",
             reason: "the rest of the cards it reveals goes to the graveyard through `digMatchingToHand`, an Op the mill read does not list",
         },
     ];

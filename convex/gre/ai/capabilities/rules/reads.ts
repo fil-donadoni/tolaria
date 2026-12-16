@@ -158,6 +158,28 @@ export function landCanAnswer(filter: unknown): boolean {
     );
 }
 
+/** Whether a nonland card of `type` can be the card or permanent `filter`
+ *  asks for: the filter lets the type through, asks for a card (a token is
+ *  none, CR 111.7), and is no filter of lands. */
+export function typeCanAnswer(filter: unknown, type: string): boolean {
+    if (filter === undefined) return true;
+    return (
+        fields(filter).isToken !== true &&
+        passesType(filter, type) &&
+        !filtersLands(filter)
+    );
+}
+
+/** Whether any card at all can be the card or permanent `filter` asks for: it
+ *  asks for a card (no token) of some card type. */
+export function cardCanAnswer(filter: unknown): boolean {
+    if (filter === undefined) return true;
+    const types = namedTypes(filter);
+    return (
+        fields(filter).isToken !== true && (types === null || types.length > 0)
+    );
+}
+
 /** CR 110.4 — the card types a permanent can have; a land among them has no
  *  mana cost to cheat (CR 202.1b). */
 export const NONLAND_PERMANENT_TYPES: readonly string[] = [
@@ -950,14 +972,14 @@ export function millsOwnLibrary(site: ScriptedSite): boolean {
     });
 }
 
-/** Whether a land puts itself into its owner's graveyard through an ability
+/** Whether a card puts itself into its owner's graveyard through an ability
  *  of its own: sacrificed as a cost (a fetch land, Wasteland) or by its
- *  script (never as the penalty for a cost left unpaid), or discarded as one (cycling, CR 702.29a; a channel land). */
-export function landSpendsItself(
+ *  script (never as the penalty for a cost left unpaid), or discarded as one
+ *  (cycling, CR 702.29a; a channel land). */
+export function spendsItself(
     def: CardDefinition,
     sites: readonly ScriptedSite[]
 ): boolean {
-    if (!hasType(def, "Land")) return false;
     return (
         (def.activatedAbilities ?? []).some(
             ({ cost }) =>

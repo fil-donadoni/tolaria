@@ -155,7 +155,27 @@ interface CapabilityRowFields {
      *  before the flag existed, never worse. A bounded row reads its base
      *  row's flag. */
     cheatsManaCost?: true;
+    /** The goal the play Bot reads this row as (ADR 0192 Amendment I, point
+     *  4): a family of `CAPABILITY_FAMILIES` and one of its variants — or
+     *  `retired`, with the reason it derives nothing. The row id stays the
+     *  draft Bot's stored vocabulary (the seed, `cardCapabilities`, the
+     *  editor); the derivator, the samples and the Generated Vector speak of
+     *  the goal, and read a stored row through this mapping. */
+    goal: CapabilityRowGoal;
 }
+
+/** Where an old row went: the family and variant it is read as — `variant`
+ *  null for a family with no variants — or retired, with its reason. */
+export type CapabilityRowGoal =
+    | { family: string; variant: string | null }
+    | { retired: string };
+
+/** Why a bounded row derives nothing: a mana-value ceiling on its base row's
+ *  need is the draft Bot's matcher (`capabilitySatisfiedBy`); the play Bot
+ *  reads the base row's goal and its magnitude, and a ceiling written as a
+ *  rule would be the threshold ADR 0192 Decision 3 forbids. */
+const BOUNDED_ROW =
+    "a mana-value ceiling on its base row, the draft Bot's: the play Bot reads the base row's goal and magnitude";
 
 /** Every row declares, in fields the compiler demands, what the play Bot
  *  reads of it: its `magnitude` (or `null`) and its `bound` (or `null`). A
@@ -174,6 +194,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Reanimator / graveyard cluster ──────────────────────────────────
     {
         id: "reanimatable",
+        goal: { family: "cheat", variant: "reanimatable" },
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
@@ -190,6 +211,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "reanimatable-mv-2",
+        goal: { retired: BOUNDED_ROW },
         magnitude: null,
         statedBy: "enabler",
         cluster: "Reanimator / graveyard",
@@ -204,6 +226,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "reanimatable-mv-3",
+        goal: { retired: BOUNDED_ROW },
         magnitude: null,
         statedBy: "enabler",
         cluster: "Reanimator / graveyard",
@@ -218,6 +241,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "self-mills",
+        goal: { family: "in-graveyard", variant: "any" },
         magnitude: null,
         bound: null,
         statedBy: "payoff",
@@ -233,6 +257,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "discard-outlet",
+        goal: { family: "discard", variant: null },
         magnitude: null,
         bound: null,
         statedBy: "payoff",
@@ -250,6 +275,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Cheat-into-play cluster (ADR 0072's motivating example) ─────────
     {
         id: "cheat-target",
+        goal: { family: "cheat", variant: "cheat-target" },
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
@@ -266,6 +292,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-etb",
+        goal: { family: "trigger", variant: "enters" },
         magnitude: null,
         bound: null,
         cheatsManaCost: true,
@@ -282,6 +309,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-attack",
+        goal: { family: "trigger", variant: "attacks" },
         magnitude: null,
         bound: null,
         cheatsManaCost: true,
@@ -297,6 +325,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-death",
+        goal: { family: "trigger", variant: "dies" },
         magnitude: null,
         bound: null,
         cheatsManaCost: true,
@@ -313,6 +342,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "value-on-cast",
+        goal: { family: "spells-cast", variant: null },
         magnitude: null,
         bound: null,
         statedBy: "payoff",
@@ -330,6 +360,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Artifacts cluster ────────────────────────────────────────────────
     {
         id: "cheap-artifact",
+        goal: { family: "artifact-count", variant: null },
         magnitude: "mana-value",
         bound: null,
         statedBy: "payoff",
@@ -345,6 +376,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "cheap-artifact-mv-1",
+        goal: { retired: BOUNDED_ROW },
         magnitude: null,
         statedBy: "payoff",
         cluster: "Artifacts",
@@ -360,6 +392,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "big-artifact",
+        goal: { family: "cheat", variant: "big-artifact" },
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
@@ -378,6 +411,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Spells cluster ───────────────────────────────────────────────────
     {
         id: "cheap-spell",
+        goal: { family: "cheap-spell", variant: null },
         magnitude: "mana-value",
         bound: null,
         statedBy: "payoff",
@@ -395,6 +429,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Bodies cluster ───────────────────────────────────────────────────
     {
         id: "go-wide",
+        goal: { family: "go-wide", variant: null },
         magnitude: "tokens-made",
         bound: null,
         statedBy: "payoff",
@@ -410,6 +445,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "sacrifice-fodder",
+        goal: { family: "sacrifice-fodder", variant: null },
         magnitude: "tokens-made",
         bound: null,
         statedBy: "payoff",
@@ -427,6 +463,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     // ── Lands cluster ────────────────────────────────────────────────────
     {
         id: "land-enters",
+        goal: { family: "land-enters", variant: null },
         magnitude: null,
         bound: null,
         statedBy: "payoff",
@@ -442,6 +479,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     },
     {
         id: "lands-in-graveyard",
+        goal: { family: "in-graveyard", variant: "land" },
         magnitude: null,
         bound: null,
         statedBy: "payoff",
@@ -456,6 +494,182 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
             "ENABLER: puts LAND cards into its controller's graveyard by choice, as a cost or as the point of the card — a land that sacrifices itself (a fetch land, Strip Mine, Wasteland), a sacrifice-a-land cost on a spell or ability (Crop Rotation, Zuran Orb, Orcish Lumberjack, Elvish Reclaimer, Knight of the Reliquary), an alternative cost that sacrifices lands (Fireblast's two Mountains, Mine Collapse, Lava Dart's flashback), or an effect that makes every player sacrifice a land of their own choice (Tremble, Mana Vortex): its controller picks the land and can build around it. Also an effect that destroys every land, or every land its controller has (Armageddon, Jokulhaups, Desolation Angel): its controller picks the moment. By ADR 0192 Amendment I the goal is the land card in the graveyard, whatever the means: a sacrifice of 'a permanent' (Claws of Gix), a discard of a card of its controller's choice, of their whole hand or at random (Faithless Looting, Wheel of Fortune), a search into the graveyard (Entomb) and cards off the top of their own library (Thought Scour, Satyr Wayfinder) meet it too, whenever a land can be the card moved. NOT an enabler: a discard or a sacrifice of creature cards only (Survival of the Fittest), a discard asked of a target player, a land paid as a tax on casting or attacking (Drought), a card that destroys one land type (Boil) or a target land (Stone Rain), a land lost to an opponent's choice or only for not paying (Demonic Hordes, Rupture Spire), or an opponent's land (Yawning Fissure). PAYOFF: a card that counts land cards in its controller's graveyard (Knight of the Reliquary's +1/+1 per land card, Elvish Reclaimer's three-land threshold), returns or plays them from there (Wrenn and Six, Marwyn, the Preserver, Serra Paragon, Titania's enters trigger, a play-lands-from-graveyard permission such as Icetill Explorer's), spends them as a resource (Deathrite Shaman exiles a land card for mana), or triggers on a land going to the graveyard from the battlefield (Titania's 5/3 Elemental) needs this from its deck-mates. Distinct from `self-mills`, which carries no card type: it fills the graveyard with whatever sits on top, so a mill of spells does nothing for Knight of the Reliquary; and from `land-enters`, which is the entry, never the graveyard — a fetch land meets both, Tireless Tracker needs one and Knight of the Reliquary the other. Accepted imprecision: Deathrite Shaman reads any graveyard, so an opponent's lands would serve it too; a card stocking its controller's graveyard still satisfies it.",
     },
 ];
+
+// ── Families and variants (ADR 0192 Amendment I, point 4) ───────────────
+//
+// What the play Bot reads. A Capability is a GOAL, defined by the card whose
+// text checks it; goals come in FAMILIES, and a family's VARIANT is a filter
+// on the card the goal is about (a land card in the graveyard, a creature
+// card). One derivation rule per family reads which variants a card enables
+// or is paid by; the Deck Needs join compares them. A family with no variants
+// is a goal of its own.
+//
+// A family whose rule is not yet rewritten keeps the reading of the rows it
+// replaces, each wrapped as one variant (the `cheat` and `trigger` families
+// name theirs after those rows until their slice).
+
+/** What a variant asks of the card the goal is about, as data: its card types
+ *  (ORed; absent = any card), the zone a cheat takes it from, the event a
+ *  trigger pays on. */
+export interface CapabilityVariantFilter {
+    readonly cardTypes?: readonly string[];
+    readonly from?: readonly ("hand" | "library" | "graveyard")[];
+    readonly event?: "enters" | "attacks" | "dies";
+}
+
+/** One variant of a family: its id and its filter. */
+export interface CapabilityVariant {
+    readonly id: string;
+    readonly filter: CapabilityVariantFilter;
+}
+
+/** One family of goals. `statedBy` and `magnitude` are the family's, and
+ *  every row read as one of its goals agrees with them. */
+export interface CapabilityFamily {
+    readonly id: string;
+    readonly statedBy: CapabilitySide;
+    readonly magnitude: CapabilityMagnitude | null;
+    /** Empty for a family that is one goal. */
+    readonly variants: readonly CapabilityVariant[];
+}
+
+/** The families the derivator reads, in the order its rules run. */
+export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
+    {
+        id: "in-graveyard",
+        statedBy: "payoff",
+        magnitude: null,
+        variants: [
+            { id: "any", filter: {} },
+            { id: "land", filter: { cardTypes: ["Land"] } },
+            { id: "creature", filter: { cardTypes: ["Creature"] } },
+        ],
+    },
+    {
+        id: "cheat",
+        statedBy: "enabler",
+        magnitude: "mana-value",
+        variants: [
+            {
+                id: "reanimatable",
+                filter: { cardTypes: ["Creature"], from: ["graveyard"] },
+            },
+            { id: "cheat-target", filter: { from: ["hand", "library"] } },
+            { id: "big-artifact", filter: { cardTypes: ["Artifact"] } },
+        ],
+    },
+    {
+        id: "trigger",
+        statedBy: "enabler",
+        magnitude: null,
+        variants: [
+            { id: "enters", filter: { event: "enters" } },
+            { id: "attacks", filter: { event: "attacks" } },
+            { id: "dies", filter: { event: "dies" } },
+        ],
+    },
+    { id: "discard", statedBy: "payoff", magnitude: null, variants: [] },
+    { id: "land-enters", statedBy: "payoff", magnitude: null, variants: [] },
+    { id: "spells-cast", statedBy: "payoff", magnitude: null, variants: [] },
+    {
+        id: "artifact-count",
+        statedBy: "payoff",
+        magnitude: "mana-value",
+        variants: [],
+    },
+    {
+        id: "cheap-spell",
+        statedBy: "payoff",
+        magnitude: "mana-value",
+        variants: [],
+    },
+    {
+        id: "go-wide",
+        statedBy: "payoff",
+        magnitude: "tokens-made",
+        variants: [],
+    },
+    {
+        id: "sacrifice-fodder",
+        statedBy: "payoff",
+        magnitude: "tokens-made",
+        variants: [],
+    },
+];
+
+/** The key of one goal: the family id, or `<family>.<variant>` — the word the
+ *  derivator, the samples and the Generated Vector use for it. */
+export function capabilityGoalKey(
+    family: string,
+    variant: string | null
+): string {
+    return variant === null ? family : `${family}.${variant}`;
+}
+
+/** One goal: a family, one of its variants (null for a family that is one
+ *  goal), and its key. */
+export interface CapabilityGoal {
+    readonly key: string;
+    readonly family: CapabilityFamily;
+    readonly variant: CapabilityVariant | null;
+}
+
+/** Every goal, family by family, variants in declaration order. */
+export const CAPABILITY_GOALS: readonly CapabilityGoal[] =
+    CAPABILITY_FAMILIES.flatMap((family) =>
+        family.variants.length === 0
+            ? [{ key: family.id, family, variant: null }]
+            : family.variants.map((variant) => ({
+                  key: capabilityGoalKey(family.id, variant.id),
+                  family,
+                  variant,
+              }))
+    );
+
+const GOAL_BY_KEY: ReadonlyMap<string, CapabilityGoal> = new Map(
+    CAPABILITY_GOALS.map((goal) => [goal.key, goal] as const)
+);
+
+/** The goal `key` names, or undefined. */
+export function capabilityGoal(key: string): CapabilityGoal | undefined {
+    return GOAL_BY_KEY.get(key);
+}
+
+/** The goals of `family`, in declaration order. */
+export function familyGoals(family: string): readonly CapabilityGoal[] {
+    return CAPABILITY_GOALS.filter((goal) => goal.family.id === family);
+}
+
+/** The side of goal `key` whose card NEEDS the other side (its family's
+ *  `statedBy`); a family id reads the same. `payoff` for an unknown key. */
+export function goalNeedingSide(key: string): CapabilitySide {
+    return (
+        GOAL_BY_KEY.get(key)?.family.statedBy ??
+        CAPABILITY_FAMILIES.find((family) => family.id === key)?.statedBy ??
+        "payoff"
+    );
+}
+
+/** The side of goal `key` whose card MEETS the need — the other one. */
+export function goalMeetingSide(key: string): CapabilitySide {
+    return goalNeedingSide(key) === "enabler" ? "payoff" : "enabler";
+}
+
+/** The goal key a registry row is read as, or null for a retired row (or a
+ *  name outside the registry). */
+export function goalOfRow(rowId: string): string | null {
+    const goal = CAPABILITY_REGISTRY.find((row) => row.id === rowId)?.goal;
+    if (goal === undefined || "retired" in goal) return null;
+    return capabilityGoalKey(goal.family, goal.variant);
+}
+
+/** The registry row a goal is stored as in the Card Capabilities layer, or
+ *  null for a goal no row maps to (a variant new with its family). */
+export function storedRowOfGoal(key: string): string | null {
+    return (
+        CAPABILITY_REGISTRY.find((row) => goalOfRow(row.id) === key)?.id ?? null
+    );
+}
 
 /** Fast id -> row lookup, built once at module load — mirrors
  *  `mechanicsRegistry.ts`'s registry-array-plus-lookup-set shape. */
@@ -593,16 +807,21 @@ export function storedCapabilitySides(row: StoredCapabilitySides): {
     });
 }
 
-/** A judged Capability Sample question stored before ADR 0192 Amendment I —
- *  `<capability>.provides` / `<capability>.requires` — on its side; any other
- *  string unchanged. */
+/** A judged Capability Sample question as stored before ADR 0192 Amendment I
+ *  — `<row>.provides` / `<row>.requires`, or `<row>.<enabler|payoff>` keyed by
+ *  a registry row — on the side and the goal it asks of
+ *  (`lands-in-graveyard.requires` is `in-graveyard.land.payoff`); a question
+ *  already keyed by a goal, or on a retired row, unchanged. */
 export function judgedFromLegacy(question: string): string {
     const dot = question.lastIndexOf(".");
     const capability = question.slice(0, dot);
     const relation = question.slice(dot + 1);
-    if (relation === "requires")
-        return `${capability}.${needingSide(capability)}`;
-    if (relation === "provides")
-        return `${capability}.${meetingSide(capability)}`;
-    return question;
+    const side =
+        relation === "requires"
+            ? needingSide(capability)
+            : relation === "provides"
+              ? meetingSide(capability)
+              : relation;
+    const goal = goalOfRow(capability) ?? capability;
+    return `${goal}.${side}`;
 }

@@ -37,7 +37,10 @@
 // `resolveEventCardProfile` and injects the resulting `GetCardProfile` into
 // `chooseBotPick`, where the Archetype Fit / Capability Fit / Combo Edge
 // terms spend it — an UNREVIEWED layer at half weight (ADR 0072).
-import { isRegisteredCapability } from "../cards/capabilityRegistry";
+import {
+    capabilityGoal,
+    isRegisteredCapability,
+} from "../cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED_IDS } from "./archetypeCatalogueCore";
 import { resolveCardName } from "../cards";
 import { tryGetDefinition } from "../cards/registry";
@@ -365,15 +368,15 @@ export function validateCardArchetypeFile(
     return { valid: errors.length === 0, errors };
 }
 
-/** Whether `question` names one side of a registered Capability, the form a
- *  Capability Sample's id has (`capabilitySampleId`). */
+/** Whether `question` names one side of a goal (ADR 0192 Amendment I), the
+ *  form a Capability Sample's id has (`capabilitySampleId`). */
 function isSampleQuestion(question: string): boolean {
     const dot = question.lastIndexOf(".");
     const side = question.slice(dot + 1);
     return (
         dot > 0 &&
         (side === "enabler" || side === "payoff") &&
-        isRegisteredCapability(question.slice(0, dot))
+        capabilityGoal(question.slice(0, dot)) !== undefined
     );
 }
 
@@ -405,7 +408,7 @@ function capabilityErrors(
     for (const question of row.judged ?? []) {
         if (!isSampleQuestion(question)) {
             errors.push(
-                `"${cardId}" is judged on "${question}", not a <capability>.<enabler|payoff>`
+                `"${cardId}" is judged on "${question}", not a <goal>.<enabler|payoff>`
             );
         }
     }

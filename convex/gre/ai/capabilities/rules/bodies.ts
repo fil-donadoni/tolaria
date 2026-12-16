@@ -22,7 +22,7 @@
 
 import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
-    CapabilityRule,
+    RowRule,
     MeetsReading,
     NeedsReading,
     UnreadShape,
@@ -131,12 +131,12 @@ function fodderNeeds(def: ExpandedCardDefinition): NeedsReading {
         : { fires: false, unread };
 }
 
-export const GO_WIDE_RULES: readonly CapabilityRule[] = [
+export const GO_WIDE_RULES: readonly RowRule[] = [
     { capability: "go-wide", role: "meets", read: goWideMeets },
     { capability: "go-wide", role: "needs", read: goWideNeeds },
 ];
 
-export const SACRIFICE_FODDER_RULES: readonly CapabilityRule[] = [
+export const SACRIFICE_FODDER_RULES: readonly RowRule[] = [
     {
         capability: "sacrifice-fodder",
         role: "meets",
