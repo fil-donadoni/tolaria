@@ -207,8 +207,9 @@ cards require, derived from card structure, and priced inside the
 
 ## Amendment I (2026-12-16, issue #12725): a Capability is a goal, with three roles, in families
 
-Decided by the owner while the first wave was read. Of what follows only point
-7 is built, on `lands-in-graveyard` (issue #13071): the code still says
+Decided by the owner while the first wave was read. Of what follows two
+things are built, on the Lands rows: rules that read the goal whatever the means
+(points 1 and 3, issue #12725) and point 7 (issue #13071). The code still says
 `provides` and `requires`, and no row is admitted.
 
 **What the first wave showed.** The owner's answers on the Lands samples were
