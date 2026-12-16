@@ -832,6 +832,7 @@ export function storedCapabilitySides(row: StoredCapabilitySides): {
  *  already keyed by a goal, or on a retired row, unchanged. */
 export function judgedFromLegacy(question: string): string {
     const dot = question.lastIndexOf(".");
+    if (dot < 0) return question;
     const capability = question.slice(0, dot);
     const relation = question.slice(dot + 1);
     const side =
