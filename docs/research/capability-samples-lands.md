@@ -208,9 +208,11 @@ vector, so the rows are admitted together, with one rebuild.
 
 ## Admission, the rebuild and the candidates (2026-12-16)
 
-Measured at a757b35ae with the four rows admitted (this PR).
+Measured at ba4dcdefa with the four sides admitted (this PR). Since issue
+#13108 the registry names goals by family and variant: `lands-in-graveyard`
+is read as `in-graveyard.land`, and its columns carry that name.
 
-**Admitted.** `land-enters` and `lands-in-graveyard`, enabler and payoff, in
+**Admitted.** `land-enters` and `in-graveyard.land`, enabler and payoff, in
 `convex/gre/ai/capabilities/admitted.ts`, after issue #13071 made a graveyard
 goal met by the land cards there. The Generated Vector gains the `cap` family
 for them: 40 columns, each side per zone and per seat.
@@ -242,7 +244,7 @@ held. ε and the curve are not tuned here (ADR 0192, Consequences).
 **Deck fingerprints, exported again**: 70 decks, 285 columns, four of them
 `deck.cap.*`. Enabler and payoff copies:
 
-| list                    | `land-enters` | `lands-in-graveyard` |
+| list                    | `land-enters` | `in-graveyard.land` |
 | ----------------------- | ------------- | -------------------- |
 | Mono-Green Amulet Titan | 22 / 1        | 11 / 2               |
 | Titan Shift             | 24 / 6        | 17 / 5               |
