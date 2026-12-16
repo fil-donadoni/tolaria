@@ -1218,6 +1218,9 @@ interface Requirements {
     /** The NUMBER `$event.<field>` an amount reads, and the firing event built
      *  to carry `SMOKE_EVENT_AMOUNT` there (`eventAmountFor`). */
     eventAmount?: EventSubject;
+    /** The NUMBER `$event.<field>` that is the live power of `eventSubject`
+     *  (`EVENT_SUBJECT_POWER_FIELDS`): predicted as the filler's power. */
+    eventSubjectPower?: string;
     /** The PLAYER `$event.<field>` a player parameter reads, and the firing
      *  event built to name `EVENT_PLAYER_ID` there (`eventPlayerFor`). */
     eventPlayer?: EventSubject;
@@ -1484,6 +1487,14 @@ function analyseValue(
         const eventAmount = eventAmountFor(req, value.ref);
         if (eventAmount !== undefined) {
             recordEventAmount(req, eventAmount);
+            return;
+        }
+        // CR 208.1 — the power of the event's own object: seeding that object
+        // (the filler) is what fixes the amount.
+        const powerOf = eventSubjectPowerOf(req, value.ref);
+        if (powerOf !== undefined && eventSubjectFor(req, { ref: powerOf })) {
+            recordSubject(req, { ref: powerOf });
+            req.eventSubjectPower = value.ref;
             return;
         }
         skipBecause(
@@ -2197,6 +2208,17 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             attackerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
         }),
     },
+    // CR 509.1h — "whenever a creature you control attacks and isn't
+    // blocked" fires for the unblocked attacker, one event per attacker.
+    ATTACKER_UNBLOCKED: {
+        combatant: (subjectId) => ({
+            type: "ATTACKER_UNBLOCKED",
+            attackerId: subjectId,
+            attackerControllerId: CASTER_ID,
+            attackerTypes: FILLER_CARD_DEFINITION.types,
+            attackerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
+        }),
+    },
     // CR 701.3a — "whenever this Equipment becomes attached to a creature"
     // names the creature the source became attached to.
     PERMANENT_ATTACHED: {
@@ -2331,6 +2353,36 @@ const EVENT_AMOUNT_BUILDERS: Partial<
  *  happens, so a source that has left by resolution reads the same number.
  *  Every build round-trips through the field's own `EVENT_FIELD_REGISTRY` row,
  *  so a builder that put the number anywhere else is a skip. */
+/**
+ * CR 208.1 — NUMBER `$event` fields that are the live power of the object an
+ * OBJECT field of the same event names ("have it deal damage equal to its
+ * power"): the field, keyed by event type, and the object field it reads.
+ * One seeded event answers both reads, since the seeded subject is the filler
+ * and the amount is the filler's printed power.
+ */
+const EVENT_SUBJECT_POWER_FIELDS: Partial<
+    Record<GameEventType, Readonly<Record<string, string>>>
+> = {
+    ATTACKER_UNBLOCKED: { combatantPower: "combatant" },
+};
+
+/** The object `$event` ref whose live power `ref` reads, when the host is a
+ *  trigger on an event with such a pair; undefined otherwise. */
+function eventSubjectPowerOf(
+    req: Requirements,
+    ref: string
+): string | undefined {
+    if (!ref.startsWith("$event.")) return;
+    if (req.host.site !== "ability") return;
+    const field = ref.slice("$event.".length);
+    const typeList = req.host.triggerEvents ?? [];
+    for (let i = 0; i < typeList.length; i++) {
+        const subject = EVENT_SUBJECT_POWER_FIELDS[typeList[i]]?.[field];
+        if (subject !== undefined) return `$event.${subject}`;
+    }
+    return undefined;
+}
+
 function eventAmountFor(
     req: Requirements,
     ref: string
@@ -7246,6 +7298,14 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                       ref: eventSubject.ref,
                       permanentId: EVENT_SUBJECT_PERMANENT_ID,
                   },
+                  ...(req.eventSubjectPower === undefined
+                      ? {}
+                      : {
+                            eventAmount: {
+                                ref: req.eventSubjectPower,
+                                amount: FILLER_CARD_DEFINITION.power ?? 0,
+                            },
+                        }),
               }),
         ...(eventAmount === undefined
             ? {}
