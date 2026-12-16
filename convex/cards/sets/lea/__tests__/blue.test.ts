@@ -16,7 +16,10 @@ import {
     type GameState,
     type StackItem,
 } from "../../../../gre/state";
-import { collectTriggers } from "../../../../gre/triggers";
+import {
+    collectStateTriggers,
+    collectTriggers,
+} from "../../../../gre/triggers";
 import {
     applyPendingChoiceSubmit,
     applyNumberChoiceSubmit,
@@ -571,20 +574,20 @@ describe("Sea Serpent (CR 508.1c attack restriction + CR 603.8 state trigger)", 
         ]);
     });
 
-    it("fizzles at resolve if controller has gained an Island in the meantime (CR 603.8 re-check)", () => {
-        // CR 603.8 — the state-trigger condition is re-checked at resolution.
-        // The `stateTrigger` factory exposes this via the engine-level
-        // interveningIf hook. Setup: trigger fires (no Islands), then an
-        // Island enters the battlefield BEFORE the trigger resolves, then
-        // the stack is resolved. Expected: trigger fizzles, Sea Serpent
-        // stays on the battlefield, TRIGGER_FIZZLED is emitted.
+    it("is still sacrificed when an Island arrives before the trigger resolves (CR 603.8)", () => {
+        // CR 603.8 — a state trigger triggers as soon as the game state
+        // matches; nothing re-checks that state as it resolves. Only an
+        // "if" right after the trigger condition does that (CR 603.4), and
+        // "When you control no Islands, sacrifice this creature" has none.
+        // Setup: the trigger fires (no Islands), then an Island enters
+        // before it resolves. Expected: Sea Serpent is still sacrificed.
         const state = setup({
             controllerHasIsland: false,
             defenderHasIsland: false,
         });
         checkStateBasedActions(state);
         expect(state.stack).toHaveLength(1);
-        // Condition flips: controller now has an Island.
+        // The state stops holding: the controller now has an Island.
         state.players[0].battlefield.push(
             makeInstance(island.id, {
                 id: "p1-isle-late",
@@ -593,17 +596,11 @@ describe("Sea Serpent (CR 508.1c attack restriction + CR 603.8 state trigger)", 
             })
         );
         resolveTopOfStack(state);
-        // Stack item consumed without invoking resolve: the source stays on
-        // the battlefield and nothing hits the graveyard. (Engine drains
-        // pendingEvents into trigger scans in `processPendingActionTriggers`,
-        // so the TRIGGER_FIZZLED event itself isn't observable here — the
-        // engine-level fizzle path is covered by
-        // `convex/gre/__tests__/intervening-if.test.ts`.)
         expect(state.stack).toHaveLength(0);
         expect(
             state.players[0].battlefield.some((c) => c.id === "serpent")
-        ).toBe(true);
-        expect(state.players[0].graveyard.map((c) => c.id)).not.toContain(
+        ).toBe(false);
+        expect(state.players[0].graveyard.map((c) => c.id)).toContain(
             "serpent"
         );
     });
@@ -1792,7 +1789,7 @@ describe("Pirate Ship ({T}: 1 dmg + can't attack unless defender controls Island
         ).toBeUndefined();
     });
 
-    it("does not sacrifice while its controller controls an Island", () => {
+    it("does not trigger while its controller controls an Island (CR 603.8)", () => {
         const state = setup({ defenderHasIsland: false });
         const controllerIsland = makeInstance(island.id, {
             id: "p1-isle",
@@ -1800,20 +1797,11 @@ describe("Pirate Ship ({T}: 1 dmg + can't attack unless defender controls Island
             ownerId: "p1",
         });
         state.players[0].battlefield.push(controllerIsland);
-        const ship = state.players[0].battlefield[0];
-        state.stack.push({
-            ...ship,
-            zone: "stack",
-            castById: "p1",
-            triggeredAbilityId: "pirate-ship-no-islands",
-            triggerSourceId: ship.id,
-            triggerEvent: { type: "STATE_CHECK" } as StackItem["triggerEvent"],
-            targets: [],
-        });
-        resolveTopOfStack(state);
         expect(
-            state.players[0].battlefield.find((c) => c.id === "ship")
-        ).toBeDefined();
+            collectStateTriggers(state).filter(
+                (t) => t.triggeredAbilityId === "pirate-ship-no-islands"
+            )
+        ).toHaveLength(0);
     });
 });
 

@@ -95,9 +95,8 @@ export const mishrasBauble = defineCard(() => ({
 // 20/20 black Avatar creature token with flying and indestructible."
 // CR 122.6 + CR 614.1c: the counters are an enters-with replacement
 // (`entersWith`), so a land that enters with none (Blood Moon) never gets them.
-// CR 603.8: the last line is a state trigger, re-checked at resolution; the
-// source is on the battlefield whenever the re-check holds, so the sacrifice
-// ("if you do") always succeeds and the token follows.
+// CR 603.8: the last line is a state trigger, never re-checked as it
+// resolves: ice counters put back on it in response do not stop it.
 // hand-tail: When {self} has no ice counters on it (#7230)
 export const darkDepths = defineCard(() => ({
     id: "92409c3a-fb1a-4205-9fe1-0f5affc7b21d",

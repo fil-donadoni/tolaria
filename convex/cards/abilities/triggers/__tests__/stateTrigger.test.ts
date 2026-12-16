@@ -2,8 +2,8 @@
 //
 // The factory is intentionally tiny — it adapts a `condition(self, state)`
 // predicate into a `TriggeredAbility` shaped for the engine. These tests pin
-// down the contract: event narrowing, predicate routing, and the auto-baked
-// CR 603.8 re-check via `interveningIf`. End-to-end "trigger fires + resolves
+// down the contract: event narrowing, predicate routing, and the absence of
+// any resolution re-check (CR 603.8 has none). End-to-end "trigger fires + resolves
 // + sacrifice happens" coverage lives next to its consumer in `lea.test.ts`
 // (Sea Serpent).
 
@@ -98,25 +98,10 @@ describe("stateTrigger factory (CR 603.8)", () => {
         expect(ability.matches(ev, makeSelf(), undefined)).toBe(false);
     });
 
-    it("interveningIf is set and mirrors `condition` so CR 603.8 fizzles automatically", () => {
-        const condition = vi.fn((self: PermanentView) => self.isTapped);
-        const ability = stateTrigger({
-            id: "t",
-            oracleText: "",
-            condition,
-            resolve: () => {},
-        });
-        expect(ability.interveningIf).toBeDefined();
-        const ev: GameEvent = { type: "STATE_CHECK" };
-        const tapped = makeSelf({ isTapped: true });
-        const untapped = makeSelf({ isTapped: false });
-        expect(ability.interveningIf!(ev, tapped, makeStateView())).toBe(true);
-        expect(ability.interveningIf!(ev, untapped, makeStateView())).toBe(
-            false
-        );
-    });
-
-    it("interveningIf passes the same (self, state) tuple to the user predicate as matches()", () => {
+    it("carries no resolution re-check: the condition is read only as it triggers (CR 603.8)", () => {
+        // CR 603.8 — a state trigger triggers when the state matches; nothing
+        // checks that state again as it resolves. Only an "if" right after the
+        // trigger condition is re-checked (CR 603.4), and a state head has none.
         const condition = vi.fn(() => true);
         const ability = stateTrigger({
             id: "t",
@@ -124,16 +109,9 @@ describe("stateTrigger factory (CR 603.8)", () => {
             condition,
             resolve: () => {},
         });
-        const ev: GameEvent = { type: "STATE_CHECK" };
-        const self = makeSelf();
-        const state = makeStateView();
-        ability.matches(ev, self, state);
-        ability.interveningIf!(ev, self, state);
-        // Both calls feed the same (self, state) pair — the factory never
-        // synthesizes alternate arguments.
-        expect(condition).toHaveBeenCalledTimes(2);
-        expect(condition).toHaveBeenNthCalledWith(1, self, state);
-        expect(condition).toHaveBeenNthCalledWith(2, self, state);
+        expect(ability.interveningIf).toBeUndefined();
+        ability.matches({ type: "STATE_CHECK" }, makeSelf(), makeStateView());
+        expect(condition).toHaveBeenCalledTimes(1);
     });
 
     it("resolve() forwards to the user-supplied resolve callback", () => {

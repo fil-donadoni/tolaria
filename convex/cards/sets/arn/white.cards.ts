@@ -221,7 +221,7 @@ export const jihad = defineCard(() => ({
             oracleText:
                 "When the chosen player controls no nontoken permanents of the chosen color, sacrifice Jihad.",
             // CR 603.8 — a state trigger: the condition IS the trigger, read
-            // at every state check and again as the ability resolves. It
+            // at every state check and never again as it resolves. It
             // counts the chosen player's (`chosenPlayerId`) nontoken
             // permanents of the colour chosen as Jihad entered
             // (`colorChosenBySource`, CR 614.12a), off their live colours.
