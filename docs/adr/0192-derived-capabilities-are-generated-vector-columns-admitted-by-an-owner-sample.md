@@ -122,7 +122,10 @@ cards require, derived from card structure, and priced inside the
    land its controller can choose to put there: a cost, an option, or an effect
    that makes every player sacrifice a land of their own choice (Tremble, Mana
    Vortex). A land an opponent picks, or one lost only for not paying (Demonic
-   Hordes), is no provider, though it feeds the same graveyard.
+   Hordes), is no provider, though it feeds the same graveyard. The same day
+   the owner extended it to a card that destroys every land, or every land its
+   controller has (Armageddon, Desolation Angel): they pick the moment, and
+   build around it. One land type (Boil) or a target land is no provider.
 
    First reading (2026-12-16): both requires rows passed, both provides rows
    missed their recall (`docs/research/capability-samples-lands.md`).

@@ -38,13 +38,9 @@ function noOpponentWhiteOrBlueCreature(
 // countered flag, issue #1065; CR 701.8 destroy + CR 701.19c regen
 // suppression.)
 //
-// NOT DSL-migratable (ADR 0045, issue #831 precedent — Wrath of God is the
-// first occurrence of this exact shape, Damnation the second, Jokulhaups the
-// third, this the fourth): the `destroy` Op has no "can't be regenerated"
-// option, so a `forEach`/`destroy` sweep would let a regeneration shield save
-// a permanent (unlike this card). The fix is the existing shared primitive
-// `SpellContext.destroyAll`, not a new one. Blocked on: a `cantBeRegenerated`
-// option on the `destroy` Op.
+// Stays on `SpellContext.destroyAll`, which makes the deaths one exile event
+// when a replacement exiles them (CR 603.2c); a `forEach`/`destroy` sweep makes
+// one each (docs/findings/12725-destroy-sweep-is-many-exile-events.md).
 export const obliterate = defineCard(() => ({
     id: "cdabde40-2143-4677-b7b4-ea8fbf9b1f25",
     rarity: "rare",
@@ -54,6 +50,24 @@ export const obliterate = defineCard(() => ({
     manaCost: { X: 6, R: 2 },
     types: ["Sorcery"],
     cantBeCountered: true,
+    // The sketch the Bot and the Capability derivator read; never executed.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: ["Artifact", "Creature", "Land"] },
+            },
+            effects: [
+                {
+                    op: "destroy",
+                    target: { ref: "$each" },
+                    cantBeRegenerated: true,
+                },
+            ],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         ctx.destroyAll(["Artifact", "Creature", "Land"], {
             cantBeRegenerated: true,

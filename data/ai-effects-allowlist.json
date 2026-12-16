@@ -283,12 +283,6 @@
     },
     {
         "class": "card",
-        "cardId": "cdabde40-2143-4677-b7b4-ea8fbf9b1f25",
-        "name": "Obliterate",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "6920c895-bc98-4871-a53f-219fa27a74e5",
         "name": "Occult Epiphany",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"

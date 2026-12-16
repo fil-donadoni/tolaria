@@ -15,7 +15,10 @@
 // do (Drought's spells, Flooded Woodlands' attackers). By the owner's ruling of
 // 2026-12-16 the line is control, not fuel: a land its controller picks is one
 // they can build around; a land an opponent picks, or one lost only for not
-// paying (Demonic Hordes, Rupture Spire), is not.
+// paying (Demonic Hordes, Rupture Spire), is not. Or a card that destroys every
+// land its controller has, with everyone's or alone (Armageddon): by the same
+// day's second ruling its controller picks the moment. One land type (Boil) or
+// one target (Stone Rain) is aimed at an opponent, and is not.
 //
 // REQUIRES — a card that counts the land cards in a graveyard (an amount of
 // its script, or the amount or condition of a static effect, as data),
@@ -49,6 +52,7 @@ import {
     sharedSacrificesOf,
     staticReadsOf,
     staticSacrificesLand,
+    sweepsOwnLands,
 } from "./reads";
 import { scriptedSitesOf, type ScriptedSite } from "./sites";
 
@@ -63,6 +67,7 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
         ownSacrificesOf(def, sites).some((s) => namesLand(s.filter)) ||
         sharedSacrificesOf(sites).some(namesLand) ||
         staticSacrificesLand(def) ||
+        sites.some((site) => sweepsOwnLands(site.ops)) ||
         ownDiscardsOf(def, sites).some(namesLand);
     return { fires, unread: [] };
 }
