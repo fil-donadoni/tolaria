@@ -578,7 +578,12 @@ export const safeHaven = defineCard(() => ({
             // What the body does, as the script the Bot and the Capability
             // derivator read: an optional sacrifice of the land itself.
             aiEffects: [
-                { op: "mayPay", player: "controller", bind: "$sacrificed" },
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Sacrifice Safe Haven to return the exiled creatures?",
+                    bind: "$sacrificed",
+                },
                 {
                     op: "if",
                     predicate: { binding: "$sacrificed" },
