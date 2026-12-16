@@ -12,6 +12,7 @@ import { Checkbox } from "~/components/ui/checkbox";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import CardProfileArchetypeLine from "./card-profile-archetype-line";
 import CardProfileCapabilityLine from "./card-profile-capability-line";
+import CardProfileSampleFocus from "./card-profile-sample-focus";
 import CardProfileSampleVerdict from "./card-profile-sample-verdict";
 import CardProfilesStatusBadge from "./card-profiles-status-badge";
 import {
@@ -95,6 +96,12 @@ export default function CardProfileFocusEditor({
     }, []);
 
     const rationale = layerRationale(card, tab);
+    // While a Capability Sample is judged the dialog asks ONE question: the
+    // sample's Capability on its side, not the whole registry.
+    const sampleRow =
+        tab === "capabilities" && sample !== null
+            ? CAPABILITY_REGISTRY.find((row) => row.id === sample.capability)
+            : undefined;
     const catalogueIds = useMemo(
         () => new Set(archetypeCatalogue.map((row) => row.id)),
         [archetypeCatalogue]
@@ -246,6 +253,31 @@ export default function CardProfileFocusEditor({
                                 />
                             ))}
                         </section>
+                    ) : sampleRow !== undefined && sample !== null ? (
+                        <CardProfileSampleFocus
+                            row={sampleRow}
+                            side={sample.relation}
+                            checked={(sample.relation === "provides"
+                                ? provides
+                                : requires
+                            ).includes(sampleRow.id)}
+                            onToggle={() =>
+                                (sample.relation === "provides"
+                                    ? setProvides
+                                    : setRequires)((prev) =>
+                                    toggled(prev, sampleRow.id)
+                                )
+                            }
+                            disabled={pending}
+                            cardName={card.name}
+                            related={relatedCards(
+                                scopeCards,
+                                sample.relation,
+                                sampleRow.id,
+                                card.cardId,
+                                CAPABILITY_RELATED
+                            )}
+                        />
                     ) : (
                         <section
                             aria-label="Capabilities"
@@ -310,13 +342,15 @@ export default function CardProfileFocusEditor({
                             </p>
                         </section>
                     )}
-                    <p className="px-1 text-xs text-text-muted">
-                        Related cards: hover to enlarge, right-click for the
-                        full preview, click to peek.
-                    </p>
+                    {sampleRow === undefined && (
+                        <p className="px-1 text-xs text-text-muted">
+                            Related cards: hover to enlarge, right-click for the
+                            full preview, click to peek.
+                        </p>
+                    )}
                 </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border-subtle bg-surface pt-3 pb-1">
                 <Button
                     type="button"
                     variant="ghost"
