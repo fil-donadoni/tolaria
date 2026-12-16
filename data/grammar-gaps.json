@@ -7251,6 +7251,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"if\" acts on $source — covered by the card's own per-card test",
+            "issue": 13013
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"if\" reads a runtime \"left\" amount — the canned generator does not size it",
             "issue": 6747
         },
