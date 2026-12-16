@@ -57,3 +57,13 @@ export function normalizeAvatar(input: Avatar): Avatar {
 export function seatUserId(seatId: string): string {
     return seatId.replace(/-p[12]$/, "");
 }
+
+/** The seats whose avatar a board asks for. The Bot's seat of a vs-AI game is
+ *  `${userId}-p2` — the human's own id plus a suffix — so asking for it would
+ *  paint the human's art on the Bot; it is dropped (the Bot has no profile). */
+export function avatarSeatIds(
+    seatIds: readonly string[],
+    vsAi: boolean
+): string[] {
+    return seatIds.filter((id) => !(vsAi && id.endsWith("-p2")));
+}

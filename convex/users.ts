@@ -58,13 +58,13 @@ export const clearAvatar = mutation({
     },
 });
 
-/** A board has two seats at most; the cap keeps the read bounded. */
+/** A board has two seats; the cap keeps the read bounded. */
 const MAX_SEAT_AVATARS = 4;
 
 /** The avatars of the seats on a board, by seat handle (issue #11678): what
  *  the OPPONENT sees on this player's seat and the reverse. A seat handle is a
  *  user id (2-player) or `${userId}-p1/-p2` (solo); a handle that is no user
- *  (scenario seat, Bot) yields no entry. Only the art reference travels. Reads
+ *  (scenario seat) yields no entry; the client never asks for the Bot seat. Only the art reference travels. Reads
  *  one `users` row per distinct owner (ADR 0188: a read bills the whole,
  *  small, document). */
 export const seatAvatars = query({

@@ -109,6 +109,7 @@ import {
 } from "~/hooks/usePileChoiceNotice";
 import BoardConnectionError from "./board-connection-error";
 import VsAiDriver from "./vs-ai-driver";
+import { avatarSeatIds } from "@convex/lib/avatar";
 import SeatAvatarsProvider from "./seat-avatars-provider";
 import VerdictProposalCapture from "./verdict-proposal-capture";
 
@@ -548,7 +549,12 @@ export default function Board({
     );
 
     return (
-        <SeatAvatarsProvider seatIds={orderedPlayers.map((p) => p.id)}>
+        <SeatAvatarsProvider
+            seatIds={avatarSeatIds(
+                orderedPlayers.map((p) => p.id),
+                vsAi
+            )}
+        >
             <GameContext
                 value={{
                     gameId,

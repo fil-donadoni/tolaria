@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAvatar, seatUserId } from "../avatar";
+import { avatarSeatIds, normalizeAvatar, seatUserId } from "../avatar";
 
 const PRINT = "0f3c9d6e-2b1a-4c58-9a77-3d1e5f8a1b22";
 
@@ -50,5 +50,18 @@ describe("seatUserId", () => {
         expect(seatUserId("abc123-p1")).toBe("abc123");
         expect(seatUserId("abc123-p2")).toBe("abc123");
         expect(seatUserId("abc123")).toBe("abc123");
+    });
+});
+
+describe("avatarSeatIds", () => {
+    it("drops the Bot seat of a vs-AI game, which would borrow the human's art", () => {
+        expect(avatarSeatIds(["u1-p1", "u1-p2"], true)).toEqual(["u1-p1"]);
+    });
+    it("keeps both seats of a solo hot-seat or a 2-player game", () => {
+        expect(avatarSeatIds(["u1-p1", "u1-p2"], false)).toEqual([
+            "u1-p1",
+            "u1-p2",
+        ]);
+        expect(avatarSeatIds(["u1", "u2"], true)).toEqual(["u1", "u2"]);
     });
 });
