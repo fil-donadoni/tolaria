@@ -37,6 +37,10 @@ function noOpponentWhiteOrBlueCreature(
 // creatures, and lands. They can't be regenerated." (CR 113.6g can't-be-
 // countered flag, issue #1065; CR 701.8 destroy + CR 701.19c regen
 // suppression.)
+//
+// Stays on `SpellContext.destroyAll`, which makes the deaths one exile event
+// when a replacement exiles them (CR 603.2c); a `forEach`/`destroy` sweep makes
+// one each (docs/findings/12725-destroy-sweep-is-many-exile-events.md).
 export const obliterate = defineCard(() => ({
     id: "cdabde40-2143-4677-b7b4-ea8fbf9b1f25",
     rarity: "rare",
@@ -46,7 +50,8 @@ export const obliterate = defineCard(() => ({
     manaCost: { X: 6, R: 2 },
     types: ["Sorcery"],
     cantBeCountered: true,
-    effects: [
+    // The sketch the Bot and the Capability derivator read; never executed.
+    aiEffects: [
         {
             op: "forEach",
             select: {
@@ -63,6 +68,11 @@ export const obliterate = defineCard(() => ({
             ],
         },
     ],
+    resolve: (ctx: SpellContext) => {
+        ctx.destroyAll(["Artifact", "Creature", "Land"], {
+            cantBeRegenerated: true,
+        });
+    },
 }));
 
 // Urza's Rage — "Kicker {8}{R}. This spell can't be countered. Urza's Rage

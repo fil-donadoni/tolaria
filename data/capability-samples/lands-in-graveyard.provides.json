@@ -38,15 +38,17 @@
     "recall": [
         {"cardId":"d38bae3e-95f3-413a-bb4d-6a0814112a7a","name":"Angelic Purge","nominatedBy":["model"]},
         {"cardId":"ec79e35f-9e78-462d-8b71-4f044e2eff90","name":"Barrin, Master Wizard","nominatedBy":["model"]},
-        {"cardId":"b76b6660-d4b2-44de-a1a7-8d00811f90f6","name":"Bend or Break","nominatedBy":["model"]},
         {"cardId":"30f6b4a2-5780-46e9-b239-459d2cf37743","name":"Chain of Vapor","nominatedBy":["model"]},
         {"cardId":"78372366-8c4c-46ac-bd7c-a735c2b24b5d","name":"Claws of Gix","nominatedBy":["model"]},
         {"cardId":"8ab16152-4617-4deb-b995-195e21f8f485","name":"Crack the Earth","nominatedBy":["model"]},
         {"cardId":"69db0298-f6d5-450f-add3-a28c0a43f33f","name":"Dispersing Orb","nominatedBy":["model"]},
         {"cardId":"569739b2-f212-4cc9-84db-1be17b3f90fb","name":"Infernal Tribute","nominatedBy":["model"]},
+        {"cardId":"4250caec-0e37-41be-9ec4-8938deb5f0d0","name":"Lich","nominatedBy":["model"]},
         {"cardId":"360f4759-c178-4ac2-b561-c81e13f67740","name":"Lunarch Mantle","nominatedBy":["model"]},
+        {"cardId":"74b5e00a-fef0-4711-9112-2fd067321890","name":"Misguided Rage","nominatedBy":["model"]},
         {"cardId":"f16df768-06de-43a0-b548-44fb0887490b","name":"Oath of Lim-Dûl","nominatedBy":["model"]},
         {"cardId":"0669285c-5560-4f49-8d0a-44b8c33e23d0","name":"Perilous Research","nominatedBy":["model"]},
+        {"cardId":"45a02d67-5931-49ae-a28e-57aa6f9c7f83","name":"Phyrexian Negator","nominatedBy":["model"]},
         {"cardId":"7ac2a5aa-71c3-482b-9431-5f0b228cf64d","name":"Pious Evangel","nominatedBy":["model"]},
         {"cardId":"3e4bd552-e629-41a4-868f-d656187317b7","name":"Sundering Titan","nominatedBy":["model"]},
         {"cardId":"254437f7-7a8a-4b11-9cea-e8e7ea23c59e","name":"Witherbloom Charm","nominatedBy":["model"]}

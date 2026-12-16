@@ -126,8 +126,8 @@ describe("Overload (Kicker {2}, CR 702.33 / 202.3)", () => {
 
 // Obliterate — "This spell can't be countered. Destroy all artifacts,
 // creatures, and lands. They can't be regenerated." (CR 113.6g, 701.8,
-// 701.19c, issue #1065). Same script as Jokulhaups (a sweep that destroys,
-// `cantBeRegenerated`); the card-specific
+// 701.19c, issue #1065). Same NOT-DSL-migratable shape as Wrath of God /
+// Damnation / Jokulhaups (destroyAll + cantBeRegenerated); the card-specific
 // assertion here is the artifact+creature+LAND scope and the regen-shield
 // bypass. The can't-be-countered MECHANISM itself is proven generically in
 // `convex/gre/effects/__tests__/interpreter.test.ts`.

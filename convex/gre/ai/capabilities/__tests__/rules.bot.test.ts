@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
 import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
 import { expandCompiledStatics } from "../../../../cards/compiledStatics";
-import type { ExpandedCardDefinition } from "../../../../cards/types";
+import type {
+    EffectCardFilter,
+    EffectOp,
+    ExpandedCardDefinition,
+} from "../../../../cards/types";
 import { CAPABILITY_RULES, capabilitiesOf, capabilityRuleKey } from "../derive";
 
 /** The definition the engine plays, Trigger Descriptors expanded. */
@@ -273,9 +277,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Bend or Break",
             "Planar Cleansing",
             "Wrath of God",
-            // The rest it sacrifices are never lands; its lands go to hand.
-            "Ajani, Nacatl Pariah",
+            // Its lands go to hand, not to the graveyard.
             "Planar Overlay",
+            "Sunder",
             // Sacrificed only as the penalty for not paying.
             "Rupture Spire",
             "Crosis's Catacombs",
@@ -538,6 +542,61 @@ describe("what a rule cannot read is named, never guessed", () => {
         // Threshold counts every card: no land is asked for.
         expect(requires()).toBe(false);
         expect(graveyardLandsUnread(gated())).toEqual([]);
+    });
+
+    it("keeping some and sacrificing the rest provides only when a land can be among the rest", () => {
+        const sweeping = (
+            filter?: EffectCardFilter
+        ): ExpandedCardDefinition => ({
+            ...card("Global Ruin"),
+            effects: [
+                {
+                    op: "chooseCategorized",
+                    player: "controller",
+                    zone: "battlefield",
+                    categories: [{ label: "Any", filter: {} }],
+                    onPicked: "keep",
+                    sweep: { action: "sacrifice", filter },
+                    prompt: "Choose what to keep.",
+                },
+            ],
+        });
+        const provides = (filter?: EffectCardFilter) =>
+            capabilitiesOf(sweeping(filter)).provides.includes(
+                "lands-in-graveyard"
+            );
+        expect(provides()).toBe(true);
+        expect(provides({ type: "Land" })).toBe(true);
+        expect(provides({ excludeType: "Land" })).toBe(false);
+        expect(provides({ type: "Creature" })).toBe(false);
+    });
+
+    it("a sweep of every land provides only over its controller's lands, whole", () => {
+        type Select = Extract<EffectOp, { op: "forEach" }>["select"];
+        const provides = (
+            narrowed: Partial<Extract<Select, { set: "permanents" }>>,
+            op: "destroy" | "tap" = "destroy"
+        ) =>
+            capabilitiesOf({
+                ...card("Armageddon"),
+                effects: [
+                    {
+                        op: "forEach",
+                        select: {
+                            set: "permanents",
+                            zone: "battlefield",
+                            filter: { type: "Land" },
+                            ...narrowed,
+                        },
+                        effects: [{ op, target: { ref: "$each" } }],
+                    },
+                ] as EffectOp[],
+            }).provides.includes("lands-in-graveyard");
+        expect(provides({})).toBe(true);
+        expect(provides({ controller: "controller" })).toBe(true);
+        expect(provides({ controller: "opponent" })).toBe(false);
+        expect(provides({ damagedBySourceThisGame: true })).toBe(false);
+        expect(provides({}, "tap")).toBe(false);
     });
 
     it("a death trigger with no Trigger Head is unread and tags nothing", () => {
