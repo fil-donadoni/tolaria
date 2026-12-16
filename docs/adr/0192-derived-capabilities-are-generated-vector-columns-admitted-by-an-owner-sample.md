@@ -18,6 +18,11 @@ firing count and unread shapes, the bodies no rule can read, and where the
 unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Capability as one
 more requirement (Decision 4, issue #12724), for admitted rows only.
 
+**Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
+enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
+at the end. It rewrites Decision 3's "mechanical fact" and the registry's row
+list; Decisions 1, 2, 4, 5, 6 and 9 stand.
+
 ## Context
 
 [ADR 0130][adr-0130] decided that a deck's needs are the **Capabilities** its
@@ -196,6 +201,103 @@ cards require, derived from card structure, and priced inside the
 - The owner's review, which was to happen "after the Vintage Cube release", now
   gates the vector. Its volume is bounded by the wave, not by the catalogue.
 - The draft Bot gains a checker for its unreviewed layer as a side effect.
+
+## Amendment I (2026-12-16, issue #12725): a Capability is a goal, with three roles, in families
+
+Decided by the owner while the first wave was read. Nothing below is built:
+the code still says `provides` and `requires`, and no row is admitted.
+
+**What the first wave showed.** The owner's answers on the Lands samples were
+mixed, because the registry's rows did not ask one kind of question.
+`lands-in-graveyard` names a goal (a land card in my graveyard);
+`discard-outlet` and `self-mills` name a means of getting a card there. So a
+card that discards any card of its controller's choice was refused as a
+provider of land cards in the graveyard, though it is one.
+
+1. **A Capability is a goal, defined by the card whose text checks it.** Knight
+   of the Reliquary counts land cards in its controller's graveyard: that is
+   the goal, as wide as that check and no wider. A means never defines a row.
+
+2. **Three roles, named as players name them.**
+   - **Enabler** — the card that can make the goal true for its controller, by
+     any means: a sacrifice, a discard, a mill and a search into the graveyard
+     all enable "land cards in my graveyard".
+   - **Payoff** — the card that is paid when it is true.
+   - **Hate** — the card that denies it to the other deck. This is the
+     "relation across the table" the ADR left out.
+
+   A card may be the enabler of one goal and the payoff of another (Animate
+   Dead: payoff of creature cards in the graveyard, enabler of the cheat).
+   `provides` and `requires` named who states the condition; on the cheat and
+   trigger rows that is the enabler (Animate Dead asks for its target), so the
+   rename is by meaning, row by row, never a substitution.
+
+3. **Three limits keep an enabler honest.** One step: the card makes the goal
+   true itself, not through a card it fetches. Possible: its filter lets the
+   goal's kind of card through (a discard of creature cards only enables no
+   land). On its controller's side: a card an opponent picks is no enabler.
+
+4. **Goals come in families; a variant is a filter.** One rule per family
+   reads the payoff's filter and the enabler's, and the join compares them. A
+   variant has columns only when the catalogue holds payoffs for it. The owner
+   samples a family's rule, not each variant.
+
+   | Family             | Variants                                             | Was                                               |
+   | ------------------ | ---------------------------------------------------- | ------------------------------------------------- |
+   | `in-graveyard`     | any card, land cards, creature cards                 | `lands-in-graveyard`, `self-mills`; new: creature |
+   | `cheat`            | what (creature, artifact, permanent) × from (zone)   | `reanimatable`, `cheat-target`, `big-artifact`    |
+   | `trigger`          | enters, attacks, leaves the battlefield, dies        | `value-on-etb`, `-attack`, `-death`; new: leaves  |
+   | `discard`          | —                                                    | `discard-outlet`; its payoff watches the discard  |
+   | `land-enters`      | —                                                    | same; "a permanent" that can be a land enables    |
+   | `ramp`             | —                                                    | new: more mana than the land drops give           |
+   | `spells-cast`      | —                                                    | `value-on-cast`, narrowed                         |
+   | `go-wide`, `sacrifice-fodder`, `cheap-spell` | — | same |
+   | `artifact-count` | — | `cheap-artifact`, renamed |
+   | `removal`          | creature, land, permanent, spell on the stack, hand  | new; one role only: it answers a card             |
+
+   "Dies" is inside "leaves": what kills a permanent enables both. An enabler
+   of `land-enters` enables `ramp` only when it nets a land (a fetch land does
+   not). The bounded rows (`reanimatable-mv-2` and its kin) stay the draft
+   Bot's.
+
+5. **Hate is the third role of an existing goal, not a row of its own.**
+   Graveyard hate denies `in-graveyard`, a Ghostly Prison `go-wide`, a Blood
+   Moon or an Armageddon `ramp`. What denies large attackers (Ensnaring Bridge)
+   has no goal to attach to yet: open. Hate lives mostly in static effects, so
+   it will report more unread shapes than the other roles.
+
+6. **How much rides beside the tag, read from structure.** Decision 3's
+   magnitude stands and widens: for an enabler, how many cards (a literal
+   count), chosen or unchosen (a choice or the top of the library), once or
+   repeatable (a spell or an ability that stays). A count computed in play is
+   reported unread, as `go-wide`'s tokens already are. What a mill is worth in
+   land cards depends on the list, so that product is computed in
+   `deckNeeds.ts`, never written on the card.
+
+7. **A goal in the graveyard is met by the cards there, not by its enabler.**
+   Today a provider lying in the graveyard meets the Need. Under this
+   amendment `in-graveyard` is met by a card the filter accepts in that zone;
+   enablers set the distance.
+
+8. **The long tail is the Playbook's.** A goal enters the registry through the
+   promotion bar (two enablers, two payoffs). What only one deck does (Amulet
+   of Vigor untapping what enters tapped) fails it and is not filed: the
+   coverage reading records it as left to the Playbook, with its cause, and
+   the judged positions of that deck carry it. A recurring miss in the
+   Playbook Policy experiment is the signal to promote one.
+
+9. **Order.** The whole shape is decided here once. The first two waves stay
+   Lands and the graveyard, now as families; `removal`, `ramp` and the hate
+   role are built after them. `removal` and `ramp` feed the deck fingerprint
+   at once; hate pays only against the other deck's goals, which need its list
+   (Decision 5), so its first consumer is Sideboarding (issue #12028).
+
+**What it costs.** The first wave's two provides samples are drawn again under
+the wider rules, and the owner re-reads the answers that turn (a "permanent"
+that can be a land, on both rows). The two requires rows passed and their
+answers stand. Before a family is admitted, a reading on real lists — Amulet
+Titan among them — counts how many cards of each list enable each goal: a goal
+nearly every card enables says nothing.
 
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
