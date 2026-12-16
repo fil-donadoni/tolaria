@@ -92209,6 +92209,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sif's Spearmaster",
+        "scryfallId": "7fed8476-176b-47a4-a646-368ca4b52f41",
+        "oracleId": "9ae33bde-ccc9-40e2-9957-05cd9725f8cf",
+        "firstSet": "msc",
+        "firstPrintId": "7fed8476-176b-47a4-a646-368ca4b52f41",
+        "firstPrintSet": "msc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Sift",
         "scryfallId": "bf5b23da-9ba8-4b43-a5c9-51e1fc253913",
         "oracleId": "6e060984-2015-4dc4-b53d-ab6bf2abdacc",
