@@ -31,8 +31,6 @@ import { defineCard } from "../../types";
 //
 // CR 608.2h — "its power" is `{ ref: "$source.power" }`: the live power, or
 // the last known one when Gau left with the trigger on the stack.
-//
-// compiler-gap: "At the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent." (#12927)
 export const gauFeralYouth = defineCard(() => ({
     id: "89175ce1-0746-4ba1-970e-617d134b0527",
     rarity: "rare",
@@ -49,7 +47,7 @@ export const gauFeralYouth = defineCard(() => ({
         {
             id: "gau-feral-youth-rage",
             oracleText: "Whenever Gau attacks, put a +1/+1 counter on it.",
-            head: { kind: "attacks", scope: "self" },
+            head: { kind: "attacks" },
             effects: [
                 {
                     op: "counters",

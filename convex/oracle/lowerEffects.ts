@@ -3242,6 +3242,28 @@ function lowerSentenceBody(
                 site.sourceSacrificed !== true
             )
                 return lowerHeadNamedDealerPower(sentence.to, slots, site);
+            // CR 608.2h + CR 208.1 — "this creature deals damage equal to its
+            // power": the ability's own source, which no cost sacrificed, so
+            // its power is `$source.power` (live, or its last known power once
+            // it has left). A spell has no permanent source to read.
+            if (
+                sentence.sourceIsPronoun !== true &&
+                sentence.sourceIsActedOn === undefined &&
+                sentence.amount.kind === "sacrificed-source-characteristic" &&
+                sentence.amount.characteristic === "power" &&
+                site.sourceSacrificed !== true &&
+                site.resolvingSpell !== true
+            ) {
+                const to = damageTarget(sentence.to, slots, site);
+                if (!to.ok) return to;
+                return lowered([
+                    {
+                        op: "dealDamage",
+                        amount: { ref: "$source.power" },
+                        to: to.value,
+                    },
+                ]);
+            }
             if (sentence.sourceIsPronoun === true && !pronounIsSource(site))
                 return unlowerable(
                     '"it deals damage" names a dealer that is not this ability\'s source (CR 120.1)'

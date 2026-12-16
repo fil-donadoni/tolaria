@@ -19401,6 +19401,66 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2h + CR 208.1 — "this creature deals damage equal to its power":
+    // the ability's own source, which no cost sacrificed, so its power is
+    // `$source.power` (live, or last known once it left). The source's power
+    // is a runtime read the canned smoke scenario does not stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "9e96d12b-8381-4706-8089-3521aa2b5422",
+            name: "Gau, Feral Youth",
+            manaCost: "{1}{R}",
+            typeLine: "Legendary Creature — Human Berserker",
+            oracleText:
+                "Rage — Whenever Gau attacks, put a +1/+1 counter on it.\nAt the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent.",
+            layout: "normal",
+            power: "2",
+            toughness: "2",
+        },
+        expected: {
+            name: "Gau, Feral Youth",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Berserker"],
+            manaCost: { X: 1, R: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Rage — Whenever Gau attacks, put a +1/+1 counter on it.\nAt the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent.",
+            triggerDescriptors: [
+                {
+                    id: "gau-feral-youth-trigger",
+                    oracleText:
+                        "Rage — Whenever Gau attacks, put a +1/+1 counter on it.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$source" },
+                            count: 1,
+                        },
+                    ],
+                },
+                {
+                    id: "gau-feral-youth-trigger-2",
+                    oracleText:
+                        "At the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent.",
+                    head: { kind: "phase", phase: "END_STEP", scope: "each" },
+                    condition: { kind: "card-left-your-graveyard-this-turn" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$source.power" },
+                            to: { player: "opponent" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     {
         rule: "effect clause",
         card: {
