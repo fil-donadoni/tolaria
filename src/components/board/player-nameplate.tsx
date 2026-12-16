@@ -187,7 +187,7 @@ export default function PlayerNameplate({
                     className={`h-auto px-0 text-center font-bold ${
                         isCompact
                             ? "w-10 text-sm md:text-sm"
-                            : "w-16 text-2xl md:text-2xl"
+                            : "w-24 font-display text-5xl md:text-5xl"
                     }`}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
@@ -440,7 +440,7 @@ export default function PlayerNameplate({
                         life={lifeRow(false)}
                         ring={medallionRing}
                     />
-                    <span className="flex max-w-48 flex-wrap items-center gap-1">
+                    <span className="flex max-w-52 flex-wrap items-center gap-1">
                         <PlayerPoisonCounters count={player.poisonCounters} />
                         <PlayerSpeed speed={player.speed} />
                         <PlayerEnergyCounters count={player.energyCounters} />

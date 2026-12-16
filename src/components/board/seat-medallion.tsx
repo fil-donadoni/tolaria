@@ -51,8 +51,9 @@ type SeatMedallionProps = {
  *  ring lights in the seat's hue on that seat's turn. No avatar can be chosen
  *  yet (issue #11678), so the player's initial sits in the ring.
  *
- *  ONE component for both seats, with a FIXED footprint (`h-16 w-48`): a long
- *  name truncates and a three-digit life fits, so nothing around the plaque
+ *  ONE component for both seats, with a FIXED footprint (`h-16 w-52`): a long
+ *  name truncates and a three-digit life fits (with the manual board's −/+
+ *  steppers beside it), so nothing around the plaque
  *  moves when either changes. It lives on the FULL plaque only — the compact
  *  plaque (portrait, landscape-compact) is 24px tall by contract
  *  (`PORTRAIT_NAMEPLATE_MAX_H`, `portrait-board-bands.ts`).
@@ -68,7 +69,7 @@ export default function SeatMedallion({
     return (
         <div
             data-seat-medallion
-            className="flex h-16 w-48 shrink-0 items-center gap-3"
+            className="flex h-16 w-52 shrink-0 items-center gap-3"
         >
             <span
                 aria-hidden
