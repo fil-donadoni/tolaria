@@ -6984,6 +6984,16 @@
         "source": "compiled"
     },
     {
+        "name": "Balduvian Berserker",
+        "scryfallId": "c35bab2f-8464-4968-8c50-8807638d687b",
+        "oracleId": "3a7b1d1c-1724-4208-943b-650a5d773653",
+        "firstSet": "dmu",
+        "firstPrintId": "c35bab2f-8464-4968-8c50-8807638d687b",
+        "firstPrintSet": "dmu",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Balduvian Conjurer",
         "scryfallId": "5b616963-fac0-451c-8df4-2cacc9466b17",
         "oracleId": "3eb21641-90e1-4865-b7be-a21d52b7b56b",
@@ -14234,6 +14244,16 @@
         "firstSet": "rix",
         "firstPrintId": "351b213e-b23e-4287-947a-6bd81f1cf751",
         "firstPrintSet": "rix",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Cacophony Scamp",
+        "scryfallId": "3553dcef-7b99-49d5-b071-06b894696952",
+        "oracleId": "4854a41e-db49-462f-ae57-0ba4005bae75",
+        "firstSet": "one",
+        "firstPrintId": "3553dcef-7b99-49d5-b071-06b894696952",
+        "firstPrintSet": "one",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -29410,6 +29430,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dwarven Vigilantes",
+        "scryfallId": "077d33bb-41bf-440d-939b-67ab5aacb092",
+        "oracleId": "b49baf80-237c-41ee-8a22-2b6a68a313e7",
+        "firstSet": "vis",
+        "firstPrintId": "077d33bb-41bf-440d-939b-67ab5aacb092",
+        "firstPrintSet": "vis",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Dwarven Warriors",
         "scryfallId": "2d4d87a3-5f8b-4152-9a8b-538ab49d62e8",
         "oracleId": "cfc553cd-3b4c-47a9-bffb-e5790befb32c",
@@ -36604,6 +36634,16 @@
         "source": "compiled"
     },
     {
+        "name": "Flametongue Yearling",
+        "scryfallId": "33ab05b5-d6f5-439c-9aed-1a58ceb282ad",
+        "oracleId": "8181f131-626b-4f9a-812c-9fddaae58025",
+        "firstSet": "mh2",
+        "firstPrintId": "33ab05b5-d6f5-439c-9aed-1a58ceb282ad",
+        "firstPrintSet": "mh2",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Flamewave Invoker",
         "scryfallId": "13a68534-2d9a-47e9-9d2a-cb6df4362aa9",
         "oracleId": "ee17706a-edc0-4301-8330-1da539679c7a",
@@ -42765,6 +42805,16 @@
         "firstPrintId": "2370d319-d1d2-4bca-9275-ff72fb400709",
         "firstPrintSet": "lgn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Goblin Fireleaper",
+        "scryfallId": "ec120dae-8c40-4053-9341-1f7774464634",
+        "oracleId": "c5fa1631-8685-49e1-baad-86ef72a9499c",
+        "firstSet": "ltr",
+        "firstPrintId": "ec120dae-8c40-4053-9341-1f7774464634",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -54316,6 +54366,16 @@
         "rarity": "rare"
     },
     {
+        "name": "Juri, Master of the Revue",
+        "scryfallId": "aec6b2b7-625a-451d-bc0b-4456f5bf2719",
+        "oracleId": "3364bad6-6d0a-4141-b410-86e3d9e1916e",
+        "firstSet": "cmr",
+        "firstPrintId": "aec6b2b7-625a-451d-bc0b-4456f5bf2719",
+        "firstPrintSet": "cmr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Just the Wind",
         "scryfallId": "98b3d18c-7029-4eff-a918-f75e7d9d79d7",
         "oracleId": "761ebd6a-8f53-46fa-b3cd-16616b773007",
@@ -57313,6 +57373,46 @@
         "firstPrintId": "ddc770fd-d513-420b-94f8-f2d28d8ed8d1",
         "firstPrintSet": "acr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Laccolith Grunt",
+        "scryfallId": "f27fd65a-5631-491f-b158-45012832ccf1",
+        "oracleId": "f973daa7-241e-4eb7-9d98-9ea7557caa3a",
+        "firstSet": "nem",
+        "firstPrintId": "f27fd65a-5631-491f-b158-45012832ccf1",
+        "firstPrintSet": "nem",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Laccolith Titan",
+        "scryfallId": "e36bc466-0f74-46fd-add2-c1cf3b3fe46b",
+        "oracleId": "0d9ac5e0-2b4e-4e7b-937e-9e9bfce7e96b",
+        "firstSet": "nem",
+        "firstPrintId": "e36bc466-0f74-46fd-add2-c1cf3b3fe46b",
+        "firstPrintSet": "nem",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Laccolith Warrior",
+        "scryfallId": "a13b103f-482b-47d5-84a2-3621ba23bd20",
+        "oracleId": "bf957e0b-3070-4a85-a63d-3dadd7364d53",
+        "firstSet": "nem",
+        "firstPrintId": "a13b103f-482b-47d5-84a2-3621ba23bd20",
+        "firstPrintSet": "nem",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Laccolith Whelp",
+        "scryfallId": "86eb5b9e-320f-40de-8668-ee0c08f63ec1",
+        "oracleId": "b16b10ec-a6a3-4bda-a561-9b7bb8eee194",
+        "firstSet": "nem",
+        "firstPrintId": "86eb5b9e-320f-40de-8668-ee0c08f63ec1",
+        "firstPrintSet": "nem",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -67443,6 +67543,16 @@
         "firstSet": "ktk",
         "firstPrintId": "b2dadff2-883f-4134-a881-be145cdcbd84",
         "firstPrintSet": "ktk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Murderous Redcap",
+        "scryfallId": "5f7171f0-7d42-47c9-ab46-93c2bb42c914",
+        "oracleId": "a498bc70-36e7-4454-bc44-906893df38b8",
+        "firstSet": "shm",
+        "firstPrintId": "5f7171f0-7d42-47c9-ab46-93c2bb42c914",
+        "firstPrintSet": "shm",
         "rarity": "uncommon",
         "source": "compiled"
     },

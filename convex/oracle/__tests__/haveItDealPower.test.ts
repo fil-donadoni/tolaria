@@ -140,6 +140,96 @@ describe("have it deal damage equal to its power — goldens (CR 608.2h, 118.12,
     });
 });
 
+/**
+ * CR 608.2h + CR 208.1 — the same reading without the option: "it deals
+ * damage equal to its power" behind the source's own head is the source's
+ * power as the ability resolves, its last known power once it has died
+ * (`$source.power` is seeded from last-known information).
+ */
+describe("it deals damage equal to its power — goldens (CR 608.2h, 208.1)", () => {
+    const ownPowerTrigger = (
+        card: Parameters<typeof oracleCard>[0],
+        id: string
+    ) => {
+        const outcome = compileCard(oracleCard(card));
+        expect(outcome.state).not.toBe("unparsed");
+        if (outcome.state === "unparsed") return undefined;
+        return sortKeys(
+            outcome.definition.triggerDescriptors?.find((t) => t.id === id)
+        );
+    };
+
+    it("Goblin Fireleaper: when it dies, it deals its last known power", () => {
+        const line =
+            "When this creature dies, it deals damage equal to its power to target creature an opponent controls.";
+        expect(
+            ownPowerTrigger(
+                {
+                    oracleId: "c5fa1631-8685-49e1-baad-86ef72a9499c",
+                    name: "Goblin Fireleaper",
+                    manaCost: "{1}{R}",
+                    typeLine: "Creature — Goblin Warrior",
+                    oracleText: `{1}{R}: This creature gets +1/+0 until end of turn.\n${line}`,
+                    power: "1",
+                    toughness: "1",
+                },
+                "goblin-fireleaper-trigger"
+            )
+        ).toEqual(
+            sortKeys({
+                id: "goblin-fireleaper-trigger",
+                oracleText: line,
+                head: { kind: "died", scope: "self" },
+                targetRequirement: {
+                    type: "Creature",
+                    count: 1,
+                    controller: "opponent",
+                },
+                effects: [
+                    {
+                        op: "dealDamage",
+                        amount: { ref: "$source.power" },
+                        to: { target: 0 },
+                    },
+                ],
+            })
+        );
+    });
+
+    it("Murderous Redcap: when it enters, it deals its power", () => {
+        const line =
+            "When this creature enters, it deals damage equal to its power to any target.";
+        expect(
+            ownPowerTrigger(
+                {
+                    oracleId: "a498bc70-36e7-4454-bc44-906893df38b8",
+                    name: "Murderous Redcap",
+                    manaCost: "{2}{B/R}{B/R}",
+                    typeLine: "Creature — Goblin Assassin",
+                    oracleText: `${line}\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)`,
+                    power: "2",
+                    toughness: "2",
+                },
+                "murderous-redcap-trigger"
+            )
+        ).toEqual(
+            sortKeys({
+                id: "murderous-redcap-trigger",
+                oracleText: line,
+                head: { kind: "entered", scope: "self" },
+                targetRequirement: { type: "any", count: 1 },
+                effects: [
+                    {
+                        op: "dealDamage",
+                        amount: { ref: "$source.power" },
+                        to: { target: 0 },
+                    },
+                ],
+            })
+        );
+    });
+});
+
 describe("have it deal damage equal to its power — refusals", () => {
     const vigilantes = (oracleText: string) =>
         compileCard(oracleCard({ ...DWARVEN_VIGILANTES, oracleText })).state;
