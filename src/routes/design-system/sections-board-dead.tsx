@@ -2,6 +2,7 @@
 import { useState } from "react";
 import TitleTreatment from "@/components/ui/title-treatment";
 import OrnamentalDivider from "@/components/ui/ornamental-divider";
+import ControllerPodSpecimens from "./controller-pod-specimens";
 import { Section, Specimen, Where } from "./lib";
 
 function MockCard({ label }: { label: string }) {
@@ -23,7 +24,7 @@ export function BoardDeadSections() {
                 id="board-chrome"
                 index="11"
                 title="Board chrome"
-                blurb="Board-only chrome atoms: preview dock glow, arrival glow, minimized-choice pill, nameplate mini-brackets, controller cue dots. Mostly token-clean already; cue dots + nameplate brackets migrate to signal/accent tokens."
+                blurb="Board-only chrome atoms: preview dock glow, arrival glow, minimized-choice pill, nameplate mini-brackets, the controller pod in its four states."
             >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Specimen
@@ -115,23 +116,9 @@ export function BoardDeadSections() {
                             attack arrows) · combat prompt info box
                         </Where>
                     </Specimen>
-                    <Specimen
-                        label="cue dots (green go, grey waiting)"
-                        tone="now"
-                        note="→ signal-self / text-disabled; amber only when blocked"
-                    >
-                        <div className="flex items-center gap-3">
-                            <span className="flex items-center gap-1.5 text-xs text-text-muted">
-                                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                                Your Go
-                            </span>
-                            <span className="flex items-center gap-1.5 text-xs text-text-muted">
-                                <span className="h-2 w-2 rounded-full bg-text-disabled" />
-                                Waiting
-                            </span>
-                        </div>
-                        <Where>controller-pod-tone.ts</Where>
-                    </Specimen>
+                </div>
+                <div className="mt-3">
+                    <ControllerPodSpecimens />
                 </div>
             </Section>
 

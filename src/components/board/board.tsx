@@ -138,7 +138,8 @@ export default function Board({
     // stays the portrait projection of the SAME hook, so the two can never
     // disagree; this read only adds the landscape branch the projection folds
     // into `false`.
-    const landscapeCompact = useViewportMode() === "landscape-compact";
+    const viewportMode = useViewportMode();
+    const landscapeCompact = viewportMode === "landscape-compact";
     // The board's height is the only input the landscape budget needs: one
     // shared card footprint for the hand AND the battlefield is derived from it
     // (see landscape-board-bands). Inert in the other two modes.
@@ -533,6 +534,9 @@ export default function Board({
     // A pending choice addressed to the viewer owns the keyboard: the notice
     // toasts leave Space alone (the reveal popup's rule, issue #3425).
     const viewerPrompted = state.pendingChoices?.[0]?.playerId === viewerId;
+    const turnControlled = soloFollow
+        ? null
+        : turnControlNotice(state, playerId);
     const orderedPlayers = [opponent, me].filter(
         (p): p is Player => p !== undefined
     );
@@ -549,6 +553,8 @@ export default function Board({
                 turn,
                 engineTurn,
                 extraCombatsThisTurn: state.extraCombatsThisTurn,
+                extraCombatOwed: !!state.extraPhases?.length,
+                turnControl: turnControlled,
                 stackCount: stackItems.length,
                 stackItems,
                 pendingCast,
@@ -636,16 +642,13 @@ export default function Board({
                                                         humanId={playerId}
                                                     />
                                                 )}
-                                                <TurnControlNotice
-                                                    notice={
-                                                        soloFollow
-                                                            ? null
-                                                            : turnControlNotice(
-                                                                  state,
-                                                                  playerId
-                                                              )
-                                                    }
-                                                />
+                                                {/* On desktop the controller
+                                                pod's band says it. */}
+                                                {viewportMode !== "desktop" && (
+                                                    <TurnControlNotice
+                                                        notice={turnControlled}
+                                                    />
+                                                )}
                                                 {(vsAi || solo) && (
                                                     <VerdictProposalCapture
                                                         gameId={gameId}
