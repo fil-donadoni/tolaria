@@ -2,28 +2,32 @@
 // requirer's own text checks is "a land card in my graveyard" (ADR 0192,
 // Decision 3).
 //
-// PROVIDES — a land that spends itself to an ability of its own: sacrificed
-// (a fetch land, Wasteland: CR 701.21, it goes to its owner's graveyard) or
-// discarded (a cycling land, CR 702.29a; a channel land). Or a card its
-// controller feeds OTHER land cards to: a sacrifice a land can answer (its
-// filter names lands, alone or among other types, or is "a permanent": Claws
-// of Gix) or a discard whose filter names lands. It may be a cost of an
-// ability, its own or one it grants, or of the spell, a kicker, a flashback or
-// retrace cost (CR 702.81a), its own or one it gives to the cards of its
-// controller's graveyard (Six), a cumulative upkeep, a choice as it enters, or
-// a choice or a payment in its script, asked of its controller or offered to
-// whoever controls the permanent it targets (Chain of Vapor). Or a card that
-// makes every player sacrifice a land of their own choice, its controller
-// among them (Tremble, Mana Vortex). Or a card that destroys every land its
-// controller has, with everyone's or alone (Armageddon), or lands its
-// controller chooses (Sundering Titan).
+// PROVIDES — the goal is the fact, whatever the means (ADR 0192 Amendment I):
+// a card that can put a land card into its controller's graveyard.
 //
-// The line is the owner's rulings of 2026-12-16: control, not fuel. A land its
-// controller picks, or whose moment they pick, is one they can build around.
-// Not so a land an opponent picks, one lost only for not paying (Demonic
-// Hordes, Rupture Spire), or one paid as a tax on casting or attacking
-// (Drought, Flooded Woodlands); one land type destroyed (Boil), or one target
-// (Stone Rain, Misguided Rage), is aimed at an opponent.
+//   * From the battlefield: a land that spends itself to an ability of its own
+//     (a fetch land, Wasteland: CR 701.21; a cycling or channel land,
+//     CR 702.29a), or a sacrifice a land can answer — its filter names lands,
+//     alone or among other types, or is "a permanent" (Claws of Gix). A cost of
+//     an ability, its own or one it grants, or of the spell, a kicker, a
+//     flashback or retrace cost (CR 702.81a), a cumulative upkeep, a choice as
+//     it enters, a choice or a payment in its script, asked of its controller,
+//     of every player (Tremble) or offered to whoever controls the permanent it
+//     targets (Chain of Vapor). Or every land its controller has destroyed
+//     (Armageddon), or lands they choose (Sundering Titan).
+//   * From hand: a discard a land can answer, as a cost or as an effect, of a
+//     card its controller chooses, of their whole hand, or asked of every
+//     player (Faithless Looting, Mind Over Matter, Wheel of Fortune).
+//   * From the library: a search into the graveyard (Entomb), or cards off the
+//     top, unchosen (CR 701.17a) — its controller's library, every player's, or
+//     a target player's when they may be the target (Thought Scour).
+//
+// Three limits: the card does it itself, a land can be the card moved (a
+// discard of creature cards is none), and it happens on its controller's side.
+// So not a land an opponent picks, one lost only for not paying (Demonic
+// Hordes, Rupture Spire), one paid as a tax on casting or attacking (Drought);
+// one land type destroyed (Boil), or one target (Stone Rain, Misguided Rage),
+// is aimed at an opponent, and so is a discard asked of a target player.
 //
 // REQUIRES — a card that counts the land cards in a graveyard (an amount of
 // its script, or the amount or condition of a static effect, as data),
@@ -51,9 +55,11 @@ import {
     filtersLands,
     grantedSacrificeCostsOf,
     graveyardPicks,
+    graveyardSearchesOf,
     hasKeyword,
-    landAnswersSacrifice,
+    landCanAnswer,
     landSpendsItself,
+    millsOwnLibrary,
     namesLand,
     offeredSacrificesOf,
     ownDiscardsOf,
@@ -72,18 +78,18 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
         landSpendsItself(def, sites) ||
         hasKeyword(def, "retrace") ||
         def.grantsRetraceToOwnGraveyard !== undefined ||
-        ownSacrificesOf(def, sites).some((s) =>
-            landAnswersSacrifice(s.filter)
-        ) ||
-        sharedSacrificesOf(sites).some(landAnswersSacrifice) ||
-        grantedSacrificeCostsOf(def).some(landAnswersSacrifice) ||
+        ownSacrificesOf(def, sites).some((s) => landCanAnswer(s.filter)) ||
+        sharedSacrificesOf(sites).some(landCanAnswer) ||
+        grantedSacrificeCostsOf(def).some(landCanAnswer) ||
         sites.some(
             (site) =>
-                offeredSacrificesOf(site).some(landAnswersSacrifice) ||
+                offeredSacrificesOf(site).some(landCanAnswer) ||
                 sweepsOwnLands(site.ops) ||
                 destroysChosenLands(site.ops)
         ) ||
-        ownDiscardsOf(def, sites).some(namesLand);
+        ownDiscardsOf(def, sites).some(landCanAnswer) ||
+        graveyardSearchesOf(sites).some(landCanAnswer) ||
+        sites.some(millsOwnLibrary);
     return { fires, unread: [] };
 }
 

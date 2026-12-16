@@ -163,6 +163,16 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Gaea's Touch",
             // A land token.
             "Temporal Anomaly",
+            // "A permanent card" can be a land (ADR 0192 Amendment I): from
+            // the graveyard, from the library, from each player's hand.
+            "Sun Titan",
+            "Obzedat's Aid",
+            "Wargate",
+            "Planar Bridge",
+            "Show and Tell",
+            // Exiled and returned, or exiled off the library and put in.
+            "Flickerwisp",
+            "Deep Space 9",
         ],
         not: [
             // The turn's own land drop, whatever zone it is played from.
@@ -176,9 +186,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A look and a reveal that find creatures only.
             "Aang, at the Crossroads",
             "Raph & Mikey, Troublemakers",
-            // "A Rebel permanent card", "a permanent card": no land named.
+            // "A Rebel permanent card": a land is no Rebel.
             "Ramosian Sergeant",
-            "Sun Titan",
             "Ancestral Recall",
         ],
     },
@@ -264,6 +273,29 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Chain of Vapor",
             // Lands its controller chooses, then destroyed.
             "Sundering Titan",
+            // Any means that can take a land there (ADR 0192 Amendment I): a
+            // card its controller discards, as an effect or as a cost; one
+            // every player discards; a whole hand.
+            "Faithless Looting",
+            "Mind Over Matter",
+            "Liliana of the Veil",
+            "Wheel of Fortune",
+            // A card searched into the graveyard.
+            "Entomb",
+            // Cards off the top of its controller's library, or of a
+            // player's they may choose to be their own.
+            "Stitcher's Supplier",
+            "Hermit Druid",
+            "Thought Scour",
+            // A look whose rest goes to the graveyard.
+            "Satyr Wayfinder",
+            // A discard at random, as an effect and as a cost; one of two
+            // additional costs; a flashback cost; a cost it grants.
+            "Desperate Ravings",
+            "Mage il-Vec",
+            "Bitter Triumph",
+            "Twinned Vision",
+            "Tin Street Market",
             // Every land destroyed, its controller's among them, or only
             // theirs: alone, among other types, as "all permanents", in a
             // trigger.
@@ -306,8 +338,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Yawning Fissure",
             "Misguided Rage",
             "Destructive Urge",
-            // Any card, no land named.
-            "Faithless Looting",
+            // A discard of creature cards only; another player's discard.
+            "Survival of the Fittest",
+            "Hymn to Tourach",
             // A creature only; a token; a permanent of a colour, which a land
             // seldom has.
             "Natural Order",
@@ -315,7 +348,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Dystopia",
             "Renounce the Guilds",
             // Lands its controller chooses to untap, or to return to hand.
-            "Frantic Search",
+            "Rewind",
             "Golgari Rot Farm",
         ],
     },

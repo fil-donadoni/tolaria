@@ -221,7 +221,7 @@
             "rationale": "rubric+oracle: instant at mana value 2, the cheap-spell PROVIDES clause"
         },
         "5bb3cb5c-8d66-4f5e-a9a9-917e6045f024": {
-            "provides": ["value-on-etb"],
+            "provides": ["value-on-etb", "land-enters"],
             "requires": ["value-on-etb"],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -2279,7 +2279,7 @@
             "rationale": "oracle: a seven-drop living-weapon Equipment making a 5/5 indestructible haste germ; an artifact worth having for good without paying its cost; a seven-drop artifact, a Tinker target (big-artifact)"
         },
         "4b851c17-55ed-4671-b471-dc7b34944432": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": ["cheat-target"],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3113,7 +3113,7 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "2fc3e03e-29bd-4d69-b1c1-438183f39eb5": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3155,7 +3155,7 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "44bdbed8-5d21-4bf5-8a32-9623b1139c85": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3191,7 +3191,7 @@
             "judged": ["land-enters.provides"]
         },
         "5fb553f3-b1f6-47e7-94c1-8c09410c7163": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3317,13 +3317,13 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "8f4fe11d-c404-489a-b17f-34f33b1597e8": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
         },
         "91e3117a-0955-47fc-81c0-7a662c8c487f": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3341,7 +3341,7 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "991397cf-5c7d-4e8a-8f46-8e2e0ed29eff": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3389,7 +3389,7 @@
             "judged": ["land-enters.provides"]
         },
         "b846ba99-81ba-424a-98eb-f9f69c40f984": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3419,13 +3419,13 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "cc4e5234-fb41-48f7-91f4-039710542bc3": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
         },
         "ce33c84e-008c-48d8-a8e8-77cd19cc4f1f": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3449,7 +3449,7 @@
             "judged": ["lands-in-graveyard.provides"]
         },
         "d8db2b8e-dce9-49b7-833f-381ee55288cb": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
@@ -3497,13 +3497,13 @@
             "judged": ["land-enters.provides"]
         },
         "f55e7ec5-6488-483f-8020-b48e1a951f09": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]
         },
         "fd2dcfe8-ced4-44f2-8268-68035a4d4d58": {
-            "provides": [],
+            "provides": ["land-enters"],
             "requires": [],
             "reviewed": true,
             "judged": ["land-enters.provides"]

@@ -33,12 +33,6 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "its trigger answers only a land an opponent's spell or ability put there, so no card of its own deck feeds it",
         },
         {
-            // Deep Space 9
-            cardId: "76b039c5-e0a1-410a-954b-52f304e31f7f",
-            rule: "land-enters.provides",
-            reason: "it puts every permanent card among the top four cards onto the battlefield: the filter names no land, and the rule reads only the ones that do",
-        },
-        {
             // Lich
             cardId: "4250caec-0e37-41be-9ec4-8938deb5f0d0",
             rule: "lands-in-graveyard.provides",
