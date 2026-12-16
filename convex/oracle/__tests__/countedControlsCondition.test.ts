@@ -97,10 +97,6 @@ describe("the counted controls condition (CR 603.4, CR 109.5, CR 102.2)", () => 
         ],
         ["a count below one", "if you control zero or more creatures"],
         [
-            "a supertype the gate cannot evaluate (CR 205.4a)",
-            "if an opponent controls three or more legendary creatures",
-        ],
-        [
             "a controller clause inside the descriptor",
             "if an opponent controls three or more creatures you control",
         ],

@@ -182,6 +182,13 @@ export interface PermanentFilter {
      *  `ctx.selfChosenColors` (a source that chose no colour, or a caller that
      *  did not thread the choice) the filter matches NOTHING. */
     colorChosenBySource?: true;
+    /** At least one counter of this kind on the permanent (CR 122.1) —
+     *  "permanents with phylactery counters on them". Read off
+     *  `MatchablePermanent.counters`; a caller that does not populate it
+     *  matches nothing (fail-closed). The battlefield-side counterpart of
+     *  `EffectCardFilter.hasCounter`, which `toPermanentFilter` does not
+     *  propagate. AND with every other field. */
+    hasCounter?: { type: string };
     /** Inclusive lower bound on HOW MANY colors the permanent has (CR 105.2b,
      *  issue #3837) — the battlefield-side counterpart of
      *  `EffectCardFilter.colorCountAtLeast`, propagated 1:1 by
@@ -401,6 +408,9 @@ export interface MatchablePermanent {
      *  narrows what may be sacrificed). */
     controlledSinceTurnStart?: boolean;
     colors?: ReadonlyArray<Color>;
+    /** Counters on the permanent by kind (CR 122.1). Read by
+     *  `PermanentFilter.hasCounter`; absent → that filter fails closed. */
+    counters?: Readonly<Record<string, number>>;
     power?: number;
     toughness?: number;
     /** Mana value (CR 202.3), `{X}` as 0 off the stack (CR 202.3e). Read by
@@ -466,6 +476,20 @@ export function permanentFilterReadsPower(filter: PermanentFilter): boolean {
         filter.powerAtLeast !== undefined ||
         filter.powerAtMost !== undefined ||
         (filter.any?.some(permanentFilterReadsPower) ?? false)
+    );
+}
+
+/** Whether `filter` reads the permanent's supertypes (CR 205.4a) anywhere, its
+ *  `any` clauses included. A live instance carries no `supertypes` field, so a
+ *  count derives them only when this holds and the common scan allocates
+ *  nothing. */
+export function permanentFilterReadsSupertypes(
+    filter: PermanentFilter
+): boolean {
+    return (
+        filter.supertypes !== undefined ||
+        filter.excludeSupertypes !== undefined ||
+        (filter.any?.some(permanentFilterReadsSupertypes) ?? false)
     );
 }
 
@@ -604,6 +628,10 @@ export function matchesPermanentFilter(
         const chosen = ctx?.selfChosenColors ?? [];
         const have = card.colors ?? [];
         if (!chosen.some((c) => have.includes(c))) return false;
+    }
+    // CR 122.1 — a counter of the named kind on the permanent.
+    if (filter.hasCounter !== undefined) {
+        if ((card.counters?.[filter.hasCounter.type] ?? 0) < 1) return false;
     }
     // CR 105.2b (issue #3837) — how MANY colors, not which. An absent colour
     // list counts as zero (CR 105.2c colourless), so the bound fails closed.

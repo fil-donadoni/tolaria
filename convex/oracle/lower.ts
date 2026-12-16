@@ -1496,6 +1496,8 @@ function linkedCostKickers(acc: Accumulator): { kickers?: KickerCost[] } {
  *  the chosen color", or that colour's tally against the others'. */
 function readsChosenColor(condition: TriggerCondition | undefined): boolean {
     if (condition === undefined) return false;
+    if (condition.kind === "all-of")
+        return condition.conditions.some(readsChosenColor);
     return (
         condition.kind === "chosen-color-not-most-common" ||
         ("filter" in condition && condition.filter.colorChosenBySource === true)
@@ -1504,6 +1506,8 @@ function readsChosenColor(condition: TriggerCondition | undefined): boolean {
 
 /** CR 614.12a — the condition reads the stored as-enters opponent. */
 function readsChosenPlayer(condition: TriggerCondition | undefined): boolean {
+    if (condition?.kind === "all-of")
+        return condition.conditions.some(readsChosenPlayer);
     return (
         condition !== undefined &&
         "player" in condition &&

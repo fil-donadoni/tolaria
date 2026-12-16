@@ -234,7 +234,9 @@ export type CompiledControlsCondition =
 /**
  * CR 603.4 — whose battlefield an `atMost` count reads: the ability's
  * controller (CR 109.5 "you"), the controller's opponent (CR 506.2 — the
- * defending player of a two-player game), any one player (CR 102.1 —
+ * defending player of a two-player game), every opponent at once
+ * (`each-opponent` — "your opponents control no creatures" is false while ONE
+ * of them controls one, CR 102.2), any one player (CR 102.1 —
  * "a player controls no creatures" holds when some player does), every
  * player at once (`each-player` — "if no creatures are on the battlefield":
  * every permanent has a controller, CR 110.2, so the battlefield holds none
@@ -245,6 +247,7 @@ export type CompiledControlsCondition =
 export type ControlsSubject =
     | "you"
     | "opponent"
+    | "each-opponent"
     | "any-player"
     | "each-player"
     | "chosen-player";
@@ -269,6 +272,21 @@ export type TriggerCondition =
           readonly player: ControlsSubject;
           readonly filter: PermanentFilter;
           readonly atMost: number;
+      }
+    /**
+     * CR 603.4 + CR 402.1 — "… and have no cards in hand": the ability
+     * controller's hand holds at most `atMost` cards, checked as the trigger
+     * would trigger and again as it resolves. An absent view fails closed.
+     */
+    | { readonly kind: "hand-count"; readonly atMost: number }
+    /**
+     * CR 603.4 / CR 603.8 — "if you control no permanents other than this
+     * enchantment and have no cards in hand": every one of `conditions` holds
+     * at the same check. Each is read exactly as it is read alone.
+     */
+    | {
+          readonly kind: "all-of";
+          readonly conditions: readonly TriggerCondition[];
       }
     /**
      * CR 603.8 + CR 105.2 — "the chosen color isn't the most common color
@@ -1666,6 +1684,10 @@ function conditionHolds(
     state: TriggerStateView | undefined,
     abilityId: string
 ): boolean {
+    if (condition.kind === "all-of")
+        return condition.conditions.every((part) =>
+            conditionHolds(part, event, self, state, abilityId)
+        );
     // A self-decided gate rides the factory's `conditionOnSelf` and never
     // reaches here; answering it keeps the union exhaustive and the answer
     // honest.
@@ -1784,6 +1806,15 @@ function conditionHolds(
         return creatureCardDirectlyAboveInGraveyard(state, self);
     if (condition.kind === "graveyard-creature-cards-above")
         return creatureCardsAboveInGraveyard(state, self) >= condition.atLeast;
+    if (condition.kind === "hand-count") {
+        const controller = state.players.find(
+            (p) => p.id === self.controllerId
+        );
+        return (
+            controller !== undefined &&
+            controller.hand.length <= condition.atMost
+        );
+    }
     if (condition.kind === "graveyard-count")
         return graveyardSize(state, self.controllerId) >= condition.atLeast;
     if (condition.kind === "no-mana-spent-to-cast")
@@ -1852,7 +1883,7 @@ function conditionHolds(
                 condition.atMost + 1,
                 state
             ) <= condition.atMost;
-        return subject === "each-player"
+        return subject === "each-player" || subject === "each-opponent"
             ? players.length > 0 && players.every(holds)
             : players.some(holds);
     }
@@ -1907,7 +1938,7 @@ function conditionHolds(
  * (CR 109.5), each of their opponents (CR 102.2), the player the source chose
  * as it entered (CR 614.12a), or every player for `any-player` and
  * `each-player`; the count holds when one of them meets it
- * (when all of them do, for `each-player`). An empty list (a state view
+ * (when all of them do, for `each-player` and `each-opponent`). An empty list (a state view
  * missing the controller) fails CLOSED.
  */
 function subjectPlayers(

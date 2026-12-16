@@ -4796,6 +4796,10 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // server's trigger-condition count threads; it fails closed anywhere
     // else, and no shipped may-pay or board-highlight filter uses it.
     colorChosenBySource: "intentionally-absent",
+    // CR 122.1 — "with <kind> counters on them" is read by the server's
+    // trigger-condition count alone; no shipped may-pay, board-highlight or
+    // cost filter carries it, and an unpopulated reader fails closed.
+    hasCounter: "intentionally-absent",
     // Was "intentionally-absent" until `toMatchablePermanent` gained its
     // optional `turnState` parameter (the `currentTurn` parameter that note
     // asked for, added alongside `controlledSinceTurnStart` below since both
@@ -4909,6 +4913,10 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     // server's trigger-condition count threads; it fails closed anywhere
     // else, and no shipped may-pay or board-highlight filter uses it.
     colorChosenBySource: "intentionally-absent",
+    // CR 122.1 — "with <kind> counters on them" is read by the server's
+    // trigger-condition count alone; no shipped may-pay, board-highlight or
+    // cost filter carries it, and an unpopulated reader fails closed.
+    hasCounter: "intentionally-absent",
 };
 
 /** Count of a chooser's battlefield permanents that satisfy a `may-pay` cost's
