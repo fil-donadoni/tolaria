@@ -4,11 +4,16 @@
 //
 // THE POSITION. The hand is the seat's `hand` cards, by name; the deck is
 // its Deck Knowledge, by name; play or draw is `activePlayer` (CR 103.1: the
-// starting player is the first turn's active player); the library holds the
-// rest of the deck, counted (`libraryCount`). The seat is always `me`. The
-// spec cannot open a MULLIGAN window, nor record the mulligans already taken
-// at the declaration — the bottoming candidates carry them there (CR 103.5:
-// the cards to bottom are the mulligans taken).
+// starting player is the first turn's active player); the mulligans already
+// taken are `mulligansTaken` (CR 103.5); the library holds the rest of the
+// deck, counted (`libraryCount`). The seat is always `me`.
+//
+// WHAT LIKENESS READS OF THE SITUATION. Play or draw is the side of the one
+// `step` column the position counts; the mulligans taken are the `mulligans`
+// column. The spec opens no MULLIGAN window, so the count is put on the built
+// board here, the one place a mulligan position becomes a vector. A position
+// stored before the count was recorded reads none at the declaration and the
+// cards to bottom at the bottoming, which is what it was.
 //
 // ONE PATH FOR BOTH SIDES. The question the Bot asks lowers its live window
 // to a spot and builds the spot's position through the Verdict builder; an
@@ -17,16 +22,18 @@
 //
 // THE CANDIDATES' AFTER-STATES. The search applies no mulligan (the window
 // is answered outside it), so each candidate's board is probed here: keep
-// leaves the hand; a mulligan puts the whole hand into the library; a
-// bottoming puts the named cards into the library. The change a candidate
-// makes is then its hand cards leaving and the library growing — what the
-// contract's direction mapping compares (`changeCosineDistance`).
+// leaves the hand; a mulligan puts the whole hand into the library and counts
+// one more mulligan taken; a bottoming puts the named cards into the library.
+// The change a candidate makes is then its hand cards leaving, the library
+// growing and that count — what the contract's direction mapping compares
+// (`changeCosineDistance`).
 //
 // Reaches the engine (the position is built): never imported by the page.
 
 import { tryGetDefinition } from "../../../cards/registry";
 import { cloneGameState } from "../../clone";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
+import { makeMulliganState } from "../../mulligan";
 import type { CardInstanceState, GameState } from "../../state";
 import { bladeDeckKnowledge } from "../blade/runner";
 import { seatPlayerId } from "../blade/matcher";
@@ -81,6 +88,7 @@ export function mulliganSpotOf(
         deck: deck.slice(),
         onThePlay: position.spec.activePlayer !== "opp",
         bottomCount,
+        mulligansTaken: position.spec.mulligansTaken?.me ?? bottomCount,
     };
     const offered = mulliganCandidates(spot).map(mulliganCandidateKey);
     if (
@@ -114,6 +122,7 @@ export function mulliganVectors(spot: MulliganSpot): PlaybookVectors {
     };
     const state = buildVerdictState(verdict);
     const seatId = seatPlayerId(state, "me");
+    withMulligansTaken(state, seatId, spot.mulligansTaken);
     const deckKnowledge = bladeDeckKnowledge(state, scenarioOfVerdict(verdict));
     const read = (board: GameState) =>
         sortedNamedEntries(
@@ -122,17 +131,38 @@ export function mulliganVectors(spot: MulliganSpot): PlaybookVectors {
     return {
         position: read(state),
         candidates: mulliganCandidates(spot).map((candidate) =>
-            read(mulliganAfterState(state, seatId, candidate))
+            read(
+                mulliganAfterState(
+                    state,
+                    seatId,
+                    candidate,
+                    spot.mulligansTaken
+                )
+            )
         ),
     };
 }
 
+/** Records on `state` that the seat has taken `taken` mulligans (CR 103.5). */
+function withMulligansTaken(
+    state: GameState,
+    seatId: string,
+    taken: number
+): void {
+    state.mulligan = {
+        ...makeMulliganState(state),
+        mulligansTaken: state.players.map((p) => (p.id === seatId ? taken : 0)),
+    };
+}
+
 /** The board after `candidate`: the cards it sends away moved from the
- *  seat's hand to the bottom of its library (CR 103.5). */
+ *  seat's hand to the bottom of its library (CR 103.5), and one more mulligan
+ *  taken when it is one. */
 function mulliganAfterState(
     state: GameState,
     seatId: string,
-    candidate: MulliganCandidate
+    candidate: MulliganCandidate,
+    mulligansTaken: number
 ): GameState {
     if (candidate.kind === "mulligan" && candidate.decision === "keep") {
         return state;
@@ -150,6 +180,9 @@ function mulliganAfterState(
         ...player.library,
         ...leaving.map((card) => ({ ...card, zone: "library" as const })),
     ];
+    if (candidate.kind === "mulligan") {
+        withMulligansTaken(probe, seatId, mulligansTaken + 1);
+    }
     return probe;
 }
 
@@ -198,8 +231,9 @@ export function mulliganSpotOfState(
         if (state.mulligan.declaringPlayerId !== seatId) return null;
         bottomCount = 0;
     }
-    const player = state.players.find((p) => p.id === seatId);
-    if (!player) return null;
+    const seat = state.players.findIndex((p) => p.id === seatId);
+    if (seat < 0) return null;
+    const player = state.players[seat];
     const hand: string[] = [];
     for (let c = 0; c < player.hand.length; c++) {
         const card = player.hand[c];
@@ -220,6 +254,7 @@ export function mulliganSpotOfState(
         deck,
         onThePlay: state.activePlayerId === seatId,
         bottomCount,
+        mulligansTaken: state.mulligan.mulligansTaken[seat] ?? 0,
     };
 }
 

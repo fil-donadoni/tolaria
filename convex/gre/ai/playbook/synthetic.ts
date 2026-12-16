@@ -131,13 +131,15 @@ export function syntheticVerdictOf(
 }
 
 /** The line heading an opening hand's board: play or draw (CR 103.1), the
- *  mulligans taken and what is decided now (CR 103.5, the London mulligan).
- *  At the declaration the hand is a first seven: the position records no
- *  mulligan taken there. */
+ *  mulligans taken and what is decided now (CR 103.5, the London mulligan). */
 export function mulliganWindowLine(spot: MulliganSpot): string {
     const side = spot.onThePlay
         ? "You are on the play (you take the first turn)."
         : "You are on the draw (the opponent takes the first turn).";
+    const taken = spot.mulligansTaken;
+    if (spot.bottomCount <= 0 && taken > 0) {
+        return `Before the game: a new hand of ${spot.hand.length} cards. ${side} You have taken ${taken} mulligan${taken === 1 ? "" : "s"}. Keep this hand and put ${taken} ${taken === 1 ? "card" : "cards"} from it on the bottom of your library, or mulligan again: shuffle it into your library, draw seven new cards, and put ${taken + 1} of them on the bottom of your library.`;
+    }
     if (spot.bottomCount <= 0) {
         return `Before the game: your opening hand of ${spot.hand.length} cards. ${side} You have taken no mulligan. Keep this hand, or mulligan: shuffle it into your library, draw seven new cards, and put one of them on the bottom of your library.`;
     }

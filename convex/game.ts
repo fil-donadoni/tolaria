@@ -16318,6 +16318,14 @@ export const debugSetupScenario = mutation({
                 opp: v.optional(v.number()),
             })
         ),
+        /** CR 103.5 — recorded on an opening-hand question, read by no
+         *  loaded game; see `scenarioSpecValidator`. */
+        mulligansTaken: v.optional(
+            v.object({
+                me: v.optional(v.number()),
+                opp: v.optional(v.number()),
+            })
+        ),
         revolt: v.optional(
             v.object({
                 me: v.optional(v.boolean()),

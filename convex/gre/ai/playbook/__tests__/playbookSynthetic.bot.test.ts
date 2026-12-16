@@ -231,6 +231,7 @@ describe("an opening hand dealt for a synthetic round (issue #12023)", () => {
             deck: DEALT_DECK,
             onThePlay: false,
             bottomCount: 0,
+            mulligansTaken: 0,
         });
         const shown = syntheticJudgePositionOf(
             syntheticVerdictOf(position, { verdictIndexes: [0] }, "")
@@ -247,12 +248,30 @@ describe("an opening hand dealt for a synthetic round (issue #12023)", () => {
         expect(shown.decisionClass).toBe("mulligan");
     });
 
+    it("renders the declaration after a mulligan: the count, and what a keep and another mulligan owe (CR 103.5)", () => {
+        const position = dealtPosition({
+            hand: HAND,
+            deck: DEALT_DECK,
+            onThePlay: true,
+            bottomCount: 0,
+            mulligansTaken: 1,
+        });
+        const shown = syntheticJudgePositionOf(
+            syntheticVerdictOf(position, { verdictIndexes: [0] }, "")
+        );
+        if ("error" in shown) throw new Error(shown.error);
+        expect(shown.board.split("\n")[0]).toMatch(
+            /taken 1 mulligan\. Keep this hand and put 1 card .* put 2 of them on the bottom/
+        );
+    });
+
     it("renders a bottoming after two mulligans, one candidate per way to bottom", () => {
         const position = dealtPosition({
             hand: HAND,
             deck: DEALT_DECK,
             onThePlay: true,
             bottomCount: 2,
+            mulligansTaken: 2,
         });
         const shown = syntheticJudgePositionOf(
             syntheticVerdictOf(position, { verdictIndexes: [0] }, "")
@@ -274,6 +293,7 @@ describe("an opening hand dealt for a synthetic round (issue #12023)", () => {
             deck: DEALT_DECK,
             onThePlay: true,
             bottomCount: 0,
+            mulligansTaken: 0,
         };
         const position = dealtPosition(spot);
         const out = syntheticEntryOf(

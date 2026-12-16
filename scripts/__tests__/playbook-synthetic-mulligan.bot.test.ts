@@ -14,6 +14,7 @@ import {
     mulliganCandidateOfKey,
     mulliganCandidates,
 } from "../../convex/gre/ai/playbook/mulliganCandidates";
+import { MULLIGAN_FLOOR } from "../../src/lib/ai/brain";
 import { playbookSideOfGame } from "../../convex/gre/ai/playbook/split";
 import {
     MULLIGAN_ROUND_KINDS,
@@ -134,8 +135,22 @@ describe("an opening-hand round (issue #12023)", () => {
             onThePlay: true,
         };
         expect(
-            presentRulePickIndex({ ...noLand, bottomCount: 0 }, isLand)
+            presentRulePickIndex(
+                { ...noLand, bottomCount: 0, mulligansTaken: 0 },
+                isLand
+            )
         ).toBe(1);
+        // The rule keeps anything once it has taken its floor of mulligans.
+        expect(
+            presentRulePickIndex(
+                {
+                    ...noLand,
+                    bottomCount: 0,
+                    mulligansTaken: MULLIGAN_FLOOR,
+                },
+                isLand
+            )
+        ).toBe(0);
         const mixed = {
             hand: [
                 "Forest",
@@ -149,11 +164,14 @@ describe("an opening-hand round (issue #12023)", () => {
             deck: [],
             onThePlay: false,
         };
-        expect(presentRulePickIndex({ ...mixed, bottomCount: 0 }, isLand)).toBe(
-            0
-        );
+        expect(
+            presentRulePickIndex(
+                { ...mixed, bottomCount: 0, mulligansTaken: 0 },
+                isLand
+            )
+        ).toBe(0);
         // Seven cards to five: the rule sheds the excess lands.
-        const spot = { ...mixed, bottomCount: 2 };
+        const spot = { ...mixed, bottomCount: 2, mulligansTaken: 2 };
         const keys = mulliganCandidates(spot).map(mulliganCandidateKey);
         expect(keys[presentRulePickIndex(spot, isLand)]).toBe(
             mulliganCandidateKey({

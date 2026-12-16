@@ -5,8 +5,9 @@
 //
 // THE SPOT. What the Bot's seat decides at the mulligan (CR 103.5, the London
 // mulligan): its hand, its decklist, whether it is on the play (CR 103.1),
-// and how many cards it must put on the bottom — 0 while it declares keep or
-// mulligan, N once it has kept after N mulligans.
+// how many mulligans it has taken, and how many cards it must put on the
+// bottom — 0 while it declares keep or mulligan, N once it has kept after N
+// mulligans.
 //
 // THE CANDIDATES. At the declaration: keep, then mulligan — the order
 // `enumerateMoves` offers the window in, so a key is the `moveKey` of the
@@ -16,7 +17,8 @@
 //
 // THE POSITION (`mulliganPosition`): the hand as the seat's `hand` cards, by
 // name; the deck as its Deck Knowledge; play or draw as `activePlayer` (CR
-// 103.1); the rest of the deck counted in the library.
+// 103.1); the mulligans taken as `mulligansTaken` (left out at none); the rest
+// of the deck counted in the library.
 //
 // A LEAF: it imports types only, so the page can recompute the keys a reply
 // must carry without bundling the engine (`brain.ts`), and a script can deal
@@ -37,6 +39,8 @@ export type MulliganSpot = {
     /** CR 103.5 — cards the seat must put on the bottom now; 0 while it
      *  declares keep or mulligan. */
     bottomCount: number;
+    /** CR 103.5 — mulligans the seat has already taken. */
+    mulligansTaken: number;
 };
 
 /** A candidate of the mulligan question. */
@@ -181,6 +185,9 @@ export function mulliganPosition(spot: MulliganSpot): PlaybookPosition {
         landCount: 0,
         libraryCount: Math.max(0, spot.deck.length - spot.hand.length),
         activePlayer: spot.onThePlay ? "me" : "opp",
+        ...(spot.mulligansTaken > 0
+            ? { mulligansTaken: { me: spot.mulligansTaken } }
+            : {}),
     };
     return {
         spec,

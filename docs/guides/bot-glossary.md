@@ -523,7 +523,10 @@ position is from what the deck's cards require of each other (the Urza lands
 waiting for the other two; once its row is admitted, a card waiting for a
 [Capability](#capability-derived) another one provides, met when a provider is
 in the zone the waiting card reads), and whether a search in hand or in play can fetch
-a missing piece and be paid for now. With no Deck Knowledge it is zero. The
+a missing piece and be paid for now. With no Deck Knowledge it is zero. One
+column, `mulligans.self`, counts the mulligans the seat has taken while its
+opening hand is still being decided, so a first seven and the same seven after
+two mulligans are two positions to the Playbook (ADR 0187). The
 evaluation reads the vector as a **correction**, the `generated` term of its
 breakdown: a weight table (column name → weight) times the counts, each
 column's weight being what one unit is worth to the side it is counted on. The

@@ -952,6 +952,13 @@ function walk(
     }
     addShields(run, state, seatId);
 
+    // CR 103.5 — set only while the opening hands are being decided.
+    const taken = state.mulligan?.mulligansTaken;
+    if (taken) {
+        const seat = state.players.findIndex((p) => p.id === seatId);
+        add(run, columnAt(layout, "mulligans", SELF), taken[seat] ?? 0);
+    }
+
     const steps = layout.families.step.family.axes[0];
     const step = steps.indexOf(state.phase);
     if (step >= 0) {

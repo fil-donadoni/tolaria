@@ -122,6 +122,10 @@ export type NeedMeasure = (typeof NEED_MEASURES)[number];
 /** The one side the `need` family is read for. */
 export const NEED_SIDES = ["self"] as const;
 
+/** The one side the `mulligans` family is read for: what a hand is worth to
+ *  the seat deciding on it depends on the mulligans IT has taken. */
+export const MULLIGAN_SIDES = ["self"] as const;
+
 /** The zones a Capability is counted in (ADR 0192, Decision 5): every zone
  *  but the stack, where a spell is passing through. The seat's own cards in
  *  all of them; another seat's only where they are public — battlefield,
@@ -303,7 +307,9 @@ const FAMILY_ORDER = [
     "shieldCostActivation",
     "shieldStatus",
     "shieldHidden",
-    // ADR 0192 — derived Capabilities. Appended, and EMPTY while no row is
+    // Mulligans taken before the game (CR 103.5).
+    "mulligans",
+    // ADR 0192 — derived Capabilities. Last, and EMPTY while no row is
     // admitted: every column above keeps its index and every vector its
     // bytes.
     "capability",
@@ -525,6 +531,9 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
             tag: "cap",
             axes: [admittedCapabilityKeys(), CAPABILITY_ZONES, SIDES],
         },
+        // How many mulligans the seat has taken (CR 103.5), while its opening
+        // hand is still being decided; zero once the game has begun.
+        mulligans: { tag: "mulligans", axes: [MULLIGAN_SIDES] },
     };
 }
 

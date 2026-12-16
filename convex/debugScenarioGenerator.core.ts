@@ -598,6 +598,9 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // CR 603.3d — a fact about the declared stack, captured with it.
     triggerTargetAnnouncement:
         "a target announcement belongs to a captured stack's trigger — captured with that stack, never generated",
+    // CR 103.5 — a fact of an opening-hand question; a board in play has none.
+    mulligansTaken:
+        "mulligans taken belong to an opening-hand question, not to a board in play — never generated",
     // Issue #12463 — the turn-history ledgers have to cohere with the turn
     // that produced them the way `restrictedMana` coheres with its sources:
     // a colour list per spell cast, a per-type split of the cast total, an
