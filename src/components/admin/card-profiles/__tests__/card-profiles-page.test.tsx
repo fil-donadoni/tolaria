@@ -1246,8 +1246,9 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const recall = editor("Ancestral Recall")!;
         expect(recall).toBeTruthy();
         expect(
-            within(recall).getByText(/The derivator says NO/).textContent
-        ).toContain("nominated by model");
+            within(recall).getByText(/Derivator says/).textContent
+        ).toContain("NO");
+        expect(within(recall).getByText("nominated by model")).toBeTruthy();
 
         // The owner says YES: the derivator missed it.
         fireEvent.click(
@@ -1268,8 +1269,8 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         // The walk stays in the sample: Forest, which the derivator tagged.
         await waitFor(() => expect(editor("Forest")).toBeTruthy());
         expect(
-            within(editor("Forest")!).getByText(/The derivator says YES/)
-        ).toBeTruthy();
+            within(editor("Forest")!).getByText(/Derivator says/).textContent
+        ).toContain("YES");
     });
 
     it("focuses the dialog on the sample's one Capability and side, keeping the other side as it was", async () => {
@@ -1314,6 +1315,73 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
             requires: [],
             reviewed: true,
         });
+    });
+
+    it("judges from the keyboard: Space toggles the one checkbox, a bare Enter marks reviewed and opens the next card", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        openRow();
+        const box = () =>
+            screen.getByLabelText(
+                "Provides land-enters for Ancestral Recall"
+            ) as HTMLElement;
+        expect(box().getAttribute("aria-checked")).toBe("false");
+
+        fireEvent.keyDown(editor("Ancestral Recall")!, { key: " " });
+        expect(box().getAttribute("aria-checked")).toBe("true");
+        fireEvent.keyDown(editor("Ancestral Recall")!, { key: " " });
+        expect(box().getAttribute("aria-checked")).toBe("false");
+        fireEvent.keyDown(editor("Ancestral Recall")!, { key: " " });
+
+        fireEvent.keyDown(editor("Ancestral Recall")!, { key: "Enter" });
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave.mock.calls[0][1]).toMatchObject({
+            provides: expect.arrayContaining(["land-enters"]),
+            reviewed: true,
+        });
+        await waitFor(() => expect(editor("Forest")).toBeTruthy());
+    });
+
+    it("ignores a held key: a repeating Space or Enter judges nothing", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        openRow();
+        const root = editor("Ancestral Recall")!;
+        fireEvent.keyDown(root, { key: " ", repeat: true });
+        fireEvent.keyDown(root, { key: "Enter", repeat: true });
+        expect(onSave).not.toHaveBeenCalled();
+        expect(
+            screen
+                .getByLabelText("Provides land-enters for Ancestral Recall")
+                .getAttribute("aria-checked")
+        ).toBe("false");
+    });
+
+    it("leaves Space and Enter to a focused footer button", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        openRow();
+        const skip = screen.getByRole("button", { name: /Skip/ });
+        fireEvent.keyDown(skip, { key: " " });
+        fireEvent.keyDown(skip, { key: "Enter" });
+        expect(onSave).not.toHaveBeenCalled();
+        expect(
+            screen
+                .getByLabelText("Provides land-enters for Ancestral Recall")
+                .getAttribute("aria-checked")
+        ).toBe("false");
     });
 
     it("counts the sample's judgements over every drawn card", () => {
