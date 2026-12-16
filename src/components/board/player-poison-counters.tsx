@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { poisonCounterSentence } from "~/lib/seat-counter-rows";
 import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Poison counters badge shown under the player name in {@link PlayerNameplate}.
  *  CR 122 (counters on a player) / CR 704.5c (ten or more loses). Rendered only
  *  when the count is greater than zero. Uses the official poison glyph (the
@@ -7,14 +8,7 @@ import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Poison cou
 type PlayerPoisonCountersProps = {
     /** Poison counters on the player. Absent / zero hides the badge. */
     count: number | undefined;
-    /** Portrait compact nameplate (#1814 round-2 fixup): renders inline in
-     *  the SAME row as life/name/energy instead of its own `mt-0.5` row — the
-     *  parent row's `gap` supplies the spacing instead, so this badge never
-     *  adds its own vertical margin (which the reserved band's height budget
-     *  would then have to account for separately — see
-     *  `PORTRAIT_NAMEPLATE_MAX_H`). Sizing (`type-secondary leading-none`) stays
-     *  the same either way; it is already shorter than the row's tallest
-     *  element (the life total), so it never governs the row's height. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 
@@ -26,7 +20,7 @@ export default function PlayerPoisonCounters({
 
     return (
         <ControlTooltip
-            label={`${count} poison counter${count === 1 ? "" : "s"} (lose at 10)`}
+            label={poisonCounterSentence(count)}
             trigger={
                 <Badge
                     variant="count"

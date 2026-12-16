@@ -16,7 +16,17 @@ function resolveExiledCardName(
     return inst ? cardDefName(inst.card.id) : undefined;
 }
 
-export default function PlayerManaPool({ player }: { player: Player }) {
+export default function PlayerManaPool({
+    player,
+    placement,
+}: {
+    player: Player;
+    /** Where the pool hangs off its anchor. Omitted ⇒ by seat: the viewer's
+     *  above-start, the opponent's below-end. A phone's left-rail ring
+     *  (issue #13112) asks explicitly, so the pool grows along the rail and
+     *  never off the screen's left edge. */
+    placement?: "above" | "below";
+}) {
     const { playerId } = useGameContext();
     const isMe = player.id === playerId;
     const colorsWithMana = colors.filter(
@@ -37,9 +47,14 @@ export default function PlayerManaPool({ player }: { player: Player }) {
     // their life cell. The opponent sits at the top with the side-row mirrored
     // (flex-col-reverse): anchor the pool below their life cell so it stays
     // on-screen instead of being clipped above the viewport edge.
-    const positionClass = isMe
-        ? "left-0 bottom-full mb-2"
-        : "right-0 top-full mt-2";
+    const positionClass =
+        placement === "above"
+            ? "left-0 bottom-full mb-2"
+            : placement === "below"
+              ? "left-0 top-full mt-2"
+              : isMe
+                ? "left-0 bottom-full mb-2"
+                : "right-0 top-full mt-2";
 
     // Purely informational (no click handler, anywhere) — floating above the
     // nameplate it can still visually stray into the battlefield's own

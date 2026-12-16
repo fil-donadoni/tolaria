@@ -199,17 +199,37 @@ describe("Portrait bottom bar — same controls, same mutations", () => {
     });
 });
 
+/** The viewer's seat ring in the bar's first cell (issue #13112). */
+function selfRing(container: HTMLElement): HTMLElement {
+    const ring = container.querySelector<HTMLElement>('[data-seat-ring="me"]');
+    if (!ring) throw new Error("no seat ring for the viewer");
+    return ring;
+}
+
+/** The box-shadow on the viewer ring's circle — where the targeting state
+ *  shows. */
+function ringShadow(container: HTMLElement): string {
+    return (
+        selfRing(container).querySelector<HTMLElement>(
+            "[data-seat-medallion-ring]"
+        )?.style.boxShadow ?? ""
+    );
+}
+
 describe("Variant D bar — no layout shift, nothing buried (#1759)", () => {
-    it("keeps own life on the bar, with the opponent's total as the subline", () => {
-        renderController({
+    it("keeps own life on the bar — the viewer's seat ring, life shown once (issue #13112)", () => {
+        const { container } = renderController({
             allPlayers: [
                 makeTestPlayer({ id: "me", life: 17 }),
                 makeTestPlayer({ id: "opp", life: 12 }),
             ],
         });
-        const life = screen.getByLabelText("Your life total: 17");
-        expect(life.textContent).toContain("17");
-        expect(life.textContent).toContain("vs 12");
+        const ring = selfRing(container);
+        expect(ring.textContent).toContain("17");
+        // The opponent's total lives on their own ring, not a subline here.
+        expect(
+            ring.closest("[data-controller-bottom-bar]")!.textContent
+        ).not.toContain("vs 12");
     });
 
     it("mounts exactly one primary slot, with the standing passes on the player's own priority only (issue #11646)", () => {
@@ -325,7 +345,7 @@ describe("Bottom bar tab set (#1815 review fixup, finding 4; widened round 2)", 
         // Cell 1: You (life tab) — `ControllerTabButton` IS the grid cell
         // itself (the aria-label lives on the cell, not a descendant), so
         // identify each cell by reference rather than `within(cell)`.
-        const youTab = screen.getByLabelText(/Your life total/);
+        const youTab = selfRing(container).parentElement!;
         expect(youTab.parentElement).toBe(row);
         expect(row.children[0]).toBe(youTab);
 
@@ -636,9 +656,11 @@ describe("You tab — real self-target surface (#1766)", () => {
     };
 
     it("tapping the You tab fires the SAME selectTarget mutation the nameplate would, with the viewer's own id", () => {
-        renderController({ pendingTarget: selfPlayerTarget });
+        const { container } = renderController({
+            pendingTarget: selfPlayerTarget,
+        });
 
-        fireEvent.click(screen.getByLabelText("Your life total: 20"));
+        fireEvent.click(selfRing(container));
 
         const call = calls.find((c) => c.ref === "selectTarget");
         expect(call?.args).toMatchObject({
@@ -649,24 +671,21 @@ describe("You tab — real self-target surface (#1766)", () => {
         });
     });
 
-    it("wears the pulsing target ring while a player-target selection is active, not otherwise", () => {
-        const { unmount } = renderController({
+    it("wears the targeting ring while a player-target selection is active, not otherwise", () => {
+        const { container, unmount } = renderController({
             pendingTarget: selfPlayerTarget,
         });
-        const targetableTab = screen.getByLabelText("Your life total: 20");
-        expect(targetableTab.className).toContain("ring-2");
-        expect(targetableTab.className).toContain("animate-pulse");
+        expect(ringShadow(container)).toContain("--color-accent-strong");
         unmount();
 
-        const idleTab = renderController().container.querySelector(
-            "[aria-label='Your life total: 20']"
-        ) as HTMLElement;
-        expect(idleTab.className).not.toContain("ring-2");
+        expect(ringShadow(renderController().container)).not.toContain(
+            "--color-accent-strong"
+        );
     });
 
     it("routes a choose-damage-target pick owed to the viewer through the pending-choice buffer, not selectTarget", () => {
         // Cuombajj Witches (CR 115.4/608.2) style: the viewer is the chooser
-        // and their own seat is a candidate — `useSelfTargetTab` must treat
+        // and their own seat is a candidate — the ring must treat
         // `isDamageTargetPickable` as targetable too (not only `isTargetable`).
         const witchesChoice: PendingChoice = {
             stackItemId: "witches",
@@ -683,12 +702,14 @@ describe("You tab — real self-target surface (#1766)", () => {
         };
         const toggle = vi.fn();
 
-        renderController({ pendingChoices: [witchesChoice] }, () => {}, {
-            toggle,
-        });
+        const { container } = renderController(
+            { pendingChoices: [witchesChoice] },
+            () => {},
+            { toggle }
+        );
 
-        const tab = screen.getByLabelText("Your life total: 20");
-        expect(tab.className).toContain("ring-2");
+        const tab = selfRing(container);
+        expect(ringShadow(container)).toContain("--color-accent-strong");
 
         fireEvent.click(tab);
         // Proves the click ROUTES through the buffer (the viewer's own id,

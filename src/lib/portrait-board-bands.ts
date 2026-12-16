@@ -35,29 +35,30 @@ import {
  *  and published as CSS custom properties on the board root, so the bands are
  *  arithmetically forced to tile:
  *
- *  - the viewer battlefield's bottom inset is `clearance + hand band + the
- *    reserved nameplate band` (#1814 fixup, below), i.e. it STOPS exactly
- *    where the hand strip starts — one whole nameplate band earlier than
- *    before. It cannot run under the hand however tall the bar has grown,
- *    and it shrinks (the battlefield's own `bandedRowsLayout` rescales its
- *    rows to the height it is given) instead of hiding its back row, and it
- *    cannot run under the reserved nameplate band either.
- *  - the midline moves UP by half of (clearance + the reserved nameplate
- *    band), so both battlefields still get the SAME height even though only
- *    the viewer's own inset carries the nameplate reservation. Without that
- *    the viewer's half would pay for the bar (and now the nameplate) alone
- *    and end up shorter than the opponent's.
- *  - the two hand strips are separate bands since #1875 (the opponent's is
- *    smaller — backs only), so the midline also folds in half of the
- *    hand-band DIFFERENCE:
- *    `50% - (clearance + nameplate band + viewer hand - opponent hand) / 2`.
+ *  - the viewer battlefield's bottom inset is `clearance + hand band`, i.e.
+ *    it STOPS exactly where the hand strip starts. It cannot run under the
+ *    hand however tall the bar has grown, and it shrinks (the battlefield's
+ *    own `bandedRowsLayout` rescales its rows to the height it is given)
+ *    instead of hiding its back row.
+ *  - the midline moves UP by half of the clearance, so both battlefields
+ *    still get the SAME height even though only the viewer's own inset
+ *    carries the bar. Without that the viewer's half would pay for the bar
+ *    alone and end up shorter than the opponent's.
+ *  - the two hand strips are separate bands (the opponent's is smaller —
+ *    backs only), so the midline also folds in half of the hand-band
+ *    DIFFERENCE: `50% - (clearance + viewer hand - opponent hand) / 2`.
+ *
+ *  No band is reserved for seat chrome (issue #13112): on a phone the viewer's
+ *  seat is a ring IN the bar (`controller-life-tab.tsx`) and the opponent's a
+ *  ring at the end of their own hand strip, which gives up
+ *  {@link PORTRAIT_OPPONENT_SEAT_W} for it.
  *
  *  Values are CSS custom properties (not inline `top`/`bottom`) for the same
  *  reason `--right-piles-w` is: the classes stay literal so Tailwind can see
  *  them, and one shared variable can be read by chrome that must follow a
  *  band boundary without re-deriving it — the stack chip follows the
- *  midline, the viewer nameplate follows the reserved nameplate band's own
- *  boundary (below, #1814 fixup).
+ *  midline, the viewer's floating seat chrome (mana pool, granted
+ *  abilities) follows the hand band's top edge.
  *  Landscape/desktop keep their own classes — this budget is portrait-only. */
 
 /** Height of one hand strip (both seats). A percentage of the board so the
@@ -75,151 +76,70 @@ export const PORTRAIT_HAND_BAND_VAR = "--portrait-hand-h";
  *  {@link PORTRAIT_HAND_BAND_H}, but the opponent's hand only ever renders
  *  card BACKS — a count, nothing readable — so a viewer-sized band wasted
  *  ~7% of the board on it. The freed difference is folded into the midline
- *  split ({@link portraitBandVars}) exactly the way the bar clearance and the
- *  nameplate band already are, so BOTH battlefields grow by half of it and
+ *  split ({@link portraitBandVars}) exactly the way the bar clearance
+ *  already is, so BOTH battlefields grow by half of it and
  *  the equal-battlefield invariant holds unchanged. The backs scale down with
  *  the band via {@link portraitHandMetrics}'s `seat` parameter — they are
  *  presentational (never interactive), so no 44px touch floor applies. */
 export const PORTRAIT_OPP_HAND_BAND_H = "9%";
 export const PORTRAIT_OPP_HAND_BAND_VAR = "--portrait-opp-hand-h";
 /** Top of the viewer's half = bottom of the opponent's. Shifted up by half of
- *  (the bar clearance + the reserved nameplate band, #1814 fixup) so both
- *  battlefields stay equal even though only the viewer's inset carries the
- *  nameplate reservation directly — see {@link PORTRAIT_NAMEPLATE_BAND_H}. */
+ *  the bar clearance (and the hand-band difference) so both battlefields stay
+ *  equal even though only the viewer's inset carries the bar. */
 export const PORTRAIT_MIDLINE_VAR = "--portrait-midline";
 /** Bottom inset of the opponent battlefield (the midline, from the bottom). */
 export const PORTRAIT_OPPONENT_BF_BOTTOM_VAR = "--portrait-opp-bf-bottom";
-/** Bottom inset of the viewer battlefield: bar clearance + the hand band +
- *  the reserved nameplate band ({@link PORTRAIT_NAMEPLATE_BAND_VAR}, #1814
- *  fixup) — the battlefield now stops ABOVE the nameplate's own territory,
- *  not at its bottom edge, so no back-row card can ever render underneath a
- *  nameplate that grows upward. */
+/** Bottom inset of the viewer battlefield: bar clearance + the hand band. */
 export const PORTRAIT_VIEWER_BF_BOTTOM_VAR = "--portrait-viewer-bf-bottom";
 
-/** Height reserved for the VIEWER nameplate band, sandwiched between the
- *  viewer battlefield and the hand band (#1814 fixup). Before this, the
- *  nameplate anchored AT the battlefield's own bottom edge
- *  (`PORTRAIT_VIEWER_BF_BOTTOM_VAR`) and grew UPWARD *into* that same
- *  battlefield territory — `absolute`, un-clipped, and dead-center
- *  horizontally, exactly where `splitRowLayout` (`board-layout.ts`) centers
- *  the back row (lands) whenever one side is empty, i.e. from turn 1. On a
- *  844px board that covered ~59% of a land card; on a 667px board, ~85% —
- *  and the nameplate carries an `onClick` with no `pointer-events-none`, so
- *  those lands were also untappable (the #1760 bug class).
- *
- *  The fix mirrors the "rail" move `LANDSCAPE_SIDE_GUTTER` already makes
- *  laterally for landscape-compact seat chrome: give the nameplate its OWN
- *  band, subtracted from the battlefield's bottom inset, so the collision is
- *  arithmetically impossible rather than "usually small enough". The
- *  nameplate still anchors at the SAME boundary it always has
- *  ({@link PORTRAIT_NAMEPLATE_BOTTOM_VAR}, the hand band's top edge) and
- *  grows upward — but the battlefield's own bottom inset now stops one whole
- *  band above that, so the back row can never land underneath it.
- *
- *  **Round-2 review fixup — the fixed 5.5rem (88px) reservation above was
- *  itself a bug, just a different one.** Sized to the DESKTOP nameplate's
- *  worst case (life + name on separate lines, a poison row, an energy row),
- *  it traded the #1814 overlap for a worse regression: on a 667×106 phone it
- *  left the viewer battlefield's two rows ~63px tall each — a 120×168 card
- *  scales down to **35×49px**, under the 44px touch-target floor, so the
- *  fix made lands untappable via the OTHER mechanism (too small to hit
- *  instead of hidden under the nameplate). It also folded half its 88px into
- *  the midline split (see {@link PORTRAIT_MIDLINE_VAR}), shrinking the
- *  OPPONENT's battlefield from 169.8px to 125.8px too, for a card the
- *  opponent's own chrome never needed to be that tall for.
- *
- *  The real fix is a SMALLER worst case, not a bigger reservation:
- *  `PlayerNameplate`'s `compact` variant (portrait only, `player-nameplate.tsx`)
- *  puts life + name + BOTH counter badges on ONE row instead of up to five,
- *  with an explicit `leading-none` (or a fixed-height glyph) on every piece —
- *  no inherited/ambiguous line-height, no anonymous-inline-box strut, so the
- *  row's height is exactly its tallest child's font-size and nothing else.
- *  {@link PORTRAIT_NAMEPLATE_MAX_H} is that compact box's derivation, in px,
- *  built from named sub-constants that mirror the component's own classes —
- *  this constant and the compact JSX are meant to be read side by side, and
- *  a change to one that isn't mirrored in the other is exactly what
- *  `PORTRAIT_NAMEPLATE_MAX_H`'s dedicated test (`portrait-board-bands.test.ts`)
- *  exists to catch. */
-
-/** `border` (1px × 2 edges) on the nameplate box. */
-export const PORTRAIT_NAMEPLATE_BORDER_PX = 2;
-/** Compact-variant vertical padding: `py-0.5` = 0.125rem × 2 edges × 16px. */
-export const PORTRAIT_NAMEPLATE_PADDING_PX = 4;
-/** The compact variant's ONE content row (life + name + both counter badges,
- *  all inline, `flex` not `inline-flex` so none of them sit in an anonymous
- *  line box that would otherwise take a strut from an inherited line-height).
- *  The row's height is its TALLEST child's own explicit line box: the life
- *  total's `text-lg leading-none` = 1.125rem × 1 × 16px = 18px. Name
- *  (`type-label leading-none` = 11px) and each counter badge (`type-secondary
- *  leading-none` = 12px) are both shorter, so they never grow the row —
- *  unlike the pre-fixup name line, which had NO `leading-*` utility and so
- *  silently inherited the ambient 1.5 line-height (`text-[10px]` rendering at
- *  15px, not 10) — finding 2 of the round-2 review. */
-export const PORTRAIT_NAMEPLATE_ROW_PX = 18;
-/** The compact box's total content height (border + padding + the one row),
- *  in px — the real worst case `PlayerNameplate`'s `compact` variant can
- *  render, derived from the sub-constants above rather than eyeballed. */
-export const PORTRAIT_NAMEPLATE_MAX_H =
-    PORTRAIT_NAMEPLATE_BORDER_PX +
-    PORTRAIT_NAMEPLATE_PADDING_PX +
-    PORTRAIT_NAMEPLATE_ROW_PX;
-/** Rendering-tolerance safety margin (sub-pixel rounding, browser font-metric
- *  variance at `line-height: 1`) — a small FIXED buffer on top of the exact
- *  box math above, not a hand-tuned fudge chosen to hit a target size. */
-export const PORTRAIT_NAMEPLATE_SAFETY_PX = 2;
-/** The published reservation: the compact box's real worst case plus the
- *  safety margin, expressed in rem (so it scales with the root font size like
- *  every other length in this budget) rather than retyped as a literal. At a
- *  16px root this is exactly `(24 + 2) / 16 = 1.625rem` — no rounding. */
-export const PORTRAIT_NAMEPLATE_BAND_H = `${
-    (PORTRAIT_NAMEPLATE_MAX_H + PORTRAIT_NAMEPLATE_SAFETY_PX) / 16
-}rem`;
-export const PORTRAIT_NAMEPLATE_BAND_VAR = "--portrait-nameplate-h";
-
-/** Bottom inset of the nameplate band itself — the boundary the nameplate
- *  anchors to and grows upward from: bar clearance + the hand band, i.e. the
- *  hand band's own TOP edge. Numerically this is what
- *  {@link PORTRAIT_VIEWER_BF_BOTTOM_VAR} used to be before the nameplate
- *  band was carved out of the battlefield's inset; kept as its own named var
- *  so the nameplate's anchor point doesn't have to re-derive it. */
-export const PORTRAIT_NAMEPLATE_BOTTOM_VAR = "--portrait-nameplate-bottom";
+/** Where the viewer's floating seat chrome (mana pool, granted abilities)
+ *  anchors in portrait: the hand band's top edge, measured from the bottom. */
+export const PORTRAIT_VIEWER_CHROME_BOTTOM_VAR =
+    "--portrait-viewer-chrome-bottom";
 
 /** The band budget, as custom properties for the board root. Applied
  *  unconditionally (the values are inert unless a portrait band class reads
  *  them), alongside `--right-piles-w`. */
 export function portraitBandVars(): CSSProperties {
     // The midline folds in HALF of every asymmetric reservation so the two
-    // battlefields stay equal: the bar clearance and the nameplate band exist
-    // only on the viewer's side (as before), and — since #1875 — so does the
-    // hand-band DIFFERENCE (`var(hand) - var(opp-hand)`, the viewer's strip
-    // being the taller one). Derivation: with battlefields tiling flush at
-    // the midline, equality requires
-    //   midline = 50% - (clearance + nameplate + viewerHand - oppHand) / 2
-    // (set viewerHand = oppHand and the pre-#1875 expression falls out).
+    // battlefields stay equal: the bar clearance exists only on the viewer's
+    // side, and so does the hand-band DIFFERENCE (`var(hand) -
+    // var(opp-hand)`, the viewer's strip being the taller one). Derivation:
+    // with battlefields tiling flush at the midline, equality requires
+    //   midline = 50% - (clearance + viewerHand - oppHand) / 2
     return {
         [PORTRAIT_HAND_BAND_VAR]: PORTRAIT_HAND_BAND_H,
         [PORTRAIT_OPP_HAND_BAND_VAR]: PORTRAIT_OPP_HAND_BAND_H,
-        [PORTRAIT_NAMEPLATE_BAND_VAR]: PORTRAIT_NAMEPLATE_BAND_H,
-        [PORTRAIT_MIDLINE_VAR]: `calc(50% - (${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_NAMEPLATE_BAND_VAR}) + var(${PORTRAIT_HAND_BAND_VAR}) - var(${PORTRAIT_OPP_HAND_BAND_VAR})) / 2)`,
-        [PORTRAIT_OPPONENT_BF_BOTTOM_VAR]: `calc(50% + (${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_NAMEPLATE_BAND_VAR}) + var(${PORTRAIT_HAND_BAND_VAR}) - var(${PORTRAIT_OPP_HAND_BAND_VAR})) / 2)`,
-        [PORTRAIT_NAMEPLATE_BOTTOM_VAR]: `calc(${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_HAND_BAND_VAR}))`,
-        [PORTRAIT_VIEWER_BF_BOTTOM_VAR]: `calc(${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_HAND_BAND_VAR}) + var(${PORTRAIT_NAMEPLATE_BAND_VAR}))`,
+        [PORTRAIT_MIDLINE_VAR]: `calc(50% - (${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_HAND_BAND_VAR}) - var(${PORTRAIT_OPP_HAND_BAND_VAR})) / 2)`,
+        [PORTRAIT_OPPONENT_BF_BOTTOM_VAR]: `calc(50% + (${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_HAND_BAND_VAR}) - var(${PORTRAIT_OPP_HAND_BAND_VAR})) / 2)`,
+        [PORTRAIT_VIEWER_CHROME_BOTTOM_VAR]: `calc(${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_HAND_BAND_VAR}))`,
+        [PORTRAIT_VIEWER_BF_BOTTOM_VAR]: `calc(${CONTROLLER_BAR_CLEARANCE_EXPR} + var(${PORTRAIT_HAND_BAND_VAR}))`,
     } as CSSProperties;
 }
 
-/** Opponent hand strip — the top edge, at its OWN (smaller, #1875) band. */
+/** Width the opponent's hand strip gives up at its right end for their seat
+ *  ring (issue #13112): the piles column (`right-2`, 44px chips) plus a 4px
+ *  gap, the 44px ring, and 8px of air before the cards — so neither the ring
+ *  nor the piles ever cover a card back. */
+export const PORTRAIT_OPPONENT_SEAT_W = "6.75rem";
+
+/** Opponent hand strip — the top edge, at its OWN (smaller) band, ending
+ *  {@link PORTRAIT_OPPONENT_SEAT_W} short of the right edge. */
 export const PORTRAIT_OPPONENT_HAND_BAND =
-    "absolute left-0 right-0 top-0 h-[var(--portrait-opp-hand-h)]";
+    "absolute left-0 right-[6.75rem] top-0 h-[var(--portrait-opp-hand-h)]";
+
+/** The opponent's seat ring (issue #13112): at the end of their hand strip,
+ *  4px left of the piles column (`right-14` = 56px = the column's 8px edge
+ *  offset + its 44px chips + 4px), vertically centred in the hand band. */
+export const PORTRAIT_OPPONENT_SEAT_ANCHOR =
+    "right-14 top-[calc(var(--portrait-opp-hand-h)/2)] -translate-y-1/2";
 
 /** Opponent battlefield — from under its hand strip down to the midline. */
 export const PORTRAIT_OPPONENT_BATTLEFIELD_BAND =
     "absolute left-0 right-0 top-[var(--portrait-opp-hand-h)] bottom-[var(--portrait-opp-bf-bottom)]";
 
-/** Viewer battlefield — from the midline down to the TOP of the reserved
- *  nameplate band (which itself sits atop the hand strip, #1814 fixup).
- *  Bottom-anchored, never a fixed height: that is the whole fix for #1760,
- *  and the nameplate reservation extends the same "cannot be overlapped"
- *  guarantee to the nameplate's own territory. */
+/** Viewer battlefield — from the midline down to the TOP of the hand strip.
+ *  Bottom-anchored, never a fixed height: that is the whole fix for #1760. */
 export const PORTRAIT_VIEWER_BATTLEFIELD_BAND =
     "absolute left-0 right-0 top-[var(--portrait-midline)] bottom-[var(--portrait-viewer-bf-bottom)]";
 
@@ -263,31 +183,10 @@ export const PORTRAIT_STACK_PANEL_TOP_OFFSET_PX =
 export const PORTRAIT_STACK_PANEL_TOP =
     "top-[calc(var(--portrait-midline)+1.875rem)]";
 
-/** For the VIEWER nameplate in portrait (#1814, fixed up post-review): sits
- *  right above the hand band, at {@link PORTRAIT_NAMEPLATE_BOTTOM_VAR} —
- *  mirroring the opponent's top-center nameplate onto the bottom edge
- *  without a hardcoded pixel offset.
- *
- *  Why this boundary and not {@link ABOVE_CONTROLLER_BAR} directly: the hand
- *  band's OWN bottom edge is `ABOVE_CONTROLLER_BAR`, and the portrait hand
- *  (`BoardHandPortrait`, `items-end`) bottom-aligns its cards to that same
- *  edge — cards hug the bar for thumb reach (#1759), the opposite of the
- *  opponent's non-interactive hand, which hugs the battlefield boundary
- *  instead. Anchoring the nameplate at the bar clearance would therefore
- *  land it directly on top of the interactive hand fan; anchoring it at the
- *  hand band's TOP edge (this constant) keeps it clear of the fan by
- *  construction, whatever height the bar or the hand band currently have.
- *
- *  **Post-review fixup:** the nameplate grows UPWARD from this anchor, and it
- *  used to grow into the battlefield's own territory — dead-center
- *  horizontally, exactly where the back row (lands) renders when one side is
- *  empty, from turn 1. `PORTRAIT_VIEWER_BF_BOTTOM_VAR` now reserves a whole
- *  extra {@link PORTRAIT_NAMEPLATE_BAND_H} band above this boundary for
- *  exactly that growth, so the battlefield itself stops short of it — the
- *  collision is arithmetically impossible rather than merely unlikely. See
- *  {@link PORTRAIT_NAMEPLATE_BAND_H} for the full account. */
-export const PORTRAIT_VIEWER_NAMEPLATE_BOTTOM =
-    "bottom-[var(--portrait-nameplate-bottom)]";
+/** The viewer's floating seat chrome in portrait (mana pool, granted
+ *  abilities): pinned to the hand band's top edge, growing upward. */
+export const PORTRAIT_VIEWER_CHROME_BOTTOM =
+    "bottom-[var(--portrait-viewer-chrome-bottom)]";
 
 // NOTE (#1815 review fixup): an earlier revision of this module published
 // `PORTRAIT_VIEWER_CHIPS_BOTTOM` to anchor the viewer's pile-chip row just
