@@ -569,6 +569,31 @@ export const EVENT_FIELD_REGISTRY: Record<
             resolve: (e) =>
                 e.type === "CREATURE_DIED" ? e.creatureInstanceId : undefined,
         },
+        // CR 603.10a + CR 608.2h — "that creature's controller": the player
+        // who controlled it as it died (`creatureControllerId`, last-known
+        // information), so a body still names them after the creature left.
+        controllerId: {
+            family: "player",
+            resolve: (e) =>
+                e.type === "CREATURE_DIED" ? e.creatureControllerId : undefined,
+        },
+        // CR 603.10a + CR 208.1 — "that creature's power / toughness": the
+        // values it had as it left the battlefield, a magnitude the event
+        // carries like `DAMAGE_DEALT.amount`.
+        power: {
+            family: "number",
+            resolve: (e) =>
+                e.type === "CREATURE_DIED"
+                    ? String(e.creaturePower)
+                    : undefined,
+        },
+        toughness: {
+            family: "number",
+            resolve: (e) =>
+                e.type === "CREATURE_DIED"
+                    ? String(e.creatureToughness)
+                    : undefined,
+        },
     },
     // CR 601.2i — a spell was cast. Two rows, both flattening the event that
     // `emitSpellCastEvent` (`gre/state.ts`) builds at the single cast choke

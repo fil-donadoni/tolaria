@@ -203,6 +203,18 @@ export type AmountIR =
      */
     | { readonly kind: "event-amount" }
     /**
+     * CR 603.10a + CR 608.2h — "that creature's toughness" / "that creature's
+     * power" behind a head whose subject is a creature that died ("when
+     * enchanted creature dies"): the power or toughness the dead creature had
+     * as it left the battlefield, carried by the death event itself. Read here
+     * as words; bound by the head's antecedents, so a site whose head names no
+     * dead creature refuses the line.
+     */
+    | {
+          readonly kind: "head-creature-characteristic";
+          readonly characteristic: "power" | "toughness";
+      }
+    /**
      * CR 208.1 + CR 107.3 — "this creature's power", read live off the source
      * as the effect resolves; defined by a "where X is …" tail and bound by a
      * site that supports it (the draw's unless-payment).
@@ -6711,6 +6723,15 @@ const LOSE_ABILITIES_BECOME_CREATURE =
 const QUOTED_GRANT_TAIL = /^"([^"]+)"$/;
 const DAMAGE = /^(.+) deals (\S+|that much) damage to (.+)$/;
 const THAT_CREATURE_CONTROLLER = "that creature's controller";
+/**
+ * CR 603.10a + CR 120.1 — "this Aura deals damage equal to that creature's
+ * toughness to the creature's controller" (Creature Bond): the amount is the
+ * dead creature's last-known power or toughness, the recipient its last
+ * controller. The recipient is the one phrase the corpus prints behind it;
+ * any other recipient is a different clause and stays unread.
+ */
+const DAMAGE_EQUAL_HEAD_CREATURE =
+    /^(.+) deals damage equal to that creature's (power|toughness) to (that creature's controller|the creature's controller)$/;
 /** CR 110.2 — the controller of the land the trigger head named. */
 const THAT_LAND_CONTROLLER = "that land's controller";
 /** CR 601.2d — "deals N damage divided as you choose among <targets>". */
@@ -10486,6 +10507,28 @@ function effectSentence(
             },
             to: to.value,
             sourceIsActedOn: actedOnDealer[1]!,
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── damage equal to the head creature's power / toughness (CR 603.10a) ──
+    const damageHeadCreature = span.match(DAMAGE_EQUAL_HEAD_CREATURE);
+    if (damageHeadCreature !== null) {
+        const dealer = uncapitalise(damageHeadCreature[1]!);
+        if (!isSelfPhrase(dealer))
+            return fail(
+                `"${damageHeadCreature[1]}" is not a damage source this grammar knows`,
+                span
+            );
+        return ok({
+            kind: "deal-damage" as const,
+            amount: {
+                kind: "head-creature-characteristic" as const,
+                characteristic: damageHeadCreature[2] as "power" | "toughness",
+            },
+            to: {
+                kind: "player" as const,
+                player: { kind: "that-creature-controller" as const },
+            },
         } satisfies EffectSentenceIR);
     }
 
