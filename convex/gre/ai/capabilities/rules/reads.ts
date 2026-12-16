@@ -125,6 +125,28 @@ export function namesLand(filter: unknown): boolean {
     );
 }
 
+/** The keys a "sacrifice a permanent" filter may carry and still take a land
+ *  of its controller's: no narrower than by card type, the source aside. */
+const ANY_PERMANENT_KEYS: ReadonlySet<string> = new Set([
+    "type",
+    "types",
+    "excludeSource",
+    "isToken",
+]);
+
+/** Whether a SACRIFICE under `filter` can be answered with a land: the filter
+ *  names lands, or is "a permanent" with nothing narrower (Claws of Gix). A
+ *  colour, a token or a subtype asked for is not "a permanent". */
+export function landAnswersSacrifice(filter: unknown): boolean {
+    if (filter === undefined || namesLand(filter)) return true;
+    const f = fields(filter);
+    return (
+        Object.keys(f).every((key) => ANY_PERMANENT_KEYS.has(key)) &&
+        f.isToken !== true &&
+        passesType(filter, "Land")
+    );
+}
+
 /** CR 110.4 — the card types a permanent can have; a land among them has no
  *  mana cost to cheat (CR 202.1b). */
 export const NONLAND_PERMANENT_TYPES: readonly string[] = [
@@ -711,15 +733,69 @@ export function sweepsOwnLands(ops: readonly EffectOp[]): boolean {
     });
 }
 
-/** Whether a static effect of `def` makes players pay with lands of theirs:
- *  an attack tax of one land per taxed creature (Flooded Woodlands), or an
- *  additional cost to cast or activate whose sacrifice names lands (Drought). */
-export function staticSacrificesLand(def: CardDefinition): boolean {
-    return (def.staticEffects ?? []).some((effect) => {
-        const f = fields(effect);
+/** The filter of each sacrifice that is the cost of an activated ability
+ *  `def` grants to a permanent (CR 613.1f — Lunarch Mantle). */
+export function grantedSacrificeCostsOf(def: CardDefinition): unknown[] {
+    return (def.grantTemplates ?? [])
+        .map(({ cost }) => cost.sacrificeFilter)
+        .filter((filter) => filter !== undefined);
+}
+
+/** The filter of each optional sacrifice a site offers to the controller of a
+ *  permanent it targets, when that can be its own controller: they pick a
+ *  permanent of theirs and take the offer (Chain of Vapor). */
+export function offeredSacrificesOf(site: ScriptedSite): unknown[] {
+    const bound = new Set<string>();
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        const index = targetIndexOf(f.target);
+        const target = index === null ? undefined : site.targets[index];
+        const mayBeOwn =
+            target !== undefined && target.controller === undefined;
+        if (mayBeOwn && typeof f.bind === "string") bound.add(f.bind);
+    }
+    const out: unknown[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        if (f.op !== "mayPay") continue;
+        const player = fields(f.player).ref;
+        if (typeof player !== "string" || !player.endsWith(".controller")) {
+            continue;
+        }
+        const filter = sacrificeLeg(f.cost);
+        if (filter !== undefined && bound.has(refOf(f.player) ?? "")) {
+            out.push(filter);
+        }
+    }
+    return out;
+}
+
+/** Whether a script destroys lands its controller chose on the battlefield
+ *  ("choose a land of each basic land type, then destroy those lands"). Lands
+ *  it TARGETS are aimed at an opponent, and are not read here. */
+export function destroysChosenLands(ops: readonly EffectOp[]): boolean {
+    const chosen = new Set<string>();
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        if (
+            f.op === "choice" &&
+            f.player === "controller" &&
+            f.zone === "battlefield" &&
+            typeof f.bind === "string" &&
+            filtersLands(f.filter)
+        ) {
+            chosen.add(f.bind);
+        }
+    }
+    return ops.some((op) => {
+        if (op.op !== "forEach" || op.select.set !== "bound") return false;
         return (
-            f.kind === "attack-sacrifice-tax" ||
-            (f.kind === "additional-cost" && namesLand(f.sacrificeFilter))
+            chosen.has(op.select.ref) &&
+            op.effects.some(
+                (inner) =>
+                    inner.op === "destroy" &&
+                    refOf(fields(inner).target) === "$each"
+            )
         );
     });
 }

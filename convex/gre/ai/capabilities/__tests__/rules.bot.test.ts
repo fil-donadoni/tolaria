@@ -247,10 +247,23 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Infernal Denizen",
             // Discards lands to the retrace it grants.
             "Six",
-            // A static effect's price for attacking, or for casting.
-            "Flooded Woodlands",
-            "Reclamation",
-            "Drought",
+            // "Sacrifice a permanent": a land is one. A cost, an additional
+            // cost, an Op, an optional payment, a trigger, every player.
+            "Barrin, Master Wizard",
+            "Claws of Gix",
+            "Infernal Tribute",
+            "Pious Evangel",
+            "Angelic Purge",
+            "Perilous Research",
+            "Witherbloom Charm",
+            "Phyrexian Negator",
+            "Crack the Earth",
+            // The cost of an ability it grants.
+            "Lunarch Mantle",
+            // Offered to the controller of any permanent it targets.
+            "Chain of Vapor",
+            // Lands its controller chooses, then destroyed.
+            "Sundering Titan",
             // Every land destroyed, its controller's among them, or only
             // theirs: alone, among other types, as "all permanents", in a
             // trigger.
@@ -285,15 +298,25 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Crosis's Catacombs",
             // The penalty for not paying, and the opponent chooses the land.
             "Demonic Hordes",
-            // Another player's land.
-            "Chain of Vapor",
+            // A tax on what players cast or attack with.
+            "Drought",
+            "Flooded Woodlands",
+            "Reclamation",
+            // Another player's land; a target player's permanent.
             "Yawning Fissure",
+            "Misguided Rage",
             "Destructive Urge",
             // Any card, no land named.
             "Faithless Looting",
-            // A creature only; any permanent.
+            // A creature only; a token; a permanent of a colour, which a land
+            // seldom has.
             "Natural Order",
-            "Barrin, Master Wizard",
+            "Hardened Tactician",
+            "Dystopia",
+            "Renounce the Guilds",
+            // Lands its controller chooses to untap, or to return to hand.
+            "Frantic Search",
+            "Golgari Rot Farm",
         ],
     },
     "lands-in-graveyard.requires": {

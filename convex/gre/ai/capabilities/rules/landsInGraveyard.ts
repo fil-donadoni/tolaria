@@ -5,20 +5,25 @@
 // PROVIDES — a land that spends itself to an ability of its own: sacrificed
 // (a fetch land, Wasteland: CR 701.21, it goes to its owner's graveyard) or
 // discarded (a cycling land, CR 702.29a; a channel land). Or a card its
-// controller feeds OTHER land cards to: any sacrifice or discard whose filter
-// names lands, alone or among other types — a cost of an ability or of the
-// spell, a kicker, a flashback or retrace cost (CR 702.81a), its own or one
-// it gives to the cards of its controller's graveyard (Six), a cumulative
-// upkeep, a choice as it enters, a choice or a payment in its script. Or a
-// card that makes every player sacrifice a land of their own choice, its
-// controller among them (Tremble, Mana Vortex), or pay with one for what they
-// do (Drought's spells, Flooded Woodlands' attackers). By the owner's ruling of
-// 2026-12-16 the line is control, not fuel: a land its controller picks is one
-// they can build around; a land an opponent picks, or one lost only for not
-// paying (Demonic Hordes, Rupture Spire), is not. Or a card that destroys every
-// land its controller has, with everyone's or alone (Armageddon): by the same
-// day's second ruling its controller picks the moment. One land type (Boil) or
-// one target (Stone Rain) is aimed at an opponent, and is not.
+// controller feeds OTHER land cards to: a sacrifice a land can answer (its
+// filter names lands, alone or among other types, or is "a permanent": Claws
+// of Gix) or a discard whose filter names lands. It may be a cost of an
+// ability, its own or one it grants, or of the spell, a kicker, a flashback or
+// retrace cost (CR 702.81a), its own or one it gives to the cards of its
+// controller's graveyard (Six), a cumulative upkeep, a choice as it enters, or
+// a choice or a payment in its script, asked of its controller or offered to
+// whoever controls the permanent it targets (Chain of Vapor). Or a card that
+// makes every player sacrifice a land of their own choice, its controller
+// among them (Tremble, Mana Vortex). Or a card that destroys every land its
+// controller has, with everyone's or alone (Armageddon), or lands its
+// controller chooses (Sundering Titan).
+//
+// The line is the owner's rulings of 2026-12-16: control, not fuel. A land its
+// controller picks, or whose moment they pick, is one they can build around.
+// Not so a land an opponent picks, one lost only for not paying (Demonic
+// Hordes, Rupture Spire), or one paid as a tax on casting or attacking
+// (Drought, Flooded Woodlands); one land type destroyed (Boil), or one target
+// (Stone Rain, Misguided Rage), is aimed at an opponent.
 //
 // REQUIRES — a card that counts the land cards in a graveyard (an amount of
 // its script, or the amount or condition of a static effect, as data),
@@ -41,17 +46,20 @@ import type {
 import {
     countsIn,
     countsOwn,
+    destroysChosenLands,
     fields,
     filtersLands,
+    grantedSacrificeCostsOf,
     graveyardPicks,
     hasKeyword,
+    landAnswersSacrifice,
     landSpendsItself,
     namesLand,
+    offeredSacrificesOf,
     ownDiscardsOf,
     ownSacrificesOf,
     sharedSacrificesOf,
     staticReadsOf,
-    staticSacrificesLand,
     sweepsOwnLands,
 } from "./reads";
 import { scriptedSitesOf, type ScriptedSite } from "./sites";
@@ -64,10 +72,17 @@ function readProvides(def: ExpandedCardDefinition): ProvidesReading {
         landSpendsItself(def, sites) ||
         hasKeyword(def, "retrace") ||
         def.grantsRetraceToOwnGraveyard !== undefined ||
-        ownSacrificesOf(def, sites).some((s) => namesLand(s.filter)) ||
-        sharedSacrificesOf(sites).some(namesLand) ||
-        staticSacrificesLand(def) ||
-        sites.some((site) => sweepsOwnLands(site.ops)) ||
+        ownSacrificesOf(def, sites).some((s) =>
+            landAnswersSacrifice(s.filter)
+        ) ||
+        sharedSacrificesOf(sites).some(landAnswersSacrifice) ||
+        grantedSacrificeCostsOf(def).some(landAnswersSacrifice) ||
+        sites.some(
+            (site) =>
+                offeredSacrificesOf(site).some(landAnswersSacrifice) ||
+                sweepsOwnLands(site.ops) ||
+                destroysChosenLands(site.ops)
+        ) ||
         ownDiscardsOf(def, sites).some(namesLand);
     return { fires, unread: [] };
 }
