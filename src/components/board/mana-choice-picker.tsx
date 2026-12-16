@@ -14,6 +14,10 @@ type ManaChoicePickerProps = {
     /** Index-aligned with `choices`: whether picking that row sacrifices the
      *  source (CR 605.3a, issue #3630). Omitted when no row does. */
     sacrificeFlags?: readonly boolean[];
+    /** Index-aligned with `choices`: what picking that row costs beyond the tap
+     *  ("Pay 1 life", "1 damage to you"), null for a free row (CR 605.3a, issue
+     *  #12571). Two rows may produce the same mana at different prices. */
+    costLabels?: readonly (string | null)[];
     onSelect: (index: number) => void;
     onCancel: () => void;
 };
@@ -45,6 +49,7 @@ export default function ManaChoicePicker({
     choices,
     position,
     sacrificeFlags,
+    costLabels,
     onSelect,
     onCancel,
 }: ManaChoicePickerProps) {
@@ -56,7 +61,11 @@ export default function ManaChoicePicker({
         >
             {choices.map((cost, i) => {
                 const pips = expandPips(cost);
-                const label = optionLabel(pips);
+                const costLabel = costLabels?.[i] ?? null;
+                const pipLabel = optionLabel(pips);
+                const label = costLabel
+                    ? `${pipLabel}, ${costLabel}`
+                    : pipLabel;
                 return (
                     <AnchoredPickerRow
                         key={i}
@@ -80,6 +89,11 @@ export default function ManaChoicePicker({
                                 </span>
                             )}
                         </span>
+                        {costLabel && (
+                            <span className="text-xs text-text/70">
+                                {costLabel}
+                            </span>
+                        )}
                         {sacrificeFlags?.[i] && (
                             <span className="text-xs text-text/70">
                                 Sacrifice

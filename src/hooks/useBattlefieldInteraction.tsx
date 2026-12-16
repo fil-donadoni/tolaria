@@ -23,6 +23,7 @@ import {
     isPlaneswalker,
     getManaChoices,
     getManaChoiceSacrificeFlags,
+    getManaChoiceCostLabels,
     getNonTapManaChoices,
     getClickTapOtherTapManaAbility,
     getActivatedManaMenuEntry,
@@ -1469,6 +1470,10 @@ export function useBattlefieldInteraction(player: Player) {
     const manaChoiceSacrificeFlags = manaChoiceSource
         ? getManaChoiceSacrificeFlags(manaChoiceSource, manaPlayers)
         : undefined;
+    // CR 605.3a (issue #12571) — same list, same order: what each row costs.
+    const manaChoiceCostLabels = manaChoiceSource
+        ? getManaChoiceCostLabels(manaChoiceSource, manaPlayers)
+        : undefined;
 
     // --- Overlays (mana-choice picker + validation toast) ---
     // Bundled as one node so each board mounts the interaction surfaces where
@@ -1489,6 +1494,7 @@ export function useBattlefieldInteraction(player: Player) {
                     choices={manaChoiceState.choices}
                     position={manaChoiceState.position}
                     sacrificeFlags={manaChoiceSacrificeFlags}
+                    costLabels={manaChoiceCostLabels}
                     onSelect={(index) => {
                         // CR 605.1a / 605.3c (issue #1179) — a NON-tap choice-
                         // based mana ability (Vivi Ornitier) submits its pick
