@@ -14181,8 +14181,11 @@ export interface CardMilledEvent {
  *  census that defines it): the emitters are the two general zone-change
  *  primitives `SpellContext.moveZone` / `moveCardById` and the CR 614
  *  reveal-bin (`binRevealedTopCard`), all three funnelled through
- *  `moveCardWithGraveyardReplacement` in `gre/state.ts`, plus the stack's own
- *  exit `sendStackItemToGraveyard` (`fromZone: "stack"` — no other event ever
+ *  `moveCardWithGraveyardReplacement` in `gre/state.ts`; the graveyard leg of
+ *  `SpellContext.orderTop`, which neither event below claims —
+ *  Surveil's "put any number of them into your graveyard" (CR 701.25a) and
+ *  Explore's "may put the revealed card into your graveyard" (CR 701.44a);
+ *  plus the stack's own exit `sendStackItemToGraveyard` (`fromZone: "stack"` — no other event ever
  *  describes a spell card leaving the stack). Those primitives take a
  *  `MovableZone` (`library | hand | graveyard | exile` — the battlefield is NOT
  *  a member), so this event can never describe a battlefield death, and neither
@@ -14196,6 +14199,7 @@ export interface CardMilledEvent {
  *  | hand → graveyard, as a DISCARD (CR 701.9)  | CARD_DISCARDED             |
  *  | library → graveyard, as a MILL (CR 701.17) | CARD_MILLED                |
  *  | stack → graveyard (a spell card, CR 608.2n / 701.6a) | **this event** (`fromZone: "stack"`) |
+ *  | library → graveyard by Surveil / Explore   | **this event** (`fromZone: "library"`) |
  *  | any other general move into a graveyard    | **this event**             |
  *
  *  That last row is exactly the gap it closes: "reveal the top four cards …
