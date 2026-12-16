@@ -471,15 +471,13 @@ describe("Admin write boundary (issue #1614): the database layer is held to the 
         // Capability census is the cube's, so the cube editor lists its cards
         // too; a card a Capability Sample drew from outside the cube is listed
         // by the editor's sample queue instead.
-        const listed = new Set([
-            ...rows.map((row) => row.cardId),
-            ...sampledCardIds(),
-        ]);
-        for (const id of [
-            ...Object.keys(CUBE_ARCHETYPES!.archetypes),
-            ...Object.keys(CAPABILITIES.capabilities),
-        ]) {
+        const listed = new Set(rows.map((row) => row.cardId));
+        const sampled = sampledCardIds();
+        for (const id of Object.keys(CUBE_ARCHETYPES!.archetypes)) {
             expect(listed.has(id), id).toBe(true);
+        }
+        for (const id of Object.keys(CAPABILITIES.capabilities)) {
+            expect(listed.has(id) || sampled.has(id), id).toBe(true);
         }
     });
 });
