@@ -4,7 +4,7 @@
 //
 //  1. WIRE + CLIENT: Mine Collapse retraced under the Wrenn and Six emblem is
 //     projected `castKind: "retrace"`, and `affordableAltCostsForCard` lists
-//     "Sacrifice a Mountain" beside the printed cost (CR 702.81a / 118.9).
+//     the Mountain pitch beside the printed cost (CR 702.81a / 118.9).
 //  2. A FLASHBACK variant is itself an alternative cost (CR 702.34a): the
 //     projection closes the own alternative costs (CR 118.9a), the picker drops
 //     them, and `announceCast` refuses the combination.

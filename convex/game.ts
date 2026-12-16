@@ -8077,11 +8077,12 @@ export const announceCast = mutation({
             // leg and the retrace discard, through the SAME authority the other
             // two commit paths use. An ALTERNATIVE cost replaces the mana cost
             // (CR 118.9); it never discharges an ADDITIONAL one, so both still
-            // apply here. Inert for every shipped card (none carries both an
-            // alternative cost and a hand-leg additional cost, and no retrace
-            // card in the pool has an alternative cost either) — it is here so
-            // the three commit paths price the same cast identically, the same
-            // symmetry argument as the flash-surcharge fold above.
+            // apply here. No shipped card carries both an alternative cost and
+            // a hand-leg additional cost, but a retraced Mine Collapse (Wrenn
+            // and Six emblem) pays its Mountain sacrifice AND the retrace
+            // discard through this path (issue #12195) — and the three commit
+            // paths price the same cast identically, the same symmetry
+            // argument as the flash-surcharge fold above.
             const altHandChoice = buildCastHandCostChoice(
                 player,
                 chosenAltCost,

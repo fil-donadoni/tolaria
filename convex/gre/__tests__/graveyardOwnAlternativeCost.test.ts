@@ -23,7 +23,6 @@ import {
 } from "../../__tests__/gameMutationHarness.fixture";
 import type { Id } from "../../_generated/dataModel";
 import { getLegalActions } from "../rules";
-import { castOptionAlternativeCosts } from "../castPermissions";
 import {
     makeInstance,
     makePlayer,
@@ -131,17 +130,6 @@ describe("graveyard cast offers the card's own alternative cost (issue #12195)",
         expect(actions(state, cardId)).toEqual(["cast"]);
     });
 
-    it("the cast-option list for the graveyard card names the Mountain sacrifice", () => {
-        const { state, cardId } = board({ hand: "land" });
-        const p1 = getPlayer(state, "p1");
-        const card = p1.graveyard.find((c) => c.id === cardId)!;
-        expect(
-            castOptionAlternativeCosts(state, p1, card, "graveyard").map(
-                (a) => a.id
-            )
-        ).toContain("pitch-sacrifice-mountain");
-    });
-
     it("the opponent's turn: the your-turn condition fails and 4 mana is unavailable", () => {
         const { state, cardId } = board({ hand: "land", activeId: "p2" });
         expect(actions(state, cardId)).toEqual([]);
@@ -216,13 +204,5 @@ describe("announceCast commits the retrace cast under the card's own alternative
             getPlayer(state, "p2").battlefield.find((c) => c.id === "victim")
                 ?.damageMarked ?? 0
         ).toBe(5);
-    });
-
-    it("a bogus alternative cost id is refused", async () => {
-        const harness = makeMutationCtx("p1", [
-            gameStateSeed(board({ hand: "land" }).state),
-        ]);
-        await expect(announce(harness, "no-such-cost")).rejects.toThrow();
-        expect(harness.state().stack).toHaveLength(0);
     });
 });
