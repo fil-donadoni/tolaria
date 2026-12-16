@@ -9,10 +9,10 @@
 // a distinguishable ring. Drop the `underAttack` prop from `board-player.tsx`
 // and the attacked case below goes red.
 //
-// It also pins the one thing the portrait band budget cares about: the 44px
-// seat plate belongs to the FULL plaque only. The compact plaque's box height
+// It also pins the one thing the portrait band budget cares about: the seat
+// medallion (issue #11676) belongs to the FULL plaque only. The compact plaque's box height
 // is mirrored as `PORTRAIT_NAMEPLATE_MAX_H` in `portrait-board-bands.ts`, and a
-// 44px child inside a 24px box would blow it — the bands are the contract, the
+// 64px medallion inside a 24px box would blow it — the bands are the contract, the
 // skin fits inside them.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
@@ -155,25 +155,80 @@ describe("plaque states (ADR 0103, issue #2727)", () => {
     });
 });
 
-describe("the 44px seat plate stays out of the compact box (ADR 0101 §2 / band budget)", () => {
-    it("the full plaque carries it", () => {
-        const plate = renderPlaque(makePlayer("me"));
-        const seat = plate.querySelector<HTMLElement>("[data-seat-plate]");
-        expect(seat).toBeTruthy();
-        expect(seat!.className).toContain("h-11");
-        expect(seat!.className).toContain("w-11");
+describe("the seat medallion (issue #11676)", () => {
+    function medallionOf(plate: HTMLElement) {
+        return plate.querySelector<HTMLElement>("[data-seat-medallion]");
+    }
+    function ringOf(plate: HTMLElement) {
+        return plate.querySelector<HTMLElement>("[data-seat-medallion-ring]")!;
+    }
+
+    it("the full plaque carries it: the initial in the ring, the life in the display step", () => {
+        const plate = renderPlaque(
+            makePlayer("me", { name: "jace", life: 17 })
+        );
+        expect(medallionOf(plate)).toBeTruthy();
+        expect(ringOf(plate).textContent).toBe("J");
+        const life = plate.querySelector<HTMLElement>(
+            "[data-seat-medallion] .type-display"
+        );
+        expect(life?.textContent).toBe("17");
     });
 
-    it("the portrait compact plaque does NOT — its box is 24px by contract", () => {
+    it("lights the viewer's ring in the self hue on the viewer's turn", () => {
+        const plate = renderPlaque(makePlayer("me"), { activePlayerId: "me" });
+        expect(ringOf(plate).dataset.seatMedallionRing).toBe("self");
+        expect(ringOf(plate).style.borderColor).toContain(
+            "--color-signal-self"
+        );
+    });
+
+    it("lights the opponent's ring in the opponent hue on the opponent's turn", () => {
+        const plate = renderPlaque(makePlayer("opp"), {
+            activePlayerId: "opp",
+        });
+        expect(ringOf(plate).dataset.seatMedallionRing).toBe("opponent");
+        expect(ringOf(plate).style.borderColor).toContain(
+            "--color-signal-opponent"
+        );
+    });
+
+    it("leaves the ring dark when it is the other seat's turn", () => {
+        const plate = renderPlaque(makePlayer("me"), {
+            activePlayerId: "opp",
+        });
+        expect(ringOf(plate).dataset.seatMedallionRing).toBe("none");
+        expect(ringOf(plate).style.borderColor).not.toContain("--color-signal");
+    });
+
+    it("keeps one footprint whatever the name and the life", () => {
+        const short = medallionOf(
+            renderPlaque(makePlayer("me", { name: "Al", life: 1 }))
+        )!.className;
+        cleanup();
+        const long = medallionOf(
+            renderPlaque(
+                makePlayer("me", {
+                    name: "An extremely long nickname for a seat",
+                    life: -120,
+                })
+            )
+        )!.className;
+        expect(long).toBe(short);
+        expect(short).toMatch(/(^| )h-\d/);
+        expect(short).toMatch(/(^| )w-\d/);
+    });
+
+    it("the portrait compact plaque does NOT carry it — its box is 24px by contract", () => {
         ho.portrait = true;
         const plate = renderPlaque(makePlayer("me"));
-        expect(plate.querySelector("[data-seat-plate]")).toBeNull();
+        expect(medallionOf(plate)).toBeNull();
         expect(plate.className).toContain("py-0.5");
     });
 
     it("the landscape-compact plaque does NOT either", () => {
         viewportHolder.mode = "landscape-compact";
         const plate = renderPlaque(makePlayer("me"));
-        expect(plate.querySelector("[data-seat-plate]")).toBeNull();
+        expect(medallionOf(plate)).toBeNull();
     });
 });

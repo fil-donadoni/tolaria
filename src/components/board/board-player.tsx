@@ -1,7 +1,7 @@
 import type { Player } from "~/types/game";
 import { usePlayerInteractionHook } from "~/hooks/usePlayerInteractionContext";
 import { useGameContext } from "~/hooks/useGameContext";
-import { isUnderAttack } from "~/lib/board-chrome-v4";
+import { isUnderAttack, seatMedallionRing } from "~/lib/board-chrome-v4";
 import { useIsPortrait } from "~/hooks/useIsPortrait";
 import { useViewportMode } from "~/hooks/useViewportMode";
 import { PORTRAIT_VIEWER_NAMEPLATE_BOTTOM } from "~/lib/portrait-board-bands";
@@ -111,6 +111,13 @@ export default function BoardPlayer({ player, side }: BoardPlayerProps) {
     const { combat, activePlayerId, playerId } = useGameContext();
     const underAttack = isUnderAttack(combat, player.id, activePlayerId);
     const isViewer = player.id === playerId;
+    // The medallion ring lights on this seat's turn (issue #11676), from the
+    // projected `activePlayerId` — never from priority.
+    const medallionRing = seatMedallionRing(
+        activePlayerId,
+        playerId,
+        player.id
+    );
     // Relative wrapper so the floating mana-pool indicator anchors to the
     // nameplate (its absolute `bottom-full` / `top-full` need a positioned
     // ancestor), mirroring how the classic `player-side-row` pairs the pool with
@@ -194,6 +201,7 @@ export default function BoardPlayer({ player, side }: BoardPlayerProps) {
                 // `compact`, not just that it did.
                 landscapeCompact={landscapeCompact}
                 underAttack={underAttack}
+                medallionRing={medallionRing}
             />
         </div>
     );
