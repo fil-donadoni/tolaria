@@ -268,12 +268,12 @@
         {
             "entity": "handRolledFrame",
             "file": "src/components/limited/limited-event-menu.tsx",
-            "reason": "a dropdown menu panel anchored to its trigger: the menu form owns its own frame"
+            "reason": "a dropdown panel built by hand on the limited event menu; the shared dropdown-menu is not yet adopted here \u2014 tracked-by: #11634 follow-up if it recurs"
         },
         {
             "entity": "handRolledFrame",
             "file": "src/components/limited/limited-pick-context-menu.tsx",
-            "reason": "a context menu popup: the menu form owns its own frame"
+            "reason": "a context-menu panel built by hand on the pick menu; the shared context-menu is not yet adopted here"
         },
         {
             "entity": "handRolledFrame",
@@ -443,7 +443,7 @@
         {
             "entity": "rawButton",
             "file": "src/components/board/mana-spend-choice-dialog.tsx",
-            "reason": "a mana-symbol choice: the button is the symbol's round chip, shared with the mana picker"
+            "reason": "a mana-symbol choice: the button is the symbol's round chip, written inline in this dialog"
         },
         {
             "entity": "rawButton",
@@ -593,7 +593,7 @@
         {
             "entity": "rawButton",
             "file": "src/components/ui/orientation-hint.tsx",
-            "reason": "a shared primitive module: it owns the native element or raw value that every caller reaches through it"
+            "reason": "the hint's dismiss is a bare icon button inside its own banner chrome; a candidate for the shared CloseButton, left as is"
         },
         {
             "entity": "rawButton",

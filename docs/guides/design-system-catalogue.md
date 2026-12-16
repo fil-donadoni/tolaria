@@ -160,16 +160,17 @@ nothing reds as stale.
 ## The final exceptions
 
 The `exceptions` array of `scripts/lib/ui-catalogue-baseline.json` is the whole
-list (208 entries at the close of the migration, each with its `reason`). They
-fall in five families:
+list (each entry with its `reason`). They
+fall in these families (a few lobby tiles, the auth text buttons and one
+lobby `iconSize` are single reasoned entries):
 
 | Family                | Entities                                                                                       | Why it may keep the construct                                                                                                    |
 | --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Shared primitives     | `rawButton`, `rawFormControl`, `arbitraryRadius`, `arbitraryTextSize`, `handRolledFrame`, …    | the module that wraps the native element or writes the raw value for every caller (`Panel`, `Textarea`, `SegmentedControl`, …)   |
 | Design-system specimens | every entity                                                                                 | the page shows the off-catalogue recipe or raw value beside the entity on purpose                                                |
 | Staff surfaces        | `rawButton`, `arbitraryTextSize`, `handRolledFrame`, `arbitraryRadius`                         | admin, debug, draft-lab and editing tools: dense, not player-facing, outside the page models; a row that is itself the hit target |
-| Board chrome          | `rawButton`, `arbitraryTextSize`, `arbitraryRadius`                                            | art tiles (the button is the card face), zone call-to-actions, the pod's own controls, whole-row targets (CR 601.2c)             |
-| Immersive routes      | `pageOutsideModel`, `iconSize`, …                                                              | the route owns the whole viewport (board, draft room, deckbuilders)                                                              |
+| Board chrome          | `rawButton`, `arbitraryTextSize`, `arbitraryRadius`, `arbitraryShadow`, `handRolledFrame`, `glyphIcon` | art tiles (the button is the card face), zone call-to-actions, the pod's own controls, whole-row targets (CR 601.2c)             |
+| Immersive routes      | `pageOutsideModel`                                                              | the route owns the whole viewport (board, draft room, deckbuilders)                                                              |
 
 An exception that stops excusing anything reds as stale: delete it. A new one
 needs a reason an owner can argue with, never "legacy".
