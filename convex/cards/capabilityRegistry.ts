@@ -9,34 +9,42 @@
 // row also declares what the play Bot reads of it — a `magnitude` (or none)
 // and whether it is `bound` (`CapabilityRow`).
 //
-// A Capability is a named property a card PROVIDES or REQUIRES. Fit between
-// two cards is computed by matching one card's `requires` against another's
-// `provides` — never authored as an enumerated pair. Absence of a match is
-// itself the veto (ADR 0072's Worldspine Wurm / Animate Dead example): a
-// reanimation spell REQUIRES `reanimatable`, Worldspine Wurm does not
-// PROVIDE it (oracle text: "When Worldspine Wurm is put into a graveyard
-// from anywhere, shuffle it into its owner's library" — it is never sitting
-// in the graveyard to reanimate), so the pair scores nothing even though
-// both cards sit in a "cheat a fatty into play" archetype.
+// A Capability is a goal (ADR 0192 Amendment I), and a card sits on one of its
+// two sides, named as players name them: the ENABLER makes the goal true, the
+// PAYOFF is paid when it is. Fit between two cards is computed by matching one
+// card's side of a row against the other side on another card — never
+// authored as an enumerated pair. Absence of a match is itself the veto (ADR
+// 0072's Worldspine Wurm / Animate Dead example): a reanimation spell is the
+// enabler of `reanimatable`, Worldspine Wurm is not its payoff (oracle text:
+// "When Worldspine Wurm is put into a graveyard from anywhere, shuffle it into
+// its owner's library" — it is never sitting in the graveyard to reanimate),
+// so the pair scores nothing even though both cards sit in a "cheat a fatty
+// into play" archetype.
+//
+// WHO STATES THE CONDITION (`CapabilityRow.statedBy`). One side of each row
+// carries the card whose text checks the goal: Knight of the Reliquary counts
+// land cards in the graveyard (the payoff states it), Animate Dead asks for
+// a creature card to return (the enabler states it). That card is the one
+// that NEEDS the other side in its deck; the other side MEETS it. The draft
+// Bot's matching, Auto-Build and the Deck Needs read needs and meets
+// (`capabilityNeeds` / `capabilityMeets`); the editor, the seed, the samples
+// and the Generated Vector's columns speak of sides.
 //
 // This is the SINGLE authority on Capability names, the same authority-plus-
 // CI-guard shape `convex/cards/mechanicsRegistry.ts` (ADR 0046) already
 // establishes for keyword/Op names: a catalogue-wide guard test
-// (`__tests__/capabilityRegistry.bot.test.ts`) rejects any `provides`/
-// `requires` string in the checked-in Card Capabilities seed file
+// (`__tests__/capabilityRegistry.bot.test.ts`) rejects any `enabler`/
+// `payoff` string in the checked-in Card Capabilities seed file
 // (`data/card-profiles/capabilities.json`) that isn't a row here. Without this
 // guard the vocabulary silently forks into `value-on-death`, `dies-value`
 // and `death-trigger`, which no longer match each other; the model then
 // degrades to nothing while every test stays green.
 //
-// EVERY row must be reachable from BOTH sides of the provides/requires
-// match (ADR 0072: "fit is computed by matching one card's `requires`
-// against another's `provides`") — someone can PROVIDE it, someone can
-// REQUIRE it, and each row's `description` says which side is which. A row
-// documenting only one direction (a `REQUIRES:`-only clause describing the
-// requiring card itself, or a `PROVIDES:`-only standalone card-quality tag
-// with no relational requirer) can never match anything and is dead weight
-// — cut it, don't keep it "for coverage" (issue #1608 review, findings 2+3).
+// EVERY row must be reachable from BOTH sides (ADR 0072: fit is computed by
+// matching one card's side against another's) — someone can enable it,
+// someone is paid by it, and each row's `description` says which side is
+// which. A row documenting only one side can never match anything and is
+// dead weight — cut it, don't keep it "for coverage".
 // A standalone card-quality attribute (is this removal cheap, is this
 // creature evasive) belongs to ADR 0073's derivable quality scale, not this
 // relational vocabulary — this registry models RELATIONSHIPS between an
@@ -67,35 +75,46 @@ export const CAPABILITY_CLUSTERS = [
 
 export type CapabilityCluster = (typeof CAPABILITY_CLUSTERS)[number];
 
+/** The two sides of a Capability (ADR 0192 Amendment I, point 2): the card
+ *  that can make the goal true, and the card that is paid when it is. */
+export const CAPABILITY_SIDES = ["enabler", "payoff"] as const;
+
+export type CapabilitySide = (typeof CAPABILITY_SIDES)[number];
+
+/** A card's Capabilities, per side — the shape a Card Capabilities row, the
+ *  seed file and the editor carry. */
+export interface CapabilitySides {
+    enabler: readonly string[];
+    payoff: readonly string[];
+}
+
 /** A row's two one-line halves — the compact form of `description`, one per
- *  side of the match, for the surfaces with room for a line, not a
- *  paragraph. */
+ *  side, for the surfaces with room for a line, not a paragraph. */
 export interface CapabilityGloss {
-    provides: string;
-    requires: string;
+    enabler: string;
+    payoff: string;
 }
 
-/** One real card on each side of the row, by printed name. `provider` is
- *  `null` exactly on a derived row (`CapabilityRow.bound`): no card provides
- *  one by hand, its base capability within the ceiling does. */
+/** One real card on each side of the row, by printed name. The side that
+ *  MEETS a derived row (`CapabilityRow.bound`) is `null`: no card is set on
+ *  it by hand, its base capability within the ceiling meets it. */
 export interface CapabilityExample {
-    provider: string | null;
-    requirer: string;
+    enabler: string | null;
+    payoff: string | null;
 }
 
-/** What a provider offers beyond the bare fact of providing a row, read by
- *  the play Bot as a column beside the Capability (ADR 0192 §3): the
- *  provider's mana value (a reanimation target, a cheated
- *  artifact) or the number of tokens it makes (a go-wide or sacrifice-fodder
- *  provider). The row states the fact; what a magnitude is worth is the
+/** What the card meeting a row offers beyond the bare fact of meeting it,
+ *  read by the play Bot as a column beside the Capability (ADR 0192 §3): its
+ *  mana value (a reanimation target, a cheated artifact) or the number of
+ *  tokens it makes (a go-wide or sacrifice-fodder enabler). The row states the fact; what a magnitude is worth is the
  *  reader's to learn, never a threshold written here. */
 export const CAPABILITY_MAGNITUDES = ["mana-value", "tokens-made"] as const;
 
 export type CapabilityMagnitude = (typeof CAPABILITY_MAGNITUDES)[number];
 
-/** A MANA-VALUE-BOUNDED requirement (issue #1677): a REQUIRES-side
- *  refinement of the `capability` row, satisfied by a card that provides
- *  `capability` AND has mana value <= `maxManaValue` (a reanimation spell
+/** A MANA-VALUE-BOUNDED need (issue #1677): a refinement of the `capability`
+ *  row on the side that states it, met by a card that meets `capability` AND
+ *  has mana value <= `maxManaValue` (a reanimation spell
  *  with a mana-value ceiling can only return cheap targets, so it must not
  *  pair with an 8-drop it can never touch). The names stay a closed set; the
  *  numeric constraint lives here, beside the row, and `capabilitySatisfiedBy`
@@ -106,10 +125,10 @@ export interface CapabilityBound {
 }
 
 /** One row of the closed Capability vocabulary. `id` is the exact string a
- *  `cardCapabilities` row's `provides`/`requires` array carries (kebab-case,
+ *  `cardCapabilities` row's `enabler`/`payoff` array carries (kebab-case,
  *  matching this repo's other closed-vocabulary ids —
  *  `MechanicRow.id`/`EffectOpRow.op` discipline). `description` is the
- *  PRECISE meaning of providing vs. requiring it — this is what makes a
+ *  PRECISE meaning of each side — this is what makes a
  *  later census repeatable (ADR 0072), so every row spells out both
  *  directions in full; `gloss` is the one-line form beside it, never a
  *  substitute for it. */
@@ -119,13 +138,18 @@ interface CapabilityRowFields {
     gloss: CapabilityGloss;
     cluster: CapabilityCluster;
     example: CapabilityExample;
-    /** Set on a row whose REQUIRER can put the provider onto the battlefield
-     *  without its mana cost being paid — a reanimation spell, a cheat from
+    /** The side whose card's text states the condition — the card that NEEDS
+     *  the other side in its deck (Knight of the Reliquary counts land cards
+     *  in the graveyard: `payoff`; Animate Dead asks for a creature card to
+     *  return: `enabler`). A bounded row states it on its base row's side. */
+    statedBy: CapabilitySide;
+    /** Set on a row whose NEEDING card can put the card meeting it onto the
+     *  battlefield without its mana cost being paid — a reanimation spell, a cheat from
      *  hand or library, Sneak Attack, Flash, Tinker. Auto-Build reads it
      *  (`costCheatedBy`): a card the deck cannot cast on its land drops is
      *  still maindecked beside such an enabler (issue #9978). Accepted
-     *  imprecision: a row whose requirers are mixed — `value-on-death` is
-     *  required by Flash and by Goblin Bombardment, `value-on-etb` by Sneak
+     *  imprecision: a row whose enablers are mixed — `value-on-death` is
+     *  enabled by Flash and by Goblin Bombardment, `value-on-etb` by Sneak
      *  Attack and by Flickerwisp — is flagged, so a sacrifice outlet or a
      *  blink effect keeps such a payoff too: the build then does what it did
      *  before the flag existed, never worse. A bounded row reads its base
@@ -153,74 +177,74 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
+        statedBy: "enabler",
         cluster: "Reanimator / graveyard",
         gloss: {
-            provides:
-                "A body worth cheating out of the graveyard, that actually STAYS there.",
-            requires:
+            enabler:
                 "A graveyard-to-battlefield effect needs this from its target.",
+            payoff: "A body worth cheating out of the graveyard, that actually STAYS there.",
         },
-        example: { provider: "Griselbrand", requirer: "Animate Dead" },
+        example: { enabler: "Animate Dead", payoff: "Griselbrand" },
         description:
-            "PROVIDES: a creature/permanent that is disproportionately powerful put onto the battlefield directly from a graveyard (the graveyard subset of `cheat-target`), and that will actually still BE in the graveyard when a reanimation effect looks for it — no ability that removes it from the graveyard on its own (e.g. shuffling itself into its library on death, the reason Worldspine Wurm does not provide this). REQUIRES: a graveyard-to-battlefield effect (Animate Dead, Reanimate) requires this from its target; a target lacking it scores nothing from the effect regardless of shared archetype.",
+            "ENABLER: a graveyard-to-battlefield effect (Animate Dead, Reanimate) requires this from its target; a target lacking it scores nothing from the effect regardless of shared archetype. PAYOFF: a creature/permanent that is disproportionately powerful put onto the battlefield directly from a graveyard (the graveyard subset of `cheat-target`), and that will actually still BE in the graveyard when a reanimation effect looks for it — no ability that removes it from the graveyard on its own (e.g. shuffling itself into its library on death, the reason Worldspine Wurm does not provide this).",
     },
     {
         id: "reanimatable-mv-2",
         magnitude: null,
+        statedBy: "enabler",
         cluster: "Reanimator / graveyard",
         gloss: {
-            provides:
-                "Never set by hand: a `reanimatable` card with mana value ≤ 2 satisfies it.",
-            requires: "A reanimation effect capped at mana value 2.",
+            enabler: "A reanimation effect capped at mana value 2.",
+            payoff: "Never set by hand: a `reanimatable` card with mana value ≤ 2 satisfies it.",
         },
-        example: { provider: null, requirer: "Lorehold Charm" },
+        example: { enabler: "Lorehold Charm", payoff: null },
         bound: { capability: "reanimatable", maxManaValue: 2 },
         description:
-            "PROVIDES: nothing directly — a card providing `reanimatable` satisfies this row exactly when its mana value is 2 or less (see `reanimatable` for the provider side). REQUIRES: a graveyard-to-battlefield effect with a mana-value ceiling of 2 (a charm returning a permanent with mana value 2 or less) requires this from its target instead of `reanimatable`: a big reanimation target above the ceiling can never be returned, so that pair scores nothing.",
+            "ENABLER: a graveyard-to-battlefield effect with a mana-value ceiling of 2 (a charm returning a permanent with mana value 2 or less) requires this from its target instead of `reanimatable`: a big reanimation target above the ceiling can never be returned, so that pair scores nothing. PAYOFF: nothing directly — a card providing `reanimatable` satisfies this row exactly when its mana value is 2 or less (see `reanimatable` for the provider side).",
     },
     {
         id: "reanimatable-mv-3",
         magnitude: null,
+        statedBy: "enabler",
         cluster: "Reanimator / graveyard",
         gloss: {
-            provides:
-                "Never set by hand: a `reanimatable` card with mana value ≤ 3 satisfies it.",
-            requires: "A reanimation effect capped at mana value 3.",
+            enabler: "A reanimation effect capped at mana value 3.",
+            payoff: "Never set by hand: a `reanimatable` card with mana value ≤ 3 satisfies it.",
         },
-        example: { provider: null, requirer: "Unearth" },
+        example: { enabler: "Unearth", payoff: null },
         bound: { capability: "reanimatable", maxManaValue: 3 },
         description:
-            "PROVIDES: nothing directly — a card providing `reanimatable` satisfies this row exactly when its mana value is 3 or less (see `reanimatable` for the provider side). REQUIRES: a graveyard-to-battlefield effect with a mana-value ceiling of 3 (returns a permanent with mana value 3 or less) requires this from its target instead of `reanimatable`: a big reanimation target above the ceiling can never be returned, so that pair scores nothing.",
+            "ENABLER: a graveyard-to-battlefield effect with a mana-value ceiling of 3 (returns a permanent with mana value 3 or less) requires this from its target instead of `reanimatable`: a big reanimation target above the ceiling can never be returned, so that pair scores nothing. PAYOFF: nothing directly — a card providing `reanimatable` satisfies this row exactly when its mana value is 3 or less (see `reanimatable` for the provider side).",
     },
     {
         id: "self-mills",
         magnitude: null,
         bound: null,
+        statedBy: "payoff",
         cluster: "Reanimator / graveyard",
         gloss: {
-            provides:
+            enabler:
                 "Puts cards from the top of a library into a graveyard, unchosen.",
-            requires:
-                "A cost or effect that scales with graveyard size names this directly.",
+            payoff: "A cost or effect that scales with graveyard size names this directly.",
         },
-        example: { provider: "Hermit Druid", requirer: "Abhorrent Oculus" },
+        example: { enabler: "Hermit Druid", payoff: "Abhorrent Oculus" },
         description:
-            "PROVIDES: puts one or more cards from the top of a library into a graveyard (its own or a target player's) without choosing which cards — mill, self-mill, or a fetch land's crack-back — the RANDOM graveyard-fueling enabler for reanimator strategies. REQUIRES: a card whose own cost or effect scales with graveyard size (delve, threshold, flashback, escape) declares this directly in ITS OWN `requires` array — there is no separate 'graveyard-scaling' capability name; the requiring card names its enabler(s) directly (this row, and/or `discard-outlet` below).",
+            "ENABLER: puts one or more cards from the top of a library into a graveyard (its own or a target player's) without choosing which cards — mill, self-mill, or a fetch land's crack-back — the RANDOM graveyard-fueling enabler for reanimator strategies. PAYOFF: a card whose own cost or effect scales with graveyard size (delve, threshold, flashback, escape) declares this directly in ITS OWN `requires` array — there is no separate 'graveyard-scaling' capability name; the requiring card names its enabler(s) directly (this row, and/or `discard-outlet` below).",
     },
     {
         id: "discard-outlet",
         magnitude: null,
         bound: null,
+        statedBy: "payoff",
         cluster: "Reanimator / graveyard",
         gloss: {
-            provides:
+            enabler:
                 "Puts a CHOSEN card from hand or library into the graveyard on demand.",
-            requires:
-                "A graveyard-scaling card names this directly as its enabler.",
+            payoff: "A graveyard-scaling card names this directly as its enabler.",
         },
-        example: { provider: "Faithless Looting", requirer: "Treasure Cruise" },
+        example: { enabler: "Faithless Looting", payoff: "Treasure Cruise" },
         description:
-            "PROVIDES: lets its controller (or another player) put a SPECIFIC, chosen card into a graveyard on demand, from hand (looting, discard-for-effect, cycling) or from library (a search whose destination is the graveyard, e.g. Entomb) — the reliable enabler that gets a KNOWN reanimation/flashback target into the graveyard on purpose, distinct from self-mills' random top-of-library dump. REQUIRES: same discipline as `self-mills` — a graveyard-scaling card requires this directly, by name, in its own `requires` array.",
+            "ENABLER: lets its controller (or another player) put a SPECIFIC, chosen card into a graveyard on demand, from hand (looting, discard-for-effect, cycling) or from library (a search whose destination is the graveyard, e.g. Entomb) — the reliable enabler that gets a KNOWN reanimation/flashback target into the graveyard on purpose, distinct from self-mills' random top-of-library dump. PAYOFF: same discipline as `self-mills` — a graveyard-scaling card requires this directly, by name, in its own `requires` array.",
     },
 
     // ── Cheat-into-play cluster (ADR 0072's motivating example) ─────────
@@ -229,80 +253,78 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
+        statedBy: "enabler",
         cluster: "Cheat into play",
         gloss: {
-            provides:
-                "A permanent worth having for good without paying its cost.",
-            requires:
+            enabler:
                 "A permanent cheat from hand or library (Show and Tell) needs this from its target.",
+            payoff: "A permanent worth having for good without paying its cost.",
         },
-        example: { provider: "Griselbrand", requirer: "Show and Tell" },
+        example: { enabler: "Show and Tell", payoff: "Griselbrand" },
         description:
-            "PROVIDES: a permanent (creature, artifact or enchantment) far more powerful than its mana value lets the deck cast on curve — in practice mana value 7 or more, or 6 when it is reanimatable on its size — and worth having PERMANENTLY on the battlefield without paying its cost (Griselbrand, an eight-drop that draws seven). Every card providing `reanimatable` on its size also provides this; the converse does not hold — Emrakul, the Aeons Torn, Worldspine Wurm and Blightsteel Colossus never stay in a graveyard, so they provide this and not `reanimatable`. REQUIRES: an effect that puts a permanent onto the battlefield from HAND or LIBRARY for good, with no sacrifice or return clause (Show and Tell, Natural Order, Oath of Druids) requires this from its target. The one-shot cheats (Sneak Attack, Through the Breach, Flash) do NOT require it: their target is sacrificed, so they keep requiring `value-on-etb` / `value-on-attack` / `value-on-death`. Accepted imprecision: the row carries no colour or type axis, so a requirer restricted to a subset (Natural Order finds only a GREEN creature) also matches a provider it can never fetch (Griselbrand).",
+            "ENABLER: an effect that puts a permanent onto the battlefield from HAND or LIBRARY for good, with no sacrifice or return clause (Show and Tell, Natural Order, Oath of Druids) requires this from its target. The one-shot cheats (Sneak Attack, Through the Breach, Flash) do NOT require it: their target is sacrificed, so they keep requiring `value-on-etb` / `value-on-attack` / `value-on-death`. Accepted imprecision: the row carries no colour or type axis, so a requirer restricted to a subset (Natural Order finds only a GREEN creature) also matches a provider it can never fetch (Griselbrand). PAYOFF: a permanent (creature, artifact or enchantment) far more powerful than its mana value lets the deck cast on curve — in practice mana value 7 or more, or 6 when it is reanimatable on its size — and worth having PERMANENTLY on the battlefield without paying its cost (Griselbrand, an eight-drop that draws seven). Every card providing `reanimatable` on its size also provides this; the converse does not hold — Emrakul, the Aeons Torn, Worldspine Wurm and Blightsteel Colossus never stay in a graveyard, so they provide this and not `reanimatable`.",
     },
     {
         id: "value-on-etb",
         magnitude: null,
         bound: null,
         cheatsManaCost: true,
+        statedBy: "enabler",
         cluster: "Cheat into play",
         gloss: {
-            provides:
-                "An enters trigger that pays even if the permanent leaves at once.",
-            requires:
+            enabler:
                 "A one-shot cheat (Sneak Attack) or a flicker/blink (Flickerwisp) needs this.",
+            payoff: "An enters trigger that pays even if the permanent leaves at once.",
         },
-        example: { provider: "Craterhoof Behemoth", requirer: "Sneak Attack" },
+        example: { enabler: "Sneak Attack", payoff: "Craterhoof Behemoth" },
         description:
-            "PROVIDES: an enters-the-battlefield trigger or immediate static effect that pays off even if the permanent leaves play again right away (draws cards, deals damage, creates tokens) — independent of the permanent sticking around. REQUIRES: a cheat-into-play effect that only guarantees the permanent briefly touches the battlefield (Sneak Attack — '{R}: You may put a creature card from your hand onto the battlefield... Sacrifice the creature at the beginning of the next end step', usg/red.cards.ts — one attack and it is gone) requires this from its target; Show and Tell, by contrast, puts its target into play PERMANENTLY (no sacrifice/return clause) and does not require this. A flicker or blink effect requires it too (issue #9324): an effect that exiles and returns, or bounces and replays, its controller's own permanent (Flickerwisp, Parallax Wave, Displacer Kitten, Recurring Nightmare) gains nothing from the move itself — it re-buys the enters trigger, so it pays off exactly on a target that provides this. That is the same property seen from a second requirer, never a separate 'repeatable-etb' row.",
+            "ENABLER: a cheat-into-play effect that only guarantees the permanent briefly touches the battlefield (Sneak Attack — '{R}: You may put a creature card from your hand onto the battlefield... Sacrifice the creature at the beginning of the next end step', usg/red.cards.ts — one attack and it is gone) requires this from its target; Show and Tell, by contrast, puts its target into play PERMANENTLY (no sacrifice/return clause) and does not require this. A flicker or blink effect requires it too (issue #9324): an effect that exiles and returns, or bounces and replays, its controller's own permanent (Flickerwisp, Parallax Wave, Displacer Kitten, Recurring Nightmare) gains nothing from the move itself — it re-buys the enters trigger, so it pays off exactly on a target that provides this. That is the same property seen from a second requirer, never a separate 'repeatable-etb' row. PAYOFF: an enters-the-battlefield trigger or immediate static effect that pays off even if the permanent leaves play again right away (draws cards, deals damage, creates tokens) — independent of the permanent sticking around.",
     },
     {
         id: "value-on-attack",
         magnitude: null,
         bound: null,
         cheatsManaCost: true,
+        statedBy: "enabler",
         cluster: "Cheat into play",
         gloss: {
-            provides:
-                "An attack trigger that pays the instant it attacks (Annihilator).",
-            requires: "A one-combat cheat needs this from its target.",
+            enabler: "A one-combat cheat needs this from its target.",
+            payoff: "An attack trigger that pays the instant it attacks (Annihilator).",
         },
-        example: {
-            provider: "Emrakul, the Aeons Torn",
-            requirer: "Sneak Attack",
-        },
+        example: { enabler: "Sneak Attack", payoff: "Emrakul, the Aeons Torn" },
         description:
-            "PROVIDES: an attack trigger or attack-scaling effect that pays off the instant the permanent attacks, independent of whether it survives past that combat (token creation, direct damage, a forced-sacrifice trigger) — Emrakul, the Aeons Torn's Annihilator 6 (CR 702.86, 'Whenever this creature attacks, defending player sacrifices six permanents'; shipped in roe/colorless.ts) is the canonical case, ADR 0072's own worked example ('a fine reanimation and Sneak Attack target') — even a one-combat cheat gets full value from it. REQUIRES: a one-combat cheat effect (Sneak Attack — sacrifices its target at the beginning of the next end step, AFTER one attack) requires this from its target; Griselbrand does NOT provide it — its only ability is 'Pay 7 life: Draw seven cards' (avr/black.ts), an activated ability usable any time, not gated on attacking — so the pair scores nothing despite Griselbrand being a fine reanimation target on its own stats. (Worldspine Wurm's payoff fires on DEATH, not attack — see `value-on-death`.)",
+            "ENABLER: a one-combat cheat effect (Sneak Attack — sacrifices its target at the beginning of the next end step, AFTER one attack) requires this from its target; Griselbrand does NOT provide it — its only ability is 'Pay 7 life: Draw seven cards' (avr/black.ts), an activated ability usable any time, not gated on attacking — so the pair scores nothing despite Griselbrand being a fine reanimation target on its own stats. (Worldspine Wurm's payoff fires on DEATH, not attack — see `value-on-death`.) PAYOFF: an attack trigger or attack-scaling effect that pays off the instant the permanent attacks, independent of whether it survives past that combat (token creation, direct damage, a forced-sacrifice trigger) — Emrakul, the Aeons Torn's Annihilator 6 (CR 702.86, 'Whenever this creature attacks, defending player sacrifices six permanents'; shipped in roe/colorless.ts) is the canonical case, ADR 0072's own worked example ('a fine reanimation and Sneak Attack target') — even a one-combat cheat gets full value from it.",
     },
     {
         id: "value-on-death",
         magnitude: null,
         bound: null,
         cheatsManaCost: true,
+        statedBy: "enabler",
         cluster: "Cheat into play",
         gloss: {
-            provides: "A death trigger that pays however it died.",
-            requires:
+            enabler:
                 "An effect that sacrifices or trades permanents profitably.",
+            payoff: "A death trigger that pays however it died.",
         },
-        example: { provider: "Worldspine Wurm", requirer: "Flash" },
+        example: { enabler: "Flash", payoff: "Worldspine Wurm" },
         description:
-            "PROVIDES: a death trigger, or an effect elsewhere keyed off this permanent dying / being put into a graveyard from the battlefield, that pays off regardless of the cause of death (draws cards, creates tokens, deals damage) — the Worldspine Wurm shape (ADR 0072's Flash pairing): 'When this creature dies, create three 5/5 green Wurm creature tokens with trample' (rtr/green.cards.ts) fires no matter how it died, making it an excellent Flash target — even though it ALSO shuffles itself out of the graveyard afterward, so it does NOT provide `reanimatable` (see that row). REQUIRES: an effect that wants to sacrifice or trade away permanents profitably requires this from its fodder.",
+            "ENABLER: an effect that wants to sacrifice or trade away permanents profitably requires this from its fodder. PAYOFF: a death trigger, or an effect elsewhere keyed off this permanent dying / being put into a graveyard from the battlefield, that pays off regardless of the cause of death (draws cards, creates tokens, deals damage) — the Worldspine Wurm shape (ADR 0072's Flash pairing): 'When this creature dies, create three 5/5 green Wurm creature tokens with trample' (rtr/green.cards.ts) fires no matter how it died, making it an excellent Flash target — even though it ALSO shuffles itself out of the graveyard afterward, so it does NOT provide `reanimatable` (see that row).",
     },
     {
         id: "value-on-cast",
         magnitude: null,
         bound: null,
+        statedBy: "payoff",
         cluster: "Cheat into play",
         gloss: {
-            provides:
+            enabler:
                 "Pays on CAST, countered or not: cast triggers, cascade, cantrips.",
-            requires:
-                "Storm payoffs and cast-trigger creatures need this from the spells feeding them.",
+            payoff: "Storm payoffs and cast-trigger creatures need this from the spells feeding them.",
         },
-        example: { provider: "Gitaxian Probe", requirer: "Tendrils of Agony" },
+        example: { enabler: "Gitaxian Probe", payoff: "Tendrils of Agony" },
         description:
-            "PROVIDES: a spell whose payoff is realized the moment it is CAST, independent of whether it resolves, is countered, or sticks around (a cast trigger, cascade, a storm-count contribution, a cantrip that replaces itself on resolution). REQUIRES: an effect that cares about spells being cast rather than resolved permanents (storm payoffs, cascade, a cast-trigger creature) requires this from the spells feeding it.",
+            "ENABLER: a spell whose payoff is realized the moment it is CAST, independent of whether it resolves, is countered, or sticks around (a cast trigger, cascade, a storm-count contribution, a cantrip that replaces itself on resolution). PAYOFF: an effect that cares about spells being cast rather than resolved permanents (storm payoffs, cascade, a cast-trigger creature) requires this from the spells feeding it.",
     },
 
     // ── Artifacts cluster ────────────────────────────────────────────────
@@ -310,46 +332,47 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         id: "cheap-artifact",
         magnitude: "mana-value",
         bound: null,
+        statedBy: "payoff",
         cluster: "Artifacts",
         gloss: {
-            provides:
+            enabler:
                 "A low-cost artifact whose value is filling the artifact count.",
-            requires:
-                "An artifact-count / Metalcraft payoff names this directly.",
+            payoff: "An artifact-count / Metalcraft payoff names this directly.",
         },
-        example: { provider: "Mox Pearl", requirer: "Tolarian Academy" },
+        example: { enabler: "Mox Pearl", payoff: "Tolarian Academy" },
         description:
-            "PROVIDES: a low mana-value artifact whose primary draft value is filling the artifact-count column for an artifact-count payoff (Moxen, Signets, cantrip artifacts) rather than its standalone rate. REQUIRES: an artifact-count/Metalcraft payoff card (its cost or effect scales with artifacts controlled) declares this directly, by name, in ITS OWN `requires` array — there is no separate 'artifact-payoff' capability name, matching the `self-mills`/`discard-outlet` discipline above.",
+            "ENABLER: a low mana-value artifact whose primary draft value is filling the artifact-count column for an artifact-count payoff (Moxen, Signets, cantrip artifacts) rather than its standalone rate. PAYOFF: an artifact-count/Metalcraft payoff card (its cost or effect scales with artifacts controlled) declares this directly, by name, in ITS OWN `requires` array — there is no separate 'artifact-payoff' capability name, matching the `self-mills`/`discard-outlet` discipline above.",
     },
     {
         id: "cheap-artifact-mv-1",
         magnitude: null,
+        statedBy: "payoff",
         cluster: "Artifacts",
         gloss: {
-            provides:
+            enabler:
                 "Never set by hand: a `cheap-artifact` card with mana value ≤ 1 satisfies it.",
-            requires: "An artifact tutor or recursion capped at mana value 1.",
+            payoff: "An artifact tutor or recursion capped at mana value 1.",
         },
-        example: { provider: null, requirer: "Urza's Saga" },
+        example: { enabler: null, payoff: "Urza's Saga" },
         bound: { capability: "cheap-artifact", maxManaValue: 1 },
         description:
-            "PROVIDES: nothing directly — a card providing `cheap-artifact` satisfies this row exactly when its mana value is 1 or less (see `cheap-artifact` for the provider side). REQUIRES: an effect that finds or returns an artifact with mana value 1 or less (a tutor for an artifact costing {0} or {1}, a recursion of an artifact card with mana value 1 or less) requires this instead of `cheap-artifact`: a two-mana Signet or Talisman can never be fetched, so that pair scores nothing. Accepted imprecision: a tutor reading mana COST ({0} or {1}) also misses an `{X}` artifact whose mana value is 0, which this bound would accept; no such artifact provides `cheap-artifact`, so the bound loses nothing.",
+            "ENABLER: nothing directly — a card providing `cheap-artifact` satisfies this row exactly when its mana value is 1 or less (see `cheap-artifact` for the provider side). PAYOFF: an effect that finds or returns an artifact with mana value 1 or less (a tutor for an artifact costing {0} or {1}, a recursion of an artifact card with mana value 1 or less) requires this instead of `cheap-artifact`: a two-mana Signet or Talisman can never be fetched, so that pair scores nothing. Accepted imprecision: a tutor reading mana COST ({0} or {1}) also misses an `{X}` artifact whose mana value is 0, which this bound would accept; no such artifact provides `cheap-artifact`, so the bound loses nothing.",
     },
     {
         id: "big-artifact",
         magnitude: "mana-value",
         bound: null,
         cheatsManaCost: true,
+        statedBy: "enabler",
         cluster: "Artifacts",
         gloss: {
-            provides:
-                "An artifact far above the deck's curve, worth putting onto the battlefield for free.",
-            requires:
+            enabler:
                 "An artifact cheat from library, graveyard or by swap (Tinker, Goblin Welder) needs this.",
+            payoff: "An artifact far above the deck's curve, worth putting onto the battlefield for free.",
         },
-        example: { provider: "Blightsteel Colossus", requirer: "Tinker" },
+        example: { enabler: "Tinker", payoff: "Blightsteel Colossus" },
         description:
-            "PROVIDES: an artifact whose mana value is far above what the deck casts — in practice mana value 6 or more, at least twice what the effect cheating it costs — and that is worth having on the battlefield without paying for it (Blightsteel Colossus, a twelve-drop for Tinker's three mana; Myr Battlesphere, Portal to Phyrexia). REQUIRES: an effect that puts an ARTIFACT onto the battlefield without paying its cost — from library (Tinker sacrifices a cheap artifact to fetch one), from graveyard or by swapping it with an artifact already in play (Goblin Welder) — or that sets the cheat up by putting the chosen big artifact where such an effect reaches it (Goblin Engineer's enters trigger puts one into the graveyard for the Welder) requires this from its target. Distinct from `cheap-artifact`, the opposite end (a Signet fills the artifact count and is Tinker's sacrifice, never its target); from `cheat-target`, which carries no type axis — Tinker requires this row INSTEAD, so it never pairs with Griselbrand; and from `reanimatable`, which speaks of graveyards only: Tinker never touches one, and Blightsteel Colossus shuffles itself out of the graveyard yet is Tinker's best target. Accepted imprecision: a graveyard requirer (Goblin Welder) also matches a provider that never stays in the graveyard (Blightsteel Colossus), as `cheat-target` accepts for its subset-restricted requirers.",
+            "ENABLER: an effect that puts an ARTIFACT onto the battlefield without paying its cost — from library (Tinker sacrifices a cheap artifact to fetch one), from graveyard or by swapping it with an artifact already in play (Goblin Welder) — or that sets the cheat up by putting the chosen big artifact where such an effect reaches it (Goblin Engineer's enters trigger puts one into the graveyard for the Welder) requires this from its target. Distinct from `cheap-artifact`, the opposite end (a Signet fills the artifact count and is Tinker's sacrifice, never its target); from `cheat-target`, which carries no type axis — Tinker requires this row INSTEAD, so it never pairs with Griselbrand; and from `reanimatable`, which speaks of graveyards only: Tinker never touches one, and Blightsteel Colossus shuffles itself out of the graveyard yet is Tinker's best target. Accepted imprecision: a graveyard requirer (Goblin Welder) also matches a provider that never stays in the graveyard (Blightsteel Colossus), as `cheat-target` accepts for its subset-restricted requirers. PAYOFF: an artifact whose mana value is far above what the deck casts — in practice mana value 6 or more, at least twice what the effect cheating it costs — and that is worth having on the battlefield without paying for it (Blightsteel Colossus, a twelve-drop for Tinker's three mana; Myr Battlesphere, Portal to Phyrexia).",
     },
 
     // ── Spells cluster ───────────────────────────────────────────────────
@@ -357,16 +380,16 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         id: "cheap-spell",
         magnitude: "mana-value",
         bound: null,
+        statedBy: "payoff",
         cluster: "Spells",
         gloss: {
-            provides:
+            enabler:
                 "A cheap instant or sorcery (mana value ≤ 2) cast often in a game.",
-            requires:
-                "Prowess, a noncreature-cast trigger or a spell rebuy needs these beside it.",
+            payoff: "Prowess, a noncreature-cast trigger or a spell rebuy needs these beside it.",
         },
-        example: { provider: "Lightning Bolt", requirer: "Snapcaster Mage" },
+        example: { enabler: "Lightning Bolt", payoff: "Snapcaster Mage" },
         description:
-            "PROVIDES: an instant or sorcery with mana value 2 or less — cheap enough that a deck casts it, often more than one a turn, across a normal game, and worth its card on resolution (Lightning Bolt deals its 3 damage and feeds a prowess trigger on the way). Distinct from `value-on-cast`, which pays the moment it is cast whether or not it resolves (the storm/cascade feeder): Lightning Bolt does not provide that row, yet it is exactly what this row's requirers want. REQUIRES: a card that pays off CASTING instants and sorceries or noncreature spells (prowess, magecraft, a 'whenever you cast a noncreature spell' trigger) or that replays or copies them (Snapcaster Mage granting one flashback, Lutri copying one on the stack) requires this from the spells beside it — it is worth its cost only with cheap instants and sorceries in the deck, whatever plan the deck carries.",
+            "ENABLER: an instant or sorcery with mana value 2 or less — cheap enough that a deck casts it, often more than one a turn, across a normal game, and worth its card on resolution (Lightning Bolt deals its 3 damage and feeds a prowess trigger on the way). Distinct from `value-on-cast`, which pays the moment it is cast whether or not it resolves (the storm/cascade feeder): Lightning Bolt does not provide that row, yet it is exactly what this row's requirers want. PAYOFF: a card that pays off CASTING instants and sorceries or noncreature spells (prowess, magecraft, a 'whenever you cast a noncreature spell' trigger) or that replays or copies them (Snapcaster Mage granting one flashback, Lutri copying one on the stack) requires this from the spells beside it — it is worth its cost only with cheap instants and sorceries in the deck, whatever plan the deck carries.",
     },
 
     // ── Bodies cluster ───────────────────────────────────────────────────
@@ -374,34 +397,31 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         id: "go-wide",
         magnitude: "tokens-made",
         bound: null,
+        statedBy: "payoff",
         cluster: "Bodies",
         gloss: {
-            provides:
+            enabler:
                 "Puts two or more creature bodies onto the battlefield, at once or over turns.",
-            requires:
-                "A payoff that scales with the number of creatures its controller has.",
+            payoff: "A payoff that scales with the number of creatures its controller has.",
         },
-        example: { provider: "Lingering Souls", requirer: "Gaea's Cradle" },
+        example: { enabler: "Lingering Souls", payoff: "Gaea's Cradle" },
         description:
-            "PROVIDES: a card that puts two or more creature bodies onto the battlefield under its controller's control — at once (a spell or enters trigger creating two or more creature tokens, Lingering Souls) or over turns (a repeating trigger or activated ability creating one each time, Third Path Iconoclast; a creature that leaves bodies behind when it dies, Worldspine Wurm). One creature, however large, does not provide it. REQUIRES: a payoff whose amount reads the NUMBER of creatures its controller has — mana per creature (Gaea's Cradle), power or damage per creature, an anthem or team pump that is worth more the more bodies it touches, convoke — requires this from the cards around it. The bodies must STAY: a sacrifice outlet that wants expendable bodies to throw away is not a requirer of this row, even though the same token makers feed it.",
+            "ENABLER: a card that puts two or more creature bodies onto the battlefield under its controller's control — at once (a spell or enters trigger creating two or more creature tokens, Lingering Souls) or over turns (a repeating trigger or activated ability creating one each time, Third Path Iconoclast; a creature that leaves bodies behind when it dies, Worldspine Wurm). One creature, however large, does not provide it. PAYOFF: a payoff whose amount reads the NUMBER of creatures its controller has — mana per creature (Gaea's Cradle), power or damage per creature, an anthem or team pump that is worth more the more bodies it touches, convoke — requires this from the cards around it. The bodies must STAY: a sacrifice outlet that wants expendable bodies to throw away is not a requirer of this row, even though the same token makers feed it.",
     },
     {
         id: "sacrifice-fodder",
         magnitude: "tokens-made",
         bound: null,
+        statedBy: "payoff",
         cluster: "Bodies",
         gloss: {
-            provides:
+            enabler:
                 "Cheap or token permanents whose loss costs their controller little.",
-            requires:
-                "A sacrifice outlet or sacrifice cost that turns its controller's own permanents into value.",
+            payoff: "A sacrifice outlet or sacrifice cost that turns its controller's own permanents into value.",
         },
-        example: {
-            provider: "Lingering Souls",
-            requirer: "Goblin Bombardment",
-        },
+        example: { enabler: "Lingering Souls", payoff: "Goblin Bombardment" },
         description:
-            "PROVIDES: a card that gives its controller permanents cheap enough to throw away — creature or artifact tokens (Lingering Souls' four Spirits for two cards' worth of mana, a Servo or Eldrazi Spawn), or a body that has already left its value behind (an enters trigger that drew or made tokens). The point is expendability: losing the permanent costs its controller almost nothing. REQUIRES: a sacrifice outlet or a sacrifice cost that turns its controller's OWN permanents into value — a free repeatable outlet (Goblin Bombardment, one damage per creature), a spell or ability with a sacrifice-a-permanent additional cost (Bone Shards, Natural Order, Recurring Nightmare), or a payoff that cashes in a body's death (Skullclamp) — requires this from the cards around it. Distinct from `value-on-death` (a death trigger ON the fodder, Worldspine Wurm: that card is the payoff of dying, not a body worth little) and from `go-wide`, whose payoff counts creatures and wants bodies that STAY on the battlefield where this row's requirer wants bodies to throw away.",
+            "ENABLER: a card that gives its controller permanents cheap enough to throw away — creature or artifact tokens (Lingering Souls' four Spirits for two cards' worth of mana, a Servo or Eldrazi Spawn), or a body that has already left its value behind (an enters trigger that drew or made tokens). The point is expendability: losing the permanent costs its controller almost nothing. PAYOFF: a sacrifice outlet or a sacrifice cost that turns its controller's OWN permanents into value — a free repeatable outlet (Goblin Bombardment, one damage per creature), a spell or ability with a sacrifice-a-permanent additional cost (Bone Shards, Natural Order, Recurring Nightmare), or a payoff that cashes in a body's death (Skullclamp) — requires this from the cards around it. Distinct from `value-on-death` (a death trigger ON the fodder, Worldspine Wurm: that card is the payoff of dying, not a body worth little) and from `go-wide`, whose payoff counts creatures and wants bodies that STAY on the battlefield where this row's requirer wants bodies to throw away.",
     },
 
     // ── Lands cluster ────────────────────────────────────────────────────
@@ -409,31 +429,31 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         id: "land-enters",
         magnitude: null,
         bound: null,
+        statedBy: "payoff",
         cluster: "Lands",
         gloss: {
-            provides:
+            enabler:
                 "Makes more than one land enter per turn: fetch lands, extra land plays, lands put onto the battlefield, and a permanent card that can be a land (Sun Titan).",
-            requires:
-                "A landfall payoff, triggered whenever a land enters under your control.",
+            payoff: "A landfall payoff, triggered whenever a land enters under your control.",
         },
-        example: { provider: "Polluted Delta", requirer: "Tireless Tracker" },
+        example: { enabler: "Polluted Delta", payoff: "Tireless Tracker" },
         description:
-            "PROVIDES: makes MORE land entries than the one land drop a turn gives — a fetch land (two land entries from one land drop: the fetch itself, then the land it searches for), an extra land play (Escape to the Wilds, a 'you may play an additional land' static), or a land put onto the battlefield from library, hand or graveyard by an effect (Knight of the Reliquary, Uro's enters/attacks trigger). By ADR 0192 Amendment I the goal is the entry, whatever the means: an effect that puts 'a permanent card' onto the battlefield, or exiles a permanent and returns it, provides when a land can be that card (Sun Titan, Flickerwisp, Show and Tell). A land card on its own, and a permission to play lands from another zone (Crucible of Worlds), spend the turn's one land drop and provide nothing here. REQUIRES: a landfall payoff — a trigger on 'whenever a land you control enters' (Tireless Tracker's Clue, Omnath's escalating landfall) — requires this from its deck-mates: every extra land entry is one more trigger. Distinct from `self-mills` (a fetch land provides both): this row's requirer wants a land ENTERING, never land cards sitting in the graveyard.",
+            "ENABLER: makes MORE land entries than the one land drop a turn gives — a fetch land (two land entries from one land drop: the fetch itself, then the land it searches for), an extra land play (Escape to the Wilds, a 'you may play an additional land' static), or a land put onto the battlefield from library, hand or graveyard by an effect (Knight of the Reliquary, Uro's enters/attacks trigger). By ADR 0192 Amendment I the goal is the entry, whatever the means: an effect that puts 'a permanent card' onto the battlefield, or exiles a permanent and returns it, provides when a land can be that card (Sun Titan, Flickerwisp, Show and Tell). A land card on its own, and a permission to play lands from another zone (Crucible of Worlds), spend the turn's one land drop and provide nothing here. PAYOFF: a landfall payoff — a trigger on 'whenever a land you control enters' (Tireless Tracker's Clue, Omnath's escalating landfall) — requires this from its deck-mates: every extra land entry is one more trigger. Distinct from `self-mills` (a fetch land provides both): this row's requirer wants a land ENTERING, never land cards sitting in the graveyard.",
     },
     {
         id: "lands-in-graveyard",
         magnitude: null,
         bound: null,
+        statedBy: "payoff",
         cluster: "Lands",
         gloss: {
-            provides:
+            enabler:
                 "Can put a land card into your graveyard, by any means: a land that sacrifices itself, a sacrifice or a discard a land can answer, cards off the top of your library.",
-            requires:
-                "Counts land cards in your graveyard, or returns or plays them from there.",
+            payoff: "Counts land cards in your graveyard, or returns or plays them from there.",
         },
-        example: { provider: "Wasteland", requirer: "Knight of the Reliquary" },
+        example: { enabler: "Wasteland", payoff: "Knight of the Reliquary" },
         description:
-            "PROVIDES: puts LAND cards into its controller's graveyard by choice, as a cost or as the point of the card — a land that sacrifices itself (a fetch land, Strip Mine, Wasteland), a sacrifice-a-land cost on a spell or ability (Crop Rotation, Zuran Orb, Orcish Lumberjack, Elvish Reclaimer, Knight of the Reliquary), an alternative cost that sacrifices lands (Fireblast's two Mountains, Mine Collapse, Lava Dart's flashback), or an effect that makes every player sacrifice a land of their own choice (Tremble, Mana Vortex): its controller picks the land and can build around it. Also an effect that destroys every land, or every land its controller has (Armageddon, Jokulhaups, Desolation Angel): its controller picks the moment. By ADR 0192 Amendment I the goal is the land card in the graveyard, whatever the means: a sacrifice of 'a permanent' (Claws of Gix), a discard of a card of its controller's choice, of their whole hand or at random (Faithless Looting, Wheel of Fortune), a search into the graveyard (Entomb) and cards off the top of their own library (Thought Scour, Satyr Wayfinder) provide too, whenever a land can be the card moved. NOT a provider: a discard or a sacrifice of creature cards only (Survival of the Fittest), a discard asked of a target player, a land paid as a tax on casting or attacking (Drought), a card that destroys one land type (Boil) or a target land (Stone Rain), a land lost to an opponent's choice or only for not paying (Demonic Hordes, Rupture Spire), or an opponent's land (Yawning Fissure). REQUIRES: a card that counts land cards in its controller's graveyard (Knight of the Reliquary's +1/+1 per land card, Elvish Reclaimer's three-land threshold), returns or plays them from there (Wrenn and Six, Marwyn, the Preserver, Serra Paragon, Titania's enters trigger, a play-lands-from-graveyard permission such as Icetill Explorer's), spends them as a resource (Deathrite Shaman exiles a land card for mana), or triggers on a land going to the graveyard from the battlefield (Titania's 5/3 Elemental) requires this from its deck-mates. Distinct from `self-mills`, which carries no card type: it fills the graveyard with whatever sits on top, so a mill of spells does nothing for Knight of the Reliquary; and from `land-enters`, which is the entry, never the graveyard — a fetch land provides both, Tireless Tracker requires one and Knight of the Reliquary the other. Accepted imprecision: Deathrite Shaman reads any graveyard, so an opponent's lands would serve it too; a provider stocking its controller's graveyard still satisfies it.",
+            "ENABLER: puts LAND cards into its controller's graveyard by choice, as a cost or as the point of the card — a land that sacrifices itself (a fetch land, Strip Mine, Wasteland), a sacrifice-a-land cost on a spell or ability (Crop Rotation, Zuran Orb, Orcish Lumberjack, Elvish Reclaimer, Knight of the Reliquary), an alternative cost that sacrifices lands (Fireblast's two Mountains, Mine Collapse, Lava Dart's flashback), or an effect that makes every player sacrifice a land of their own choice (Tremble, Mana Vortex): its controller picks the land and can build around it. Also an effect that destroys every land, or every land its controller has (Armageddon, Jokulhaups, Desolation Angel): its controller picks the moment. By ADR 0192 Amendment I the goal is the land card in the graveyard, whatever the means: a sacrifice of 'a permanent' (Claws of Gix), a discard of a card of its controller's choice, of their whole hand or at random (Faithless Looting, Wheel of Fortune), a search into the graveyard (Entomb) and cards off the top of their own library (Thought Scour, Satyr Wayfinder) provide too, whenever a land can be the card moved. NOT a provider: a discard or a sacrifice of creature cards only (Survival of the Fittest), a discard asked of a target player, a land paid as a tax on casting or attacking (Drought), a card that destroys one land type (Boil) or a target land (Stone Rain), a land lost to an opponent's choice or only for not paying (Demonic Hordes, Rupture Spire), or an opponent's land (Yawning Fissure). PAYOFF: a card that counts land cards in its controller's graveyard (Knight of the Reliquary's +1/+1 per land card, Elvish Reclaimer's three-land threshold), returns or plays them from there (Wrenn and Six, Marwyn, the Preserver, Serra Paragon, Titania's enters trigger, a play-lands-from-graveyard permission such as Icetill Explorer's), spends them as a resource (Deathrite Shaman exiles a land card for mana), or triggers on a land going to the graveyard from the battlefield (Titania's 5/3 Elemental) requires this from its deck-mates. Distinct from `self-mills`, which carries no card type: it fills the graveyard with whatever sits on top, so a mill of spells does nothing for Knight of the Reliquary; and from `land-enters`, which is the entry, never the graveyard — a fetch land provides both, Tireless Tracker requires one and Knight of the Reliquary the other. Accepted imprecision: Deathrite Shaman reads any graveyard, so an opponent's lands would serve it too; a provider stocking its controller's graveyard still satisfies it.",
     },
 ];
 
@@ -445,7 +465,7 @@ const CAPABILITY_IDS: ReadonlySet<string> = new Set(
 
 /** True iff `name` is a row in the closed Capability vocabulary — the single
  *  authority Card Capabilities authoring (and its catalogue-wide guard test)
- *  consults before writing a `provides`/`requires` string. Case-SENSITIVE:
+ *  consults before writing an `enabler`/`payoff` string. Case-SENSITIVE:
  *  Capability ids are internal engine vocabulary, not user-facing text, so
  *  there is no reason to tolerate a casing typo silently matching (unlike
  *  `scope`, which IS user-facing/data-driven and normalizes to lowercase). */
@@ -454,45 +474,108 @@ export function isRegisteredCapability(name: string): boolean {
 }
 
 /** True iff `name` is a derived row — a mana-value-bounded refinement no
- *  card provides by hand (`CapabilityRow.bound`), so the editor can show it
- *  read-only on the providing side. */
+ *  card is set on by hand on the side that meets it (`CapabilityRow.bound`),
+ *  so the editor can show it read-only there. */
 export function isDerivedCapability(name: string): boolean {
     const row = CAPABILITY_REGISTRY.find((r) => r.id === name);
     return row !== undefined && row.bound !== null;
 }
 
-/** True iff a card with `providerCapabilities` and mana value
- *  `providerManaValue` satisfies a `requiredCapability` (issue #1677). A plain
- *  row is satisfied by a provider listing it; a mana-value-bounded row
- *  (`CapabilityRow.bound`) by a provider of its base capability whose mana
- *  value is within the ceiling. */
-export function capabilitySatisfiedBy(
-    requiredCapability: string,
-    providerCapabilities: readonly string[],
-    providerManaValue: number
-): boolean {
-    const bound =
-        CAPABILITY_REGISTRY.find((row) => row.id === requiredCapability)
-            ?.bound ?? null;
-    // A bounded row is never satisfied by listing it: only the base
-    // capability within the ceiling counts, so a profile cannot dodge it.
-    if (bound === null) {
-        return providerCapabilities.includes(requiredCapability);
-    }
-    return (
-        providerCapabilities.includes(bound.capability) &&
-        providerManaValue <= bound.maxManaValue
-    );
+const STATED_BY: ReadonlyMap<string, CapabilitySide> = new Map(
+    CAPABILITY_REGISTRY.map((row) => [row.id, row.statedBy] as const)
+);
+
+/** The side of `capability` whose card NEEDS the other side
+ *  (`CapabilityRow.statedBy`); `payoff` for a name outside the registry. */
+export function needingSide(capability: string): CapabilitySide {
+    return STATED_BY.get(capability) ?? "payoff";
 }
 
-/** True when a card REQUIRING `requiredCapability` can put its provider onto
- *  the battlefield without that provider's mana cost being paid
+/** The side of `capability` whose card MEETS the need — the other one. */
+export function meetingSide(capability: string): CapabilitySide {
+    return needingSide(capability) === "enabler" ? "payoff" : "enabler";
+}
+
+/** The Capabilities a card NEEDS from its deck-mates: the ones it sits on the
+ *  side that states the condition of — enabler ids first, then payoff ids,
+ *  each in its own order. */
+export function capabilityNeeds(sides: CapabilitySides): string[] {
+    return [
+        ...sides.enabler.filter((c) => needingSide(c) === "enabler"),
+        ...sides.payoff.filter((c) => needingSide(c) === "payoff"),
+    ];
+}
+
+/** The Capabilities a card MEETS for its deck-mates: the ones it sits on the
+ *  other side of. */
+export function capabilityMeets(sides: CapabilitySides): string[] {
+    return [
+        ...sides.enabler.filter((c) => meetingSide(c) === "enabler"),
+        ...sides.payoff.filter((c) => meetingSide(c) === "payoff"),
+    ];
+}
+
+/** True iff a card meeting `meets`, at mana value `manaValue`, meets a card
+ *  that needs `needed` (issue #1677). A plain row is met by a card listing it;
+ *  a mana-value-bounded row (`CapabilityRow.bound`) by a card meeting its base
+ *  capability whose mana value is within the ceiling. */
+export function capabilitySatisfiedBy(
+    needed: string,
+    meets: readonly string[],
+    manaValue: number
+): boolean {
+    const bound =
+        CAPABILITY_REGISTRY.find((row) => row.id === needed)?.bound ?? null;
+    // A bounded row is never met by listing it: only the base capability
+    // within the ceiling counts, so a profile cannot dodge it.
+    if (bound === null) {
+        return meets.includes(needed);
+    }
+    return meets.includes(bound.capability) && manaValue <= bound.maxManaValue;
+}
+
+/** True when a card NEEDING `needed` can put the card meeting it onto the
+ *  battlefield without that card's mana cost being paid
  *  (`CapabilityRow.cheatsManaCost`); a bounded row reads its base row. */
-export function capabilityCheatsManaCost(requiredCapability: string): boolean {
-    const row = CAPABILITY_REGISTRY.find((r) => r.id === requiredCapability);
+export function capabilityCheatsManaCost(needed: string): boolean {
+    const row = CAPABILITY_REGISTRY.find((r) => r.id === needed);
     if (!row) return false;
     if (row.cheatsManaCost) return true;
     return row.bound !== null
         ? capabilityCheatsManaCost(row.bound.capability)
         : false;
+}
+
+/** A card's sides read off a row stored before ADR 0192 Amendment I, whose
+ *  `provides`/`requires` named who states the condition: `requires` is the
+ *  side that states it, `provides` the other — so on a row stated by its
+ *  enabler (the cheat and trigger rows) the two swap. The one reading of a
+ *  legacy row: the seed migration and the Convex fold both go through it. */
+export function sidesFromLegacy(legacy: {
+    provides: readonly string[];
+    requires: readonly string[];
+}): { enabler: string[]; payoff: string[] } {
+    const enabler: string[] = [];
+    const payoff: string[] = [];
+    legacy.requires.forEach((c) => {
+        (needingSide(c) === "enabler" ? enabler : payoff).push(c);
+    });
+    legacy.provides.forEach((c) => {
+        (meetingSide(c) === "enabler" ? enabler : payoff).push(c);
+    });
+    return { enabler, payoff };
+}
+
+/** A judged Capability Sample question stored before ADR 0192 Amendment I —
+ *  `<capability>.provides` / `<capability>.requires` — on its side; any other
+ *  string unchanged. */
+export function judgedFromLegacy(question: string): string {
+    const dot = question.lastIndexOf(".");
+    const capability = question.slice(0, dot);
+    const relation = question.slice(dot + 1);
+    if (relation === "requires")
+        return `${capability}.${needingSide(capability)}`;
+    if (relation === "provides")
+        return `${capability}.${meetingSide(capability)}`;
+    return question;
 }
