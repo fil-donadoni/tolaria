@@ -141,10 +141,9 @@ function activationIsLegalNow(
         if (perm.isTapped) return false;
         if (isTapLockedBySummoningSickness(perm)) return false;
     }
-    // CR 601.2h via CR 602.2b — an unpayable cost can't be paid: no fodder,
-    // no option (the server's `assertPermanentGiveUpCostAffordable` /
-    // `assertDiscardFilterCostAffordable`).
-    return planActivationCostPicks(state, player, perm, ability) !== null;
+    // No fodder needs no gate here: the option list itself drops a filtered
+    // give-up option the board cannot pay (`permanentGiveUpCostLegs`).
+    return true;
 }
 
 /** CR 605.1a — every option of `perm`'s decision-cost mana abilities, indexed
