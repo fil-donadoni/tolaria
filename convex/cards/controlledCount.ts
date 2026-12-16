@@ -5,7 +5,11 @@ import {
     permanentFilterReadsPower,
     type PermanentFilter,
 } from "./filters";
-import type { PermanentView, TriggerStateView } from "./types";
+import {
+    chosenColorOf,
+    type PermanentView,
+    type TriggerStateView,
+} from "./types";
 
 /**
  * CR 109.5 — how many of `player`'s battlefield permanents `filter` matches,
@@ -74,6 +78,9 @@ export function countControlledMatching(
                 {
                     selfInstanceId: self.id,
                     selfControllerId: self.controllerId,
+                    // CR 614.12a — "of the chosen color" reads the source's
+                    // stored as-enters colour.
+                    selfChosenColors: chosenColorOf(self),
                 }
             )
         ) {

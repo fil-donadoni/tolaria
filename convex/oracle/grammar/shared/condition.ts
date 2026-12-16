@@ -62,9 +62,14 @@ export type ConditionIR = {
  * CR 603.4 — whose permanents a trigger-site "controls no" count reads:
  * `you` (CR 109.5, the ability's controller), `defending-player` (CR 506.2,
  * the attack trigger's defending player — lowering refuses it behind any other
- * head) and `a-player` (any one player in the game, CR 102.1).
+ * head), `a-player` (any one player in the game, CR 102.1) and
+ * `chosen-player` (the player the source chose as it entered, CR 614.12a).
  */
-export type ControlsSubjectIR = "you" | "defending-player" | "a-player";
+export type ControlsSubjectIR =
+    | "you"
+    | "defending-player"
+    | "a-player"
+    | "chosen-player";
 
 /**
  * CR 603.4 — "if <player> control(s) no <descriptor>": the `controls` count
@@ -592,11 +597,11 @@ const BASIC_LAND_TYPES =
 
 /**
  * CR 603.4 — "you control no Goblins", "defending player controls no Walls",
- * "a player controls no creatures": the subject, its verb (which must agree
- * with it), then a plural descriptor.
+ * "a player controls no creatures", "the chosen player controls no …": the
+ * subject, its verb (which must agree with it), then a plural descriptor.
  */
 const CONTROLS_NONE =
-    /^(you|defending player|a player) (control|controls) no (.+)$/;
+    /^(you|defending player|a player|the chosen player) (control|controls) no (.+)$/;
 
 const CONTROLS_NONE_SUBJECTS: ReadonlyMap<
     string,
@@ -605,7 +610,15 @@ const CONTROLS_NONE_SUBJECTS: ReadonlyMap<
     ["you", { subject: "you", verb: "control" }],
     ["defending player", { subject: "defending-player", verb: "controls" }],
     ["a player", { subject: "a-player", verb: "controls" }],
+    ["the chosen player", { subject: "chosen-player", verb: "controls" }],
 ]);
+
+/** CR 105.4 + CR 614.12a — "<descriptor> of the chosen color": the colour the
+ *  source chose as it entered, a narrowing the descriptor reader does not
+ *  know, read off the descriptor's tail. "the chosen colors" and any other
+ *  chosen quality are other choices and stay with the descriptor reader,
+ *  which refuses them. */
+const OF_THE_CHOSEN_COLOR = " of the chosen color";
 
 /**
  * CR 205.3i — "Plains" is the land type spelled the same in both numbers, so
@@ -635,22 +648,46 @@ function readControlsNone(
     match: RegExpMatchArray,
     span: string,
     ctx: RuleContext
-): RuleResult<TriggerConditionIR> {
+): RuleResult<ControlsAtMostIR> {
     const subject = CONTROLS_NONE_SUBJECTS.get(match[1]!)!;
     if (match[2] !== subject.verb)
         return fail(`"${match[1]} ${match[2]}" does not agree`, span);
-    const descriptor = descriptorRule.run(match[3]!, ctx);
+    const chosenColor = match[3]!.endsWith(OF_THE_CHOSEN_COLOR);
+    const noun = chosenColor
+        ? match[3]!.slice(0, -OF_THE_CHOSEN_COLOR.length)
+        : match[3]!;
+    const descriptor = descriptorRule.run(noun, ctx);
     if (!descriptor.ok) return descriptor;
     if (!readsPlural(descriptor.value))
         return fail('"no" introduces a plural descriptor', span);
     const filter = controlledFilter(descriptor.value, span, { tapped: true });
     if (!filter.ok) return filter;
+    // CR 105.4 — "of the chosen color" beside a printed colour would ask for
+    // a permanent of both, a phrase no card prints: refuse it.
+    if (chosenColor && filter.value.colors !== undefined)
+        return fail('"of the chosen color" beside a printed color', span);
     return ok({
         kind: "controls" as const,
         player: subject.subject,
-        filter: filter.value,
+        filter: chosenColor
+            ? { ...filter.value, colorChosenBySource: true as const }
+            : filter.value,
         atMost: 0,
     });
+}
+
+/**
+ * CR 603.8 — the same zero count as a STATE trigger's state ("when the chosen
+ * player controls no …"): the clause without the "if" opener, read by
+ * {@link readControlsNone} so the head and the intervening "if" agree.
+ */
+export function readControlsNoneClause(
+    clause: string,
+    ctx: RuleContext
+): RuleResult<ControlsAtMostIR> {
+    const match = clause.match(CONTROLS_NONE);
+    if (match === null) return fail('not a "controls no" clause', clause);
+    return readControlsNone(match, clause, ctx);
 }
 
 /**

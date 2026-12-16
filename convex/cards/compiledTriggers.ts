@@ -234,12 +234,19 @@ export type CompiledControlsCondition =
  * CR 603.4 — whose battlefield an `atMost` count reads: the ability's
  * controller (CR 109.5 "you"), the controller's opponent (CR 506.2 — the
  * defending player of a two-player game), any one player (CR 102.1 —
- * "a player controls no creatures" holds when some player does), or every
+ * "a player controls no creatures" holds when some player does), every
  * player at once (`each-player` — "if no creatures are on the battlefield":
  * every permanent has a controller, CR 110.2, so the battlefield holds none
- * exactly when each player controls none).
+ * exactly when each player controls none), or the player the source chose as
+ * it entered (`chosen-player` — CR 614.12a, its stored `chosenPlayerId`; a
+ * source that chose none reads no player and fails closed).
  */
-export type ControlsSubject = "you" | "opponent" | "any-player" | "each-player";
+export type ControlsSubject =
+    | "you"
+    | "opponent"
+    | "any-player"
+    | "each-player"
+    | "chosen-player";
 
 /**
  * The trigger-site conditions: `controls`, shared with the static slot's "as
@@ -1850,8 +1857,9 @@ function conditionHolds(
 
 /**
  * CR 603.4 — the players a `controls` count reads: the ability's controller
- * (CR 109.5), each of their opponents (CR 102.2), or every player for
- * `any-player` and `each-player`; the count holds when one of them meets it
+ * (CR 109.5), each of their opponents (CR 102.2), the player the source chose
+ * as it entered (CR 614.12a), or every player for `any-player` and
+ * `each-player`; the count holds when one of them meets it
  * (when all of them do, for `each-player`). An empty list (a state view
  * missing the controller) fails CLOSED.
  */
@@ -1865,7 +1873,10 @@ function subjectPlayers(
             ? true
             : subject === "you"
               ? p.id === self.controllerId
-              : p.id !== self.controllerId
+              : subject === "chosen-player"
+                ? self.chosenPlayerId !== undefined &&
+                  p.id === self.chosenPlayerId
+                : p.id !== self.controllerId
     );
 }
 
