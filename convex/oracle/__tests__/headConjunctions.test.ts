@@ -16,7 +16,7 @@
 //  3. REFUSALS — the neighbours the conjunction must NOT read.
 //
 // The engine half (the ONE expanded ability fires on both events) is
-// `gre/__tests__/compiledTriggerUnions.test.ts`.
+// `gre/__tests__/compiledTriggerUnions.bot.test.ts`.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";

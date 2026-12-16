@@ -7,7 +7,7 @@
 //  1. GOLDEN fixtures — a real corpus card compiled whole, one per accepted
 //     form: a creature with a keyword enters, a creature with a keyword dies.
 //     ("this creature or another … with flying" lives in
-//     `selfOrAnotherHeads.test.ts`.)
+//     `selfOrAnotherHeads.bot.test.ts`.)
 //  2. REFUSALS — the neighbours the rule must not read (fail-closed).
 
 import { describe, expect, it } from "vitest";
