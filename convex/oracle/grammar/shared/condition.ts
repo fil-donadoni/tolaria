@@ -419,9 +419,9 @@ const SELF_DEALT_DAMAGE_TO_OPPONENT =
  * resolve them reads `[]` and a supertype clause matches NOTHING: "if you
  * control a legendary creature" would compile `ready` and never hold, the
  * class ADR 0105 exists to deny. The trigger gate counts through
- * `countControlledMatching`, which reads the live value, and the static gate
- * reads it off its layer view; both pass `supertypes: true`. The
- * resolution-time, activation and comparative sites do not.
+ * `countControlledMatching`, which reads the live value, and the static
+ * "an opponent controls" and enters-tapped clauses read it off the layer view;
+ * they pass `supertypes: true`. Every other site refuses the clause.
  */
 const UNEVALUABLE_FILTER_KEYS = [
     "supertypes",
@@ -686,6 +686,20 @@ const OF_THE_CHOSEN_COLOR = " of the chosen color";
  *  counter of the ONE kind named, read off the descriptor's tail. */
 const WITH_COUNTERS_ON_THEM = /^(.+) with ([a-z]+) counters on them$/;
 
+/** Words the corpus could print in the kind's place that name no kind: read as
+ *  one, they would match no counter and leave the zero count always true. */
+const NOT_A_COUNTER_KIND: ReadonlySet<string> = new Set([
+    "all",
+    "any",
+    "fewer",
+    "more",
+    "no",
+    "other",
+    "such",
+    "the",
+    "those",
+]);
+
 /** CR 201.5 — the exclusion that NAMES the source, so it means the same
  *  behind any head; a bare "other" does not. */
 const OTHER_THAN_SOURCE = / other than /;
@@ -699,7 +713,7 @@ function splitCounterClause(
     const match = noun.match(WITH_COUNTERS_ON_THEM);
     if (match === null) return ok({ noun });
     const counter = match[2]!;
-    if (counter === "no" || readNumberWord(counter) !== null)
+    if (NOT_A_COUNTER_KIND.has(counter) || readNumberWord(counter) !== null)
         return fail(`"${counter}" is not a kind of counter`, span);
     return ok({ noun: match[1]!, counter });
 }

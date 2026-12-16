@@ -297,6 +297,10 @@ describe("refused neighbours", () => {
             "When you control no permanents with no counters on them",
         ],
         [
+            "a determiner in the kind's place",
+            "When you control no permanents with more counters on them",
+        ],
+        [
             "a number of counters of no named kind",
             "When you control no permanents with two counters on them",
         ],
