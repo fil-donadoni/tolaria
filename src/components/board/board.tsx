@@ -554,6 +554,11 @@ export default function Board({
                 orderedPlayers.map((p) => p.id),
                 vsAi
             )}
+            bot={
+                vsAi
+                    ? (orderedPlayers.find((p) => p.id.endsWith("-p2")) ?? null)
+                    : null
+            }
         >
             <GameContext
                 value={{

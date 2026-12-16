@@ -5,6 +5,7 @@
 // the client picker share one definition of "valid".
 
 import { v } from "convex/values";
+import { planeswalkerPrintId } from "../limited/planeswalkerNames";
 
 export const AVATAR_ZOOM_MIN = 1;
 export const AVATAR_ZOOM_MAX = 4;
@@ -66,4 +67,12 @@ export function avatarSeatIds(
     vsAi: boolean
 ): string[] {
     return seatIds.filter((id) => !(vsAi && id.endsWith("-p2")));
+}
+
+/** The Bot's avatar (issue #11679): the art of the planeswalker it is named
+ *  after, framed on the upper-middle of the art. `null` for a name that is no
+ *  planeswalker (a "Bot 3" fallback) — the seat then shows its initial. */
+export function botSeatAvatar(name: string): Avatar | null {
+    const printId = planeswalkerPrintId(name);
+    return printId === null ? null : { printId, x: 0.5, y: 0.4, zoom: 1 };
 }

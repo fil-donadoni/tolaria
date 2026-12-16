@@ -241,6 +241,7 @@ import {
 } from "./limited/pairingMatch";
 import type { LimitedRound } from "./limited/eventTypes";
 import { resolveEventBotDifficulty } from "./limited/botDifficulty";
+import { pickBotPlaneswalkerName } from "./limited/planeswalkerNames";
 import type { Difficulty } from "./gre/difficulty";
 import type { AdvanceRoundResult } from "./limited/rounds";
 import { areRoundsRunning } from "./limited/eventStatus";
@@ -3731,15 +3732,22 @@ export const createSoloGame = mutation({
             bgColor: PLAYER_COLORS[0],
             deck: seat1.deck,
         };
+        // A constructed game against the Bot: the Bot is a planeswalker, as in
+        // a limited event (PRD #11670, issue #11679). Seeded by the user and the
+        // creation time, so the name is fixed for the game once stored.
+        const now = Date.now();
+        const botName =
+            args.vsAi === true && !args.limitedEventId
+                ? pickBotPlaneswalkerName(`${user._id}:${now}`, [user.nickname])
+                : undefined;
         const player2: PlayerInput = {
             id: `${user._id}-p2`,
-            name: `${user.nickname} (P2)`,
+            name: botName ?? `${user.nickname} (P2)`,
             bgColor: PLAYER_COLORS[1],
             deck: seat2.deck,
         };
 
         const allPlayers = [player1, player2];
-        const now = Date.now();
 
         // Solo/vs-AI: both seats exist immediately, but G1 opens on the coin-toss
         // gate (CR 103.2-103.4) rather than building the Game up front. The toss
