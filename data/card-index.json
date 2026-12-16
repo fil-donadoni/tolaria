@@ -358,6 +358,16 @@
         "source": "compiled"
     },
     {
+        "name": "Abyssal Hunter",
+        "scryfallId": "08798c53-46f3-4a51-9284-491730605b2b",
+        "oracleId": "b96ccc2f-88e5-4522-924e-76fc76dc3b39",
+        "firstSet": "mir",
+        "firstPrintId": "08798c53-46f3-4a51-9284-491730605b2b",
+        "firstPrintSet": "mir",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Abyssal Nightstalker",
         "scryfallId": "0b688039-7441-490b-ad06-8a72086c4023",
         "oracleId": "10733767-1c97-4e2e-b02b-54bf346f6583",
@@ -13771,6 +13781,16 @@
         "firstPrintId": "ecee6509-1103-4ae5-a2e7-0441f5d4a872",
         "firstPrintSet": "dft",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Burning Anger",
+        "scryfallId": "2058a7eb-0f78-46a4-bea5-afdfe920264f",
+        "oracleId": "a2c76ac2-5ab1-450c-b64e-e9a6c4dad1ca",
+        "firstSet": "m15",
+        "firstPrintId": "2058a7eb-0f78-46a4-bea5-afdfe920264f",
+        "firstPrintSet": "m15",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -47499,6 +47519,16 @@
         "firstPrintId": "7db219ea-2ed1-4a86-955c-d61ecedbc019",
         "firstPrintSet": "war",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Heartfire Hero",
+        "scryfallId": "48ace959-66b2-40c8-9bff-fd7ed9c99a82",
+        "oracleId": "49e1e202-37bf-46ed-93d1-1adb13726039",
+        "firstSet": "blb",
+        "firstPrintId": "48ace959-66b2-40c8-9bff-fd7ed9c99a82",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -92179,6 +92209,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sif's Spearmaster",
+        "scryfallId": "7fed8476-176b-47a4-a646-368ca4b52f41",
+        "oracleId": "9ae33bde-ccc9-40e2-9957-05cd9725f8cf",
+        "firstSet": "msc",
+        "firstPrintId": "7fed8476-176b-47a4-a646-368ca4b52f41",
+        "firstPrintSet": "msc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Sift",
         "scryfallId": "bf5b23da-9ba8-4b43-a5c9-51e1fc253913",
         "oracleId": "6e060984-2015-4dc4-b53d-ab6bf2abdacc",
@@ -97401,6 +97441,26 @@
         "firstSet": "m13",
         "firstPrintId": "522777b1-a89f-4969-a962-0137018ec86c",
         "firstPrintSet": "m13",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Spikeshot Elder",
+        "scryfallId": "fad5621d-eb77-4b4a-80e7-1bfa75a6fcfb",
+        "oracleId": "8307bfb0-3ab2-467f-b13c-ad4acadf319c",
+        "firstSet": "som",
+        "firstPrintId": "fad5621d-eb77-4b4a-80e7-1bfa75a6fcfb",
+        "firstPrintSet": "som",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Spikeshot Goblin",
+        "scryfallId": "147c826a-b664-4afa-ae7f-284ddce80861",
+        "oracleId": "3cbd4c8e-fe3f-4a7c-90a5-7bc656d7bb10",
+        "firstSet": "mrd",
+        "firstPrintId": "147c826a-b664-4afa-ae7f-284ddce80861",
+        "firstPrintSet": "mrd",
         "rarity": "common",
         "source": "compiled"
     },

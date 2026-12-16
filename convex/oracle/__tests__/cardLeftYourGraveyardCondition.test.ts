@@ -262,12 +262,8 @@ describe("golden fixtures (CR 603.4, CR 109.5)", () => {
 });
 
 describe("the condition is no longer a gap", () => {
-    it("Gau, Feral Youth stops on its damage body, never its condition", () => {
-        const outcome = compileCard(GAU);
-        const gaps = outcome.state === "unparsed" ? outcome.gaps : [];
-        expect(gaps.map((gap) => gap.reason)).toEqual([
-            expect.stringContaining('"its power"'),
-        ]);
+    it("Gau, Feral Youth compiles: the condition and its damage body both read", () => {
+        expect(compileCard(GAU).state).toBe("ready");
     });
 });
 

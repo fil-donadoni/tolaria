@@ -1744,6 +1744,13 @@ export class SentenceWalk {
      * player looks at …" in the sentence after it. Set by that lowering only,
      * so the anaphora binds to nothing it was not written for.
      */
+    /**
+     * CR 608.2h — an earlier sentence acted on the ability's own source (a
+     * counter, a pump). `$source` is snapshotted when the script starts, so a
+     * later "its power" read off it would miss the change: that read is
+     * refused rather than lowered one short.
+     */
+    sourceModified = false;
     libraryLookedAt: EffectPlayerRef | null = null;
     /**
      * CR 701.20a — the player whose hand the last "reveals a card at random"
@@ -2494,6 +2501,17 @@ function lowerDamageByPower(
     ]);
 }
 
+/** CR 608.2h — an Op that changes the ability's own source (`$source`). */
+function actsOnSource(op: EffectOp): boolean {
+    if (op.op === "dealDamage") return false;
+    const target = (op as { target?: unknown }).target;
+    return (
+        typeof target === "object" &&
+        target !== null &&
+        (target as { ref?: unknown }).ref === "$source"
+    );
+}
+
 export function lowerSentence(
     sentence: EffectSentenceIR,
     walk: SentenceWalk,
@@ -2522,6 +2540,7 @@ export function lowerSentence(
             )
         )
     );
+    if (out.ok && out.value.some(actsOnSource)) walk.sourceModified = true;
     // CR 608.2h — "that creature" names the object the LAST sentence acted
     // on. A sentence that announced a new target without recording itself
     // (a tap, a pump) makes the older referent stale, so it is dropped rather
@@ -3242,6 +3261,31 @@ function lowerSentenceBody(
                 site.sourceSacrificed !== true
             )
                 return lowerHeadNamedDealerPower(sentence.to, slots, site);
+            // CR 608.2h + CR 208.1 — "this creature deals damage equal to its
+            // power": the ability's own source, which no cost sacrificed, so
+            // its power is `$source.power` (live, or its last known power once
+            // it has left). A spell has no permanent source to read.
+            if (
+                sentence.sourceIsActedOn === undefined &&
+                sentence.amount.kind === "sacrificed-source-characteristic" &&
+                sentence.amount.characteristic === "power" &&
+                site.sourceSacrificed !== true &&
+                site.resolvingSpell !== true
+            ) {
+                if (walk.sourceModified)
+                    return unlowerable(
+                        '"its power" follows a sentence that changed its source, and the source is read as the script began (CR 608.2h)'
+                    );
+                const to = damageTarget(sentence.to, slots, site);
+                if (!to.ok) return to;
+                return lowered([
+                    {
+                        op: "dealDamage",
+                        amount: { ref: "$source.power" },
+                        to: to.value,
+                    },
+                ]);
+            }
             if (sentence.sourceIsPronoun === true && !pronounIsSource(site))
                 return unlowerable(
                     '"it deals damage" names a dealer that is not this ability\'s source (CR 120.1)'
