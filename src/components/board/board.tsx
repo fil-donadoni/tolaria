@@ -72,6 +72,7 @@ import AutoPassController from "./auto-pass-controller";
 import GameOverDialog from "./game-over-dialog";
 import PauseMenuDialog from "./pause-menu-dialog";
 import TargetSelectionBanner from "./target-selection-banner";
+import TargetSelectionExtras from "./target-selection-extras";
 import GraveyardTargetDialog from "./graveyard-target-dialog";
 import ExileCostDialog from "./exile-cost-dialog";
 import CastExileCostDialog from "./cast-exile-cost-dialog";
@@ -139,6 +140,10 @@ export default function Board({
     // disagree; this read only adds the landscape branch the projection folds
     // into `false`.
     const viewportMode = useViewportMode();
+    // Issue #11647 — on desktop the controller pod states every request the
+    // board owes (targets, payments, sacrifice, attack tax); the banners serve
+    // the layouts with no pod.
+    const hasPod = viewportMode === "desktop";
     const landscapeCompact = viewportMode === "landscape-compact";
     // The board's height is the only input the landscape budget needs: one
     // shared card footprint for the hand AND the battlefield is derived from it
@@ -705,6 +710,16 @@ export default function Board({
                                                                 activePlayerId
                                                             }
                                                         />
+                                                    ) : hasPod ? (
+                                                        <TargetSelectionExtras
+                                                            pendingTarget={
+                                                                pendingTarget
+                                                            }
+                                                            players={allPlayers}
+                                                            stack={stackItems}
+                                                            gameId={gameId}
+                                                            playerId={viewerId}
+                                                        />
                                                     ) : (
                                                         <TargetSelectionBanner
                                                             pendingTarget={
@@ -819,7 +834,8 @@ export default function Board({
                                                           "assistant-mana" ||
                                                       pendingCast.assistChoice
                                                           ?.stage ===
-                                                          "assistant-pay" ? null : (
+                                                          "assistant-pay" ||
+                                                      hasPod ? null : (
                                                         <PaymentBanner
                                                             kind="cast"
                                                             pendingCast={
@@ -878,7 +894,7 @@ export default function Board({
                                                             gameId={gameId}
                                                             playerId={viewerId}
                                                         />
-                                                    ) : (
+                                                    ) : hasPod ? null : (
                                                         <PaymentBanner
                                                             kind="activation"
                                                             pendingActivation={
@@ -894,7 +910,8 @@ export default function Board({
                                 declaration on a parked sacrifice choice. Without
                                 a prompt the board looks frozen, so surface the
                                 pick the same way casts/activations do. */}
-                                                {combat?.pendingAttackSacrifice &&
+                                                {!hasPod &&
+                                                    combat?.pendingAttackSacrifice &&
                                                     combat
                                                         .pendingAttackSacrifice
                                                         .playerId ===
@@ -913,7 +930,8 @@ export default function Board({
                                 the declaration on a parked payment. Prompt the
                                 attacking player to pay (Auto-tap / manual taps)
                                 or cancel, the same way casts do. */}
-                                                {combat?.pendingAttackManaTax &&
+                                                {!hasPod &&
+                                                    combat?.pendingAttackManaTax &&
                                                     combat.pendingAttackManaTax
                                                         .playerId ===
                                                         viewerId && (
