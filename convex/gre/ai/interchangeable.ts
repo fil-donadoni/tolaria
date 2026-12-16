@@ -212,30 +212,9 @@ export function mapMoveCardRefs(
                     ? { graveyardIds: many(move.graveyardIds) }
                     : {}),
             };
-        case "activate-mana-ability": {
-            // A decision-cost activation (issue #3990): two victims the engine
-            // cannot tell apart are one decision.
-            const picks = move.costPicks;
-            return {
-                ...move,
-                cardInstanceId: one(move.cardInstanceId),
-                ...(picks
-                    ? {
-                          costPicks: {
-                              ...picks,
-                              ...(picks.sacrificeIds
-                                  ? { sacrificeIds: many(picks.sacrificeIds) }
-                                  : {}),
-                              ...(picks.discardIds
-                                  ? { discardIds: many(picks.discardIds) }
-                                  : {}),
-                          },
-                      }
-                    : {}),
-            };
-        }
         case "play-land":
         case "turn-face-up":
+        case "activate-mana-ability":
         case "plot":
         case "foretell":
         case "suspend":
