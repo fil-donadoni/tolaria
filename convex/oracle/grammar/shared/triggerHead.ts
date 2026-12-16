@@ -60,6 +60,7 @@ import { matchCardMilledHead } from "./milledHead";
 import {
     type ChosenColorNotMostCommonIR,
     type ControlsAtMostIR,
+    type ControlsNoneAndEmptyHandIR,
     readChosenColorNotMostCommonClause,
     readControlsNoneClause,
 } from "./condition";
@@ -631,14 +632,18 @@ export type TriggerHeadIR =
     /**
      * CR 603.8 — "when the chosen player controls no nontoken permanents of
      * the chosen color", "when you control no Islands": a STATE trigger whose
-     * state is a `controls` count, or a comparison of the chosen player's colour tallies ("when the chosen
-     * color isn't the most common color among …").
+     * state is a `controls` count, that count beside an empty hand ("… and
+     * have no cards in hand"), or a comparison of the chosen player's colour
+     * tallies ("when the chosen color isn't the most common color among …").
      * The state IS the trigger, so the head carries it and lowering installs
      * it as the descriptor's condition.
      */
     | {
           readonly kind: "state";
-          readonly condition: ControlsAtMostIR | ChosenColorNotMostCommonIR;
+          readonly condition:
+              | ControlsAtMostIR
+              | ControlsNoneAndEmptyHandIR
+              | ChosenColorNotMostCommonIR;
       }
     /** CR 716.2a — "when this Class becomes level N". */
     | { readonly kind: "class-level-gained"; readonly level: number }
@@ -2152,12 +2157,12 @@ function readHeadConjunction(span: string): TriggerHeadIR | null {
 
 /**
  * CR 603.8 — "when <player> controls no <descriptor>": a state head over the
- * ability controller's own permanents ("you", CR 109.5) or the chosen
- * player's. "When your opponents control no creatures" stays refused: it asks
- * the count of EVERY opponent, and the engine's `opponent` subject holds when
- * some opponent meets it.
+ * ability controller's own permanents ("you", CR 109.5), those of every
+ * opponent at once (CR 102.2) or the chosen player's. "You" may add a second
+ * state, "… and have no cards in hand".
  */
-const STATE_HEAD = /^when ((?:you control|the chosen player controls) no .+)$/i;
+const STATE_HEAD =
+    /^when ((?:you control|your opponents control|the chosen player controls) no .+)$/i;
 
 /** CR 603.8 — "when the chosen color isn't the most common color among …": a
  *  state head comparing the chosen player's colour tallies. */

@@ -62,12 +62,14 @@ export type ConditionIR = {
  * CR 603.4 — whose permanents a trigger-site "controls no" count reads:
  * `you` (CR 109.5, the ability's controller), `defending-player` (CR 506.2,
  * the attack trigger's defending player — lowering refuses it behind any other
- * head), `a-player` (any one player in the game, CR 102.1) and
- * `chosen-player` (the player the source chose as it entered, CR 614.12a).
+ * head), `your-opponents` (CR 102.2, every one of them at once), `a-player`
+ * (any one player in the game, CR 102.1) and `chosen-player` (the player the
+ * source chose as it entered, CR 614.12a).
  */
 export type ControlsSubjectIR =
     | "you"
     | "defending-player"
+    | "your-opponents"
     | "a-player"
     | "chosen-player";
 
@@ -82,6 +84,19 @@ export type ControlsAtMostIR = {
     readonly player: ControlsSubjectIR;
     readonly filter: PermanentFilter;
     readonly atMost: number;
+};
+
+/**
+ * CR 603.4 / CR 603.8 + CR 402.1 — "you control no <descriptor> and have no
+ * cards in hand": two states that must hold at the same check. The one pair
+ * the corpus joins this way; the hand count is read only as its second half.
+ */
+export type ControlsNoneAndEmptyHandIR = {
+    readonly kind: "all-of";
+    readonly conditions: readonly [
+        ControlsAtMostIR,
+        { readonly kind: "hand-count"; readonly atMost: 0 },
+    ];
 };
 
 /**
@@ -106,6 +121,7 @@ export type ChosenColorNotMostCommonIR = {
 export type TriggerConditionIR =
     | ConditionIR
     | ControlsAtMostIR
+    | ControlsNoneAndEmptyHandIR
     | ChosenColorNotMostCommonIR
     | CountedControlsIR
     /**
@@ -396,17 +412,16 @@ const SELF_DEALT_DAMAGE_TO_OPPONENT =
     /^(.+) dealt damage to an opponent this turn$/;
 
 /**
- * Filter clauses the CONDITION cannot decide, and therefore must not compile.
+ * Filter clauses a controls clause refuses unless its SITE opts in.
  *
- * `conditionHolds` (`cards/compiledTriggers.ts`) evaluates the filter against
- * the `TriggerStateView` battlefield rows, whose `supertypes` is OPTIONAL: a
- * live `CardInstanceState` carries no bare `supertypes` field (CR 205.4a
- * supertypes are printed-plus-mutations, which is why the cost path injects a
- * `supertypesOf` resolver), so `matchesPermanentFilter` falls through to `[]`
- * and a supertype clause matches NOTHING. "If you control a legendary
- * creature" would compile `ready` and then never fire — a row that is
- * playable-looking and plays wrong, which is precisely the class ADR 0105
- * exists to deny. Refused here until the condition can read the live value.
+ * A live `CardInstanceState` carries no bare `supertypes` field (CR 205.4a
+ * supertypes are printed-plus-mutations), so a site whose count does not
+ * resolve them reads `[]` and a supertype clause matches NOTHING: "if you
+ * control a legendary creature" would compile `ready` and never hold, the
+ * class ADR 0105 exists to deny. The trigger gate counts through
+ * `countControlledMatching`, which reads the live value, and the static
+ * "an opponent controls" and enters-tapped clauses read it off the layer view;
+ * they pass `supertypes: true`. Every other site refuses the clause.
  */
 const UNEVALUABLE_FILTER_KEYS = [
     "supertypes",
@@ -510,6 +525,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
         if (domain !== null) return readBasicLandTypes(domain[1]!, span);
         if (COMPARATIVE_CONTROLS.test(clause))
             return comparativeControlsRule.run(clause, ctx);
+        if (AND_EMPTY_HAND.test(clause))
+            return readControlsNoneAndEmptyHand(clause, span, ctx);
         const none = clause.match(CONTROLS_NONE);
         if (none !== null) return readControlsNone(none, span, ctx);
         if (GRAVEYARD_COUNT.test(clause))
@@ -636,11 +653,16 @@ const BASIC_LAND_TYPES =
 
 /**
  * CR 603.4 — "you control no Goblins", "defending player controls no Walls",
- * "a player controls no creatures", "the chosen player controls no …": the
- * subject, its verb (which must agree with it), then a plural descriptor.
+ * "your opponents control no creatures", "a player controls no creatures",
+ * "the chosen player controls no …": the subject, its verb (which must agree
+ * with it), then a plural descriptor.
  */
 const CONTROLS_NONE =
-    /^(you|defending player|a player|the chosen player) (control|controls) no (.+)$/;
+    /^(you|defending player|your opponents|a player|the chosen player) (control|controls) no (.+)$/;
+
+/** CR 402.1 — "<zero count> and have no cards in hand": "have" takes the
+ *  subject of the first half, and only "you" is read there. */
+const AND_EMPTY_HAND = /^(you control no .+) and have no cards in hand$/;
 
 const CONTROLS_NONE_SUBJECTS: ReadonlyMap<
     string,
@@ -648,6 +670,7 @@ const CONTROLS_NONE_SUBJECTS: ReadonlyMap<
 > = new Map([
     ["you", { subject: "you", verb: "control" }],
     ["defending player", { subject: "defending-player", verb: "controls" }],
+    ["your opponents", { subject: "your-opponents", verb: "control" }],
     ["a player", { subject: "a-player", verb: "controls" }],
     ["the chosen player", { subject: "chosen-player", verb: "controls" }],
 ]);
@@ -658,6 +681,42 @@ const CONTROLS_NONE_SUBJECTS: ReadonlyMap<
  *  chosen quality are other choices and stay with the descriptor reader,
  *  which refuses them. */
 const OF_THE_CHOSEN_COLOR = " of the chosen color";
+
+/** CR 122.1 — "<descriptor> with phylactery counters on them": at least one
+ *  counter of the ONE kind named, read off the descriptor's tail. */
+const WITH_COUNTERS_ON_THEM = /^(.+) with ([a-z]+) counters on them$/;
+
+/** Words the corpus could print in the kind's place that name no kind: read as
+ *  one, they would match no counter and leave the zero count always true. */
+const NOT_A_COUNTER_KIND: ReadonlySet<string> = new Set([
+    "all",
+    "any",
+    "fewer",
+    "more",
+    "no",
+    "other",
+    "such",
+    "the",
+    "those",
+]);
+
+/** CR 201.5 — the exclusion that NAMES the source, so it means the same
+ *  behind any head; a bare "other" does not. */
+const OTHER_THAN_SOURCE = / other than /;
+
+/** The counted noun with its counter clause taken off, or the reason the
+ *  clause names no kind of counter ("no counters", "two counters"). */
+function splitCounterClause(
+    noun: string,
+    span: string
+): RuleResult<{ readonly noun: string; readonly counter?: string }> {
+    const match = noun.match(WITH_COUNTERS_ON_THEM);
+    if (match === null) return ok({ noun });
+    const counter = match[2]!;
+    if (NOT_A_COUNTER_KIND.has(counter) || readNumberWord(counter) !== null)
+        return fail(`"${counter}" is not a kind of counter`, span);
+    return ok({ noun: match[1]!, counter });
+}
 
 /**
  * CR 205.3i — "Plains" is the land type spelled the same in both numbers, so
@@ -695,16 +754,25 @@ function readControlsNone(
     const subject = CONTROLS_NONE_SUBJECTS.get(match[1]!)!;
     if (match[2] !== subject.verb)
         return fail(`"${match[1]} ${match[2]}" does not agree`, span);
-    const chosenColor = match[3]!.endsWith(OF_THE_CHOSEN_COLOR);
+    const counted = splitCounterClause(match[3]!, span);
+    if (!counted.ok) return counted;
+    const { counter } = counted.value;
+    const chosenColor =
+        counter === undefined &&
+        counted.value.noun.endsWith(OF_THE_CHOSEN_COLOR);
     const noun = chosenColor
-        ? match[3]!.slice(0, -OF_THE_CHOSEN_COLOR.length)
-        : match[3]!;
+        ? counted.value.noun.slice(0, -OF_THE_CHOSEN_COLOR.length)
+        : counted.value.noun;
     const descriptor = descriptorRule.run(noun, ctx);
     if (!descriptor.ok) return descriptor;
     if (!readsPlural(descriptor.value))
         return fail('"no" introduces a plural descriptor', span);
+    const namesSource =
+        subject.subject === "you" && OTHER_THAN_SOURCE.test(noun);
     const filter = controlledFilter(descriptor.value, span, {
         tapped: true,
+        supertypes: true,
+        ...(namesSource ? { excludeSource: true as const } : {}),
         ...allow,
     });
     if (!filter.ok) return filter;
@@ -715,10 +783,34 @@ function readControlsNone(
     return ok({
         kind: "controls" as const,
         player: subject.subject,
-        filter: chosenColor
-            ? { ...filter.value, colorChosenBySource: true as const }
-            : filter.value,
+        filter: {
+            ...filter.value,
+            ...(chosenColor ? { colorChosenBySource: true as const } : {}),
+            ...(counter !== undefined ? { hasCounter: { type: counter } } : {}),
+        },
         atMost: 0,
+    });
+}
+
+/** CR 603.4 + CR 402.1 — the zero count and the empty hand, the first half
+ *  read by {@link readControlsNone} as it is alone. */
+function readControlsNoneAndEmptyHand(
+    clause: string,
+    span: string,
+    ctx: RuleContext,
+    allow: { readonly excludeSource?: true } = {}
+): RuleResult<ControlsNoneAndEmptyHandIR> {
+    const none = clause.match(AND_EMPTY_HAND)?.[1]?.match(CONTROLS_NONE);
+    if (none === undefined || none === null)
+        return fail('not a "controls no … and have no cards" clause', span);
+    const count = readControlsNone(none, span, ctx, allow);
+    if (!count.ok) return count;
+    return ok({
+        kind: "all-of" as const,
+        conditions: [
+            count.value,
+            { kind: "hand-count" as const, atMost: 0 as const },
+        ] as const,
     });
 }
 
@@ -732,7 +824,11 @@ function readControlsNone(
 export function readControlsNoneClause(
     clause: string,
     ctx: RuleContext
-): RuleResult<ControlsAtMostIR> {
+): RuleResult<ControlsAtMostIR | ControlsNoneAndEmptyHandIR> {
+    if (AND_EMPTY_HAND.test(clause))
+        return readControlsNoneAndEmptyHand(clause, clause, ctx, {
+            excludeSource: true,
+        });
     const match = clause.match(CONTROLS_NONE);
     if (match === null) return fail('not a "controls no" clause', clause);
     return readControlsNone(
@@ -869,7 +965,7 @@ export const comparativeControlsRule: Rule<ComparativeControlsIR> = rule(
         );
         if (unevaluable !== undefined)
             return fail(
-                `a "${unevaluable}" clause cannot be evaluated at trigger-check time (CR 205.4a)`,
+                `a "${unevaluable}" clause is not read in a comparison (CR 205.4a)`,
                 span
             );
         return ok({
@@ -907,7 +1003,11 @@ const COUNTED_CONTROLS =
  * Written once for every site that prints the counted form: an activation
  * restriction (CR 602.5) and a trigger's intervening-if (CR 603.4).
  */
-function countedControlsRuleFrom(least: number): Rule<CountedControlsIR> {
+function countedControlsRuleFrom(
+    least: number,
+    /** `supertypes: true` — as {@link singularControlledFilter}. */
+    allow: { readonly supertypes?: true } = {}
+): Rule<CountedControlsIR> {
     return rule("counted controls", (span, ctx) => {
         const match = span.match(COUNTED_CONTROLS);
         if (match === null) return fail("not a counted controls", span);
@@ -925,6 +1025,7 @@ function countedControlsRuleFrom(least: number): Rule<CountedControlsIR> {
             return fail('"or more" introduces a plural descriptor', span);
         const filter = controlledFilter(descriptor.value, span, {
             tapped: true,
+            ...allow,
         });
         if (!filter.ok) return filter;
         return ok({
@@ -943,10 +1044,14 @@ export const countedControlsRule: Rule<CountedControlsIR> =
 
 /**
  * CR 603.4 — the intervening-if prints "one or more Eggs" too: the same
- * count as "an Egg", spelled with the plural the corpus gives it.
+ * count as "an Egg", spelled with the plural the corpus gives it. The trigger
+ * gate reads live supertypes (CR 205.4a), so "ten or more snow permanents" is
+ * readable here and not on an activation restriction.
  */
-const countedConditionRule: Rule<CountedControlsIR> =
-    countedControlsRuleFrom(1);
+const countedConditionRule: Rule<CountedControlsIR> = countedControlsRuleFrom(
+    1,
+    { supertypes: true }
+);
 
 /**
  * `"you control a Goblin"` — the controls clause itself, without the word that
@@ -961,14 +1066,20 @@ export const controlsRule: Rule<ConditionIR> = controlsRuleWith({});
  * CR 603.4 + CR 208.1 — the intervening "if" also reads a POWER bound ("if
  * you control a creature with power 4 or greater"): the trigger gate counts
  * through `countControlledMatching` with the game state in hand, which reads
- * each permanent's effective power (CR 613.4). The resolution-time and static
- * sites have no such reader, so they keep {@link controlsRule} and refuse it.
+ * each permanent's effective power (CR 613.4). It reads live supertypes there
+ * too ("if you control a legendary Assassin", CR 205.4a). The resolution-time
+ * and static sites have no such reader, so they keep {@link controlsRule} and
+ * refuse both.
  */
 const triggerControlsRule: Rule<ConditionIR> = controlsRuleWith({
     power: true,
+    supertypes: true,
 });
 
-function controlsRuleWith(allow: { readonly power?: true }): Rule<ConditionIR> {
+function controlsRuleWith(allow: {
+    readonly power?: true;
+    readonly supertypes?: true;
+}): Rule<ConditionIR> {
     return rule("controls", (span, ctx) => {
         const opener = "you control ";
         if (!span.startsWith(opener))
@@ -992,11 +1103,9 @@ function controlsRuleWith(allow: { readonly power?: true }): Rule<ConditionIR> {
  * `"an opponent controls a nonbasic land"` — the static site's opponent half
  * of the controls clause (CR 611.3a).
  *
- * Unlike the trigger-site {@link controlsRule}, a supertype clause is
- * readable here: the static condition is evaluated off the layer view, whose
- * `ctx.hasSupertype` answers CR 205.4a from the live definition — the very
- * reason a static filter admits `supertypes` where an intervening "if" does
- * not.
+ * Unlike {@link controlsRule}, a supertype clause is readable here: the
+ * static condition is evaluated off the layer view, whose `ctx.hasSupertype`
+ * answers CR 205.4a from the live definition.
  */
 export const opponentControlsRule: Rule<OpponentControlsIR> = rule(
     "opponent controls",
@@ -1172,7 +1281,7 @@ function controlledFilter(
               );
     if (unevaluable !== undefined)
         return fail(
-            `a "${unevaluable}" clause cannot be evaluated at trigger-check time (CR 205.4a)`,
+            `a "${unevaluable}" clause is not read at this site (CR 205.4a)`,
             span
         );
     return filter;

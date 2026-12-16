@@ -900,6 +900,8 @@ const CONTROLS_SUBJECT: Record<
     ControlsSubject
 > = {
     "defending-player": "opponent",
+    // CR 102.2 — every opponent at once, not some one of them.
+    "your-opponents": "each-opponent",
     "a-player": "any-player",
     // CR 614.12a — the player the source chose as it entered.
     "chosen-player": "chosen-player",
@@ -967,6 +969,18 @@ function lowerCondition(
                     : { player: CONTROLS_SUBJECT[condition.player] }),
                 filter: condition.filter,
                 atMost: condition.atMost,
+            };
+        }
+        case "all-of": {
+            const [count, hand] = condition.conditions;
+            const lowered = lowerCondition(count, head, kickers);
+            if (typeof lowered === "string") return lowered;
+            return {
+                kind: "all-of",
+                conditions: [
+                    lowered,
+                    { kind: "hand-count", atMost: hand.atMost },
+                ],
             };
         }
         case "chosen-color-not-most-common":

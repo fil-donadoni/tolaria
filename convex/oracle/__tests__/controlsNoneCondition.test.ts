@@ -91,10 +91,6 @@ describe("the three subjects (CR 603.4, CR 109.5, CR 506.2, CR 102.1)", () => {
         ],
         ["a singular noun after no", "if you control no Goblin"],
         ["a descriptor the reader cannot parse", "if you control no Auras"],
-        [
-            "a supertype the gate cannot evaluate (CR 205.4a)",
-            "if you control no legendary creatures",
-        ],
         ["a subject outside the three", "if an opponent controls no Walls"],
     ])("refuses %s", (_what, span) => {
         expect(read(span).ok).toBe(false);
