@@ -178,7 +178,7 @@ The two requires rows are the first reading's, unchanged.
 
 - **Wrong tag**: Winds of Abandon (the land goes to an opponent).
 - **Missed, `land-enters`**: Season of the Burrow (a mode's target) and
-  Sevinne's Reclamation.
+  Sevinne's Reclamation (a closure).
 - **Missed, `lands-in-graveyard`**: Dack Fayden (a target player loots),
   Evanescent Intellect (a mill an ability it grants does), Fast // Furious (a
   split half), Recall (a closure), Tamiyo, Collector of Tales.

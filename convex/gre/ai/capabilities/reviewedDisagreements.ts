@@ -42,7 +42,7 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             // Winds of Abandon
             cardId: "3bb17913-fe4d-4acd-9b75-71f5a90f898b",
             rule: "land-enters.provides",
-            reason: "the land enters under an opponent's control: the rule reads a pick made by each player of a loop as its controller's own, and this loop runs over opponents only",
+            reason: "the land enters under an opponent's control: the rule reads a pick made by each player of a loop as its controller's own, and this loop's body acts only for the controllers of the exiled creatures, who are opponents",
         },
         {
             // Season of the Burrow
@@ -54,7 +54,7 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             // Sevinne's Reclamation
             cardId: "7e68f4df-88ce-4e09-a03c-7edf40bff167",
             rule: "land-enters.provides",
-            reason: "it returns a permanent card from the graveyard like the cards the rule tags, in a shape the rule does not read yet",
+            reason: "its body is a closure with no script beside it: no rule can read it",
         },
         {
             // Dack Fayden
@@ -84,6 +84,6 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             // Tamiyo, Collector of Tales
             cardId: "76776b24-a2e1-4590-88e7-8a421baf2fc4",
             rule: "lands-in-graveyard.provides",
-            reason: "the rest of the cards it reveals goes to the graveyard in a shape the rule does not read yet",
+            reason: "the rest of the cards it reveals goes to the graveyard through `digMatchingToHand`, an Op the mill read does not list",
         },
     ];
