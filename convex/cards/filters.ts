@@ -29,6 +29,11 @@ export interface FilterMatchContext {
     /** Controller of the trigger's source at trigger time (CR 109.4). Used by
      *  `"you"` / `"opponents"` relation checks. */
     selfControllerId?: string;
+    /** The colour(s) the source chose as it entered (CR 105.4, CR 614.12a —
+     *  its stored `chosenModeId`). Read only by
+     *  `PermanentFilter.colorChosenBySource`; empty or absent when the source
+     *  chose none. */
+    selfChosenColors?: ReadonlyArray<Color>;
     /** Active player at trigger time (CR 500.1). Used by PlayerFilter's
      *  `"active"` / `"non-active"` relation. */
     activePlayerId?: string;
@@ -168,6 +173,15 @@ export interface PermanentFilter {
      *  `excludeColors: ["B"]`. Read off the same DERIVED colour list as
      *  `colors`; an absent list is colourless (CR 105.2c) and passes. */
     excludeColors?: Color | Color[];
+    /** Restrict the match to permanents of the colour the SOURCE chose as it
+     *  entered (CR 105.4, CR 614.12a — "nontoken permanents of the chosen
+     *  color"), read off the same derived colour list as `colors`. AND with
+     *  every other field.
+     *
+     *  **Fail-CLOSED by construction**, like `hostOfSource`: with no
+     *  `ctx.selfChosenColors` (a source that chose no colour, or a caller that
+     *  did not thread the choice) the filter matches NOTHING. */
+    colorChosenBySource?: true;
     /** Inclusive lower bound on HOW MANY colors the permanent has (CR 105.2b,
      *  issue #3837) — the battlefield-side counterpart of
      *  `EffectCardFilter.colorCountAtLeast`, propagated 1:1 by
@@ -584,6 +598,12 @@ export function matchesPermanentFilter(
         const excluded = asArray(filter.excludeColors);
         const have = card.colors ?? [];
         if (excluded.some((c) => have.includes(c))) return false;
+    }
+    // CR 105.4 + CR 614.12a — the colour the source chose as it entered.
+    if (filter.colorChosenBySource === true) {
+        const chosen = ctx?.selfChosenColors ?? [];
+        const have = card.colors ?? [];
+        if (!chosen.some((c) => have.includes(c))) return false;
     }
     // CR 105.2b (issue #3837) — how MANY colors, not which. An absent colour
     // list counts as zero (CR 105.2c colourless), so the bound fails closed.

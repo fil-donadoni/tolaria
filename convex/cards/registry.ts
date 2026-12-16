@@ -1017,8 +1017,8 @@ export const tryGetDefinition = (
 
 // Break the set-module ↔ registry import cycle: inject a colour-defining cost
 // lookup into the (cycle-free) lookup module so set runtime code can derive an
-// opponent permanent's colours from its slim `{ id }` reference (Jihad — CR
-// 202.2). A devoid card's cost defines no colour (CR 702.114a).
+// permanent's colours from its slim `{ id }` reference (CR 202.2). A devoid
+// card's cost defines no colour (CR 702.114a).
 setColorDefiningCostLookup((cardId) => {
     const def = tryGetDefinition(cardId);
     return def && !hasDevoid(def) ? def.manaCost : undefined;

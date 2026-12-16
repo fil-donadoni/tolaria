@@ -433,6 +433,7 @@ describe("Jihad (#188) — white anthem while chosen player controls the chosen 
             id: "jihad",
             controllerId: "p1",
             chosenModeId: modeColor,
+            chosenPlayerId: "p2",
         });
         const state = makeState({
             players: [
@@ -578,6 +579,9 @@ describe("Jihad (#188) — white anthem while chosen player controls the chosen 
             (c) => c.id === "jihad"
         );
         expect(onBattlefield?.chosenModeId).toBe("R");
+        // CR 614.12a — the opponent is chosen as it enters too; with one
+        // opponent the choice answers itself.
+        expect(onBattlefield?.chosenPlayerId).toBe("p2");
         // Asked exactly ONCE — nothing is still owed.
         expect(state.pendingChoices ?? []).toHaveLength(0);
         // The anthem is live now that Jihad is in play and p2 controls red.

@@ -398,6 +398,10 @@ export type StaticClauseIR =
     | { readonly kind: "as-enters-choose-opponent" }
     /** CR 614.12a / 105.1 — "As this enters, choose a color". */
     | { readonly kind: "as-enters-choose-color" }
+    /** CR 614.12a — "As this enters, choose a color and an opponent": the two
+     *  choices of one replacement, stored as `chosenModeId` and
+     *  `chosenPlayerId`. */
+    | { readonly kind: "as-enters-choose-color-and-opponent" }
     /** CR 614.1c / 614.12a — "<self> enters tapped. As it enters, choose a
      *  color": two replacement effects on the one entry, one line. */
     | { readonly kind: "enters-tapped-choose-color" }
@@ -2363,6 +2367,23 @@ const asEntersChooseColor: Rule<StaticClauseIR> = pattern(
     (match): RuleResult<StaticClauseIR> =>
         isSelfPhrase(uncapitalise(match[1]!))
             ? ok({ kind: "as-enters-choose-color" as const })
+            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
+);
+
+const AS_ENTERS_CHOOSE_COLOR_AND_OPPONENT =
+    /^As (.+) enters, choose a color and an opponent$/;
+
+/**
+ * "As <self> enters, choose a color and an opponent" — both choices of the one
+ * entry (CR 614.12a), anchored on the WHOLE sentence: "an opponent and a
+ * color" and "a color and a player" are other forms and refuse here.
+ */
+const asEntersChooseColorAndOpponent: Rule<StaticClauseIR> = pattern(
+    "as enters choose a color and an opponent",
+    AS_ENTERS_CHOOSE_COLOR_AND_OPPONENT,
+    (match): RuleResult<StaticClauseIR> =>
+        isSelfPhrase(uncapitalise(match[1]!))
+            ? ok({ kind: "as-enters-choose-color-and-opponent" as const })
             : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
 );
 
@@ -4393,6 +4414,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersChooseCardName,
         asEntersChooseOpponent,
         asEntersChooseColor,
+        asEntersChooseColorAndOpponent,
         entersTappedChooseColor,
         chosenNameSpellsCantBeCast,
         chosenNameActivationLock,

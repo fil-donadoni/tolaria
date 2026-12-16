@@ -42,13 +42,22 @@ import type { PlayerRelationScope } from "../../../cards/abilities/triggers/shar
 import type { PermanentFilter, SpellFilter } from "../../../cards/filters";
 import type { CardType, Color } from "../../../cards/types";
 import type { Phase } from "../../../gre/types";
-import { fail, ok, rule, type Rule, subGrammar } from "../../rule";
+import {
+    fail,
+    ok,
+    rule,
+    type Rule,
+    type RuleContext,
+    type RuleResult,
+    subGrammar,
+} from "../../rule";
 import { isSelfPhrase } from "./cost";
 import { CREATURE_SUBTYPES } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
 import { matchCardMilledHead } from "./milledHead";
+import { type ControlsAtMostIR, readControlsNoneClause } from "./condition";
 
 // CR 201.5 + CR 109.2 — "<self> or another <subject>" is a class of the
 // shared trigger subject; re-exported for the tests that sweep it.
@@ -610,6 +619,13 @@ export type TriggerHeadIR =
      * `atLeast` at a checkpoint, once per time the state becomes true.
      */
     | { readonly kind: "power-reached"; readonly atLeast: number }
+    /**
+     * CR 603.8 — "when the chosen player controls no nontoken permanents of
+     * the chosen color": a STATE trigger whose state is a `controls` count.
+     * The state IS the trigger, so the head carries it and lowering installs
+     * it as the descriptor's condition.
+     */
+    | { readonly kind: "state"; readonly condition: ControlsAtMostIR }
     /** CR 716.2a — "when this Class becomes level N". */
     | { readonly kind: "class-level-gained"; readonly level: number }
     /** CR 603.6a — "at the beginning of [your/each] <step>". */
@@ -1854,6 +1870,10 @@ export function headPronounReferent(
         case "life-gained":
         case "life-gained-or-lost":
             return null;
+        // CR 603.8 — a state names no object: the count is of a player's
+        // permanents, none of them singled out.
+        case "state":
+            return null;
     }
 }
 
@@ -2064,16 +2084,38 @@ function readHeadConjunction(span: string): TriggerHeadIR | null {
 }
 
 /**
+ * CR 603.8 — "when <player> controls no <descriptor>": a state head. Only the
+ * chosen player's count has a fixture behind it; "when you control no
+ * Islands" and the other subjects are neighbours that stay refused here
+ * (issue #13018).
+ */
+const STATE_HEAD = /^when (the chosen player controls no .+)$/i;
+
+/** The `controls` count a state head names, read by the condition grammar's
+ *  own "controls no" reader so the head and an intervening "if" never
+ *  disagree on what a clause means. */
+function readStateHead(
+    clause: string,
+    span: string,
+    ctx: RuleContext
+): RuleResult<TriggerHeadIR> {
+    const count = readControlsNoneClause(clause, ctx);
+    if (!count.ok) return fail(count.reason, span);
+    return ok({ kind: "state" as const, condition: count.value });
+}
+
+/**
  * The head of a triggered ability, consumed whole: one trigger condition, or
  * two joined by "and" (CR 603.1b).
  */
 export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
     TRIGGER_HEAD,
-    rule(TRIGGER_HEAD, (span) => {
+    rule(TRIGGER_HEAD, (span, ctx) => {
         const head = readHead(span) ?? readHeadConjunction(span);
-        return head !== null
-            ? ok(head)
-            : fail("not a trigger head this grammar knows", span);
+        if (head !== null) return ok(head);
+        const stateHead = STATE_HEAD.exec(span);
+        if (stateHead !== null) return readStateHead(stateHead[1]!, span, ctx);
+        return fail("not a trigger head this grammar knows", span);
     }),
     // CR 603.1 — a triggered ability opens with "when", "whenever" or "at".
     (span) => TRIGGER_OPENER.test(span)
