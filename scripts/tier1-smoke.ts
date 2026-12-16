@@ -58,7 +58,6 @@ import { parseTier1Decks, type Tier1Deck } from "./lib/tier1-decks";
 import {
     CRASH_REASON,
     filterPairs,
-    isFreeze,
     lastProgress,
     progressLine,
     smokePairs,
@@ -69,7 +68,7 @@ import {
     SMOKE_BASE_SEED,
     SMOKE_ITERATIONS,
     SMOKE_TIMEOUT_SECONDS,
-    TIMEOUT_REASON,
+    timeoutReason,
     type SmokePair,
     type SmokeResult,
 } from "./lib/tier1-smoke";
@@ -284,10 +283,11 @@ function runChild(pair: SmokePair): Promise<SmokeResult> {
         child.on("close", (code) => {
             clearTimeout(killer);
             if (timedOut) {
+                const progress = lastProgress(out);
                 resolve({
                     ...pair,
-                    reason: TIMEOUT_REASON,
-                    ...lastProgress(out),
+                    reason: timeoutReason(progress),
+                    ...progress,
                     winner: null,
                     error: `no result in ${timeoutSeconds}s`,
                     seconds: (Date.now() - started) / 1000,
@@ -335,4 +335,4 @@ await Promise.all(Array.from({ length: workers }, () => worker()));
 results.sort((a, b) => a.index - b.index);
 const summary = summarize(results);
 console.log("\n" + smokeVerdict(summary, iterations, baseSeed));
-process.exit(results.some((r) => isFreeze(r.reason)) ? 1 : 0);
+process.exit(summary.freezes > 0 ? 1 : 0);
