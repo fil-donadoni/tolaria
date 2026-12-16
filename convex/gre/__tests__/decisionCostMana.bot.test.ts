@@ -163,6 +163,12 @@ describe("decision-cost mana — enumeration (CR 605.1a / 605.3a / 118.3)", () =
             expect(hand.some((c) => c.id === m.costPicks!.discardIds![0])).toBe(
                 true
             );
+            // CR 118.3 — the search pays the discard it names and adds {B}.
+            const discarded = m.costPicks!.discardIds![0];
+            const next = me(applyMoveForSearch(state, me(state).id, m));
+            expect(next.hand.some((c) => c.id === discarded)).toBe(false);
+            expect(next.graveyard.some((c) => c.id === discarded)).toBe(true);
+            expect(next.manaPool.B).toBe(1);
         }
     });
 });
