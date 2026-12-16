@@ -52,7 +52,6 @@ export default function ControllerPodPhaseLine({
                         {SHOW_PHASE_STOP_COUNT && (
                             <span
                                 data-stop-count={stopCount}
-                                title="Steps where you always get priority"
                                 className="ml-1.5 type-label font-normal text-text-muted"
                             >
                                 {stopCount} {stopCount === 1 ? "stop" : "stops"}
