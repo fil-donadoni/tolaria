@@ -14,7 +14,7 @@
 //     read head compiles, so the refusal is the head's own.
 //
 // The engine half (does the ONE expanded ability fire on both events, and on
-// nothing else?) is `gre/__tests__/compiledTriggerUnions.test.ts`.
+// nothing else?) is `gre/__tests__/compiledTriggerUnions.bot.test.ts`.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
