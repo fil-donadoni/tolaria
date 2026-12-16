@@ -11515,6 +11515,12 @@ function flattenNestedSacrificeGates(
  * script, so the interpreter's own `if` takes the branch the body's
  * assertions describe. Any other `if` is left for the ordinary analysis to
  * skip.
+ *
+ * "Unless it came under your control this turn" is the same shape over
+ * `controlledSinceTurnStart: true` (with or without `lastKnown`, which reads
+ * the live source while it stays on the battlefield): the canned source
+ * carries no `enteredOnTurn` stamp and the state no control-change ledger, so
+ * its controller has held it since the turn began and the gate always holds.
  */
 function flattenSourceKindGates(
     effects: readonly EffectOp[],
@@ -11528,8 +11534,17 @@ function flattenSourceKindGates(
         const p = op.predicate;
         if (
             !("objectMatchesFilter" in p) ||
+            !isSourceRef(p.objectMatchesFilter)
+        )
+            return [op];
+        if (
+            holdsOnlyKeys(p, ["objectMatchesFilter", "filter", "lastKnown"]) &&
+            holdsOnlyKeys(p.filter, ["controlledSinceTurnStart"]) &&
+            p.filter.controlledSinceTurnStart === true
+        )
+            return op.then;
+        if (
             !holdsOnlyKeys(p, ["objectMatchesFilter", "filter"]) ||
-            !isSourceRef(p.objectMatchesFilter) ||
             !holdsOnlyKeys(p.filter, ["excludeType"]) ||
             p.filter.excludeType === undefined
         )
