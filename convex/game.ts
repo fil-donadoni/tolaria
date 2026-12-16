@@ -2486,6 +2486,7 @@ import {
     lifeForManaCostPayment,
     modalBackCastLicensed,
     assertGraveyardCastAnnouncementLicensed,
+    assertGraveyardOwnAlternativeCostAllowed,
 } from "./gre/castCost";
 import type { CastFromZone } from "./gre/castCost";
 
@@ -6862,6 +6863,15 @@ export const announceCast = mutation({
         // must announce that cost; refused here, before either commit path
         // can charge the printed one.
         assertGraveyardCastAnnouncementLicensed(
+            state,
+            player,
+            cardInHand,
+            castFromZone,
+            args.alternativeCostId
+        );
+        // CR 118.9a (issue #12195) — flashback, escape, harmonize and a free
+        // waiver ARE alternative costs: the card's own never rides beside them.
+        assertGraveyardOwnAlternativeCostAllowed(
             state,
             player,
             cardInHand,
