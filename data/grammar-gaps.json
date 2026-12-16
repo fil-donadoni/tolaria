@@ -7451,6 +7451,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › numeric ref \"$source.power\" — amount depends on a runtime snapshot",
+            "issue": 13053
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › numeric ref \"$that1.toughness\" — amount depends on a runtime snapshot",
             "issue": 5716
         },
