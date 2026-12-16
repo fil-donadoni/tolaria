@@ -3578,10 +3578,12 @@ function bottomLookedAtCards(
         // looked-at cards go to the graveyard instead of the library bottom,
         // one `moveCardById` per card. `moveCardById` already runs every move
         // through the graveyard-bound-redirect replacement (Yawgmoth's Will /
-        // Dauthi Voidwalker) — the exact same primitive `scryReorder`'s
-        // Surveil leg uses inline for its own `destination: "graveyard"`. The
-        // graveyard is a public zone, so no `markKnown` call (unlike the
-        // library-bottom branch below).
+        // Dauthi Voidwalker) and emits CARD_PUT_INTO_GRAVEYARD for a card
+        // that lands. `scryReorder`'s Surveil leg does not come through here:
+        // it runs `SpellContext.orderTop`'s own graveyard leg, which applies
+        // the same redirect and emits the same events. The graveyard is a
+        // public zone, so no `markKnown` call (unlike the library-bottom
+        // branch below).
         for (let j = 0; j < restTop.length; j++) {
             const id = restTop[j];
             ctx.moveCardById(playerId, id, "library", "graveyard");
