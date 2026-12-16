@@ -311,7 +311,7 @@ bun run playbook:deck-fingerprint -- --deck <deck id>[,…] --out <rows.jsonl>
   types, mana symbols, mana value and activation-cost legs, each summed over
   the list, and `deck.cap.<capability>.<enabler|payoff>` for each derived
   Capability row admitted into the vector (ADR 0192; today the four Lands
-  columns, `land-enters` and `lands-in-graveyard`, each side). `deck.cards` is the list's size. The `deck.need.*` columns are the
+  columns, `land-enters` and `in-graveyard.land`, each side). `deck.cards` is the list's size. The `deck.need.*` columns are the
   Deck Needs measures as the engine reads them today: the requirements the
   list states, how far each one is with every piece in hand, and the searches
   the list holds. No card is left unseen in the library, so the measures of
