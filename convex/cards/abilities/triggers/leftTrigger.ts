@@ -34,14 +34,18 @@ export type LeftZone = "graveyard" | "exile" | "hand" | "library";
 
 /** Whose-permanent scope for `leftTrigger.scope`. Mirrors the scope vocabulary
  *  used by `diedTrigger` / `enteredTrigger` so the factories compose with the
- *  same mental model. */
+ *  same mental model, plus `linked-token`: the one token the source's
+ *  `linkedTokenId` names ("when the token leaves the battlefield"), whoever
+ *  controls it. The token is gone when the trigger is collected (CR 603.10a),
+ *  so the stored id identifies it, never a scan of the battlefield. */
 export type LeftScope =
     | "self"
     | "yours"
     | "opponents"
     | "any"
     | "another-yours"
-    | "any-other";
+    | "any-other"
+    | "linked-token";
 
 /** Last-known-information snapshot of the leaving permanent (CR 603.10),
  *  derived from the `PermanentLeftEvent` and surfaced to `resolve` so card
@@ -170,6 +174,12 @@ function matchesScope(
             );
         case "any-other":
             return event.instanceId !== self.id;
+        // CR 603.10a — a source linked to no token matches no departure.
+        case "linked-token":
+            return (
+                self.linkedTokenId !== undefined &&
+                event.instanceId === self.linkedTokenId
+            );
     }
 }
 

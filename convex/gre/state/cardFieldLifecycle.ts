@@ -260,7 +260,7 @@ export const CARD_FIELD_LIFECYCLE = {
     // Also cleared by `moveCard` as either card leaves its zone (CR 400.7).
     meldGroupId:                { codec: "scalar",  reset: ZONE_STACK },
     createdBy:                  { codec: "scalar",  reset: NONE },
-    linkedTokenId:              { codec: "scalar",  reset: NONE },
+    linkedTokenId:              { codec: "scalar",  reset: ZONE },
     knownTo:                    { codec: "custom",  reset: NONE },
     // Also ended by `moveCard` and `clearKnowledge`; library cards persist it
     // in their `compactLibrary` tuple.

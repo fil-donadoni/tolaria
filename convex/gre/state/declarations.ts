@@ -1407,7 +1407,8 @@ export type CardInstanceState = {
      *  battlefield, sacrifice this" triggers can identify the exact token by id
      *  (the `PermanentLeftEvent` does not carry `createdBy`, and the token is
      *  already gone from the battlefield by trigger-resolve time). Persisted so
-     *  the link survives a DB round-trip. */
+     *  the link survives a DB round-trip; a creator that leaves and comes back
+     *  is a new object linked to no token (CR 400.7). */
     linkedTokenId?: string;
     /** Persistent, viewer-scoped card knowledge (ADR 0026, PRD #338). The set
      *  of player ids that currently know this instance's identity while it

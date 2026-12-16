@@ -207,10 +207,13 @@ export type TriggerHeadIR =
      * is "whenever a creature you control leaves the battlefield" (issue
      * #11428, The Ozolith): a CREATURE of the controller's, to any zone.
      * "Another creature … leaves" is a different scope, unread.
+     * `linked-token` is "when the token leaves the battlefield": the token
+     * another ability of this card creates, which the card pass
+     * (`linkToken.ts`) checks there is exactly one of.
      */
     | {
           readonly kind: "leaves";
-          readonly scope: "self" | SubjectScope;
+          readonly scope: "self" | "linked-token" | SubjectScope;
           /** CR 603.10a — the shared trigger subject's narrowing, read off
            *  the departing permanent's last-known types. */
           readonly filter?: SubjectFilterIR;
@@ -964,6 +967,13 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a creature you control leaves the battlefield",
         { kind: "leaves", scope: "yours", filter: { types: ["Creature"] } },
+    ],
+    // CR 603.6c + CR 603.10a — the token this permanent created, moving from
+    // the battlefield to ANY zone. "that token" is a delayed trigger's
+    // antecedent (CR 603.7) and stays unread here.
+    [
+        "when the token leaves the battlefield",
+        { kind: "leaves", scope: "linked-token" },
     ],
     // CR 701.8a + CR 603.2 — Karmic Justice's one printed phrase: a
     // noncreature permanent of yours destroyed by an opponent's spell or
