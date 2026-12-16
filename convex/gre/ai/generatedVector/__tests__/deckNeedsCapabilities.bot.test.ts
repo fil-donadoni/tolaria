@@ -293,3 +293,111 @@ describe("deck needs — a required Capability read in the graveyard", () => {
         );
     });
 });
+
+describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7): lands-in-graveyard", () => {
+    const LANDS_IN_GRAVEYARD = bothSides("lands-in-graveyard");
+    const KNIGHT: Placed = ["Knight of the Reliquary", "battlefield"];
+    // Crop Rotation sacrifices a land: an enabler that is no land card.
+    const LIST = deck({
+        "Knight of the Reliquary": 1,
+        "Crop Rotation": 1,
+        Forest: 4,
+    });
+
+    it("is met by a land card in the graveyard, whoever put it there", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () => {
+            const state = position([KNIGHT, ["Forest", "graveyard"]]);
+            expect(measure(state, LIST, "requirements")).toBe(1);
+            expect(measure(state, LIST, "met")).toBe(1);
+            // No other card of this list enables the goal: it is met all the same.
+            const noEnabler = deck({
+                "Knight of the Reliquary": 1,
+                Forest: 4,
+            });
+            expect(measure(state, noEnabler, "met")).toBe(1);
+        });
+    });
+
+    it("is not met by an enabler lying there, spent", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () => {
+            const state = position([KNIGHT, ["Crop Rotation", "graveyard"]]);
+            expect(measure(state, LIST, "met")).toBe(0);
+            expect(measure(state, LIST, "unreachable")).toBe(1);
+        });
+    });
+
+    it("an enabler that is itself a land card meets it once it lies there", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () => {
+            const list = deck({ "Knight of the Reliquary": 1, Wasteland: 1 });
+            const inPlay = position([KNIGHT, ["Wasteland", "battlefield"]]);
+            expect(measure(inPlay, list, "met")).toBe(0);
+            expect(measure(inPlay, list, "distance1")).toBe(1);
+            const spent = position([KNIGHT, ["Wasteland", "graveyard"]]);
+            expect(measure(spent, list, "met")).toBe(1);
+        });
+    });
+
+    it("with no land card there, the nearest enabler of the list sets the distance", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () => {
+            // A land card in hand or in play is no step by itself.
+            const undrawn = position([
+                KNIGHT,
+                ["Forest", "hand"],
+                ["Forest", "battlefield"],
+            ]);
+            expect(measure(undrawn, LIST, "distanceMin")).toBe(2);
+            const held = position([KNIGHT, ["Crop Rotation", "hand"]]);
+            expect(measure(held, LIST, "distanceMin")).toBe(1);
+            // One enabler spent, the other still in the library.
+            const list = [...LIST, id("Zuran Orb")];
+            const spent = position([KNIGHT, ["Crop Rotation", "graveyard"]]);
+            expect(measure(spent, list, "distanceMin")).toBe(2);
+            expect(measure(spent, list, "met")).toBe(0);
+        });
+    });
+
+    // In the graveyard, with the Knight in play and no land card there.
+    const lyingThere = (name: string, read: NeedMeasure): number => {
+        const list = deck({
+            "Knight of the Reliquary": 1,
+            [name]: 1,
+            Mountain: 4,
+        });
+        const state = position([KNIGHT, [name, "graveyard"]]);
+        expect(measure(state, list, "met")).toBe(0);
+        return measure(state, list, read);
+    };
+
+    it.each([
+        ["flashback", "Lava Dart"],
+        ["retrace", "Raven's Crime"],
+        ["harmonize", "Winternight Stories"],
+        ["an ability whose cost enables", "Stitchwing Skaab"],
+        ["an ability whose effect enables", "Maestros Initiate"],
+        ["an ability that returns the card to play", "Rotting Rats"],
+    ])("an enabler still usable from there is one use away: %s", (_, name) => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () =>
+            expect(lyingThere(name, "distance1")).toBe(1)
+        );
+    });
+
+    it("a graveyard ability that enables nothing leaves the enabler spent", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () =>
+            expect(lyingThere("Seasoned Pyromancer", "unreachable")).toBe(1)
+        );
+    });
+
+    it("a search shortens it by finding an enabler, not a land card", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () => {
+            const fetchable = (tutor: string): number => {
+                const list = [...LIST, id(tutor)];
+                const state = position([KNIGHT, [tutor, "hand"]]);
+                expect(measure(state, list, "distance2")).toBe(1);
+                return measure(state, list, "fetchable");
+            };
+            // Finds an instant; finds a basic land.
+            expect(fetchable("Mystical Tutor")).toBe(1);
+            expect(fetchable("Lay of the Land")).toBe(0);
+        });
+    });
+});

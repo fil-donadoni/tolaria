@@ -29,11 +29,14 @@
 //     that provides it", in the zone the requirer reads (`CapabilityAsk`): a
 //     reanimation spell's provider in the graveyard, a landfall payoff's
 //     where that provider works from (an extra land drop in play, a ramp
-//     sorcery in hand: it never reaches the battlefield). One provider is
-//     asked for, so two meet the Need once. Read only while BOTH sides of the
-//     registry row are admitted: without the provides side nothing could say
-//     whether it is met. No row is admitted today, so this shape adds nothing
-//     to a stored vector.
+//     sorcery in hand: it never reaches the battlefield). A row whose goal is
+//     a KIND OF CARD in the graveyard (`GRAVEYARD_GOALS`: a land card) is met
+//     by such a card lying there, whoever put it there, and its providers —
+//     the enablers — only set the distance (Amendment I, point 7). One
+//     provider is asked for, so two meet the Need once. Read only while BOTH
+//     sides of the registry row are admitted: without the provides side
+//     nothing could say how far it is. No row is admitted today, so this
+//     shape adds nothing to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
 // `requirementShapes` names it: an alternative cost's or a mode count's
@@ -47,10 +50,14 @@
 // where it is and where it functions: a permanent piece is 0 on the seat's
 // battlefield, 1 in hand, 2 in the library; a spell requirer is 0 in hand and
 // 1 in the library; a provider read in the graveyard is 0 there, 1 in hand or
-// on the battlefield, 2 in the library. A slot no copy can fill makes the
-// requirement unreachable. Where a copy is comes from the list and the PUBLIC
-// zones only (`unseenRemainder`): the library is never read, so a full-
-// information state and the Brain's projection of it give the same distances.
+// on the battlefield, 2 in the library. An enabler of a graveyard goal costs
+// the same, except in the graveyard: spent there, it serves nothing, unless it
+// still works from there (1). "Each copy used once" holds for it too: the
+// payoff's own copy is never its enabler, a second one is. A slot no copy can
+// fill makes the requirement unreachable. Where a copy is comes from the list
+// and the PUBLIC zones only (`unseenRemainder`): the library is never read, so
+// a full-information state and the Brain's projection of it give the same
+// distances.
 //
 // FETCHING. A search is a `choice { kind: "search-library" }` of the seat's
 // own library, on a spell in hand, an ability activated from hand, or an
@@ -88,8 +95,11 @@ import { isTapLockedBySummoningSickness, manaValue } from "../../constants";
 import { unseenRemainder } from "../../deckKnowledge";
 import { isFaceDownExile } from "../../faceDown";
 import { canPayCost, type ManaUnits } from "../../manaAvailability";
+import { RETRACE_KEYWORD } from "../../retrace";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
 import { capabilitiesOf, capabilityRuleKey } from "../capabilities/derive";
+import { actsOnSource } from "../capabilities/rules/reads";
+import { scriptedSitesOf } from "../capabilities/rules/sites";
 import {
     WHERE_IT_WORKS,
     type CapabilityAsk,
@@ -110,6 +120,15 @@ type Slot = {
     /** Where the cards have to be: one zone for all of them, or each card
      *  id's own (a provider read where it works from). */
     readonly zone: SupplyZone | ReadonlyMap<string, SupplyZone>;
+    /** Set on a graveyard goal: the slot is met by one of `metBy` lying in
+     *  the graveyard, and `accepts` are its enablers, which only set the
+     *  distance to it. */
+    readonly goal?: {
+        /** Distinct card ids, in list order. */
+        readonly metBy: readonly string[];
+        /** The enablers still usable from the graveyard. */
+        readonly reusable: ReadonlySet<string>;
+    };
 };
 
 /** One requirement a card of the list states. */
@@ -380,6 +399,59 @@ function idsMatching(
     return out;
 }
 
+/** The rows whose goal is a kind of card in the graveyard, with the filter
+ *  that kind passes (ADR 0192, Amendment I, point 7). Their providers are
+ *  enablers: cards that put such a card there, not the card itself. A row
+ *  absent from here is met by its provider (`reanimatable`: the creature card
+ *  IS the provider). */
+const GRAVEYARD_GOALS: ReadonlyMap<
+    string,
+    (def: ExpandedCardDefinition) => boolean
+> = new Map([["lands-in-graveyard", (def) => def.types.includes("Land")]]);
+
+/** Whether an enabler of `capability` lying in its owner's graveyard can
+ *  still be used from there by its own text. It is cast again:
+ *  flashback (CR 702.34a), retrace (CR 702.81a),
+ *  escape (CR 702.138a), harmonize (CR 702.180a).
+ *  Or it has an ability activated from the graveyard that puts the card back
+ *  into play, or that enables the goal itself — which the row's own rule
+ *  answers, read on a card that has that ability and nothing else. */
+function worksFromGraveyard(
+    def: ExpandedCardDefinition,
+    capability: string
+): boolean {
+    if (
+        def.flashback !== undefined ||
+        def.escape !== undefined ||
+        def.harmonize !== undefined ||
+        (def.staticAbilities ?? []).includes(RETRACE_KEYWORD)
+    ) {
+        return true;
+    }
+    const abilities = (def.activatedAbilities ?? []).filter(
+        (ability) => ability.activateFromGraveyard
+    );
+    if (abilities.length === 0) return false;
+    const alone: ExpandedCardDefinition = {
+        id: def.id,
+        name: def.name,
+        rarity: def.rarity,
+        types: [],
+        activatedAbilities: abilities,
+    };
+    return (
+        capabilitiesOf(alone).provides.includes(capability) ||
+        scriptedSitesOf(alone).some((site) =>
+            site.ops.some(
+                (op) =>
+                    op.op === "moveZone" &&
+                    op.to === "battlefield" &&
+                    actsOnSource(op)
+            )
+        )
+    );
+}
+
 /** The positions of the admitted rows (`columns.ts`): which rows count, and
  *  a new object whenever that changes. */
 type Admitted = ReadonlyMap<string, number>;
@@ -498,6 +570,7 @@ function deriveRequirements(
             const accepts = idsMatching(distinct, defs, (d) =>
                 capabilitiesOf(d).provides.includes(capability)
             );
+            const isGoalCard = GRAVEYARD_GOALS.get(capability);
             out.push({
                 requirerId,
                 slots: [
@@ -509,6 +582,25 @@ function deriveRequirements(
                             suppliedIn === WHERE_IT_WORKS
                                 ? providerHomes(accepts, defs, capability)
                                 : suppliedIn,
+                        ...(isGoalCard && suppliedIn === "graveyard"
+                            ? {
+                                  goal: {
+                                      metBy: idsMatching(
+                                          distinct,
+                                          defs,
+                                          isGoalCard
+                                      ),
+                                      reusable: new Set(
+                                          accepts.filter((id) =>
+                                              worksFromGraveyard(
+                                                  defs.get(id)!,
+                                                  capability
+                                              )
+                                          )
+                                      ),
+                                  },
+                              }
+                            : {}),
                     },
                 ],
             });
@@ -705,6 +797,18 @@ const STEP_COST: Record<SupplyZone, Record<keyof Copies, number | null>> = {
     library: { battlefield: null, hand: null, graveyard: null, library: 0 },
 };
 
+/** What a copy of `id` in `zone` costs the slot, or null when it serves
+ *  nothing there. */
+function stepCost(slot: Slot, id: string, zone: keyof Copies): number | null {
+    if (slot.goal && zone === "graveyard") {
+        // The card that meets the goal is looked for first (`distanceOf`):
+        // an enabler lying here is one more use away, or spent.
+        return slot.goal.reusable.has(id) ? 1 : null;
+    }
+    const home = typeof slot.zone === "string" ? slot.zone : slot.zone.get(id)!;
+    return STEP_COST[home][zone];
+}
+
 const ZONES: readonly (keyof Copies)[] = [
     "battlefield",
     "hand",
@@ -727,6 +831,10 @@ function distanceOf(requirement: Requirement, copies: Copies): Distance {
     for (let s = 0; s < requirement.slots.length; s++) {
         const slot = requirement.slots[s];
         const fetched = new Set<string>();
+        if (slot.goal?.metBy.some((id) => copies.graveyard.has(id))) {
+            fromLibrary.push(fetched);
+            continue;
+        }
         for (let n = 0; n < slot.copies; n++) {
             let best: { zone: keyof Copies; id: string; cost: number } | null =
                 null;
@@ -734,11 +842,7 @@ function distanceOf(requirement: Requirement, copies: Copies): Distance {
                 const zone = ZONES[z];
                 for (let a = 0; a < slot.accepts.length; a++) {
                     const id = slot.accepts[a];
-                    const home =
-                        typeof slot.zone === "string"
-                            ? slot.zone
-                            : slot.zone.get(id)!;
-                    const cost = STEP_COST[home][zone];
+                    const cost = stepCost(slot, id, zone);
                     if (cost === null || (best && best.cost <= cost)) continue;
                     const have = copies[zone].get(id) ?? 0;
                     if (have - (used.get(usedKey(zone, id)) ?? 0) > 0) {
