@@ -264,9 +264,20 @@ export function describeMove(
                 : "";
             return `activate ${name}${x}${mode}${withTargets(state, move.targets, nameOf)}`;
         }
-        case "activate-mana-ability":
-            // CR 605.3a (issue #8355) — the doomed-source float.
-            return `float mana from ${nameOf(state, move.cardInstanceId)}`;
+        case "activate-mana-ability": {
+            // CR 605.3a — a decision-cost activation (issue #3990) names what
+            // its cost gives up; the doomed-source float (issue #8355) does not.
+            const source = nameOf(state, move.cardInstanceId);
+            if (move.abilityId === undefined)
+                return `float mana from ${source}`;
+            const given = [
+                ...(move.costPicks?.sacrificeIds ?? []),
+                ...(move.costPicks?.discardIds ?? []),
+            ].map((id) => nameOf(state, id));
+            return given.length > 0
+                ? `mana from ${source} (giving up ${given.join(", ")})`
+                : `mana from ${source}`;
+        }
         case "activate-granted-ability": {
             // CR 113.1b (issue #2903) — a player-level granted ability (Channel).
             const def = tryGetDefinition(move.sourceCardId);
