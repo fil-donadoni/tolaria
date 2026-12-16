@@ -133,6 +133,16 @@ describe("decision-cost mana — enumeration (CR 605.1a / 605.3a)", () => {
         expect(standalone(enumerateMoves(state, me(state).id))).toEqual([]);
     });
 
+    it("an Altar with nothing to sacrifice is no option: the forced-pass proof still holds", () => {
+        const state = buildWith([
+            { name: "Ashnod's Altar", owner: "me", zone: "battlefield" },
+            { name: "Mountain", owner: "me", zone: "battlefield" },
+            { name: "Lava Axe", owner: "me", zone: "hand" },
+        ]);
+        expect(standalone(enumerateMoves(state, me(state).id))).toEqual([]);
+        expect(onlyPassIsLegal(state, me(state).id)).toBe(true);
+    });
+
     it("a plain land and a Mox are still funded by the planner, never proposed", () => {
         const state = buildWith([
             { name: "Mountain", owner: "me", zone: "battlefield" },
