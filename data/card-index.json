@@ -1668,6 +1668,16 @@
         "source": "compiled"
     },
     {
+        "name": "Air Nomad Student",
+        "scryfallId": "18e539c8-f0c5-4715-97a5-b060d996eef2",
+        "oracleId": "a468f6ab-c0a8-4295-8b01-7147d3f889b4",
+        "firstSet": "tle",
+        "firstPrintId": "18e539c8-f0c5-4715-97a5-b060d996eef2",
+        "firstPrintSet": "tle",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Air Response Unit",
         "scryfallId": "d77c8e29-de24-4664-baf8-959608dd99ca",
         "oracleId": "18a22d9f-81bc-4ed5-bd83-e3f8ec5e38c8",

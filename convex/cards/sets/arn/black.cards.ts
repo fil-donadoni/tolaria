@@ -118,19 +118,20 @@ export const khabalGhoul = defineCard(() => ({
 }));
 
 // Erg Raiders — end-step self-damage unless it attacked, with a
-// "came under your control this turn" exemption (CR 603.4 intervening-if for
-// the attack clause + CR 603.2 trigger gate for the control-change clause).
+// "came under your control this turn" exemption. Modern Oracle (Scryfall):
+// the exemption is part of the EFFECT ("deals 2 damage to you unless it came
+// under your control this turn"), so the ability triggers and the check is made
+// as it resolves (CR 608.2c); the attack clause is a CR 603.4 intervening-if.
 // A `phase` head (END_STEP, scope "your") and the `dealDamage` primitive
-// (cf. Juzám Djinn upkeep self-damage). The exemption
-// reads `self.isSummoningSick`: that flag is set when a creature enters or
-// changes controller and is cleared at its controller's untap step, so it is
-// true for exactly the turn the creature came under your control.
+// (cf. Juzám Djinn upkeep self-damage). "Came under your control this turn" is
+// the negation of `controlledSinceTurnStart`, read as the source last existed
+// (`lastKnown`, CR 608.2h) so a blink in response cannot launder it.
 export const ergRaiders = defineCard(() => ({
     id: "35c73a97-531d-4dd5-8236-39b89c183c38",
     rarity: "common",
     name: "Erg Raiders",
     oracleText:
-        "At the beginning of your end step, if Erg Raiders didn't attack this turn, Erg Raiders deals 2 damage to you. This ability doesn't trigger if Erg Raiders came under your control this turn.",
+        "At the beginning of your end step, if this creature didn't attack this turn, it deals 2 damage to you unless it came under your control this turn.",
     manaCost: { X: 1, B: 1 },
     types: ["Creature"],
     subtypes: ["Human", "Warrior"],
@@ -140,18 +141,27 @@ export const ergRaiders = defineCard(() => ({
         {
             id: "erg-raiders-end-step",
             oracleText:
-                "At the beginning of your end step, if Erg Raiders didn't attack this turn, Erg Raiders deals 2 damage to you. This ability doesn't trigger if Erg Raiders came under your control this turn.",
+                "At the beginning of your end step, if this creature didn't attack this turn, it deals 2 damage to you unless it came under your control this turn.",
             head: { kind: "phase", phase: "END_STEP", scope: "your" },
-            // CR 603.2 — the ability does not even trigger the turn Erg
-            // Raiders came under your control (summoning-sick this turn): a
-            // firing test, so a declared narrowing predicate (ADR 0182 §4).
-            // compiler-gap: This ability doesn't trigger if Erg Raiders came under your control this turn. (#12781)
-            narrow: (_event, self) => self.isSummoningSick !== true,
             // CR 603.4 intervening-if — "if it didn't attack this turn".
             // `hasAttackedThisTurn` persists to CLEANUP.
             condition: { kind: "self-did-not-attack-this-turn" },
             effects: [
-                { op: "dealDamage", amount: 2, to: { player: "controller" } },
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$source" },
+                        filter: { controlledSinceTurnStart: true },
+                        lastKnown: true,
+                    },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 2,
+                            to: { player: "controller" },
+                        },
+                    ],
+                },
             ],
         },
     ],

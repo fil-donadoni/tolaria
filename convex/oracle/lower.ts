@@ -531,6 +531,9 @@ function lowerQuotedAbility(
             ...(ir.oncePerTurnAction === true
                 ? { oncePerTurnAction: true as const }
                 : {}),
+            ...(ir.unlessSourceCameUnderControlThisTurn === true
+                ? { unlessSourceCameUnderControlThisTurn: true as const }
+                : {}),
             effects: ir.effects,
         });
         return lowered.ok
@@ -717,6 +720,9 @@ function lowerLine(
                     : {}),
                 ...(ir.oncePerTurnAction === true
                     ? { oncePerTurnAction: true as const }
+                    : {}),
+                ...(ir.unlessSourceCameUnderControlThisTurn === true
+                    ? { unlessSourceCameUnderControlThisTurn: true as const }
                     : {}),
                 effects: ir.effects,
                 ...linkedCostKickers(acc),
