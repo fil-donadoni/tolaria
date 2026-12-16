@@ -29,6 +29,7 @@
  * earns its registry row (ADR 0045) — never upfront.
  */
 
+import { isStrictlyMostCommonColor } from "./colorPlurality";
 import { countControlledMatching } from "./controlledCount";
 import { readEffectivePT } from "./effectivePT";
 import type {
@@ -65,6 +66,7 @@ import type {
     ExpandedStationThreshold,
 } from "./types";
 import {
+    chosenColorOf,
     countDomain,
     countGraveyardCardTypes,
     UNDECIDABLE_TRIGGER_GATE,
@@ -267,6 +269,20 @@ export type TriggerCondition =
           readonly player: ControlsSubject;
           readonly filter: PermanentFilter;
           readonly atMost: number;
+      }
+    /**
+     * CR 603.8 + CR 105.2 — "the chosen color isn't the most common color
+     * among nontoken permanents the chosen player controls or is tied for
+     * most common": among that player's permanents `filter` matches, the
+     * colour the source chose as it entered (`chosenModeId`, CR 614.12a) does
+     * not outnumber every other colour. True with no coloured permanent at
+     * all: every colour is tied at none. A source that chose no colour or no
+     * player fails closed.
+     */
+    | {
+          readonly kind: "chosen-color-not-most-common";
+          readonly player: "chosen-player";
+          readonly filter: PermanentFilter;
       }
     /**
      * CR 603.4 — "whenever a Forest you control enters, if you control at
@@ -1828,6 +1844,8 @@ function conditionHolds(
             ? players.length > 0 && players.every(holds)
             : players.some(holds);
     }
+    if (condition.kind === "chosen-color-not-most-common")
+        return chosenColorNotMostCommon(condition, self, state);
     if (condition.kind === "controls-more")
         return controlsMore(condition, event, self, state);
     if (condition.kind === "life-more")
@@ -1894,6 +1912,33 @@ function subjectPlayers(
                 ? self.chosenPlayerId !== undefined &&
                   p.id === self.chosenPlayerId
                 : p.id !== self.controllerId
+    );
+}
+
+/** CR 603.8 + CR 105.2 — the chosen colour does not strictly outnumber every
+ *  other among the chosen player's permanents `filter` matches. No chosen
+ *  colour or no chosen player: nothing to compare, so it fails closed. */
+function chosenColorNotMostCommon(
+    condition: Extract<
+        TriggerCondition,
+        { kind: "chosen-color-not-most-common" }
+    >,
+    self: PermanentView,
+    state: TriggerStateView
+): boolean {
+    const [chosen] = chosenColorOf(self);
+    if (chosen === undefined) return false;
+    return subjectPlayers(condition.player, self, state).some(
+        (p) =>
+            !isStrictlyMostCommonColor(chosen, (color, cap) =>
+                countControlledMatching(
+                    p,
+                    { ...condition.filter, colors: color },
+                    self,
+                    cap,
+                    state
+                )
+            )
     );
 }
 

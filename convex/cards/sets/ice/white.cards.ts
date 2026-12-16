@@ -10,6 +10,7 @@ import type {
     PermanentView,
     SpellContext,
 } from "../../types";
+import { isStrictlyMostCommonColor } from "../../colorPlurality";
 import { countSnowLands } from "../../snowReads";
 import {
     defineCard,
@@ -434,61 +435,11 @@ export const blueScarab = defineCard(() =>
         color: "U",
     })
 );
-// Call to Arms — {1}{W} Enchantment. "As this enchantment enters, choose a
-// color and an opponent. White creatures get +1/+1 as long as the chosen color
-// is the most common color among nontoken permanents the chosen player controls
-// but isn't tied for most common. When the chosen color isn't the strict
-// plurality, sacrifice this enchantment." (CR 611.2c conditional anthem +
-// CR 603.8 state-triggered self-sacrifice.) Built on the Jihad template
-// (arn.ts): the colour is a cast-time modal pick (CR 700.2, `chosenModeId`);
-// "an opponent" auto-resolves to the single opponent in a duel — the clause
-// keys off "nontoken permanents a player other than the source's controller
-// controls". The difference from Jihad is the activeness test: STRICT plurality
-// of the chosen colour among that opponent's nontoken permanents, computed live.
-const CALL_TO_ARMS_COLORS: ("W" | "U" | "B" | "R" | "G")[] = [
-    "W",
-    "U",
-    "B",
-    "R",
-    "G",
-];
-
-type CallToArmsColor = (typeof CALL_TO_ARMS_COLORS)[number];
-
-/** Battlefield-permanent shape both `StaticEffectStateView` (layer reads) and
- *  `TriggerStateView` (state-trigger reads) satisfy — the only fields the
- *  plurality count needs. */
-type ColorCountablePerm = {
-    controllerId: string;
-    isToken?: boolean;
-    card?: Record<string, unknown>;
-};
-
-/** True when `color` is the strict plurality (most common, not tied) among the
- *  colours of the nontoken permanents controlled by a player OTHER than
- *  `myControllerId`. A permanent contributes to EVERY colour it is (CR 105.2 —
- *  a multicolor permanent counts for each). Returns false when the opponent has
- *  no coloured nontoken permanents (no plurality exists). Generic over the
- *  battlefield-item shape so it serves both the layer view and the trigger
- *  view; `colorsOf` abstracts each view's colour derivation. */
-function chosenColorIsStrictPlurality<T extends ColorCountablePerm>(
-    battlefield: ReadonlyArray<T>,
-    myControllerId: string,
-    color: "W" | "U" | "B" | "R" | "G",
-    colorsOf: (perm: T) => readonly string[]
-): boolean {
-    const tally: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
-    for (const c of battlefield) {
-        if (c.controllerId === myControllerId) continue;
-        if (c.isToken) continue;
-        for (const col of colorsOf(c)) {
-            if (col in tally) tally[col]++;
-        }
-    }
-    const mine = tally[color];
-    if (mine === 0) return false;
-    return CALL_TO_ARMS_COLORS.every((c) => c === color || tally[c] < mine);
-}
+// Call to Arms — {1}{W} Enchantment: a CR 611.3a conditional anthem while the
+// chosen colour is strictly the most common among the chosen player's nontoken
+// permanents, and a CR 603.8 state trigger that sacrifices it once it is not.
+// Both read ONE comparison (`isStrictlyMostCommonColor`), off live colours.
+const CALL_TO_ARMS_COLORS = ["W", "U", "B", "R", "G"] as const;
 
 export const callToArms = defineCard(() => ({
     id: "a92f0d4a-23d8-47d4-b910-d142e0eefd3d",
@@ -498,11 +449,12 @@ export const callToArms = defineCard(() => ({
         "As this enchantment enters, choose a color and an opponent.\nWhite creatures get +1/+1 as long as the chosen color is the most common color among nontoken permanents the chosen player controls but isn't tied for most common.\nWhen the chosen color isn't the most common color among nontoken permanents the chosen player controls or is tied for most common, sacrifice this enchantment.",
     manaCost: { X: 1, W: 1 },
     types: ["Enchantment"],
-    // CR 614.1c / 614.12a (issue #2019) — the colour is chosen AS the
-    // enchantment enters, a replacement effect, so the pick is declared on
-    // `entersWith.asEnters` (ADR 0100 D3) and raised at the single CR 614
-    // chokepoint on every entry path rather than at cast announcement.
-    entersWith: { asEnters: [{ kind: "mode" }] },
+    // CR 614.1c / 614.12a (issue #2019) — colour and opponent are chosen AS
+    // the enchantment enters, a replacement effect, so both picks are declared
+    // on `entersWith.asEnters` (ADR 0100 D3) and raised at the single CR 614
+    // chokepoint on every entry path rather than at cast announcement. They
+    // land on `chosenModeId` and `chosenPlayerId`.
+    entersWith: { asEnters: [{ kind: "mode" }, { kind: "opponent" }] },
     modes: CALL_TO_ARMS_COLORS.map((color) => ({
         id: color,
         label: SCARAB_COLOR_NAMES[color],
@@ -515,13 +467,21 @@ export const callToArms = defineCard(() => ({
                 applies: (target, _source, ctx) =>
                     ctx.isCreature(target) &&
                     ctx.getColors(target).includes("W"),
-                condition: (source, state, ctx) =>
-                    chosenColorIsStrictPlurality(
-                        state.players.flatMap((p) => p.battlefield),
-                        source.controllerId,
-                        color,
-                        (c) => ctx.getColors(c)
-                    ),
+                condition: (source, state, ctx) => {
+                    const theirs = state.players
+                        .find((p) => p.id === source.chosenPlayerId)
+                        ?.battlefield.filter((c) => !c.isToken);
+                    return (
+                        theirs !== undefined &&
+                        isStrictlyMostCommonColor(
+                            color,
+                            (tallied) =>
+                                theirs.filter((c) =>
+                                    ctx.getColors(c).includes(tallied)
+                                ).length
+                        )
+                    );
+                },
                 power: 1,
                 toughness: 1,
             },
@@ -531,27 +491,15 @@ export const callToArms = defineCard(() => ({
         {
             id: "call-to-arms-sacrifice",
             oracleText:
-                "When the chosen color isn't the strict plurality among nontoken permanents the chosen player controls, sacrifice this enchantment.",
-            // CR 603.8 — a state trigger, probed at every state check. No
-            // condition kind names the chosen colour's plurality, and a state
-            // head IS its condition, so no head is an honest superset: a
-            // declared headless descriptor (ADR 0182 §4).
-            event: "STATE_CHECK",
-            // compiler-gap: When the chosen color isn't the most common color among nontoken permanents the chosen player controls (#12811)
-            matches: (event, self, state) => {
-                if (event.type !== "STATE_CHECK" || state === undefined)
-                    return false;
-                const color = self.chosenModeId as CallToArmsColor | undefined;
-                if (!color) return false;
-                return !chosenColorIsStrictPlurality(
-                    state.players.flatMap((p) => p.battlefield),
-                    self.controllerId,
-                    color,
-                    (c) => colorsOfView(c)
-                );
+                "When the chosen color isn't the most common color among nontoken permanents the chosen player controls or is tied for most common, sacrifice this enchantment.",
+            // CR 603.8 — a state trigger: the condition IS the trigger, read
+            // at every state check.
+            head: { kind: "state" },
+            condition: {
+                kind: "chosen-color-not-most-common",
+                player: "chosen-player",
+                filter: { isToken: false },
             },
-            // CR 701.21a — sacrifice the source. A state trigger has no
-            // intervening "if" (CR 603.8): once it fired, it sacrifices.
             effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ],
