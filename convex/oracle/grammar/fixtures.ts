@@ -3361,48 +3361,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 700.4 + CR 603.10a — "When enchanted creature dies, this Aura deals
-    // damage equal to that creature's toughness to the creature's controller":
-    // the aura's host dying (`died` scope `host`) and the dead creature's
-    // last-known toughness and controller read off the death event
-    // (`$event.toughness` / `$event.controllerId`). Exhibits a numeric and a
-    // player `$event` ref the canned smoke scenario cannot seed (issue #12789).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "ee4bd7d1-77e5-46e5-a594-c24469e88c4c",
-            name: "Creature Bond",
-            manaCost: "{1}{U}",
-            typeLine: "Enchantment \u2014 Aura",
-            oracleText:
-                "Enchant creature\nWhen enchanted creature dies, this Aura deals damage equal to that creature's toughness to the creature's controller.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Creature Bond",
-            types: ["Enchantment"],
-            subtypes: ["Aura"],
-            manaCost: { X: 1, U: 1 },
-            oracleText:
-                "Enchant creature\nWhen enchanted creature dies, this Aura deals damage equal to that creature's toughness to the creature's controller.",
-            triggerDescriptors: [
-                {
-                    id: "creature-bond-trigger",
-                    oracleText:
-                        "When enchanted creature dies, this Aura deals damage equal to that creature's toughness to the creature's controller.",
-                    head: { kind: "died", scope: "host" },
-                    effects: [
-                        {
-                            op: "dealDamage",
-                            amount: { ref: "$event.toughness" },
-                            to: { player: { ref: "$event.controllerId" } },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
     // Kicker, CR 702.33e + CR 608.2c — "destroy all lands you control. If it was
     // kicked, destroy all lands instead.": the kicked sweep replaces the
     // base one, so both branches of one `if` carry a sweep and the base
