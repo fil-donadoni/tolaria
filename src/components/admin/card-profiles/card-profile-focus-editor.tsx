@@ -137,6 +137,13 @@ export default function CardProfileFocusEditor({
         }
     }
 
+    function toggleSampleSide() {
+        if (sample === null || sampleRow === undefined) return;
+        (sample.relation === "provides" ? setProvides : setRequires)((prev) =>
+            toggled(prev, sampleRow.id)
+        );
+    }
+
     async function reviewedAndNext() {
         if (await save(true)) onNext();
     }
@@ -176,6 +183,27 @@ export default function CardProfileFocusEditor({
             data-card-profile-focus-editor={card.cardId}
             className="flex flex-col gap-4 outline-none"
             onKeyDown={(e) => {
+                // The sample pass has ONE checkbox, so the keys are bare:
+                // Space toggles it, Enter marks reviewed and opens the next
+                // card. They act from the card's own focus or the checkbox
+                // (which keeps its native Space); a focused footer button
+                // keeps both keys.
+                if (sampleRow !== undefined && sample !== null) {
+                    const onCheckbox =
+                        e.target instanceof HTMLElement &&
+                        e.target.getAttribute("role") === "checkbox";
+                    if (e.key === " " && e.target === e.currentTarget) {
+                        e.preventDefault();
+                        toggleSampleSide();
+                    } else if (
+                        e.key === "Enter" &&
+                        (onCheckbox || e.target === e.currentTarget)
+                    ) {
+                        e.preventDefault();
+                        void reviewedAndNext();
+                    }
+                    return;
+                }
                 // ⌘/Ctrl+Enter — the pass's keyboard loop. Not a bare Enter:
                 // the block is full of checkboxes where Enter means something.
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -266,13 +294,7 @@ export default function CardProfileFocusEditor({
                                 ? provides
                                 : requires
                             ).includes(sampleRow.id)}
-                            onToggle={() =>
-                                (sample.relation === "provides"
-                                    ? setProvides
-                                    : setRequires)((prev) =>
-                                    toggled(prev, sampleRow.id)
-                                )
-                            }
+                            onToggle={toggleSampleSide}
                             disabled={pending}
                             cardName={card.name}
                             related={relatedCards(
@@ -413,7 +435,9 @@ export default function CardProfileFocusEditor({
                     Reviewed (full weight)
                 </label>
                 <span className="ml-auto text-xs text-text-muted">
-                    ⌘/Ctrl+Enter marks reviewed and opens the next card
+                    {sampleRow !== undefined
+                        ? "Space toggles · Enter marks reviewed and opens the next card"
+                        : "⌘/Ctrl+Enter marks reviewed and opens the next card"}
                 </span>
                 {error && (
                     <span role="alert" className="text-xs text-danger-strong">
