@@ -30,7 +30,7 @@ const head = (span: string) => triggerHeadRule.run(span, parseContext());
 describe("golden fixture (CR 603.6c, CR 603.10a)", () => {
     it("the token's departure compiles whole beside the copy that creates it", () => {
         const outcome = compile(`${CREATE}\n${LEAVES}`);
-        expect(outcome.state).not.toBe("unparsed");
+        expect(outcome.state).toBe("ready");
         const definition =
             outcome.state !== "unparsed" ? outcome.definition : undefined;
         expect(sortKeys(definition?.triggerDescriptors)).toEqual(
