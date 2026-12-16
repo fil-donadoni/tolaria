@@ -207,8 +207,9 @@ cards require, derived from card structure, and priced inside the
 
 ## Amendment I (2026-12-16, issue #12725): a Capability is a goal, with three roles, in families
 
-Decided by the owner while the first wave was read. Nothing below is built:
-the code still says `provides` and `requires`, and no row is admitted.
+Decided by the owner while the first wave was read. Of what follows only point
+7 is built, on `lands-in-graveyard` (issue #13071): the code still says
+`provides` and `requires`, and no row is admitted.
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
@@ -281,6 +282,11 @@ provider of land cards in the graveyard, though it is one.
    Today a provider lying in the graveyard meets the Need. Under this
    amendment `in-graveyard` is met by a card the filter accepts in that zone;
    enablers set the distance.
+
+   Built for land cards (issue #13071, `GRAVEYARD_GOALS` in `deckNeeds.ts`).
+   An enabler is one step away in hand or in play, two in the library; spent
+   in the graveyard it serves nothing, unless it can be cast from there. The
+   other variants join with the families.
 
 8. **The long tail is the Playbook's.** A goal enters the registry through the
    promotion bar (two enablers, two payoffs). What only one deck does (Amulet

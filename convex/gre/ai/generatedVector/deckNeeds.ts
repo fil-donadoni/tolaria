@@ -29,11 +29,14 @@
 //     that provides it", in the zone the requirer reads (`CapabilityAsk`): a
 //     reanimation spell's provider in the graveyard, a landfall payoff's
 //     where that provider works from (an extra land drop in play, a ramp
-//     sorcery in hand: it never reaches the battlefield). One provider is
-//     asked for, so two meet the Need once. Read only while BOTH sides of the
-//     registry row are admitted: without the provides side nothing could say
-//     whether it is met. No row is admitted today, so this shape adds nothing
-//     to a stored vector.
+//     sorcery in hand: it never reaches the battlefield). A row whose goal is
+//     a KIND OF CARD in the graveyard (`GRAVEYARD_GOALS`: a land card) is met
+//     by such a card lying there, whoever put it there, and its providers —
+//     the enablers — only set the distance (Amendment I, point 7). One
+//     provider is asked for, so two meet the Need once. Read only while BOTH
+//     sides of the registry row are admitted: without the provides side
+//     nothing could say how far it is. No row is admitted today, so this
+//     shape adds nothing to a stored vector.
 //
 // Everything else that could hold a requirement is NOT read, and
 // `requirementShapes` names it: an alternative cost's or a mode count's
@@ -47,10 +50,12 @@
 // where it is and where it functions: a permanent piece is 0 on the seat's
 // battlefield, 1 in hand, 2 in the library; a spell requirer is 0 in hand and
 // 1 in the library; a provider read in the graveyard is 0 there, 1 in hand or
-// on the battlefield, 2 in the library. A slot no copy can fill makes the
-// requirement unreachable. Where a copy is comes from the list and the PUBLIC
-// zones only (`unseenRemainder`): the library is never read, so a full-
-// information state and the Brain's projection of it give the same distances.
+// on the battlefield, 2 in the library. An enabler of a graveyard goal costs
+// the same, except in the graveyard: spent there, it serves nothing, unless it
+// can be cast from there (1). A slot no copy can fill makes the requirement
+// unreachable. Where a copy is comes from the list and the PUBLIC zones only
+// (`unseenRemainder`): the library is never read, so a full-information state
+// and the Brain's projection of it give the same distances.
 //
 // FETCHING. A search is a `choice { kind: "search-library" }` of the seat's
 // own library, on a spell in hand, an ability activated from hand, or an
@@ -88,6 +93,7 @@ import { isTapLockedBySummoningSickness, manaValue } from "../../constants";
 import { unseenRemainder } from "../../deckKnowledge";
 import { isFaceDownExile } from "../../faceDown";
 import { canPayCost, type ManaUnits } from "../../manaAvailability";
+import { RETRACE_KEYWORD } from "../../retrace";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
 import { capabilitiesOf, capabilityRuleKey } from "../capabilities/derive";
 import {
@@ -110,6 +116,15 @@ type Slot = {
     /** Where the cards have to be: one zone for all of them, or each card
      *  id's own (a provider read where it works from). */
     readonly zone: SupplyZone | ReadonlyMap<string, SupplyZone>;
+    /** Set on a graveyard goal: the slot is met by one of `metBy` lying in
+     *  the graveyard, and `accepts` are its enablers, which only set the
+     *  distance to it. */
+    readonly goal?: {
+        /** Distinct card ids, in list order. */
+        readonly metBy: readonly string[];
+        /** The enablers that can be cast from the graveyard. */
+        readonly recastable: ReadonlySet<string>;
+    };
 };
 
 /** One requirement a card of the list states. */
@@ -380,6 +395,27 @@ function idsMatching(
     return out;
 }
 
+/** The rows whose goal is a kind of card in the graveyard, with the filter
+ *  that kind passes (ADR 0192, Amendment I, point 7). Their providers are
+ *  enablers: cards that put such a card there, not the card itself. A row
+ *  absent from here is met by its provider (`reanimatable`: the creature card
+ *  IS the provider). */
+const GRAVEYARD_GOALS: ReadonlyMap<
+    string,
+    (def: ExpandedCardDefinition) => boolean
+> = new Map([["lands-in-graveyard", (def) => def.types.includes("Land")]]);
+
+/** Whether a card lying in its owner's graveyard can be cast from there by
+ *  its own text: flashback (CR 702.34a), retrace (CR 702.81a), escape
+ *  (CR 702.138a). */
+function castableFromGraveyard(def: ExpandedCardDefinition): boolean {
+    return (
+        def.flashback !== undefined ||
+        def.escape !== undefined ||
+        (def.staticAbilities ?? []).includes(RETRACE_KEYWORD)
+    );
+}
+
 /** The positions of the admitted rows (`columns.ts`): which rows count, and
  *  a new object whenever that changes. */
 type Admitted = ReadonlyMap<string, number>;
@@ -498,6 +534,7 @@ function deriveRequirements(
             const accepts = idsMatching(distinct, defs, (d) =>
                 capabilitiesOf(d).provides.includes(capability)
             );
+            const isGoalCard = GRAVEYARD_GOALS.get(capability);
             out.push({
                 requirerId,
                 slots: [
@@ -509,6 +546,24 @@ function deriveRequirements(
                             suppliedIn === WHERE_IT_WORKS
                                 ? providerHomes(accepts, defs, capability)
                                 : suppliedIn,
+                        ...(isGoalCard && suppliedIn === "graveyard"
+                            ? {
+                                  goal: {
+                                      metBy: idsMatching(
+                                          distinct,
+                                          defs,
+                                          isGoalCard
+                                      ),
+                                      recastable: new Set(
+                                          accepts.filter((id) =>
+                                              castableFromGraveyard(
+                                                  defs.get(id)!
+                                              )
+                                          )
+                                      ),
+                                  },
+                              }
+                            : {}),
                     },
                 ],
             });
@@ -705,6 +760,18 @@ const STEP_COST: Record<SupplyZone, Record<keyof Copies, number | null>> = {
     library: { battlefield: null, hand: null, graveyard: null, library: 0 },
 };
 
+/** What a copy of `id` in `zone` costs the slot, or null when it serves
+ *  nothing there. */
+function stepCost(slot: Slot, id: string, zone: keyof Copies): number | null {
+    if (slot.goal && zone === "graveyard") {
+        // The card that meets the goal is looked for first (`distanceOf`):
+        // an enabler lying here is one more cast away, or spent.
+        return slot.goal.recastable.has(id) ? 1 : null;
+    }
+    const home = typeof slot.zone === "string" ? slot.zone : slot.zone.get(id)!;
+    return STEP_COST[home][zone];
+}
+
 const ZONES: readonly (keyof Copies)[] = [
     "battlefield",
     "hand",
@@ -727,6 +794,10 @@ function distanceOf(requirement: Requirement, copies: Copies): Distance {
     for (let s = 0; s < requirement.slots.length; s++) {
         const slot = requirement.slots[s];
         const fetched = new Set<string>();
+        if (slot.goal?.metBy.some((id) => copies.graveyard.has(id))) {
+            fromLibrary.push(fetched);
+            continue;
+        }
         for (let n = 0; n < slot.copies; n++) {
             let best: { zone: keyof Copies; id: string; cost: number } | null =
                 null;
@@ -734,11 +805,7 @@ function distanceOf(requirement: Requirement, copies: Copies): Distance {
                 const zone = ZONES[z];
                 for (let a = 0; a < slot.accepts.length; a++) {
                     const id = slot.accepts[a];
-                    const home =
-                        typeof slot.zone === "string"
-                            ? slot.zone
-                            : slot.zone.get(id)!;
-                    const cost = STEP_COST[home][zone];
+                    const cost = stepCost(slot, id, zone);
                     if (cost === null || (best && best.cost <= cost)) continue;
                     const have = copies[zone].get(id) ?? 0;
                     if (have - (used.get(usedKey(zone, id)) ?? 0) > 0) {
