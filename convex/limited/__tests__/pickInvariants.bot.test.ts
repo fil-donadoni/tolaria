@@ -1154,12 +1154,12 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
 
     // Issue #1614's Admin write surface makes an LLM-seeded profile row a
     // day-one possibility, and nothing upstream (`validateCardProfileFile`)
-    // rejects a `provides`/`requires` array with a repeated capability. The
+    // rejects an `enabler`/`payoff` array with a repeated capability. The
     // doc comment on `capabilityFitTerm` promises counting is per DISTINCT
     // (Pool card, Capability, direction) — this asserts the code actually
     // matches that claim rather than merely reasserting the (once-broken)
     // behavior.
-    it("a duplicated capability in the candidate's own provides/requires contributes exactly once, not twice", () => {
+    it("a duplicated capability on the candidate's own side contributes exactly once, not twice", () => {
         const dedupedRequires = profileLookup({
             [wurmMeta.cardId]: wurmProfile,
             [flashMeta.cardId]: flashProfile,
@@ -1180,8 +1180,8 @@ describe("Pick Invariant — Capability Fit is the veto (ADR 0072, issue #1611)"
             termValue(single, "capabilityFit")
         );
 
-        // Same claim from the OTHER side: the candidate's own `provides`
-        // duplicated, matched against a Pool card's `requires`.
+        // Same claim from the OTHER side: the candidate's own meeting side
+        // duplicated, matched against what a Pool card needs.
         const dedupedProvides = profileLookup({
             [wurmMeta.cardId]: wurmProfile,
             [flashMeta.cardId]: flashProfile,
