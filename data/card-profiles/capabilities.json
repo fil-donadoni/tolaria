@@ -41,8 +41,7 @@
         "4a1f905f-1d55-4d02-9d24-e58070793d3f": {
             "provides": ["reanimatable", "value-on-etb", "cheat-target"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: a seven-drop whose enters trigger refills the hand and that stays as a 7/7 flier; reanimatable on its size, so also a cheat-target"
+            "reviewed": true
         },
         "340c5799-4964-44dd-8c48-8f3f3aba5211": {
             "provides": ["value-on-etb"],
@@ -187,8 +186,7 @@
         "b841bfa8-7c17-4df2-8466-780ab9a4a53a": {
             "provides": ["self-mills", "land-enters", "lands-in-graveyard"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: a fetch land — two land entries from one land drop; the fetch land sacrifices itself, a land card into the graveyard (lands-in-graveyard)"
+            "reviewed": true
         },
         "a1b0da17-d595-441d-811c-a2d28d2bb232": {
             "provides": ["discard-outlet", "cheap-spell"],
@@ -440,8 +438,7 @@
         "24a5cc2c-0fbf-4a5f-b175-6e0ffd0d0787": {
             "provides": ["self-mills", "land-enters", "lands-in-graveyard"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: a fetch land — two land entries from one land drop; the fetch land sacrifices itself, a land card into the graveyard (lands-in-graveyard)"
+            "reviewed": true
         },
         "2573e694-eaa0-42ca-b470-2ab507cbcec1": {
             "provides": [],
@@ -520,8 +517,7 @@
         "0f7585c8-9e21-4eef-afc1-2852de23db2f": {
             "provides": ["self-mills", "land-enters", "lands-in-graveyard"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: a fetch land — two land entries from one land drop; the fetch land sacrifices itself, a land card into the graveyard (lands-in-graveyard)"
+            "reviewed": true
         },
         "ba6b6fc5-5077-4812-b8e9-906783dbaf67": {
             "provides": ["value-on-cast", "cheap-spell"],
@@ -538,8 +534,7 @@
         "e37da81e-be12-45a2-9128-376f1ad7b3e8": {
             "provides": ["self-mills", "land-enters", "lands-in-graveyard"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: a fetch land — two land entries from one land drop; the fetch land sacrifices itself, a land card into the graveyard (lands-in-graveyard)"
+            "reviewed": true
         },
         "68924203-c3d9-41ce-8ca8-c6dd491eb3ca": {
             "provides": ["discard-outlet"],
@@ -696,8 +691,7 @@
         "224d904a-5972-4152-878a-9a922e7a55b6": {
             "provides": ["value-on-etb", "go-wide"],
             "requires": ["lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: creates a 5/3 Elemental each time a land you control goes to the graveyard; its enters trigger returns a land card from the graveyard, and its token trigger pays off every land a sacrifice puts there (lands-in-graveyard)"
+            "reviewed": true
         },
         "ad7ac9a5-340f-4509-826c-7b9416d47887": {
             "provides": [],
@@ -781,10 +775,9 @@
             "reviewed": false
         },
         "7a7c5941-9c8a-4a40-9efb-a84f05c58e53": {
-            "provides": ["self-mills", "lands-in-graveyard"],
+            "provides": ["self-mills", "lands-in-graveyard", "land-enters"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: the fetch land sacrifices itself, a land card into the graveyard (lands-in-graveyard)"
+            "reviewed": true
         },
         "cdad38f7-9dfa-4f1b-9fac-41ab2b253f53": {
             "provides": ["self-mills", "lands-in-graveyard"],
@@ -800,8 +793,8 @@
         },
         "6d3e3c3a-d351-4d91-8884-312d4b6f540d": {
             "provides": [],
-            "requires": ["self-mills", "discard-outlet"],
-            "reviewed": false
+            "requires": ["self-mills", "discard-outlet", "lands-in-graveyard"],
+            "reviewed": true
         },
         "3a9d1082-a862-45d4-9e5e-392e879fead6": {
             "provides": ["cheap-artifact", "lands-in-graveyard"],
@@ -869,8 +862,7 @@
         "ce295f1e-fb31-4275-a5d3-8c6f29afff40": {
             "provides": [],
             "requires": ["self-mills", "discard-outlet", "lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: plays a land from the graveyard once each turn (lands-in-graveyard)"
+            "reviewed": true
         },
         "c1bd3bc0-77bd-40fe-b4f1-835a04cb6e41": {
             "provides": ["value-on-etb"],
@@ -1300,10 +1292,9 @@
             "reviewed": false
         },
         "1b406cc5-75c9-430a-83a2-de0f2a8aeae6": {
-            "provides": ["self-mills", "land-enters"],
+            "provides": ["self-mills"],
             "requires": ["land-enters", "lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: plays lands from the graveyard, plus a landfall token trigger; the lands it plays from the graveyard must get there first (lands-in-graveyard)"
+            "reviewed": true
         },
         "eeeffc0b-dc92-458e-ad58-86ff6077a508": {
             "provides": ["value-on-etb", "value-on-attack"],
@@ -1312,8 +1303,8 @@
         },
         "f9246b68-580f-4f53-883d-7900880e4b0d": {
             "provides": ["value-on-attack", "self-mills"],
-            "requires": [],
-            "reviewed": false
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
         },
         "73cc6df4-3564-4ace-bf8a-eac3e62d725a": {
             "provides": ["self-mills"],
@@ -1554,8 +1545,7 @@
         "ad8b8518-c09e-4cb7-95b2-08e4e370d89c": {
             "provides": ["land-enters", "lands-in-graveyard"],
             "requires": ["self-mills", "lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: its tap ability puts a land from library onto the battlefield, repeatable; +1/+1 for each land card in the graveyard, and its ability sacrifices a Forest or Plains (lands-in-graveyard)"
+            "reviewed": true
         },
         "18ee486e-dc25-4de7-a71f-f11fdf100176": {
             "provides": ["value-on-etb"],
@@ -1571,8 +1561,7 @@
         "70496f16-c4c0-4c03-beef-454eb4824cd1": {
             "provides": [],
             "requires": ["self-mills", "lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: exiles a land card from a graveyard for mana (lands-in-graveyard)"
+            "reviewed": true
         },
         "a15570c0-4210-4959-8584-987ec85f8283": {
             "provides": [],
@@ -1786,9 +1775,9 @@
             "reviewed": false
         },
         "c36820fa-ee86-4206-9a0d-737a67cf5208": {
-            "provides": [],
+            "provides": ["lands-in-graveyard"],
             "requires": [],
-            "reviewed": false
+            "reviewed": true
         },
         "8744471b-a528-47d9-84d0-4526273f55e9": {
             "provides": [],
@@ -1831,9 +1820,9 @@
             "reviewed": false
         },
         "26d40e03-6de4-4373-9fbf-04c1dd79e995": {
-            "provides": [],
+            "provides": ["lands-in-graveyard"],
             "requires": [],
-            "reviewed": false
+            "reviewed": true
         },
         "748e6a61-9c1f-4225-9f04-e54002f63ac3": {
             "provides": [],
@@ -2272,8 +2261,7 @@
         "4b851c17-55ed-4671-b471-dc7b34944432": {
             "provides": [],
             "requires": ["cheat-target"],
-            "reviewed": false,
-            "rationale": "oracle: each player puts an artifact, creature, enchantment or land from hand onto the battlefield with no sacrifice clause; wants a cheat-target in hand"
+            "reviewed": true
         },
         "0845f0b0-9413-4ddd-861d-9607636bebc6": {
             "provides": [],
@@ -2296,8 +2284,7 @@
         "39c431d7-d94b-46c4-bb89-f3db56214ab4": {
             "provides": ["land-enters", "lands-in-graveyard"],
             "requires": ["lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: sacrifices a land to put a land from library onto the battlefield; its ability sacrifices a land, and it gets +2/+2 with three or more land cards in the graveyard (lands-in-graveyard)"
+            "reviewed": true
         },
         "ee8e9928-d9b2-4570-adb8-44b34115decd": {
             "provides": [],
@@ -2320,8 +2307,7 @@
         "52eef0d6-24b7-40b7-8403-e8e863d0cd55": {
             "provides": [],
             "requires": ["land-enters"],
-            "reviewed": false,
-            "rationale": "oracle: landfall — a +1/+1 counter per land entering"
+            "reviewed": true
         },
         "5905995b-7a20-4602-a7cc-90aa5089a082": {
             "provides": [],
@@ -2362,8 +2348,7 @@
         "f1b8413f-c9fc-4cea-b416-a1fcf651b009": {
             "provides": ["lands-in-graveyard"],
             "requires": [],
-            "reviewed": false,
-            "rationale": "oracle: sacrifices a land for each shroud activation (lands-in-graveyard)"
+            "reviewed": true
         },
         "2c723fc9-d5c9-4126-a9a6-f80c247a4b6b": {
             "provides": ["lands-in-graveyard"],
@@ -2386,14 +2371,542 @@
         "79dd5c54-5ea5-47b5-8f9b-50ed57a5ea45": {
             "provides": [],
             "requires": ["lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: its combat damage trigger returns a land card from the graveyard to hand (lands-in-graveyard)"
+            "reviewed": true
         },
         "90f33f99-7bc5-42e1-815e-bfb4c2b74107": {
             "provides": [],
             "requires": ["lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: its {2} ability returns a land card from the graveyard to hand (lands-in-graveyard)"
+            "reviewed": true
+        },
+        "011bd7d8-6d60-482a-91b7-d3f0aad13b71": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "0476cc6b-ecc6-44d6-9f44-a90d4ee85daa": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true
+        },
+        "0d20e020-30e1-4deb-8dfc-4c5fe056193d": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "0d48fb47-1bed-4791-a014-504515f3d36f": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "0dfe1352-27be-4c99-a58f-b961f911f270": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "0fe070f4-8877-4280-b8fd-869f3ac34ab6": {
+            "provides": ["land-enters", "lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "113f48b9-a972-4e2c-af95-05ab078e01f2": {
+            "provides": ["land-enters", "lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "155dcf54-8fdb-4715-97dc-4eb5d3d80d78": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "189b4925-b34b-43bd-869e-1b1db99450e6": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "1c9d3579-3fc1-434e-8f26-d5dbd6344429": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "1e84fc74-5b33-423a-82c7-983320fce7a3": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "21c7b59f-fdae-4a11-9784-497a8165d75a": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "2321b01c-7eef-48cc-a86b-4074dfa5b86b": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "244c06b3-532d-426e-8bee-ee9461d092a6": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "26b3938e-ebd7-4668-be3a-422c02ff5b08": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "2ae6828e-ff19-45db-8b59-61616353491f": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "2f632537-63bf-4490-86e6-e6067b9c1a3b": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "2fc7946d-37b0-4dc8-9daa-8d2204d8e4d2": {
+            "provides": ["land-enters"],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "312a6058-de08-487d-95bd-b3c56807fdd6": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "31d9fe16-562a-4a86-84ed-15cd90b8afc0": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "3394a7a2-8f1a-4f07-843a-77db62de49bd": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "339736a8-a00f-4e21-8d92-38486f73dba9": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "37ae4b01-a9c1-4eec-9204-78cb2508e0df": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true
+        },
+        "37bce60d-2cb0-4772-9f5c-122a7ed426a0": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "3a66dce4-3582-44f0-bb5d-3d94044b32e9": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "3db8fc1d-69fa-4a88-8f12-11fd614aac01": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "3f10dfd9-9889-4d9e-872a-07623dee6b6b": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "4452f54b-1b44-4ccf-be99-7d3c2614d89a": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "4b2d6c41-7d82-4062-a783-37d88536279c": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "4b8a22b8-368f-41e4-8d49-432c6c2ed11e": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "4ce2e734-8cff-4bfe-85f8-17b3e1903f18": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "53515042-e729-4a7c-ac3b-36ef70dbbe8d": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "58f311e7-7ebf-4428-b5a3-154255eb3ba1": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "5a61db44-80dc-4058-9c9d-65cd18e63fd4": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "5e0f725c-8d1f-47ff-ad81-a5007199a5e2": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "5e24c687-f070-469d-a09d-acf4ac6ed374": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "612cf954-f86c-4629-99df-4874d56fded3": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "6422e062-0ce1-4239-8c2d-06449627a55a": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "65eb6cda-e512-40a8-9c1f-335b713409ff": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true
+        },
+        "661fc907-7003-45c6-820c-9616e9a71c30": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "66fa6995-4857-466d-8068-508f2904805b": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "6a5b94ba-ac1f-478e-981f-7dfc31ad02f9": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "6b04160c-89a7-4dcd-b05d-5dc846824d64": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "6c9bb8b1-fb79-4b99-ba09-c6e6c860de50": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true
+        },
+        "7508d531-da52-41fb-a729-3f5704c9a194": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "772cbcba-9efa-4894-9b57-e73fd296333d": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "7b6c5cdd-9075-4bb7-88ae-9dc77a637700": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "7e129be5-e2c5-4f69-b8e8-539ac2085c7a": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "7f2c2cc9-37ce-435e-9df2-083d5e3c8c5c": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "81263d5d-e402-4813-9458-161112da27ab": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "8180abec-9459-4b81-987e-b1794e45d543": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "830d5532-3b24-470e-912f-f0f5df1cb530": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "8860c3d5-8b93-4c52-b374-8814fb8546bd": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "894c5cf2-8ae2-427a-bcbc-67df0bdfee9d": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true
+        },
+        "8b3fde62-ab21-459b-9c5d-01aa6fe1d08e": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "8e4a10d0-214d-4e7b-9683-c84034f8f6b7": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "9028f200-80dd-4c53-877f-ea380ff417cb": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "920703fd-2a2f-454b-8829-af8f2afda4f4": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "94b67489-5eb0-4406-9bf3-27e50dc632eb": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "96acf94b-75bb-4f0e-92be-978ce5920710": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "9c110fa1-2320-4652-b282-ed064a9ec9a9": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "9cbdda50-8a27-4094-849d-b6f66def82ce": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "9d21139d-edfc-4140-aa43-d4165331d7f3": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "9e11cd83-5930-4cff-8f9b-55337ed263b7": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "a4a98047-8e6d-416c-b11d-cc4c2a56b624": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "a575a9af-e1de-4a1d-91d8-440585377e4f": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "a5b5b7d2-acb8-4aca-b9e7-67e59aeb384b": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "a8664e35-a0bf-4df7-8530-91d2f7dfcc0a": {
+            "provides": ["land-enters"],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "aaba62c1-760b-491b-8047-869bb1d3f67e": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "ae04c862-095f-41d2-8aef-21036d5a0cdc": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "ae4f3aaf-3960-48cd-b34b-32e4ae5ae088": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "af11d41a-0d29-45e9-9d27-a41282b9e292": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "b0e02737-0193-46e4-a506-cec86a44dc99": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "b5339f6e-9ed7-4734-91c9-c2ed59ca1052": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "babf0f59-0199-4dba-a149-f62261115f5e": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "bb9465a6-d009-4ecd-9fd1-d046547de902": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "bc7e0407-fea1-43ef-8580-82271e440bb3": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "c0c8057f-b45b-4f67-90cd-c808b5e9cbfa": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "c0cf5e0f-3668-46f2-850d-d91a538e8ead": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "c2ae7cf3-f793-4572-a32c-0d66dba8faf7": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "c2b258c1-5fb4-4072-bb32-ad364df1874a": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "c39c412b-2f21-483a-b744-5d55bc007c0d": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "c4a3c02b-b576-4099-9016-15449f93bb09": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "c8fb34ae-157c-4f4b-bb47-2a9dc394a20c": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "cb5a61f8-aab1-48d7-aebb-cf500ac5cb0e": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "cc494af5-4da4-43f5-a193-426ef84d80a7": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "d0e3e7b3-7ba9-47a2-b46c-a40bffb445e2": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "d15242ea-4460-4804-ba0e-09cb7f24bc50": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "d1f5cab3-3fc0-448d-8252-cd55abf5b596": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "d4d1e1e1-fa24-4e78-a77c-4d41a58b8aa0": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "d54cc838-d79d-433a-99fb-d6e4d1c1431d": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "d59c87f5-95ab-4385-abbe-99a3149bdbcf": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "d93ee644-d7d7-48d8-a04b-fb479b74edb0": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "daf8b1e5-418f-4e64-a2ac-0e03b387ed33": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "db9103c9-084f-4ad2-8b7b-ca52be97619d": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "dd2e8770-c72b-439c-8f79-3aa24646cdd5": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "e744b593-13fe-4967-b492-ac02f5815e57": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "e750d55d-d5e8-4abe-99cf-f6b8ba86cf16": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "eaeaf9f2-d196-4607-a704-06f2315d8cc5": {
+            "provides": [],
+            "requires": ["lands-in-graveyard"],
+            "reviewed": true
+        },
+        "eaee6fcb-23de-4347-84b6-1e9849a537fc": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "f220fada-5cbb-4266-bca3-a44d51773d63": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "f4a31d4a-34bc-46b4-b20f-a5460191b35d": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
+        },
+        "f4e1b9f9-e58c-4474-9a31-8e5d9f96492e": {
+            "provides": [],
+            "requires": ["land-enters"],
+            "reviewed": true
+        },
+        "f594b7aa-d44e-47c4-989b-565f881e25f1": {
+            "provides": [],
+            "requires": [],
+            "reviewed": true
+        },
+        "f857a00a-82e0-4227-86ee-1f9c7ca232ae": {
+            "provides": ["lands-in-graveyard"],
+            "requires": [],
+            "reviewed": true
+        },
+        "fa7a883f-e180-48ce-b7d4-cded2f74c323": {
+            "provides": ["land-enters"],
+            "requires": [],
+            "reviewed": true
         }
     }
 }

@@ -1336,13 +1336,6 @@
     },
     {
         "class": "ability",
-        "cardId": "b6c7705a-2987-4ef1-92b1-2c55d989ec6f",
-        "name": "Jihad",
-        "abilityId": "jihad-sacrifice",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "64a22e88-f7b1-48c8-a199-e57edcd50654",
         "name": "Johtull Wurm",
         "abilityId": "johtull-wurm-block-shrink",
@@ -1871,13 +1864,6 @@
         "cardId": "0ecbe097-ba51-42e5-957c-382eb66c08f0",
         "name": "Robber of the Rich",
         "abilityId": "robber-of-the-rich-attack",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "0d48fb47-1bed-4791-a014-504515f3d36f",
-        "name": "Safe Haven",
-        "abilityId": "safe-haven-return",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
