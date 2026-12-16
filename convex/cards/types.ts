@@ -14182,11 +14182,12 @@ export interface CardMilledEvent {
  *  primitives `SpellContext.moveZone` / `moveCardById` and the CR 614
  *  reveal-bin (`binRevealedTopCard`), all three funnelled through
  *  `moveCardWithGraveyardReplacement` in `gre/state.ts`; the graveyard leg of
- *  `SpellContext.orderTop`, which neither event below claims —
+ *  `SpellContext.orderTop` (`fromZone: "library"`, never a mill) —
  *  Surveil's "put any number of them into your graveyard" (CR 701.25a) and
  *  Explore's "may put the revealed card into your graveyard" (CR 701.44a);
- *  plus the stack's own exit `sendStackItemToGraveyard` (`fromZone: "stack"` — no other event ever
- *  describes a spell card leaving the stack). Those primitives take a
+ *  plus the stack's own exit `sendStackItemToGraveyard` (`fromZone: "stack"`
+ *  — no other event ever describes a spell card leaving the stack). Those
+ *  primitives take a
  *  `MovableZone` (`library | hand | graveyard | exile` — the battlefield is NOT
  *  a member), so this event can never describe a battlefield death, and neither
  *  the discard choke point (`discardToGraveyard`) nor the mill choke point
