@@ -439,7 +439,7 @@ export const blueScarab = defineCard(() =>
 // chosen colour is strictly the most common among the chosen player's nontoken
 // permanents, and a CR 603.8 state trigger that sacrifices it once it is not.
 // Both read ONE comparison (`isStrictlyMostCommonColor`), off live colours.
-const CALL_TO_ARMS_COLORS: Color[] = ["W", "U", "B", "R", "G"];
+const CALL_TO_ARMS_COLORS = ["W", "U", "B", "R", "G"] as const;
 
 export const callToArms = defineCard(() => ({
     id: "a92f0d4a-23d8-47d4-b910-d142e0eefd3d",
