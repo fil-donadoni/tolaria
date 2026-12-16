@@ -515,6 +515,15 @@ export type TriggerCondition =
      */
     | { readonly kind: "self-did-not-attack-this-turn" }
     /**
+     * CR 120.3 + CR 603.4 — "if this creature dealt damage to an opponent this
+     * turn": the source's own `dealtDamageToOpponentThisTurn` flag (set where
+     * damage is dealt to a player other than its controller, cleared at
+     * cleanup), checked as the trigger would trigger and again as it
+     * resolves. The flag only goes false → true within a turn, so the two
+     * checks read the same answer.
+     */
+    | { readonly kind: "self-dealt-damage-to-opponent-this-turn" }
+    /**
      * CR 603.4 — "if this creature attacked or blocked this combat": the
      * source's own `hasAttackedThisTurn` / `hasBlockedThisTurn` markers (set as
      * it is declared an attacker or a blocker, kept past the end of combat
@@ -1645,6 +1654,8 @@ function conditionHolds(
         return self.types.includes(condition.type);
     if (condition.kind === "self-did-not-attack-this-turn")
         return self.hasAttackedThisTurn !== true;
+    if (condition.kind === "self-dealt-damage-to-opponent-this-turn")
+        return self.dealtDamageToOpponentThisTurn === true;
     if (condition.kind === "self-attacked-or-blocked-this-combat")
         return (
             self.hasAttackedThisTurn === true ||
