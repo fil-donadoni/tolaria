@@ -10,7 +10,6 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import type { ControllerAction } from "~/hooks/useControllerActions";
 import { PRIMARY_ARMING_WINDOW_MS } from "~/hooks/usePrimaryClickGuard";
-import { selectCommandSlots } from "~/lib/controller-action-slots";
 import { controllerPodView } from "~/lib/controller-pod-view";
 import ControllerPodCommandRow from "../controller-pod-command-row";
 import ControllerCommandRow from "../controller-command-row";
@@ -24,6 +23,16 @@ function action(
 ): ControllerAction {
     return { key, label, tone: "primary", disabled: false, onClick, ...extra };
 }
+
+const viewOf = (actions: ControllerAction[]) =>
+    controllerPodView({
+        cue: "mine",
+        request: undefined,
+        actions,
+        stackCount: 0,
+        destination: undefined,
+        botThinking: false,
+    });
 
 const SURFACES: {
     name: string;
@@ -46,14 +55,12 @@ const SURFACES: {
     },
     {
         name: "portrait command row",
-        draw: (actions) => (
-            <ControllerCommandRow slots={selectCommandSlots(actions)} />
-        ),
+        draw: (actions) => <ControllerCommandRow view={viewOf(actions)} />,
     },
     {
         name: "landscape strip",
         draw: (actions) => (
-            <ControllerStripCommandStack slots={selectCommandSlots(actions)} />
+            <ControllerStripCommandStack view={viewOf(actions)} />
         ),
     },
 ];
