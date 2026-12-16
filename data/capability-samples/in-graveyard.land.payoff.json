@@ -1,5 +1,5 @@
 {
-    "capability": "lands-in-graveyard",
+    "capability": "in-graveyard.land",
     "relation": "payoff",
     "seed": 7,
     "fires": 40,

@@ -1,29 +1,21 @@
-// `self-mills` and `discard-outlet` (Capability Registry, Reanimator /
-// graveyard cluster): the two ways a graveyard fills — at random off the top
-// of a library, or by a card its controller chooses — and the one card that
-// wants it full.
+// `discard-outlet` (Capability Registry), the `discard` family's reading until
+// its slice rewrites it (ADR 0192 Amendment I, point 4): a card its
+// controller CHOOSES into a graveyard, and the card that wants it full.
 //
-// PAYOFF (both rows) — the fact the payoff's own text checks is "cards in
-// my graveyard": a cost that exiles cards from its controller's graveyard
-// (delve, CR 702.66; escape, CR 702.138; an "exile N cards from your
-// graveyard" cost) or an amount counting cards there (threshold's seven, a
-// count of creature cards). The registry gives both rows the same payoff
-// (`self-mills`: "declares this directly … this row, and/or
-// `discard-outlet`"), so one reading serves both. A count of LAND cards only
-// is `lands-in-graveyard`'s.
+// PAYOFF — the fact the payoff's own text checks is "cards in my graveyard":
+// a cost that exiles cards from its controller's graveyard (delve, CR 702.66;
+// escape, CR 702.138; an "exile N cards from your graveyard" cost) or an
+// amount counting cards there (threshold's seven, a count of creature cards).
+// A count of LAND cards only is the `in-graveyard` family's land variant.
 //
-// ENABLER `self-mills` — cards from the top of a library into a graveyard,
-// unchosen: a mill (CR 701.17a), a reveal-until whose rest goes to the
-// graveyard (Hermit Druid).
-//
-// ENABLER `discard-outlet` — a card its controller CHOOSES into a graveyard:
-// a discard of the controller's own choosing (looting), a discard or cycling
-// cost (CR 702.29), a search whose destination is the graveyard (Entomb).
+// ENABLER — a card its controller CHOOSES into a graveyard: a discard of the
+// controller's own choosing (looting), a discard or cycling cost
+// (CR 702.29), a search whose destination is the graveyard (Entomb).
 
-import type { ExpandedCardDefinition, EffectOp } from "../../../../cards/types";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
-    CapabilityRule,
+    RowRule,
     MeetsReading,
     NeedsReading,
 } from "../types";
@@ -76,22 +68,6 @@ function readScalingNeeds(def: ExpandedCardDefinition): NeedsReading {
         : { fires: false, unread: [] };
 }
 
-/** Whether `ops` put unchosen cards from the top of a library into a
- *  graveyard. */
-function millsIn(ops: readonly EffectOp[]): boolean {
-    return ops.some(
-        (op) =>
-            op.op === "mill" ||
-            (op.op === "revealUntilMatch" &&
-                (op as { rest?: unknown }).rest === "graveyard")
-    );
-}
-
-function readSelfMills(def: ExpandedCardDefinition): MeetsReading {
-    const fires = scriptedSitesOf(def).some((site) => millsIn(site.ops));
-    return { fires, unread: [] };
-}
-
 function readDiscardOutlet(def: ExpandedCardDefinition): MeetsReading {
     const costs =
         (def.activatedAbilities ?? []).some(
@@ -105,16 +81,7 @@ function readDiscardOutlet(def: ExpandedCardDefinition): MeetsReading {
     return { fires, unread: [] };
 }
 
-export const SELF_MILLS_RULES: readonly CapabilityRule[] = [
-    { capability: "self-mills", role: "meets", read: readSelfMills },
-    {
-        capability: "self-mills",
-        role: "needs",
-        read: readScalingNeeds,
-    },
-];
-
-export const DISCARD_OUTLET_RULES: readonly CapabilityRule[] = [
+export const DISCARD_OUTLET_RULES: readonly RowRule[] = [
     {
         capability: "discard-outlet",
         role: "meets",

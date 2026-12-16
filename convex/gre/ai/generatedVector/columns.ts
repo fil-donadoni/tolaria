@@ -51,10 +51,9 @@ import {
 import {
     capabilityMagnitudeKey,
     capabilityRuleKey,
-    capabilityRules,
-    ruleSide,
+    capabilityRuleKeys,
 } from "../capabilities/derive";
-import { meetingSide } from "../../../cards/capabilityRegistry";
+import { goalMeetingSide } from "../../../cards/capabilityRegistry";
 
 /** The seat the vector is read for, and everybody else. With more than two
  *  players every other seat adds into `opp`. */
@@ -416,32 +415,26 @@ function pointerFamilies(
  *  swapped one in (`withAdmittedCapabilities`). */
 let admittedOverride: readonly AdmittedCapabilityRow[] | undefined;
 
-/** The `cap` family's first axis: one `<capability>.<enabler|payoff>` item
- *  per admitted side of a row, and for an admitted side that MEETS its row
- *  (`meetingSide`) whose registry row declares a magnitude one
- *  `<capability>.<side>.<magnitude>` item more
- *  (ADR 0192, Decision 3) — in code-unit order. A row no derivation rule
- *  reads is refused by name: it could only ever count zero. */
+/** The `cap` family's first axis: one `<goal>.<enabler|payoff>` item per
+ *  admitted side of a goal (a family, or `<family>.<variant>`), and for an
+ *  admitted side that MEETS its goal (`goalMeetingSide`) whose family declares
+ *  a magnitude one `<goal>.<side>.<magnitude>` item more (ADR 0192, Decision
+ *  3) — in code-unit order. A goal no derivation rule reads is refused by
+ *  name: it could only ever count zero. */
 function admittedCapabilityKeys(): string[] {
     const rows = admittedOverride ?? ADMITTED_CAPABILITY_ROWS;
-    const ruled = new Set(
-        capabilityRules().map((rule) =>
-            capabilityRuleKey(rule.capability, ruleSide(rule))
-        )
-    );
-    const keys = rows.map((row) =>
-        capabilityRuleKey(row.capability, row.relation)
-    );
+    const ruled = new Set(capabilityRuleKeys());
+    const keys = rows.map((row) => capabilityRuleKey(row.goal, row.relation));
     const unruled = keys.filter((key) => !ruled.has(key));
     if (unruled.length > 0) {
         throw new Error(
-            `generated vector: admitted Capability rows with no derivation rule: ${unruled.join(", ")}`
+            `generated vector: admitted Capability goals with no derivation rule: ${unruled.join(", ")}`
         );
     }
     const magnitudes = rows.flatMap((row) => {
         const key =
-            row.relation === meetingSide(row.capability)
-                ? capabilityMagnitudeKey(row.capability)
+            row.relation === goalMeetingSide(row.goal)
+                ? capabilityMagnitudeKey(row.goal)
                 : null;
         return key === null ? [] : [key];
     });
@@ -525,11 +518,11 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         shieldCostActivation: shield.costActivation,
         shieldStatus: shield.status,
         shieldHidden: shield.hidden,
-        // A Capability a card enables or pays off (ADR 0192): per admitted
-        // row and side, per zone, per seat — `cap.land-enters.payoff.
-        // battlefield.self`. Unit counts: one per card tagged; a magnitude
-        // item (`cap.reanimatable.payoff.mana-value.graveyard.self`) sums
-        // the tagged cards' magnitudes.
+        // A goal a card enables or pays off (ADR 0192 Amendment I): per
+        // admitted goal and side, per zone, per seat — `cap.land-enters.
+        // payoff.battlefield.self`. Unit counts: one per card tagged; a
+        // magnitude item (`cap.cheat.reanimatable.payoff.mana-value.
+        // graveyard.self`) sums the tagged cards' magnitudes.
         capability: {
             tag: "cap",
             axes: [admittedCapabilityKeys(), CAPABILITY_ZONES, SIDES],
@@ -560,7 +553,7 @@ export type ColumnLayout = {
     readonly keywordIndex: ReadonlyMap<string, number>;
     /** Position of each cost leg on `cost.activation`'s first axis. */
     readonly costLegIndex: ReadonlyMap<string, number>;
-    /** Position of each admitted `<capability>.<relation>` on the `cap`
+    /** Position of each admitted `<goal>.<relation>` on the `cap`
      *  family's first axis; empty while no row is admitted. */
     readonly capabilityIndex: ReadonlyMap<string, number>;
 };

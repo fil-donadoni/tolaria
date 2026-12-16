@@ -189,7 +189,7 @@
             "enabler": ["self-mills", "land-enters", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.enabler", "land-enters.enabler"]
         },
         "a1b0da17-d595-441d-811c-a2d28d2bb232": {
             "enabler": ["discard-outlet", "cheap-spell"],
@@ -703,7 +703,7 @@
             "enabler": ["go-wide"],
             "payoff": ["lands-in-graveyard", "value-on-etb"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "ad7ac9a5-340f-4509-826c-7b9416d47887": {
             "enabler": [],
@@ -795,13 +795,13 @@
             "enabler": ["self-mills", "lands-in-graveyard", "land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "lands-in-graveyard.enabler"]
+            "judged": ["land-enters.enabler", "in-graveyard.land.enabler"]
         },
         "cdad38f7-9dfa-4f1b-9fac-41ab2b253f53": {
             "enabler": ["self-mills", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "543d55cb-3a6b-4620-af25-10ae74ed32c4": {
             "enabler": ["go-wide"],
@@ -813,7 +813,7 @@
             "enabler": [],
             "payoff": ["self-mills", "discard-outlet", "lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "3a9d1082-a862-45d4-9e5e-392e879fead6": {
             "enabler": ["cheap-artifact", "lands-in-graveyard"],
@@ -882,7 +882,7 @@
             "enabler": [],
             "payoff": ["self-mills", "discard-outlet", "lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.payoff", "land-enters.enabler"]
         },
         "c1bd3bc0-77bd-40fe-b4f1-835a04cb6e41": {
             "enabler": [],
@@ -1111,7 +1111,7 @@
             "enabler": ["discard-outlet", "cheap-spell", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d5c782cc-c951-4c6f-a93f-774ae6c1c214": {
             "enabler": ["reanimatable", "value-on-attack", "cheap-spell"],
@@ -1268,7 +1268,7 @@
             ],
             "payoff": ["value-on-etb"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "6989018c-37b1-4282-a4af-9cc97f160b4d": {
             "enabler": [],
@@ -1314,7 +1314,7 @@
             "judged": [
                 "land-enters.enabler",
                 "land-enters.payoff",
-                "lands-in-graveyard.payoff"
+                "in-graveyard.land.payoff"
             ]
         },
         "eeeffc0b-dc92-458e-ad58-86ff6077a508": {
@@ -1326,7 +1326,7 @@
             "enabler": ["self-mills"],
             "payoff": ["lands-in-graveyard", "value-on-attack"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "73cc6df4-3564-4ace-bf8a-eac3e62d725a": {
             "enabler": ["self-mills"],
@@ -1567,7 +1567,7 @@
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": ["self-mills", "lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "lands-in-graveyard.payoff"]
+            "judged": ["land-enters.enabler", "in-graveyard.land.payoff"]
         },
         "18ee486e-dc25-4de7-a71f-f11fdf100176": {
             "enabler": [],
@@ -1584,7 +1584,7 @@
             "enabler": [],
             "payoff": ["self-mills", "lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "a15570c0-4210-4959-8584-987ec85f8283": {
             "enabler": ["land-enters"],
@@ -1620,7 +1620,7 @@
             "enabler": ["self-mills", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "db9aa986-ac2a-44bb-a88b-04c5d0d502b2": {
             "enabler": ["discard-outlet"],
@@ -1802,7 +1802,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "8744471b-a528-47d9-84d0-4526273f55e9": {
             "enabler": [],
@@ -1848,7 +1848,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "748e6a61-9c1f-4225-9f04-e54002f63ac3": {
             "enabler": [],
@@ -2312,7 +2312,7 @@
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "ee8e9928-d9b2-4570-adb8-44b34115decd": {
             "enabler": [],
@@ -2378,7 +2378,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "2c723fc9-d5c9-4126-a9a6-f80c247a4b6b": {
             "enabler": ["lands-in-graveyard"],
@@ -2402,13 +2402,13 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "90f33f99-7bc5-42e1-815e-bfb4c2b74107": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "011bd7d8-6d60-482a-91b7-d3f0aad13b71": {
             "enabler": [],
@@ -2432,19 +2432,19 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.enabler", "land-enters.enabler"]
         },
         "0dfe1352-27be-4c99-a58f-b961f911f270": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "0fe070f4-8877-4280-b8fd-869f3ac34ab6": {
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.enabler", "land-enters.enabler"]
         },
         "113f48b9-a972-4e2c-af95-05ab078e01f2": {
             "enabler": ["land-enters", "lands-in-graveyard"],
@@ -2456,31 +2456,31 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "189b4925-b34b-43bd-869e-1b1db99450e6": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "1c9d3579-3fc1-434e-8f26-d5dbd6344429": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "1e84fc74-5b33-423a-82c7-983320fce7a3": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "21c7b59f-fdae-4a11-9784-497a8165d75a": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.payoff", "land-enters.enabler"]
         },
         "2321b01c-7eef-48cc-a86b-4074dfa5b86b": {
             "enabler": ["land-enters"],
@@ -2492,7 +2492,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "26b3938e-ebd7-4668-be3a-422c02ff5b08": {
             "enabler": [],
@@ -2504,7 +2504,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "2f632537-63bf-4490-86e6-e6067b9c1a3b": {
             "enabler": [],
@@ -2522,13 +2522,13 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "31d9fe16-562a-4a86-84ed-15cd90b8afc0": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "3394a7a2-8f1a-4f07-843a-77db62de49bd": {
             "enabler": [],
@@ -2546,7 +2546,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.payoff", "land-enters.enabler"]
         },
         "37bce60d-2cb0-4772-9f5c-122a7ed426a0": {
             "enabler": [],
@@ -2558,7 +2558,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.payoff", "land-enters.enabler"]
         },
         "3db8fc1d-69fa-4a88-8f12-11fd614aac01": {
             "enabler": ["land-enters"],
@@ -2576,28 +2576,25 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": [
-                "lands-in-graveyard.payoff",
-                "lands-in-graveyard.enabler"
-            ]
+            "judged": ["in-graveyard.land.payoff", "in-graveyard.land.enabler"]
         },
         "4b2d6c41-7d82-4062-a783-37d88536279c": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "4b8a22b8-368f-41e4-8d49-432c6c2ed11e": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "4ce2e734-8cff-4bfe-85f8-17b3e1903f18": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "53515042-e729-4a7c-ac3b-36ef70dbbe8d": {
             "enabler": ["land-enters"],
@@ -2615,7 +2612,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "5e0f725c-8d1f-47ff-ad81-a5007199a5e2": {
             "enabler": [],
@@ -2627,13 +2624,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "612cf954-f86c-4629-99df-4874d56fded3": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "6422e062-0ce1-4239-8c2d-06449627a55a": {
             "enabler": [],
@@ -2645,13 +2642,13 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "661fc907-7003-45c6-820c-9616e9a71c30": {
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "lands-in-graveyard.enabler"]
+            "judged": ["land-enters.enabler", "in-graveyard.land.enabler"]
         },
         "66fa6995-4857-466d-8068-508f2904805b": {
             "enabler": [],
@@ -2663,7 +2660,7 @@
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "lands-in-graveyard.enabler"]
+            "judged": ["land-enters.enabler", "in-graveyard.land.enabler"]
         },
         "6b04160c-89a7-4dcd-b05d-5dc846824d64": {
             "enabler": [],
@@ -2675,7 +2672,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7508d531-da52-41fb-a729-3f5704c9a194": {
             "enabler": ["land-enters"],
@@ -2699,13 +2696,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7f2c2cc9-37ce-435e-9df2-083d5e3c8c5c": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "81263d5d-e402-4813-9458-161112da27ab": {
             "enabler": [],
@@ -2735,25 +2732,25 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "8b3fde62-ab21-459b-9c5d-01aa6fe1d08e": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "8e4a10d0-214d-4e7b-9683-c84034f8f6b7": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "9028f200-80dd-4c53-877f-ea380ff417cb": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "920703fd-2a2f-454b-8829-af8f2afda4f4": {
             "enabler": [],
@@ -2777,7 +2774,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "9cbdda50-8a27-4094-849d-b6f66def82ce": {
             "enabler": ["land-enters"],
@@ -2789,7 +2786,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "9e11cd83-5930-4cff-8f9b-55337ed263b7": {
             "enabler": ["land-enters"],
@@ -2819,7 +2816,7 @@
             "enabler": ["land-enters"],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "lands-in-graveyard.payoff"]
+            "judged": ["land-enters.enabler", "in-graveyard.land.payoff"]
         },
         "aaba62c1-760b-491b-8047-869bb1d3f67e": {
             "enabler": [],
@@ -2831,31 +2828,31 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ae4f3aaf-3960-48cd-b34b-32e4ae5ae088": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "af11d41a-0d29-45e9-9d27-a41282b9e292": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "b0e02737-0193-46e4-a506-cec86a44dc99": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "b5339f6e-9ed7-4734-91c9-c2ed59ca1052": {
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.payoff", "land-enters.enabler"]
         },
         "babf0f59-0199-4dba-a149-f62261115f5e": {
             "enabler": ["land-enters"],
@@ -2867,7 +2864,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "bc7e0407-fea1-43ef-8580-82271e440bb3": {
             "enabler": ["land-enters"],
@@ -2879,7 +2876,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "c0cf5e0f-3668-46f2-850d-d91a538e8ead": {
             "enabler": ["land-enters"],
@@ -2903,7 +2900,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "c4a3c02b-b576-4099-9016-15449f93bb09": {
             "enabler": [],
@@ -2915,25 +2912,25 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "cb5a61f8-aab1-48d7-aebb-cf500ac5cb0e": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "cc494af5-4da4-43f5-a193-426ef84d80a7": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d0e3e7b3-7ba9-47a2-b46c-a40bffb445e2": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d15242ea-4460-4804-ba0e-09cb7f24bc50": {
             "enabler": [],
@@ -2963,7 +2960,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff"]
+            "judged": ["in-graveyard.land.payoff"]
         },
         "d93ee644-d7d7-48d8-a04b-fb479b74edb0": {
             "enabler": ["land-enters"],
@@ -2987,13 +2984,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "e744b593-13fe-4967-b492-ac02f5815e57": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "e750d55d-d5e8-4abe-99cf-f6b8ba86cf16": {
             "enabler": [],
@@ -3005,7 +3002,7 @@
             "enabler": [],
             "payoff": ["lands-in-graveyard"],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.payoff", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.payoff", "land-enters.enabler"]
         },
         "eaee6fcb-23de-4347-84b6-1e9849a537fc": {
             "enabler": [],
@@ -3017,7 +3014,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "f4a31d4a-34bc-46b4-b20f-a5460191b35d": {
             "enabler": ["land-enters"],
@@ -3041,7 +3038,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "fa7a883f-e180-48ce-b7d4-cded2f74c323": {
             "enabler": ["land-enters"],
@@ -3053,7 +3050,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "03324b45-dd69-45d2-a1c0-e3cc4cf1eaf5": {
             "enabler": ["land-enters"],
@@ -3065,31 +3062,31 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "0669285c-5560-4f49-8d0a-44b8c33e23d0": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "086a5620-704b-47a9-9a5d-73e28631d6f8": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "1afb6e29-058e-44c5-a3fa-56c462f070a0": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "1b622b2f-84ad-4203-97fa-35af09e1c370": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "1d7c6801-2c75-435c-a16b-a30b8c3a6be2": {
             "enabler": ["land-enters"],
@@ -3101,13 +3098,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "254437f7-7a8a-4b11-9cea-e8e7ea23c59e": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "28b08596-f6c7-4366-a4ed-21a11fbc901a": {
             "enabler": ["land-enters"],
@@ -3119,7 +3116,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "2fc3e03e-29bd-4d69-b1c1-438183f39eb5": {
             "enabler": ["land-enters"],
@@ -3131,7 +3128,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "33bf9c60-4e58-48a4-8e53-abef7ab3b671": {
             "enabler": ["land-enters"],
@@ -3143,25 +3140,25 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "360f4759-c178-4ac2-b561-c81e13f67740": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "3e4bd552-e629-41a4-868f-d656187317b7": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "4250caec-0e37-41be-9ec4-8938deb5f0d0": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "44bdbed8-5d21-4bf5-8a32-9623b1139c85": {
             "enabler": ["land-enters"],
@@ -3173,25 +3170,25 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "4945031e-1158-474c-9e50-1ec817acc767": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "564d6ff1-2be1-42f1-a919-fe8c2e148c3f": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "569739b2-f212-4cc9-84db-1be17b3f90fb": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "5ccd67d4-1a22-4378-804d-6e2c93dc4938": {
             "enabler": ["land-enters"],
@@ -3227,7 +3224,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "6b81db51-ae7e-4f4b-9071-afabc72f61c0": {
             "enabler": ["land-enters"],
@@ -3239,7 +3236,7 @@
             "enabler": ["lands-in-graveyard", "land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.enabler", "land-enters.enabler"]
         },
         "6d964876-194b-49f1-8e74-cfe9269f2c62": {
             "enabler": ["land-enters"],
@@ -3251,19 +3248,19 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "74b5e00a-fef0-4711-9112-2fd067321890": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "75b03c30-c2b8-4207-b675-26c59c40a7e5": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "76b039c5-e0a1-410a-954b-52f304e31f7f": {
             "enabler": ["land-enters"],
@@ -3275,13 +3272,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7ac2a5aa-71c3-482b-9431-5f0b228cf64d": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7c77a6b1-ef06-4da5-8e86-a5204216cb77": {
             "enabler": ["land-enters"],
@@ -3293,7 +3290,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7e68f4df-88ce-4e09-a03c-7edf40bff167": {
             "enabler": ["land-enters"],
@@ -3311,19 +3308,19 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "84bca9e1-c0b7-4dce-9ee4-370db2c322b6": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "8ab16152-4617-4deb-b995-195e21f8f485": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "8f4fe11d-c404-489a-b17f-34f33b1597e8": {
             "enabler": ["land-enters"],
@@ -3347,7 +3344,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "991397cf-5c7d-4e8a-8f46-8e2e0ed29eff": {
             "enabler": ["land-enters"],
@@ -3359,13 +3356,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "a8af6ded-de96-4095-8a5b-9f1c79adea1a": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ada14bc8-4549-4a73-8cbb-9a43698deb36": {
             "enabler": ["land-enters"],
@@ -3377,7 +3374,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.enabler", "land-enters.enabler"]
         },
         "b4dcb59f-2a47-4461-9831-204ad15696b5": {
             "enabler": ["land-enters"],
@@ -3413,7 +3410,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "c8026d80-2e91-46f9-ae97-1f137848236c": {
             "enabler": ["land-enters"],
@@ -3425,7 +3422,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "cc4e5234-fb41-48f7-91f4-039710542bc3": {
             "enabler": ["land-enters"],
@@ -3443,19 +3440,19 @@
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "lands-in-graveyard.enabler"]
+            "judged": ["land-enters.enabler", "in-graveyard.land.enabler"]
         },
         "d38bae3e-95f3-413a-bb4d-6a0814112a7a": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d8316804-6f8b-423e-a2c3-fa476c095544": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d8db2b8e-dce9-49b7-833f-381ee55288cb": {
             "enabler": ["land-enters"],
@@ -3473,19 +3470,19 @@
             "enabler": ["lands-in-graveyard", "land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler", "land-enters.enabler"]
+            "judged": ["in-graveyard.land.enabler", "land-enters.enabler"]
         },
         "e28c871f-a96a-4e7d-a159-2e93aeb276d4": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ec79e35f-9e78-462d-8b71-4f044e2eff90": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ee05211e-cf08-4dea-9740-ed06f8682153": {
             "enabler": ["land-enters"],
@@ -3497,7 +3494,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "f222fe90-ac92-4ba9-b060-9b64075bf139": {
             "enabler": ["land-enters"],
@@ -3539,7 +3536,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "04135bf7-2bcf-4a92-80f0-6d5eefca551b": {
             "enabler": [],
@@ -3551,7 +3548,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "095078b0-0f26-442f-9d3b-45e30cdb33c4": {
             "enabler": [],
@@ -3563,31 +3560,31 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "0b98ba34-f251-4bd0-9d75-1d4445be5cfd": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "0ff1f608-203e-4413-8753-37fc49731c87": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "14ac6bde-1fef-45f4-b505-80a66b03140a": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "15b7cd60-e3b9-4dd8-ad3c-a687f642147f": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "2135ac5a-187b-4dc9-8f82-34e8d1603416": {
             "enabler": [],
@@ -3605,13 +3602,13 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "31aa943f-c9db-43dc-8a72-7ef56f9f5c8b": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "323d029e-9a88-4188-b3a4-38ef32cffc9f": {
             "enabler": [],
@@ -3623,31 +3620,31 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "347cee3a-6e0e-43c2-85e5-531b19297c3d": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "351ee4ba-882d-48c1-837d-e9eccc5bc50d": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "3563cb48-9dcb-4b92-af3a-4793adf03125": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "382048ec-0bf5-49a5-90d5-f80fbda08962": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "39a7e496-8d2e-49db-b298-475d9017537a": {
             "enabler": [],
@@ -3671,13 +3668,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "4665fa5d-37ea-4898-a4a4-7bc5311075de": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "4b0bd07e-cf80-4d64-af29-f4cec6632b3e": {
             "enabler": ["land-enters"],
@@ -3695,13 +3692,13 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "54d7a0c1-efb4-4a8d-ad92-a96d43835052": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "57fb0fa7-0c5c-4a75-9461-c51403c30282": {
             "enabler": ["land-enters"],
@@ -3713,7 +3710,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "5d27ddec-716d-47e5-ac48-365e91b88ff1": {
             "enabler": [],
@@ -3725,13 +3722,13 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "670c5b96-bac6-449b-a2bd-cb43750d3911": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "6841dbf6-5023-4612-bbd7-182fd35b05c8": {
             "enabler": ["land-enters"],
@@ -3749,7 +3746,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "6eab6765-eba3-4844-81ca-ae37a6e903df": {
             "enabler": [],
@@ -3773,43 +3770,43 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "746bc301-9f08-4d9b-819e-690f6fce6bc8": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7a26bde3-8392-4476-b347-f223d52554a6": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7c588d7a-e352-40a0-9fc7-55c7b4bfd013": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7d14a430-6e08-40cf-970a-cae84bba6ef7": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "7f2c74f5-1cfe-4918-a86b-0d58ac8b7469": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "836f5197-e42b-45e0-8170-1b0a8a5beebd": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "91c7707a-bae0-4196-bf26-d276f57b7369": {
             "enabler": ["land-enters"],
@@ -3821,25 +3818,25 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "945006ea-c6a1-4ee5-abb2-387c2b6d3123": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "960c7335-331d-488b-be68-2ad1c1c695dc": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "964c88d3-3141-44ab-8856-44a3f08331ea": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "96794470-31ea-478f-b11c-dc8342a508e2": {
             "enabler": [],
@@ -3857,13 +3854,13 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "a8fcc939-6a31-4fb3-abe7-7663b85868dd": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ab998cd1-2f49-42e7-b889-c6717b0ce884": {
             "enabler": ["land-enters"],
@@ -3875,7 +3872,7 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "b25ab334-1060-457e-b212-3d7a697c545e": {
             "enabler": ["land-enters"],
@@ -3887,25 +3884,25 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "c3949f8c-d1c5-45c2-80ed-a57f4f9af86e": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "c3ba1e0d-5e3d-4fa7-9b58-5b90944b43c5": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "c685e4c3-eb7b-4b9e-9676-395d69d80974": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ca1e60f1-11a9-4bb8-9f6e-5b652b49c517": {
             "enabler": ["land-enters"],
@@ -3917,25 +3914,25 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "cd5f4daf-7b54-4425-a93a-19532dfb83ca": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d26af8f6-df64-4027-880c-f2fae2d8103f": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "d38cfe97-77b3-4423-95ac-88eb850cf854": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ded8b992-a1c2-4e43-ad0a-ea3995a3c8b8": {
             "enabler": [],
@@ -3947,25 +3944,25 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "e66120a5-95a3-4d15-873c-cfba221a2299": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "e6c577bb-5e21-4a3e-b0a7-713a4ff7dce6": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "ebbe56f2-aec5-4e8b-8003-1bf1ca7f5659": {
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "efcb00e5-2caa-45c8-ad19-05d45c683d16": {
             "enabler": [],
@@ -3977,13 +3974,13 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "f96089ea-20cf-496d-84a6-9b660c2ef672": {
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["lands-in-graveyard.enabler"]
+            "judged": ["in-graveyard.land.enabler"]
         },
         "fa755966-0b96-4747-ba1f-26182d265335": {
             "enabler": [],

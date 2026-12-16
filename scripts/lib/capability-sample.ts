@@ -2,22 +2,24 @@
 // Sample from the generated file of derived Capabilities, and read a judged
 // one against the thresholds the ADR fixed.
 //
-// DRAW. For one Capability and one side: the precision half is 30 cards the
-// derivator tagged (all of them when fewer), the recall half up to 30 cards
-// it did not tag, nominated by the Card Capabilities layer (it carries the
-// Capability on that side) and by a model reading Oracle text (a file of
+// DRAW. For one goal (a family, or `<family>.<variant>`, ADR 0192 Amendment
+// I) and one side: the precision half is 30 cards the derivator tagged (all
+// of them when fewer), the recall half up to 30 cards it did not tag,
+// nominated by the Card Capabilities layer (it carries, on that side, the
+// registry row the goal is stored as: `layerCarries`) and by a model reading Oracle text (a file of
 // card ids the drawing is handed). A half larger than 30 is cut by a seeded
 // shuffle of its id-sorted population: the same seed over the same
 // population draws the same cards.
 //
 // READ. A judged card is one whose Card Capabilities row lists the sample's
-// question as `judged`; its answer is whether the row carries the Capability
-// on the sample's side. A card judged only on another question is unjudged. Precision counts the tagged cards the owner said NO to,
+// question as `judged`; its answer is whether the row carries the goal's
+// stored registry row on the sample's side. A card judged only on another question is unjudged. Precision counts the tagged cards the owner said NO to,
 // recall the untagged cards the owner said YES to. A half of fewer than 30
 // cards is held to the same rate, rounded down: 3 wrong in 30, 6 missed in
 // 30.
 import { makeRng } from "../../convex/gre/rng";
 import {
+    layerCarries,
     rowAnswers,
     type CapabilityLayerRow,
 } from "../../convex/gre/ai/capabilities/agreement";
@@ -107,7 +109,9 @@ export function drawCapabilitySample(
         nominees.set(cardId, entry);
     };
     for (const row of input.layer) {
-        if (row[relation].includes(capability)) nominate(row.cardId, "layer");
+        if (layerCarries(row, capability, relation) === true) {
+            nominate(row.cardId, "layer");
+        }
     }
     for (const cardId of input.modelNominations) {
         if (input.nameOf(cardId) === null) {
@@ -218,7 +222,9 @@ function readHalf(
             unjudged.push(card);
             continue;
         }
-        if (isError(row[relation].includes(capability))) disagreeing.push(card);
+        if (isError(layerCarries(row, capability, relation) === true)) {
+            disagreeing.push(card);
+        }
     }
     const allowed = allowedErrors(cards.length, of30);
     const verdict: SampleVerdict =
@@ -310,7 +316,7 @@ export function formatSampleOutcome(outcome: SampleOutcome): string {
 }
 
 export const CAPABILITY_SAMPLE_USAGE = [
-    "usage: bun run capability:sample -- draw --capability <id> --relation enabler|payoff [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
+    "usage: bun run capability:sample -- draw --capability <goal> --relation enabler|payoff [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
     "       bun run capability:sample -- read --sample <file.json> [--profiles <capabilities.json>]",
 ].join("\n");
 

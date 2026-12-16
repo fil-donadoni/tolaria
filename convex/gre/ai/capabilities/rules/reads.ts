@@ -158,6 +158,28 @@ export function landCanAnswer(filter: unknown): boolean {
     );
 }
 
+/** Whether a nonland card of `type` can be the card or permanent `filter`
+ *  asks for: the filter lets the type through, asks for a card (never a
+ *  token only), and is no filter of lands. */
+export function typeCanAnswer(filter: unknown, type: string): boolean {
+    if (filter === undefined) return true;
+    return (
+        fields(filter).isToken !== true &&
+        passesType(filter, type) &&
+        !filtersLands(filter)
+    );
+}
+
+/** Whether any card at all can be the card or permanent `filter` asks for: it
+ *  asks for a card (no token) of some card type. */
+export function cardCanAnswer(filter: unknown): boolean {
+    if (filter === undefined) return true;
+    const types = namedTypes(filter);
+    return (
+        fields(filter).isToken !== true && (types === null || types.length > 0)
+    );
+}
+
 /** CR 110.4 — the card types a permanent can have; a land among them has no
  *  mana cost to cheat (CR 202.1b). */
 export const NONLAND_PERMANENT_TYPES: readonly string[] = [
@@ -950,31 +972,28 @@ export function millsOwnLibrary(site: ScriptedSite): boolean {
     });
 }
 
-/** Whether a land puts itself into its owner's graveyard through an ability
- *  of its own: sacrificed as a cost (a fetch land, Wasteland) or by its
- *  script (never as the penalty for a cost left unpaid), or discarded as one (cycling, CR 702.29a; a channel land). */
-export function landSpendsItself(
-    def: CardDefinition,
-    sites: readonly ScriptedSite[]
-): boolean {
-    if (!hasType(def, "Land")) return false;
-    return (
-        (def.activatedAbilities ?? []).some(
-            ({ cost }) =>
-                cost.sacrifice === true ||
-                cost.discardThis === true ||
-                cost.cyclingCost !== undefined
-        ) ||
-        sites.some((site) => {
-            const penalties = unlessPaid(site.ops);
-            return site.ops.some(
-                (op) =>
-                    op.op === "sacrifice" &&
-                    actsOnSource(op) &&
-                    !penalties.has(op)
-            );
-        })
+/** Whether a card puts itself into its owner's graveyard as the cost of an
+ *  ability of its own: sacrificed (a fetch land, Wasteland, Sakura-Tribe
+ *  Elder) or discarded (cycling, CR 702.29a; a channel land). */
+export function costSpendsItself(def: CardDefinition): boolean {
+    return (def.activatedAbilities ?? []).some(
+        ({ cost }) =>
+            cost.sacrifice === true ||
+            cost.discardThis === true ||
+            cost.cyclingCost !== undefined
     );
+}
+
+/** Whether a card's script sacrifices the card itself, never as the penalty
+ *  for a cost left unpaid (City of Traitors' trigger). */
+export function scriptSpendsItself(sites: readonly ScriptedSite[]): boolean {
+    return sites.some((site) => {
+        const penalties = unlessPaid(site.ops);
+        return site.ops.some(
+            (op) =>
+                op.op === "sacrifice" && actsOnSource(op) && !penalties.has(op)
+        );
+    });
 }
 
 /** The Ops a script runs only when its controller did not pay ("sacrifice it

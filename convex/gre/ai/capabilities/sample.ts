@@ -1,7 +1,7 @@
 // A Capability Sample (ADR 0192, Decision 6): the cards the owner judges
 // before one side of one Capability row is admitted into the Generated
 // Vector. Drawn by `bun run capability:sample -- draw` into
-// `data/capability-samples/<capability>.<relation>.json`, judged in the Card
+// `data/capability-samples/<goal>.<relation>.json`, judged in the Card
 // Profile editor's sample queue, read by `bun run capability:sample -- read`.
 //
 // The file's shape and the thresholds live here, in product code, because
@@ -36,8 +36,9 @@ export interface CapabilityRecallCard extends CapabilitySampleCard {
     readonly nominatedBy: readonly RecallNominator[];
 }
 
-/** A drawn sample. `precision` holds cards the derivator TAGGED with the
- *  Capability on `relation`'s side, `recall` cards it did not. */
+/** A drawn sample. `capability` is a goal key (a family, or
+ *  `<family>.<variant>`, ADR 0192 Amendment I); `precision` holds cards the
+ *  derivator TAGGED with it on `relation`'s side, `recall` cards it did not. */
 export interface CapabilitySampleFile {
     readonly capability: string;
     readonly relation: CapabilityRelation;
@@ -60,7 +61,7 @@ export function derivedAnswer(
     return null;
 }
 
-/** The id a sample is selected by: `<capability>.<relation>`, the same key
+/** The id a sample is selected by: `<goal>.<relation>`, the same key
  *  `capabilityRuleKey` gives its rule. */
 export function capabilitySampleId(sample: CapabilitySampleFile): string {
     return `${sample.capability}.${sample.relation}`;

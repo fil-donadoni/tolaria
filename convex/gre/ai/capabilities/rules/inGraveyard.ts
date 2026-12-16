@@ -1,0 +1,378 @@
+// `in-graveyard` (Capability Registry, a family of ADR 0192 Amendment I,
+// point 4): the goal is a card of a kind in its controller's graveyard. Its
+// variants are filters on that card — any card, land cards, creature cards
+// (`CAPABILITY_FAMILIES`) — and one rule per role reads them all.
+//
+// ENABLER — a card that can put a card into its controller's graveyard, by
+// any means (Amendment I, point 2). Each means yields the filter of the cards
+// it can move; the card enables every variant whose kind passes one of them
+// (`variantPasses`): a mill lets every variant through, a discard of creature
+// cards the creature variant (and the any-card one: a creature card is a
+// card), a land that sacrifices itself the land variant.
+//
+//   * From the battlefield: a card that spends itself as the cost of an
+//     ability of its own (a fetch land that sacrifices itself, CR 701.21;
+//     cycling, CR 702.29a; a land also by its script) — its own card types
+//     pass — or a sacrifice of its
+//     controller's permanents whose filter lets the kind through ("a
+//     permanent": Claws of Gix). A cost of an ability, its own or one it
+//     grants, or of the spell, a kicker, a flashback cost, a retrace
+//     cost (retrace discards a land card, CR 702.81a), an upkeep cost
+//     that accumulates, a choice as it enters, a choice or a payment in its
+//     script, asked of its controller, of every
+//     player (Tremble) or offered to whoever controls the permanent it targets
+//     (Chain of Vapor). Or every land its controller has destroyed
+//     (Armageddon), or lands they choose (Sundering Titan).
+//   * From hand: a discard, as a cost or as an effect, of a card its
+//     controller chooses, of their whole hand, or asked of every player
+//     (Faithless Looting, Mind Over Matter, Wheel of Fortune).
+//   * From the library: a search into the graveyard (Entomb), or cards off the
+//     top, unchosen (CR 701.17a) — its controller's library, every player's, or
+//     a target player's when they may be the target (Thought Scour).
+//
+// Three limits (Amendment I, point 3): the card does it itself, the kind can
+// be the card moved (a discard of creature cards puts no land there), and it
+// happens on its controller's side. So not a land an opponent picks, one lost
+// only for not paying (Demonic Hordes, Rupture Spire), one paid as a tax on
+// casting or attacking (Drought); one land type destroyed (Boil), or one
+// target (Stone Rain, Misguided Rage), is aimed at an opponent, and so is a
+// discard asked of a target player.
+//
+// PAYOFF — the variant the card's own text checks (Amendment I, point 1).
+//
+//   * Land cards: a card that counts the land cards in a graveyard (an amount
+//     of its script, or the amount or condition of a static effect, as data),
+//     returns them by a choice, a target or a sweep whose filter names lands
+//     (Life from the Loam, Splendid Reclamation), pays with them, enters as a
+//     copy of one, plays lands from its controller's graveyard (a permission,
+//     CR 305.1 + ADR 0093, or an Op granting one), or triggers on a land going
+//     there (a `left-to-graveyard` or `graveyard-entry` head over lands).
+//   * Any card: a cost that exiles cards from its controller's graveyard
+//     (delve, CR 702.66; escape, CR 702.138; an "exile N cards from your
+//     graveyard" cost) or an amount or a condition counting cards there
+//     (threshold's seven).
+//   * Creature cards: the same cost or count, of creature cards only.
+//
+// A count or cost of another kind of card (artifact cards) has no variant of
+// its own: the any-card variant is the one whose filter lets it through. A
+// static effect whose amount or condition is a closure is unread: nothing
+// says what it counts.
+
+import {
+    familyVariantFilters,
+    type CapabilityVariantFilter,
+} from "../../../../cards/capabilityRegistry";
+import type { CompiledStaticEffect } from "../../../../cards/compiledStatics";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
+import type {
+    CapabilityAsk,
+    CapabilityRule,
+    FamilyMeetsReading,
+    FamilyNeedsReading,
+    UnreadShape,
+} from "../types";
+import {
+    cardCanAnswer,
+    costSpendsItself,
+    countsIn,
+    countsOwn,
+    destroysChosenLands,
+    fields,
+    filtersLands,
+    grantedSacrificeCostsOf,
+    graveyardPicks,
+    graveyardSearchesOf,
+    hasKeyword,
+    hasType,
+    landCanAnswer,
+    millsOwnLibrary,
+    namesLand,
+    offeredSacrificesOf,
+    onlyType,
+    ownDiscardsOf,
+    ownSacrificesOf,
+    sharedSacrificesOf,
+    scriptSpendsItself,
+    staticReadsOf,
+    sweepsOwnLands,
+    typeCanAnswer,
+} from "./reads";
+import { scriptedSitesOf, type ScriptedSite } from "./sites";
+
+const FAMILY = "in-graveyard";
+
+/** The family's variants, as the registry declares them: id and filter. */
+const VARIANTS = familyVariantFilters(FAMILY);
+
+/** A land card: what a land-only means moves. */
+const LAND_CARD = { type: "Land" };
+
+/** Any card: what a mill moves, unchosen. */
+const ANY_CARD = {};
+
+/** The filter of every card the card can put into its controller's
+ *  graveyard, one per means. */
+function graveyardMovesOf(def: ExpandedCardDefinition): unknown[] {
+    const sites = scriptedSitesOf(def);
+    const out: unknown[] = [];
+    // A land spends itself whenever its own text says so; any other card
+    // only as a cost its controller chooses to pay — a trigger sacrificing
+    // it (an Aura whose creature left, an end-step sacrifice) is a drawback.
+    const spends = hasType(def, "Land")
+        ? costSpendsItself(def) || scriptSpendsItself(sites)
+        : costSpendsItself(def);
+    if (def.types.length > 0 && spends) out.push({ type: [...def.types] });
+    if (
+        hasKeyword(def, "retrace") ||
+        def.grantsRetraceToOwnGraveyard !== undefined
+    ) {
+        out.push(LAND_CARD);
+    }
+    out.push(...ownSacrificesOf(def, sites).map((s) => s.filter));
+    out.push(...sharedSacrificesOf(sites), ...grantedSacrificeCostsOf(def));
+    for (let i = 0; i < sites.length; i++) {
+        const site = sites[i];
+        out.push(...offeredSacrificesOf(site));
+        if (sweepsOwnLands(site.ops) || destroysChosenLands(site.ops)) {
+            out.push(LAND_CARD);
+        }
+    }
+    out.push(...ownDiscardsOf(def, sites), ...graveyardSearchesOf(sites));
+    if (sites.some(millsOwnLibrary)) out.push(ANY_CARD);
+    return out;
+}
+
+/** Whether a card a means moves (`filter`) can be of the variant's kind. */
+function variantPasses(
+    variant: CapabilityVariantFilter,
+    filter: unknown
+): boolean {
+    const types = variant.cardTypes;
+    if (types === undefined) return cardCanAnswer(filter);
+    return types.some((type) =>
+        type === "Land" ? landCanAnswer(filter) : typeCanAnswer(filter, type)
+    );
+}
+
+function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
+    const moves = graveyardMovesOf(def);
+    const variants = VARIANTS.filter(([, variant]) =>
+        moves.some((filter) => variantPasses(variant, filter))
+    ).map(([variant]) => variant);
+    return { variants, unread: [] };
+}
+
+/** The variant a count or a cost of the cards `filter` passes checks: the
+ *  one whose card types are the only ones it passes, else the variant of any
+ *  card (an artifact-card count is fed by whatever lets artifacts through). */
+function variantChecking(filter: unknown): string {
+    for (let i = 0; i < VARIANTS.length; i++) {
+        const [variant, { cardTypes }] = VARIANTS[i];
+        if (cardTypes === undefined || cardTypes.length !== 1) continue;
+        const only =
+            cardTypes[0] === "Land"
+                ? filtersLands(filter)
+                : onlyType(filter, cardTypes[0]);
+        if (only) return variant;
+    }
+    return VARIANTS.find(([, { cardTypes }]) => cardTypes === undefined)![0];
+}
+
+const ON_BATTLEFIELD: CapabilityAsk = {
+    from: "battlefield",
+    suppliedIn: "graveyard",
+};
+
+function headAsk(def: ExpandedCardDefinition): CapabilityAsk | null {
+    const watches = (def.triggeredAbilities ?? []).some((ability) => {
+        const head = ability.head;
+        if (!head) return false;
+        if (head.kind === "left-to-graveyard") {
+            return filtersLands(head.filter);
+        }
+        if (head.kind === "graveyard-entry") {
+            return (
+                head.scope !== "self" &&
+                head.graveyard !== "opponents" &&
+                (head.cardTypes ?? []).length > 0 &&
+                (head.cardTypes ?? []).every((t) => t === "Land")
+            );
+        }
+        return false;
+    });
+    return watches ? ON_BATTLEFIELD : null;
+}
+
+/** The kinds of static amount or condition that count graveyard cards. */
+const GRAVEYARD_COUNTS: ReadonlySet<unknown> = new Set([
+    "graveyard-cards",
+    "controller-graveyard-cards",
+    "graveyard-count",
+]);
+
+/** Whether a static effect's amount, or the condition it exists under, counts
+ *  land cards in a graveyard. */
+function staticCountsLands(descriptor: CompiledStaticEffect): boolean {
+    const { count, condition } = fields(descriptor);
+    return [fields(count), fields(condition)].some(
+        (read) => GRAVEYARD_COUNTS.has(read.kind) && filtersLands(read)
+    );
+}
+
+/** Whether the script sweeps the land cards of its controller's graveyard,
+ *  pays with them, or lets its controller play lands from there. */
+function scriptUsesGraveyardLands(site: ScriptedSite): boolean {
+    return site.ops.some((op) => {
+        const f = fields(op);
+        switch (f.op) {
+            case "forEach": {
+                const select = fields(f.select);
+                return (
+                    select.set === "graveyard" &&
+                    countsOwn({
+                        zone: select.set,
+                        controller: select.controller,
+                        filter: select.filter,
+                    }) &&
+                    namesLand(select.filter)
+                );
+            }
+            case "mayPay":
+                return (
+                    f.player === "controller" &&
+                    namesLand(fields(fields(f.cost).graveyard).filter)
+                );
+            case "grantGraveyardPlay":
+                return (
+                    f.player === "controller" &&
+                    (f.actions === undefined ||
+                        (f.actions as readonly string[]).includes("play-land"))
+                );
+            default:
+                return false;
+        }
+    });
+}
+
+/** What a land-card payoff asks, or null when its text checks no land card
+ *  in a graveyard. */
+function landAsk(
+    def: ExpandedCardDefinition,
+    statics: readonly CompiledStaticEffect[]
+): CapabilityAsk | null {
+    const permission = def.graveyardPlayPermission;
+    if (permission?.actions.includes("play-land")) return ON_BATTLEFIELD;
+    const watched = headAsk(def);
+    if (watched) return watched;
+    const paysWithOne = (def.activatedAbilities ?? []).some(
+        ({ cost }) => cost.exileFromGraveyard?.cardType === "Land"
+    );
+    if (paysWithOne || statics.some(staticCountsLands)) return ON_BATTLEFIELD;
+    const copiesOne = (def.entersWith?.asEnters ?? []).some((entry) =>
+        namesLand(fields(entry).fromGraveyard)
+    );
+    if (copiesOne) return { from: "hand", suppliedIn: "graveyard" };
+    const siteList = scriptedSitesOf(def);
+    for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
+        const site = siteList[siteAt];
+        const reads =
+            countsIn(site.ops).some(
+                (read) =>
+                    read.zone === "graveyard" &&
+                    countsOwn(read) &&
+                    filtersLands(read.filter)
+            ) ||
+            graveyardPicks(site).some(namesLand) ||
+            scriptUsesGraveyardLands(site);
+        if (reads) return { from: site.home, suppliedIn: "graveyard" };
+    }
+    return null;
+}
+
+/** A card cast from hand that spends or counts its graveyard. */
+const FROM_HAND: CapabilityAsk = { from: "hand", suppliedIn: "graveyard" };
+
+/** The variant of a cost's card type: `cardType` absent is any card. */
+function variantOfType(cardType: string | undefined): string {
+    return variantChecking(cardType === undefined ? {} : { type: cardType });
+}
+
+/** Each variant a graveyard-spending cost or a graveyard count checks, with
+ *  what it asks, in the order the card's fields are read: delve spends any
+ *  card (CR 702.66a), and so does escape (CR 702.138a); a cost taking cards
+ *  from the graveyard spends those of its type, a count those its filter
+ *  passes. */
+function countAsks(
+    def: ExpandedCardDefinition,
+    statics: readonly CompiledStaticEffect[]
+): [string, CapabilityAsk][] {
+    const out: [string, CapabilityAsk][] = [];
+    const any = variantOfType(undefined);
+    if (hasKeyword(def, "delve") || def.escape !== undefined) {
+        out.push([any, FROM_HAND]);
+    }
+    const additional = def.additionalCosts?.exileFromGraveyard;
+    if (additional !== undefined) {
+        out.push([
+            variantOfType(fields(additional).cardType as string),
+            FROM_HAND,
+        ]);
+    }
+    if (def.grantsEscapeToOwnGraveyard !== undefined) {
+        out.push([any, ON_BATTLEFIELD]);
+    }
+    const abilityList = def.activatedAbilities ?? [];
+    for (let abilityAt = 0; abilityAt < abilityList.length; abilityAt++) {
+        const cost = abilityList[abilityAt].cost.exileFromGraveyard;
+        if (cost !== undefined) {
+            out.push([variantOfType(cost.cardType), ON_BATTLEFIELD]);
+        }
+    }
+    for (let i = 0; i < statics.length; i++) {
+        const { count, condition } = fields(statics[i]);
+        const reads = [fields(count), fields(condition)];
+        for (let r = 0; r < reads.length; r++) {
+            if (GRAVEYARD_COUNTS.has(reads[r].kind)) {
+                out.push([variantChecking(reads[r]), ON_BATTLEFIELD]);
+            }
+        }
+    }
+    const siteList = scriptedSitesOf(def);
+    for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
+        const site = siteList[siteAt];
+        const counts = countsIn(site.ops);
+        for (let c = 0; c < counts.length; c++) {
+            const read = counts[c];
+            if (read.zone === "graveyard" && countsOwn(read)) {
+                out.push([
+                    variantChecking(read.filter),
+                    { from: site.home, suppliedIn: "graveyard" },
+                ]);
+            }
+        }
+    }
+    return out;
+}
+
+function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
+    const statics = staticReadsOf(def);
+    const found = new Map<string, CapabilityAsk>();
+    const land = landAsk(def, statics.descriptors);
+    if (land !== null) found.set(variantChecking(LAND_CARD), land);
+    const counted = countAsks(def, statics.descriptors);
+    for (let i = 0; i < counted.length; i++) {
+        const [variant, asks] = counted[i];
+        if (!found.has(variant)) found.set(variant, asks);
+    }
+    const needs = VARIANTS.filter(([variant]) => found.has(variant)).map(
+        ([variant]) => ({ variant, asks: found.get(variant)! })
+    );
+    const unread: readonly UnreadShape[] =
+        needs.length === 0 ? statics.unread : [];
+    return { needs, unread };
+}
+
+export const IN_GRAVEYARD_RULES: readonly CapabilityRule[] = [
+    { family: FAMILY, role: "meets", read: readMeets },
+    { family: FAMILY, role: "needs", read: readNeeds },
+];

@@ -1326,6 +1326,45 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         });
     });
 
+    it("a sample of a goal judges the registry row it is stored as (ADR 0192 Amendment I)", async () => {
+        const card = (name: string) => ({ cardId: cardId(name), name });
+        page.samples.push({
+            capability: "in-graveyard.land",
+            relation: "enabler",
+            seed: 1,
+            fires: 1,
+            precision: [card("Wasteland")],
+            recall: [],
+        });
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(
+            sampleSelect(),
+            "in-graveyard.land · enabler (1 cards)"
+        );
+        openRow();
+        const wasteland = editor("Wasteland")!;
+        const focus = wasteland.querySelector("[data-sample-focus]")!;
+        expect(focus.getAttribute("data-sample-focus")).toBe(
+            "lands-in-graveyard"
+        );
+        fireEvent.click(
+            within(focus as HTMLElement).getByLabelText(
+                "Enabler lands-in-graveyard for Wasteland"
+            )
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Mark reviewed & next" })
+        );
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave.mock.calls[0][1]).toMatchObject({
+            reviewed: true,
+            judged: ["in-graveyard.land.enabler"],
+        });
+    });
+
     it("judges from the keyboard: Space toggles the one checkbox, a bare Enter marks reviewed and opens the next card", async () => {
         page.samples.push(landEntersSample());
         page.byIds = byIdsRows();

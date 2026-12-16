@@ -207,10 +207,15 @@ cards require, derived from card structure, and priced inside the
 
 ## Amendment I (2026-12-16, issue #12725): a Capability is a goal, with three roles, in families
 
-Decided by the owner while the first wave was read. Of what follows three
+Decided by the owner while the first wave was read. Of what follows four
 things are built: on the Lands rows, rules that read the goal whatever the means
 (points 1 and 3, issue #12725) and point 7 (issue #13071); on every row, the
-enabler and payoff sides of point 2 (issue #13072). No row is admitted.
+enabler and payoff sides of point 2 (issue #13072); and point 4's shape
+(issue #13108) — the registry lists the families and their variants, every
+older row names the goal it is read as or is retired, the derivator is keyed
+by family and variant, and `in-graveyard` is the first family rule (the other
+families wrap the readings of the rows they replace, one variant each, until
+their slice). No row is admitted.
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.

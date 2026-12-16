@@ -35,16 +35,17 @@ function card(
 
 const asks = { from: "hand", suppliedIn: "graveyard" } as const;
 
-/** The fixture's rules for one row, `self-mills`: a card is its payoff when
- *  its name starts "Requirer", its enabler when it starts "Provider", and a
- *  card whose name starts "Hidden" reports its first trigger unread. A test
- *  rule — the committed rules never read a name. */
+/** The fixture's rules for one family, `discard` (a family that is one
+ *  goal): a card is its payoff when its name starts "Requirer", its enabler
+ *  when it starts "Provider", and a card whose name starts "Hidden" reports
+ *  its first trigger unread. A test rule — the committed rules never read a
+ *  name. */
 const RULES: readonly CapabilityRule[] = [
     {
-        capability: "self-mills",
+        family: "discard",
         role: "meets",
         read: (def) => ({
-            fires: def.name.startsWith("Provider"),
+            variants: def.name.startsWith("Provider") ? [null] : [],
             unread: def.name.startsWith("Hidden")
                 ? [{ site: "triggeredAbilities[0]", reason: "no head" }]
                 : def.name.startsWith("Blurred")
@@ -53,14 +54,14 @@ const RULES: readonly CapabilityRule[] = [
         }),
     },
     {
-        capability: "self-mills",
+        family: "discard",
         role: "needs",
         read: (def) =>
             def.name.startsWith("Requirer")
-                ? { fires: true, asks, unread: [] }
+                ? { needs: [{ variant: null, asks }], unread: [] }
                 : def.name.startsWith("Asker")
                   ? {
-                        fires: false,
+                        needs: [],
                         unread: [
                             {
                                 site: "triggeredAbilities[0]",
@@ -68,7 +69,7 @@ const RULES: readonly CapabilityRule[] = [
                             },
                         ],
                     }
-                  : { fires: false, unread: [] },
+                  : { needs: [], unread: [] },
     },
 ];
 
@@ -103,7 +104,7 @@ describe("capability:coverage — a deck's uncovered requirements and their caus
         expect(read(deck([card("Requirer"), card("Bystander")]))).toEqual([
             {
                 requirer: "Requirer",
-                need: "self-mills",
+                need: "discard",
                 cause: "uncovered",
                 evidence: 0,
             },
@@ -121,7 +122,7 @@ describe("capability:coverage — a deck's uncovered requirements and their caus
         ).toEqual([
             {
                 requirer: "Requirer",
-                need: "self-mills",
+                need: "discard",
                 cause: "unmigrated-trigger",
                 evidence: 1,
             },
@@ -166,7 +167,7 @@ describe("capability:coverage — a deck's uncovered requirements and their caus
         ).toEqual([
             {
                 requirer: "Asker",
-                need: "self-mills",
+                need: "discard",
                 cause: "unmigrated-trigger",
                 evidence: 1,
             },

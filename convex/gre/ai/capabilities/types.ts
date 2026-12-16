@@ -2,14 +2,19 @@
 // rule, and what a rule reports it could not read. `derive.ts` runs the
 // rules; each row's rules live in a file of their own under `rules/`.
 //
-// A rule reads a ROLE, not a side: the card that NEEDS the other side (the
-// one whose text states the condition, with what it asks) or the card that
-// MEETS it (with its magnitude). Which side each role is on is the row's
-// (`CapabilityRow.statedBy`): on `land-enters` the payoff needs, on
-// `reanimatable` the enabler — Animate Dead asks for its target.
+// A rule reads one FAMILY (ADR 0192 Amendment I, point 4) and a ROLE, not a
+// side: the card that NEEDS the other side (the one whose text states the
+// condition, with the variant it checks and what it asks) or the card that
+// MEETS it (with the variants it lets through and its magnitude). Which side
+// each role is on is the family's (`CapabilityFamily.statedBy`): on
+// `land-enters` the payoff needs, on `cheat` the enabler — Animate Dead asks
+// for its target.
 
 import {
     CAPABILITY_SIDES,
+    capabilityGoalKey,
+    goalMeetingSide,
+    goalNeedingSide,
     meetingSide,
     needingSide,
     type CapabilitySide,
@@ -79,9 +84,11 @@ export type NeedsReading =
           readonly unread: readonly UnreadShape[];
       };
 
-/** One role of one Capability Registry row, as a program. `capability` is a
- *  `CAPABILITY_REGISTRY` row id; the side it reads is `ruleSide(rule)`. */
-export type CapabilityRule =
+/** One role of one Capability Registry ROW, as a program — the reading a
+ *  family whose rule is not yet rewritten keeps, wrapped as one of its
+ *  variants (`rules/wrap.ts`). `capability` is a `CAPABILITY_REGISTRY` row
+ *  id, read as the goal its row maps to (`CapabilityRow.goal`). */
+export type RowRule =
     | {
           readonly capability: string;
           readonly role: "meets";
@@ -93,9 +100,70 @@ export type CapabilityRule =
           readonly read: (def: ExpandedCardDefinition) => NeedsReading;
       };
 
-/** The side of its row a rule reads: the side its row is stated on when it
- *  reads the need, the other one when it reads what meets it. */
+/** What a family's MEETS rule reads off one definition: the variants the
+ *  card enables (null for a family that is one goal; empty when it enables
+ *  none), with the magnitude and the zone it works from as `MeetsReading`
+ *  says them. */
+export interface FamilyMeetsReading {
+    readonly variants: readonly (string | null)[];
+    readonly magnitude?: number;
+    readonly worksFrom?: SupplyZone;
+    readonly unread: readonly UnreadShape[];
+}
+
+/** One variant a needing card asks for, and what it asks. */
+export interface VariantNeed {
+    readonly variant: string | null;
+    readonly asks: CapabilityAsk;
+}
+
+/** What a family's NEEDS rule reads off one definition: the variant its
+ *  text checks, with what it asks — empty when it checks none. */
+export interface FamilyNeedsReading {
+    readonly needs: readonly VariantNeed[];
+    readonly unread: readonly UnreadShape[];
+}
+
+/** One role of one family of `CAPABILITY_FAMILIES` (ADR 0192 Amendment I,
+ *  point 4), as a program: ONE rule per family and role, its reading the
+ *  variants it fires on. */
+export type CapabilityRule =
+    | {
+          readonly family: string;
+          readonly role: "meets";
+          readonly read: (def: ExpandedCardDefinition) => FamilyMeetsReading;
+      }
+    | {
+          readonly family: string;
+          readonly role: "needs";
+          readonly read: (def: ExpandedCardDefinition) => FamilyNeedsReading;
+      };
+
+/** The goal keys a rule's reading tags `def` with. */
+export function ruleGoalsOn(
+    rule: CapabilityRule,
+    def: ExpandedCardDefinition
+): string[] {
+    const variants =
+        rule.role === "meets"
+            ? rule.read(def).variants
+            : rule.read(def).needs.map((need) => need.variant);
+    return variants.map((variant) => capabilityGoalKey(rule.family, variant));
+}
+
+/** The side of its family a rule reads: the side the family is stated on
+ *  when it reads the need, the other one when it reads what meets it. */
 export function ruleSide(rule: {
+    readonly family: string;
+    readonly role: CapabilityRole;
+}): CapabilityRelation {
+    return rule.role === "needs"
+        ? goalNeedingSide(rule.family)
+        : goalMeetingSide(rule.family);
+}
+
+/** The side of its row a row rule reads. */
+export function rowRuleSide(rule: {
     readonly capability: string;
     readonly role: CapabilityRole;
 }): CapabilityRelation {

@@ -1,48 +1,74 @@
-// Every UNBOUNDED Capability Registry row has a derivation rule on both
-// sides (ADR 0192, Decision 3); a BOUNDED row (`reanimatable-mv-2` and its
-// kin) has none, for the reason written below. Whether a card tagged on the
-// meeting side carries its row's magnitude is `rules.bot.test.ts`'s.
+// Every family of goals has ONE derivation rule per role (ADR 0192 Amendment
+// I, point 4), and every Capability Registry row names the family and variant
+// it is read as — or is retired, with its reason: a BOUNDED row
+// (`reanimatable-mv-2` and its kin) stays the draft Bot's. Whether a card
+// tagged on the meeting side carries its family's magnitude is
+// `rules.bot.test.ts`'s.
 
 import { describe, expect, it } from "vitest";
-import { CAPABILITY_REGISTRY } from "../../../../cards/capabilityRegistry";
-import { CAPABILITY_RULES, capabilityRuleKey, ruleSide } from "../derive";
-import { CAPABILITY_RELATIONS } from "../types";
+import {
+    CAPABILITY_FAMILIES,
+    CAPABILITY_REGISTRY,
+    goalOfRow,
+    storedRowOfGoal,
+} from "../../../../cards/capabilityRegistry";
+import { CAPABILITY_RULES } from "../derive";
 
-const ruled = new Set(
-    CAPABILITY_RULES.map((r) => capabilityRuleKey(r.capability, ruleSide(r)))
-);
-
-/** The rule key of a row on each side. */
-const sideKeys = (id: string) =>
-    CAPABILITY_RELATIONS.map((relation) => capabilityRuleKey(id, relation));
-
-describe("Capability rule coverage (ADR 0192)", () => {
-    it("every unbounded registry row has a rule for each side", () => {
-        const missing = CAPABILITY_REGISTRY.filter((row) => row.bound === null)
-            .flatMap((row) => sideKeys(row.id))
-            .filter((key) => !ruled.has(key));
-        expect(missing).toEqual([]);
-    });
-
-    // A bounded row is a mana-value ceiling on its base row's needing side, read by
-    // the draft Bot's matcher (`capabilitySatisfiedBy`); the play Bot reads the
-    // base row and its magnitude instead, so a ceiling written as a rule would
-    // be the threshold ADR 0192 Decision 3 forbids.
-    it("a bounded row has no rule on either side", () => {
-        const bounded = CAPABILITY_REGISTRY.filter((row) => row.bound !== null);
-        expect(bounded.length).toBeGreaterThan(0);
-        const ruledBounded = bounded
-            .flatMap((row) => sideKeys(row.id))
-            .filter((key) => ruled.has(key));
-        expect(ruledBounded).toEqual([]);
-    });
-
-    it("every rule reads a registry row", () => {
-        const ids = new Set(CAPABILITY_REGISTRY.map((row) => row.id));
+describe("Capability rule coverage (ADR 0192 Amendment I)", () => {
+    it("every family has exactly one rule per role, and every rule reads a family", () => {
+        const roles = CAPABILITY_FAMILIES.map((family) => ({
+            family: family.id,
+            meets: CAPABILITY_RULES.filter(
+                (r) => r.family === family.id && r.role === "meets"
+            ).length,
+            needs: CAPABILITY_RULES.filter(
+                (r) => r.family === family.id && r.role === "needs"
+            ).length,
+        }));
+        expect(roles.filter((r) => r.meets !== 1 || r.needs !== 1)).toEqual([]);
+        const ids = new Set(CAPABILITY_FAMILIES.map((family) => family.id));
         expect(
-            CAPABILITY_RULES.filter((r) => !ids.has(r.capability)).map((r) =>
-                capabilityRuleKey(r.capability, ruleSide(r))
+            CAPABILITY_RULES.filter((r) => !ids.has(r.family)).map(
+                (r) => r.family
             )
         ).toEqual([]);
+    });
+
+    it("every unbounded row is read as a goal; a bounded row is retired with its reason", () => {
+        const unmapped = CAPABILITY_REGISTRY.filter(
+            (row) => row.bound === null && goalOfRow(row.id) === null
+        ).map((row) => row.id);
+        expect(unmapped).toEqual([]);
+        const bounded = CAPABILITY_REGISTRY.filter((row) => row.bound !== null);
+        expect(bounded.length).toBeGreaterThan(0);
+        const unretired = bounded.filter(
+            (row) => !("retired" in row.goal) || row.goal.retired.length === 0
+        );
+        expect(unretired.map((row) => row.id)).toEqual([]);
+    });
+
+    it("a row agrees with its family on who states the goal and on its magnitude", () => {
+        const disagreeing = CAPABILITY_REGISTRY.flatMap((row) => {
+            if ("retired" in row.goal) return [];
+            const { family: id } = row.goal;
+            const family = CAPABILITY_FAMILIES.find((f) => f.id === id);
+            if (family === undefined) return [`${row.id}: no family ${id}`];
+            return family.statedBy === row.statedBy &&
+                family.magnitude === row.magnitude
+                ? []
+                : [`${row.id}: ${family.id}`];
+        });
+        expect(disagreeing).toEqual([]);
+    });
+
+    it("a goal is stored as one row at most, and read back as it", () => {
+        const goals = CAPABILITY_REGISTRY.map((row) =>
+            goalOfRow(row.id)
+        ).filter((goal) => goal !== null);
+        expect(goals.length).toBe(new Set(goals).size);
+        expect(storedRowOfGoal("in-graveyard.land")).toBe("lands-in-graveyard");
+        expect(storedRowOfGoal("in-graveyard.any")).toBe("self-mills");
+        // New with its family: no row of the draft Bot's carries it.
+        expect(storedRowOfGoal("in-graveyard.creature")).toBeNull();
     });
 });
