@@ -49,6 +49,7 @@ import {
     exileCastRidesGrant,
     exileCastRouteChoice,
     graveyardCastMechanism,
+    graveyardMechanismKeepsManaCost,
     requiredGraveyardAlternativeCostId,
     type ExileCastRouteChoice,
 } from "./gre/castCost";
@@ -225,6 +226,12 @@ export type SlimGraveyardCard = SlimCardInstance & {
         | "retrace"
         | "jump-start"
         | "harmonize";
+    /** CR 118.9a (issue #12195) — set when this graveyard cast IS an alternative
+     *  cost (flashback, escape, harmonize, a free-cast waiver), so the card's
+     *  OWN alternative costs may not ride beside it and the client's cast
+     *  picker must not offer them. Absent for a mechanism that pays the mana
+     *  cost (retrace, jump-start, a permission), where they stay open. */
+    ownAlternativeCostsClosed?: true;
     /** CR 702.34a / 118.5 / 107.3 — the maximum {X} the caster may announce on
      *  THIS flashback cast, bounded by its `flashbackExileFromGraveyard`
      *  additional cost ("Exile X blue cards from your graveyard", Flash of
@@ -1054,6 +1061,32 @@ function projectExileCard(
  *  graveyard card (and every opponent's graveyard) gets a plain slim card (no
  *  affordance). */
 function projectGraveyardCard(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    isOwnGraveyard: boolean,
+    legalActionsFor: () => CardAction[],
+    graveyardLandPlayable: boolean
+): SlimGraveyardCard {
+    const slim = projectGraveyardCardBase(
+        state,
+        player,
+        card,
+        isOwnGraveyard,
+        legalActionsFor,
+        graveyardLandPlayable
+    );
+    if (!isOwnGraveyard || slim.castKind === undefined) return slim;
+    // CR 118.9a (issue #12195) — the one mechanism authority, so the picker
+    // drops exactly the rows `announceCast` refuses.
+    const mechanism = graveyardCastMechanism(state, player, card, player.id);
+    return mechanism !== undefined &&
+        !graveyardMechanismKeepsManaCost(mechanism, card)
+        ? { ...slim, ownAlternativeCostsClosed: true }
+        : slim;
+}
+
+function projectGraveyardCardBase(
     state: GameState,
     player: PlayerState,
     card: CardInstanceState,

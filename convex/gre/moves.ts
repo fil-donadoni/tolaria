@@ -87,6 +87,7 @@ import {
     lifeForManaCostPayment,
     stateWithDeclinedExileRoute,
     graveyardCastMechanism,
+    graveyardMechanismKeepsManaCost,
     modalBackCastLicensed,
     requiredGraveyardAlternativeCostId,
     type CastFromZone,
@@ -3942,9 +3943,10 @@ export function enumerateCastMoves(
  *  in the MANA leg (the ECL evoke trio's `{G/U}{G/U}`) is enumerable: the
  *  tap plan prices it (`planManaPayment`).
  *
- *  Hand casts only: a cast from any other zone is already priced by that
- *  zone's own alternative (flashback, escape, a permission — `castRawManaCost`),
- *  and CR 118.9a forbids stacking a second one on it. */
+ *  Hand casts, and graveyard casts whose mechanism pays the mana cost (CR
+ *  118.9a, issue #12195): any other zone is already priced by that zone's own
+ *  alternative (flashback, escape, a permission — `castRawManaCost`), and CR
+ *  118.9a forbids stacking a second one on it. */
 function searchPayableOwnAlternativeCosts(
     state: GameState,
     player: PlayerState,
@@ -3952,7 +3954,28 @@ function searchPayableOwnAlternativeCosts(
     castFromZone: CastFromZone,
     lifeInsteadOfMana: number | undefined
 ): AlternativeCost[] {
-    if (castFromZone !== "hand" || lifeInsteadOfMana !== undefined) return [];
+    if (lifeInsteadOfMana !== undefined) return [];
+    // CR 118.9a (issue #12195) — out of the graveyard only under a mechanism
+    // that pays "its mana cost" (retrace, jump-start, a permission): the SAME
+    // authority the gate, `announceCast` and the client picker read. Flashback
+    // / escape / harmonize ARE alternative costs and stack no second one; any
+    // other zone is priced by its own permission.
+    if (castFromZone === "graveyard") {
+        const mechanism = graveyardCastMechanism(
+            state,
+            player,
+            card,
+            player.id
+        );
+        if (
+            mechanism === undefined ||
+            !graveyardMechanismKeepsManaCost(mechanism, card)
+        ) {
+            return [];
+        }
+    } else if (castFromZone !== "hand") {
+        return [];
+    }
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     if (!def || !offersPrintedCast(def)) return [];
     // The live cast merges every hand leg it owes — the alternative cost's

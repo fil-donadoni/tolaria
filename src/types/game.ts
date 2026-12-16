@@ -380,6 +380,11 @@ export interface CardInstance {
         | "retrace"
         | "jump-start"
         | "harmonize";
+    /** CR 118.9a (issue #12195) — this graveyard cast IS an alternative cost
+     *  (flashback, escape, harmonize, a free-cast waiver): the cast picker must
+     *  not offer the card's own alternative costs beside it. Mirrors
+     *  `SlimGraveyardCard.ownAlternativeCostsClosed`. */
+    ownAlternativeCostsClosed?: true;
     /** CR 702.34a / 118.5 / 107.3 — max {X} announceable on this flashback
      *  cast, bounded by its `flashbackExileFromGraveyard` cost (Flash of
      *  Insight). Present only on a `castKind: "flashback"` card carrying that
