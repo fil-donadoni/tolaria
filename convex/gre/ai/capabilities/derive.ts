@@ -45,10 +45,10 @@ import {
     goalNeedingSide,
 } from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
-import { BIG_ARTIFACT_RULES, CHEAP_ARTIFACT_RULES } from "./rules/artifacts";
+import { CHEAP_ARTIFACT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
 import {
-    CHEAT_TARGET_RULES,
+    CHEAT_RULES,
     VALUE_ON_ATTACK_RULES,
     VALUE_ON_DEATH_RULES,
     VALUE_ON_ETB_RULES,
@@ -56,7 +56,6 @@ import {
 import { DISCARD_OUTLET_RULES } from "./rules/graveyardFuel";
 import { IN_GRAVEYARD_RULES } from "./rules/inGraveyard";
 import { LAND_ENTERS_RULES } from "./rules/landEnters";
-import { REANIMATABLE_RULES } from "./rules/reanimatable";
 import { imperativeBodiesOf } from "./rules/sites";
 import { CHEAP_SPELL_RULES, VALUE_ON_CAST_RULES } from "./rules/spells";
 import { wrappedFamilyRules } from "./rules/wrap";
@@ -116,11 +115,7 @@ export interface DerivedCapabilities {
 /** Every rule the derivator runs, in family order (`CAPABILITY_FAMILIES`). */
 export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...IN_GRAVEYARD_RULES,
-    ...wrappedFamilyRules("cheat", [
-        ...REANIMATABLE_RULES,
-        ...CHEAT_TARGET_RULES,
-        ...BIG_ARTIFACT_RULES,
-    ]),
+    ...CHEAT_RULES,
     ...wrappedFamilyRules("trigger", [
         ...VALUE_ON_ETB_RULES,
         ...VALUE_ON_ATTACK_RULES,
@@ -146,9 +141,9 @@ export function capabilityRuleKey(
 }
 
 /** The item a met goal's magnitude is counted under, on the side that meets
- *  it — `cheat.reanimatable.payoff.mana-value` — or null for a goal whose
- *  family declares none (`CapabilityFamily.magnitude`). A column of its own
- *  in the `cap` family, beside the goal's unit count. */
+ *  it — `cheat.creature-from-graveyard.payoff.mana-value` — or null for a
+ *  goal whose family declares none (`CapabilityFamily.magnitude`). A column
+ *  of its own in the `cap` family, beside the goal's unit count. */
 export function capabilityMagnitudeKey(goal: string): string | null {
     const magnitude = capabilityGoal(goal)?.family.magnitude ?? null;
     return magnitude === null

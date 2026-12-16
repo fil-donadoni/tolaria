@@ -520,8 +520,8 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // A goal a card enables or pays off (ADR 0192 Amendment I): per
         // admitted goal and side, per zone, per seat — `cap.land-enters.
         // payoff.battlefield.self`. Unit counts: one per card tagged; a
-        // magnitude item (`cap.cheat.reanimatable.payoff.mana-value.
-        // graveyard.self`) sums the tagged cards' magnitudes.
+        // magnitude item (`cap.cheat.creature-from-graveyard.payoff.
+        // mana-value.graveyard.self`) sums the tagged cards' magnitudes.
         capability: {
             tag: "cap",
             axes: [admittedCapabilityKeys(), CAPABILITY_ZONES, SIDES],

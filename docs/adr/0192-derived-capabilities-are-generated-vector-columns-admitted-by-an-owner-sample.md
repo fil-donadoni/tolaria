@@ -217,8 +217,10 @@ enabler and payoff sides of point 2 (issue #13072); and point 4's shape
 older row names the goal it is read as or is retired, the derivator is keyed
 by family and variant, and `in-graveyard` is the first family rule (the other
 families wrap the readings of the rows they replace, one variant each, until
-their slice). The Lands goals are admitted, `land-enters` and
-`in-graveyard.land` (issue #12725).
+their slice); `cheat` is the second (issue #13109): nine variants, creature,
+artifact or nonland permanent card by hand, library or graveyard, its
+enabler a cheat whose card stays. The Lands goals are admitted, `land-enters`
+and `in-graveyard.land` (issue #12725).
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
