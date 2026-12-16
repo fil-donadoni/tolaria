@@ -223,6 +223,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "self-did-not-attack-this-turn" }
     /**
+     * CR 120.3 + CR 603.4 — "if this creature dealt damage to an opponent this
+     * turn": the source's own record of the turn so far, so any head may carry
+     * it.
+     */
+    | { readonly kind: "self-dealt-damage-to-opponent-this-turn" }
+    /**
      * CR 119.3 + CR 603.4 — "if you gained or lost life this turn", "if you
      * gained and lost life this turn", "if an opponent lost life this turn":
      * the per-turn life tallies of the ability's controller or of any one of
@@ -353,7 +359,10 @@ const DEPARTED_NOT_TOKEN = /^it(?: isn't|'s not) a token$/;
 export function conditionNamesSource(
     condition: TriggerConditionIR | undefined
 ): boolean {
-    return condition?.kind === "self-did-not-attack-this-turn";
+    return (
+        condition?.kind === "self-did-not-attack-this-turn" ||
+        condition?.kind === "self-dealt-damage-to-opponent-this-turn"
+    );
 }
 
 /** `"this creature attacked or blocked this combat"` (CR 603.4) — both
@@ -365,6 +374,12 @@ const SELF_ATTACKED_OR_BLOCKED = /^(.+) attacked or blocked this combat$/;
  *  by itself: "didn't attack or block" and "this combat" are other
  *  questions. */
 const SELF_DID_NOT_ATTACK = /^(.+) didn't attack this turn$/;
+
+/** `"this creature dealt damage to an opponent this turn"` (CR 120.3) — the
+ *  source named by itself, an opponent as the victim: "a player", "combat
+ *  damage" and "this combat" are other questions. */
+const SELF_DEALT_DAMAGE_TO_OPPONENT =
+    /^(.+) dealt damage to an opponent this turn$/;
 
 /**
  * Filter clauses the CONDITION cannot decide, and therefore must not compile.
@@ -463,6 +478,16 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return isSelfPhrase(didNotAttack[1]!)
                 ? ok({ kind: "self-did-not-attack-this-turn" as const })
                 : fail(`"${didNotAttack[1]}" is not the source itself`, span);
+        const dealtToOpponent = clause.match(SELF_DEALT_DAMAGE_TO_OPPONENT);
+        if (dealtToOpponent !== null)
+            return isSelfPhrase(dealtToOpponent[1]!)
+                ? ok({
+                      kind: "self-dealt-damage-to-opponent-this-turn" as const,
+                  })
+                : fail(
+                      `"${dealtToOpponent[1]}" is not the source itself`,
+                      span
+                  );
         const onlyBy = clause.match(ATTACKER_BLOCKED_ONLY_BY);
         if (onlyBy !== null) return readAttackerBlockedOnlyBy(onlyBy[1]!, ctx);
         const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
