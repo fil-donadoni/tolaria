@@ -1096,6 +1096,11 @@ function lowerCondition(
             // through the cleanup step: a fact about the turn so far that
             // every head can ask after.
             return { kind: "self-did-not-attack-this-turn" };
+        case "self-dealt-damage-to-opponent-this-turn":
+            // CR 603.4 — the source's own `dealtDamageToOpponentThisTurn`
+            // flag, kept through the cleanup step: a fact about the turn so
+            // far that every head can ask after.
+            return { kind: "self-dealt-damage-to-opponent-this-turn" };
         case "self-attacked-or-blocked-this-combat":
             // CR 511.2 + CR 603.4 — "this combat" is the one whose end of
             // combat step fires the head; behind any other head the source's
