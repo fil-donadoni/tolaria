@@ -1,5 +1,7 @@
 # Capability Samples of the Lands cluster (ADR 0192, first wave)
 
+> **Measured at `7af0cd0c5` (2026-12-16)**
+
 Read on 2026-12-16. Samples drawn at 7af0cd0c5 with seed 7 (PR #12989), judged
 by the owner in the Card Profile editor.
 
