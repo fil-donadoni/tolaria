@@ -377,11 +377,6 @@
         },
         {
             "entity": "rawButton",
-            "file": "src/components/board/controller-pod.tsx",
-            "reason": "the pod's phase-list toggle: a compact readout-button inside the pod's own chrome"
-        },
-        {
-            "entity": "rawButton",
             "file": "src/components/board/controller-tab-button.tsx",
             "reason": "the pod's tab trigger: part of the pod's own chrome, not a labelled action"
         },
