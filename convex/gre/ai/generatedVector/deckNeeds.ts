@@ -36,8 +36,8 @@
 //     there, and its enablers only set the distance (Amendment I, point 7).
 //     One meeting card is asked for, so two meet the Need once. Read only
 //     while BOTH sides of the goal are admitted: without the side that meets
-//     it nothing could say how far it is. No goal is admitted today, so this
-//     shape adds nothing to a stored vector.
+//     it nothing could say how far it is. Admitted today: `land-enters` and
+//     `in-graveyard.land`, both sides (issue #12725).
 //
 // Everything else that could hold a requirement is NOT read, and
 // `requirementShapes` names it: an alternative cost's or a mode count's

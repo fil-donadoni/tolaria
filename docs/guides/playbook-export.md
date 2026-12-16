@@ -175,6 +175,29 @@ answer of the service carries the curve (contract 5,
 proposal pulls what the in-memory Playbook over the same entries and curve
 pulls. The shipped weight is 0 anyway.
 
+## Rebuilding the stored vectors
+
+ADR 0192, Consequences. An entry's vectors are derived from its position and
+candidates under the columns of one build, so a change to the columns (a
+Capability row admitted, a family added) leaves every stored vector stale.
+`playbook:rebuild` recomputes them, keeping everything else:
+
+```bash
+bun run playbook:rebuild -- --store <store>/entries.jsonl --out <new>/rebuilt.jsonl
+bun run playbook:export -- --out <new>/entries.jsonl --store <new>/rebuilt.jsonl --variants none
+```
+
+The first command keeps each entry's id, judgement and place in the file,
+stamps the catalogue it was rebuilt under, and leaves out, by name and
+reason, an entry whose position no longer rebuilds (a candidate the engine no
+longer enumerates). It prints how many entries it read, rebuilt, found with
+new vectors and refused. Distances move with the vectors, so the second
+command passes the rebuilt store through the
+[gate](#the-separability-gate) again and fits the [curve](#the-curve) on it:
+its `--out` is the file the service loads. `--variants none` keeps the
+[variants](#g-variant) the rebuilt store already holds instead of searching
+them again.
+
 ## The contract fixture
 
 `convex/gre/ai/playbook/playbook-contract.jsonl` is the

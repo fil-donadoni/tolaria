@@ -53,21 +53,12 @@ import {
     type DesignatedExportCounts,
     type PlaybookExportSummary,
 } from "./lib/playbook-export";
+import { playbookCatalogueVersion } from "./lib/playbook-catalogue-version";
 import { readRulingsDir } from "./lib/playbook-rulings";
 import { machineVerdictStoreReader } from "./lib/verdict-store";
 
 const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/playbook-export.spec.ts";
-const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
 const MAX_BUFFER = 256 * 1024 * 1024;
-
-function catalogueVersion(root: string): string {
-    const path = join(root, CATALOGUE_VERSION_FILE);
-    if (!existsSync(path)) return "unknown";
-    const { hash } = JSON.parse(readFileSync(path, "utf8")) as {
-        hash?: string;
-    };
-    return typeof hash === "string" ? hash : "unknown";
-}
 
 async function main(): Promise<void> {
     const root = process.cwd();
@@ -86,7 +77,7 @@ async function main(): Promise<void> {
     for (const f of store) {
         if (!existsSync(f)) throw new Error(`no store entries file at ${f}`);
     }
-    const version = catalogueVersion(root);
+    const version = playbookCatalogueVersion(root);
     const dir = mkdtempSync(join(tmpdir(), "playbook-export-"));
     const summaryPath = join(dir, "summary.json");
     let designated: DesignatedExportCounts | undefined;

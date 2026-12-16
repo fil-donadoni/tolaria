@@ -310,9 +310,8 @@ const FAMILY_ORDER = [
     "shieldHidden",
     // Mulligans taken before the game (CR 103.5).
     "mulligans",
-    // ADR 0192 — derived Capabilities. Last, and EMPTY while no row is
-    // admitted: every column above keeps its index and every vector its
-    // bytes.
+    // ADR 0192 — derived Capabilities. Last, so admitting a row moves no
+    // column above it: every other column keeps its index.
     "capability",
 ] as const;
 export type FamilyKey = (typeof FAMILY_ORDER)[number];
@@ -554,7 +553,7 @@ export type ColumnLayout = {
     /** Position of each cost leg on `cost.activation`'s first axis. */
     readonly costLegIndex: ReadonlyMap<string, number>;
     /** Position of each admitted `<goal>.<relation>` on the `cap`
-     *  family's first axis; empty while no row is admitted. */
+     *  family's first axis; empty when no row is admitted. */
     readonly capabilityIndex: ReadonlyMap<string, number>;
 };
 
@@ -616,8 +615,9 @@ export function columnLayout(): ColumnLayout {
 /**
  * Runs `fn` with `rows` admitted instead of the committed list, the column
  * layout rebuilt for it, then puts both back. The seam a test admits a row
- * through (ADR 0192: the committed list ships empty). Not for product code:
- * a column index read inside `fn` is good only inside `fn`.
+ * through, so a test never depends on the committed list (ADR 0192). Not
+ * for product code: a column index read inside `fn` is good only inside
+ * `fn`.
  */
 export function withAdmittedCapabilities<T>(
     rows: readonly AdmittedCapabilityRow[],
