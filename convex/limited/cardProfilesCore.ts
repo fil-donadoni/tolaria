@@ -68,6 +68,11 @@ export interface CardCapabilities {
     comboEdges?: ComboEdge[];
     /** LLM-seeded rows start `false`; a human flips it (ADR 0072). */
     reviewed: boolean;
+    /** The Capability Sample questions the owner answered on this card, each a
+     *  `<capability>.<provides|requires>` (ADR 0192, Decision 6). `reviewed`
+     *  says nothing about WHICH question was asked: a sample shows one side of
+     *  one Capability, so the rest of the row is not an answer. Absent = none. */
+    judged?: string[];
     /** The census's one-line reason, when it wrote one. */
     rationale?: string;
 }
@@ -110,6 +115,8 @@ export interface EditorCardProfile {
     comboEdges?: ComboEdge[];
     capabilitiesReviewed: boolean | null;
     archetypesReviewed: boolean | null;
+    /** The Capability Sample questions answered (`CardCapabilities.judged`). */
+    judged?: string[];
     capabilitiesRationale?: string;
     archetypesRationale?: string;
 }
@@ -120,6 +127,9 @@ export interface CapabilitiesWrite {
     requires: string[];
     comboEdges?: ComboEdge[];
     reviewed: boolean;
+    /** The whole list of answered sample questions; absent = leave the stored
+     *  one (a save made outside a sample answers no question). */
+    judged?: string[];
 }
 
 /** One Admin save of a card's Archetype layer in one scope
@@ -355,12 +365,27 @@ export function validateCardArchetypeFile(
     return { valid: errors.length === 0, errors };
 }
 
+/** Whether `question` names one side of a registered Capability, the form a
+ *  Capability Sample's id has (`capabilitySampleId`). */
+function isSampleQuestion(question: string): boolean {
+    const dot = question.lastIndexOf(".");
+    const side = question.slice(dot + 1);
+    return (
+        dot > 0 &&
+        (side === "provides" || side === "requires") &&
+        isRegisteredCapability(question.slice(0, dot))
+    );
+}
+
 /** The shared Capability-layer check — ONE authority for the seed guard and
  *  the Admin write boundary, so the two can never drift on what a legal
  *  Capability row is (the `isValidRating` discipline). */
 function capabilityErrors(
     cardId: string,
-    row: Pick<CardCapabilities, "provides" | "requires" | "comboEdges">
+    row: Pick<
+        CardCapabilities,
+        "provides" | "requires" | "comboEdges" | "judged"
+    >
 ): string[] {
     const errors: string[] = [];
     if (resolveCardName(cardId) === null) {
@@ -377,6 +402,13 @@ function capabilityErrors(
         if (!isRegisteredCapability(capability)) {
             errors.push(
                 `"${cardId}" requires unregistered Capability "${capability}"`
+            );
+        }
+    }
+    for (const question of row.judged ?? []) {
+        if (!isSampleQuestion(question)) {
+            errors.push(
+                `"${cardId}" is judged on "${question}", not a <capability>.<provides|requires>`
             );
         }
     }
@@ -426,6 +458,7 @@ export function capabilitiesOf(row: CardCapabilitiesRow): CardCapabilities {
         requires: row.requires,
         ...(row.comboEdges === undefined ? {} : { comboEdges: row.comboEdges }),
         reviewed: row.reviewed,
+        ...(row.judged === undefined ? {} : { judged: row.judged }),
         ...(row.rationale === undefined ? {} : { rationale: row.rationale }),
     };
 }
@@ -492,7 +525,10 @@ export function normalizeArchetypes(archetypes: readonly string[]): string[] {
  *  SAME `capabilityErrors` the seed guard uses. Pure. */
 export function capabilitiesWriteErrors(
     cardId: string,
-    write: Pick<CapabilitiesWrite, "provides" | "requires" | "comboEdges">
+    write: Pick<
+        CapabilitiesWrite,
+        "provides" | "requires" | "comboEdges" | "judged"
+    >
 ): string[] {
     return capabilityErrors(cardId, write);
 }
@@ -552,6 +588,9 @@ export function buildCapabilitiesRow(
                   comboEdges: write.comboEdges.map((edge) => ({ ...edge })),
               }),
         reviewed: write.reviewed,
+        ...(write.judged === undefined
+            ? {}
+            : { judged: [...new Set(write.judged)] }),
     };
 }
 
@@ -602,6 +641,9 @@ export function toEditorCardProfile(
               }),
         capabilitiesReviewed: capabilities ? capabilities.reviewed : null,
         archetypesReviewed: archetypes ? archetypes.reviewed : null,
+        ...(capabilities?.judged === undefined
+            ? {}
+            : { judged: [...capabilities.judged] }),
         ...(capabilities?.rationale === undefined
             ? {}
             : { capabilitiesRationale: capabilities.rationale }),
@@ -622,6 +664,17 @@ function withCensusRationale<T extends { rationale?: string }>(
     return seed?.rationale === undefined
         ? db
         : { ...db, rationale: seed.rationale };
+}
+
+/** A DB Capability row with the seed's answered questions carried over when it
+ *  holds none of its own: rows saved before the field existed, and saves made
+ *  outside a sample. A row that holds a list, empty or not, keeps it. */
+export function withSeedJudged(
+    db: CardCapabilities,
+    seed: CardCapabilities | null
+): CardCapabilities {
+    if (db.judged !== undefined || seed?.judged === undefined) return db;
+    return { ...db, judged: seed.judged };
 }
 
 /** One card of a scope as the Admin editor lists it: `dbProfile` — the
@@ -681,8 +734,15 @@ export function buildScopeCardProfiles(
             colours: cardColours(card.cardId),
             dbProfile: overridden
                 ? toEditorCardProfile(
-                      withCensusRationale(dbCapabilities, seedCapabilities) ??
-                          seedCapabilities,
+                      dbCapabilities === null
+                          ? seedCapabilities
+                          : withCensusRationale(
+                                withSeedJudged(
+                                    dbCapabilities,
+                                    seedCapabilities
+                                ),
+                                seedCapabilities
+                            ),
                       withCensusRationale(dbArchetypes, seedArchetypes) ??
                           seedArchetypes
                   )

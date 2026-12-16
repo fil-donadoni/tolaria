@@ -56,17 +56,19 @@ import {
 } from "../botDrafter";
 import type { DraftPackCard, LimitedPoolCard } from "../eventTypes";
 import { tryGetCardByName } from "../../cards";
-import { sampleCardIds } from "../../gre/ai/capabilities/sample";
-import { checkedInSamples } from "../../gre/ai/capabilities/__tests__/samples.helper";
 import { getCardColorIdentity, getPipCountsFromCost } from "../../cards/colors";
 import { getDefinitionProducibleColors, manaValue } from "../../gre/constants";
 
 const CUBE_ARCHETYPES = getCardArchetypeFile(CUBE_SOURCE_KEY);
 const CAPABILITIES = getCardCapabilityFile();
 
-/** Every card a checked-in Capability Sample asks the owner about. */
+/** Every card the owner judged in a Capability Sample. */
 function sampledCardIds(): Set<string> {
-    return new Set(checkedInSamples().flatMap(sampleCardIds));
+    return new Set(
+        Object.entries(CAPABILITIES.capabilities)
+            .filter(([, row]) => (row.judged ?? []).length > 0)
+            .map(([id]) => id)
+    );
 }
 
 /** Canonical `CardDefinition.id` for a cube card, by name — the census is

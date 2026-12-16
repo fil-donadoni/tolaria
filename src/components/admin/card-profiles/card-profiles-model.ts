@@ -295,8 +295,57 @@ export function sampleOptions(
     }));
 }
 
-/** How many of the sample's cards carry a reviewed Capability row — the
- *  judgements made so far, over every drawn card. */
+function withCapabilitiesReviewed(
+    profile: ScopeCardProfile["dbProfile"],
+    question: string
+): ScopeCardProfile["dbProfile"] {
+    if (profile === null || profile.capabilitiesReviewed === null) {
+        return profile;
+    }
+    return {
+        ...profile,
+        capabilitiesReviewed:
+            profile.capabilitiesReviewed &&
+            (profile.judged ?? []).includes(question),
+    };
+}
+
+/** The sample's cards as its queue shows them: "reviewed" means judged on THIS
+ *  sample's question. A card judged on another question, or on this
+ *  Capability's other side, is still to be judged here. */
+export function sampleView(
+    cards: readonly ScopeCardProfile[],
+    sample: CapabilitySampleFile
+): ScopeCardProfile[] {
+    const question = capabilitySampleId(sample);
+    return cards.map((card) => ({
+        ...card,
+        dbProfile: withCapabilitiesReviewed(card.dbProfile, question),
+        seedProfile: withCapabilitiesReviewed(card.seedProfile, question),
+    }));
+}
+
+/** What a save made in `sample`'s queue writes beside the toggles: the
+ *  question added to the card's answered ones, or withdrawn, and the row's own
+ *  review flag, which an answer to another question keeps. `card` is the row
+ *  as stored, not `sampleView`'s. */
+export function sampleSave(
+    card: ScopeCardProfile,
+    sample: CapabilitySampleFile,
+    answered: boolean
+): { reviewed: boolean; judged: string[] } {
+    const question = capabilitySampleId(sample);
+    const before = effectiveProfile(card)?.judged ?? [];
+    const others = before.filter((entry) => entry !== question);
+    if (answered) return { reviewed: true, judged: [...others, question] };
+    const reviewed = before.includes(question)
+        ? others.length > 0
+        : layerReviewed(card, "capabilities") === true;
+    return { reviewed, judged: others };
+}
+
+/** How many of the sample's cards (`sampleView`) are judged, over every drawn
+ *  card. */
 export function sampleJudged(cards: readonly ScopeCardProfile[] | undefined) {
     const total = cards?.length ?? 0;
     const judged = (cards ?? []).filter(

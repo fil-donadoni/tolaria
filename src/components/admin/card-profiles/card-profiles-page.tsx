@@ -30,6 +30,8 @@ import {
     reviewProgress,
     sampleJudged,
     sampleOptions,
+    sampleSave,
+    sampleView,
     sortCards,
     TAB_COLUMNS,
     type LayerSave,
@@ -109,7 +111,14 @@ export default function CardProfilesPage() {
         () => (sample === null ? undefined : sampleCardIds(sample)),
         [sample]
     );
-    const sampleCards = useCardProfilesByIds(sampleIds);
+    const storedSampleCards = useCardProfilesByIds(sampleIds);
+    const sampleCards = useMemo(
+        () =>
+            sample === null || storedSampleCards === undefined
+                ? undefined
+                : sampleView(storedSampleCards, sample),
+        [sample, storedSampleCards]
+    );
     /** The list the table, the walk and the dialog read: the sample's drawn
      *  cards while one is chosen, else the scope's. */
     const listCards = sample === null ? cards : sampleCards;
@@ -189,12 +198,19 @@ export default function CardProfilesPage() {
         save: LayerSave
     ) {
         if (layer === "capabilities") {
+            // In a sample's queue the card on screen says "reviewed" for that
+            // sample only: the save starts from the row as stored.
+            const stored = storedSampleCards?.find(
+                (entry) => entry.cardId === card.cardId
+            );
             return setCapabilities({
                 cardId: card.cardId,
                 provides: save.provides,
                 requires: save.requires,
                 comboEdges: effectiveProfile(card)?.comboEdges,
-                reviewed: save.reviewed,
+                ...(sample === null
+                    ? { reviewed: save.reviewed }
+                    : sampleSave(stored ?? card, sample, save.reviewed)),
             });
         }
         if (activeScope === undefined) {

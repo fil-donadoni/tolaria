@@ -29,7 +29,7 @@ import { ARCHETYPE_CATALOGUE_SEED } from "@convex/limited/archetypeCatalogueCore
 import { tryGetCardByName } from "@convex/cards";
 import { TooltipProvider } from "~/components/ui/tooltip";
 import CardProfilesPage from "../card-profiles-page";
-import { descriptionHalves } from "../card-profiles-model";
+import { descriptionHalves, sampleSave } from "../card-profiles-model";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import { listCardsByIds } from "@convex/limited/cardProfilesCore";
 import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
@@ -1264,6 +1264,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
             requires: expect.any(Array),
             comboEdges: undefined,
             reviewed: true,
+            judged: ["land-enters.provides"],
         });
 
         // The walk stays in the sample: Forest, which the derivator tagged.
@@ -1384,6 +1385,72 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         ).toBe("false");
     });
 
+    it("a card judged on another question is unreviewed here, and its answer is kept when this one is given", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows(
+            dbAfterSaves(
+                buildCardProfileRows(CUBE_SOURCE_KEY, cardId("Forest"), {
+                    archetypes: [],
+                    provides: [],
+                    requires: [],
+                    reviewed: true,
+                    judged: ["land-enters.requires"],
+                })
+            )
+        );
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        expect(screen.getByText("0 of 3 (0%)")).toBeTruthy();
+
+        openRow(1); // name-sorted: Forest is second
+        // A plain Save answers nothing and leaves the row's review as it was.
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave.mock.calls[0][1]).toMatchObject({
+            reviewed: true,
+            judged: ["land-enters.requires"],
+        });
+        fireEvent.click(
+            screen.getByRole("button", { name: "Mark reviewed & next" })
+        );
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+        expect(onSave.mock.calls[1][1]).toMatchObject({
+            reviewed: true,
+            judged: ["land-enters.requires", "land-enters.provides"],
+        });
+    });
+
+    it("withdrawing the only answer unreviews the row; an override without a list keeps the seed's", () => {
+        const sample = landEntersSample();
+        const stored = {
+            provides: ["land-enters"],
+            requires: [],
+            reviewed: true,
+        };
+        const [forest] = buildScopeCardProfiles(
+            CUBE_SOURCE_KEY,
+            listCardsByIds([cardId("Forest")]),
+            {
+                ...EMPTY_PROFILE_LAYERS,
+                getCapabilities: () => stored,
+            },
+            {
+                ...EMPTY_PROFILE_LAYERS,
+                getCapabilities: () => ({
+                    ...stored,
+                    judged: ["land-enters.provides"],
+                }),
+            }
+        );
+        expect(forest.dbProfile?.judged).toEqual(["land-enters.provides"]);
+        expect(sampleSave(forest, sample, false)).toEqual({
+            reviewed: false,
+            judged: [],
+        });
+    });
+
     it("counts the sample's judgements over every drawn card", () => {
         page.samples.push(landEntersSample());
         const judgedForest = buildCardProfileRows(
@@ -1394,6 +1461,7 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
                 provides: ["land-enters"],
                 requires: [],
                 reviewed: true,
+                judged: ["land-enters.provides"],
             }
         );
         page.byIds = byIdsRows(dbAfterSaves(judgedForest));
