@@ -7,9 +7,9 @@
 // This module imports ONLY a type (erased at runtime), so it has no runtime
 // import edges and can never participate in a cycle. `index.ts` injects a
 // `cardId → colour-defining cost` lookup here once the registry is built; set-module
-// runtime code (e.g. Jihad's state-trigger, which reads the colours of an
-// opponent's permanents from their slim `{ id }` reference) calls
-// `colorDefiningCostForCardId` at game time, long after injection.
+// runtime code that reads a permanent's colours from its slim `{ id }`
+// reference calls `colorDefiningCostForCardId` at game time, long after
+// injection.
 
 import type { ManaCost } from "./types";
 
