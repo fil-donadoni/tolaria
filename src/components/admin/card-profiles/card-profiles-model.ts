@@ -305,21 +305,20 @@ export function sampleJudged(cards: readonly ScopeCardProfile[] | undefined) {
     return { judged, total };
 }
 
-/** The focus dialog's lines for a sampled card: the derivator's answer and
- *  how to give the owner's. `null` for a card outside the sample. */
+/** The derivator's answer for one card of a sample, as the dialog shows it:
+ *  YES or NO, and for a model's nominee the nominators. `null` when the card
+ *  is not in the sample. */
 export function sampleVerdictText(
     sample: CapabilitySampleFile,
     cardId: string
-): { derived: string; howTo: string } | null {
+): { answer: "YES" | "NO"; detail: string | null } | null {
     const answer = derivedAnswer(sample, cardId);
     if (answer === null) return null;
-    const side = sample.relation === "provides" ? "Prov" : "Req";
+    if (answer) return { answer: "YES", detail: null };
     const nominee = sample.recall.find((card) => card.cardId === cardId);
-    const derived = answer
-        ? `The derivator says YES: it tags this card as ${sample.relation === "provides" ? "providing" : "requiring"} ${sample.capability}.`
-        : `The derivator says NO: it does not tag this card (nominated by ${(nominee?.nominatedBy ?? []).join(" and ")}).`;
+    const by = (nominee?.nominatedBy ?? []).join(" and ");
     return {
-        derived,
-        howTo: `Your answer: tick ${side} on ${sample.capability} for yes, clear it for no, then Mark reviewed & next.`,
+        answer: "NO",
+        detail: by === "" ? null : `nominated by ${by}`,
     };
 }

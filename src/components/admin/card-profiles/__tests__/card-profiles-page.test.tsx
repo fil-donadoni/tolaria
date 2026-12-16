@@ -1246,8 +1246,9 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         const recall = editor("Ancestral Recall")!;
         expect(recall).toBeTruthy();
         expect(
-            within(recall).getByText(/The derivator says NO/).textContent
-        ).toContain("nominated by model");
+            within(recall).getByText(/Derivator says/).textContent
+        ).toContain("NO");
+        expect(within(recall).getByText("nominated by model")).toBeTruthy();
 
         // The owner says YES: the derivator missed it.
         fireEvent.click(
@@ -1268,8 +1269,8 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         // The walk stays in the sample: Forest, which the derivator tagged.
         await waitFor(() => expect(editor("Forest")).toBeTruthy());
         expect(
-            within(editor("Forest")!).getByText(/The derivator says YES/)
-        ).toBeTruthy();
+            within(editor("Forest")!).getByText(/Derivator says/).textContent
+        ).toContain("YES");
     });
 
     it("focuses the dialog on the sample's one Capability and side, keeping the other side as it was", async () => {
