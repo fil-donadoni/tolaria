@@ -910,10 +910,10 @@ export const gangrenousZombies = defineCard(() => ({
 // damage this turn." The spell's resolution creates a delayed triggered
 // ability with a stated duration (CR 603.7a / 603.7b): `untilEndOfTurn` on the
 // descriptor — it functions from the graveyard the sorcery lands in and fires
-// only the turn it resolved. protocol card: the trigger reads the event's
-// attacker and installs the "assigns no combat damage" combat seam — the DSL
-// cannot reference the trigger event's attacker (`$event.<field>`, gap #865),
-// the same reason the twin Farrel's Zealot stays a resolve() trigger.
+// only the turn it resolved. Its body reads the unblocked attacker the firing
+// names (`$event.combatant`, CR 508.3a): that creature deals damage equal to
+// its power (CR 208.1, `$event.combatantPower`) and, if you chose to
+// (CR 118.12), assigns no combat damage this turn (CR 510.1c).
 export const gazeOfPain = defineCard(() => ({
     id: "48401643-ec4b-444a-8f9a-1a5ea471ff4a",
     name: "Gaze of Pain",
@@ -934,36 +934,31 @@ export const gazeOfPain = defineCard(() => ({
             // CR 603.7a / 603.7b — "Until end of turn": this spell's own
             // resolution creates the ability, for the turn it resolved.
             untilEndOfTurn: true,
-            resolve: (ctx: SpellContext, event) => {
-                if (event?.type !== "ATTACKER_UNBLOCKED") return;
-                const attacker = {
-                    type: "permanent" as const,
-                    id: event.attackerId,
-                };
-                const candidates = ctx.allPlayerIds.flatMap((p) =>
-                    ctx.getBattlefieldIds(p, { types: "Creature" })
-                );
-                if (candidates.length === 0) return;
-                const picks = ctx.requestChoice({
-                    playerId: ctx.controller,
-                    choiceId: `gaze-of-pain-${ctx.sourceInstanceId}-${event.attackerId}`,
-                    kind: "choose-permanents",
-                    zone: "battlefield",
-                    allControllers: true,
-                    candidateIds: candidates,
-                    count: { min: 0, max: 1 },
-                    prompt: "Gaze of Pain: have the attacker deal damage equal to its power to a target creature? (decline to assign normal combat damage)",
-                });
-                if (picks === undefined) return; // suspended
-                const targetId = picks[0];
-                if (!targetId) return; // declined — combat damage assigned normally
-                const power = ctx.getPower(attacker) ?? 0;
-                if (power > 0) {
-                    ctx.dealDamage({ type: "permanent", id: targetId }, power);
-                }
-                // CR 510.1c — "it assigns no combat damage this turn."
-                ctx.markAssignsNoCombatDamage(attacker);
-            },
+            targetRequirement: { type: "Creature", count: 1 },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Choose to have it deal damage equal to its power to a target creature?",
+                    bind: "$may1",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$may1" },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$event.combatantPower" },
+                            to: { target: 0 },
+                            source: { ref: "$event.combatant" },
+                        },
+                        {
+                            op: "markAssignsNoCombatDamage",
+                            target: { ref: "$event.combatant" },
+                        },
+                    ],
+                },
+            ],
         },
     ],
 }));

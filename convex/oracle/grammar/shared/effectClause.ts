@@ -1541,10 +1541,15 @@ export type EffectSentenceIR =
      * CR 510.1c — "<this creature> assigns no combat damage this turn": a
      * turn-scoped suppression of the damage the SOURCE assigns, not a
      * prevention of damage dealt to it (CR 615.1a — the word "prevent" is a
-     * different shield). Only the self spelling is read: a standalone corpus
-     * card naming another creature earns the wider subject.
+     * different shield). The self spelling, or (`subjectIsPronoun`) the "it"
+     * naming the creature the trigger head named (CR 608.2h — Gaze of Pain's
+     * "If you do, it assigns no combat damage this turn"); the lowering owns
+     * the antecedent check. Any other subject stays unread.
      */
-    | { readonly kind: "assigns-no-combat-damage" }
+    | {
+          readonly kind: "assigns-no-combat-damage";
+          readonly subjectIsPronoun?: true;
+      }
     /**
      * CR 508.1c — "Until your next turn, you can't be attacked
      * except by creatures with flying and/or islandwalk": a player-scoped
@@ -5918,8 +5923,16 @@ function printsGraveyardCastGrant(probe: string): boolean {
         probe === "you may cast that card this turn"
     );
 }
-/** The optional spelling of "it deals", up to the damage amount. */
-const HAVE_IT_DEAL = /^have it deal (.+ damage to .+)$/;
+/** The optional spelling of "it deals", up to the damage amount: a printed
+ *  amount ("have it deal 3 damage to …") or the dealer's own power ("have it
+ *  deal damage equal to its power to …", CR 208.1). "choose to have it deal"
+ *  is Gaze of Pain's spelling of the same option (CR 603.5). */
+const HAVE_IT_DEAL =
+    /^(?:choose to )?have it deal (.+ damage to .+|damage equal to its power to .+)$/;
+/** CR 115.1 — "a target creature" is the older spelling of "target creature"
+ *  (one announced creature), printed at this site by Gaze of Pain alone; it is
+ *  read here, pinned to the whole recipient, not by every subject. */
+const A_TARGET_CREATURE = / to a target creature$/;
 /** CR 701.13a — the optional move of one of the controller's hand cards. */
 const OPTIONAL_HAND_COSTS = {
     "exile a card from your hand": "exile",
@@ -6067,7 +6080,7 @@ export function optionalSentenceRule(
         const parsed = inner.run(
             haveItDeal === null
                 ? clause
-                : `${PRONOUN_MARKER} deals ${haveItDeal[1]}`,
+                : `${PRONOUN_MARKER} deals ${haveItDeal[1]!.replace(A_TARGET_CREATURE, " to target creature")}`,
             ctx
         );
         if (!parsed.ok) return parsed;
@@ -9800,10 +9813,21 @@ function effectSentence(
         } satisfies EffectSentenceIR);
     // ── source's assignment suppression (CR 510.1c) ─────────────────────
     const assignsNone = span.match(ASSIGNS_NO_COMBAT_DAMAGE);
-    if (assignsNone !== null && isSelfPhrase(assignsNone[1]!))
-        return ok({
-            kind: "assigns-no-combat-damage" as const,
-        } satisfies EffectSentenceIR);
+    if (assignsNone !== null) {
+        // The subject opens its sentence ("If you do, this creature …"), so
+        // it is read at either casing, as the optional marker is.
+        const subject = uncapitalise(assignsNone[1]!);
+        if (isSelfPhrase(subject))
+            return ok({
+                kind: "assigns-no-combat-damage" as const,
+            } satisfies EffectSentenceIR);
+        // CR 608.2h — "it": the creature the site's head named.
+        if (subject === "it" || subject === PRONOUN_MARKER)
+            return ok({
+                kind: "assigns-no-combat-damage" as const,
+                subjectIsPronoun: true as const,
+            } satisfies EffectSentenceIR);
+    }
     const andAssignsNone = span.match(AND_ASSIGNS_NO_COMBAT_DAMAGE);
     if (andAssignsNone !== null && isSelfPhrase(andAssignsNone[2]!)) {
         const head = effectSentence(andAssignsNone[1]!, ctx);

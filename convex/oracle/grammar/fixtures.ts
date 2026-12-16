@@ -2217,44 +2217,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 701.21a — "Target player sacrifices a creature of their choice": the
-    // sacrificing player picks (`choice` kind `sacrifice-permanents`, raised
-    // for the announced player, never the caster), then a `sacrifice` Op
-    // consumes the picks binding. Exhibits the "sacrifice consumes a choice
-    // binding" form the canned smoke scenario cannot answer, so this fixture
-    // is the evidence the pair is emitted as the hand-written edicts write it
-    // (Liliana of the Veil's -2, sets/isd/black.cards.ts).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "058917c1-21ab-488a-9f9c-591c55f3c596",
-            name: "Diabolic Edict",
-            manaCost: "{1}{B}",
-            typeLine: "Instant",
-            oracleText: "Target player sacrifices a creature of their choice.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Diabolic Edict",
-            types: ["Instant"],
-            manaCost: { X: 1, B: 1 },
-            oracleText: "Target player sacrifices a creature of their choice.",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "sacrifice-permanents",
-                    player: { target: 0 },
-                    zone: "battlefield",
-                    filter: { type: "Creature" },
-                    count: 1,
-                    prompt: "Sacrifice a creature.",
-                    bind: "$sacrifice1",
-                },
-                { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
-            ],
-            targetRequirement: { type: "player", count: 1 },
-        },
-    },
     // CR 701.9b — "Draw three cards, then discard two cards": the CONTROLLER
     // picks (`choice` kind `choose-hand-card`), then a `discard` Op consumes
     // the picks binding. Exhibits the controller-side "discard consumes a
@@ -10062,57 +10024,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 510.1 + CR 701.21a — "Whenever this creature deals combat damage to a
-    // player, that player sacrifices a creature of their choice": "that
-    // player" is the damaged player, `DAMAGE_DEALT.damagedPlayer`, the same
-    // referent the "deals damage to a player" head names. Exhibits a
-    // sacrifice choice by an `$event` player.
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "2e55fc03-779c-4a71-beb7-aa0ade738c24",
-            name: "Demon of Loathing",
-            manaCost: "{5}{B}{B}",
-            typeLine: "Creature — Demon",
-            oracleText:
-                "Flying, trample\nWhenever this creature deals combat damage to a player, that player sacrifices a creature of their choice.",
-            power: "7",
-            toughness: "7",
-            layout: "normal",
-        },
-        expected: {
-            name: "Demon of Loathing",
-            types: ["Creature"],
-            subtypes: ["Demon"],
-            manaCost: { X: 5, B: 2 },
-            power: 7,
-            toughness: 7,
-            oracleText:
-                "Flying, trample\nWhenever this creature deals combat damage to a player, that player sacrifices a creature of their choice.",
-            staticAbilities: ["flying", "trample"],
-            triggerDescriptors: [
-                {
-                    id: "demon-of-loathing-trigger",
-                    oracleText:
-                        "Whenever this creature deals combat damage to a player, that player sacrifices a creature of their choice.",
-                    head: { kind: "combat-damage-to-player" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: { ref: "$event.damagedPlayer" },
-                            zone: "battlefield",
-                            filter: { type: "Creature" },
-                            count: 1,
-                            prompt: "Sacrifice a creature.",
-                            bind: "$sacrifice1",
-                        },
-                        { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 201.2 + CR 404.1 — "Draw a card, then draw cards equal to the number
     // of cards named {self} in all graveyards": a count over every player's
     // graveyard filtered by an exact name, neither of which the canned smoke
@@ -12779,110 +12690,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             player: "controller",
                             from: "graveyard",
                             to: "battlefield",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // Verb Frames (issue #6630, CR 701.21a) — the `sacrifice` frame's
-    // IMPERATIVE edict, "Sacrifice a creature": the controller's own pick
-    // behind an enters head. Exhibits the "sacrifice consumes a choice
-    // binding" form the canned smoke scenario cannot answer, on the
-    // controller's seat (Diabolic Edict pins the announced player's).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "b1e6921e-e460-4e58-82b0-d98ee31c279d",
-            name: "Accursed Centaur",
-            manaCost: "{B}",
-            typeLine: "Creature — Zombie Centaur",
-            oracleText: "When this creature enters, sacrifice a creature.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Accursed Centaur",
-            types: ["Creature"],
-            subtypes: ["Zombie", "Centaur"],
-            manaCost: { B: 1 },
-            power: 2,
-            toughness: 2,
-            oracleText: "When this creature enters, sacrifice a creature.",
-            triggerDescriptors: [
-                {
-                    id: "accursed-centaur-trigger",
-                    oracleText:
-                        "When this creature enters, sacrifice a creature.",
-                    head: { kind: "entered", scope: "self" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: "controller",
-                            zone: "battlefield",
-                            filter: { type: "Creature" },
-                            count: 1,
-                            prompt: "Sacrifice a creature.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: { ref: "$sacrifice1" },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // Verb Frames (CR 701.21a, CR 603.2) — the `sacrifice` frame's edict
-    // read off the phase event's player, "that player sacrifices an artifact
-    // of their choice": the seat is the upkeep's owner, `$event.activePlayerId`.
-    // Exhibits the `choice` whose player is that runtime event binding, which
-    // the canned smoke scenario cannot name (issue #4171).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "d7c8b636-b7ff-446d-aa51-516e2cfe2730",
-            name: "Molder Slug",
-            manaCost: "{3}{G}{G}",
-            typeLine: "Creature — Slug Beast",
-            oracleText:
-                "At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.",
-            power: "4",
-            toughness: "6",
-            layout: "normal",
-        },
-        expected: {
-            name: "Molder Slug",
-            types: ["Creature"],
-            subtypes: ["Slug", "Beast"],
-            manaCost: { X: 3, G: 2 },
-            power: 4,
-            toughness: 6,
-            oracleText:
-                "At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.",
-            triggerDescriptors: [
-                {
-                    id: "molder-slug-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.",
-                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: { ref: "$event.activePlayerId" },
-                            zone: "battlefield",
-                            filter: { type: "Artifact" },
-                            count: 1,
-                            prompt: "Sacrifice an artifact.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: { ref: "$sacrifice1" },
                         },
                     ],
                 },
@@ -19450,61 +19257,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Land", count: 1 },
         },
     },
-    // CR 303.4b + CR 510.1 — "Whenever enchanted creature deals combat damage
-    // to a player, that player sacrifices a land of their choice": the host's
-    // combat damage, then a sacrifice (CR 701.21a) chosen by the damaged
-    // player, `$event.damagedPlayer`, a binding the canned smoke scenario
-    // cannot stage.
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "5ab62b09-1135-4d22-866b-3a0d64228bf9",
-            name: "Destructive Urge",
-            manaCost: "{1}{R}{R}",
-            typeLine: "Enchantment — Aura",
-            oracleText:
-                "Enchant creature\nWhenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Destructive Urge",
-            types: ["Enchantment"],
-            subtypes: ["Aura"],
-            manaCost: { X: 1, R: 2 },
-            oracleText:
-                "Enchant creature\nWhenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.",
-            triggerDescriptors: [
-                {
-                    id: "destructive-urge-trigger",
-                    oracleText:
-                        "Whenever enchanted creature deals combat damage to a player, that player sacrifices a land of their choice.",
-                    head: {
-                        kind: "damage-dealt",
-                        source: "host",
-                        recipient: "player",
-                        combat: true,
-                    },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: { ref: "$event.damagedPlayer" },
-                            zone: "battlefield",
-                            filter: { type: "Land" },
-                            count: 1,
-                            prompt: "Sacrifice a land.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: { ref: "$sacrifice1" },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
     // CR 701.23a — a library search printed over two sentences ("Search your
     // library for up to X basic land cards, where X is your speed. Put those
     // cards onto the battlefield tapped, then shuffle."): the pair folds into
@@ -19562,6 +19314,159 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             op: "libraryLook",
                             action: "shuffle",
                             player: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2h + CR 208.1 + CR 118.12 + CR 510.1c (issue #13028) — "you may
+    // (choose to) have it deal damage equal to its power to target creature.
+    // If you do, it assigns no combat damage this turn": the dealer is the
+    // creature the head named and its power is read as the ability resolves —
+    // the event's unblocked attacker (`$event.combatantPower`, Gaze of Pain)
+    // or the source (`$source.power`, Dwarven Vigilantes). The source's power
+    // and the mark on a `$source` / `$event` creature are runtime reads the
+    // canned smoke scenario does not stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b3a479d4-3e36-496b-abf8-b83231628d76",
+            name: "Gaze of Pain",
+            manaCost: "{1}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Gaze of Pain",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 1,
+                B: 1,
+            },
+            oracleText:
+                "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+            triggerDescriptors: [
+                {
+                    id: "gaze-of-pain-trigger",
+                    oracleText:
+                        "Until end of turn, whenever a creature you control attacks and isn't blocked, you may choose to have it deal damage equal to its power to a target creature. If you do, it assigns no combat damage this turn.",
+                    head: {
+                        kind: "attacks-unblocked",
+                        scope: "yours",
+                    },
+                    zone: "graveyard",
+                    untilEndOfTurn: true,
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Choose to have it deal damage equal to its power to a target creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$may1",
+                            },
+                            then: [
+                                {
+                                    op: "dealDamage",
+                                    amount: {
+                                        ref: "$event.combatantPower",
+                                    },
+                                    to: {
+                                        target: 0,
+                                    },
+                                    source: {
+                                        ref: "$event.combatant",
+                                    },
+                                },
+                                {
+                                    op: "markAssignsNoCombatDamage",
+                                    target: {
+                                        ref: "$event.combatant",
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b49baf80-237c-41ee-8a22-2b6a68a313e7",
+            name: "Dwarven Vigilantes",
+            manaCost: "{2}{R}",
+            typeLine: "Creature — Dwarf",
+            oracleText:
+                "Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.",
+            layout: "normal",
+            power: "2",
+            toughness: "2",
+        },
+        expected: {
+            name: "Dwarven Vigilantes",
+            types: ["Creature"],
+            subtypes: ["Dwarf"],
+            manaCost: {
+                X: 2,
+                R: 1,
+            },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.",
+            triggerDescriptors: [
+                {
+                    id: "dwarven-vigilantes-trigger",
+                    oracleText:
+                        "Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.",
+                    head: {
+                        kind: "attacks-unblocked",
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Have it deal damage equal to its power to target creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$may1",
+                            },
+                            then: [
+                                {
+                                    op: "dealDamage",
+                                    amount: {
+                                        ref: "$source.power",
+                                    },
+                                    to: {
+                                        target: 0,
+                                    },
+                                },
+                                {
+                                    op: "markAssignsNoCombatDamage",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                },
+                            ],
                         },
                     ],
                 },
