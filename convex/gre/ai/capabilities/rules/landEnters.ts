@@ -20,7 +20,8 @@
 // land card onto the battlefield for its controller: what a choice or a
 // target in a graveyard picked under a filter naming lands, every land card
 // of the graveyard, what a look or a reveal of the library found, the card
-// itself when it is a land (an ability of it in hand or graveyard) — or the same in
+// itself when it is a land (an ability of it in hand or graveyard), a land
+// token (CR 111.1) — or the same in
 // an ability of a token it makes, or in a triggered ability it grants to
 // permanents. A land handed to another player
 // supplies nothing; one each player puts in is left to the owner's judgement.
@@ -183,9 +184,10 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
             case "createToken":
                 return (
                     f.controller === "controller" &&
-                    scriptedSitesOf(f.token as ExpandedCardDefinition).some(
-                        (s) => givesLand(s, false)
-                    )
+                    (hasType(f.token as ExpandedCardDefinition, "Land") ||
+                        scriptedSitesOf(f.token as ExpandedCardDefinition).some(
+                            (s) => givesLand(s, false)
+                        ))
                 );
             case "moveZone": {
                 if (f.to !== "battlefield") return false;
