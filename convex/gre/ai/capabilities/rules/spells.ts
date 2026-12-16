@@ -1,11 +1,14 @@
-// `value-on-cast` (Cheat into play cluster) and `cheap-spell` (Spells
-// cluster): the two rows whose payoff reads a spell being CAST, split by
-// what the payoff's own filter accepts (ADR 0192, Decision 3).
+// `spells-cast` (a family of ADR 0192 Amendment I, point 4, with no
+// variants) and `cheap-spell` (Spells cluster): the two goals whose payoff
+// reads a spell being CAST, split by what the payoff's own filter accepts
+// (ADR 0192, Decision 3).
 //
-// `value-on-cast` — PAYOFF: storm (CR 702.40, a count of every spell cast
+// `spells-cast` — PAYOFF: storm (CR 702.40a, a count of every spell cast
 // before it), or a trigger on a spell its controller casts (CR 603.2) whose
-// filter is not `cheap-spell`'s. ENABLER: a card that is cast — every nonland
-// card; a land is played, never cast (CR 305.1).
+// filter is not `cheap-spell`'s. ENABLER: a spell paid the moment it is cast,
+// countered or not — a trigger on its own casting ("when you cast this
+// spell", cascade, CR 702.85a) or storm, itself a cast trigger. A cantrip
+// alone is not: it pays on resolution, as every other spell does.
 //
 // `cheap-spell` — PAYOFF: a trigger on its controller casting an instant or
 // sorcery, or a noncreature spell (prowess, CR 702.108; magecraft), or a card
@@ -20,6 +23,9 @@ import type {
 } from "../../../../cards/types";
 import type {
     CapabilityAsk,
+    CapabilityRule,
+    FamilyMeetsReading,
+    FamilyNeedsReading,
     RowRule,
     MeetsReading,
     NeedsReading,
@@ -75,18 +81,47 @@ function unreadCastTriggers(def: ExpandedCardDefinition): UnreadShape[] {
     return out;
 }
 
-// --- value-on-cast ----------------------------------------------------------
+// --- spells-cast ------------------------------------------------------------
 
-function castMeets(def: ExpandedCardDefinition): MeetsReading {
-    return { fires: !hasType(def, "Land"), unread: [] };
+/** Whether a trigger fires on the casting of the card it is on: "when you
+ *  cast this spell", functioning from the stack. */
+function onOwnCasting(ability: TriggeredAbility): boolean {
+    const head = ability.head;
+    return head?.kind === "spell-cast" && head.scope === "self";
 }
 
-function castNeeds(def: ExpandedCardDefinition): NeedsReading {
+/** A trigger that functions from the stack on a cast, with no Trigger Head:
+ *  whether it is the card's own casting is decided by a closure. */
+function unreadOwnCastings(def: ExpandedCardDefinition): UnreadShape[] {
+    const out: UnreadShape[] = [];
+    (def.triggeredAbilities ?? []).forEach((ability, i) => {
+        if (ability.head || ability.headless) return;
+        if (!ability.functionsFromStack) return;
+        if (!triggersOn(ability, "SPELL_CAST")) return;
+        out.push({
+            site: `triggeredAbilities[${i}]`,
+            reason: "a SPELL_CAST trigger functioning from the stack with no Trigger Head: whether it is the card's own casting is decided by a closure",
+        });
+    });
+    return out;
+}
+
+function castMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
+    const unread = unreadOwnCastings(def);
+    const paysOnCast =
+        hasKeyword(def, "storm") ||
+        hasKeyword(def, "cascade") ||
+        (def.triggeredAbilities ?? []).some(onOwnCasting);
+    return { variants: paysOnCast ? [null] : [], unread };
+}
+
+function castNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const unread = unreadCastTriggers(def);
     if (hasKeyword(def, "storm")) {
         return {
-            fires: true,
-            asks: { from: "hand", suppliedIn: "hand" },
+            needs: [
+                { variant: null, asks: { from: "hand", suppliedIn: "hand" } },
+            ],
             unread,
         };
     }
@@ -95,8 +130,8 @@ function castNeeds(def: ExpandedCardDefinition): NeedsReading {
         return cast !== null && !readsSpellsOnly(cast.filter);
     });
     return any
-        ? { fires: true, asks: CAST_TRIGGER, unread }
-        : { fires: false, unread };
+        ? { needs: [{ variant: null, asks: CAST_TRIGGER }], unread }
+        : { needs: [], unread };
 }
 
 // --- cheap-spell ------------------------------------------------------------
@@ -134,9 +169,9 @@ function cheapSpellNeeds(def: ExpandedCardDefinition): NeedsReading {
     return { fires: false, unread };
 }
 
-export const VALUE_ON_CAST_RULES: readonly RowRule[] = [
-    { capability: "value-on-cast", role: "meets", read: castMeets },
-    { capability: "value-on-cast", role: "needs", read: castNeeds },
+export const SPELLS_CAST_RULES: readonly CapabilityRule[] = [
+    { family: "spells-cast", role: "meets", read: castMeets },
+    { family: "spells-cast", role: "needs", read: castNeeds },
 ];
 
 export const CHEAP_SPELL_RULES: readonly RowRule[] = [

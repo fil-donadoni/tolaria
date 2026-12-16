@@ -16,7 +16,7 @@ import type {
 } from "../../../../cards/types";
 import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
 import { LAND_TYPES, manaValue } from "../../../constants";
-import type { NeedHome, UnreadShape } from "../types";
+import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
 import { flattenOps, type ScriptedSite } from "./sites";
 
@@ -356,31 +356,6 @@ export function graveyardPicks(site: ScriptedSite): unknown[] {
         if (site.targets[i].zone === "graveyard") out.push(site.targets[i]);
     }
     return out;
-}
-
-/** Whether a site's script puts a card it chose into a graveyard — from
- *  hand (a discard of the controller's own choosing) or from library (a
- *  search whose destination is the graveyard). */
-export function choosesIntoGraveyard(site: ScriptedSite): boolean {
-    const chosen = new Set<string>();
-    for (let i = 0; i < site.ops.length; i++) {
-        const f = fields(site.ops[i]);
-        if (
-            f.op === "choice" &&
-            typeof f.bind === "string" &&
-            (f.zone === "hand" || f.zone === "library") &&
-            (f.player === "controller" || f.player === undefined)
-        ) {
-            chosen.add(f.bind);
-        }
-    }
-    return site.ops.some((op) => {
-        const f = fields(op);
-        const ref = refOf(f.cards);
-        if (ref === null || !chosen.has(ref)) return false;
-        if (f.op === "discard") return f.player === "controller";
-        return f.op === "moveZone" && f.to === "graveyard";
-    });
 }
 
 /** How a script takes a permanent off the battlefield again: into a
@@ -881,6 +856,13 @@ function discardLeg(cost: unknown): unknown[] {
     );
 }
 
+/** One discard of the controller's own cards: what it accepts (`{}` for any
+ *  card) and where the card has to be to make it. */
+export interface OwnDiscard {
+    readonly filter: unknown;
+    readonly from: SupplyZone;
+}
+
 /** What each discard of the controller's own OTHER cards accepts, `{}` for
  *  any card: an activation cost, an additional or alternative cost to cast
  *  the card, a choice as it enters, a "you may" payment, a script whose
@@ -890,65 +872,98 @@ export function ownDiscardsOf(
     def: CardDefinition,
     sites: readonly ScriptedSite[]
 ): unknown[] {
-    const out: unknown[] = [];
-    // A cost: a card of its controller's choice, one at random, the last
-    // drawn. On an ability of its own or one it grants (CR 613.1f).
-    const costDiscards = (cost: unknown): void => {
-        const c = fields(cost);
-        if (c.discardFilter !== undefined) {
-            out.push(fields(c.discardFilter).filter ?? {});
+    return ownDiscardSourcesOf(def, sites).map((discard) => discard.filter);
+}
+
+/** `ownDiscardsOf`, each discard with where the card makes it from: an
+ *  ability where its site works from (a granted one in play), a cost to cast
+ *  the card or a choice as it enters from hand, a flashback cost from the
+ *  graveyard (CR 702.34a), a script where its site does its work. */
+export function ownDiscardSourcesOf(
+    def: CardDefinition,
+    sites: readonly ScriptedSite[]
+): OwnDiscard[] {
+    const out: OwnDiscard[] = [];
+    const push = (from: SupplyZone, filters: readonly unknown[]): void => {
+        for (let i = 0; i < filters.length; i++) {
+            out.push({ filter: filters[i], from });
         }
-        if (c.discardAtRandom !== undefined || c.discardLastDrawn === true) {
-            out.push({});
-        }
-        if (c.discard !== undefined) out.push(fields(c.discard).filter ?? {});
     };
-    (def.activatedAbilities ?? []).forEach(({ cost }) => costDiscards(cost));
-    (def.grantTemplates ?? []).forEach(({ cost }) => costDiscards(cost));
+    const siteZone = (site: string): SupplyZone =>
+        sites.find((s) => s.site === site)?.suppliesFrom ?? "battlefield";
+    (def.activatedAbilities ?? []).forEach(({ cost }, i) =>
+        push(siteZone(`activatedAbilities[${i}]`), costDiscardsOf(cost))
+    );
+    (def.grantTemplates ?? []).forEach(({ cost }) =>
+        push("battlefield", costDiscardsOf(cost))
+    );
     // An additional cost, alone or one of a choice; a flashback cost.
     const additional = fields(def.additionalCosts);
-    costDiscards(additional);
-    asList(additional.oneOf as unknown).forEach(costDiscards);
-    costDiscards(def.flashback);
-    (def.alternativeCosts ?? []).forEach((cost) => {
-        out.push(...discardLeg(cost));
-    });
+    push("hand", costDiscardsOf(additional));
+    asList(additional.oneOf as unknown).forEach((cost) =>
+        push("hand", costDiscardsOf(cost))
+    );
+    push("graveyard", costDiscardsOf(def.flashback));
+    (def.alternativeCosts ?? []).forEach((cost) =>
+        push("hand", discardLeg(cost))
+    );
     (def.entersWith?.asEnters ?? []).forEach((entry) => {
         const f = fields(entry);
-        if (f.kind === "discard") out.push(f.filter ?? {});
+        if (f.kind === "discard") push("hand", [f.filter ?? {}]);
     });
+    for (let s = 0; s < sites.length; s++) {
+        push(sites[s].suppliesFrom, scriptDiscardsOf(sites[s].ops));
+    }
+    return out;
+}
+
+/** What a cost's discard accepts: a card of its controller's choice, one at
+ *  random, the last drawn. On an ability of its own or one it grants
+ *  (CR 613.1f), or a cost to cast the card. */
+function costDiscardsOf(cost: unknown): unknown[] {
+    const c = fields(cost);
+    const out: unknown[] = [];
+    if (c.discardFilter !== undefined) {
+        out.push(fields(c.discardFilter).filter ?? {});
+    }
+    if (c.discardAtRandom !== undefined || c.discardLastDrawn === true) {
+        out.push({});
+    }
+    if (c.discard !== undefined) out.push(fields(c.discard).filter ?? {});
+    return out;
+}
+
+/** What each discard a script asks of its controller accepts. */
+function scriptDiscardsOf(ops: readonly EffectOp[]): unknown[] {
+    const out: unknown[] = [];
     const own = (player: unknown): boolean =>
         player === "controller" || refOf(player) === "$each";
-    for (let s = 0; s < sites.length; s++) {
-        const ops = sites[s].ops;
-        const discarded = new Set<string>();
-        for (let i = 0; i < ops.length; i++) {
-            const f = fields(ops[i]);
-            // Whose hand: a card chosen from another player's is theirs.
-            const ref =
-                f.op === "discard" && own(f.player) ? refOf(f.cards) : null;
-            if (ref !== null) discarded.add(ref);
+    const discarded = new Set<string>();
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        // Whose hand: a card chosen from another player's is theirs.
+        const ref = f.op === "discard" && own(f.player) ? refOf(f.cards) : null;
+        if (ref !== null) discarded.add(ref);
+    }
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        if (!own(f.player)) continue;
+        if (f.op === "mayPay") out.push(...discardLeg(f.cost));
+        // A discard that names no cards takes the whole hand; one at
+        // random can take any card of it.
+        if (
+            (f.op === "discard" && f.cards === undefined) ||
+            f.op === "discardAtRandom"
+        ) {
+            out.push(f.filter ?? {});
         }
-        for (let i = 0; i < ops.length; i++) {
-            const f = fields(ops[i]);
-            if (!own(f.player)) continue;
-            if (f.op === "mayPay") out.push(...discardLeg(f.cost));
-            // A discard that names no cards takes the whole hand; one at
-            // random can take any card of it.
-            if (
-                (f.op === "discard" && f.cards === undefined) ||
-                f.op === "discardAtRandom"
-            ) {
-                out.push(f.filter ?? {});
-            }
-            if (
-                f.op === "choice" &&
-                f.zone === "hand" &&
-                typeof f.bind === "string" &&
-                discarded.has(f.bind)
-            ) {
-                out.push(f.filter ?? {});
-            }
+        if (
+            f.op === "choice" &&
+            f.zone === "hand" &&
+            typeof f.bind === "string" &&
+            discarded.has(f.bind)
+        ) {
+            out.push(f.filter ?? {});
         }
     }
     return out;
