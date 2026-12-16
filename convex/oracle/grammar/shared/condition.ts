@@ -85,6 +85,19 @@ export type ControlsAtMostIR = {
 };
 
 /**
+ * CR 603.8 + CR 105.2 — "the chosen color isn't the most common color among
+ * <descriptor> the chosen player controls or is tied for most common": the
+ * colour the source chose as it entered (CR 614.12a) does not outnumber every
+ * other colour among the chosen player's matching permanents. A state, never
+ * an "if" clause: only {@link readChosenColorNotMostCommonClause} makes one.
+ */
+export type ChosenColorNotMostCommonIR = {
+    readonly kind: "chosen-color-not-most-common";
+    readonly player: "chosen-player";
+    readonly filter: PermanentFilter;
+};
+
+/**
  * The conditions an intervening "if" reads (CR 603.4): `controls`, shared with
  * the resolution-time and static sites, plus the members that only make sense
  * on a trigger because they name the TRIGGERING player ("that player") — a
@@ -93,6 +106,7 @@ export type ControlsAtMostIR = {
 export type TriggerConditionIR =
     | ConditionIR
     | ControlsAtMostIR
+    | ChosenColorNotMostCommonIR
     | CountedControlsIR
     /**
      * CR 113.6b — "if this card is in your graveyard": the ability
@@ -713,6 +727,43 @@ export function readControlsNoneClause(
     const match = clause.match(CONTROLS_NONE);
     if (match === null) return fail('not a "controls no" clause', clause);
     return readControlsNone(match, clause, ctx);
+}
+
+/** CR 603.8 — both halves are required: without "or is tied for most common"
+ *  a tie would leave the state false, the opposite answer. */
+const CHOSEN_COLOR_NOT_MOST_COMMON =
+    /^the chosen color isn't the most common color among (.+) the chosen player controls or is tied for most common$/;
+
+/**
+ * CR 603.8 — the chosen colour's lost plurality as a STATE trigger's state.
+ * The counted set is a PLURAL descriptor with no controller clause of its own
+ * (the sentence already says whose permanents are counted); a colour inside it
+ * ("white permanents") would fix the very tally being compared, a phrase no
+ * card prints, so it is refused.
+ */
+export function readChosenColorNotMostCommonClause(
+    clause: string,
+    ctx: RuleContext
+): RuleResult<ChosenColorNotMostCommonIR> {
+    const match = clause.match(CHOSEN_COLOR_NOT_MOST_COMMON);
+    if (match === null)
+        return fail(
+            'not a "chosen color isn\'t the most common" clause',
+            clause
+        );
+    const descriptor = descriptorRule.run(match[1]!, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (!readsPlural(descriptor.value))
+        return fail('"among" introduces a plural descriptor', clause);
+    const filter = controlledFilter(descriptor.value, clause, { tapped: true });
+    if (!filter.ok) return filter;
+    if (filter.value.colors !== undefined)
+        return fail("a printed color inside a color comparison", clause);
+    return ok({
+        kind: "chosen-color-not-most-common" as const,
+        player: "chosen-player" as const,
+        filter: filter.value,
+    });
 }
 
 /**

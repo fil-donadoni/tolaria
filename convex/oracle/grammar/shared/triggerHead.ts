@@ -57,7 +57,12 @@ import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
 import { matchCardMilledHead } from "./milledHead";
-import { type ControlsAtMostIR, readControlsNoneClause } from "./condition";
+import {
+    type ChosenColorNotMostCommonIR,
+    type ControlsAtMostIR,
+    readChosenColorNotMostCommonClause,
+    readControlsNoneClause,
+} from "./condition";
 
 // CR 201.5 + CR 109.2 — "<self> or another <subject>" is a class of the
 // shared trigger subject; re-exported for the tests that sweep it.
@@ -621,11 +626,16 @@ export type TriggerHeadIR =
     | { readonly kind: "power-reached"; readonly atLeast: number }
     /**
      * CR 603.8 — "when the chosen player controls no nontoken permanents of
-     * the chosen color": a STATE trigger whose state is a `controls` count.
+     * the chosen color": a STATE trigger whose state is a `controls` count,
+     * or a comparison of the chosen player's colour tallies ("when the chosen
+     * color isn't the most common color among …").
      * The state IS the trigger, so the head carries it and lowering installs
      * it as the descriptor's condition.
      */
-    | { readonly kind: "state"; readonly condition: ControlsAtMostIR }
+    | {
+          readonly kind: "state";
+          readonly condition: ControlsAtMostIR | ChosenColorNotMostCommonIR;
+      }
     /** CR 716.2a — "when this Class becomes level N". */
     | { readonly kind: "class-level-gained"; readonly level: number }
     /** CR 603.6a — "at the beginning of [your/each] <step>". */
@@ -1874,7 +1884,7 @@ export function headPronounReferent(
         case "life-gained":
         case "life-gained-or-lost":
             return null;
-        // CR 603.8 — a state names no object: the count is of a player's
+        // CR 603.8 — a state names no object: it counts a player's
         // permanents, none of them singled out.
         case "state":
             return null;
@@ -2127,6 +2137,21 @@ function readHeadConjunction(span: string): TriggerHeadIR | null {
  */
 const STATE_HEAD = /^when (the chosen player controls no .+)$/i;
 
+/** CR 603.8 — "when the chosen color isn't the most common color among …": a
+ *  state head comparing the chosen player's colour tallies. */
+const COLOR_STATE_HEAD = /^when (the chosen color isn't .+)$/i;
+
+/** The state a colour-comparison head names. */
+function readColorStateHead(
+    clause: string,
+    span: string,
+    ctx: RuleContext
+): RuleResult<TriggerHeadIR> {
+    const state = readChosenColorNotMostCommonClause(clause, ctx);
+    if (!state.ok) return fail(state.reason, span);
+    return ok({ kind: "state" as const, condition: state.value });
+}
+
 /** The `controls` count a state head names, read by the condition grammar's
  *  own "controls no" reader so the head and an intervening "if" never
  *  disagree on what a clause means. */
@@ -2151,6 +2176,9 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
         if (head !== null) return ok(head);
         const stateHead = STATE_HEAD.exec(span);
         if (stateHead !== null) return readStateHead(stateHead[1]!, span, ctx);
+        const colorState = COLOR_STATE_HEAD.exec(span);
+        if (colorState !== null)
+            return readColorStateHead(colorState[1]!, span, ctx);
         return fail("not a trigger head this grammar knows", span);
     }),
     // CR 603.1 — a triggered ability opens with "when", "whenever" or "at".
