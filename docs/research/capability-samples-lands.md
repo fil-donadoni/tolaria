@@ -199,11 +199,11 @@ and on Witherbloom Charm: none is in a seed-9 sample, so the editor never
 showed them again. The owner's answers on the same shapes in this sample are
 yes (Sevinne's Reclamation, Season of the Burrow), so the seed keeps yes.
 
-**Admission waits for one change.** `lands-in-graveyard` is met today by an
+**Admission waited for one change** (done since, see § Admission below). `lands-in-graveyard` is met today by an
 enabler lying in the graveyard, not by a land card there (issue #13071). The
 four rows are admitted together once it lands, with one rebuild.
 
-**No row is admitted yet.** Admitting one changes the shape of every stored
+**No row was admitted at this reading.** Admitting one changes the shape of every stored
 vector, so the rows are admitted together, with one rebuild.
 
 ## Admission, the rebuild and the candidates (2026-12-16)

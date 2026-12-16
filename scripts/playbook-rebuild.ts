@@ -33,7 +33,7 @@ function main(): void {
         );
     }
     const store = resolve(args.store);
-    if (resolve(store) === out) {
+    if (store === out) {
         throw new Error(
             `--out is the --store file: write the rebuild beside it`
         );
