@@ -31,8 +31,9 @@ gates (§ 7).
 **Verdict up front.**
 
 1. **The field: the early stop fired once in 1160 searches** (the two field
-   readings at 3300 ms, 2026-11-16 and 2026-11-21; § 1). No reading exists
-   at today's 8300 ms cap: Sentry is owner-only, issue #12149.
+   readings at 3300 ms, 2026-11-16 and 2026-11-21; § 1). At 8300 ms, before
+   the clock-aware stop, it ended 113 of 2272 searches (5.0%, 91 games; read
+   on 2026-12-16, § 1).
 2. **Nine iterations in ten are spent after the pick is fixed.** On the
    `must` tier at field budgets, 88–93% of a search's iterations come after
    the final pick became, for good, the most-visited root child; in 41–47%
@@ -66,9 +67,9 @@ gates (§ 7).
 
 ## 1. The field, as it is
 
-Two field readings exist, both from the `bot search` reports in Sentry
-(`src/lib/ai/bot-search-telemetry.ts`), both at `expert` = 1320 iterations,
-3300 ms:
+Two field readings exist at 3300 ms, both from the `bot search` reports in Sentry
+(`src/lib/ai/bot-search-telemetry.ts`), both at `expert` = 1320 iterations
+(the reading at 8300 ms follows them):
 
 | reading (note)                          | window                              | games | searches | stopped by time | by iterations | settled early |
 | --------------------------------------- | ----------------------------------- | ----: | -------: | --------------: | ------------: | ------------: |
@@ -91,15 +92,74 @@ Per engine family:
 was played in either window: every vs-Bot game is `expert` since issue
 #10113.
 
-**No reading exists at today's cap.** `expert` has run at 8300 ms in
-production since the deployment of 2026-11-22 17:27 UTC (`b1e76567e`, the
-first to carry PR #10444). The reports are in Sentry only, and the runners
-cannot read Sentry: a reading at 8300 ms is owner work, filed as issue
-issue #12149. § 3 and § 4 predict what it should show: at the Gecko and WebKit rates today's rule
-fires on no lab decision (0 of 652 at 232 and at 403), because it counts the
-1320 iterations the clock never allows; at the Chromium rate it now fires on
-a quarter of them (56 of 225 at 971), since 8300 ms lets Chromium past half
-of 1320.
+### At 8300 ms, before and after the clock-aware stop (issue #12149)
+
+> **Dated:** read on 2026-12-16 from Sentry's log explorer
+> (`message:"bot search"`, org `filippo-donadoni`, 30 days, 157 reports), base
+> tip `c9d22660f`. Times are UTC. The numbers hold for these windows only.
+
+`expert` has run at 8300 ms in production since the deployment of 2026-11-22
+17:27 (`b1e76567e`, the first to carry PR #10444). The clock-aware stop (issue
+#11993) and the time bank (issue #11994) reached production **together**, in
+the deployment of 2026-12-15 09:52 (`7b01aa305`); the one before it
+(`b92c8ffc3`, 2026-12-10 12:24) carries neither. Sums are taken by `gameId`,
+over games with at least one search.
+
+**Before: 2026-11-22 17:27 → 2026-12-15 09:52**, the baseline for issue
+#11993. First report 2026-11-25 15:57, last 2026-12-14 22:09.
+
+| engine         | games | searches |  by iterations |        by time |    settled | fresh iterations per search | kept visits per search |
+| -------------- | ----: | -------: | -------------: | -------------: | ---------: | --------------------------: | ---------------------: |
+| Chromium       |    34 |      654 |    147 (22.5%) |    478 (73.1%) |  29 (4.4%) |                         715 |                     79 |
+| WebKit desktop |     4 |      115 |     13 (11.3%) |    100 (87.0%) |   2 (1.7%) |                         518 |                     55 |
+| Gecko          |    52 |     1501 |    435 (29.0%) |    984 (65.6%) |  82 (5.5%) |                         671 |                    195 |
+| phone (iOS)    |     1 |        2 |              2 |              0 |          0 |                         934 |                    386 |
+| **all**        |    91 |     2272 | **597 (26.3%)** | **1562 (68.8%)** | **113 (5.0%)** |                  676 |                    154 |
+
+**After: 2026-12-15 09:52 → 2026-12-16 12:45** (the last report read).
+
+| engine | games | searches | by iterations |     by time |    settled | time left unused by settled searches |
+| ------ | ----: | -------: | ------------: | ----------: | ---------: | -----------------------------------: |
+| Gecko  |     7 |      201 |    70 (34.8%) | 105 (52.2%) | 26 (12.9%) |        45.8 s (1.8 s each, the mean) |
+
+What the two windows say:
+
+- **The old rule fired more often in the field than the lab predicted on Gecko
+  and WebKit, and less often on Chromium.** § 3 and § 4 predict 0 of 652 at
+  the Gecko and WebKit budgets and 25% at Chromium's. The lab's budgets are
+  not what the field now runs: Gecko completes 671 fresh iterations per search
+  against the 232 assumed in § 2, WebKit 518 against 403, Chromium 715 against
+  971. Kept visits also count toward the 1320 and toward the visit lead, and
+  the lab has none.
+- **The clock still ends about two searches in three**, down from 98–99% at
+  3300 ms. Most of the difference went to the iteration budget, not to the
+  early stop.
+- **After the release the early stop's share on Gecko is 12.9%, against 5.5%
+  before.** All 7 games settled at least one search; before, 28 of 52 did.
+  Shuffling whole games between the two windows gives a gap this large 2% of
+  the time. It is still far from the lab's 35% (§ 10).
+
+What they do not say:
+
+- **The after window is one day, one engine family, 7 games.** No Chromium,
+  WebKit or phone game had been reported yet, so the stop's field effect is
+  unread there.
+- **The gap is not the stop's alone.** The bank shipped in the same
+  deployment, with five days of other engine changes. 69 of the 201 searches
+  ran past 8300 ms on a loan, up to 16.6 s, so "by time" no longer means
+  "at 8300 ms" in that window.
+- **Games are not independent devices.** The report names no player, and
+  every Gecko game comes from the same class (macOS, 5–8 cores), so it may be
+  very few machines. The 4 WebKit games were all reported within 75 minutes on
+  2026-11-30.
+- **Tree reuse and pondering start inside the before window**, with the
+  deployment of 2026-11-26 17:22 (`b42b609be`). Only 3 Chromium games (75
+  searches: 45 by iterations, 25 by time, 5 settled) come before it.
+
+Left out: 5 Chromium games (73 searches, 2026-11-27 → 2026-12-03) whose ids
+start with `jn7`, the prefix of the local backend's games
+(`bot-weak-line-weak-client.md`); every other game in the two windows starts
+with `jh7`.
 
 **What the report lacks** to say how far the root pick was from settled when
 the clock fired. The report is one aggregate per game: `stopped.iterations`,
@@ -246,7 +306,8 @@ A consult may start from a kept subtree whose root visits count toward the
 budget (ADR 0185), and toward the visit lead. There the half-cap bound does
 not hold: a lead carried in from the kept tree can beat the iterations left
 sooner. So the lab's savings are a floor for a consult that inherits a tree,
-and the 8300 ms field reading (issue #12149) is what tells them apart.
+and the field reading at 8300 ms (§ 1, issue #12149) has kept visits in every
+engine family.
 
 **Looser stops**, read off the `full` tree (`loose` in the arm's output): the
 visit lead asked to beat only a fraction of the clock's remaining iterations,
@@ -419,7 +480,8 @@ adds two.
 - **The fixed-iteration path.** The bench patched only the clock path; a
   search without `timeMs` (the blade suite, every test) keeps counting
   `iterations − done` and replays bit-identically.
-- **A field baseline**: issue #12149, read before and after the build.
+- **A field baseline**: read before and after the build in § 1 (issue #12149);
+  the after window holds Gecko games only.
 
 **Issue #11994 (the bank, up to 16.6 s).**
 
