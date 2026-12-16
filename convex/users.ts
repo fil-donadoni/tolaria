@@ -1,5 +1,11 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import {
+    type Avatar,
+    avatarValidator,
+    normalizeAvatar,
+    seatUserId,
+} from "./lib/avatar";
 import { assertIsAdmin, auth, getCurrentUserId, isTesterUser } from "./auth";
 
 const NICKNAME_MIN = 1;
@@ -28,6 +34,65 @@ export const updateNickname = mutation({
         return null;
     },
 });
+
+/** Set the caller's avatar: a card print's art plus the crop (PRD #11670,
+ *  issue #11678). The reference is validated, never fetched — no upload. */
+export const setAvatar = mutation({
+    args: { avatar: avatarValidator },
+    returns: v.null(),
+    handler: async (ctx, args) => {
+        const userId = await getCurrentUserId(ctx);
+        await ctx.db.patch(userId, { avatar: normalizeAvatar(args.avatar) });
+        return null;
+    },
+});
+
+/** Back to the nickname's initial. */
+export const clearAvatar = mutation({
+    args: {},
+    returns: v.null(),
+    handler: async (ctx) => {
+        const userId = await getCurrentUserId(ctx);
+        await ctx.db.patch(userId, { avatar: undefined });
+        return null;
+    },
+});
+
+/** A board has two seats at most; the cap keeps the read bounded. */
+const MAX_SEAT_AVATARS = 4;
+
+/** The avatars of the seats on a board, by seat handle (issue #11678): what
+ *  the OPPONENT sees on this player's seat and the reverse. A seat handle is a
+ *  user id (2-player) or `${userId}-p1/-p2` (solo); a handle that is no user
+ *  (scenario seat, Bot) yields no entry. Only the art reference travels. Reads
+ *  one `users` row per distinct owner (ADR 0188: a read bills the whole,
+ *  small, document). */
+export const seatAvatars = query({
+    args: { seatIds: v.array(v.string()) },
+    returns: v.array(v.object({ seatId: v.string(), avatar: avatarValidator })),
+    handler: async (ctx, args) => {
+        if (!(await auth.getUserId(ctx))) return [];
+        const owners = new Map<string, Avatar | null>();
+        const rows: { seatId: string; avatar: Avatar }[] = [];
+        for (const seatId of args.seatIds.slice(0, MAX_SEAT_AVATARS)) {
+            const owner = seatUserId(seatId);
+            if (!owners.has(owner))
+                owners.set(owner, await readAvatar(ctx, owner));
+            const avatar = owners.get(owner);
+            if (avatar) rows.push({ seatId, avatar });
+        }
+        return rows;
+    },
+});
+
+async function readAvatar(
+    ctx: QueryCtx,
+    owner: string
+): Promise<Avatar | null> {
+    const id = ctx.db.normalizeId("users", owner);
+    if (!id) return null;
+    return (await ctx.db.get(id))?.avatar ?? null;
+}
 
 /** One account as the admin roles page renders it (issue #3402). */
 const roleRowValidator = v.object({

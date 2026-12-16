@@ -76,7 +76,7 @@ export default function AppHeaderProfile() {
 
     return (
         <div className="flex items-center gap-3 short-viewport:gap-2">
-            <ProfileMedallion nickname={user.nickname} />
+            <ProfileMedallion nickname={user.nickname} avatar={user.avatar} />
             {editing ? (
                 <form onSubmit={submit} className="flex items-center gap-2">
                     <Input
