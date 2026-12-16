@@ -482,6 +482,12 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.castFromZone !== undefined
                     ? { castFromZone: head.castFromZone }
                     : {}),
+                ...(head.manaValueEqualsSourceCounters !== undefined
+                    ? {
+                          manaValueEqualsSourceCounters:
+                              head.manaValueEqualsSourceCounters,
+                      }
+                    : {}),
             };
     }
 }

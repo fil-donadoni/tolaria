@@ -684,7 +684,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             filter: { head: "filter" },
             targetRequirement: TARGET,
             condition: {
-                head: "nthSpellThisTurn / duringYourTurn / castFromZone, ANDed with the descriptor's condition",
+                head: "nthSpellThisTurn / duringYourTurn / castFromZone / manaValueEqualsSourceCounters, ANDed with the descriptor's condition",
             },
             conditionOnSelf: {
                 derived:

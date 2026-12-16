@@ -654,6 +654,10 @@ export type TriggerHeadIR =
           /** CR 601.2a — "… a spell from exile / from your hand": only a
            *  spell moved to the stack from this zone fires it. */
           readonly castFromZone?: CastFromZoneWord;
+          /** CR 202.3e — "… with mana value equal to the number of <kind>
+           *  counters on this <permanent>": the counter kind whose tally on
+           *  the source the spell's mana value must equal. */
+          readonly manaValueEqualsSourceCounters?: string;
       };
 
 /**
@@ -1974,6 +1978,35 @@ function matchCastFromZoneHead(span: string): TriggerHeadIR | null {
 }
 
 /**
+ * CR 202.3e + 603.2 — "<cast head> with mana value equal to the number of
+ * <kind> counters on this <permanent>": the spell's mana value on the stack
+ * against the SOURCE's own tally of one counter kind, a fact of the cast,
+ * narrowing whichever caster-scoped cast head the rest of the span reads. The
+ * counted permanent must be the source (`isSelfPhrase`): "target artifact" or
+ * "an artifact you control" name no single tally and stay unread, as do an
+ * ordinal (no per-count tally), the self scope (the spell cast IS the source,
+ * with no counters of its own) and a second mana-value clause.
+ */
+const MANA_VALUE_EQUALS_COUNTERS =
+    / with mana value equal to the number of ([a-z][a-z-]*) counters on (this [a-z]+)$/;
+
+function matchManaValueEqualsCountersHead(span: string): TriggerHeadIR | null {
+    const lower = span.toLowerCase();
+    const clause = MANA_VALUE_EQUALS_COUNTERS.exec(lower);
+    if (clause === null || !isSelfPhrase(clause[2]!)) return null;
+    const head = readHead(span.slice(0, clause.index));
+    if (
+        head === null ||
+        head.kind !== "spell-cast" ||
+        head.scope === "self" ||
+        head.nthSpellThisTurn !== undefined ||
+        head.manaValueEqualsSourceCounters !== undefined
+    )
+        return null;
+    return { ...head, manaValueEqualsSourceCounters: clause[1]! };
+}
+
+/**
  * One trigger condition, read whole: the exact rows, then the shared subject,
  * then the one-subject event union. `null` when no reading accepts the span.
  *
@@ -2019,6 +2052,9 @@ function readHead(span: string): TriggerHeadIR | null {
     // CR 601.2a — a cast head narrowed by the zone the spell was cast from.
     const fromZone = matchCastFromZoneHead(span);
     if (fromZone !== null) return fromZone;
+    // CR 202.3e — a cast head narrowed by the source's own counter tally.
+    const equalsCounters = matchManaValueEqualsCountersHead(span);
+    if (equalsCounters !== null) return equalsCounters;
     // CR 701.17a — "whenever <a player> mills a <type> card": the miller
     // and the card type are read, not enumerated.
     const milled = matchCardMilledHead(span);
