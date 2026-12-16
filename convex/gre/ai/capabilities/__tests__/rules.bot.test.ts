@@ -245,11 +245,29 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Flooded Woodlands",
             "Reclamation",
             "Drought",
+            // Every land destroyed, its controller's among them, or only
+            // theirs: alone, among other types, as "all permanents", in a
+            // trigger.
+            "Armageddon",
+            "Ravages of War",
+            "Jokulhaups",
+            "Obliterate",
+            "Devastation",
+            "Desolation Angel",
+            "Soulscour",
+            "Worldslayer",
             // "You may sacrifice this land."
             "Safe Haven",
         ],
         not: [
             "Forest",
+            // One land type; one land; an opponent's piles; no land at all.
+            "Boil",
+            "Flashfires",
+            "Stone Rain",
+            "Bend or Break",
+            "Planar Cleansing",
+            "Wrath of God",
             // Sacrificed only as the penalty for not paying.
             "Rupture Spire",
             "Crosis's Catacombs",

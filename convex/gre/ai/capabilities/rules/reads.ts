@@ -62,9 +62,11 @@ export function namedTypes(filter: unknown): readonly string[] | null {
     return list.length > 0 ? list : null;
 }
 
-/** The card types a filter excludes (`excludeTypes`). */
+/** The card types a filter excludes: a permanent filter's `excludeTypes`, an
+ *  Effect Script card filter's `excludeType`. */
 export function excludedTypes(filter: unknown): readonly string[] {
-    return asList(fields(filter).excludeTypes as string | string[]);
+    const f = fields(filter);
+    return asList((f.excludeTypes ?? f.excludeType) as string | string[]);
 }
 
 /** Whether a card of `type` can pass `filter`. */
@@ -658,6 +660,45 @@ function anyPlayerOf(head: Readonly<Record<string, unknown>>): string | null {
     return head.kind === "died" && head.scope === "any"
         ? "$event.controllerId"
         : null;
+}
+
+/** The keys a sweep may carry and still reach every land: no narrower than by
+ *  card type, its own source aside. */
+const WHOLE_SWEEP_KEYS: ReadonlySet<string> = new Set([
+    "set",
+    "zone",
+    "controller",
+    "filter",
+    "excludeSource",
+]);
+const CARD_TYPE_KEYS: ReadonlySet<string> = new Set(["type", "excludeType"]);
+
+/** Whether a script destroys (CR 701.8a) or sacrifices every land its
+ *  controller has, with everyone's or alone ("destroy all lands", "destroy
+ *  all permanents"). One land type, or lands picked out by anything else, is
+ *  not every land. */
+export function sweepsOwnLands(ops: readonly EffectOp[]): boolean {
+    return ops.some((op) => {
+        if (op.op !== "forEach" || op.select.set !== "permanents") return false;
+        const select = fields(op.select);
+        return (
+            countsOwn({
+                zone: select.zone,
+                controller: select.controller,
+                filter: select.filter,
+            }) &&
+            Object.keys(select).every((key) => WHOLE_SWEEP_KEYS.has(key)) &&
+            Object.keys(fields(select.filter)).every((key) =>
+                CARD_TYPE_KEYS.has(key)
+            ) &&
+            passesType(select.filter, "Land") &&
+            op.effects.some(
+                (inner) =>
+                    (inner.op === "destroy" || inner.op === "sacrifice") &&
+                    refOf(fields(inner).target) === "$each"
+            )
+        );
+    });
 }
 
 /** Whether a static effect of `def` makes players pay with lands of theirs:
