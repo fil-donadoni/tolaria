@@ -470,6 +470,15 @@ export const psychicAllergy = defineCard(() => ({
             // Blocked on: a ref/binding-driven `color` field on
             // `EffectCardFilter` (to parametrize a count filter by a stored
             // modal choice) — a genuine Op-vocabulary gap.
+            // The sketch the Bot reads; never executed. Three stands in for X,
+            // which no filter can count.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: 3,
+                    to: { player: { ref: "$event.activePlayerId" } },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 // "That player": the opponent whose upkeep it is.
@@ -520,6 +529,28 @@ export const psychicAllergy = defineCard(() => ({
             // Blocked on: a raise-time affordability gate for `mayPay` (same
             // gap as Yawgmoth Demon) — a genuine interpreter capability gap,
             // not a missing Op/value construct.
+            // What the body does, as the sketch the Bot and the Capability
+            // derivator read; never executed.
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        permanent: {
+                            action: "sacrifice",
+                            filter: { subtypes: "Island" },
+                            count: 2,
+                        },
+                    },
+                    prompt: "Sacrifice two Islands to keep Psychic Allergy?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [{ op: "destroy", target: { ref: "$source" } }],
+                },
+            ],
             resolve: (ctx) => {
                 const controller = ctx.controller;
                 const islandIds = ctx.getBattlefieldIds(controller, {

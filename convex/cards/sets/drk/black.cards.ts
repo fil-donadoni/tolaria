@@ -688,6 +688,55 @@ export const wormsOfTheEarth = defineCard(() => ({
             // fixed EffectPlayerRef. Stays resolve(): one body, whose every
             // irreversible act follows the last choice, so a resumed pass
             // re-reads the stored answers and acts once.
+            // What the body does, as the sketch the Bot and the Capability
+            // derivator read; never executed. Doing nothing is left out: a
+            // mode with no Op is not a valid one.
+            aiEffects: [
+                {
+                    op: "optionChoice",
+                    player: { ref: "$event.activePlayerId" },
+                    prompt: "Worms of the Earth: sacrifice two lands or take 5 damage?",
+                    modes: [
+                        {
+                            id: "sacrifice",
+                            label: "Sacrifice two lands (destroys Worms of the Earth)",
+                            effects: [
+                                {
+                                    op: "choice",
+                                    kind: "sacrifice-permanents",
+                                    player: { ref: "$event.activePlayerId" },
+                                    zone: "battlefield",
+                                    filter: { type: "Land" },
+                                    count: 2,
+                                    prompt: "Sacrifice two lands.",
+                                    bind: "$sac",
+                                },
+                                {
+                                    op: "sacrifice",
+                                    permanents: { ref: "$sac" },
+                                },
+                                { op: "destroy", target: { ref: "$source" } },
+                            ],
+                        },
+                        {
+                            id: "damage",
+                            label: "Take 5 damage (destroys Worms of the Earth)",
+                            effects: [
+                                {
+                                    op: "dealDamage",
+                                    amount: 5,
+                                    to: {
+                                        player: {
+                                            ref: "$event.activePlayerId",
+                                        },
+                                    },
+                                },
+                                { op: "destroy", target: { ref: "$source" } },
+                            ],
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 // CR 503.1a — the upkeep player chooses.

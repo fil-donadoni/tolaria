@@ -333,40 +333,26 @@ export const earthlink = defineCard(() => ({
                 },
             ],
         },
-        // NOT DSL-migratable (ADR 0045): the consequence names "that
-        // creature's controller" — the DYING creature's controller (CR
-        // 603.10 last-known information), read off the `CREATURE_DIED`
-        // event. A `died` head's `effects[]` script only binds the SOURCE's
-        // controller (`ctx.controller`, Earthlink's own controller), never
-        // the dead creature's — the LKI payload isn't reachable from the
-        // DSL. Blocked on: LKI-derived player exposure to Effect Script —
-        // stays resolve().
+        // CR 603.10a — "that creature's controller" is who controlled it as it
+        // died, whoever that is.
         {
             id: "earthlink-dies-sac-land",
             oracleText:
                 "Whenever a creature dies, that creature's controller sacrifices a land of their choice.",
             head: { kind: "died", scope: "any" },
-            resolve: (ctx, event) => {
-                if (event.type !== "CREATURE_DIED") return;
-                const controller = event.creatureControllerId;
-                // CR 701.21 — only ask when the controller actually has a Land
-                // to sacrifice (a no-Land board makes the sacrifice a no-op).
-                const lands = ctx.getBattlefieldIds(controller, {
-                    types: "Land",
-                });
-                if (lands.length === 0) return;
-                const picked = ctx.requestChoice({
-                    playerId: controller,
-                    choiceId: `earthlink-${ctx.sourceInstanceId}-${event.creatureInstanceId}`,
+            effects: [
+                {
+                    op: "choice",
                     kind: "sacrifice-permanents",
+                    player: { ref: "$event.controllerId" },
                     zone: "battlefield",
-                    filter: { types: "Land" },
+                    filter: { type: "Land" },
                     count: 1,
                     prompt: "Earthlink: sacrifice a land of your choice.",
-                });
-                if (picked === undefined) return; // suspended for the choice
-                for (const id of picked) ctx.sacrifice(id);
-            },
+                    bind: "$sac",
+                },
+                { op: "sacrifice", permanents: { ref: "$sac" } },
+            ],
         },
     ],
 }));

@@ -155,6 +155,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Sami's Curiosity",
             // A trigger it grants to its controller's creatures.
             "Nadu, Winged Wisdom",
+            // A basic Forest card from hand.
+            "Gaea's Touch",
         ],
         not: [
             // The turn's own land drop, whatever zone it is played from.
@@ -230,6 +232,19 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Hurloon Shaman",
             "Mana Vortex",
             "Destructive Flow",
+            "Pox",
+            "Worms of the Earth",
+            // Whoever controlled a creature that died, its controller too.
+            "Earthlink",
+            // Paid to keep the card, or to keep its drawback away.
+            "Psychic Allergy",
+            "Infernal Denizen",
+            // Discards lands to the retrace it grants.
+            "Six",
+            // A static effect's price for attacking, or for casting.
+            "Flooded Woodlands",
+            "Reclamation",
+            "Drought",
             // "You may sacrifice this land."
             "Safe Haven",
         ],
