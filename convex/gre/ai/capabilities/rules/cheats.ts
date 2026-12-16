@@ -1,8 +1,8 @@
-// The `cheat` family (ADR 0192 Amendment I, point 4) and the `trigger` rows
-// whose enablers are cheats too. Both read ONE shape — a script that puts onto
-// the battlefield a card it picked in hand, library or graveyard — split by
-// what the script does with the card afterwards (ADR 0192, Decision 3: each
-// side states what the enabler's own text checks).
+// The `cheat` and `trigger` families (ADR 0192 Amendment I, point 4). Both
+// read ONE shape — a script that puts onto the battlefield a card it picked
+// in hand, library or graveyard — split by what the script does with the
+// card afterwards (ADR 0192, Decision 3: each side states what the enabler's
+// own text checks).
 //
 // `cheat` — one rule, its variants WHAT by WHERE FROM (`CAPABILITY_FAMILIES`:
 // creature, artifact or nonland permanent card, from hand, library or
@@ -25,25 +25,36 @@
 //     (Worldspine Wurm, Emrakul, the Aeons Torn) is never there when a
 //     reanimation spell looks, and pays off no graveyard variant.
 //
-// `value-on-etb` — ENABLER: the card is put in and taken away again (Sneak
-// Attack, Flash), or a permanent is exiled and returned by the same script (a
-// flicker, CR 603.6a: it re-enters). PAYOFF: a permanent card with a
-// triggered ability on its own arrival.
+// `trigger` — one rule, each variant a filter on the EVENT a permanent's own
+// trigger pays on. The payoff is read off the Trigger Head on the card's own
+// event; a trigger on that event with no head keeps its subject in a
+// closure: it is reported unread, never guessed.
 //
-// `value-on-attack` — ENABLER: the card is put in for a moment and given
-// haste (CR 702.10), so it attacks once before it goes — the Sneak Attack
-// shape. PAYOFF: a creature card with a triggered ability on its own
-// attack (CR 508.3a; annihilator, CR 702.86).
-//
-// `value-on-death` — ENABLER: the controller sacrifices its own other
-// permanents (an outlet, a sacrifice cost, CR 701.21), or a cheat takes the
-// card away again. PAYOFF: a permanent card with a triggered ability on
-// its own death or departure to a graveyard (CR 603.6c).
-//
-// A trigger on the event a payoff reads that carries no Trigger Head keeps
-// its subject in a closure: it is reported unread, never guessed.
+//   * `enters` — ENABLER: the card is put in and taken away again (Sneak
+//     Attack, Flash), or a permanent is exiled and returned by the same script
+//     (a flicker, CR 603.6a: it re-enters). PAYOFF: a permanent card with a
+//     triggered ability on its own arrival.
+//   * `attacks` — ENABLER: the card is put in for a moment and given
+//     haste (CR 702.10), so it attacks once before it goes — the Sneak
+//     Attack shape. PAYOFF: a creature card with a triggered ability on its
+//     own attack (CR 508.3a; annihilator, CR 702.86).
+//   * `leaves` — ENABLER: every `dies` enabler, and a cheat that takes its
+//     card away again by any means, a flicker, or a bounce of its
+//     controller's own permanent (CR 603.6c: it leaves the battlefield).
+//     PAYOFF: a permanent card with a triggered ability on its own departure
+//     to any zone.
+//   * `dies` — ENABLER: the controller sacrifices its own other permanents
+//     (an outlet, a sacrifice cost, CR 701.21), or a cheat takes the card
+//     away again into a graveyard (a sacrifice at end of turn). A flicker, an
+//     exile or a bounce only make it leave (CR 700.4: it dies only into a
+//     graveyard). PAYOFF: a permanent card with a triggered ability on its
+//     own death or departure to a graveyard (CR 603.6c) — a trigger on its
+//     departure to any zone among them.
 
-import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
+import {
+    familyVariantFilters,
+    type CapabilityVariantFilter,
+} from "../../../../cards/capabilityRegistry";
 import type {
     ExpandedCardDefinition,
     TriggeredAbility,
@@ -53,14 +64,12 @@ import type {
     CapabilityRule,
     FamilyMeetsReading,
     FamilyNeedsReading,
-    RowRule,
-    MeetsReading,
-    NeedsReading,
     UnreadShape,
     VariantNeed,
 } from "../types";
 import {
     actsOnSource,
+    bouncesOwnPermanent,
     filtersLands,
     hasType,
     hastedPlacement,
@@ -70,7 +79,8 @@ import {
     passesNonlandPermanent,
     passesType,
     placementsOf,
-    removedAgain,
+    removalOf,
+    type Removal,
 } from "./reads";
 import { scriptedSitesOf, triggersOn, type ScriptedSite } from "./sites";
 import { isEtbAbility } from "../../triggerHead";
@@ -80,7 +90,8 @@ import { isEtbAbility } from "../../triggerHead";
 interface Cheat {
     readonly site: ScriptedSite;
     readonly from: CheatZone;
-    readonly temporary: boolean;
+    /** How the script takes the card away again; null when it stays. */
+    readonly removal: Removal | null;
     readonly hasted: boolean;
     readonly filter: unknown;
 }
@@ -113,7 +124,7 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
             out.push({
                 site,
                 from,
-                temporary: removedAgain(site, placement),
+                removal: removalOf(site, placement),
                 hasted: hastedPlacement(site, placement),
                 filter: placement.filter,
             });
@@ -127,12 +138,6 @@ function isPermanentCard(def: ExpandedCardDefinition): boolean {
         hasType(def, "Land") ||
         NONLAND_PERMANENT_TYPES.some((t) => hasType(def, t))
     );
-}
-
-function fires(asks: CapabilityAsk | undefined): NeedsReading {
-    return asks
-        ? { fires: true, asks, unread: [] }
-        : { fires: false, unread: [] };
 }
 
 /** Every trigger on `event` that carries no Trigger Head, unless `readable`
@@ -225,7 +230,7 @@ function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const cheats = cheatsOf(def);
     for (let i = 0; i < cheats.length; i++) {
         const cheat = cheats[i];
-        if (cheat.temporary) continue;
+        if (cheat.removal !== null) continue;
         const variant = variantOfCheat(cheat);
         if (variant === undefined || found.has(variant)) continue;
         found.set(variant, { from: cheat.site.home, suppliedIn: cheat.from });
@@ -236,7 +241,33 @@ function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     return { needs, unread: [] };
 }
 
-// --- value-on-etb -----------------------------------------------------------
+export const CHEAT_RULES: readonly CapabilityRule[] = [
+    { family: FAMILY, role: "meets", read: cheatMeets },
+    { family: FAMILY, role: "needs", read: cheatNeeds },
+];
+
+// --- trigger ---------------------------------------------------------------
+
+const TRIGGER_FAMILY = "trigger";
+
+/** The events the `trigger` family's variants pay on. */
+type TriggerEvent = NonNullable<CapabilityVariantFilter["event"]>;
+
+/** How one event is read: the payoff off the card's own Trigger Heads, the
+ *  enabler off its scripts. */
+interface EventReading {
+    /** Whether the card can pay on the event at all (its types). */
+    readonly card: (def: ExpandedCardDefinition) => boolean;
+    /** Whether one triggered ability's head fires on the card's own event. */
+    readonly own: (ability: TriggeredAbility) => boolean;
+    /** A trigger on the event the head would read, as the engine names it. */
+    readonly engineEvent: string;
+    readonly unreadReason: string;
+    /** Another structured field that already tells what a headless trigger
+     *  fires on. */
+    readonly readable?: (ability: TriggeredAbility) => boolean;
+    readonly enabler: (def: ExpandedCardDefinition) => CapabilityAsk | null;
+}
 
 /** CR 603.6a — heads that fire on the card's own arrival. */
 const ARRIVAL_KINDS: ReadonlySet<string> = new Set([
@@ -252,37 +283,6 @@ function onOwnArrival(ability: TriggeredAbility): boolean {
     if (head.kind === "entered") return head.scope === "self" || !!head.orSelf;
     return ARRIVAL_KINDS.has(head.kind);
 }
-
-function etbMeets(def: ExpandedCardDefinition): MeetsReading {
-    if (!isPermanentCard(def)) return { fires: false, unread: [] };
-    const unread = headlessOn(
-        def,
-        "PERMANENT_ENTERED",
-        "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
-        isEtbAbility
-    );
-    return {
-        fires: (def.triggeredAbilities ?? []).some(onOwnArrival),
-        unread,
-    };
-}
-
-function etbNeeds(def: ExpandedCardDefinition): NeedsReading {
-    const cheat = cheatsOf(def).find((c) => c.temporary);
-    if (cheat) {
-        return fires({ from: cheat.site.home, suppliedIn: cheat.from });
-    }
-    const siteList = scriptedSitesOf(def);
-    for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
-        const site = siteList[siteAt];
-        if (placementsOf(site).some((p) => p.flickered)) {
-            return fires({ from: site.home, suppliedIn: "battlefield" });
-        }
-    }
-    return fires(undefined);
-}
-
-// --- value-on-attack --------------------------------------------------------
 
 function onOwnAttack(ability: TriggeredAbility): boolean {
     const head = ability.head;
@@ -301,25 +301,22 @@ function onOwnAttack(ability: TriggeredAbility): boolean {
     }
 }
 
-function attackMeets(def: ExpandedCardDefinition): MeetsReading {
-    if (!hasType(def, "Creature")) return { fires: false, unread: [] };
-    return {
-        fires: (def.triggeredAbilities ?? []).some(onOwnAttack),
-        unread: headlessOn(
-            def,
-            "ATTACKERS_DECLARED",
-            "an ATTACKERS_DECLARED trigger with no Trigger Head: who attacks is decided by a closure"
-        ),
-    };
+/** CR 603.6c — a head on the card's own departure to ANY zone. */
+function onOwnDeparture(ability: TriggeredAbility): boolean {
+    const head = ability.head;
+    if (!head) return false;
+    switch (head.kind) {
+        case "left":
+            return head.scope === "self" && head.toZone === undefined;
+        case "enters-or-leaves":
+            return true;
+        default:
+            return false;
+    }
 }
 
-function attackNeeds(def: ExpandedCardDefinition): NeedsReading {
-    const cheat = cheatsOf(def).find((c) => c.temporary && c.hasted);
-    return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
-}
-
-// --- value-on-death ---------------------------------------------------------
-
+/** CR 700.4 — a head on the card's own death, or its departure to a
+ *  graveyard (any zone included). */
 function onOwnDeath(ability: TriggeredAbility): boolean {
     const head = ability.head;
     if (!head) return false;
@@ -342,53 +339,128 @@ function onOwnDeath(ability: TriggeredAbility): boolean {
     }
 }
 
-function deathMeets(def: ExpandedCardDefinition): MeetsReading {
-    if (!isPermanentCard(def)) return { fires: false, unread: [] };
-    return {
-        fires: (def.triggeredAbilities ?? []).some(onOwnDeath),
-        unread: headlessOn(
-            def,
-            "CREATURE_DIED",
-            "a CREATURE_DIED trigger with no Trigger Head: who died is decided by a closure"
-        ),
-    };
+/** The first cheat that takes its card away again, by `removal` or (absent)
+ *  any means, and is hasted when `hasted` asks it. */
+function temporaryCheat(
+    def: ExpandedCardDefinition,
+    removal?: Removal,
+    hasted = false
+): CapabilityAsk | null {
+    const cheat = cheatsOf(def).find(
+        (c) =>
+            c.removal !== null &&
+            (removal === undefined || c.removal === removal) &&
+            (!hasted || c.hasted)
+    );
+    return cheat ? { from: cheat.site.home, suppliedIn: cheat.from } : null;
 }
 
-function deathNeeds(def: ExpandedCardDefinition): NeedsReading {
+/** The first site that exiles and returns its controller's own permanent. */
+function flicker(def: ExpandedCardDefinition): CapabilityAsk | null {
+    const site = scriptedSitesOf(def).find((s) =>
+        placementsOf(s).some((p) => p.flickered)
+    );
+    return site ? { from: site.home, suppliedIn: "battlefield" } : null;
+}
+
+/** The first site that bounces its controller's own permanent. */
+function bounce(def: ExpandedCardDefinition): CapabilityAsk | null {
+    const site = scriptedSitesOf(def).find(bouncesOwnPermanent);
+    return site ? { from: site.home, suppliedIn: "battlefield" } : null;
+}
+
+function diesEnabler(def: ExpandedCardDefinition): CapabilityAsk | null {
     const sacrifice = ownSacrificesOf(def, scriptedSitesOf(def)).find(
         (s) => !filtersLands(s.filter)
     );
-    if (sacrifice) {
-        return fires({ from: sacrifice.home, suppliedIn: "battlefield" });
-    }
-    const cheat = cheatsOf(def).find((c) => c.temporary);
-    return fires(cheat && { from: cheat.site.home, suppliedIn: cheat.from });
+    if (sacrifice) return { from: sacrifice.home, suppliedIn: "battlefield" };
+    return temporaryCheat(def, "dies");
 }
 
-export const CHEAT_RULES: readonly CapabilityRule[] = [
-    { family: FAMILY, role: "meets", read: cheatMeets },
-    { family: FAMILY, role: "needs", read: cheatNeeds },
-];
-
-export const VALUE_ON_ETB_RULES: readonly RowRule[] = [
-    { capability: "value-on-etb", role: "meets", read: etbMeets },
-    { capability: "value-on-etb", role: "needs", read: etbNeeds },
-];
-
-export const VALUE_ON_ATTACK_RULES: readonly RowRule[] = [
-    {
-        capability: "value-on-attack",
-        role: "meets",
-        read: attackMeets,
+const EVENTS: Record<TriggerEvent, EventReading> = {
+    enters: {
+        card: isPermanentCard,
+        own: onOwnArrival,
+        engineEvent: "PERMANENT_ENTERED",
+        unreadReason:
+            "a PERMANENT_ENTERED trigger with no Trigger Head: what enters is decided by a closure",
+        readable: isEtbAbility,
+        enabler: (def) => temporaryCheat(def) ?? flicker(def),
     },
-    {
-        capability: "value-on-attack",
-        role: "needs",
-        read: attackNeeds,
+    attacks: {
+        card: (def) => hasType(def, "Creature"),
+        own: onOwnAttack,
+        engineEvent: "ATTACKERS_DECLARED",
+        unreadReason:
+            "an ATTACKERS_DECLARED trigger with no Trigger Head: who attacks is decided by a closure",
+        enabler: (def) => temporaryCheat(def, undefined, true),
     },
-];
+    leaves: {
+        card: isPermanentCard,
+        own: onOwnDeparture,
+        engineEvent: "PERMANENT_LEFT",
+        unreadReason:
+            "a PERMANENT_LEFT trigger with no Trigger Head: what leaves is decided by a closure",
+        enabler: (def) =>
+            diesEnabler(def) ??
+            temporaryCheat(def) ??
+            flicker(def) ??
+            bounce(def),
+    },
+    dies: {
+        card: isPermanentCard,
+        own: onOwnDeath,
+        engineEvent: "CREATURE_DIED",
+        unreadReason:
+            "a CREATURE_DIED trigger with no Trigger Head: who died is decided by a closure",
+        enabler: diesEnabler,
+    },
+};
 
-export const VALUE_ON_DEATH_RULES: readonly RowRule[] = [
-    { capability: "value-on-death", role: "meets", read: deathMeets },
-    { capability: "value-on-death", role: "needs", read: deathNeeds },
+/** The family's variants, as the registry declares them, each with the
+ *  reading of its event. */
+const TRIGGER_VARIANTS: readonly (readonly [string, EventReading])[] =
+    familyVariantFilters(TRIGGER_FAMILY).map(([variant, filter]) => {
+        if (filter.event === undefined) {
+            throw new Error(
+                `capability rules: trigger variant ${variant} names no event`
+            );
+        }
+        return [variant, EVENTS[filter.event]] as const;
+    });
+
+function triggerMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
+    const variants: string[] = [];
+    const unread: UnreadShape[] = [];
+    for (let i = 0; i < TRIGGER_VARIANTS.length; i++) {
+        const [variant, event] = TRIGGER_VARIANTS[i];
+        if (!event.card(def)) continue;
+        unread.push(
+            ...headlessOn(
+                def,
+                event.engineEvent,
+                event.unreadReason,
+                event.readable
+            )
+        );
+        if ((def.triggeredAbilities ?? []).some(event.own)) {
+            variants.push(variant);
+        }
+    }
+    return { variants, unread };
+}
+
+function triggerNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
+    const needs: VariantNeed[] = [];
+    for (let i = 0; i < TRIGGER_VARIANTS.length; i++) {
+        const [variant, event] = TRIGGER_VARIANTS[i];
+        const asks = event.enabler(def);
+        if (asks !== null) needs.push({ variant, asks });
+    }
+    return { needs, unread: [] };
+}
+
+export const TRIGGER_RULES: readonly CapabilityRule[] = [
+    { family: TRIGGER_FAMILY, role: "meets", read: triggerMeets },
+    { family: TRIGGER_FAMILY, role: "needs", read: triggerNeeds },
 ];
