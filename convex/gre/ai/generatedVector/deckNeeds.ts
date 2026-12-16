@@ -52,10 +52,12 @@
 // 1 in the library; a provider read in the graveyard is 0 there, 1 in hand or
 // on the battlefield, 2 in the library. An enabler of a graveyard goal costs
 // the same, except in the graveyard: spent there, it serves nothing, unless it
-// can be cast from there (1). A slot no copy can fill makes the requirement
-// unreachable. Where a copy is comes from the list and the PUBLIC zones only
-// (`unseenRemainder`): the library is never read, so a full-information state
-// and the Brain's projection of it give the same distances.
+// still works from there (1). "Each copy used once" holds for it too: the
+// payoff's own copy is never its enabler, a second one is. A slot no copy can
+// fill makes the requirement unreachable. Where a copy is comes from the list
+// and the PUBLIC zones only (`unseenRemainder`): the library is never read, so
+// a full-information state and the Brain's projection of it give the same
+// distances.
 //
 // FETCHING. A search is a `choice { kind: "search-library" }` of the seat's
 // own library, on a spell in hand, an ability activated from hand, or an
@@ -96,6 +98,8 @@ import { canPayCost, type ManaUnits } from "../../manaAvailability";
 import { RETRACE_KEYWORD } from "../../retrace";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
 import { capabilitiesOf, capabilityRuleKey } from "../capabilities/derive";
+import { actsOnSource } from "../capabilities/rules/reads";
+import { scriptedSitesOf } from "../capabilities/rules/sites";
 import {
     WHERE_IT_WORKS,
     type CapabilityAsk,
@@ -122,8 +126,8 @@ type Slot = {
     readonly goal?: {
         /** Distinct card ids, in list order. */
         readonly metBy: readonly string[];
-        /** The enablers that can be cast from the graveyard. */
-        readonly recastable: ReadonlySet<string>;
+        /** The enablers still usable from the graveyard. */
+        readonly reusable: ReadonlySet<string>;
     };
 };
 
@@ -405,14 +409,45 @@ const GRAVEYARD_GOALS: ReadonlyMap<
     (def: ExpandedCardDefinition) => boolean
 > = new Map([["lands-in-graveyard", (def) => def.types.includes("Land")]]);
 
-/** Whether a card lying in its owner's graveyard can be cast from there by
- *  its own text: flashback (CR 702.34a), retrace (CR 702.81a), escape
- *  (CR 702.138a). */
-function castableFromGraveyard(def: ExpandedCardDefinition): boolean {
-    return (
+/** Whether an enabler of `capability` lying in its owner's graveyard can
+ *  still be used from there by its own text. Cast again: flashback
+ *  (CR 702.34a), retrace (CR 702.81a), escape (CR 702.138a), harmonize
+ *  (CR 702.180a). Or by an ability activated from the graveyard that puts the
+ *  card back into play, or that enables the goal itself — which the row's own
+ *  rule answers, read on a card that has that ability and nothing else. */
+function worksFromGraveyard(
+    def: ExpandedCardDefinition,
+    capability: string
+): boolean {
+    if (
         def.flashback !== undefined ||
         def.escape !== undefined ||
+        def.harmonize !== undefined ||
         (def.staticAbilities ?? []).includes(RETRACE_KEYWORD)
+    ) {
+        return true;
+    }
+    const abilities = (def.activatedAbilities ?? []).filter(
+        (ability) => ability.activateFromGraveyard
+    );
+    if (abilities.length === 0) return false;
+    const alone: ExpandedCardDefinition = {
+        id: def.id,
+        name: def.name,
+        rarity: def.rarity,
+        types: [],
+        activatedAbilities: abilities,
+    };
+    return (
+        capabilitiesOf(alone).provides.includes(capability) ||
+        scriptedSitesOf(alone).some((site) =>
+            site.ops.some(
+                (op) =>
+                    op.op === "moveZone" &&
+                    op.to === "battlefield" &&
+                    actsOnSource(op)
+            )
+        )
     );
 }
 
@@ -554,10 +589,11 @@ function deriveRequirements(
                                           defs,
                                           isGoalCard
                                       ),
-                                      recastable: new Set(
+                                      reusable: new Set(
                                           accepts.filter((id) =>
-                                              castableFromGraveyard(
-                                                  defs.get(id)!
+                                              worksFromGraveyard(
+                                                  defs.get(id)!,
+                                                  capability
                                               )
                                           )
                                       ),
@@ -765,8 +801,8 @@ const STEP_COST: Record<SupplyZone, Record<keyof Copies, number | null>> = {
 function stepCost(slot: Slot, id: string, zone: keyof Copies): number | null {
     if (slot.goal && zone === "graveyard") {
         // The card that meets the goal is looked for first (`distanceOf`):
-        // an enabler lying here is one more cast away, or spent.
-        return slot.goal.recastable.has(id) ? 1 : null;
+        // an enabler lying here is one more use away, or spent.
+        return slot.goal.reusable.has(id) ? 1 : null;
     }
     const home = typeof slot.zone === "string" ? slot.zone : slot.zone.get(id)!;
     return STEP_COST[home][zone];

@@ -309,7 +309,7 @@ describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7
             const state = position([KNIGHT, ["Forest", "graveyard"]]);
             expect(measure(state, LIST, "requirements")).toBe(1);
             expect(measure(state, LIST, "met")).toBe(1);
-            // No card of this list enables the goal, and it is met all the same.
+            // No other card of this list enables the goal: it is met all the same.
             const noEnabler = deck({
                 "Knight of the Reliquary": 1,
                 Forest: 4,
@@ -356,19 +356,35 @@ describe("deck needs — a goal in the graveyard (ADR 0192, Amendment I, point 7
         });
     });
 
-    it("an enabler castable from the graveyard (CR 702.34a, 702.81a) is still one use away", () => {
-        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () => {
-            for (const name of ["Lava Dart", "Raven's Crime"]) {
-                const list = deck({
-                    "Knight of the Reliquary": 1,
-                    [name]: 1,
-                    Mountain: 4,
-                });
-                const state = position([KNIGHT, [name, "graveyard"]]);
-                expect(measure(state, list, "met")).toBe(0);
-                expect(measure(state, list, "distance1")).toBe(1);
-            }
+    // In the graveyard, with the Knight in play and no land card there.
+    const lyingThere = (name: string, read: NeedMeasure): number => {
+        const list = deck({
+            "Knight of the Reliquary": 1,
+            [name]: 1,
+            Mountain: 4,
         });
+        const state = position([KNIGHT, [name, "graveyard"]]);
+        expect(measure(state, list, "met")).toBe(0);
+        return measure(state, list, read);
+    };
+
+    it.each([
+        ["flashback", "Lava Dart"],
+        ["retrace", "Raven's Crime"],
+        ["harmonize", "Winternight Stories"],
+        ["an ability whose cost enables", "Stitchwing Skaab"],
+        ["an ability whose effect enables", "Maestros Initiate"],
+        ["an ability that returns the card to play", "Rotting Rats"],
+    ])("an enabler still usable from there is one use away: %s", (_, name) => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () =>
+            expect(lyingThere(name, "distance1")).toBe(1)
+        );
+    });
+
+    it("a graveyard ability that enables nothing leaves the enabler spent", () => {
+        withAdmittedCapabilities(LANDS_IN_GRAVEYARD, () =>
+            expect(lyingThere("Seasoned Pyromancer", "unreachable")).toBe(1)
+        );
     });
 
     it("a search shortens it by finding an enabler, not a land card", () => {

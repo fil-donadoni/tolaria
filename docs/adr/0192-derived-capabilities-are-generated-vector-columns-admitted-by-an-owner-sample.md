@@ -285,8 +285,9 @@ provider of land cards in the graveyard, though it is one.
 
    Built for land cards (issue #13071, `GRAVEYARD_GOALS` in `deckNeeds.ts`).
    An enabler is one step away in hand or in play, two in the library; spent
-   in the graveyard it serves nothing, unless it can be cast from there. The
-   other variants join with the families.
+   in the graveyard it serves nothing, unless it still works from there
+   (flashback, retrace, an ability activated there). A payoff's own copy is
+   never its enabler. The other variants join with the families.
 
 8. **The long tail is the Playbook's.** A goal enters the registry through the
    promotion bar (two enablers, two payoffs). What only one deck does (Amulet
