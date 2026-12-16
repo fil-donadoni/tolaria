@@ -121,7 +121,7 @@ const CONSOLE_LINES = 20;
 
 /** The Pass Turn control (`controller-command-row.tsx`): icon-only, named by
  *  its aria-label. The desktop pod mounts it on the player's own priority
- *  only; a phone layout keeps it, disabled when it cannot pass. */
+ *  only, in every layout (issue #11646). */
 const PASS_TURN = 'button[aria-label="Pass Turn"]:not([disabled])';
 /** One priority pass: the controller's primary pill, in every layout,
  *  while it reads `Pass` — or `Resolve`, the desktop pod's word for a pass

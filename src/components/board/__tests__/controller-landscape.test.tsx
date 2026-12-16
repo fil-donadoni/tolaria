@@ -279,34 +279,50 @@ describe("Landscape strip — same controls, same mutations (#1769)", () => {
 });
 
 describe("Landscape strip — no layout shift (#1769)", () => {
-    it("mounts exactly one primary slot and always mounts Pass Turn", () => {
+    it("mounts exactly one primary slot, with the standing passes on the player's own priority only (issue #11646)", () => {
         // Priority: Pass owns the primary slot, Pass Turn is enabled.
-        const { unmount } = renderController();
+        const { container, unmount } = renderController();
         expect(screen.getByText(/^Pass$/)).toBeTruthy();
         expect(
             screen.getByLabelText("Pass Turn").hasAttribute("disabled")
         ).toBe(false);
+        // The player's go needs no band: the primary says it all.
+        expect(
+            container.querySelector("[data-controller-phone-band]")
+        ).toBeNull();
         unmount();
 
-        // No priority: the SAME two slots are still mounted — the strip cannot
-        // reflow — but Pass Turn is disabled rather than removed.
-        renderController({ priorityPlayerId: "opp" });
-        expect(screen.getByText(/^Pass$/)).toBeTruthy();
-        expect(
-            screen.getByLabelText("Pass Turn").hasAttribute("disabled")
-        ).toBe(true);
+        // No priority: the pod's waiting state — a status primary, the band
+        // overlaid, no standing passes.
+        const waiting = renderController({ priorityPlayerId: "opp" });
+        const primary = waiting.container.querySelector(
+            "[data-controller-primary]"
+        ) as HTMLElement;
+        expect(primary.getAttribute("data-controller-primary")).toBe("status");
+        expect(screen.queryByLabelText("Pass Turn")).toBeNull();
+        const band = waiting.container.querySelector(
+            "[data-controller-phone-band]"
+        ) as HTMLElement;
+        expect(band.querySelector("[data-controller-pod-band]")).not.toBeNull();
+        // Out of flow: it can never move the layout (issue #11646).
+        expect(band.className).toContain("absolute");
+        expect(band.className).toContain("pointer-events-none");
     });
 
-    it("morphs the primary slot to the contextual action, demoting nothing", () => {
+    it("morphs the primary slot to the contextual action", () => {
         renderController({
             phase: "DECLARE_ATTACKERS",
             combat: { attackerIds: [], confirmed: false } as never,
         });
         // "Skip Attack" (the confirm-attackers descriptor) beats Pass in the
-        // primary slot; the remaining actions stay reachable as side pills, and
-        // Pass Turn keeps its own dedicated row.
+        // primary slot. The declaration is owed, so the band says so and the
+        // pod's request state hides the standing passes.
         expect(screen.getByText(/Skip Attack/)).toBeTruthy();
-        expect(screen.getByLabelText("Pass Turn")).toBeTruthy();
+        expect(
+            document
+                .querySelector("[data-controller-pod-band]")
+                ?.getAttribute("data-mode")
+        ).toBe("request");
     });
 
     it("with an eligible attacker and none declared, the primary is Attack with all and its click dispatches nothing (issue #10973)", () => {

@@ -3,8 +3,9 @@ import { Menu } from "lucide-react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useControllerActionsSource } from "~/hooks/controllerActionsContext";
 import { useControllerBarHeight } from "~/hooks/useControllerBarHeight";
-import { selectCommandSlots } from "~/lib/controller-action-slots";
+import { useControllerPodView } from "~/hooks/useControllerPodView";
 import BoardPileChips from "./board-pile-chips";
+import ControllerPodBand from "./controller-pod-band";
 import ControllerCommandRow from "./controller-command-row";
 import ControllerLifeTab from "./controller-life-tab";
 import ControllerTabButton from "./controller-tab-button";
@@ -126,8 +127,9 @@ export default function ControllerBottomBar({
     // absent a provider. One call, at a stable position — the bottom bar is
     // the ONE controller layout `controller.tsx` mounted this render.
     const useControllerState = useControllerActionsSource();
-    const { cue, actions, attackAllConfirm, manaLossConfirm } =
-        useControllerState();
+    const controller = useControllerState();
+    const { cue, attackAllConfirm, manaLossConfirm } = controller;
+    const view = useControllerPodView(controller);
     const [sheetOpen, setSheetOpen] = useState(false);
     // The bar's height is state-dependent (the command row wraps), so nothing
     // may reserve a fixed inset for it — it publishes what it measures and the
@@ -138,7 +140,6 @@ export default function ControllerBottomBar({
     const me = allPlayers.find((p) => p.id === playerId);
     const opponent = allPlayers.find((p) => p.id !== playerId);
     const isMyTurn = activePlayerId === playerId;
-    const slots = selectCommandSlots(actions);
 
     return (
         <>
@@ -148,7 +149,21 @@ export default function ControllerBottomBar({
                 data-cue={cue}
                 className="fixed inset-x-0 bottom-0 z-40 flex flex-col md:hidden"
             >
-                <ControllerCommandRow slots={slots} />
+                {/* The status band (issue #11646) floats above the command
+                    row, only when the game is not simply the player's go, and
+                    takes no layout space — the lands row never moves. It
+                    informs only, so a tap falls through to the board. */}
+                <div className="relative">
+                    {view.mode !== "go" && (
+                        <div
+                            data-controller-phone-band
+                            className="pointer-events-none absolute inset-x-3 bottom-full mb-2"
+                        >
+                            <ControllerPodBand view={view} overlay />
+                        </div>
+                    )}
+                    <ControllerCommandRow view={view} />
+                </div>
 
                 {/* Priority hairline — the whole priority signal, 2px tall. */}
                 <div

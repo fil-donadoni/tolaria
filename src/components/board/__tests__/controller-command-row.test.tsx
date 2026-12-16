@@ -17,7 +17,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ControllerAction } from "~/hooks/useControllerActions";
-import { selectCommandSlots } from "~/lib/controller-action-slots";
+import { controllerPodView } from "~/lib/controller-pod-view";
 import ControllerCommandRow from "../controller-command-row";
 
 /** iPhone 12/13/14/15 logical width — the narrowest mainstream phone. */
@@ -99,7 +99,16 @@ const DECLARE_ATTACKERS_ACTIONS: ControllerAction[] = [
 ];
 
 function renderRow(actions: ControllerAction[]) {
-    return render(<ControllerCommandRow slots={selectCommandSlots(actions)} />);
+    // The player's own priority: the primary, the other answers, the passes.
+    const view = controllerPodView({
+        cue: "mine",
+        request: undefined,
+        actions,
+        stackCount: 0,
+        destination: undefined,
+        botThinking: false,
+    });
+    return render(<ControllerCommandRow view={view} />);
 }
 
 describe("ControllerCommandRow — fits a 390px phone (#1759)", () => {
