@@ -2226,7 +2226,7 @@ describe("hostAdmission / planDispatch by host load (issue #12060)", () => {
             undefined,
             load({ mbp: report({ swapUsedPct: 90 }), hw: report() })
         );
-        expect(other.dispatch).toMatchObject([{ issue: 1 }]);
+        expect(other.dispatch).toMatchObject([{ issue: 1, host: "hw" }]);
     });
 
     it("a missing report: one pass, never zero, never more", () => {

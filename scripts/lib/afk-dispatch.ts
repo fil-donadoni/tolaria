@@ -1637,7 +1637,9 @@ export function planDispatch(
             }
         }
         free.splice(free.indexOf(slot as string), 1);
-        return host ?? (slots.pinned ? (slot as string) : null);
+        // Under load admission the pass MUST go to the host that admitted it:
+        // an unpinned `runs-on: pass` could land on a braked host's idle runner.
+        return host ?? (load || slots.pinned ? (slot as string) : null);
     };
     const dispatch: Dispatch[] = [];
     const waiting: number[] = [];

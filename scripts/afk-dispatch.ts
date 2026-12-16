@@ -994,7 +994,7 @@ async function main(): Promise<void> {
     const loadInput: HostLoadInput = {
         config: dispatchConfig.hostBudget,
         reports: Object.fromEntries(
-            [...new Set(slots.free)].map((h) => [h, readHostReport(h)])
+            slots.online.map((h) => [h, readHostReport(h)])
         ),
         running: passRuns
             .filter((r) => r.status === "in_progress")
