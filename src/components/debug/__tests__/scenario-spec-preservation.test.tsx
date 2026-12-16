@@ -144,6 +144,8 @@ const STORED: Required<ScenarioSpec> = {
     qualifyingActionThisTurn: { me: true },
     qualifyingActionLastTurn: { me: true },
     turnsTaken: { me: 4, opp: 3 },
+    // CR 103.5 — an opening hand judged after two mulligans.
+    mulligansTaken: { me: 2 },
     revolt: { me: true },
     // Landfall, an ability word (CR 207.2c) — a land already dropped this
     // turn, the Searing Blaze position.

@@ -580,6 +580,22 @@ describe("normalizeScenarioSpec — tolerant load (ADR 0044)", () => {
         });
     });
 
+    it("normalizes mulligansTaken — one seat, absent, garbage (CR 103.5)", () => {
+        expect(
+            normalizeScenarioSpec({ cards: [], mulligansTaken: { me: 2 } })
+        ).toEqual({ cards: [], mulligansTaken: { me: 2 } });
+        expect(normalizeScenarioSpec({ cards: [] })).toEqual({ cards: [] });
+        expect(
+            normalizeScenarioSpec({
+                cards: [],
+                mulligansTaken: { me: "two" },
+            })
+        ).toEqual({ cards: [], mulligansTaken: {} });
+        expect(normalizeScenarioSpec({ cards: [], mulligansTaken: 2 })).toEqual(
+            { cards: [] }
+        );
+    });
+
     // CR 102.1 / 117.1 / 117.4 (issue #3454) — the seat fields are a CLOSED
     // vocabulary, so the tolerant load has to drop anything outside it rather
     // than leak a raw value the builder would compare against "me".
