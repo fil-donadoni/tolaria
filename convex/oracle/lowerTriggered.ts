@@ -1176,6 +1176,10 @@ export function lowerTriggeredAbility(input: {
     readonly oncePerTurnAction?: true;
     /** CR 608.2c — "… unless it came under your control this turn." */
     readonly unlessSourceCameUnderControlThisTurn?: true;
+    /** CR 603.7a / 603.7b — "Until end of turn, whenever …": the ability a
+     *  spell's resolution creates for that turn. The spell is the ability's
+     *  zone: it functions from the graveyard (CR 113.6b). */
+    readonly untilEndOfTurn?: true;
     readonly effects: readonly EffectSentenceIR[];
     /** CR 702.33e — the card's kicker costs, for a sentence that reads them. */
     readonly kickers?: readonly KickerCost[];
@@ -1189,6 +1193,7 @@ export function lowerTriggeredAbility(input: {
     // zone it functions from (Squee, Goblin Nabob).
     const fromGraveyard =
         input.condition?.kind === "self-in-graveyard" ||
+        input.untilEndOfTurn === true ||
         input.effects.some(returnsSelfFromGraveyard);
     // Only the "if this card is in your graveyard" condition IS the zone; any
     // other intervening-if still lowers to a predicate.
@@ -1198,9 +1203,21 @@ export function lowerTriggeredAbility(input: {
     // CR 113.6b — an "enters" head on ANOTHER permanent (scope not `self`) also
     // has a graveyard-zone factory: `enteredTrigger` takes the zone, and the
     // graveyard scan fires it when a different permanent enters.
+    // CR 603.7a — the one head an until-end-of-turn spell trigger has a
+    // fixture behind: "a creature you control attacks and isn't blocked".
+    const untilEndOfTurnHead =
+        input.untilEndOfTurn === true &&
+        input.head.kind === "attacks-unblocked" &&
+        input.head.scope === "yours";
+    if (input.untilEndOfTurn === true && !untilEndOfTurnHead)
+        return {
+            ok: false,
+            reason: '"Until end of turn" needs a "a creature you control attacks and isn\'t blocked" head (CR 603.7a)',
+        };
     const graveyardCapableHead =
         input.head.kind === "phase" ||
-        (input.head.kind === "enters" && input.head.scope !== "self");
+        (input.head.kind === "enters" && input.head.scope !== "self") ||
+        untilEndOfTurnHead;
     if (input.effects.some(returnsSelfToBattlefieldUnattached))
         return {
             ok: false,
@@ -1468,6 +1485,9 @@ export function lowerTriggeredAbility(input: {
                 : {}),
             ...(oncePerTurnAction !== undefined ? { oncePerTurnAction } : {}),
             ...(fromGraveyard ? { zone: "graveyard" as const } : {}),
+            ...(input.untilEndOfTurn === true
+                ? { untilEndOfTurn: true as const }
+                : {}),
             // CR 113.6b — "while it's exiled" is the zone it functions from.
             ...(input.head.kind === "counter-removed" &&
             input.head.fromExile === true

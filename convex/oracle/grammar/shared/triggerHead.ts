@@ -509,9 +509,10 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "attacks-unblocked";
-          /** CR 102.2 — "creatures AN OPPONENT CONTROLS": absent is the source
-           *  itself, the head as it shipped. */
-          readonly scope?: "opponents";
+          /** CR 102.2 — "creatures AN OPPONENT CONTROLS"; CR 508.3a — "a
+           *  creature YOU control" (`yours`, the one creature per firing):
+           *  absent is the source itself, the head as it shipped. */
+          readonly scope?: "opponents" | "yours";
           /** CR 508.3a — "attack YOU": a player, never a planeswalker. */
           readonly attacking?: "player";
           /** CR 603.2c — "ONE OR MORE creatures": one firing for the block
@@ -889,6 +890,13 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
             attacking: "player",
             oneOrMore: true,
         },
+    ],
+    // CR 509.1h + CR 508.3f — "a creature you control attacks and isn't
+    // blocked": one firing per unblocked attacker the controller controls.
+    // Printed behind "Until end of turn," on a spell (Gaze of Pain).
+    [
+        "whenever a creature you control attacks and isn't blocked",
+        { kind: "attacks-unblocked", scope: "yours" },
     ],
     // CR 122.6 + CR 603.2 — counters the controller puts on one of their
     // creatures. The one counter kind the corpus prints on this head; "one or
