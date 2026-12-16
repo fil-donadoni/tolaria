@@ -440,7 +440,10 @@ export default function PlayerNameplate({
                         life={lifeRow(false)}
                         ring={medallionRing}
                     />
-                    <span className="flex max-w-52 flex-wrap items-center gap-1">
+                    <span
+                        data-counter-pills
+                        className="flex h-6 w-52 flex-nowrap items-center gap-1 overflow-hidden"
+                    >
                         <PlayerPoisonCounters count={player.poisonCounters} />
                         <PlayerSpeed speed={player.speed} />
                         <PlayerEnergyCounters count={player.energyCounters} />

@@ -219,6 +219,31 @@ describe("the seat medallion (issue #11676)", () => {
         expect(short).toMatch(/(^| )w-\d/);
     });
 
+    // Issue #11677 — the counter pills sit in ONE fixed, non-wrapping row, so
+    // six live pills do not move the plaque (the prototype's `mc=1` case).
+    it("keeps one pill-row footprint with one pill or six", () => {
+        const rowOf = (plate: HTMLElement) =>
+            plate.querySelector<HTMLElement>("[data-counter-pills]")!;
+        const one = rowOf(
+            renderPlaque(makePlayer("me", { poisonCounters: 1 }))
+        ).className;
+        cleanup();
+        const six = rowOf(
+            renderPlaque(
+                makePlayer("me", {
+                    poisonCounters: 3,
+                    energyCounters: 4,
+                    experienceCounters: 5,
+                    speed: 2,
+                })
+            )
+        ).className;
+        expect(six).toBe(one);
+        expect(one).toContain("flex-nowrap");
+        expect(one).not.toContain("flex-wrap");
+        expect(one).toMatch(/(^| )h-\d/);
+    });
+
     it("the portrait compact plaque does NOT carry it — its box is 24px by contract", () => {
         ho.portrait = true;
         const plate = renderPlaque(makePlayer("me"));
