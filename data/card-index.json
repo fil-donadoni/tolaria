@@ -28878,6 +28878,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dunerider Outlaw",
+        "scryfallId": "9965d9f9-0a7b-48bc-a6ab-d8b73c4550a8",
+        "oracleId": "934808a1-31d9-4b82-9626-5f1286a52f1d",
+        "firstSet": "plc",
+        "firstPrintId": "9965d9f9-0a7b-48bc-a6ab-d8b73c4550a8",
+        "firstPrintSet": "plc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dunes of the Dead",
         "scryfallId": "326c7483-2c45-4804-85c4-d40ecdba4fc7",
         "oracleId": "c761f71c-785c-4533-a2b7-2da3667688b8",

@@ -494,11 +494,9 @@ export const whirlingDervish = defineCard(() => ({
                 "At the beginning of each end step, if this creature dealt damage to an opponent this turn, put a +1/+1 counter on it.",
             head: { kind: "phase", phase: "END_STEP", scope: "each" },
             // CR 603.4 — only triggers if it dealt damage to an opponent this
-            // turn. The flag only goes false → true within a turn (it holds to
-            // CLEANUP), so the resolution re-check reads the same answer.
-            // compiler-gap: if this creature dealt damage to an opponent this turn (#12810)
-            narrow: (_event, self) =>
-                self.dealtDamageToOpponentThisTurn === true,
+            // turn; re-checked as the ability resolves (the flag only goes
+            // false → true within a turn, so both reads agree).
+            condition: { kind: "self-dealt-damage-to-opponent-this-turn" },
             // CR 122 (issue #841) — put one +1/+1 counter on the source.
             effects: [
                 {
