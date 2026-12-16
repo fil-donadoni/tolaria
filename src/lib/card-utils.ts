@@ -87,6 +87,8 @@ import {
     getFixedMultiColorTapManaAbility,
     getManaTapOptions,
     getManaTapOptionsDetailed,
+    manaTapOptionRiderSignature,
+    COLORED_MANA_COLORS,
     hasBasicLandMana,
     canPayPermanentGiveUpCostLegs,
     hasFilteredGiveUpCost,
@@ -869,6 +871,44 @@ export function getManaChoiceSacrificeFlags(
         card.controllerId,
         players && toManaBattlefields(players)
     ).map((o) => o.sacrificesSource === true);
+}
+
+/** CR 605.3a (issue #12571) — per {@link getManaChoices} entry, what picking it
+ *  costs beyond tapping, or null for a free option. Two rows may produce the
+ *  same mana at different prices (Horizon Canopy under Yavimaya: a free Forest
+ *  {G} beside its own "Pay 1 life" {G}); the label is what tells them apart.
+ *  Read off the SAME unified list in the SAME order as `getManaChoices`, and
+ *  keyed on the engine's own rider signature, so a row is labelled exactly when
+ *  the engine would not merge it with a free twin. */
+export function getManaChoiceCostLabels(
+    card: CardInstance,
+    players?: ReadonlyArray<ManaGatePlayer>
+): (string | null)[] {
+    const instance = card as unknown as CardInstanceState;
+    const effective = getEffectiveActivatedAbilities(instance);
+    return getManaTapOptionsDetailed(
+        instance,
+        card.controllerId,
+        players && toManaBattlefields(players)
+    ).map((option) => {
+        if (manaTapOptionRiderSignature(instance, option) === "") return null;
+        if (option.source.kind !== "activated") return null;
+        const { abilityId } = option.source;
+        const ability = effective.find(
+            ({ ability: a }) => a.id === abilityId
+        )?.ability;
+        if (!ability) return null;
+        const parts: string[] = [];
+        if (ability.cost.life) parts.push(`Pay ${ability.cost.life} life`);
+        const coloured = COLORED_MANA_COLORS.some(
+            (c) => (option.mana[c] ?? 0) > 0
+        );
+        const damage =
+            (ability.dealsDamageToControllerOnTap ?? 0) +
+            (coloured ? (ability.dealsDamageToControllerOnColoredTap ?? 0) : 0);
+        if (damage > 0) parts.push(`${damage} damage to you`);
+        return parts.length > 0 ? parts.join(", ") : "Extra cost";
+    });
 }
 
 /** Returns the mana CHOICES for a NON-tap mana ability (Vivi Ornitier's
