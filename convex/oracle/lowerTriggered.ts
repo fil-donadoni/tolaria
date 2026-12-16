@@ -1209,6 +1209,16 @@ export function lowerTriggeredAbility(input: {
         input.untilEndOfTurn === true &&
         input.head.kind === "attacks-unblocked" &&
         input.head.scope === "yours";
+    // No card prints the bare form on a permanent: refused until one earns it.
+    if (
+        input.head.kind === "attacks-unblocked" &&
+        input.head.scope === "yours" &&
+        input.untilEndOfTurn !== true
+    )
+        return {
+            ok: false,
+            reason: '"a creature you control attacks and isn\'t blocked" is read only behind "Until end of turn," (CR 603.7a)',
+        };
     if (input.untilEndOfTurn === true && !untilEndOfTurnHead)
         return {
             ok: false,
