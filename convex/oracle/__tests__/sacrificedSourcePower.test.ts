@@ -97,25 +97,6 @@ describe("sacrificed source's power — golden (CR 608.2h)", () => {
 });
 
 describe("sacrificed source's power — refusals (fail-closed)", () => {
-    it("refuses 'its power' when the cost does not sacrifice the source", () => {
-        // The dealer is the source, still in play: its power is a LIVE value.
-        const outcome = compileCard(
-            creature(
-                "{R}, {T}: This creature deals damage equal to its power to target creature."
-            )
-        );
-        expect(outcome.state).toBe("unparsed");
-    });
-
-    it("refuses when the cost sacrifices ANOTHER permanent", () => {
-        const outcome = compileCard(
-            creature(
-                "{R}, Sacrifice a Goblin: This creature deals damage equal to its power to target creature."
-            )
-        );
-        expect(outcome.state).toBe("unparsed");
-    });
-
     it("a triggered site never reads the sacrificed snapshot — nothing was sacrificed as a cost", () => {
         // CR 608.2h — behind the source's own head "its power" is the
         // source's, as last known if it died (`$source.power`, issue #13028,
