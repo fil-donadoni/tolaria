@@ -250,7 +250,7 @@ describe("compact nameplate variant follows the portrait seam (#1814 round-3 fix
         expect(plate.className).not.toContain("px-3");
     });
 
-    it("landscape/desktop renders the full box (py-2, text-3xl life total)", () => {
+    it("landscape/desktop renders the full box (py-2, display-step life total)", () => {
         portrait = false;
         const { container } = renderSpatial(
             makePlayer("p2", { life: 20 }),
@@ -262,8 +262,10 @@ describe("compact nameplate variant follows the portrait seam (#1814 round-3 fix
         )!;
         expect(plate.className).toContain("py-2");
         expect(plate.className).not.toContain("py-0.5");
-        const lifeNode = plate.querySelector(".font-bold.tabular-nums")!;
-        expect(lifeNode.className).toContain("text-3xl");
+        const lifeNode = plate.querySelector(
+            "[data-seat-medallion] .type-display"
+        )!;
+        expect(lifeNode.textContent).toBe("20");
     });
 });
 

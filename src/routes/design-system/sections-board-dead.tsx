@@ -3,6 +3,7 @@ import { useState } from "react";
 import TitleTreatment from "@/components/ui/title-treatment";
 import OrnamentalDivider from "@/components/ui/ornamental-divider";
 import ControllerPodSpecimens from "./controller-pod-specimens";
+import SeatMedallionSpecimens from "./seat-medallion-specimens";
 import { Section, Specimen, Where } from "./lib";
 
 function MockCard({ label }: { label: string }) {
@@ -24,7 +25,7 @@ export function BoardDeadSections() {
                 id="board-chrome"
                 index="11"
                 title="Board chrome"
-                blurb="Board-only chrome atoms: preview dock glow, arrival glow, minimized-choice pill, nameplate mini-brackets, the controller pod in its four states."
+                blurb="Board-only chrome atoms: preview dock glow, arrival glow, minimized-choice pill, nameplate mini-brackets, the controller pod in its four states, the seat medallion in its three ring states."
             >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Specimen
@@ -119,6 +120,9 @@ export function BoardDeadSections() {
                 </div>
                 <div className="mt-3">
                     <ControllerPodSpecimens />
+                </div>
+                <div className="mt-3">
+                    <SeatMedallionSpecimens />
                 </div>
             </Section>
 

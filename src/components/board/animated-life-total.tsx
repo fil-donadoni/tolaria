@@ -52,7 +52,11 @@ export default function AnimatedLifeTotal({
         <div className="relative">
             <motion.div
                 key={tick}
-                className={`${compact ? "text-lg" : "text-3xl"} font-bold leading-none tabular-nums`}
+                className={
+                    compact
+                        ? "text-lg font-bold leading-none tabular-nums"
+                        : "type-display"
+                }
                 initial={reduce ? false : { color, scale: 1 }}
                 animate={
                     reduce
