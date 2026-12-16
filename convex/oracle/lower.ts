@@ -728,6 +728,15 @@ function lowerLine(
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
+            // CR 614.12a — a count "of the chosen color" reads the stored
+            // as-enters colour.
+            const condition = lowered.ability.condition;
+            if (
+                condition !== undefined &&
+                "filter" in condition &&
+                condition.filter.colorChosenBySource === true
+            )
+                acc.readsChosenColorLines.push(parsed.line);
             acc.triggerDescriptors.push(lowered.ability);
             return null;
         }
@@ -1463,6 +1472,16 @@ function linkedCostKickers(acc: Accumulator): { kickers?: KickerCost[] } {
     return kickers.length > 0 ? { kickers } : {};
 }
 
+/** CR 614.12a — the card's one colour choice and one opponent choice are
+ *  the same "choose a color and an opponent" line: one entry, two records. */
+function colorAndOpponentLine(acc: Accumulator): boolean {
+    return (
+        acc.asEntersColorLines.length === 1 &&
+        acc.asEntersOpponentLines.length === 1 &&
+        acc.asEntersColorLines[0] === acc.asEntersOpponentLines[0]
+    );
+}
+
 /**
  * CR 107.3 — does the printed mana cost announce a value for {X}?
  *
@@ -1992,10 +2011,13 @@ export function lowerCard(
             reason: "an as-enters color choice no line of the card reads",
             fragment: acc.asEntersColorLines[0]!,
         };
+    // CR 614.12a — "choose a color and an opponent" is ONE line making both
+    // choices of the one entry, so it counts once.
+    const colorAndOpponent = colorAndOpponentLine(acc);
     const asEntersChoiceLines = [
         acc.asEntersCardNameLines,
         acc.asEntersCreatureTypeLines,
-        acc.asEntersOpponentLines,
+        colorAndOpponent ? [] : acc.asEntersOpponentLines,
         acc.asEntersColorLines,
     ].filter((lines) => lines.length > 0);
     if (asEntersChoiceLines.length > 1)
@@ -2072,13 +2094,23 @@ export function lowerCard(
                 ? { asEnters: [acc.asEntersCosts[0]!] }
                 : {}),
             // CR 614.1c / 614.12a — the shape Cursed Rack and The Rack declare.
-            ...(acc.asEntersOpponentLines.length > 0
+            ...(acc.asEntersOpponentLines.length > 0 && !colorAndOpponent
                 ? { asEnters: [{ kind: "opponent" as const }] }
                 : {}),
             // CR 614.12a — the shape Quirion Elves and Voice of All declare:
             // the answer lands on `chosenModeId`, one of the `modes` below.
-            ...(acc.asEntersColorLines.length > 0
+            ...(acc.asEntersColorLines.length > 0 && !colorAndOpponent
                 ? { asEnters: [{ kind: "mode" as const }] }
+                : {}),
+            // CR 614.12a — both, in printed order (Jihad): the colour lands
+            // on `chosenModeId`, the opponent on `chosenPlayerId`.
+            ...(colorAndOpponent
+                ? {
+                      asEnters: [
+                          { kind: "mode" as const },
+                          { kind: "opponent" as const },
+                      ],
+                  }
                 : {}),
             // CR 614.12a / 201.4a — "nonland card name", enforced exactly by
             // the filter (the shape Meddling Mage is hand-written with); CR

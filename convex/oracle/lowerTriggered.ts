@@ -323,6 +323,11 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "library-to-graveyard" };
         case "power-reached":
             return { kind: "power-reached", atLeast: head.atLeast };
+        // CR 603.8 — the state itself rides the descriptor's `condition`
+        // (`lowerTriggeredAbility`), read at every state check and again as
+        // the ability resolves.
+        case "state":
+            return { kind: "state" };
         case "class-level-gained":
             return { kind: "class-level-gained", level: head.level };
         case "counter-removed":
@@ -875,6 +880,8 @@ const CONTROLS_SUBJECT: Record<ControlsSubjectIR, ControlsSubject> = {
     you: "you",
     "defending-player": "opponent",
     "a-player": "any-player",
+    // CR 614.12a — the player the source chose as it entered.
+    "chosen-player": "chosen-player",
 };
 
 /** CR 603.4 — the condition IR to the engine's shape. */
@@ -1202,6 +1209,13 @@ export function lowerTriggeredAbility(input: {
             ok: false,
             reason: "an intervening-if behind a cycle head is not read",
         };
+    // CR 603.8 — a state head IS its condition: an intervening "if" beside
+    // it would be a second gate the descriptor's one `condition` cannot hold.
+    if (input.head.kind === "state" && input.condition !== undefined)
+        return {
+            ok: false,
+            reason: "an intervening-if behind a state head is not read",
+        };
     // CR 603.4 — "if you haven't added mana with this ability this turn" reads
     // the source's record of mana this ability added; only an "at the
     // beginning of" head has a fixture behind it, so any other head refuses.
@@ -1280,9 +1294,12 @@ export function lowerTriggeredAbility(input: {
             ok: false,
             reason: "a leaves-the-battlefield trigger cannot read its source's host from the live attachment (CR 603.10a)",
         };
+    // CR 603.8 — a state head's state is the descriptor's condition.
+    const conditionIR =
+        input.head.kind === "state" ? input.head.condition : input.condition;
     const condition =
-        input.condition !== undefined && !zoneCondition
-            ? lowerCondition(input.condition, input.head, input.kickers ?? [])
+        conditionIR !== undefined && !zoneCondition
+            ? lowerCondition(conditionIR, input.head, input.kickers ?? [])
             : undefined;
     if (typeof condition === "string") return { ok: false, reason: condition };
     const headRead = headAntecedents(input.head);

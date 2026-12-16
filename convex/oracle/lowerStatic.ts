@@ -942,6 +942,12 @@ export function lowerStaticClause(
             return { ok: true, lowered: { asEntersOpponent: true } };
         case "as-enters-choose-color":
             return { ok: true, lowered: { asEntersColor: true } };
+        // CR 614.12a — the two choices of one entry, each its own record.
+        case "as-enters-choose-color-and-opponent":
+            return {
+                ok: true,
+                lowered: { asEntersColor: true, asEntersOpponent: true },
+            };
         case "enters-tapped-choose-color":
             return {
                 ok: true,

@@ -6,16 +6,8 @@
 // identity of their mana cost (CR 202.2); lands and artifacts (no coloured
 // cost) live in colorless.ts.
 
-import {
-    defineCard,
-    type Color,
-    type ManaCost,
-    type PermanentView,
-    type SpellContext,
-    type TriggerStateView,
-} from "../../types";
+import { defineCard, type Color, type SpellContext } from "../../types";
 import { pickDamageSource } from "../../abilities";
-import { colorDefiningCostForCardId } from "../../manaCostLookup";
 
 export const armyOfAllah = defineCard(() => ({
     id: "3d170015-b125-49a6-a15e-8fd116bbcb14",
@@ -153,9 +145,8 @@ export const abuJafar = defineCard(() => ({
 
 /** True when SOME nontoken permanent of `color` is controlled by a player
  *  other than `myControllerId` — i.e. (in a 2-player game) the opponent
- *  controls a nontoken permanent of the chosen colour. `colorsOf` abstracts
- *  the two call sites' colour derivation (the static layer's `ctx.getColors`
- *  vs. the trigger view's raw `manaCost`). */
+ *  controls a nontoken permanent of the chosen colour, each permanent's
+ *  colours read through `colorsOf` (the static layer's `ctx.getColors`). */
 function opponentControlsChosenColor<
     T extends { controllerId: string; isToken?: boolean },
 >(
@@ -172,28 +163,6 @@ function opponentControlsChosenColor<
     );
 }
 
-/** Colors (CR 202.2) of a battlefield-view permanent. The engine stores only
- *  the slim `{ id }` card reference, so the colour comes from the registry's
- *  `manaCost` (embedded cost honored first if a fat view ever provides one).
- *  Mirrors `STATIC_EFFECT_CTX.getColors`' cost path without the layer-5
- *  colorOverride / grantedColors stack — adequate for the chosen-colour check
- *  (no ARN permanent carries a static colour override). */
-function permanentColors(perm: {
-    card?: Record<string, unknown>;
-}): ReadonlyArray<Color> {
-    const ref = perm.card as { id?: string; manaCost?: ManaCost } | undefined;
-    const cost =
-        ref?.manaCost ??
-        (ref?.id ? colorDefiningCostForCardId(ref.id) : undefined);
-    if (!cost) return [];
-    // Inline of `getColorsFromCost` (CR 202.2) — importing `../colors` would
-    // pull in `gre/constants → cards/index`, re-introducing the set↔registry
-    // eval-time cycle. Colourless `C` is not a colour.
-    return (["W", "U", "B", "R", "G"] as const).filter(
-        (c) => (cost[c] ?? 0) > 0
-    );
-}
-
 const JIHAD_COLOR_NAMES: Record<Color, string> = {
     W: "white",
     U: "blue",
@@ -204,22 +173,6 @@ const JIHAD_COLOR_NAMES: Record<Color, string> = {
 };
 
 const JIHAD_COLORS: Color[] = ["W", "U", "B", "R", "G"];
-
-/** CR 603.8 — Jihad's state: the chosen player (the opponent) controls no
- *  nontoken permanent of the colour chosen as it entered (`chosenModeId`). */
-function jihadStateHolds(
-    self: PermanentView,
-    state: TriggerStateView
-): boolean {
-    const color = self.chosenModeId as Color | undefined;
-    if (!color) return false;
-    return !opponentControlsChosenColor(
-        state.players.flatMap((p) => p.battlefield),
-        self.controllerId,
-        color,
-        permanentColors
-    );
-}
 
 export const jihad = defineCard(() => ({
     id: "b6c7705a-2987-4ef1-92b1-2c55d989ec6f",
@@ -235,7 +188,9 @@ export const jihad = defineCard(() => ({
     // CR 614 chokepoint on every entry path rather than at cast announcement.
     // The answer lands on `chosenModeId`, which selects the mode whose
     // `staticEffects` the layer system applies (`getEffectiveStaticEffects`).
-    entersWith: { asEnters: [{ kind: "mode" }] },
+    // The opponent is chosen the same way and lands on `chosenPlayerId`, the
+    // player the sacrifice trigger's count reads.
+    entersWith: { asEnters: [{ kind: "mode" }, { kind: "opponent" }] },
     modes: JIHAD_COLORS.map((color) => ({
         id: color,
         label: JIHAD_COLOR_NAMES[color],
@@ -265,38 +220,19 @@ export const jihad = defineCard(() => ({
             id: "jihad-sacrifice",
             oracleText:
                 "When the chosen player controls no nontoken permanents of the chosen color, sacrifice Jihad.",
-            // CR 603.8 — a state trigger, probed at every state check. No
-            // condition kind names the chosen player and colour, and a state
-            // head IS its condition, so no head is an honest superset: a
-            // declared headless descriptor (ADR 0182 §4).
-            event: "STATE_CHECK",
-            // compiler-gap: When the chosen player controls no nontoken permanents of the chosen color (#12782)
-            matches: (event, self, state) =>
-                event.type === "STATE_CHECK" &&
-                state !== undefined &&
-                jihadStateHolds(self, state),
-            // protocol card: the CR 603.8 state is re-read as the ability
-            // resolves (a headless descriptor carries no closure condition to
-            // re-check), off the stored colour and the live battlefield. The
-            // firing test reads each permanent's colour off its mana cost
-            // (the trigger view has no layered colour); this re-check reads
-            // the live colour, so a colour-changing effect can make the two
-            // disagree — closed by issue #12782's state head, which reads one.
-            resolve: (ctx) => {
-                const color = ctx.getChosenModeId() as Color | undefined;
-                if (!color) return;
-                const opponentHasOne = ctx.allPlayerIds
-                    .filter((id) => id !== ctx.controller)
-                    .some(
-                        (id) =>
-                            ctx.getBattlefieldIds(id, {
-                                colors: [color],
-                                isToken: false,
-                            }).length > 0
-                    );
-                if (opponentHasOne) return;
-                ctx.sacrifice(ctx.sourceInstanceId);
+            // CR 603.8 — a state trigger: the condition IS the trigger, read
+            // at every state check and again as the ability resolves. It
+            // counts the chosen player's (`chosenPlayerId`) nontoken
+            // permanents of the colour chosen as Jihad entered
+            // (`colorChosenBySource`, CR 614.12a), off their live colours.
+            head: { kind: "state" },
+            condition: {
+                kind: "controls",
+                player: "chosen-player",
+                filter: { isToken: false, colorChosenBySource: true },
+                atMost: 0,
             },
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
         },
     ],
 }));
