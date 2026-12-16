@@ -34,10 +34,10 @@
 //     Attack, Flash), or a permanent is exiled and returned by the same script
 //     (a flicker, CR 603.6a: it re-enters). PAYOFF: a permanent card with a
 //     triggered ability on its own arrival.
-//   * `attacks` — ENABLER: the card is put in for a moment and given haste
-//     (CR 702.10), so it attacks once before it goes — the Sneak Attack
-//     shape. PAYOFF: a creature card with a triggered ability on its own
-//     attack (CR 508.3a; annihilator, CR 702.86).
+//   * `attacks` — ENABLER: the card is put in for a moment and given
+//     haste (CR 702.10), so it attacks once before it goes — the Sneak
+//     Attack shape. PAYOFF: a creature card with a triggered ability on its
+//     own attack (CR 508.3a; annihilator, CR 702.86).
 //   * `leaves` — ENABLER: every `dies` enabler, and a cheat that takes its
 //     card away again by any means, a flicker, or a bounce of its
 //     controller's own permanent (CR 603.6c: it leaves the battlefield).

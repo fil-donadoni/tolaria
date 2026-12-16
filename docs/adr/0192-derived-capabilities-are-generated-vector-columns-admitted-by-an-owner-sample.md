@@ -219,8 +219,11 @@ by family and variant, and `in-graveyard` is the first family rule (the other
 families wrap the readings of the rows they replace, one variant each, until
 their slice); `cheat` is the second (issue #13109): nine variants, creature,
 artifact or nonland permanent card by hand, library or graveyard, its
-enabler a cheat whose card stays. The Lands goals are admitted, `land-enters`
-and `in-graveyard.land` (issue #12725).
+enabler a cheat whose card stays; `trigger` is the third (issue #13110):
+enters, attacks, leaves and dies, each a filter on the event, leaves holding
+dies — a bounce, a flicker or a cheat that exiles its card enables leaves, not
+dies. The Lands goals are admitted, `land-enters` and `in-graveyard.land`
+(issue #12725).
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
