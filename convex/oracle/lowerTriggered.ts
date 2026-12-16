@@ -1395,6 +1395,15 @@ export function lowerTriggeredAbility(input: {
     // a pick is refused: the branch would re-run its suspending Ops.
     let exempted: EffectOp[] | undefined;
     if (input.unlessSourceCameUnderControlThisTurn === true) {
+        // The kicker gate below already owns the one `if` around the body.
+        if (
+            condition?.kind === "kicker-paid" ||
+            condition?.kind === "spell-kicked"
+        )
+            return {
+                ok: false,
+                reason: '"unless it came under your control this turn" beside a kicker condition is not read',
+            };
         if (
             walk.targets.requirements().length > 0 ||
             ops.some((op) => op.op === "choice" || op.op === "mayPay")
