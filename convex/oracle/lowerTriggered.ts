@@ -963,6 +963,14 @@ function lowerCondition(
                 atMost: condition.atMost,
             };
         }
+        case "chosen-color-not-most-common":
+            // CR 614.12a — the colour and the player the source chose as it
+            // entered, so no head has to introduce anyone.
+            return {
+                kind: "chosen-color-not-most-common",
+                player: condition.player,
+                filter: condition.filter,
+            };
         case "controls-at-least":
             // CR 109.5 — "you" is the ability's controller, the shape the
             // singular "if you control a Goblin" lowers to; CR 102.2 — "an

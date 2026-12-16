@@ -3083,6 +3083,7 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
             id: "call",
             controllerId: "p1",
             chosenModeId: modeColor,
+            chosenPlayerId: "p2",
         });
         const state = makeState({
             players: [
@@ -3184,9 +3185,9 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         expect(firesOn(withCall("B", [black1, blue1]).state)).toBe(true);
     });
 
-    it("a fired trigger sacrifices: a state trigger has no resolution re-check (CR 603.8)", () => {
-        // The trigger fired on a tie; by resolution black is the strict
-        // plurality again. With no intervening "if", it still sacrifices.
+    it("the state head's re-check: a chosen colour back in front as the trigger resolves keeps it", () => {
+        // Every `stateTrigger` is re-checked as it resolves. CR 603.8 does not
+        // say so: by the rules this one still sacrifices (issue #13035).
         const black1 = makeInstance(knightOfStromgald.id, {
             id: "b1",
             controllerId: "p2",
@@ -3195,8 +3196,26 @@ describe("Call to Arms (#653) — white anthem while chosen colour is opponent's
         resolveTrigger(state, inst, "call-to-arms-sacrifice", {
             type: "STATE_CHECK",
         } as StackItem["triggerEvent"]);
+        expect(state.players[0].battlefield.some((c) => c.id === "call")).toBe(
+            true
+        );
+    });
+
+    it("the anthem reads the CHOSEN player's permanents, not every opponent's (CR 614.12a)", () => {
+        const black1 = makeInstance(knightOfStromgald.id, {
+            id: "b1",
+            controllerId: "p2",
+        });
+        const { state, whiteCreature, inst } = withCall("B", [black1]);
+        expect(getEffectivePower(state, whiteCreature)).toBe(2);
+        // p1 chosen (Call to Arms changed control): p1 controls nothing black.
+        const call = state.players[0].battlefield.find(
+            (c) => c.id === inst.id
+        )!;
+        call.chosenPlayerId = "p1";
+        const rebuilt = makeState({ players: state.players });
         expect(
-            state.players[0].battlefield.find((c) => c.id === "call")
-        ).toBeUndefined();
+            getEffectivePower(rebuilt, rebuilt.players[0].battlefield[0])
+        ).toBe(1);
     });
 });

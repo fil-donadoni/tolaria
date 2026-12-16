@@ -41,6 +41,7 @@ import type { CompiledReplacementEffect } from "../cards/compiledReplacements";
 import type {
     CompiledControlsCondition,
     TriggerDescriptor,
+    TriggerCondition,
 } from "../cards/compiledTriggers";
 import { affinity } from "../cards/abilities/affinity";
 import { asEntersColorModes } from "../cards/abilities/chooseColor";
@@ -185,6 +186,9 @@ interface Accumulator {
     asEntersColorLines: string[];
     /** CR 614.12a — the mana lines that read the stored colour. */
     readsChosenColorLines: string[];
+    /** CR 614.12a — the trigger lines whose condition reads the stored
+     *  opponent ("the chosen player controls …"). */
+    readsChosenPlayerLines: string[];
     /** CR 601.3a — lines that read the card's `chosenName`. */
     readsChosenNameLines: string[];
     /** CR 607.2d — lines that read the card's `chosenSubtypes` ("the chosen type"). */
@@ -728,15 +732,11 @@ function lowerLine(
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
-            // CR 614.12a — a count "of the chosen color" reads the stored
-            // as-enters colour.
             const condition = lowered.ability.condition;
-            if (
-                condition !== undefined &&
-                "filter" in condition &&
-                condition.filter.colorChosenBySource === true
-            )
+            if (readsChosenColor(condition))
                 acc.readsChosenColorLines.push(parsed.line);
+            if (readsChosenPlayer(condition))
+                acc.readsChosenPlayerLines.push(parsed.line);
             acc.triggerDescriptors.push(lowered.ability);
             return null;
         }
@@ -1472,6 +1472,25 @@ function linkedCostKickers(acc: Accumulator): { kickers?: KickerCost[] } {
     return kickers.length > 0 ? { kickers } : {};
 }
 
+/** CR 614.12a — the condition reads the stored as-enters colour: a count "of
+ *  the chosen color", or that colour's tally against the others'. */
+function readsChosenColor(condition: TriggerCondition | undefined): boolean {
+    if (condition === undefined) return false;
+    return (
+        condition.kind === "chosen-color-not-most-common" ||
+        ("filter" in condition && condition.filter.colorChosenBySource === true)
+    );
+}
+
+/** CR 614.12a — the condition reads the stored as-enters opponent. */
+function readsChosenPlayer(condition: TriggerCondition | undefined): boolean {
+    return (
+        condition !== undefined &&
+        "player" in condition &&
+        condition.player === "chosen-player"
+    );
+}
+
 /** CR 614.12a — the card's one colour choice and one opponent choice are
  *  the same "choose a color and an opponent" line: one entry, two records. */
 function colorAndOpponentLine(acc: Accumulator): boolean {
@@ -1637,6 +1656,7 @@ export function lowerCard(
         asEntersOpponentLines: [],
         asEntersColorLines: [],
         readsChosenColorLines: [],
+        readsChosenPlayerLines: [],
         asEntersCardNameLines: [],
         readsChosenNameLines: [],
         readsChosenTypeLines: [],
@@ -1999,6 +2019,18 @@ export function lowerCard(
             ok: false,
             reason: '"the chosen color" on a card with no as-enters color choice',
             fragment: acc.readsChosenColorLines[0]!,
+        };
+    // CR 614.12a — a condition on "the chosen player" with no opponent choice
+    // on the card fails closed on every board: refuse, don't ship a trigger
+    // that never fires.
+    if (
+        acc.readsChosenPlayerLines.length > 0 &&
+        acc.asEntersOpponentLines.length === 0
+    )
+        return {
+            ok: false,
+            reason: '"the chosen player" on a card with no as-enters opponent choice',
+            fragment: acc.readsChosenPlayerLines[0]!,
         };
     // CR 614.12a — the converse: a choice nothing on the card reads. Every
     // printed one has a reader, so this card is one whose reader was not read.
