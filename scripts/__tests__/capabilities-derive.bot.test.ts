@@ -13,7 +13,8 @@ import {
 } from "../../convex/cards";
 import type { CardDefinition } from "../../convex/cards/types";
 import { withCapabilityRules } from "../../convex/gre/ai/capabilities/derive";
-import { LAND_ENTERS_RULES } from "../../convex/gre/ai/capabilities/rules/landEnters";
+import { LAND_ENTERS_RULES as LAND_ENTERS_ROWS } from "../../convex/gre/ai/capabilities/rules/landEnters";
+import { wrappedFamilyRules } from "../../convex/gre/ai/capabilities/rules/wrap";
 import { CAPABILITIES_PATH } from "../lib/derive-sync";
 import { BASE_OWNED_PATHS } from "../lib/generated-artifacts";
 import {
@@ -26,6 +27,9 @@ import {
     parseCapabilitiesDeriveArgs,
     serializeCapabilitiesFile,
 } from "../lib/capabilities-derive";
+
+/** The `land-enters` family's rules alone. */
+const LAND_ENTERS_RULES = wrappedFamilyRules("land-enters", LAND_ENTERS_ROWS);
 
 const card = (name: string): CardDefinition =>
     getDefinition(getCardByName(name).id);
