@@ -1710,11 +1710,15 @@ not on a branch tree. `TOLARIA_ALLOW_FULL_SUITE=1` is the escape hatch. The `job
 tier is exempt: `bot:reach`, `verdicts:search`, `verdicts:pick-agreement` and the
 Bot sweep are not the full gate.
 
-**Nothing waits for the machine.** One [`lane` runner](../guides/github-pipeline.md#serialising-heavy-work)
+**The AFK side waits for the machine (issue #12060).** One [`lane` runner](../guides/github-pipeline.md#serialising-heavy-work)
 runs one gate at a time (ADR 0156 Amendment I, ADR 0160) and its unit is
 `ProcessType` Interactive, so health and the queue's lane take the cores they
 need first (Amendment VII); `pass` runners are Background, so the owner's
-hand-run sessions outrank AFK work (Amendment X). A load-induced timeout is classified
+hand-run sessions outrank AFK work (Amendment X) — and the dispatcher now
+enforces it: a pass is admitted to a host only if its check weight fits the
+host's load budget beside the owner's sessions
+([host load budget](../guides/github-pipeline.md#afk-dispatch)), so AFK
+work waits and the owner's session and the gates never do. A load-induced timeout is classified
 [INFRA](../guides/github-pipeline.md#g-infra), excused once. Exit 77 now means one
 thing: a gate could not run at all (a failed dependency install,
 `lib/infra-exit.ts`) — re-issue it. Two hand-run `check:ui` on one machine still

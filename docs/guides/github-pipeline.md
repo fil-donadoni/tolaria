@@ -1468,7 +1468,27 @@ still queued and unclaimed.
 runner. A pass dispatched moments ago and not yet listed is not subtracted:
 the worst case is one extra pass queued for a runner, never a double claim.
 The log and summary print counts and issue numbers only — no host names on a
-public log.
+public log, except the host-load lines below (the issue's own format).
+
+**Host load budget (issue #12060, ADR 0156 Amendment X).** A free slot is not
+enough: before a claim, `hostAdmission` (`scripts/lib/afk-dispatch.ts`) reads
+the host's [Host Load Report](#heartbeat--the-fallback-clock) and the check weight of every
+running pass and of the candidate (issue #12059: 1 docs/cards, 2 engine/skin,
+3 Bot/full). Hand-run sessions are reserved first:
+
+- **Brake** — memory pressure warn/critical (PSI `some avg60` ≥ 10 on Linux),
+  or swap ≥ `afkDispatch.hostBudget.swapBrakePct` (80): nothing is admitted.
+- **Budget** — running weights + `manualSessions × manualReserve` (2) + the
+  `heavyReserve` (2) while a hand-run gate runs + the candidate ≤ `units` (the
+  MacBook 4; a host not named takes its core count).
+- **Stale or missing report** — at most one running pass on that host.
+
+A candidate that does not fit is skipped for a lighter one that does, in pick
+order, never across bands; a resume or repair follows the same budget (a repair
+still precedes a fresh pick when both fit). Each refusal logs
+`host <h>: load <used>/<units> (manual <n>, heavy <y/n>), #<issue> weight <w> — not admitted`;
+a run that admits nothing for load exits 0 and does not count toward
+`idleHours`. `--dry-run` prints each host's budget line.
 
 **Passes per machine (issue #12429, ADR 0191 §8).** A host never runs more
 passes than its count, busy runners included: `tolaria.config.json`
