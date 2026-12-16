@@ -1346,6 +1346,25 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         await waitFor(() => expect(editor("Forest")).toBeTruthy());
     });
 
+    it("ignores a held key: a repeating Space or Enter judges nothing", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "land-enters · provides (3 cards)");
+        openRow();
+        const root = editor("Ancestral Recall")!;
+        fireEvent.keyDown(root, { key: " ", repeat: true });
+        fireEvent.keyDown(root, { key: "Enter", repeat: true });
+        expect(onSave).not.toHaveBeenCalled();
+        expect(
+            screen
+                .getByLabelText("Provides land-enters for Ancestral Recall")
+                .getAttribute("aria-checked")
+        ).toBe("false");
+    });
+
     it("leaves Space and Enter to a focused footer button", async () => {
         page.samples.push(landEntersSample());
         page.byIds = byIdsRows();

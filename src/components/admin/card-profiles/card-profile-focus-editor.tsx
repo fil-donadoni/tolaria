@@ -93,6 +93,10 @@ export default function CardProfileFocusEditor({
     // confirms it without a pointer.
     useEffect(() => {
         rootRef.current?.focus();
+        // The dialog's own initial focus (its title) lands after the first
+        // mount: take it back, or Space and Enter have no target.
+        const frame = requestAnimationFrame(() => rootRef.current?.focus());
+        return () => cancelAnimationFrame(frame);
     }, []);
 
     const rationale = layerRationale(card, tab);
@@ -189,10 +193,18 @@ export default function CardProfileFocusEditor({
                 // (which keeps its native Space); a focused footer button
                 // keeps both keys.
                 if (sampleRow !== undefined && sample !== null) {
+                    // A held key must not judge the cards that follow: every
+                    // step mounts a fresh editor that takes focus, so a repeat
+                    // would answer the next card unseen.
+                    if (e.repeat) return;
                     const onCheckbox =
                         e.target instanceof HTMLElement &&
                         e.target.getAttribute("role") === "checkbox";
-                    if (e.key === " " && e.target === e.currentTarget) {
+                    if (
+                        e.key === " " &&
+                        e.target === e.currentTarget &&
+                        !pending
+                    ) {
                         e.preventDefault();
                         toggleSampleSide();
                     } else if (

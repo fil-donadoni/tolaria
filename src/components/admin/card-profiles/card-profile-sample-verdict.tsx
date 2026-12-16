@@ -29,7 +29,7 @@ export default function CardProfileSampleVerdict({
                     className={
                         text.answer === "YES"
                             ? "text-success-strong"
-                            : "text-accent-strong"
+                            : "text-danger-strong"
                     }
                 >
                     {text.answer}
