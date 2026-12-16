@@ -283,8 +283,10 @@ export const DRAFT_AUDIT_FLOORS: Readonly<Record<string, DraftAuditFloors>> = {
         // down and each move is measured over 64 seeds in
         // docs/research/draft-table-audit-floor-noise.md: 0.69 after the
         // `lands-in-graveyard` Capability (0.699 on seeds 1..8, 0.728 over
-        // 64; issue #9322).
-        meanPlanShare: 0.69,
+        // 64; issue #9322). Loosened 0.69 → 0.68 when the owner's judged
+        // Lands rows entered the Card Capabilities layer (issue #12725):
+        // 0.705 → 0.687 on seeds 1..8, 0.734 → 0.731 over 64.
+        meanPlanShare: 0.68,
         meanCapabilityPairs: 16.71,
     },
     lea: {
