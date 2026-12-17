@@ -40,13 +40,13 @@
 // of its means passing that variant moves, and is chosen (repeatable) when
 // any such means is. A card chosen as a cost — a sacrifice, a discard, a
 // search, the card itself — is chosen; the top of the library, a random
-// discard, a whole hand, a sweep and an opponent's pick are not. A spell, a cost to cast it, a
-// choice as it enters, an enters trigger and an ability that spends its own
-// card act once; another ability, a trigger that keeps firing, a cumulative
-// upkeep, a granted ability and retrace act again. A count computed in play
-// (X, a whole hand, a mill repeated while a condition holds, a reveal until
-// a card is found, every land) is reported unread and counts nothing, as
-// `go-wide`'s tokens are.
+// discard, a whole hand, a sweep and an opponent's pick are not. A spell, a
+// cost to cast it, a choice as it enters, an enters trigger and an ability
+// that spends its own card act once; another ability, a trigger that keeps
+// firing, a cumulative upkeep, a granted ability and retrace act again. A
+// count computed in play (X, a whole hand, a mill repeated while a condition
+// holds, a reveal until a card is found, every land) is reported unread and
+// counts nothing, as `go-wide`'s tokens are.
 //
 // Three limits (Amendment I, point 3, as Amendment IV amends it): the card
 // does it itself, the kind can be the card moved (a discard of creature cards

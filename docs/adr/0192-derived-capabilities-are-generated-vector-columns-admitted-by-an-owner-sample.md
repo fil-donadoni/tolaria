@@ -447,7 +447,9 @@ Six of the seven are closures. They carry a sketch the rule reads, as Mishra's
 War Machine does: the upkeep payment, Lich's sacrifice for the damage dealt,
 Recall's discard and return. Lich's and Recall's sketches read below the cards'
 `base + MV` floor, so each card states that floor as its `aiValue`, and the
-Bot values neither card differently.
+Bot values neither card differently. The four creatures' sketches are valued:
+their upkeep is priced now, and the Bot's worth of each moves by a few points
+(the numbers are in the PR that ships this amendment).
 
 Dwarven Landslide, a land sacrificed for kicker, was the sample's one wrong tag.
 The owner's no stands and the rule keeps the tag: nothing in this ruling sets a
