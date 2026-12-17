@@ -2,6 +2,7 @@
 // have a row; settled ones are baked in (ground Playmat x1.5; action feedback
 // x0.75 / 250 ms; seat plate left; news top-centre; pod = status band).
 // Row 1: card menu (`?menu=0|A|B`).  Row 2: live fx on/off.
+// Arrows row (`?arrows=0|A|B`, `?grey=1`): issue #11687.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -18,6 +19,11 @@ import {
 } from "../plate-prototype/plate-variant";
 import { startRoll } from "../roll-prototype/roll-state";
 import { fxSettings } from "./fx-settings";
+import {
+    ARROW_PROTO_VARIANTS,
+    setArrowProto,
+    useArrowProto,
+} from "./arrow-proto-variant";
 
 export default function FxProtoToolbar() {
     const juice = useJuiceVariant();
@@ -25,9 +31,16 @@ export default function FxProtoToolbar() {
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
     const phone = useViewportMode() !== "desktop";
+    const arrows = useArrowProto();
     useEffect(() => {
         fxSettings.live = live;
     });
+    // Issue #11687: the whole page greyed, to judge the arrow kinds without hue.
+    useEffect(() => {
+        document.documentElement.style.filter = arrows.grey
+            ? "grayscale(1)"
+            : "";
+    }, [arrows.grey]);
 
     if (!import.meta.env.DEV) return null;
 
@@ -98,6 +111,28 @@ export default function FxProtoToolbar() {
                             {o.label}
                         </button>
                     ))}
+                </div>
+            )}
+            {open && (
+                <div className={row}>
+                    <span className={tag}>arrows</span>
+                    {ARROW_PROTO_VARIANTS.map((o) => (
+                        <button
+                            key={o.key}
+                            type="button"
+                            className={`${btn} ${o.key === arrows.variant ? on : ""}`}
+                            onClick={() => setArrowProto({ variant: o.key })}
+                        >
+                            {o.label}
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        className={`${btn} ${arrows.grey ? on : ""}`}
+                        onClick={() => setArrowProto({ grey: !arrows.grey })}
+                    >
+                        greyscale
+                    </button>
                 </div>
             )}
             {open && (

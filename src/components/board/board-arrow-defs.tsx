@@ -3,11 +3,14 @@ import {
     ARROW_STRONG,
     type ArrowDefIds,
 } from "~/lib/board-arrow-style";
+import ArrowProtoDefs from "./fx-prototype/arrow-proto-defs";
 
 /** The shared `<defs>` an arrow `<g>` references. */
 export default function ArrowDefs({ ids }: { ids: ArrowDefIds }) {
     return (
         <defs>
+            {/* PROTOTYPE (issue #11687) — coloured arrow ends */}
+            <ArrowProtoDefs scope={ids.head} />
             <linearGradient id={ids.grad} x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor={ARROW_ACCENT} />
                 <stop offset="100%" stopColor={ARROW_STRONG} />
