@@ -7,6 +7,7 @@ import {
     canSubmitVerdicts,
     canUseDebugSheet,
     canViewAdminSection,
+    canViewCapabilities,
     canViewEngineView,
 } from "../adminGating";
 
@@ -115,5 +116,21 @@ describe("canViewEngineView (issue #7430, admin-only Engine view)", () => {
     it("fails closed while loading (undefined) and signed out (null)", () => {
         expect(canViewEngineView(undefined)).toBe(false);
         expect(canViewEngineView(null)).toBe(false);
+    });
+});
+
+describe("canViewCapabilities (issue #13164)", () => {
+    it("allows a tester and an admin", () => {
+        expect(canViewCapabilities({ isTester: true })).toBe(true);
+        expect(canViewCapabilities({ isAdmin: true })).toBe(true);
+    });
+
+    it("hides from a player and fails closed while loading or signed out", () => {
+        expect(canViewCapabilities({})).toBe(false);
+        expect(canViewCapabilities({ isTester: false, isAdmin: false })).toBe(
+            false
+        );
+        expect(canViewCapabilities(undefined)).toBe(false);
+        expect(canViewCapabilities(null)).toBe(false);
     });
 });

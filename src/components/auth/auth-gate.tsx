@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Authenticated, AuthLoading, Unauthenticated } from "convex/react";
 import { AuthForm } from "./auth-form";
+import CapabilitiesAccessProvider from "~/components/cards/capabilities-access-provider";
 import EngineViewAccessProvider from "~/components/cards/engine-view-access-provider";
 import LobbyBackground from "~/components/lobby/lobby-background";
 
@@ -19,7 +20,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
                 <AuthForm />
             </Unauthenticated>
             <Authenticated>
-                <EngineViewAccessProvider>{children}</EngineViewAccessProvider>
+                <EngineViewAccessProvider>
+                    <CapabilitiesAccessProvider>
+                        {children}
+                    </CapabilitiesAccessProvider>
+                </EngineViewAccessProvider>
             </Authenticated>
         </>
     );

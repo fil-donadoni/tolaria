@@ -75,6 +75,10 @@ import {
     type EngineViewBadge,
 } from "~/lib/engine-view-badge";
 import {
+    buildPreviewCapabilities,
+    type PreviewCapabilities,
+} from "~/lib/preview-capabilities";
+import {
     buildEngineViewTree,
     type EngineViewTree,
 } from "~/lib/engine-view-tree";
@@ -166,6 +170,11 @@ export type PreviewOtherFaceHalf = {
      *  renderer can build a RESPONSIVE srcset for the back face too (issue
      *  #3553). Null exactly when `printedImageSrc` is. */
     printedImageId: { id: string; face: CardImageFace } | null;
+    /** The other face's derived Capabilities (issue #13164), when it has a
+     *  definition of its own (a modal back face's twin, a transformed
+     *  permanent's front). Null for a face with none — a nonmodal back is a
+     *  printed record, not a definition. */
+    capabilities?: PreviewCapabilities | null;
 };
 
 /** CR 601.2b — "the player announces the value of that variable"; CR 602.2b
@@ -396,6 +405,12 @@ export type PreviewBodyContent = {
      *  components.md`). `null` exactly when {@link engineView} is — there is
      *  no definition to read. */
     engineTree?: EngineViewTree | null;
+    /** The card's derived Capabilities (issue #13164, ADR 0192) — what the
+     *  Capabilities section lists, testers only (the gate is the section's,
+     *  not this builder's). `null` for a card with no definition, a token, a
+     *  Manual Game card, a face-down object, and a card that derives nothing
+     *  and reports nothing unread. */
+    capabilities?: PreviewCapabilities | null;
     /** The game this preview was opened in, forwarded into the Engine View's
      *  "Report a problem" draft so a maintainer can find the state the misread
      *  happened in. Absent out of game (deck builder, Draft Lab) and for a
@@ -458,6 +473,7 @@ function buildOtherFaceHalf(
             characteristics: frontDef,
             imageId: resolveCardImageId(frontId),
             imageFace: "front",
+            capabilities: buildPreviewCapabilities(frontDef),
         });
     }
     const backFace = def?.backFace;
@@ -473,7 +489,21 @@ function buildOtherFaceHalf(
         // CR 712.4 (ADR 0161) — a meld card's combined back face is a Scryfall
         // card of its OWN, single-faced: its art is that print's FRONT image.
         imageFace: isMeldCard(def) ? "front" : "back",
+        capabilities: isModalDoubleFaced(def)
+            ? buildPreviewCapabilities(
+                  tryGetDefinition(modalBackFaceDefinitionId(defId))
+              )
+            : null,
     });
+}
+
+/** An other-face section without its Capabilities when the object is a token
+ *  or a Manual Game card (issue #13164): the same rule as the primary face. */
+function withCapabilitiesGate(
+    half: PreviewOtherFaceHalf | null,
+    allowed: boolean
+): PreviewOtherFaceHalf | null {
+    return half && !allowed ? { ...half, capabilities: null } : half;
 }
 
 function otherFaceSection({
@@ -482,7 +512,9 @@ function otherFaceSection({
     characteristics: face,
     imageId,
     imageFace,
+    capabilities,
 }: {
+    capabilities: PreviewCapabilities | null;
     face: PreviewOtherFaceHalf["face"];
     label: string;
     characteristics: BackFaceCharacteristics;
@@ -513,6 +545,7 @@ function otherFaceSection({
             ? getPrintedCardImageUrl(imageId, imageFace)
             : null,
         printedImageId: imageId ? { id: imageId, face: imageFace } : null,
+        capabilities,
     };
 }
 
@@ -844,10 +877,17 @@ export function buildPreviewBody(
         abilityWordCounters,
         isManualGame: !!gameCtx?.isManualGame,
         insetHalf: buildInsetHalf(defId),
-        otherFaceHalf: buildOtherFaceHalf(defId, cardInstance),
+        otherFaceHalf: withCapabilitiesGate(
+            buildOtherFaceHalf(defId, cardInstance),
+            !cardInstance?.isToken && !gameCtx?.isManualGame
+        ),
         splitHalves: buildSplitHalves(defId),
         engineView: def ? computeEngineViewBadge(def) : null,
         engineTree: def ? buildEngineViewTree(def) : null,
+        capabilities:
+            def && !cardInstance?.isToken && !gameCtx?.isManualGame
+                ? buildPreviewCapabilities(def)
+                : null,
         engineReportGameId: gameCtx?.gameId ?? null,
     };
 }
@@ -922,6 +962,7 @@ export function buildFaceDownPreviewBody(
         // ability list, to a viewer not entitled to its identity.
         engineView: null,
         engineTree: null,
+        capabilities: null,
         // A face-down object has no other face to show (CR 708.2); the front
         // of a transformed card would name the hidden identity (issue #9959).
         otherFaceHalf: null,

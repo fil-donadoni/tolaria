@@ -5,6 +5,7 @@ import { formatOracleText } from "~/lib/oracle-text";
 import CardImageLoader from "./card-image-loader";
 import TokenPlaceholder from "./token-placeholder";
 import CardPreviewAbilities from "./card-preview-abilities";
+import CardPreviewCapabilities from "./card-preview-capabilities";
 import CardPreviewBackFace from "./card-preview-back-face";
 import CardPreviewCounters from "./card-preview-counters";
 import CardPreviewEngineView from "./card-preview-engine-view";
@@ -78,6 +79,7 @@ export default function CardPreviewFace({
     abilityWordCounters,
     engineView,
     engineTree,
+    capabilities,
     insetHalf,
     otherFaceHalf,
     splitHalves,
@@ -229,6 +231,10 @@ export default function CardPreviewFace({
                         counters={abilityWordCounters}
                     />
                 )}
+                <CardPreviewCapabilities
+                    capabilities={capabilities}
+                    compact={compactEngineView}
+                />
                 {/* CR 715.2 / 722.2 — the other half of a two-part card frame
                     (`Adventure` / `Adventurer card`, off `INSET_SPELL_KINDS`);
                     CR 709 (issue #5490) — a split card's halves, each under its
@@ -244,7 +250,11 @@ export default function CardPreviewFace({
                     />
                 ))}
                 {otherFaceHalf && (
-                    <CardPreviewBackFace half={otherFaceHalf} size={size} />
+                    <CardPreviewBackFace
+                        half={otherFaceHalf}
+                        size={size}
+                        compactCapabilities={compactEngineView}
+                    />
                 )}
                 <CardPreviewEngineView
                     badge={engineView}

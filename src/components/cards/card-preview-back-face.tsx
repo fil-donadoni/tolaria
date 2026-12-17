@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ART_CROP_RATIO } from "~/lib/images";
 import { formatOracleText } from "~/lib/oracle-text";
+import CardPreviewCapabilities from "./card-preview-capabilities";
 import OracleParagraph from "./oracle-paragraph";
 import type { PreviewOtherFaceHalf } from "~/lib/preview-body";
 
@@ -14,11 +15,14 @@ import type { PreviewOtherFaceHalf } from "~/lib/preview-body";
 export type CardPreviewBackFaceProps = {
     half: PreviewOtherFaceHalf;
     size: "sm" | "md";
+    /** The compact (docked) form of the Capabilities section. */
+    compactCapabilities?: boolean;
 };
 
 export default function CardPreviewBackFace({
     half,
     size,
+    compactCapabilities = false,
 }: CardPreviewBackFaceProps) {
     const compact = size === "sm";
     const sectionSize = compact ? "text-xs" : "text-sm";
@@ -95,6 +99,10 @@ export default function CardPreviewBackFace({
                         <OracleParagraph text={p} counters={null} />
                     </div>
                 ))}
+                <CardPreviewCapabilities
+                    capabilities={half.capabilities}
+                    compact={compactCapabilities}
+                />
             </div>
         </div>
     );
