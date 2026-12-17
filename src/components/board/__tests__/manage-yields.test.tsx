@@ -191,6 +191,17 @@ describe("Manage yields CTA (issue #3629)", () => {
             );
         }
     });
+
+    it("shares the panel's row: neither button holds a full, unshrinkable width", () => {
+        render(<Board viewer="p1" />);
+        seed();
+        for (const cta of ["manage", "clear"]) {
+            const classes = $(`[data-${cta}-yields="panel"]`)!.classList;
+            expect(classes).toContain("flex-1");
+            expect(classes).not.toContain("w-full");
+            expect(classes).not.toContain("shrink-0");
+        }
+    });
 });
 
 describe("Manage yields box (issue #3629)", () => {

@@ -28,7 +28,7 @@ export default function ClearYieldsButton({
             onClick={() => seat.clearAll()}
             variant="secondary"
             size={variant === "menu" ? "large" : "small"}
-            className="w-full"
+            className={variant === "menu" ? "w-full" : "flex-1"}
         >
             Clear all yields ({count})
         </Button>

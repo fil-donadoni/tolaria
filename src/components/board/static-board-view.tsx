@@ -142,7 +142,7 @@ export default function StaticBoardView({
                                             >
                                                 <div
                                                     data-testid="static-board"
-                                                    className="relative flex h-full w-full flex-col overflow-hidden select-none"
+                                                    className="relative flex h-full w-full flex-col overflow-clip select-none"
                                                 >
                                                     <StaticBoardPhaseBar
                                                         phase={
