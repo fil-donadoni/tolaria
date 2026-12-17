@@ -1577,6 +1577,49 @@ describe("useVsAiDriver (issue #110)", () => {
         expect(consult!.message).toBeUndefined();
     });
 
+    // CR 513.1: "The end step has no turn-based actions. Once it begins, the
+    // active player gets priority." The opponent's end step is where the
+    // search holds an instant-speed draw (issue #12513): a gate that records
+    // `skip-pass` there never asks the Brain, and the draw is never made.
+    it("consults the Brain at the opponent's end step and activates the held draw", async () => {
+        const RELIC = getCardByName("Relic of Sauron").id;
+        const own = (cardId: string, id: string) =>
+            makeInstance(cardId, { controllerId: BOT, ownerId: BOT, id });
+        currentState = botState({
+            phase: "END_STEP",
+            activePlayerId: HUMAN,
+            priorityPlayerId: BOT,
+            players: [
+                {
+                    ...player(BOT),
+                    library: { count: 30 },
+                    battlefield: [
+                        own(RELIC, "relic"),
+                        own(MOUNTAIN, "m1"),
+                        own(MOUNTAIN, "m2"),
+                        own(MOUNTAIN, "m3"),
+                    ],
+                },
+                { ...player(HUMAN), library: { count: 30 } },
+            ],
+        });
+        renderHook(() => useVsAiDriver(GAME, BOT));
+        await settleDriver();
+
+        const records = getAiDecisions();
+        expect(records.some((d) => d.outcome === "skip-pass")).toBe(false);
+        expect(records.find((d) => d.outcome === "move")).toMatchObject({
+            moveKind: "activate-ability",
+        });
+        expect(calls[0]).toMatchObject({
+            ref: "activateAbility",
+            args: {
+                cardInstanceId: "relic",
+                abilityId: "relic-of-sauron-draw",
+            },
+        });
+    });
+
     // ── The Brain Worker died, and the bot must still play (issue #3040) ────
     //
     // The report this closes is a bot that kept a playable hand and then never

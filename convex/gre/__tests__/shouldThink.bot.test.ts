@@ -195,3 +195,57 @@ describe("shouldThink — purity (issue #113)", () => {
         expect(JSON.stringify(state)).toBe(before);
     });
 });
+
+// CR 513.1: "The end step has no turn-based actions. Once it begins, the
+// active player gets priority." The opponent's end step is the last window
+// before the Bot untaps: the search holds instant-speed plays (a draw
+// ability, a flash permanent) for it, so the gate must open it. Every other
+// empty-stack window off the Bot's main phase keeps the fast pass.
+describe("shouldThink — the opponent's end step (CR 513.1)", () => {
+    const RELIC = getCardByName("Relic of Sauron").id; // {3},{T}: draw two, discard
+
+    function relicBoard(phase: string, relic: boolean) {
+        return makeState({
+            phase,
+            activePlayerId: "p2",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        ...(relic
+                            ? [
+                                  makeInstance(RELIC, {
+                                      controllerId: "p1",
+                                      ownerId: "p1",
+                                      id: "relic",
+                                  }),
+                              ]
+                            : []),
+                        land("p1", "m1"),
+                        land("p1", "m2"),
+                        land("p1", "m3"),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+    }
+
+    it("is true with an activatable draw ability and an empty stack", () => {
+        expect(shouldThink(relicBoard("END_STEP", true), "p1")).toBe(true);
+    });
+
+    it("is false when only a bare pass is legal", () => {
+        expect(shouldThink(relicBoard("END_STEP", false), "p1")).toBe(false);
+    });
+
+    it("is false in another empty-stack window off the Bot's main phase", () => {
+        expect(shouldThink(relicBoard("UPKEEP", true), "p1")).toBe(false);
+    });
+
+    it("is false at the Bot's OWN end step with an empty stack", () => {
+        const state = relicBoard("END_STEP", true);
+        state.activePlayerId = "p1";
+        expect(shouldThink(state, "p1")).toBe(false);
+    });
+});
