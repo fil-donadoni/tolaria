@@ -129,6 +129,11 @@ export const recall = defineCard(() => ({
         "Discard X cards, then return a card from your graveyard to your hand for each card discarded this way. Exile Recall.",
     manaCost: { X: "X", xFactor: 2, U: 1 },
     types: ["Sorcery"],
+    // aiValue — the blind `base + MV` worth (8 + 10 × MV 1), kept explicit:
+    // the sketch below is for the readers of scripts, and walked as a value
+    // it reads the X discarded and not the cards chosen back, below that
+    // floor.
+    aiValue: 18,
     // NOT DSL-migratable (ADR 0045, #852): a multi-step protocol — discard X
     // chosen cards, then return "for each card discarded THIS WAY" from the
     // graveyard (a cross-step count read via recallChoice), with choice counts
@@ -181,6 +186,37 @@ export const recall = defineCard(() => ({
             }
             // CR 608.2 — "Exile Recall." Last instruction in the spell.
             ctx.exileSelf();
+        },
+    ],
+    // The same spell as a script, for the readers of scripts: X cards
+    // discarded, then X cards of the graveyard returned to hand. The script
+    // cannot clamp the return to the cards discarded.
+    aiEffects: [
+        {
+            op: "choice",
+            kind: "discard-hand",
+            player: "controller",
+            zone: "hand",
+            count: { X: true },
+            prompt: "Recall: discard X cards.",
+            bind: "$discarded",
+        },
+        { op: "discard", player: "controller", cards: { ref: "$discarded" } },
+        {
+            op: "choice",
+            kind: "choose-graveyard-card",
+            player: "controller",
+            zone: "graveyard",
+            count: { X: true },
+            prompt: "Recall: return a card from your graveyard for each card discarded.",
+            bind: "$returned",
+        },
+        {
+            op: "moveZone",
+            cards: { ref: "$returned" },
+            player: "controller",
+            from: "graveyard",
+            to: "hand",
         },
     ],
 }));

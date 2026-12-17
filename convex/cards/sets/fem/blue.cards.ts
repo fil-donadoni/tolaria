@@ -292,6 +292,9 @@ export const deepSpawn = defineCard(() => ({
                     ctx.sacrifice(ctx.sourceInstanceId);
                 }
             },
+            // The upkeep as a script, for the readers of scripts: the two
+            // cards milled to keep the creature. A payment has no mill leg.
+            aiEffects: [{ op: "mill", player: "controller", count: 2 }],
         },
     ],
     activatedAbilities: [

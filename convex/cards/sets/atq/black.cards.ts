@@ -102,6 +102,41 @@ export const yawgmothDemon = defineCard(() => ({
                 ctx.tap(self);
                 ctx.dealDamage({ type: "player", id: playerId }, 2);
             },
+            // The same upkeep as a script, for the readers of scripts.
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        permanent: {
+                            action: "sacrifice",
+                            filter: {
+                                types: "Artifact",
+                                controllerRelation: "you",
+                            },
+                            count: 1,
+                        },
+                    },
+                    prompt: "Sacrifice an artifact to Yawgmoth Demon?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$source" },
+                        },
+                        {
+                            op: "dealDamage",
+                            amount: 2,
+                            to: { player: "controller" },
+                        },
+                    ],
+                },
+            ],
         },
     ],
 }));

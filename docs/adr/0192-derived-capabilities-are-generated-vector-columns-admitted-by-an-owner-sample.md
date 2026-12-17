@@ -265,6 +265,8 @@ provider of land cards in the graveyard, though it is one.
    true itself, not through a card it fetches. Possible: its filter lets the
    goal's kind of card through (a discard of creature cards only enables no
    land). On its controller's side: a card an opponent picks is no enabler.
+   Amended by Amendment IV: a land of its controller's an opponent picks to
+   be sacrificed is one.
 
 4. **Goals come in families; a variant is a filter.** One rule per family
    reads the payoff's filter and the enabler's, and the join compares them. A
@@ -422,6 +424,35 @@ The baseline does not move with the deck or the format yet. An upkeep drawback
 is not counted; a body that sacrifices itself on entering (Uro) is. The measure
 inherits the Bot's own mistakes: Mother of Runes still reads below Hill Giant,
 and Stoneforge Mystic's abilities have no price.
+
+## Amendment IV (2026-12-17, issue #13235): a drawback's price is paid into the graveyard
+
+The `in-graveyard` enabler sample of seed 12 missed seven cards the owner
+answered yes. Five pay a drawback with a card of their own: Lord of the Pit,
+Minion of Leshrac and Yawgmoth Demon sacrifice a creature or an artifact at
+upkeep to avoid damage, Deep Spawn mills two to stay, and Demonic Hordes, left
+unpaid, sacrifices a land an opponent picks. The owner's ruling amends Amendment
+I, point 3:
+
+1. **A sacrifice or a mill its controller makes to avoid a drawback counts**:
+   an upkeep payment, damage, the loss of the card. The card is still in its
+   controller's graveyard, and a graveyard deck plays these for it.
+2. **A land of theirs an opponent picks counts too** (Demonic Hordes). It is
+   read as unchosen: its controller does not say which.
+3. **The drawback itself is no enabler.** The card sacrificing itself for not
+   paying (Rupture Spire, Deep Spawn's own sacrifice) stays out, and so does a
+   tax on casting or attacking (Drought).
+
+Six of the seven are closures. They carry a sketch the rule reads, as Mishra's
+War Machine does: the upkeep payment, Lich's sacrifice for the damage dealt,
+Recall's discard and return. Lich's and Recall's sketches read below the cards'
+`base + MV` floor, so each card states that floor as its `aiValue`, and the
+Bot values neither card differently.
+
+Dwarven Landslide, a land sacrificed for kicker, was the sample's one wrong tag.
+The owner's no stands and the rule keeps the tag: nothing in this ruling sets a
+kicker's sacrifice apart. It is written down as a disagreement once the seed-12
+answers are in the checked-in layer.
 
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
