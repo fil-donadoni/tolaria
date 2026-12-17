@@ -772,10 +772,10 @@ export function useHandCardCommit(
         // (CR 107.3, e.g. Fireball) or is a "pay X life" additional cost
         // (CR 601.2b / 118.4, e.g. Toxic Deluge, Fire Covenant). Both send
         // `chosenX`, so both must open the cost dialog.
-        // CR 107.3b (issue #2398 review round 1, finding 1) — when an effect
-        // lets the caster cast this spell while paying neither its mana cost
-        // nor an alternative cost that includes X (a cast off the top of the
-        // library whose mana cost the permission replaced with life), "the only
+        // CR 107.3b — when an effect lets the caster cast this spell while
+        // paying neither its mana cost nor an alternative cost that includes X
+        // (a cast off the top of the library whose mana cost the permission
+        // replaced with life), "the only
         // legal choice for X is 0", so there is no choice to collect: offering
         // the stepper invites an announcement `announceCast` now rejects, and
         // before that clamp it silently bought X = 5 for zero mana and one life
@@ -793,7 +793,7 @@ export function useHandCardCommit(
         // Hydra are both {X}{R}{R} at mana value 2 in hand, inside the shipped
         // permission's "mana value 3 or less" filter.
         //
-        // CR 601.2b / 118.4 (issue #2714) — the third source of an announced X:
+        // CR 601.2b / 118.4 — the third source of an announced X:
         // an additional cost whose COUNT is the variable ("discard X cards",
         // Sickening Dreams), on a card whose printed cost carries no `{X}` pip
         // at all. Without this the dialog never opens, `announceCast` is called

@@ -8,11 +8,11 @@
 // the matching manual mutation. No new UI, no new menu component.
 //
 // The two parameterised verbs (custom counter, note) collect their input
-// through the shared anchored popover (`requestVerbInput`, issue #2170)
+// through the shared anchored popover (`requestVerbInput`)
 // instead of `window.prompt` — anchored to THIS card's own element
 // (`permanentAnchorSelector`), never a native dialog.
 //
-// `ManualCardInteraction` (issue #2347) lives HERE rather than in
+// `ManualCardInteraction` lives HERE rather than in
 // `board-hand-card.tsx`: that file's default export is a React component, and
 // `react-refresh/only-export-components` requires a component file to export
 // only components — a plain `createContext` value export there breaks the
